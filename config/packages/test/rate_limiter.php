@@ -368,6 +368,13 @@ return App::config([
                 'lock_factory' => null,
                 'cache_pool' => 'online_participant_rate_limits',
             ],
+            'online_heartbeat' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_participant_rate_limits',
+            ],
             'online_participant' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

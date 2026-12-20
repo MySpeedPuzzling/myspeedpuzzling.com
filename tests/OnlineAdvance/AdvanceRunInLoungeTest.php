@@ -6,43 +6,36 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Ramsey\Uuid\Uuid;
-use Psr\Log\NullLogger;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\Compete\ApiVenueController;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
-use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
-use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
-use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
-use SpeedPuzzling\Web\Message\EditCompetitionRound;
-use SpeedPuzzling\Web\Message\RecordRoundResults;
-use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
-use SpeedPuzzling\Web\MessageHandler\SignalAdvanceRunMovedHandler;
-use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
-use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
-use SpeedPuzzling\Web\Services\RoundResultChangesParser;
-use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
-use SpeedPuzzling\Web\Value\RoundResultField;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Messenger\Envelope;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
+use SpeedPuzzling\Web\MessageHandler\SignalAdvanceRunMovedHandler;
 use SpeedPuzzling\Web\Message\AnswerAdvanceRequest;
+use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
+use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
+use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DropAdvanceRun;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\InviteToStudio;
+use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
+use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
-use SpeedPuzzling\Web\Services\Lounge\LoungeCameraViewers;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
@@ -52,25 +45,34 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Services\RoundResultChangesParser;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
 use SpeedPuzzling\Web\Tests\ConcurrentRequestsCache;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\RoundResultField;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * A solve recorded in advance and the cameras (venue-parts.md §7 "The camera"): from "Show my code" until the round has
@@ -84,6 +86,7 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 final class AdvanceRunInLoungeTest extends KernelTestCase
 {
     use BuildsAdvanceRunScene;
+    use LiveVideoTesting;
     use OverridesFeatureFlagEnv;
     use SheetChangeSets;
 
@@ -120,11 +123,17 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $entityManager->persist(new OnlineRound(Uuid::uuid7(), $morning, $now->modify('-7 days'), null));
         $entityManager->flush();
 
+        // Each was in the day's hall before
+        foreach ([self::OLIVIA, self::ARTHUR, self::NORA] as $participantId) {
+            self::giveVideoNumber($this->database, $morning, $participantId, 'p:' . $participantId);
+        }
+
         foreach ([self::OLIVIA, self::ARTHUR, self::NORA] as $participantId) {
             $this->enter($participantId, self::MORNING);
             $this->cameraOn($participantId);
         }
 
+        self::resetLiveVideoDoubles();
         $this->scene->allow();
     }
 
@@ -307,26 +316,6 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertTrue($arthur['strip'] ?? null);
     }
 
-    /**
-     * LiveKit: whom the page of the camera's person lets receive it - nobody (the venue does not even ask: no camera is on)
-     */
-    public function testNobodyMayReceiveACameraThatStaysOff(): void
-    {
-        $viewers = function (): array {
-            $arthur = self::getContainer()->get(OnlineAccess::class)->forToken(AdvanceRunScene::TOKEN);
-
-            return self::getContainer()->get(LoungeCameraViewers::class)->of($this->day(), $arthur, []);
-        };
-        $before = $viewers();
-        self::assertNotSame([], $before);
-        $this->scene->sent();
-        self::assertSame([], $viewers());
-        $this->scene->roundRan(61);
-        $this->morningIsOver();
-        $this->clockChanged();
-        self::assertNotSame([], $viewers());
-    }
-
     public function testAPairIsFilmingTogether(): void
     {
         $team = Uuid::uuid7()->toString();
@@ -402,11 +391,12 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
-     * Without a camera in a lounge nothing is told to anybody, and what others are sent about them stays as it was
+     * Without a camera in a lounge, and never in the hall, nothing is told to anybody, and what others are sent about them stays as it was
      */
     public function testWithoutACameraNobodyCanTell(): void
     {
         $this->database->executeStatement('DELETE FROM online_lounge_camera WHERE participant_id = :id', ['id' => self::ARTHUR]);
+        $this->database->executeStatement('DELETE FROM live_video_member WHERE participant_id = :id', ['id' => self::ARTHUR]);
         $this->hub()->reset();
         $run = $this->scene->accept($this->scene->sent());
         self::assertSame([], $this->signalled());
@@ -509,16 +499,20 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
-     * On air when they ask for their code: off the air, by the host's own "Thank you"
+     * On air when they ask for their code: off the air, as by the host's own "Thank you" - and their participant in the studio
+     * is deleted at RealtimeKit, which ends their connection and every key they still have
      */
     public function testAGuestOnAirGoesOffTheAir(): void
     {
         $this->database->executeStatement('UPDATE online_round SET video_enabled = true, studio_enabled = true WHERE round_id = :round', ['round' => self::MORNING]);
         $this->onAir(self::ARTHUR);
+        $this->inTheStudioOfRealtimeKit(self::ARTHUR, 'arthur-in-the-studio');
+        self::assertSame([], $this->deletedAtRealtimeKit());
 
         $this->scene->prepare();
 
         self::assertSame('ended', $this->database->fetchOne('SELECT status FROM studio_invite'));
+        self::assertSame(['arthur-in-the-studio'], $this->deletedAtRealtimeKit());
     }
 
     /**
@@ -836,6 +830,25 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     private function isSwitchedOff(string $participantId): bool
     {
         return $this->database->fetchOne('SELECT turned_off_at IS NOT NULL FROM online_lounge_camera WHERE participant_id = :id', ['id' => $participantId]) === true;
+    }
+
+    private function inTheStudioOfRealtimeKit(string $participantId, string $providerId): void
+    {
+        $room = Uuid::uuid7()->toString();
+        $at = self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s');
+        $this->database->insert('live_video_room', ['id' => $room, 'competition_id' => self::EVENT, 'scope' => LiveVideoScope::studio(self::MORNING)->value, 'kind' => 'studio', 'provider_app_id' => 'test-app', 'provider_meeting_id' => 'studio-meeting', 'created_at' => $at]);
+        $this->database->insert('live_video_member', ['id' => Uuid::uuid7()->toString(), 'room_id' => $room, 'custom_participant_id' => 'p:' . $participantId, 'provider_participant_id' => $providerId, 'role' => 'host', 'name_hash' => 'x', 'created_at' => $at, 'participant_id' => $participantId]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function deletedAtRealtimeKit(): array
+    {
+        return array_values(array_map(
+            static fn (array $request): string => basename($request['url']),
+            array_filter(RealtimeKitHttpMock::requests(), static fn (array $request): bool => $request['method'] === 'DELETE'),
+        ));
     }
 
     private function onAir(string $participantId): string

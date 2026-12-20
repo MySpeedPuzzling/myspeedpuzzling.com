@@ -2,18 +2,15 @@
  * The host's studio page of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow",
  * contract phase-1b.md §4) - its pure parts, no DOM, pinned by tests/online-console-harness.mjs:
  *
- * - audienceOf(): how many watch - spectators join the studio hidden (LiveKitTokens::spectator()), so nobody sees them
- *   in the room; LiveKit's room count includes them (checked against LiveKit 1.13.9, spikes.md S6), everybody else is
- *   visible: the count minus the visible ones and the host;
+ * - audienceOf(): how many watch - the room's count minus the ones this page shows and the host;
  * - stageOf(): who is on the stage - the guests (participants' camera devices), the co-hosts, screens shared;
  * - studioSections(): the side lists - waiting for an answer, on air, earlier.
  */
 
-import { inviteStatusAt } from './console_invites.js';
+import { inviteOutcome, inviteStatusAt } from './console_invites.js';
 
 /**
- * @param {number} numParticipants LiveKit's count of the room (Room.numParticipants - hidden ones included, updated
- *        every few seconds)
+ * @param {number} numParticipants everybody in the room, this page included (the session's `room.numParticipants`)
  * @param {number} visibleOthers the remote participants this page sees
  */
 export function audienceOf(numParticipants, visibleOthers) {
@@ -29,7 +26,7 @@ export function audienceOf(numParticipants, visibleOthers) {
  * shared as a tile of its own - guests first (in the order they are listed), then co-hosts, then screens.
  *
  * @param {Array<{identity: string, kind: string, id: string|null, name?: string, camera: object|null, microphone: object|null, screen: object|null}>} list
- *        the room's others (livekit_session.js participantsOf())
+ *        the room's others (live_session.js withPeople())
  * @returns {Array<{key: string, kind: 'guest'|'cohost'|'screen', identity: string, id: string|null, name: string, video: object|null, audio: object|null}>}
  */
 export function stageOf(list) {
@@ -71,8 +68,7 @@ export function studioSections(invites, serverNowMs, earlierLimit = 5) {
         } else if (status === 'joined') {
             onAir.push(invite);
         } else if (status !== null) {
-            // Ended before it was joined: withdrawn (console_invites.js inviteView())
-            earlier.push({ ...invite, status: status === 'ended' && !Number.isFinite(invite.onAirFromMs) && !Number.isFinite(invite.onAirToMs) ? 'withdrawn' : status });
+            earlier.push({ ...invite, status: inviteOutcome(invite, status) });
         }
     }
 
@@ -82,6 +78,31 @@ export function studioSections(invites, serverNowMs, earlierLimit = 5) {
     earlier.sort((a, b) => byInvited(b, a));
 
     return { waiting, onAir, earlier: earlier.slice(0, Math.max(0, earlierLimit)) };
+}
+
+// Nobody who joined takes longer to be in the room - later they are gone, not on their way
+export const JOINING_MS = 60_000;
+
+/**
+ * What the list "On air" says of a guest who joined: `on_air`, `joining`, `lost` (was in the room and is not, or joined
+ * long ago: a page that was opened later saw nothing of them) - null while this page itself is out of the studio.
+ *
+ * @param {{answeredAtMs?: number|null, onAirFromMs?: number|null}} invite
+ * @param {{connected: boolean, inRoom: boolean, seen: boolean, serverNowMs: number}} facts   seen: in the room before, by this page
+ * @returns {'on_air'|'joining'|'lost'|null}
+ */
+export function guestLine(invite, { connected, inRoom, seen, serverNowMs }) {
+    if (!connected) {
+        return null;
+    }
+
+    if (inRoom) {
+        return Number.isFinite(invite.onAirFromMs) ? 'on_air' : 'joining';
+    }
+
+    const joinedAtMs = invite.answeredAtMs ?? invite.onAirFromMs;
+
+    return seen || (Number.isFinite(joinedAtMs) && serverNowMs - joinedAtMs > JOINING_MS) ? 'lost' : 'joining';
 }
 
 /**

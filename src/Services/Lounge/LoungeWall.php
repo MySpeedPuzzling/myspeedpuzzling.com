@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * The lounge's "Puzzle wall" (docs/features/online-competitions/venue-parts.md §4 "The puzzler's lounge", "As built:
  * F2"): those still solving, as one viewer may watch them - **the rule of the round's own strip**, nothing more: only the
  * viewer's own round (the round of their personal link), only while its clock runs, only with live video and "Participants
- * see each other" on (the get-ready page told them others may watch; LiveKit lets nobody else subscribe anyway), only
+ * see each other" on (the get-ready page told them others may watch), only
  * entrants without a standing finish on the live board (OnlineBoard). The viewer solved the same puzzle, so no secret
  * leaks; someone of another round never sees this round's puzzle cameras here. Whom the viewer blocked is left out, with
  * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up. Whose camera

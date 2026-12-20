@@ -143,19 +143,21 @@ class Meeting {
     }
 }
 
-async function world({ lounge = true, ownCamera = false, strip = true, wall = false, ahead = 0, ageMs = 0 } = {}) {
+async function world({ lounge = true, stripOpen = !lounge, ownCamera = false, strip = true, wall = false, ahead = 0, ageMs = 0 } = {}) {
     timers.clear();
     const meeting = new Meeting();
     // What the server says now: whose lounge camera it shows ({video: since when}), who is on the strip
     const server = { shown: {}, wall: wall ? [EVE] : [], strip, reads: 0, peopleReads: 0, answers: true, ageMs, held: [],
         // Her devices' connections as they reported them, and the one her lounge camera was turned on from
-        connections: {}, holder: 'phone', inLounge: false };
+        connections: {}, holder: 'phone', inLounge: false,
+        // Whose microphone the lounge hears, whom `people` names to this viewer, whose camera stays off whatever is in the room
+        voices: [], named: true, noCamera: false };
     meeting.report = (device, id) => { server.connections[device] = id; };
     const people = new PeopleDirectory({
         load: async () => {
             server.peopleReads++;
 
-            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}), ...(server.inLounge ? { cameraConnection: server.connections[server.holder] ?? null } : {}) }], hosts: [HOST], self: ME.id };
+            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, ...(server.named ? [{ ...EVE, ...(server.strip ? { strip: true } : {}), ...(server.inLounge ? { cameraConnection: server.connections[server.holder] ?? null } : {}), ...(server.noCamera ? { cameraConnection: null } : {}) }] : [])], hosts: [HOST], self: ME.id };
         },
     });
     const stripElement = w.document.createElement('div');
@@ -171,7 +173,7 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
         containers: { strip: stripElement },
         createElement: (tag) => w.document.createElement(tag),
     });
-    video.apply({ hall: 'camera', strip: !lounge });
+    video.apply({ hall: 'camera', strip: stripOpen });
     const panel = createLoungePanel({ storage: w.localStorage, wide: () => true });
     const element = w.document.createElement('div');
 
@@ -188,8 +190,8 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
                     const cameras = Object.keys(server.shown).map((id) => ({ kind: 'participant', id: EVE.id, round: 'r1', video: id, connection: server.connections[server.holder] ?? null }));
                     const read = { kind: 'ok', data: {
                         ageMs: server.ageMs,
-                        lounge: { open: true, opensAtMs: 0, closesAtMs: 1, changesAtMs: null, chat: 'open', handsForced: false, maxVoices: 12, voices: [], hands: [], heard: ['h:*'], cameras, seen: ['h:*', ...Object.keys(server.shown)] },
-                        me: { id: ME.id, refused: null, voice: false, hand: null, video: true, camera: ownCamera ? 'on' : 'off', cameraDevice: ownCamera ? 'mine' : null, cameraViewers: null, cameraAsItWas: false },
+                        lounge: { open: true, opensAtMs: 0, closesAtMs: 1, changesAtMs: null, chat: 'open', handsForced: false, maxVoices: 12, voices: [], hands: [], heard: ['h:*', ...server.voices], cameras, seen: ['h:*', ...Object.keys(server.shown)] },
+                        me: { id: ME.id, refused: null, voice: false, hand: null, video: true, camera: ownCamera ? 'on' : 'off', cameraDevice: ownCamera ? 'mine' : null, cameraAsItWas: false },
                         wall: server.wall.map(({ id }) => ({ kind: 'participant', id, round: 'r1' })),
                     } };
 
@@ -214,12 +216,13 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
     const eve = () => [...element.querySelectorAll('.compete-lounge__tile'), ...stripElement.children].filter((node) => node.textContent.includes('Eve')).length;
     const receives = (peer) => meeting.received.some((entry) => entry.startsWith(`${peer.id}:`));
 
+    const hears = (peer) => meeting.received.some((entry) => entry === `${peer.id}:audio`);
     // Her picture is drawn
     const plays = (peer) => [...element.querySelectorAll('video'), ...stripElement.querySelectorAll('video')]
         .some((node) => node.srcObject?.getTracks().some(({ id }) => id === `track-${peer.id}`));
     await settle();
 
-    return { meeting, server, people, video, panel, element, eve, receives, plays, panelNow: () => now - (meeting.cameAt ?? now), tile: () => element.querySelector('.compete-lounge__tile-button') };
+    return { meeting, server, people, video, panel, element, eve, receives, hears, plays, panelNow: () => now - (meeting.cameAt ?? now), tile: () => element.querySelector('.compete-lounge__tile-button') };
 }
 
 // Not received and not drawn for one moment, and no tile with her name once the page looked at the room (every second) -
@@ -337,7 +340,7 @@ const scenarios = {
         const setup = await shownAndGone();
         const box = w.document.createElement('div');
         const onStage = (peer) => [setup.receives(peer), [...box.querySelectorAll('video')].some((node) => node.srcObject?.getTracks().some(({ id }) => id === `track-${peer.id}`))];
-        setup.video.stage({ cameras: [HOST.video], screen: null, quiet: [], container: box });
+        setup.video.stage({ cameras: [HOST.video], screen: null, live: true, container: box });
         const host = setup.meeting.come('host-1', HOST.video, { reportMs: null });
         await settle();
         assert.deepEqual(onStage(host), [true, true], 'at once: nobody vouches for a host');
@@ -494,6 +497,85 @@ const scenarios = {
 
         await pass(6500);
         assert.deepEqual([setup.eve(), setup.receives(peer)], [0, false]);
+    },
+
+    async 'solved a later round in advance: on the Puzzle wall and talking, her camera is neither received nor drawn - the voice is'() {
+        // The answer names her for the voice and says that no connection of hers is a camera (OnlinePeople, AdvanceCamera):
+        // RealtimeKit refuses nobody a camera, so this page must not ask for it
+        const setup = await world({ wall: true });
+        setup.server.noCamera = true;
+        setup.server.voices = [EVE.video];
+        setup.people.changed();
+        setup.panel.received({ type: 'online.venue' });
+        await pass(8000);
+        const peer = setup.meeting.come('eve-1', EVE.video);
+        peer.producers.push({ kind: 'audio', screenShare: false, pause: false, producerId: 'eve-voice' });
+        await pass(3000);
+        [...setup.element.querySelectorAll('button')].find((button) => button.textContent === 'lounge_tab_wall').click();
+        await pass(40_000, () => assert.deepEqual([setup.plays(peer), setup.meeting.received.some((entry) => entry.startsWith('eve-1:video'))], [false, false]));
+        assert.equal(setup.hears(peer), true);
+    },
+
+    async 'on the Puzzle wall, then solving a later round in advance: the camera being watched goes within seconds, however the answer says it'() {
+        // Still named for an open voice (none of her connections is a camera), or not named any more
+        for (const answer of ['noCamera', 'unnamed']) {
+            const setup = await world({ wall: true });
+            await pass(8000);
+            const peer = setup.meeting.come('eve-1', EVE.video);
+            [...setup.element.querySelectorAll('button')].find((button) => button.textContent === 'lounge_tab_wall').click();
+            await pass(8000);
+            assert.equal(setup.plays(peer), true, 'watched - no test otherwise');
+
+            setup.server.noCamera = answer === 'noCamera';
+            setup.server.voices = answer === 'noCamera' ? [EVE.video] : [];
+            setup.server.named = answer === 'noCamera';
+            setup.people.changed();
+            setup.panel.received({ type: 'online.venue' });
+            await pass(6000);
+            setup.meeting.received.length = 0;
+            await pass(40_000, () => assert.deepEqual(
+                [setup.plays(peer), peer.videoTrack, setup.meeting.received.some((entry) => entry.startsWith('eve-1:video'))],
+                [false, undefined, false],
+                answer,
+            ));
+        }
+    },
+
+    async 'waiting for another round: a voice opened in the lounge is heard within seconds, whoever it is - also the second time'() {
+        for (const camera of [true, false]) {
+            // Nobody this viewer may meet: her camera in the hall has been looked up and given up on long ago
+            const setup = await world({ strip: false, stripOpen: true });
+            setup.server.named = false;
+            setup.people.changed();
+            const peer = setup.meeting.come('eve-1', EVE.video);
+            peer.producers[0].pause = !camera;
+            await pass(50_000);
+
+            for (const time of ['first', 'second']) {
+                // A host lets her speak: named from now on
+                setup.server.named = true;
+                setup.server.voices = [EVE.video];
+                peer.producers.push({ kind: 'audio', screenShare: false, pause: false, producerId: `voice-${time}` });
+                setup.meeting.received.length = 0;
+                setup.panel.received({ type: 'online.venue' });
+                const openedAt = now;
+
+                while (!setup.hears(peer) && now - openedAt < 70_000) {
+                    await pass(250);
+                }
+
+                assert.ok(now - openedAt <= 6000, `${time} time, camera ${camera}: heard after ${now - openedAt} ms`);
+                await pass(10_000);
+
+                // Over: not named any more
+                setup.server.named = false;
+                setup.server.voices = [];
+                peer.producers.pop();
+                setup.panel.received({ type: 'online.venue' });
+                setup.people.changed();
+                await pass(50_000);
+            }
+        }
     },
 
     async 'the Puzzle wall names no connection: two of one person with a camera, neither is shown - and the one left is'() {

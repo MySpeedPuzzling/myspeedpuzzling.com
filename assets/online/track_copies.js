@@ -3,7 +3,7 @@
  * (docs/features/online-competitions/venue.md §2.6). A clone of a track keeps the device busy after the original was
  * stopped - `stop()` fires no `ended`, so nobody is told - and many Android phones then refuse the other lens with
  * NotReadableError. Whoever clones a track (realtimekit_session.js) registers how to let the clone go; camera.js lets
- * every copy go before it opens a camera. Nobody registered (no live video, LiveKit - it gets the track itself) =
+ * every copy go before it opens a camera. Nobody registered (no live video) =
  * nothing happens and nothing is waited for.
  *
  * No DOM, no state but the registry (a WeakMap: gone with the track).

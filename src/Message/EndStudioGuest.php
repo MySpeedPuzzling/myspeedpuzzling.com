@@ -6,8 +6,8 @@ namespace SpeedPuzzling\Web\Message;
 
 /**
  * The host's "Thank you" (contract phase-1b.md §4): the guest's invitation ends (`ended` + `onAirTo`) - one not
- * answered yet is withdrawn. The handler answers EndedStudioGuest (HandledStamp); when the guest was on air, the
- * controller then takes their publishing away in the studio (StudioLiveUpdates::ended(), LiveKit UpdateParticipant).
+ * answered yet is withdrawn. The handler answers EndedStudioGuest (HandledStamp); the controller
+ * then takes the guest out of the studio (StudioLiveUpdates::ended()).
  * Ending an invitation that is over already changes nothing.
  *
  * The invitation's row is locked for the write (StudioInviteRepository::getForUpdate()).

@@ -5,8 +5,8 @@ How an organiser streams a round's studio - the host and the finishers on air - 
 Why: until Phase 4 brings HLS, the watch page on MySpeedPuzzling serves a limited number of spectators over WebRTC (`ONLINE_WATCH_MAX_SPECTATORS`, 200 by default - [README.md](README.md) §5.12). YouTube carries any audience, and the watch page offers the YouTube stream to whoever finds the studio full.
 
 ```
-host + guests ──► studio (LiveKit) ──► watch page ?obs=1 in OBS ──► YouTube Live ──► any number of viewers
-                                   └─► watch page on MySpeedPuzzling (up to the limit, under a second behind)
+host + guests ──► studio ──► watch page ?obs=1 in OBS ──► YouTube Live ──► any number of viewers
+                         └─► watch page on MySpeedPuzzling (up to the limit, under a second behind)
 ```
 
 ## What you need

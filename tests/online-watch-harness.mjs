@@ -259,13 +259,13 @@ const scenarios = {
         assert.equal(gridHeight(0, 1, 800), 0);
     },
 
-    'the number watching: LiveKit\'s count less who is on screen, never below this page'() {
+    'the number watching: the room\'s count less who is on screen, never below this page'() {
         assert.equal(watchingCount(undefined, 0), null);
         assert.equal(watchingCount(0, 0), null);
         // A host, a guest and 37 spectators (this page among them)
         assert.equal(watchingCount(39, 2), 37);
         assert.equal(watchingCount(1, 0), 1);
-        // LiveKit's count lags a few seconds behind who arrived
+        // The count lags behind who arrived
         assert.equal(watchingCount(2, 3), 1);
         assert.equal(watchingCount(5, Number.NaN), 5);
     },
@@ -288,7 +288,7 @@ const scenarios = {
         assert.equal(curtainFor({ state: GONE }), 'gone');
         assert.equal(curtainFor({ state: RETRYING, live: true }), 'lost');
         assert.equal(curtainFor(), 'connecting');
-        // LiveKit reconnecting by itself: a veil over the frozen picture, whatever was on air
+        // The SDK reconnecting by itself: a veil over the frozen picture, whatever was on air
         assert.equal(curtainFor({ state: CONNECTED, live: true, screen: 'running', reconnecting: true }), 'reconnecting');
         assert.equal(curtainFor({ state: CONNECTED, live: false, screen: 'waiting', reconnecting: true }), 'reconnecting');
         assert.equal(curtainFor({ state: FULL, reconnecting: true }), 'full');

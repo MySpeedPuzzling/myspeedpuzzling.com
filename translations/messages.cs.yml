@@ -11706,6 +11706,7 @@ compete:
         outcome_thanks: "Děkujeme za návštěvu studia!"
         outcome_left: "Odešli jste ze studia."
         outcome_moved_on: "Studio už pokračuje dál - děkujeme!"
+        outcome_lost: "Spojení se studiem bylo přerušené příliš dlouho, už nejste ve vysílání. Moderátor vás může pozvat znovu."
         outcome_expired: "Pozvání do studia vypršelo."
         outcome_withdrawn: "Pozvání do studia bylo zrušeno."
         outcome_declined: "Na pozvání do studia jste odpověděli „Teď ne“."
@@ -12421,7 +12422,6 @@ online_rounds:
         title: "Video"
         intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
         open_studio: "Studio"
-        reconnect: "Použít video tady"
         try_again: "Zkusit znovu"
         connection:
             connecting: "Připojování…"
@@ -12429,7 +12429,6 @@ online_rounds:
             reconnecting: "Obnovování připojení…"
             failed: "Video není připojené - zkouší se znovu"
             unreachable: "Nedaří se spojit s video serverem - stále se to zkouší"
-            duplicate: "Video je otevřené v jiné kartě nebo okně"
             unavailable: "Živé video je pro toto kolo vypnuté"
             sign_in: "Byli jste odhlášeni - přihlaste se a stránku načtěte znovu"
             forbidden: "Toto kolo už nemůžete spravovat"
@@ -12463,8 +12462,6 @@ online_rounds:
             latch: "Mluvit bez držení"
             latch_on: "Přestat mluvit"
             on_air: "Ve vysílání - sál vás slyší"
-            quiet: "Jsi na scéně a ta teď nevysílá - účastníci tě neslyší. Na stránce scény klikni na „%go_live%“, nebo tam klikni na „%leave%“ a mluv odsud."
-            open_stage: "Otevřít stránku scény"
             help: "Během mluvení držte tlačítko nebo mezerník; pro delší hlášení je tu „Mluvit bez držení“. Časování dál určují pípnutí telefonů - hlasové odpočítávání dorazí s malým zpožděním."
             others: "Do sálu mluví: %name%"
             error:
@@ -12484,6 +12481,7 @@ online_rounds:
             declined: "Pozvání odmítnuto"
             expired: "Bez odpovědi"
             ended: "Vysílání skončilo"
+            lost: "Spojení ztraceno"
             withdrawn: "Pozvání zrušeno"
             error:
                 already_invited: "Už pozváno - čeká se na odpověď."
@@ -12501,7 +12499,6 @@ online_rounds:
         title: "Studio"
         intro: "Povídejte si ve vysílání s těmi, kdo dokončili - studio vidí a slyší každý, kdo kolo sleduje živě. Do studia je zvete z velínu: objeví se tady, jakmile se připojí."
         control_room: "Velín"
-        reconnect: "Použít studio tady"
         live: "Živě"
         not_live: "Nevysílá se"
         audience: "{0}Zatím nikdo nesleduje|{1}Sleduje 1 člověk|[2,4]Sledují %count% lidé|[5,Inf[Sleduje %count% lidí"
@@ -12538,6 +12535,7 @@ online_rounds:
             on_air_none: "Ve vysílání není žádný host."
             on_air_for: "ve vysílání %time%"
             joining: "připojuje se…"
+            lost: "spojení se ztratilo, čeká se na návrat…"
             waiting: "Čeká se na odpověď"
             waiting_none: "Teď nikdo není pozvaný."
             waiting_left: "zbývá %time%"
@@ -24371,6 +24369,7 @@ online_moderation:
         empty: "Nejdřív napiš zprávu."
         too_long: "Zpráva může mít nejvýš 500 znaků."
         gone: "Mezitím zmizelo - seznam je teď aktuální."
+        still_connected: "V salonku už není, ale videoserver neodpověděl, takže může být pořád připojený. Klikni na tlačítko znovu."
 
 unofficial_results:
     refusal:

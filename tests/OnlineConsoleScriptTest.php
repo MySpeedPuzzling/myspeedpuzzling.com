@@ -15,7 +15,7 @@ use Symfony\Component\Process\Process;
  * on top), paging, which cameras are received at which simulcast layer (the page small, the spotlight large, nobody
  * else), why a tile has no video, push-to-talk (muted until held, several holders, the latch, losing focus, the Space
  * key never typing into a field), the studio's invitations (only forward, newer replaces older, expiry, what a tile
- * offers, polling) and the studio page's audience, stage and lists. Real browsers and a real LiveKit: spikes.md S6.
+ * offers, polling) and the studio page's audience, stage and lists.
  * Every scenario must report "ok".
  */
 final class OnlineConsoleScriptTest extends TestCase

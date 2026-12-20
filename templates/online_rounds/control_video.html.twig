@@ -10,9 +10,6 @@
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <h2 class="h6 mb-0 me-1" id="online-console-title"><i class="bi bi-camera-video me-1" aria-hidden="true"></i>{{ 'online_rounds.console.title'|trans }}</h2>
                     <span class="badge text-bg-secondary" data-online-console="connection" role="status">{{ 'online_rounds.console.connection.connecting'|trans }}</span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-online-console="reconnect" hidden>
-                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'online_rounds.console.reconnect'|trans }}
-                    </button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-online-console="retry" hidden>
                         <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ 'online_rounds.console.try_again'|trans }}
                     </button>
@@ -36,8 +33,6 @@
                             <span class="font-monospace ms-1" data-online-console="onAirTime"></span>
                         </span>
                     </div>
-                    {# On the day's stage while it is off air: no page plays this host (OnlineStageView `quiet`) - said instead of "on air" #}
-                    <p class="online-talk-quiet" role="status" data-online-console="quiet" hidden>{{ 'online_rounds.console.talk.quiet'|trans({'%go_live%': 'online_stage.controls.go_live'|trans, '%leave%': 'online_stage.me.leave'|trans}) }} <a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}">{{ 'online_rounds.console.talk.open_stage'|trans }}</a></p>
                     <p class="form-text mb-0">{{ 'online_rounds.console.talk.help'|trans }}</p>
                     <p class="small text-danger mb-0 mt-1" role="alert" data-online-console="talkError" hidden></p>
                     <p class="small mb-0 mt-1 online-talk-others" role="status" data-online-console="othersTalking" hidden></p>

@@ -1379,6 +1379,38 @@ html:has(.compete) body {
     color: var(--compete-info);
 }
 
+// Why they are off air: stays until it is closed - the panel's surface, its text and button readable in both schemes
+.compete-banner--studio-lost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    background: var(--compete-info-bg);
+    color: var(--compete-info);
+
+    &[hidden] {
+        display: none;
+    }
+
+    p {
+        flex: 0 1 34rem;
+        margin: 0;
+    }
+
+    .btn {
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-border-color: var(--compete-info);
+        --cz-btn-hover-bg: var(--compete-info);
+        --cz-btn-hover-color: var(--compete-info-bg);
+        --cz-btn-hover-border-color: var(--compete-info);
+        --cz-btn-active-bg: var(--compete-info);
+        --cz-btn-active-color: var(--compete-info-bg);
+        min-width: 5rem;
+        min-height: 2.75rem;
+    }
+}
+
 // A camera tile: the strip, the host on a second screen, the studio's stage
 .compete-video-tile {
     position: relative;
@@ -1596,7 +1628,7 @@ html:has(.compete) body {
     }
 }
 
-// The other participants: a strip under the stage, scrolling sideways (LiveKit sends only the tiles on screen)
+// The other participants: a strip under the stage, scrolling sideways (only the cameras it shows are received)
 .compete-strip {
     padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--compete-border);
@@ -3119,6 +3151,11 @@ html:has(.compete) body {
         .compete-timelapse-video {
             width: 100%;
         }
+    }
+
+    // The page's line at the window's top, edge to edge
+    &__top:empty {
+        display: none;
     }
 
     &__slot + &__slot {

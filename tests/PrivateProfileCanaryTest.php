@@ -78,6 +78,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use OverridesFeatureFlagEnv;
     use InsightsLadderSeeding;
     use HomeFeedSeeding;
+    use LiveVideoTesting;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -209,8 +210,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement(
             "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
              VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
-            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => $nora, 'identity' => 'p:' . $nora],
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => $nora, 'identity' => 'p:0a1b2c3d4e5f6a7b'],
         );
+        self::giveVideoNumber($database, $round, $nora, 'p:0a1b2c3d4e5f6a7b');
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
         self::assertIsString($code);
         $people = static function () use ($browser, $scope): array {
@@ -241,7 +243,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $row = $noraOf($answer['people']);
         self::assertNotNull($row, 'Her lounge camera does not make her known - no canary.');
         self::assertSame('Nora Notoken', $row['name'] ?? null);
-        self::assertSame('p:' . $nora, $row['video'] ?? null);
+        self::assertSame('p:0a1b2c3d4e5f6a7b', $row['video'] ?? null);
         self::assertStringNotContainsString(self::OWNER_NAME, $answer['content']);
         self::assertStringNotContainsString(self::OWNER, $answer['content']);
         self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $answer['content']);

@@ -12,9 +12,11 @@ use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\InviteToStudio;
+use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Results\StudioInviteState;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Services\LiveVideo\LostStudioGuests;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
@@ -28,11 +30,13 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * "Invite to the studio" (docs/features/online-competitions/contracts/phase-1b.md §4, §5 `online_studio_invite`):
  * `{"participantId": "…"}` → `{invite: {id, participantId, status, invitedAtMs, expiresAtMs, onAirFromMs, onAirToMs}}`
- * (InviteToStudio). Once committed the participant's phone hears about it - a data message in the hall, and the
- * heartbeat's signal (StudioLiveUpdates::invited()).
+ * (InviteToStudio). Once committed the participant's phone hears about it - the heartbeat's signal, and a
+ * hint to ask for it at once (StudioLiveUpdates::invited()).
+ *
+ * A guest on air who is gone (LostStudioGuests) is ended first, so they can be invited again at once.
  *
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
- * `Content-Type: application/json`, the stateless CSRF header). Refusals: `video_unavailable` 409 (LIVEKIT_* empty, or
+ * `Content-Type: application/json`, the stateless CSRF header). Refusals: `video_unavailable` 409 (LiveVideoSettings, or
  * the round's live video off), `participant_not_found` 404, `not_entered` 409, `already_invited` 409 (with `invite` -
  * the one open), `invalid_fields` 422.
  */
@@ -41,6 +45,8 @@ final class OnlineStudioInviteController extends AbstractController
     public function __construct(
         private readonly OnlineOrganiserApi $api,
         private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly StudioInviteRepository $studioInviteRepository,
+        private readonly LostStudioGuests $lostStudioGuests,
         private readonly MessageBusInterface $messageBus,
         private readonly StudioLiveUpdates $studioLiveUpdates,
         private readonly ClockInterface $clock,
@@ -85,6 +91,12 @@ final class OnlineStudioInviteController extends AbstractController
         }
 
         $round = $access['round'];
+        $latest = $this->studioInviteRepository->latestOf($round->id->toString(), $participantId);
+
+        // Before the new invitation: what takes the old guest out of the studio must not meet the new one there
+        if ($latest !== null) {
+            $this->lostStudioGuests->endIfLost($latest);
+        }
 
         try {
             $envelope = $this->messageBus->dispatch(new InviteToStudio(

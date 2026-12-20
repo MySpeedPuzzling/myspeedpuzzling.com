@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Results\EventDetail\TimelineRound;
 use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -383,7 +382,7 @@ final class RoundsTimelineBuilderTest extends TestCase
 
         // Not public (a draft or a pending event its editors look at): no watch page to link
         self::assertSame([null, null, null, null, null], $urls($this->build($rounds, isPublic: false, mediaServer: true)));
-        // No media server (LIVEKIT_* empty - production until ADR D78): none either
+        // No media server (REALTIMEKIT_* empty): none either
         self::assertSame([null, null, null, null, null], $urls($this->build($rounds)));
     }
 
@@ -402,11 +401,9 @@ final class RoundsTimelineBuilderTest extends TestCase
         null|DateTimeImmutable $dateTo = null,
         bool $mediaServer = false,
     ): RoundsTimeline {
-        $liveKitSettings = $mediaServer
-            ? new LiveKitSettings('http://livekit.test:7880', 'wss://livekit.test', 'key', str_repeat('s', LiveKitSettings::MIN_SECRET_LENGTH))
-            : new LiveKitSettings('', '', '', '');
+        $realtimeKitSettings = $mediaServer ? new RealtimeKitSettings('account', 'app', 'token') : new RealtimeKitSettings();
 
-        return new RoundsTimelineBuilder(new PathUrlGenerator(), new LiveVideoSettings($liveKitSettings, new RealtimeKitSettings()))->build(
+        return new RoundsTimelineBuilder(new PathUrlGenerator(), new LiveVideoSettings($realtimeKitSettings))->build(
             $event ?? new CompetitionReference('Spring Open', 'spring-open'),
             'c-1',
             $rounds,

@@ -438,6 +438,28 @@ const scenarios = {
         assert.equal(mount.children.length, 0);
         assert.equal(page.attributes['data-solved-in-advance'], undefined);
     },
+
+    async 'a page opened before its person came into a pair with a recording loads itself again, once'() {
+        const kept = new Map();
+        let loads = 0;
+        const browser = {
+            addEventListener() {},
+            removeEventListener() {},
+            sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) },
+            location: { reload: () => { loads += 1; } },
+        };
+        const opened = () => panelOn(null, { page: browser }).panel;
+        const panel = opened();
+        panel.update({ round: { id: 'r1' } });
+        assert.equal(loads, 0);
+        panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
+        panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
+        opened().update({ solvedInAdvance: true, round: { id: 'r1' } });
+        assert.equal(loads, 1, 'a server without cards makes no loop');
+        // With its cards the page says it itself
+        panelOn([{ round: 'r2', name: 'Round 2', url: '/x', status: 'accepted' }], { page: browser }).panel.update({ solvedInAdvance: true, round: { id: 'r2' } });
+        assert.equal(loads, 1);
+    },
 };
 
 const results = {};

@@ -1,8 +1,8 @@
 /**
  * The control room's live video (docs/features/online-competitions/README.md §5.12 "The moderator console", contract
  * phase-1b.md stream VM) - loaded by assets/controllers/online_control_controller.js only when the page has live video
- * (a media server configured and the round's video on: `data-online-control-video-value`), its own chunk; livekit-client
- * is another one again, loaded when the hall is joined (livekit_session.js).
+ * (a media server configured and the round's video on: `data-online-control-video-value`), its own chunk; the video
+ * SDK is another one again, loaded when the hall is joined (live_session.js).
  *
  * - The moderator joins the hall (`online_video_token`, room `hall`) as `m:{playerId}`, subscribing to nothing by
  *   itself: the grid receives the puzzle cameras of its page only, at the 180p layer, and the spotlight's at the top
@@ -11,7 +11,7 @@
  *   top, PAGE_SIZE tiles a page; each tile gets the camera, a badge saying why there is none, a spotlight button
  *   (click / Enter; ← → step through, Esc closes) and the studio's invitation.
  * - Push-to-talk into the hall: the microphone is turned on by a click and published muted, with every participant
- *   allowed to hear it (`allowSubscribers: 'all'`, contract §8); it is open only while the button or the Space key is
+ *   allowed to hear it (contract §8); it is open only while the button or the Space key is
  *   held, or while "Keep talking" is on (console_talk.js), with an on-air indicator.
  * - "Invite to the studio" on every finisher (`online_studio_invite`), the invitation's state on the tile, "Withdraw" /
  *   "Thank you" (`online_studio_end`); the states come from those answers and from the studio's JSON (`online_studio`),
@@ -24,6 +24,7 @@
 
 import { SOURCE_MICROPHONE } from './live_session.js';
 import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
+import { hostPerson, speakingHosts } from './host_voices.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
 import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
@@ -40,6 +41,7 @@ const STATE_CHIP = {
     declined: '',
     expired: '',
     ended: 'ok',
+    lost: 'warn',
     withdrawn: '',
 };
 
@@ -73,7 +75,7 @@ export class ConsoleVideo {
         this.offs = [];
         this.timers = { onAir: null };
 
-        // The hall: participant id → their camera device's entry (livekit_session.js participantsOf()); the moderators
+        // The hall: participant id → their camera device's entry (live_session.js withPeople()); the moderators
         this.cameras = new Map();
         this.moderators = [];
 
@@ -90,8 +92,6 @@ export class ConsoleVideo {
         this.mic = null;
         this.micApplying = false;
         this.onAirSince = null;
-        // The hosts nobody hears now: on the day's stage while it is off air (online_live `stageQuiet`)
-        this.quiet = [];
 
         this.invites = new Map();
         this.busyInvites = new Set();
@@ -105,14 +105,12 @@ export class ConsoleVideo {
 
         this.panel = {
             connection: part('connection'),
-            reconnect: part('reconnect'),
             retry: part('retry'),
             micEnable: part('micEnable'),
             hold: part('hold'),
             latch: part('latch'),
             onAir: part('onAir'),
             onAirTime: part('onAirTime'),
-            quiet: part('quiet'),
             talkError: part('talkError'),
             othersTalking: part('othersTalking'),
         };
@@ -124,13 +122,14 @@ export class ConsoleVideo {
         this.link = new RoomLink({
             tokenUrl: this.urls.token,
             room: 'hall',
+            // Push-to-talk: always heard, whatever the stage does (host_voices.js)
+            call: true,
             csrfToken: this.config.csrfToken,
             joinOptions: {
                 people: this.people,
                 // A camera stays in its tile while the names are late (live_session.js)
                 showUnnamed: true,
                 // The host's voice reaches every participant (contract §8)
-                allowSubscribers: 'all',
                 // Only the cameras the grid shows are received (applySubscriptions())
                 connectOptions: { autoSubscribe: false },
             },
@@ -148,7 +147,6 @@ export class ConsoleVideo {
         });
 
         this.listen(this.element, 'click', (event) => this.clicked(event));
-        this.listen(this.panel.reconnect, 'click', () => this.link.reconnectNow());
         this.listen(this.panel.retry, 'click', () => this.link.retryNow());
         this.listen(document, 'keydown', (event) => this.keyDown(event));
         this.listen(document, 'keyup', (event) => this.keyUp(event));
@@ -172,32 +170,6 @@ export class ConsoleVideo {
         if (data?.type === PEOPLE_MESSAGE) {
             this.people.changed();
         }
-    }
-
-    /**
-     * Who of the hosts nobody hears now (the hall's ids) - from every answer of online_live
-     */
-    stageQuiet(identities) {
-        const quiet = Array.isArray(identities) ? identities : [];
-
-        if (quiet.length === this.quiet.length && quiet.every((identity) => this.quiet.includes(identity))) {
-            return;
-        }
-
-        this.quiet = quiet;
-        this.countOnAir();
-        this.renderTalk();
-        this.renderOthersTalking();
-    }
-
-    /** This host stands on the stage and it is off air: no page plays them, whatever the microphone does */
-    isQuiet() {
-        return this.session !== null && this.quiet.includes(this.session.identity);
-    }
-
-    /** Talking and heard - the one thing the page may call "on air" */
-    isHeard() {
-        return isOnAir(this.talk) && !this.isQuiet();
     }
 
     close() {
@@ -470,10 +442,10 @@ export class ConsoleVideo {
     }
 
     /**
-     * The hall will not come back by itself: another tab took over, the round's video was turned off, signed out
+     * The hall will not come back by itself: the round's video was turned off, signed out
      */
     videoGone() {
-        return ['duplicate', 'unavailable', 'sign_in', 'forbidden'].includes(this.connection);
+        return ['unavailable', 'sign_in', 'forbidden'].includes(this.connection);
     }
 
     /**
@@ -962,7 +934,7 @@ export class ConsoleVideo {
 
     /** The time on air = the time they were heard */
     countOnAir() {
-        const heard = this.isHeard();
+        const heard = isOnAir(this.talk);
 
         if (heard && this.onAirSince === null) {
             this.onAirSince = Date.now();
@@ -1030,7 +1002,7 @@ export class ConsoleVideo {
         }
 
         const { mic, latched, error, holders } = this.talk;
-        const onAir = this.isHeard();
+        const onAir = isOnAir(this.talk);
         const usable = this.connection === 'connected';
 
         if (panel.micEnable) {
@@ -1055,10 +1027,6 @@ export class ConsoleVideo {
 
         if (panel.onAir) {
             panel.onAir.hidden = !onAir;
-        }
-
-        if (panel.quiet) {
-            panel.quiet.hidden = !this.isQuiet();
         }
 
         this.element.querySelector('.online-console')?.classList.toggle('is-on-air', onAir);
@@ -1090,10 +1058,9 @@ export class ConsoleVideo {
             return;
         }
 
-        const names = this.moderators
-            .filter((entry) => entry.microphone && entry.microphone.isMuted !== true && !this.quiet.includes(entry.identity))
-            .map((entry) => entry.name)
-            .filter((name) => name !== '');
+        // A stage page's microphone is open only while it is on air; this host's own is no other
+        const me = hostPerson(this.session?.identity);
+        const names = speakingHosts(this.moderators.filter((entry) => hostPerson(entry.identity) !== me), true);
         const text = names.length === 0 ? '' : this.t('video_talk_others', { name: names.join(', ') });
 
         box.hidden = text === '';
@@ -1116,7 +1083,6 @@ export class ConsoleVideo {
             reconnecting: 'text-bg-warning',
             failed: 'text-bg-danger',
             unreachable: 'text-bg-danger',
-            duplicate: 'text-bg-danger',
             unavailable: 'text-bg-secondary',
             sign_in: 'text-bg-danger',
             forbidden: 'text-bg-danger',
@@ -1132,10 +1098,6 @@ export class ConsoleVideo {
 
         badge.dataset.names = namesLate ? 'loading' : 'ready';
         badge.className = `badge ${kind}`;
-
-        if (this.panel.reconnect) {
-            this.panel.reconnect.hidden = this.connection !== 'duplicate';
-        }
 
         if (this.panel.retry) {
             this.panel.retry.hidden = this.connection !== 'unreachable';

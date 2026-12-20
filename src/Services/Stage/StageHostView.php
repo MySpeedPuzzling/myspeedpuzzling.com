@@ -47,7 +47,7 @@ final readonly class StageHostView
         $competitionId = $day->competitionId;
         $stage = $this->onlineStageRepository->ofDay($competitionId, StageDays::dateOf($day));
         $me = StageSource::host($playerId);
-        $host = $this->liveVideoSettings->isRealtimeKit() ? $this->liveVideoHostRepository->of($competitionId, $playerId) : null;
+        $host = $this->liveVideoSettings->isAvailable() ? $this->liveVideoHostRepository->of($competitionId, $playerId) : null;
         $onAir = $stage === null ? [] : $stage->onAir();
 
         return [
@@ -72,7 +72,7 @@ final readonly class StageHostView
                 'notBeforeStart' => $slide->notBeforeStart,
             ], $this->onlineSlideRepository->ofCompetition($competitionId)),
             'me' => [
-                // LiveKit: removed with the provider (Jan 2026-12-19)
+                // Their id in the day's hall - null before their first key, and without live video
                 'video' => $host === null ? null : LiveVideoIdentity::host($host->publicId),
                 'onAir' => array_filter($onAir, static fn (StageSource $source): bool => $source->equals($me)) !== [],
                 'sharing' => $stage?->screen()?->equals($me) === true,

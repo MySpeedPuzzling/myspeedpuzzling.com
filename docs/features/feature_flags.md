@@ -167,7 +167,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   **Legal review follow-ups (2026-12-03, branch `legal-followups`):** privacy sections **21** (competitions and events:
   organisers, participants added by them, what is public, organiser-only note and e-mail erased 60 days after the
   event, analytics pages, the entry after an account deletion), **22** (online competitions: consent-gated evidence
-  photos, on-phone finish detection, the advisory completeness check, round data, LiveKit live video + studio - not
+  photos, on-phone finish detection, the advisory completeness check, round data, live video + studio - not
   recorded, organiser's own YouTube stream, 30 days / 12 months from when a photo was taken, kept after an account
   deletion) and **23** (private messages incl. admin access, marketplace + partner finder, names of other people, the
   spreadsheet import, My fields, time zone, upload metadata summary, time verification + ratings + predictions, the
@@ -741,14 +741,14 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Gated files:** `templates/result_picture/editor.html.twig` (`tells_stories`); the shells take the number from the page, so switching needs no app release
 - **Remove when:** never - it is configuration. Emptying it is the kill switch
 
-## Live video of online competitions (`LIVE_VIDEO_PROVIDER` + `LIVEKIT_*` / `REALTIMEKIT_*` = the switch, no flag)
+## Live video of online competitions (`REALTIMEKIT_*` = the switch, no flag)
 
-- **Feature:** live video of online rounds - puzzle cameras in the control room, the host's voice, the studio, spectators (`docs/features/online-competitions/README.md` §5.12, `contracts/phase-1b.md`)
-- **Provider (2026-12-17, `online-competitions/venue.md` §2.6):** `LIVE_VIDEO_PROVIDER` = `livekit` (default, everywhere today) or `realtimekit` (Cloudflare RealtimeKit: `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN` all set, else video is off). `LiveVideoSettings::isAvailable()` asks the chosen provider; every key answer names its `provider`. RealtimeKit only after the §2.5 go and the §7 privacy texts. **Remove `livekit` when** RealtimeKit runs in production (one pull request removes LiveKit's code, venue.md §2.4)
-- **Switch (LiveKit):** `LiveKitSettings::isAvailable()` - `LIVEKIT_API_URL`, `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_KEY` set and `LIVEKIT_API_SECRET` at least 32 characters (HS256). Off = the `.env` default. **On in production and on the sandbox**, each with its own LiveKit on lily (lily ADR D106; media path fixed and proven 2026-12-12 - `lily-livekit-proposal.md` "Media path"): every video endpoint answers 409 `video_unavailable`, the participant state / heartbeat answers carry no `studio` / `studioInviteId` key (byte-identical to before), the online timing page shows no video switches. On top, per round: `online_round.video_enabled` and `participants_see_each_other`. Locally: the four dev values from `.env`'s comments into `.env.local` + `docker compose --profile video up -d livekit`
-- **Gated files:** `src/Services/LiveKit/*`; `src/Controller/Compete/{ApiVideoToken,ApiStudioAnswer}Controller.php`, `src/Controller/OnlineRounds/{OnlineVideoToken,OnlineStudioInvite,OnlineStudioEnd}Controller.php`, `src/Controller/LiveKitWebhookController.php`; the `studio` parts of `ApiStateController` / `ApiHeartbeatController`; the video switches of `OnlineRoundSettingsController` + `templates/online_rounds/settings.html.twig`; later the video parts of the participant page, the control room / studio and the watch page (Phase 1B streams VP / VM / VS)
-- **Tests:** `.env.test` turns it on with fake values and a mocked server API (`config/services_test.php`); the off path is tested by replacing `LiveKitSettings` in the test container
-- **Remove when:** never - it is configuration, like the social login credentials. Emptying the four values is the kill switch
+- **Feature:** live video of online rounds - puzzle cameras in the control room, the host's voice, the studio, spectators (`docs/features/online-competitions/venue.md` §2, `live-video-operations.md`)
+- **Switch:** `LiveVideoSettings::isAvailable()` - `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID` and `REALTIMEKIT_API_TOKEN` all set (Cloudflare RealtimeKit, an app per environment). Any empty = off, the `.env` default: every video endpoint answers 409 `video_unavailable`, the participant state / heartbeat answers carry no `studio` / `studioInviteId` key, the online timing page shows no video switches. On top, per round: `online_round.video_enabled` and `participants_see_each_other`. Set the values only with the privacy texts of venue.md §7
+- **LiveKit is gone (2026-12-20):** `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*` are not read any more. The release before it reads them: keep `LIVE_VIDEO_PROVIDER=realtimekit` until it can no longer come back (`live-video-operations.md` §4)
+- **Gated files:** `src/Services/LiveVideo/*`; `src/Controller/Compete/{ApiVideoToken,ApiStudioAnswer}Controller.php`, `src/Controller/OnlineRounds/{OnlineVideoToken,OnlineStudioInvite,OnlineStudioEnd}Controller.php`; the `studio` parts of `ApiStateController` / `ApiHeartbeatController`; the video switches of `OnlineRoundSettingsController` + `templates/online_rounds/settings.html.twig`; the video parts of the participant page, the control room, the studio and the watch page
+- **Tests:** `.env.test` turns it on with fake values and a mocked server API (`config/services_test.php`); the off path is tested with `LiveVideoTesting::turnLiveVideoOff()`
+- **Remove when:** never - it is configuration, like the social login credentials. Emptying one of the three values is the kill switch
 
 ## Completeness check of online finish photos (`ONLINE_CV_URL` = the switch, no flag)
 
@@ -756,7 +756,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Switch:** `OnlineCvSettings::isOn()` - `ONLINE_CV_URL`, the worker's base URL on the internal network. **On in production since 2026-10-14** (Jan's yes; lily.srv runs the `online-cv` worker, `ONLINE_CV_URL=http://online-cv:8000`). Off = the `.env` default (dev, tests): no photo is sent anywhere (`VerifyOnlineMediaHandler` dispatches nothing, `CheckOnlineFinishPhotoHandler` returns at once), the review's JSON carries no `check` / `completenessCheck` key and its page no badge, switch or text of it, the accuracy report no completeness line (its CSV keeps the two columns, empty). Locally: `ONLINE_CV_URL=http://online-cv:8000` in `.env.local` + `docker compose --profile cv up -d online-cv`
 - **Gated files:** `src/Services/OnlineRounds/{OnlineCvSettings,OnlineCvClient,OnlineCvInputs}.php`, `src/MessageHandler/{CheckOnlineFinishPhoto,CheckOnlineRoundFinishPhotos}Handler.php` (+ the dispatch in `VerifyOnlineMediaHandler`), `src/ConsoleCommands/CheckOnlineRoundCompletenessCommand.php`, the completeness parts of `OnlineReview` / `OnlineAccuracy` and of `templates/online_rounds/{review,review_texts,accuracy}.html.twig`, `assets/online/review_check.js` (used only while `round.completenessCheck`); the reference image card of `OnlineRoundSettingsController` + `templates/online_rounds/settings.html.twig` (stream RF - the upload form, preview, "Remove", "Check the finish photos again"; off: no card - an uploaded reference stays and is used again once the check is on)
 - **Tests:** `.env.test` keeps it off; the tests of it turn it on (`tests/OnlineCvTesting.php`) with the worker answering from `OnlineCvHttpMock`
-- **Remove when:** never - it is configuration, like `LIVEKIT_*`. Emptying it is the kill switch
+- **Remove when:** never - it is configuration, like `REALTIMEKIT_*`. Emptying it is the kill switch
 
 ## Open Icecat on a missed scan (`ICECAT_USERNAME` = the switch, no flag)
 

@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const stimulusUrl = pathToFileURL(require.resolve('@hotwired/stimulus').replace(/stimulus(\.umd)?\.js$/, 'stimulus.js')).href;
-const adapterUrl = new URL('../assets/online/livekit_session.js', import.meta.url).href;
+const adapterUrl = new URL('../assets/online/realtimekit_session.js', import.meta.url).href;
 // The room's adapter: everything of the real one but the join
 const adapter = `export * from '${adapterUrl}'; export const joinRoom = (options) => globalThis.joinFakeRoom(options);`;
 registerHooks({
@@ -20,7 +20,7 @@ registerHooks({
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }
 
-        if (specifier === './livekit_session.js' && context.parentURL?.endsWith('/live_session.js')) {
+        if (specifier === './realtimekit_session.js' && context.parentURL?.endsWith('/live_session.js')) {
             return { url: `data:text/javascript,${encodeURIComponent(adapter)}`, format: 'module', shortCircuit: true };
         }
 
@@ -178,9 +178,9 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
 
         return {
             onParticipants: (listener) => { listener(room); return () => {}; },
-            onData: off, onConnectionState: off, attach: off,
+            onConnectionState: off, attach: off,
             publish: async () => {}, unpublish: async () => {}, replaceTrack: async () => {}, leave: async () => {},
-            setSubscribers() {}, setVoices() {}, setCameras() {},
+            setVoices() {}, setCameras() {},
             ownConnection: () => 'watching',
         };
     };
@@ -211,7 +211,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
 
                 return page.trouble === 'fails' ? json({ error: 'server' }, 500) : json({ serverNowMs: Date.now(), ...page.people });
             case '/video-token':
-                return json({ provider: 'livekit', token: 'key', url: 'wss://video.test', identity: `p:${ME}:screen`, voices: ['h:*'] });
+                return json({ provider: 'realtimekit', token: 'key', identity: `p:${ME}`, voices: ['h:*'] });
             case '/state':
                 return json(state());
             case '/heartbeat':

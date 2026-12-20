@@ -13,11 +13,14 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * Pairs and teams at check-in on the pages (docs/features/online-competitions/venue-parts.md §9): the folded question for
@@ -181,6 +184,51 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->browser->request('GET', self::PAGE);
         $this->checkIn('Nora Notoken', $named);
         self::assertResponseStatusCodeSame(303);
+    }
+
+    /**
+     * The address' room is counted in people, whatever device numbers a script makes up (venue-parts.md §9)
+     */
+    public function testPeopleAFormMakesAreCountedForTheAddress(): void
+    {
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        $room = self::getContainer()->get('limiter.online_venue_partners_people');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $room);
+        $room = $room->create('127.0.0.1');
+        $all = $room->consume(0)->getRemainingTokens();
+        $this->browser->request('GET', self::PAGE);
+
+        // Themselves and the two nobody had on the list; Nora is nobody new
+        $this->checkIn('Gus Harbour', [$teams => ['members' => [['name' => 'Hilda Meadow'], ['name' => 'Ivo Quarry'], ['name' => 'Nora Notoken']], 'name' => '']]);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($all - 3, $room->consume(0)->getRemainingTokens());
+
+        $room->consume($all - 3);
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('GET', self::PAGE);
+        $this->checkIn('Arthur Anonymous', [$teams => ['members' => [['name' => 'Karl Lantern']], 'name' => '']]);
+        self::assertResponseStatusCodeSame(422);
+        $this->checkIn('Arthur Anonymous', []);
+        self::assertResponseStatusCodeSame(303, 'Alone they still get in');
+    }
+
+    public function testADeviceNumberWeDidNotGiveIsNone(): void
+    {
+        OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        $this->browser->request('GET', self::PAGE);
+        $jar = $this->browser->getCookieJar();
+        $ours = $jar->get(OnlineVenueCookie::DEVICE_NAME, self::PAGE);
+        self::assertNotNull($ours);
+
+        $this->browser->request('GET', self::PAGE);
+        self::assertSame($ours->getValue(), $jar->get(OnlineVenueCookie::DEVICE_NAME, self::PAGE)?->getValue(), 'A known one stays');
+
+        // Made up, as one of a release before would be: a new one, nobody is refused
+        $madeUp = OnlineToken::generate();
+        $jar->set(new Cookie(OnlineVenueCookie::DEVICE_NAME, $madeUp, null, self::PAGE, 'localhost', true));
+        $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertNotSame($madeUp, $jar->get(OnlineVenueCookie::DEVICE_NAME, self::PAGE)?->getValue());
     }
 
     public function testASecondPairRoundOffersTheSamePartner(): void

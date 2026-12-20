@@ -65,7 +65,7 @@ readonly final class VenueSubstitution
                 || $clock->hasEnded()
                 || $entry->hasOfficialData()
                 || ($entry->team !== null && $entry->team->hasOfficialData())
-                || $this->onlineEntryRepository->ofEntry($entry->id->toString()) !== null
+                || $this->onlineEntryRepository->hasOnlineEntry($entry->id->toString())
             ) {
                 continue;
             }

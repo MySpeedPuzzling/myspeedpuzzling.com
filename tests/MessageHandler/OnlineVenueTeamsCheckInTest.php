@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
@@ -572,6 +573,45 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
 
         self::assertSame(self::OLIVIA, $olivia->participantId);
         self::assertSame([self::OLIVIA, self::ARTHUR], $this->membersOf($this->teamOf(self::ARTHUR, $pairs)));
+    }
+
+    /**
+     * Who picked an account meant that account: a name anybody can type, or call their own profile, is not their word
+     */
+    #[DataProvider('peopleCalledLikeThePickedPlayer')]
+    public function testAPickedPartnerIsThatAccountNeverSomebodyOfTheSameName(null|string $name, null|string $playerId): void
+    {
+        $pairs = $this->pairRound();
+        OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->database->executeStatement("UPDATE player SET name = 'Michael Johnson' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
+        // Michael has his place in the round, under the name the organiser knows him by: a host has to say it is him
+        $michael = OnlineVenueScene::addParticipant($this->database, 'Pieces Wizard');
+        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player, source = 'self_joined', connected_via = 'join_link', connected_at = " . TestClock::SQL_NOW . ' WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'id' => $michael]);
+        OnlineVenueScene::enter($this->database, $pairs, [$michael]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $picking = $this->send(new VenueTeam($pairs, [new OnlineJoinMember('whatever', PlayerFixture::PLAYER_WITH_FAVORITES)]), playerId: PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertTrue($picking->isIn());
+        self::assertSame([$pairs], $this->toConfirm($picking->checkInId));
+        $bob = (string) $this->participant((string) $picking->participantId)['name'];
+
+        $stranger = $this->send(self::teams([$pairs => [$bob]], null), name: $name, playerId: $playerId);
+
+        self::assertTrue($stranger->isIn(), 'Their own name is clear');
+        self::assertSame([$pairs], $this->toConfirm($stranger->checkInId), 'A host says who plays with whom');
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+
+        // The account he picked: both gave their word
+        $this->send(self::teams([$pairs => [$bob]], null), playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertEqualsCanonicalizing([$michael, $picking->participantId], $this->membersOf($this->teamOf($michael, $pairs)));
+    }
+
+    /**
+     * @return iterable<string, array{null|string, null|string}>
+     */
+    public static function peopleCalledLikeThePickedPlayer(): iterable
+    {
+        yield 'a guest who types the name' => ['Michael Johnson', null];
+        yield 'another account of that name' => [null, PlayerFixture::PLAYER_REGULAR];
     }
 
     /**

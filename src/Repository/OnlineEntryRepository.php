@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryNotFound;
+use SpeedPuzzling\Web\Query\HasOnlineEntry;
 
 readonly final class OnlineEntryRepository
 {
@@ -50,6 +51,21 @@ readonly final class OnlineEntryRepository
             ->getOneOrNullResult();
 
         return $onlineEntry;
+    }
+
+    /**
+     * Whether the round entry's phone has played (HasOnlineEntry, the rule the venue's people are compared by too)
+     */
+    public function hasOnlineEntry(string $entryId): bool
+    {
+        if (!Uuid::isValid($entryId)) {
+            return false;
+        }
+
+        return (bool) $this->entityManager->getConnection()->fetchOne(
+            'SELECT ' . HasOnlineEntry::condition('CAST(:entryId AS uuid)'),
+            ['entryId' => $entryId],
+        );
     }
 
     /**

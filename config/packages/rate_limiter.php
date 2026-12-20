@@ -72,16 +72,28 @@ return App::config([
                 'interval' => '10 minutes',
             ],
             // Check-ins that name partners (venue-parts.md §9): each may put somebody of the list into a pair or add new people.
-            // Per device - its cookie, a player's account, without either the address - and per address: a hall behind one
-            // connection names its pairs within minutes
+            // Per device (a player's account, the signed number of its cookie); those without either share one per address.
+            // What an address may do is for a hall of 150 in teams of four within one window (150 forms, 262 people with the
+            // new partners) next to one device that goes on to its own limit (10 forms, 110 people)
             'online_venue_partners' => [
                 'policy' => 'sliding_window',
                 'limit' => 10,
                 'interval' => '10 minutes',
             ],
+            'online_venue_partners_unknown' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '10 minutes',
+            ],
             'online_venue_partners_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 200,
+                'interval' => '10 minutes',
+            ],
+            // Everybody such a form brings in: the person and the new people it made
+            'online_venue_partners_people' => [
+                'policy' => 'sliding_window',
+                'limit' => 400,
                 'interval' => '10 minutes',
             ],
             // Brute force on a single account (keyed email + client IP)

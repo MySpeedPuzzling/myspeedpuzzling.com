@@ -193,7 +193,7 @@ readonly final class VenueTeamWriter
                         continue;
                     }
 
-                    if ($entered[$id] && $cameThemselves === false && $row->hasOfficialData() === false && $this->onlineEntryRepository->ofEntry($row->id->toString()) === null) {
+                    if ($entered[$id] && $cameThemselves === false && $row->hasOfficialData() === false && $this->onlineEntryRepository->hasOnlineEntry($row->id->toString()) === false) {
                         $this->participantRoundRepository->delete($row);
                         $deleted[] = $row->id->toString();
                     } else {
@@ -245,7 +245,7 @@ readonly final class VenueTeamWriter
             $rows[] = $member->participantId === null ? null : $this->participantRoundRepository->findOfParticipantInRound($member->participantId, $plan->round->id->toString());
         }
 
-        return array_any($rows, fn (null|CompetitionParticipantRound $row): bool => $row !== null && $this->onlineEntryRepository->ofEntry($row->id->toString()) !== null);
+        return array_any($rows, fn (null|CompetitionParticipantRound $row): bool => $row !== null && $this->onlineEntryRepository->hasOnlineEntry($row->id->toString()));
     }
 
     /**

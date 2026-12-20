@@ -340,6 +340,7 @@ readonly final class CheckInToVenueHandler
             onlineToken: $participant->onlineToken,
             guestRow: $participant->player === null,
             changedTokens: $made->changedTokens,
+            newPartners: $made->newPeople(),
         );
     }
 

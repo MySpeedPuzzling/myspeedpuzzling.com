@@ -239,12 +239,19 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($route) && str_starts_with($route, 'online_venue')) {
-            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::DEVICE_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
+            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
                 $cookie = $request->cookies->get($name);
 
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
                     $tokens[] = $cookie;
                 }
+            }
+
+            // `<number>.<signature>` - the whole value first, then the number alone
+            $device = $request->cookies->get(OnlineVenueCookie::DEVICE_NAME);
+
+            if (is_string($device) && OnlineToken::looksValid(explode('.', $device, 2)[0])) {
+                $tokens = [...$tokens, $device, explode('.', $device, 2)[0]];
             }
 
             $formKey = $request->request->all()[VenueCheckInRepeat::FORM_FIELD] ?? null;

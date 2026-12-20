@@ -20,7 +20,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * - `msp_venue_wait` (WAIT_NAME) - the waiting browser's secret of a check-in that needs a host (never in a URL: the
  *   host's yes turns it into the personal link). The venue paths only, 1 day.
  * - `msp_venue_device` (DEVICE_NAME) - a random number that counts this browser's check-ins naming partners
- *   (OnlineVenueAttempts::namesPartners()), set by a form that asks for partners. The venue paths, 1 day.
+ *   (OnlineVenueAttempts::namesPartners()), set by a form that asks for partners and signed by us (`<number>.<signature>`):
+ *   one nobody here gave is no device, never a refusal - the next form gives a real one. The venue paths, 1 day.
  * The values are secrets: OnlineTokenRedactor keeps them out of the logs and Sentry on every `online_venue*` route.
  * "Not you?" forgets them (forget() + forgetWait()).
  */
@@ -40,6 +41,7 @@ readonly final class OnlineVenueCookie
 
     public function __construct(
         private UrlGeneratorInterface $urlGenerator,
+        private string $kernelSecret,
     ) {
     }
 
@@ -77,14 +79,20 @@ readonly final class OnlineVenueCookie
         $this->set($response, self::WAIT_NAME, $waitToken, $this->venuePaths($slug), self::WAIT_LIFETIME_SECONDS);
     }
 
-    public static function deviceKey(Request $request): null|string
+    /**
+     * The number of this browser - null: it has none of ours
+     */
+    public function deviceKey(Request $request): null|string
     {
-        return self::token($request, self::DEVICE_NAME);
+        $value = $request->cookies->get(self::DEVICE_NAME);
+        $number = is_string($value) ? explode('.', $value, 2)[0] : '';
+
+        return OnlineToken::looksValid($number) && hash_equals($this->signed($number), (string) $value) ? $number : null;
     }
 
     public function rememberDevice(Response $response, string $slug): void
     {
-        $this->set($response, self::DEVICE_NAME, OnlineToken::generate(), $this->venuePaths($slug), self::WAIT_LIFETIME_SECONDS);
+        $this->set($response, self::DEVICE_NAME, $this->signed(OnlineToken::generate()), $this->venuePaths($slug), self::WAIT_LIFETIME_SECONDS);
     }
 
     public function senderKey(Request $request): null|string
@@ -109,6 +117,11 @@ readonly final class OnlineVenueCookie
         foreach ($this->venuePaths($slug) as $path) {
             $response->headers->clearCookie(self::WAIT_NAME, $path, null, true, true, Cookie::SAMESITE_LAX);
         }
+    }
+
+    private function signed(string $number): string
+    {
+        return $number . '.' . substr(hash_hmac('sha256', 'online-venue-device|' . $number, $this->kernelSecret), 0, 32);
     }
 
     /**

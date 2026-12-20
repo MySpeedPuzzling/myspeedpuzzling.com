@@ -310,6 +310,10 @@ final class OnlineVenueController extends AbstractController
             if ($outcome !== null && $event !== null) {
                 $this->liveUpdates->attendanceChanged($event->competitionId);
 
+                if ($repeats === false && self::nameSomebody($teams)) {
+                    $this->attempts->partnersCame($request->getClientIp(), 1 + $outcome->newPartners);
+                }
+
                 // The partners' links lead to the pair/team now: their open pages find out at the next beat
                 foreach ($outcome->changedTokens as $token) {
                     $this->onlineAccessLight->forget($token);
@@ -360,7 +364,7 @@ final class OnlineVenueController extends AbstractController
             $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if ($profile === null && OnlineVenueCookie::deviceKey($request) === null && array_any($events['open'], static fn (VenueEvent $event): bool => $event->teamRounds !== [])) {
+        if ($profile === null && $this->cookie->deviceKey($request) === null && array_any($events['open'], static fn (VenueEvent $event): bool => $event->teamRounds !== [])) {
             $this->cookie->rememberDevice($response, $venue->slug);
         }
 
@@ -468,7 +472,7 @@ final class OnlineVenueController extends AbstractController
 
         // A second request of one form does nothing new, and "I don't know yet" names nobody
         if ($attempt === VenueAttempt::Passed && $repeats === false && self::nameSomebody($teams)) {
-            $attempt = $this->attempts->namesPartners($profile?->playerId, OnlineVenueCookie::deviceKey($request), $request->getClientIp()) ? VenueAttempt::Passed : VenueAttempt::TooMany;
+            $attempt = $this->attempts->namesPartners($profile?->playerId, $this->cookie->deviceKey($request), $request->getClientIp()) ? VenueAttempt::Passed : VenueAttempt::TooMany;
         }
 
         return match ($attempt) {

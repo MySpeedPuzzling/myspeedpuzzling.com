@@ -27,4 +27,12 @@ readonly final class VenueTeamsMade
         public array $notMade = [],
     ) {
     }
+
+    /**
+     * How many people nobody had on the list came of it
+     */
+    public function newPeople(): int
+    {
+        return count(array_filter(array_merge(...array_column($this->cameWith, 'participants')), static fn (array $one): bool => $one['created']));
+    }
 }

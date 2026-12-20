@@ -329,7 +329,7 @@ readonly final class VenueTeamPlanner
 
     /**
      * Whether somebody who came (or has an account) named this person for the round themselves, at their own check-in, and
-     * the question is still open: the same name exactly or a pick of their account, never a similar one. What a host
+     * the question is still open: the same name typed exactly, or their account picked - never a similar name, never the name of a picked account. What a host
      * answered since counts - a no, or another partner, closed it. An account holder's word is one given signed in.
      *
      * @param list<string> $names
@@ -349,8 +349,10 @@ readonly final class VenueTeamPlanner
                 if (
                     $team->roundId === $round->id->toString() && array_any(
                         $team->members,
-                        static fn (OnlineJoinMember $member): bool => ($player !== null && $member->pickedPlayerId === $player->id->toString())
-                        || array_any($names, static fn (string $name): bool => VenueNameMatcher::areSame($member->name, $name)),
+                        // Picked from the co-puzzlers: that account alone, never somebody who has (or types) its name
+                        static fn (OnlineJoinMember $member): bool => $member->pickedPlayerId !== null
+                            ? $member->pickedPlayerId === $player?->id->toString()
+                            : array_any($names, static fn (string $name): bool => VenueNameMatcher::areSame($member->name, $name)),
                     )
                 ) {
                     return true;
@@ -506,7 +508,7 @@ readonly final class VenueTeamPlanner
 
     private function holdsAnEntry(CompetitionParticipantRound $row): bool
     {
-        return $this->onlineEntryRepository->ofEntry($row->id->toString()) !== null;
+        return $this->onlineEntryRepository->hasOnlineEntry($row->id->toString());
     }
 
     /**

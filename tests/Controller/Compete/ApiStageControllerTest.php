@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Compete;
 
+use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
@@ -27,8 +28,10 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageScene;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpKernel\Profiler\Profile;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -74,6 +77,70 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertNull($this->read()['stage'], 'the Online Test Cup is a draft');
         $this->publish();
         self::assertSame('host', $this->stage()['scene'] ?? null);
+    }
+
+    /**
+     * What one stage read costs in Postgres (150 phones read it at every signal): the cold read (nothing cached), the
+     * warm read of the next phone (the shared answer cached) - with a host on air and with a person on the stage
+     */
+    public function testAStageReadCostsFewStatements(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $counts = ['cold' => $this->countedRead(), 'warm' => $this->countedRead()];
+
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest02');
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        $invite = self::at($this->read(), 'me', 'invite');
+        self::assertIsString($invite);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $counts['guest_cold'] = $this->countedRead();
+        $counts['guest_warm'] = $this->countedRead();
+
+        // Measured 2026-12-20: every phone pays the warm read (its link, round, entry, the lounge's day, ban, relations -
+        // the shared answer from the cache); the cold one is paid once per change of the stage, by the first reader
+        $budget = ['cold' => 10, 'warm' => 7, 'guest_cold' => 14, 'guest_warm' => 7];
+
+        foreach ($budget as $case => $max) {
+            self::assertLessThanOrEqual($max, $counts[$case]['count'], $case . ":\n" . implode("\n", $counts[$case]['sql']));
+        }
+
+        self::assertSame($counts['warm']['count'], $counts['guest_warm']['count'], 'a person on the stage costs the next phone nothing');
+    }
+
+    /**
+     * @return array{count: int, sql: list<string>}
+     */
+    private function countedRead(): array
+    {
+        $this->browser->enableProfiler();
+        /** @var DebugDataHolder $holder */
+        $holder = $this->browser->getContainer()->get('doctrine.debug_data_holder');
+        $holder->reset();
+        $this->read();
+        $profile = $this->browser->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $sql = [];
+
+        foreach ($collector->getQueries() as $queries) {
+            foreach (is_array($queries) ? $queries : [] as $query) {
+                $text = is_array($query) && is_string($query['sql'] ?? null) ? $query['sql'] : '';
+                $sql[] = substr(preg_replace('/\s+/', ' ', $text) ?? '', 0, 160);
+            }
+        }
+
+        return ['count' => $collector->getQueryCount(), 'sql' => $sql];
     }
 
     public function testNoStageYetIsNoStage(): void

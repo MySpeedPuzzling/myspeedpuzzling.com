@@ -463,7 +463,8 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     public function testARecordedTimeAHostRemovedStaysRemoved(bool $removedFirst, array $typed): void
     {
         $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
-        $this->recordedByItself();
+        // Official times are whole seconds, the Done is not
+        $this->recordedByItself(20_700);
         $this->transport()->reset();
         $now = RoundEntryResult::finished(20);
 
@@ -694,9 +695,9 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     /**
      * Finished after 20 s, recorded by itself
      */
-    private function recordedByItself(): string
+    private function recordedByItself(int $afterMs = 20_000): string
     {
-        $momentMs = $this->startMs + 20_000;
+        $momentMs = $this->startMs + $afterMs;
         $tap = $this->tap(self::PHONE, $momentMs);
         $this->evidence($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineMediaKind::Button, $momentMs, $tap, verified: true);
         $this->confirm();

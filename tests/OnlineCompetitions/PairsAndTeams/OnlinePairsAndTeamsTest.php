@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
@@ -164,6 +165,59 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch($asked[0], [new ReceivedStamp('async')]);
         $board = self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId']);
         self::assertSame([['official', 1234]], array_map(static fn (array $row): array => [$row['state'], $row['seconds']], $board['rows'] ?? []));
+    }
+
+    /**
+     * Published results are final for a pair too - the official result a host took back is the team's, not a member's: their
+     * own Done, waiting for its confirmation, is not recorded any more. A pair nobody typed anything for still is.
+     */
+    #[DataProvider('provideTakenBackAtTheDesk')]
+    public function testAPairsDoneIsNotRecordedOverAResultTakenBackFromPublishedResults(bool $takenBack): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId'])?->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+        [, $bob] = $pair['members'];
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $this->events($bob['token'], 'phone-b', [self::phoneEvent('finish.button', $startMs + 1_234_567, $pair['roundId'])]);
+        $this->arrivedAtOnce();
+
+        foreach ($takenBack ? [[RoundEntryResult::none(), RoundEntryResult::finished(160)], [RoundEntryResult::finished(160), RoundEntryResult::none()]] : [] as [$from, $to]) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+                competitionId: $pair['competitionId'],
+                roundId: $pair['roundId'],
+                actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+                changes: [RoundResultChange::forEntry(
+                    clientChangeId: Uuid::uuid7()->toString(),
+                    entry: RoundEntryRef::team($pair['teamId']),
+                    field: RoundResultField::Result,
+                    from: $from,
+                    to: $to,
+                )],
+            ));
+        }
+
+        $this->em()->clear();
+        $this->em()->find(CompetitionRound::class, $pair['roundId'])?->publishResults(TestClock::now());
+        $this->em()->flush();
+        $this->em()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new AutoConfirmOnlineFinish($pair['competitionId'], $pair['roundId'], $bob['participantId']),
+            [new ReceivedStamp('async')],
+        );
+
+        self::assertSame($takenBack ? null : 1234, $this->em()->getConnection()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideTakenBackAtTheDesk(): iterable
+    {
+        yield 'typed and taken back' => [true];
+        yield 'never touched by a host' => [false];
     }
 
     public function testATeamOfFourTapsOnAnyPhoneAndTheReviewConfirmsTheTeamsResult(): void

@@ -502,13 +502,15 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($run, (new RecordAdvanceRunEvents($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device', []))->lockKey());
         self::assertSame($run, (new RegisterAdvanceMedia('media', $competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', OnlineMediaKind::Button, 1, 1, 'image/jpeg'))->lockKey());
 
-        foreach ([
+        foreach (
+            [
             new StartAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device'),
             new SendAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA'),
             new DecideAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', true, OnlineAdvanceRunStatus::Sent),
             new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host'),
             new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host'),
-        ] as $message) {
+            ] as $message
+        ) {
             self::assertSame($event, $message->lockKey(), $message::class);
             self::assertSame([$run], $message->moreLockKeys(), $message::class);
         }

@@ -11499,7 +11499,7 @@ compete:
         table_video_down: "Ahora no hay vídeo - en la mesa se escribe."
         table_all_taken: "Las %max% mesas están ocupadas."
         table_round_soon: "Ahora no hay mesas nuevas - la próxima ronda empieza pronto."
-        table_refused_full: "Esta mesa está llena o no está abierta para ti."
+        table_refused_full: "Esta mesa está llena."
         table_refused_gone: "Esta mesa está cerrada."
         table_refused_too_many: "Las %max% mesas están ocupadas."
         table_refused_round_soon: "La próxima ronda empieza pronto - ahora no hay mesas nuevas."

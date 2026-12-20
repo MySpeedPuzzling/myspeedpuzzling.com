@@ -167,6 +167,31 @@ final class LoungeTablesTest extends KernelTestCase
     }
 
     /**
+     * A block made while somebody knocks (F3: at a table a block counts both ways, the two never sit together): letting
+     * them in does not seat them - the knock goes, as if not let in ("Not this time" to the knocker, a knock that went to
+     * whoever answered), never a "full" at a table that is not
+     */
+    public function testAKnockerBlockedSinceTheKnockIsNotLetIn(): void
+    {
+        $blocker = $this->participant('Blocker', PlayerFixture::PLAYER_WITH_FAVORITES);
+        $knocker = $this->participant('Knocker', PlayerFixture::PLAYER_REGULAR);
+        $table = $this->open(self::OLIVIA, 'Knock please', knockFirst: true);
+        $this->join($blocker, $table);
+        $this->answer(self::OLIVIA, $table, $blocker, true);
+        self::assertSame(OnlineTableSeatStatus::Knocking, $this->join($knocker, $table)->status);
+
+        $this->connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => PlayerFixture::PLAYER_WITH_FAVORITES, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        self::assertFalse($this->answer(self::OLIVIA, $table, $knocker, true), 'not let in');
+        $tables = $this->venueTables();
+        self::assertSame([], $tables[0]['knocks'], 'the knock went');
+        self::assertNotContains($knocker, $tables[0]['seats']);
+    }
+
+    /**
      * One person cannot hold the 25 tables by opening and leaving: a table its opener left within a minute, with nobody
      * else there, closes at once; an empty table waiting its 2 minutes holds none of the 25 (only tables somebody sits at
      * count). A host closes one table at once (logged) - it is gone for whoever wants to sit down.

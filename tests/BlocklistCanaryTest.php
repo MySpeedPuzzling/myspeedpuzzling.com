@@ -490,7 +490,7 @@ final class BlocklistCanaryTest extends WebTestCase
      * The other direction at a lounge table (F3: a block counts both ways there). The blocker opened the table and wrote
      * at it, the blocked one sat down; after the block the blocked one's venue, table chat and people leave the blocker
      * out (seat, voice, camera, name, line). Once they leave, the table - where only the blocker sits - is not listed
-     * to them at all, and sitting down or knocking there again is refused as "full or closed to you" (`table_full`).
+     * to them at all, and sitting down or knocking there again is answered as at a closed table (`table_gone`).
      */
     public function testALoungeTableLeavesOutWhoBlockedTheViewer(): void
     {
@@ -570,7 +570,7 @@ final class BlocklistCanaryTest extends WebTestCase
             } catch (\Symfony\Component\Messenger\Exception\HandlerFailedException $exception) {
                 $refusal = $exception->getPrevious();
                 self::assertInstanceOf(\SpeedPuzzling\Web\Exceptions\LoungeRefused::class, $refusal);
-                self::assertSame('table_full', $refusal->reason, 'Refused as any full table - never told apart');
+                self::assertSame('table_gone', $refusal->reason, 'Answered as a closed table (it is not listed to them) - never told apart');
             } finally {
                 self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
             }

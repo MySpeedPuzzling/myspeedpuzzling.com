@@ -57,15 +57,16 @@ readonly final class AnswerTableKnockHandler
             throw new LoungeRefused('knock_gone');
         }
 
-        if ($message->letIn === false) {
+        // No, or a block either way between the knocker and somebody sitting there, made since the knock (F3: the two never
+        // sit together): the knock is gone and they are not let in - to the answerer as a knock that went, to the knocker as
+        // "Not this time"; never "full" at a table that is not, nothing that tells a block apart
+        if ($message->letIn === false || ($knock->participant !== null && $this->writes->closedByABlock($open['seats'], $knock->participant))) {
             $this->onlineTableRepository->deleteSeat($knock);
 
             return false;
         }
 
-        // Full, or a block either way between the knocker and somebody sitting there, made since the knock (F3: the two
-        // never sit together) - the knock stays and runs out as any other
-        if (count($open['seats']) >= LoungeTables::MAX_SEATS || ($knock->participant !== null && $this->writes->closedByABlock($open['seats'], $knock->participant))) {
+        if (count($open['seats']) >= LoungeTables::MAX_SEATS) {
             throw new LoungeRefused('table_full');
         }
 

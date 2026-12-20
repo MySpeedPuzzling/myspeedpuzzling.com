@@ -127,8 +127,8 @@ final readonly class LoungeTableWrites
 
     /**
      * Does somebody sitting here block this person, or is blocked by them (F3: at a table a block counts both ways, so the
-     * two never sit together)? Refused as a full table (`table_full`, "This table is full or closed to you") - the two
-     * cases are never told apart, nor who it is
+     * two never sit together)? A join or knock is answered as at a closed table (`table_gone`: such a table is not
+     * listed to them), a let-in as a knock that went - never anything that tells a block apart, nor who it is
      *
      * @param list<OnlineTableSeat> $seats
      */

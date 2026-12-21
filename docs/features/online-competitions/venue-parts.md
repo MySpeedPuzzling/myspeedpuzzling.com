@@ -838,7 +838,9 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
   event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
   (`GetStoredFileReferences` knows `online_slide`). An event without a round and without a date ends when its stage was
-  last touched - the newest slide added, a stage last changed (2026-12-21; before, such a deck was kept for ever).
+  last touched - the newest slide added, a stage last changed (2026-12-21; before, such a deck was kept for ever). So a
+  deck uploaded to a not-yet-dated event goes 30 days after its last upload; sorting or holding slides is no touch. A
+  stage is made only on a day of an online round, so its half of the anchor counts only for rounds deleted since.
   **"Duplicate" copies the deck** (`DuplicateCompetitionHandler::copySlides()`, 2026-12-21): every slide in its order with
   its `not_before_start`, the picture copied to the copy's own folder (never the same file, so either event's retention
   deletes its own); a slide whose picture is gone stays behind (a warning); nothing of `online_stage`. The duplicate page
@@ -1103,7 +1105,8 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   walk's set-up script had ticked every box of Get ready, "Hear the talk" included - sound only, as designed above.
   Thank you → the stage back to the host on every page, the invitation `ended`.
 - **A guest left alone in the studio (2026-12-21)**: ended like a "Thank you" after 3 minutes without the host's studio
-  page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`).
+  page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`). The studio page
+  keeps asking in a hidden tab (every 30 s while somebody is invited or on air), so OBS in front never ends a guest.
 - **Another device takes the entry (2026-12-21)**: "Use only this device", "Use this device instead" and "Film with this
   device" - any `device.ready` that moves the entry (`activeDeviceChanged`) - delete a studio guest's participant in the
   studio after the commit (`StudioGuestTakenOver`, beside `LoungeCameraTakenOver` in the events controller; a statement

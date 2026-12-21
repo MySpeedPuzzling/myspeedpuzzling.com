@@ -57,7 +57,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
 
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E" + "As built: E2", 2026-12-19/20)
-- [x] Slides of an event without rounds and dates are never deleted - since 2026-12-21 such an event ends when its stage was last touched (newest slide added, stage last changed), its deck goes 30 days later (`GetExpiredOnlineSlides`; the anchor is Jan's to confirm)
+- [x] Slides of an event without rounds and dates are never deleted - since 2026-12-21 such an event ends when its stage was last touched (newest slide added, stage last changed), its deck goes 30 days later (`GetExpiredOnlineSlides`; the anchor is Jan's to confirm: a deck uploaded to a not-yet-dated event goes 30 days after its last upload, sorting or holding slides is no touch)
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move
   `PrivacyPolicyController::UPDATED_ON` in the same change, the privacy policy says more from then on (venue.md §7)
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -

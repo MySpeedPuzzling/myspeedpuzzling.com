@@ -87,6 +87,8 @@ export default class extends Controller {
         this.studio = new StudioInvites({
             url: this.urlsValue.studio,
             serverNow: () => this.serverNow(),
+            // Its asks tell the server the studio page is there (StudioGuestsLeftAlone): OBS in front must not end a guest
+            asksWhileHidden: true,
             onChange: (invites) => {
                 this.invites = invites;
                 this.render();

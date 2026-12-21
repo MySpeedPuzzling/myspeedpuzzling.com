@@ -329,8 +329,18 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertSame(2, $count(), 'the newest slide is 24 days old');
 
         $this->connection->executeStatement("UPDATE online_slide SET added_at = added_at - INTERVAL '10 days' WHERE competition_id = :c", ['c' => $undated]);
+        // A stage changed 20 days ago (left from rounds deleted since: a stage is made only on a day of an online round)
+        $this->connection->executeStatement(
+            "INSERT INTO online_stage (id, competition_id, day, changed_at) VALUES (gen_uuid_v7(), :c, '2026-09-24', '2026-09-24 18:00:00')",
+            ['c' => $undated],
+        );
+        $this->bus->dispatch(new PruneOnlineSlides());
+        self::assertSame(2, $count(), 'the newest slide is 34 days old, the stage changed 20 days ago');
+
+        $this->connection->executeStatement("UPDATE online_stage SET changed_at = changed_at - INTERVAL '20 days' WHERE competition_id = :c", ['c' => $undated]);
         $this->bus->dispatch(new PruneOnlineSlides());
         self::assertSame(0, $count(), '34 days since the deck was last touched');
+        self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_stage WHERE competition_id = :c', ['c' => $undated]));
     }
 
     private function refusal(StageAct $act, int $version, null|StageScene $scene = null, null|string $slideId = null, string $player = self::HOST, bool $replace = false): null|StageRefusal

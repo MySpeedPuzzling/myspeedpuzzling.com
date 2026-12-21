@@ -14,7 +14,7 @@
 
 import { joinRoom, keyOptions } from './live_session.js';
 import { officialResultsRequest } from '../official_results_api.js';
-import { mergeInvites, studioPollDelay } from './console_invites.js';
+import { hiddenStudioPollDelay, mergeInvites, studioPollDelay } from './console_invites.js';
 import { isUnreachable } from './video_reach.js';
 
 // Why a session ended - what changes what happens next (realtimekit_session.js)
@@ -254,12 +254,15 @@ export class StudioInvites {
      * @param {function(Map): void} options.onChange
      * @param {function(number, number, number): void} [options.onServerTime]  each answer's serverNowMs with the local
      *        Date.now() before and after the request - a clock sample
+     * @param {boolean} [options.asksWhileHidden]  the host's studio page: keeps asking in a hidden tab while something is
+     *        happening (hiddenStudioPollDelay()) - its asks are what tells the server the studio page is there
      */
-    constructor({ url, serverNow, onChange, onServerTime = null }) {
+    constructor({ url, serverNow, onChange, onServerTime = null, asksWhileHidden = false }) {
         this.url = url;
         this.serverNow = serverNow;
         this.onChange = onChange;
         this.onServerTime = onServerTime;
+        this.asksWhileHidden = asksWhileHidden;
         this.invites = new Map();
         this.polling = false;
         this.closed = false;
@@ -297,8 +300,20 @@ export class StudioInvites {
         window.clearTimeout(this.timers.poll);
 
         if (!this.closed) {
-            this.timers.poll = window.setTimeout(() => this.refresh(), studioPollDelay(this.invites, this.serverNow()));
+            const hiddenDelay = this.hiddenDelay();
+            this.timers.poll = window.setTimeout(() => this.refresh(), hiddenDelay ?? studioPollDelay(this.invites, this.serverNow()));
         }
+    }
+
+    /**
+     * The wait of a hidden page that keeps asking - null while shown, or when it does not ask while hidden
+     */
+    hiddenDelay() {
+        if (!this.asksWhileHidden || document.visibilityState === 'visible') {
+            return null;
+        }
+
+        return hiddenStudioPollDelay(this.invites, this.serverNow());
     }
 
     async refresh() {
@@ -306,7 +321,7 @@ export class StudioInvites {
             return;
         }
 
-        if (this.polling || document.visibilityState !== 'visible') {
+        if (this.polling || (document.visibilityState !== 'visible' && this.hiddenDelay() === null)) {
             this.schedule();
 
             return;

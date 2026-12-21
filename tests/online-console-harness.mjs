@@ -19,11 +19,13 @@ import {
     TILE_DIMENSIONS,
     tileVideoState,
 } from '../assets/online/console_grid.js';
+import { StudioInvites } from '../assets/online/console_room.js';
 import { ConsoleVideo } from '../assets/online/console_video.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
 import {
     formatRemaining,
     hasOpenInvite,
+    HIDDEN_BEAT_MS,
     IDLE_POLL_MS,
     inviteStatusAt,
     inviteView,
@@ -334,6 +336,60 @@ const scenarios = {
         assert.equal(studioPollDelay(mergeInvites(quiet, invite({ id: 'i-4', participantId: 'p-4', status: 'joined' })), NOW + 999_000), OPEN_POLL_MS);
         assert.equal(hasOpenInvite(null, NOW), false);
         assert.equal(OPEN_POLL_MS < IDLE_POLL_MS, true);
+    },
+
+    async 'invitations: the host\'s studio page keeps asking in a hidden tab while a guest is on air, the console does not'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        const timers = [];
+        let asks = 0;
+        let answer = [invite({ status: 'joined', onAirFromMs: NOW - 60_000 })];
+        globalThis.document = { visibilityState: 'hidden', addEventListener() {}, removeEventListener() {} };
+        globalThis.window = { setTimeout: (callback, ms) => timers.push({ callback, ms }) && timers.length, clearTimeout() {} };
+        globalThis.fetch = async () => {
+            asks += 1;
+
+            return { ok: true, status: 200, type: 'basic', headers: { get: () => 'application/json' }, json: async () => ({ serverNowMs: NOW, invites: answer }) };
+        };
+        const due = async () => {
+            const timer = timers.shift();
+            await timer.callback();
+
+            return timer.ms;
+        };
+
+        try {
+            // The studio page knows the guest on air (its last ask while shown), then OBS comes in front: it keeps asking
+            // every 30 s while the guest is on air
+            const studio = new StudioInvites({ url: '/studio?page=studio', serverNow: () => NOW, onChange() {}, asksWhileHidden: true });
+            studio.merge(answer);
+            await studio.refresh();
+            assert.equal(asks, 1);
+            assert.equal(timers.at(-1).ms, HIDDEN_BEAT_MS);
+            assert.equal(HIDDEN_BEAT_MS * 3 < 180_000, true, 'three asks fit before StudioGuestsLeftAlone ends a guest');
+            assert.equal(await due(), HIDDEN_BEAT_MS);
+            assert.equal(asks, 2);
+
+            // Nothing happening any more: a hidden page stops asking
+            answer = [invite({ status: 'ended', onAirFromMs: NOW - 60_000, onAirToMs: NOW })];
+            await due();
+            assert.equal(asks, 3);
+            assert.equal(timers.at(-1).ms, IDLE_POLL_MS);
+            await due();
+            assert.equal(asks, 3, 'hidden and quiet: no ask');
+            studio.close();
+
+            // The moderators' console in a hidden tab never asks, a guest on air or not
+            timers.length = 0;
+            answer = [invite({ status: 'joined', onAirFromMs: NOW - 60_000 })];
+            const console_ = new StudioInvites({ url: '/studio', serverNow: () => NOW, onChange() {} });
+            console_.merge(answer);
+            await console_.refresh();
+            assert.equal(asks, 3);
+            assert.equal(timers.at(-1).ms, OPEN_POLL_MS);
+            console_.close();
+        } finally {
+            Object.assign(globalThis, saved);
+        }
     },
 
     async 'studio: the audience is the count of the room less the visible ones and the host'() {

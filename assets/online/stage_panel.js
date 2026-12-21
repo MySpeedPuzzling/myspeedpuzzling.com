@@ -494,10 +494,16 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             const nextEnd = roundEndsAtMs(state, serverNow());
 
             if (nextEnd !== endsAt) {
+                const now = serverNow();
+                // An update seen past the end before the timer fired (a late timer, a throttled tab) still reads
+                const endPassed = ending !== null && nextEnd === null && endsAt !== null && Number.isFinite(now) && endsAt + END_READ_AFTER_MS <= now;
                 timers.clear(ending);
                 ending = null;
                 endsAt = nextEnd;
-                const now = serverNow();
+
+                if (endPassed && stage?.scene === 'live') {
+                    reader?.signal();
+                }
 
                 if (nextEnd !== null && Number.isFinite(now)) {
                     ending = timers.set(() => {

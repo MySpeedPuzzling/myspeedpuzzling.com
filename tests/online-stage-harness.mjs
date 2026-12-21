@@ -777,6 +777,34 @@ const scenarios = {
         assert.equal(roundEndsAtMs(null, 1000), null);
     },
 
+    'the panel Live: an update seen past the end before the end timer fired (a late timer, a throttled tab) still reads the wall': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const { panel, context, log, timers, video } = await mounted({
+            people: directory,
+            answers: [{ stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }] }, { stage: stage({ scene: 'live' }), wall: [] }],
+        });
+        const endsAtMs = 1_000_000 + timers.now() + 10_000;
+        const running = { round: { id: 'r1', stopwatchStatus: 'running', startedAtMs: endsAtMs - 3_600_000, endsAtMs } };
+        panel.update(running);
+        assert.equal(log.reads.length, 1);
+
+        // The server clock is past the end + 1 s, but the timer has not fired yet - then a state arrives
+        context.clock.serverNow = () => endsAtMs + END_READ_AFTER_MS + 5;
+        panel.update(running);
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2, 'the pending end read is not dropped');
+        assert.deepEqual(video.last().puzzles, []);
+
+        // Once: the dropped timer reads nothing more
+        await timers.advance(10_000 + END_READ_AFTER_MS + MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2);
+        panel.unmount();
+    },
+
     'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {
         const doc = fakeDocument();
         const rows = [{ place: '1', who: 'Ann', time: '10:00' }, { place: '2', who: 'Bob', time: '11:00' }];

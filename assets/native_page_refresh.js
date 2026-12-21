@@ -835,6 +835,12 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
         const partsOf = (root) => [...root.children].filter((element) => element.matches(OUTSIDE_PARTS));
         const plain = (element) => {
+            // A part whose words follow the clock (the live event pill: "in 6 h" → "Live", counted on by its controller)
+            // names what it is in `data-refresh-key` - compared instead of its HTML
+            const key = element.getAttribute('data-refresh-key');
+            if (key !== null) {
+                return `${element.tagName}:${key}`;
+            }
             const copy = element.cloneNode(true);
             copy.querySelectorAll('img.loaded').forEach((img) => img.classList.remove('loaded'));
             // `is-away`: the launcher or the live pill slipped away while scrolling (comparison_launcher_controller.js,

@@ -35,7 +35,8 @@ table, `tests/fixtures/live-event-when-cases.json` (change all three together).
 - **Today's rounds**: rounds whose start falls on today in their own zone, with a known day (`day_known`) and a typed
   start (`start_time_known` - a backfilled round without a time says nothing but "Today").
 - **A round's start**: the stopwatch's (`stopwatch_started_at`) while it counts down or runs - an online round's clock or
-  the hall stopwatch, started early or late - else the scheduled `starts_at`.
+  the hall stopwatch, started early or late - else the scheduled `starts_at`. A stopped stopwatch falls back to the
+  schedule (in the hall "stopped" can be a pause), so a round stopped early says Live until its scheduled end.
 - **Live**: `[start, start + minutes_limit)`; without a limit `[start, start + 2 h)`, cut at the event's next round start
   when that comes earlier.
 - Words: before the day's first start "in 6 h" (from 3 h whole hours, rounded), "in 2 h 30 min" (1-3 h), "in 25 min"
@@ -127,14 +128,17 @@ Both pills sit on one line: the live pill's `max-width` leaves the launcher's wi
   (`JoinOnlineRound`), the venue's check-in, a confirmed personal link and pairs/teams. A cache that is down logs a
   warning and the write still succeeds.
 - Still on the 3-minute TTL (no participant row changes): an event moved, renamed, published, rejected or put into a
-  series, rounds added or moved, a stopwatch started, a new maintainer, series or organization team member.
+  series, rounds added or moved, a stopwatch started, a new maintainer, series or organization team member - and the
+  set-based paths that remove participant rows by SQL, not through the entities: an event or series deleted (a tap
+  meanwhile finds its 404), converted to a series (`ConvertCompetitionToSeriesHandler`), an account deleted.
 - Why inline and not lazy: a lazy frame costs a request on every page view and a visible pop-in in the apps. Why not
   joined to the profile row: measured on the dev database, the statement adds 3-9 ms of planning to every request.
 - There from the first paint (server-rendered, nothing to wait for). `live_event_pill_controller.js` (eager) counts the
   words on and lets the pill slip away while scrolling down like the launcher (same step and edge rules), never while
   the list is open or a key has focus.
 - `native_page_refresh.js` treats `.live-event-pill` as an outside part (like the launcher): a refreshed page brings
-  the current pill; `is-away` is not page data.
+  the current pill. Its words follow the clock, so the refresh compares the pill's `data-refresh-key` (the links, names,
+  roles and windows) instead of its HTML: the same pill stays (an open list stays open, `is-away` too), another replaces it.
 - Worker mode: the service is `readonly` and keeps nothing between requests (the cache is the pool).
 
 ## Tests

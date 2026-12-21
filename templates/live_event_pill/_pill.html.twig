@@ -36,8 +36,13 @@
     {# No footer in the apps: room under the page's last content - the launcher's spacer, once for both #}
     <div class="comparison-launcher-spacer{{ is_android() ? ' is-android-app' }}" aria-hidden="true"></div>
 {% endif %}
+{# What the pill is, without the words the clock changes: a refreshed app page (native_page_refresh.js) compares this
+   key, so a pill the controller counted on is not swapped (an open list stays open) #}
+{% set refresh_key = [beside_comparison, is_android(), is_ios()] %}
+{% for shortcut in shortcuts %}{% set refresh_key = refresh_key|merge([[path(shortcut.route, shortcut.routeParameters), shortcut.name, shortcut.role.value, shortcut.windows]]) %}{% endfor %}
 <div class="live-event-pill{{ many ? ' dropup' }}{{ beside_comparison ? ' is-beside-comparison' }}{{ is_android() ? ' is-android-app' }}{{ is_ios() ? ' is-ios-app' }}"
      data-controller="live-event-pill"
+     data-refresh-key="{{ refresh_key|json_encode }}"
      data-live-event-pill-texts-value="{{ texts|json_encode }}"
      data-nosnippet>
     {% if many %}

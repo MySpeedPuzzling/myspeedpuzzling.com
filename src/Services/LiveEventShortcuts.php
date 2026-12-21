@@ -59,11 +59,10 @@ readonly final class LiveEventShortcuts
      */
     public function forPlayer(string $playerId, null|string $routeName = null, array $routeParameters = []): array
     {
-        $now = $this->clock->now();
-        $shortcuts = [];
-
+        // The whole answer fails open - reading (Redis, the statement) and deciding (a zone, a cached candidate of an
+        // older shape): a pill must never break a page
         try {
-            $candidates = $this->candidates($playerId);
+            return $this->shortcutsOf($this->candidates($playerId), $routeName, $routeParameters);
         } catch (Throwable $exception) {
             $this->logger->warning('"Your event is live" could not read the player\'s events - no pill shown', [
                 'exception' => $exception,
@@ -72,6 +71,17 @@ readonly final class LiveEventShortcuts
 
             return [];
         }
+    }
+
+    /**
+     * @param list<LiveEventCandidate> $candidates
+     * @param array<string, mixed> $routeParameters
+     * @return list<LiveEventShortcut>
+     */
+    private function shortcutsOf(array $candidates, null|string $routeName, array $routeParameters): array
+    {
+        $now = $this->clock->now();
+        $shortcuts = [];
 
         foreach ($candidates as $candidate) {
             $day = $candidate->days->dayOf($now);

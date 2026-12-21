@@ -582,6 +582,11 @@ export function createLoungePanel({
         openChat.type = 'button';
         openChat.addEventListener('click', () => {
             if (!box.open) {
+                // One sheet at a time: "Message the hosts" goes (its own close listener keeps the typed text)
+                for (const sheet of element.ownerDocument.querySelectorAll?.('dialog.compete-messages__box[open]') ?? []) {
+                    sheet.close();
+                }
+
                 box.show();
                 text.focus?.();
             }

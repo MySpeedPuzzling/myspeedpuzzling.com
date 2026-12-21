@@ -477,6 +477,20 @@ const scenarios = {
         assert.equal(polling.reads.length, 3, 'nothing after unmount');
     },
 
+    "after a recorded finish no \"I'm done\" - the round still runs, the page holds the person's own time": async () => {
+        const scene = setUp();
+        scene.context.result = () => ({ seconds: 147, caption: 'saved' });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'finished' });
+        linkButton(scene.element).click();
+        const box = scene.element.children[3];
+        assert.equal(box.open, true);
+        assert.equal(box.children.find((node) => node._text?.startsWith("I'm done")), undefined, 'no second time report');
+        assert.ok(box.children.find((node) => node._text === TEXTS.messages_problem), '"I have a problem" stays');
+        assert.ok(box.find((node) => node.tagName === 'textarea'), 'and the text field');
+        scene.panel.unmount();
+    },
+
     "the link shows where a puzzler needs it, never in a preview, and keeps the tap's moment and time": async () => {
         const scene = setUp();
         scene.panel.mount(scene.element, scene.context);

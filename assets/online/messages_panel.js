@@ -469,9 +469,16 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     const openSheet = () => {
         const claimedMs = Math.round(serverNow());
         const toNext = answersNext();
+        // The page holds a finish of its own (context.result() = the finished screen's result): no "I'm done - my time
+        // is …" - it invited a second, confusing time report (2026-12-21)
+        const finished = Number.isFinite(context.result?.()?.seconds);
+        // One sheet at a time: the lounge's chat goes (its typed text stays in it)
+        for (const chat of element?.ownerDocument?.querySelectorAll?.('dialog.compete-lounge__box[open]') ?? []) {
+            chat.close();
+        }
         sheet = {
             claimedMs,
-            elapsedMs: screen === AWAITING_SCREEN ? null : timeAtTap(state, claimedMs),
+            elapsedMs: screen === AWAITING_SCREEN || finished ? null : timeAtTap(state, claimedMs),
             roundId: toNext ? next.id : roundId,
             about: toNext ? next.name : null,
             text: draft,

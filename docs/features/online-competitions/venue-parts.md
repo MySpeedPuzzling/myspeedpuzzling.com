@@ -530,7 +530,10 @@ message to the hosts.
   after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
   once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
   A row whose ids are not all in `people` is not drawn, the places stay. A failed read keeps the rows and says "No
-  connection - your time is saved". The panel context gained `people()` and `streamLive()`.
+  connection - your time is saved". The panel context gained `people()` and `streamLive()`. While the host's stage
+  shows its Results scene the board folds to its title and line ("Live results · 2 finished") by CSS alone
+  (`compete.scss`, `:has(.compete-live-stage[data-scene="results"])`, 2026-12-21): rows and the Hide button go, the
+  switch and the reads stay, the window after Done keeps its list.
 - **The "Live results" switch**: "Get ready" is not built, so it sits on the board itself (Hide / Show live results),
   kept in `localStorage` `msp:compete:live-results`, default on; off = only the switch, no reads, no names.
 - **Publishing by itself**: `online_round.publishes_itself` (default false; `EnableOnlineRound` turns it on when the

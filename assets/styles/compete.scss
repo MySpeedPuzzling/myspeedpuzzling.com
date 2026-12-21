@@ -2108,6 +2108,16 @@ html:has(.compete) body {
     }
 }
 
+// While the host's stage shows the results, the page's own Live results fold to their one line ("Live results ·
+// 2 finished") - the same list twice read as a glitch (2026-12-21). Only the look: the switch and what is read stay;
+// its button goes too, so nobody turns the switch off for good by mistake. In the window after Done the list stays
+.compete:has(.compete-live-stage[data-scene="results"]:not([hidden])) .compete-board:not(.is-off):not(.compete-window .compete-board) {
+    .compete-board__rows,
+    .compete-board__switch {
+        display: none;
+    }
+}
+
 // Messages between the puzzler and the hosts (assets/online/messages_panel.js, venue-parts.md §2): a quiet link under
 // the board, the sheet in the page's flow, and a host's message over the top of the screen until OK - above everything
 // of the page, never under the Finished button's finger for longer than one tap.

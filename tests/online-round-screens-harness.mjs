@@ -1173,6 +1173,19 @@ const scenarios = {
         assert.ok(zIndex('.compete-messages__notice') > zIndex('.compete-window'), 'the notice stays above the window - a host\'s word is never covered');
     },
 
+    'live results fold to their line while the stage shows the results - the look only, never in the window (compete.scss)': async () => {
+        const sass = require('sass');
+        // Sass writes the attribute without quotes
+        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css.replaceAll('[data-scene=results]', '[data-scene="results"]');
+        const scope = '.compete:has(.compete-live-stage[data-scene="results"]:not([hidden])) .compete-board:not(.is-off):not(.compete-window .compete-board)';
+        const at = css.indexOf(`${scope} .compete-board__rows`);
+        assert.notEqual(at, -1, 'the rows fold');
+        const rule = css.slice(at, css.indexOf('}', at));
+        assert.ok(rule.includes(`${scope} .compete-board__switch`), 'and the switch\'s button goes with them (no switch turned off for good)');
+        assert.match(rule, /display:\s*none/);
+        assert.ok(!rule.includes('.compete-board__line'), 'the line "2 finished" stays');
+    },
+
     'dark mode: every heading of the page takes a colour token, outline buttons lose the site\'s white background (compete.scss)': async () => {
         const sass = require('sass');
         const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;

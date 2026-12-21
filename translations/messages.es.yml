@@ -12193,8 +12193,6 @@ online_rounds:
             solving_ahead: "Aún lo hace por adelantado"
             done: "Terminaron o indicaron sus piezas: %count%"
         title: "Sala de control"
-        intro: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea, a quién le funciona la cámara y quién ha terminado."
-        intro_simple: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea y quién ha terminado."
         tools:
             review: "Revisión"
             accuracy: "Precisión"

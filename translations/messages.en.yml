@@ -12439,8 +12439,6 @@ online_rounds:
             solving_ahead: "Still solving in advance"
             done: "Finished or sent their pieces: %count%"
         title: "Control room"
-        intro: "Start the round here and watch everybody's phone: who is ready, who is online, whose camera works and who has finished."
-        intro_simple: "Start the round here and watch everybody's phone: who is ready, who is online and who has finished."
         tools:
             review: "Review"
             accuracy: "Accuracy"

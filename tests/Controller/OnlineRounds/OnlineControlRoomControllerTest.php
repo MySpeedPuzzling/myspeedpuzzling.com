@@ -91,11 +91,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertSame('/-/time', $urls['time'] ?? null);
         self::assertCount(1, $crawler->filter('[data-online-control-target="endDialog"]'), '"End now" asks in the page');
 
-        // The intro names the camera only for a round that films the puzzle
-        self::assertStringContainsString('whose camera works', $crawler->filter('[data-online-control-intro]')->text());
-        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id = :id", ['id' => self::ROUND]);
-        $simple = $browser->request('GET', self::PAGE);
-        self::assertSame("Start the round here and watch everybody's phone: who is ready, who is online and who has finished.", $simple->filter('[data-online-control-intro]')->text());
+        // No intro under the title: "Start in 10 s" stands on the first screen (host quick wins, 2026-12-21)
+        self::assertCount(0, $crawler->filter('[data-online-control-intro]'));
     }
 
     public function testAnOrganiserWithoutCompetitionEditIsRefusedAndOneWithItOpensIt(): void

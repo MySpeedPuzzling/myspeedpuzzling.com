@@ -31,7 +31,8 @@
             </div>
             <textarea class="form-control" id="online-messages-text" name="text" rows="2" maxlength="300" required data-online-messages-host-target="text" aria-describedby="online-messages-help"></textarea>
             <div class="form-text" id="online-messages-help">{{ 'online_rounds.messages.send_help'|trans }}</div>
-            <button type="submit" class="btn btn-sm btn-primary mt-2">{{ 'online_rounds.messages.send'|trans }}</button>
+            {#- Outline: the page's one solid button is the clock's (organizer-pages.md rule 2) -#}
+            <button type="submit" class="btn btn-sm btn-outline-primary mt-2">{{ 'online_rounds.messages.send'|trans }}</button>
         </form>
         <p class="small mt-2 mb-0" role="status" aria-live="polite" data-online-messages-host-target="said"></p>
     </div>

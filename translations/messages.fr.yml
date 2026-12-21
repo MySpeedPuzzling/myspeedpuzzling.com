@@ -12188,8 +12188,6 @@ online_rounds:
             solving_ahead: "Encore en cours, à l'avance"
             done: "Ont terminé ou déclaré leurs pièces : %count%"
         title: "Salle de contrôle"
-        intro: "Lancez la manche ici et suivez le téléphone de chacun : qui est prêt, qui est en ligne, quelle caméra fonctionne et qui a terminé."
-        intro_simple: "Lancez la manche ici et suivez le téléphone de chacun : qui est prêt, qui est en ligne et qui a terminé."
         tools:
             review: "Vérification"
             accuracy: "Précision"

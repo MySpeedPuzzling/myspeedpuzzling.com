@@ -12192,8 +12192,6 @@ online_rounds:
             solving_ahead: "Ještě skládá předem"
             done: "Dokončili nebo nahlásili dílky: %count%"
         title: "Velín"
-        intro: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online, komu funguje kamera a kdo už dokončil."
-        intro_simple: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online a kdo už dokončil."
         tools:
             review: "Kontrola"
             accuracy: "Přesnost"

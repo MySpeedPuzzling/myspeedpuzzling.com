@@ -12193,8 +12193,6 @@ online_rounds:
             solving_ahead: "Puzzelt noch im Voraus"
             done: "Fertig oder Teile gemeldet: %count%"
         title: "Kontrollraum"
-        intro: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist, wessen Kamera funktioniert und wer fertig ist."
-        intro_simple: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist und wer fertig ist."
         tools:
             review: "Prüfung"
             accuracy: "Genauigkeit"

@@ -16843,6 +16843,13 @@ competition_toolkit:
         help: "[0,1]Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzle comes out at the start (after the countdown, if you schedule one) and can never be hidden again.|]1,Inf[Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzles come out at the start (after the countdown, if you schedule one) and can never be hidden again."
         confirm: "[0,1]Start the stopwatch and reveal the puzzle at the start? Once out, it can never be hidden again.|]1,Inf[Start the stopwatch and reveal the %count% puzzles at the start? Once out, they can never be hidden again."
         button_suffix: "{0}reveal no puzzle|{1}reveal 1 puzzle|]1,Inf[reveal %count% puzzles"
+        # The control room's tick beside "Start in 10 s" (%puzzles% = the names, drawn bold by the template)
+        control:
+            checkbox: "Reveal %puzzles% at GO"
+            checkbox_delayed: "Reveal %puzzles% %minutes% min after GO"
+            test_run: "[0,1]Test run: the puzzle stays secret|]1,Inf[Test run: the puzzles stay secret"
+            help: "[0,1]Tick it for the real start - once out, the puzzle can never be hidden again.|]1,Inf[Tick it for the real start - once out, the puzzles can never be hidden again."
+            help_delayed: "[0,1]Tick it for the real start - once out, the puzzle can never be hidden again. Stop, pause or reset the stopwatch before then and it stays hidden.|]1,Inf[Tick it for the real start - once out, the puzzles can never be hidden again. Stop, pause or reset the stopwatch before then and they stay hidden."
         scope:
             everywhere: "everywhere on MySpeedPuzzling"
             name_everywhere: "its name everywhere, its picture on this event"

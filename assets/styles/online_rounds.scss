@@ -1223,6 +1223,38 @@ $online-danger: #b92740;
     }
 }
 
+// "Reveal <puzzle> at GO" - the start row's first part, directly left of "Start in 10 s"; on a phone a line of its own
+.online-control-reveal {
+    flex: 0 1 24rem;
+    min-width: 0;
+
+    @media (max-width: 575.98px) {
+        flex-basis: 100%;
+    }
+
+    .form-check-label {
+        font-weight: 500;
+    }
+}
+
+// While it is unticked: a test run, said in amber - gone the moment the box is ticked (no script)
+.online-control-reveal-test {
+    margin: .25rem 0 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: shade-color($warning, 60%);
+
+    .form-check-input:checked ~ & {
+        display: none;
+    }
+}
+
+.online-control-reveal-help {
+    margin: .25rem 0 0;
+    font-size: .8125rem;
+    color: $online-muted;
+}
+
 .online-control-start-at {
     .form-label {
         margin-bottom: .25rem;

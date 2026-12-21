@@ -16599,6 +16599,12 @@ competition_toolkit:
         help: "[0,1]Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: el puzzle se revela al inicio (tras la cuenta atrás, si programas una) y nunca puede volver a ocultarse.|]1,Inf[Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan al inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse."
         confirm: "[0,1]¿Iniciar el cronómetro y revelar el puzzle al inicio? Una vez revelado, nunca puede volver a ocultarse.|]1,Inf[¿Iniciar el cronómetro y revelar los %count% puzzles al inicio? Una vez revelados, nunca pueden volver a ocultarse."
         button_suffix: "{0}no revelar ningún puzzle|{1}revelar 1 puzzle|]1,Inf[revelar %count% puzzles"
+        control:
+            checkbox: "Revelar %puzzles% al inicio"
+            checkbox_delayed: "Revelar %puzzles% %minutes% min después del inicio"
+            test_run: "[0,1]Prueba: el puzzle sigue en secreto|]1,Inf[Prueba: los puzzles siguen en secreto"
+            help: "[0,1]Márcalo para el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse.|]1,Inf[Márcalo para el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse."
+            help_delayed: "[0,1]Márcalo para el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto.|]1,Inf[Márcalo para el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos."
         scope:
             everywhere: "en todo MySpeedPuzzling"
             name_everywhere: "su nombre en todas partes, su imagen en este evento"

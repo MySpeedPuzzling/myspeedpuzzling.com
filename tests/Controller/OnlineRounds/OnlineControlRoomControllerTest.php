@@ -95,6 +95,38 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-online-control-intro]'));
     }
 
+    /**
+     * A secret puzzle revealed at the stopwatch start: the tick is the start row's first part, directly before
+     * "Start in 10 s", names the puzzle, says "test run" while unticked - and is never ticked by itself.
+     */
+    public function testTheRevealTickStandsBesideStartAndIsOffByDefault(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'stopwatch' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+
+        $crawler = $browser->request('GET', self::PAGE);
+
+        self::assertResponseIsSuccessful();
+        $actions = $crawler->filter('.online-control-actions')->children();
+        self::assertSame('online-control-reveal', $actions->eq(0)->attr('class'));
+        self::assertCount(1, $actions->eq(1)->filter('[data-action="online-control#startInTen"]'));
+        $tick = $crawler->filter('#online-control-reveal');
+        self::assertNull($tick->attr('checked'));
+        self::assertSame('revealCheckbox', $tick->attr('data-online-control-target'));
+        self::assertNotEmpty($tick->attr('data-reveal-hash'));
+        self::assertStringContainsString('can never be hidden again', (string) $tick->attr('data-reveal-confirm'));
+        $label = trim($crawler->filter('label[for="online-control-reveal"]')->text());
+        $name = trim($crawler->filter('label[for="online-control-reveal"] strong')->text());
+        self::assertNotSame('', $name);
+        self::assertSame('Reveal ' . $name . ' at GO', $label);
+        self::assertSame('Test run: the puzzle stays secret', trim($crawler->filter('.online-control-reveal-test')->text()));
+        self::assertStringContainsString('can never be hidden again', $crawler->filter('#online-control-reveal-help')->text());
+    }
+
     public function testAnOrganiserWithoutCompetitionEditIsRefusedAndOneWithItOpensIt(): void
     {
         $browser = self::createClient();

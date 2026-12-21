@@ -16595,6 +16595,12 @@ competition_toolkit:
         help: "[0,1]Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt."
         confirm: "{0}Spustit stopky a při startu odhalit puzzle? Jakmile bude venku, už ho nikdy nepůjde skrýt.|{1}Spustit stopky a při startu odhalit puzzle? Jakmile bude venku, už ho nikdy nepůjde skrýt.|[2,4]Spustit stopky a při startu odhalit %count% puzzle? Jakmile budou venku, už je nikdy nepůjde skrýt.|[5,Inf[Spustit stopky a při startu odhalit %count% puzzlí? Jakmile budou venku, už je nikdy nepůjde skrýt."
         button_suffix: "{0}neodhalit žádné puzzle|{1}odhalit 1 puzzle|[2,4]odhalit %count% puzzle|[5,Inf[odhalit %count% puzzlí"
+        control:
+            checkbox: "Odhalit %puzzles% při startu"
+            checkbox_delayed: "Odhalit %puzzles% %minutes% min po startu"
+            test_run: "[0,1]Zkušební start: puzzle zůstane tajné|]1,Inf[Zkušební start: puzzle zůstanou tajná"
+            help: "[0,1]Pro ostrý start zaškrtni - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt.|]1,Inf[Pro ostrý start zaškrtni - jakmile budou puzzle venku, už je nikdy nepůjde skrýt."
+            help_delayed: "[0,1]Pro ostrý start zaškrtni - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstane skryté.|]1,Inf[Pro ostrý start zaškrtni - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstanou skrytá."
         scope:
             everywhere: "všude na MySpeedPuzzling"
             name_everywhere: "jeho název všude, obrázek na této události"

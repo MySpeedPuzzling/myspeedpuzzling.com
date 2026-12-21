@@ -549,7 +549,7 @@
         {% if comparison_launcher %}
             {{ include('comparison_entry/_launcher.html.twig', {line_up: logged_user.profile.comparisonLineUp, just_added: comparison_just_added}) }}
         {% endif %}
-        {%- if live_event_shortcuts is not empty %}{{ include('live_event_pill/_pill.html.twig', {shortcuts: live_event_shortcuts, beside_comparison: comparison_launcher}) }}{% endif %}
+        {%- if live_event_shortcuts is not empty %}{{ include('live_event_pill/_pill.html.twig', {shortcuts: live_event_shortcuts, beside_comparison: comparison_launcher, viewer_zone: logged_user.profile.timezone}) }}{% endif %}
 
         {# Announcement modals (docs/features/announcement-modals.md): at most one, once per player ever.
            Calling announcement_modal() claims it for this page view - keep this the only call. #}

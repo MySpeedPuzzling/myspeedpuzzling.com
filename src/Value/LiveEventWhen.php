@@ -14,7 +14,9 @@ use DateTimeImmutable;
  * - A round's live window: [start, start + its time limit); without a limit [start, start + 2 h), cut at the event's
  *   next round start when that comes earlier. The start is the stopwatch's while it counts down or runs
  *   (GetLiveEventCandidates), else the scheduled one.
- * - Today's windows: rounds whose start falls on today in their own zone, with a known day and a typed start time.
+ * - Today's windows: rounds whose start falls on today in their own zone, with a known day and a typed start time -
+ *   and a round of an earlier day while its window still runs past midnight (then it alone makes today an event day,
+ *   LiveEventShortcuts; the pill goes when it ends).
  * - before: no round of today has started yet - "in 6 h" (from 3 h whole hours, rounded), "in 2 h 30 min" (1-3 h),
  *   "in 25 min" (minutes rounded up), "starting" under a minute.
  * - live: now is inside a window - "Live", the pulsing dot.
@@ -69,32 +71,45 @@ readonly final class LiveEventWhen
 
         foreach ($rounds as $round) {
             $start = $round->startsAt;
+            $end = self::endOf($round, $starts);
             $startDay = OccurrenceDates::localDay(new DateTimeImmutable('@' . $start), $round->zone)->format('Y-m-d');
+            $isToday = $startDay === OccurrenceDates::localDay($now, $round->zone)->format('Y-m-d');
 
-            if ($startDay !== OccurrenceDates::localDay($now, $round->zone)->format('Y-m-d')) {
-                continue;
+            // A round of an earlier day still live past midnight (23:00 without a limit = live until 01:00) is today's
+            // too until its window ends - then it is gone, not "Today"
+            if ($isToday || ($start <= $now->getTimestamp() && $now->getTimestamp() < $end)) {
+                $windows[] = [$start, $end];
             }
-
-            if ($round->minutesLimit !== null && $round->minutesLimit > 0) {
-                $end = $start + $round->minutesLimit * 60;
-            } else {
-                $end = $start + self::LIVE_WITHOUT_LIMIT_SECONDS;
-
-                foreach ($starts as $nextStart) {
-                    if ($nextStart > $start) {
-                        $end = min($end, $nextStart);
-
-                        break;
-                    }
-                }
-            }
-
-            $windows[] = [$start, $end];
         }
 
         usort($windows, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
 
         return $windows;
+    }
+
+    /**
+     * A round's live window ends after its limit, or 2 h after its start without one - at the event's next start when
+     * that comes earlier
+     *
+     * @param list<int> $starts every round's start, sorted
+     */
+    private static function endOf(LiveEventRoundTime $round, array $starts): int
+    {
+        $start = $round->startsAt;
+
+        if ($round->minutesLimit !== null && $round->minutesLimit > 0) {
+            return $start + $round->minutesLimit * 60;
+        }
+
+        $end = $start + self::LIVE_WITHOUT_LIMIT_SECONDS;
+
+        foreach ($starts as $nextStart) {
+            if ($nextStart > $start) {
+                return min($end, $nextStart);
+            }
+        }
+
+        return $end;
     }
 
     /**

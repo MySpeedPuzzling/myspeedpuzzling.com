@@ -60,6 +60,17 @@ final class LiveEventPillTest extends WebTestCase
         // One thing to tap: no × any more
         self::assertCount(1, $pill->filter('a, button'));
         self::assertStringContainsString('"in_hours":"in %hours% h"', (string) $pill->attr('data-live-event-pill-texts-value'));
+        // One time format: the browser picks one of the server's texts for each start, never formats a time itself
+        self::assertSame([[$start, 'Europe/Prague', 'starts at 18:00', 'starts at 18:00 (Czechia Time)']], json_decode((string) $link->attr('data-starts'), true));
+        self::assertSame((string) new \DateTimeImmutable(self::TODAY . ' 22:00:00 UTC')->getTimestamp(), $link->attr('data-gone-at'), 'midnight in Prague');
+        self::assertSame('', $pill->attr('data-live-event-pill-viewer-zone-value'));
+
+        // A player whose saved zone reads another hour is told whose 18:00 it is
+        $this->connection($browser)->executeStatement("UPDATE player SET timezone = 'America/New_York' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $zoned = $this->pill($browser, self::PAGE);
+        self::assertSame('starts at 18:00 (Czechia Time)', $zoned->filter('.live-event-pill-when')->attr('title'));
+        self::assertSame('America/New_York', $zoned->attr('data-live-event-pill-viewer-zone-value'));
+        $this->connection($browser)->executeStatement('UPDATE player SET timezone = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
 
         // Not on the page it leads to, nor on the event's other pages
         $this->assertNoPill($browser, '/en/events/lakeside-puzzle-day');
@@ -130,16 +141,17 @@ final class LiveEventPillTest extends WebTestCase
         self::assertSame('', $link->filter('.live-event-pill-when')->attr('title'));
         self::assertStringContainsString('is-live', (string) $link->filter('.live-dot')->attr('class'));
 
-        // The stopwatch decides once it counts down: started late at 12:10, the round has not begun - "in 10 min"
+        // The stopwatch decides once it counts down: started late at 12:10, the round has not begun - "in 10 min". Even
+        // when it was planned for yesterday: the stopwatch's day is an event day too
         $connection->executeStatement(
-            "UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = :at WHERE competition_id = :id",
-            ['at' => self::TODAY . ' 12:10:00', 'id' => $event],
+            "UPDATE competition_round SET starts_at = :planned, stopwatch_status = 'scheduled', stopwatch_started_at = :at WHERE competition_id = :id",
+            ['planned' => '2026-10-13 11:30:00', 'at' => self::TODAY . ' 12:10:00', 'id' => $event],
         );
         $this->forget($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertSame('in 10 min', trim($this->pill($browser, self::PAGE)->filter('.live-event-pill-when')->text()));
 
         // A round without a start time (start_time_known = false): no time, just "Today"
-        $connection->executeStatement("UPDATE competition_round SET start_time_known = false, stopwatch_status = NULL WHERE competition_id = :id", ['id' => $event]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = :today, start_time_known = false, stopwatch_status = NULL WHERE competition_id = :id", ['today' => self::TODAY . ' 11:30:00', 'id' => $event]);
         $this->forget($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $link = $this->pill($browser, self::PAGE)->filter('a.live-event-pill-link');
         self::assertSame('Today', trim($link->filter('.live-event-pill-when')->text()));
@@ -473,7 +485,7 @@ final class LiveEventPillTest extends WebTestCase
     {
         /** @var LiveEventShortcuts $shortcuts */
         $shortcuts = $browser->getContainer()->get(LiveEventShortcuts::class);
-        $shortcuts->forget($playerId);
+        $shortcuts->forget([$playerId]);
     }
 
     private function connection(KernelBrowser $browser): Connection

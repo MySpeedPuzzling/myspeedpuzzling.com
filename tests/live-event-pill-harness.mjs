@@ -65,7 +65,6 @@ application.register('live-event-pill', PillController);
 const settle = () => new Promise((resolve) => { globalThis.setTimeout(resolve, 20); });
 
 const texts = {
-    starts_at: 'starts at %time%',
     starting: 'starting',
     in_minutes: 'in %minutes% min',
     in_hours_minutes: 'in %hours% h %minutes% min',
@@ -82,18 +81,28 @@ const texts = {
 const now = () => Math.floor(nowMs / 1000);
 const start = now() + 25 * 60;
 
-// One event, its round in 25 minutes - as the server rendered it
-window.document.body.innerHTML = `<div class="live-event-pill" data-controller="live-event-pill" data-live-event-pill-texts-value='${JSON.stringify(texts)}'>`
-    + `<a class="live-event-pill-link" href="/en/events/x" data-live-event-pill-target="event" data-windows="[[${start},${start + 3600}]]" data-label="X is on today" data-role-word="">`
+// The server's texts for that start: the browser only picks one (the round's zone named when the viewer's clock differs)
+const starts = JSON.stringify([[start, 'Europe/Prague', 'starts at 18:00', 'starts at 18:00 (Czechia Time)']]);
+const goneAt = start + 3600 + 600;
+const onePill = (viewerZone) => `<div class="live-event-pill" data-controller="live-event-pill" data-live-event-pill-texts-value='${JSON.stringify(texts)}' data-live-event-pill-viewer-zone-value="${viewerZone}">`
+    + `<a class="live-event-pill-link" href="/en/events/x" data-live-event-pill-target="event" data-windows="[[${start},${start + 3600}]]" data-starts='${starts}' data-gone-at="${goneAt}" data-label="X is on today" data-role-word="">`
     + '<span class="live-dot is-upcoming" data-role="dot"></span><span class="live-event-pill-text"><span class="live-event-pill-name">X</span>'
     + '<span class="live-event-pill-when" data-role="when">in 25 min</span></span></a></div>';
+
+// A viewer in New York is told whose 18:00 it is
+window.document.body.innerHTML = onePill('America/New_York');
+await settle();
+facts.elsewhere = { title: window.document.querySelector('[data-role="when"]').title };
+
+// One event, its round in 25 minutes - as the server rendered it, for a viewer in Prague
+window.document.body.innerHTML = onePill('Europe/Prague');
 await settle();
 const pill = window.document.querySelector('.live-event-pill');
 const link = pill.querySelector('a');
 const words = () => link.querySelector('[data-role="when"]').textContent;
 const dot = () => [...link.querySelector('[data-role="dot"]').classList].filter((name) => name.startsWith('is-'));
 
-facts.connected = { words: words(), dot: dot(), nextTimerMs: timers.at(-1)?.delay, ariaHasTime: /starts at \d/.test(link.getAttribute('aria-label') ?? '') };
+facts.connected = { words: words(), dot: dot(), nextTimerMs: timers.at(-1)?.delay, title: link.querySelector('[data-role="when"]').title, aria: link.getAttribute('aria-label') };
 
 // 30 s later: still counting down
 nowMs += 30_000;
@@ -108,11 +117,22 @@ nowMs = start * 1000 + 50;
 timers.at(-1).callback();
 facts.atTheStart = { words: words(), dot: dot(), aria: link.getAttribute('aria-label') };
 
+// The phone slept through the round's end: shown again, told at once - no timer needed
+nowMs = (start + 3600 + 5) * 1000;
+const timersBefore = timers.length;
+window.document.dispatchEvent(new window.Event('visibilitychange'));
+facts.shownAgain = { words: words(), dot: dot(), toldAtOnce: timers.length > timersBefore, hidden: pill.hidden };
+
+// Its day is over (data-gone-at): the pill goes
+nowMs = goneAt * 1000;
+timers.at(-1).callback();
+facts.gone = { hidden: pill.hidden };
+
 // Several events: the button's words follow the soonest, then Live
 const second = now() + 6 * 3600;
 window.document.body.innerHTML = `<div class="live-event-pill dropup" data-controller="live-event-pill" data-live-event-pill-texts-value='${JSON.stringify(texts)}'>`
     + '<button type="button" class="live-event-pill-link"><span class="live-dot is-today" data-live-event-pill-target="manyDot"></span><span class="live-event-pill-name" data-live-event-pill-target="manyText">2 events today</span></button>'
-    + `<a data-live-event-pill-target="event" data-windows="[[${now() + 40 * 60},${now() + 100 * 60}]]"><span class="live-dot" data-role="dot"></span><span data-role="when"></span></a>`
+    + `<a data-live-event-pill-target="event" data-windows="[[${now() + 40 * 60},${now() + 100 * 60}]]" data-gone-at="${now() + 110 * 60}"><span class="live-dot" data-role="dot"></span><span data-role="when"></span></a>`
     + `<a data-live-event-pill-target="event" data-windows="[[${second},${second + 3600}]]"><span class="live-dot" data-role="dot"></span><span data-role="when"></span></a></div>`;
 await settle();
 const many = () => window.document.querySelector('[data-live-event-pill-target="manyText"]').textContent;
@@ -121,6 +141,11 @@ facts.manyPill = { connected: { label: many(), rows: rows() } };
 nowMs += 40 * 60 * 1000;
 timers.at(-1).callback();
 facts.manyPill.whenOneStarts = { label: many(), rows: rows() };
+// The first one's live window past midnight ended (its data-gone-at): its row goes, the pill stays for the other
+nowMs += 70 * 60 * 1000;
+timers.at(-1).callback();
+const events = [...window.document.querySelectorAll('[data-live-event-pill-target="event"]')];
+facts.manyPill.whenOneIsGone = { hidden: events.map((element) => element.hidden), pillHidden: window.document.querySelector('.live-event-pill').hidden, label: many() };
 
 process.stdout.write(JSON.stringify(facts));
 process.exit(0);

@@ -33,7 +33,8 @@ One rule, `src/Value/LiveEventWhen.php`, with its browser twin `assets/live_even
 table, `tests/fixtures/live-event-when-cases.json` (change all three together).
 
 - **Today's rounds**: rounds whose start falls on today in their own zone, with a known day (`day_known`) and a typed
-  start (`start_time_known` - a backfilled round without a time says nothing but "Today").
+  start (`start_time_known` - a backfilled round without a time says nothing but "Today") - and a round of an earlier
+  day while its window still runs past midnight (23:00 without a limit = Live until 01:00).
 - **A round's start**: the stopwatch's (`stopwatch_started_at`) while it counts down or runs - an online round's clock or
   the hall stopwatch, started early or late - else the scheduled `starts_at`. A stopped stopwatch falls back to the
   schedule (in the hall "stopped" can be a pause), so a round stopped early says Live until its scheduled end.
@@ -42,13 +43,19 @@ table, `tests/fixtures/live-event-when-cases.json` (change all three together).
 - Words: before the day's first start "in 6 h" (from 3 h whole hours, rounded), "in 2 h 30 min" (1-3 h), "in 25 min"
   (minutes rounded up), "starting" under a minute; "Live" inside a window; "next in 40 min" between rounds; "Today" when
   today's rounds are over or no time is known. Relative only - the exact time ("starts at 18:30") is in the `title` and
-  the screen-reader label, in the device's time once the script runs (the server says it in the round's zone).
+  the screen-reader label. **One time format**: always the server's text, in the zone of the round that starts then;
+  its zone is named ("starts at 18:30 (Czechia Time)", `timezone_name()`) when the viewer's clock shows another hour
+  and minute - the player's saved zone (`player.timezone`) on the server, the same rule in the browser with the saved
+  zone or else the device's. The page carries both texts per start (`data-starts`, Twig `live_event_starts()`); the
+  script only picks, it never formats a time.
 - Texts `live_event_pill.when.*` + `starts_at` in 6 locales with each language's short units (cs "za 6 h", de "in 6
   Std.", fr "dans 6 h", es "en 6 h", ja "6時間後") - no plurals needed.
 - **In the browser**: the server renders its answer (no blip), the windows go along in `data-windows` (Unix seconds),
-  and `live_event_pill_controller.js` tells the words again every 30 s and at the second a window starts or ends - no
-  request, so it flips to Live at the right second. The cached candidate holds instants only, so a stopwatch started
-  meanwhile reaches the pill within the cache's 3 minutes.
+  and `live_event_pill_controller.js` tells the words again every 30 s, at the second a window starts or ends and when
+  the page is shown again (`visibilitychange`) - no request, so it flips to Live at the right second. It takes an event
+  away at `data-gone-at` - its day's midnight, or the end of a round still live then - and the pill with the last one
+  (several events: the row goes, the count waits for the next page). The cached candidate holds instants only, so a
+  stopwatch started meanwhile reaches the pill within the cache's 3 minutes.
 
 ## Who sees it
 
@@ -66,7 +73,9 @@ table, `tests/fixtures/live-event-when-cases.json` (change all three together).
 The whole event day, 00:00-24:00 in the event's zone (`LiveEventDays`):
 
 - With rounds whose day is known: the days its rounds **start**, each in its round's own zone (`RoundTimezone`). A Friday
-  and a Sunday round make Friday and Sunday, not the Saturday between.
+  and a Sunday round make Friday and Sunday, not the Saturday between. A stopwatch counting down or running on another
+  day than `starts_at` makes its own day an event day too.
+- Past midnight a round still live keeps the pill on the next day - Live - until its window ends; then it goes.
 - Without such rounds: every day from `date_from` to `date_to` in the zone of the event's country (else its series'),
   but not a span longer than 31 days (`OccurrenceDates::LONG_SPAN_DAYS`: the events page calls it ongoing, never live).
 - The time is read only through the clock (`ClockInterface`), never `date()`.
@@ -117,16 +126,20 @@ Both pills sit on one line: the live pill's `max-width` leaves the launcher's wi
   "today": the day, the words and "is this its own page" are decided on every request, so the pill turns on and off
   exactly at the event's midnight. The empty answer is cached too: most players pay one statement every 3 minutes, a
   warm page none.
-- **Fail-open**: anything that throws while reading (Redis down, a round row that cannot be read) is logged as a
-  warning with the exception and shows no pill - the page always renders.
+- **Fail-open**: anything that throws while reading or deciding (Redis down, a round row that cannot be read) shows
+  no pill - the page always renders. Logged with the exception as a warning (a Sentry issue) once a minute per worker,
+  the rest of that minute as info: a Redis outage would otherwise warn on every signed-in page view and use up
+  Sentry's 1,000 events an hour. A throttle in the service (its one field, when this worker last warned - no player
+  data, kept across requests on purpose) rather than an excluded channel: the first one still reaches Sentry.
 - **Forgotten after the commit**: `LiveEventShortcutChanges` (Doctrine `onFlush`) collects the players of every
   `competition_participant` row inserted, changed or removed (and the player a row was linked to before);
   `ForgetLiveEventShortcutsMiddleware` (command bus, outside `TransactionMiddleware`, next to
   `PublishNotificationCountsMiddleware`) forgets them once the outermost message committed, nothing after a rollback.
   Forgotten earlier, a page view between the forget and the commit would cache the old answer again. One write point,
   so it covers joining and leaving, the waitlist, the organiser's participants sheet, an import, a join-link join
-  (`JoinOnlineRound`), the venue's check-in, a confirmed personal link and pairs/teams. A cache that is down logs a
-  warning and the write still succeeds.
+  (`JoinOnlineRound`), the venue's check-in, a confirmed personal link and pairs/teams. All of a message's players go in
+  one round trip (the pool's `deleteItems()`); a cache that is down logs one warning naming every player id it could
+  not forget, and the write still succeeds.
 - Still on the 3-minute TTL (no participant row changes): an event moved, renamed, published, rejected or put into a
   series, rounds added or moved, a stopwatch started, a new maintainer, series or organization team member - and the
   set-based paths that remove participant rows by SQL, not through the entities: an event or series deleted (a tap
@@ -145,12 +158,18 @@ Both pills sit on one line: the live pill's `max-width` leaves the launcher's wi
 
 - `tests/Value/LiveEventDaysTest.php`: zones, midnights, round days, declared spans, long spans.
 - `tests/Value/LiveEventWhenTest.php`: the shared case table (one event, several), today's windows (limit, 2 h, cut by
-  the next round, another day, Kiritimati), dots.
+  the next round, another day, Kiritimati, yesterday's round past midnight: 23:00 no limit and 23:30 + 60 min at 00:05
+  and 01:05), dots.
+- `tests/Services/LiveEventShortcutsTest.php`: the same past-midnight rounds through the service (Live + `goneAt`, then
+  no pill), the zone of the round that starts next, the later midnight of two zones, one warning a minute.
+- `tests/Services/LiveEventShortcutChangesTest.php` (real flushes): new row, relink A → B (both), unlink (the old one),
+  delete, many rows (once each), across flushes until taken, reset, other entities name nobody.
 - `tests/Services/LiveEventShortcutsOwnPagesTest.php`: the event's own pages.
 - `tests/Controller/LiveEventPillTest.php`: guest none; participant → public page, "in 4 h" with its title and windows,
   one tap target; round days in Auckland; two events → "2 events · next in 18 h" and the list with each row's time;
-  "I'm going" in no round → pill, a running round → Live, a stopwatch counting down → "in 10 min", no start time →
-  Today; organiser wins → Manage; rejected none; series and organization teams yes, an admin no; a draft for its
+  `data-starts` / `data-gone-at`, a saved zone elsewhere → "starts at 18:00 (Czechia Time)"; "I'm going" in no round →
+  pill, a running round → Live, a stopwatch counting down → "in 10 min" (planned for yesterday: its day counts), no
+  start time → Today; organiser wins → Manage; rejected none; series and organization teams yes, an admin no; a draft for its
   creator (online → Online timing) and nobody else; published + personal link → Compete, and the next player on the same
   kernel never gets that answer or its token; beside the comparison launcher; in the iOS app yes, on a modal route no;
   soft-deleted, waitlisted, and a participant of an unapproved / rejected / draft event or of a rejected / draft series
@@ -158,10 +177,13 @@ Both pills sit on one line: the live pill's `max-width` leaves the launcher's wi
   messages); rounds at 23:30 in Kiritimati (UTC+14) and Pago Pago (UTC−11) through the SQL window, with their times; a
   throwing cache renders the page without the pill and logs the warning.
 - `tests/Services/MessengerMiddleware/ForgetLiveEventShortcutsMiddlewareTest.php`: forgotten after the outermost
-  message only, nothing after a rollback or inside an open transaction, a cache that is down never fails the message.
+  message only, nothing after a rollback or inside an open transaction, a nested message that throws and is caught
+  (the outer one still forgets, the caught one's players too), all players in one `deleteItems()`, a cache that is
+  down never fails the message and the warning names every id.
 - `tests/LiveEventPillScriptTest.php` (+ `live-event-pill-harness.mjs`): the browser twin over the shared case table;
   the real controller in jsdom with a fake clock - counting down, the timer set for the start second, Live with the
-  pulsing dot at it, the several-events button following the soonest then Live.
+  pulsing dot at it, told again when shown again, gone at `data-gone-at`, the server's zoned text for a viewer
+  elsewhere, the several-events button following the soonest then Live, a gone row.
 - `tests/DraftCanaryTest.php` `testTheLiveEventPillNamesADraftOnlyToItsTeam`.
 - Statement budgets: in tests the service's cache lives for the kernel's life (`config/services_test.php`), so the
   `*QueryBudgetTest` classes count a warm request, as production's Redis serves it.

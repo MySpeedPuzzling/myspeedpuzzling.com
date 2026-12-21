@@ -190,11 +190,18 @@ SQL;
             $zone = RoundTimezone::resolve($round['timezone'], $row['country_code'], $row['series_country_code']);
             $startsAt = new DateTimeImmutable($round['starts_at'], $utc);
             $roundDays[] = ['zone' => $zone, 'day' => OccurrenceDates::localDay($startsAt, $zone)->format('Y-m-d')];
+            $clockStart = $round['clock_start'] !== null ? new DateTimeImmutable($round['clock_start'], $utc) : null;
+
+            // A stopwatch counting down or running on another day than the schedule says (started late past midnight,
+            // or a day early): its day is an event day too (LiveEventDays::ofRoundDays() drops the same day twice)
+            if ($clockStart !== null) {
+                $roundDays[] = ['zone' => $zone, 'day' => OccurrenceDates::localDay($clockStart, $zone)->format('Y-m-d')];
+            }
 
             // "in 6 h" / "Live" only from a start somebody typed (start_time_known = false: noon of the day, no time)
             if ($round['start_time_known'] === true) {
                 $roundTimes[] = new LiveEventRoundTime(
-                    startsAt: ($round['clock_start'] !== null ? new DateTimeImmutable($round['clock_start'], $utc) : $startsAt)->getTimestamp(),
+                    startsAt: ($clockStart ?? $startsAt)->getTimestamp(),
                     zone: $zone,
                     minutesLimit: $round['minutes_limit'],
                 );

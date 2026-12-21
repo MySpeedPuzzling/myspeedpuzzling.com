@@ -90,6 +90,16 @@ final class LiveEventWhenTest extends TestCase
             LiveEventWhen::windowsOn([new LiveEventRoundTime($at('2026-10-15 09:30'), 'Pacific/Kiritimati', 60)], $now),
         );
         self::assertSame([], LiveEventWhen::windowsOn([new LiveEventRoundTime($at('2026-10-14 09:30'), 'Pacific/Kiritimati', 60)], $now));
+
+        // Past midnight in Prague (UTC+2): yesterday's round is one of today's while its window runs, then not at all
+        $lateNoLimit = [new LiveEventRoundTime($at('2026-10-13 21:00'), 'Europe/Prague', null)];
+        $lateWithLimit = [new LiveEventRoundTime($at('2026-10-13 21:30'), 'Europe/Prague', 60)];
+        $five = new DateTimeImmutable('2026-10-13 22:05:00 UTC');
+        $oneOhFive = new DateTimeImmutable('2026-10-13 23:05:00 UTC');
+        self::assertSame([[$at('2026-10-13 21:00'), $at('2026-10-13 23:00')]], LiveEventWhen::windowsOn($lateNoLimit, $five), '23:00 no limit at 00:05');
+        self::assertSame([], LiveEventWhen::windowsOn($lateNoLimit, $oneOhFive), '23:00 no limit at 01:05');
+        self::assertSame([[$at('2026-10-13 21:30'), $at('2026-10-13 22:30')]], LiveEventWhen::windowsOn($lateWithLimit, $five), '23:30 + 60 min at 00:05');
+        self::assertSame([], LiveEventWhen::windowsOn($lateWithLimit, $oneOhFive), '23:30 + 60 min at 01:05');
     }
 
     public function testDotsAndParameters(): void

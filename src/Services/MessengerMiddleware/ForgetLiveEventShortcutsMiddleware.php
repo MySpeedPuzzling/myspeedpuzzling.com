@@ -68,17 +68,25 @@ final class ForgetLiveEventShortcutsMiddleware implements MiddlewareInterface, R
 
     private function forgetChanged(): void
     {
-        foreach ($this->changes->take() as $playerId) {
-            try {
-                $this->liveEventShortcuts->forget($playerId);
-            } catch (Throwable $exception) {
-                $this->logger->warning('"Your event is live" could not forget a player\'s events - they run out by themselves', [
-                    'exception' => $exception,
-                    'player_id' => $playerId,
-                ]);
+        $playerIds = $this->changes->take();
 
-                return;
-            }
+        if ($playerIds === []) {
+            return;
+        }
+
+        // One round trip for all of them; a failure names every one it could not forget, none is dropped silently
+        try {
+            $forgotten = $this->liveEventShortcuts->forget($playerIds);
+            $exception = null;
+        } catch (Throwable $exception) {
+            $forgotten = false;
+        }
+
+        if ($forgotten === false) {
+            $this->logger->warning('"Your event is live" could not forget the players\' events - they run out by themselves', [
+                'exception' => $exception,
+                'player_ids' => $playerIds,
+            ]);
         }
     }
 }

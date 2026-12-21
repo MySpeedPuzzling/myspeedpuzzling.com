@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use DateTimeImmutable;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetLiveEventCandidates;
@@ -24,28 +25,32 @@ use Throwable;
  * Every page view of a signed-in player asks, so the one statement (GetLiveEventCandidates) is cached per player for
  * CACHE_SECONDS - an empty answer too, which is nearly everybody's. The cache holds the candidates around now, never
  * "today": the day is decided here on every call from the clock, so the pill comes at the event's midnight and goes at
- * the next one exactly. What the cache can hold back for up to CACHE_SECONDS: an event changed or deleted meanwhile, an
+ * the next one exactly - or, when a round is still live then, when its window ends (LiveEventWhen::windowsOn()). What the cache can hold back for up to CACHE_SECONDS: an event changed or deleted meanwhile, an
  * organiser added; a change of the player's own participant rows (joining, leaving, the organiser's sheet, an import, a
  * join link, the venue's check-in) forgets their entry once it is committed (LiveEventShortcutChanges +
  * ForgetLiveEventShortcutsMiddleware).
  *
  * Fail-open: the pill is a convenience on every page - a cache that cannot be reached or a row that cannot be read
- * logs a warning and shows no pill, never an error page.
- *
- * No instance state: the cache is the pool's (worker mode safe).
+ * shows no pill, never an error page. It is logged as a warning (= a Sentry issue) once a minute per worker, the rest of
+ * that minute as info: a Redis outage would otherwise send one warning per signed-in page view and use up Sentry's
+ * events. The one piece of instance state, deliberately kept across requests (not ResetInterface): when this worker
+ * last warned - no player's data.
  */
-readonly final class LiveEventShortcuts
+final class LiveEventShortcuts
 {
     public const int CACHE_SECONDS = 180;
+    public const int WARN_EVERY_SECONDS = 60;
     // Bump when LiveEventCandidate changes shape: an entry of the old shape is then never read
     private const string CACHE_KEY_PREFIX = 'live-events-v2-';
 
+    private null|int $warnedAt = null;
+
     public function __construct(
-        private GetLiveEventCandidates $getLiveEventCandidates,
-        private ClockInterface $clock,
+        readonly private GetLiveEventCandidates $getLiveEventCandidates,
+        readonly private ClockInterface $clock,
         #[Autowire(service: 'live_event_shortcuts_cache')]
-        private CacheInterface $cache,
-        private LoggerInterface $logger,
+        readonly private CacheInterface&CacheItemPoolInterface $cache,
+        readonly private LoggerInterface $logger,
     ) {
     }
 
@@ -64,7 +69,14 @@ readonly final class LiveEventShortcuts
         try {
             return $this->shortcutsOf($this->candidates($playerId), $routeName, $routeParameters);
         } catch (Throwable $exception) {
-            $this->logger->warning('"Your event is live" could not read the player\'s events - no pill shown', [
+            $now = $this->clock->now()->getTimestamp();
+            $warn = $this->warnedAt === null || $now - $this->warnedAt >= self::WARN_EVERY_SECONDS;
+
+            if ($warn) {
+                $this->warnedAt = $now;
+            }
+
+            $this->logger->log($warn ? 'warning' : 'info', '"Your event is live" could not read the player\'s events - no pill shown', [
                 'exception' => $exception,
                 'player_id' => $playerId,
             ]);
@@ -84,13 +96,26 @@ readonly final class LiveEventShortcuts
         $shortcuts = [];
 
         foreach ($candidates as $candidate) {
-            $day = $candidate->days->dayOf($now);
-
-            if ($day === null || self::isOnItsPage($candidate, $routeName, $routeParameters)) {
+            if (self::isOnItsPage($candidate, $routeName, $routeParameters)) {
                 continue;
             }
 
-            $shortcut = self::shortcut($candidate, $day, $now);
+            // Today's windows include a round of yesterday still live past midnight: on a day of no round it alone
+            // makes the event day - until it ends
+            $windows = LiveEventWhen::windowsOn($candidate->roundTimes, $now);
+            $day = $candidate->days->dayOf($now);
+            $dayEnd = $candidate->days->dayEndOf($now);
+
+            if ($day === null) {
+                if ($windows === []) {
+                    continue;
+                }
+
+                $day = $now->format('Y-m-d');
+            }
+
+            $ends = array_map(static fn (array $window): int => $window[1], $windows);
+            $shortcut = self::shortcut($candidate, $day, $now, $windows, max([$dayEnd ?? 0, ...$ends]));
 
             if ($shortcut !== null) {
                 $shortcuts[] = $shortcut;
@@ -101,11 +126,18 @@ readonly final class LiveEventShortcuts
     }
 
     /**
-     * After the player's participant rows changed (committed): the next page asks again
+     * After these players' participant rows changed (committed): their next page asks again. One round trip for all;
+     * false when the pool could not delete them (they run out within CACHE_SECONDS)
+     *
+     * @param list<string> $playerIds
      */
-    public function forget(string $playerId): void
+    public function forget(array $playerIds): bool
     {
-        $this->cache->delete(self::CACHE_KEY_PREFIX . strtolower($playerId));
+        if ($playerIds === []) {
+            return true;
+        }
+
+        return $this->cache->deleteItems(array_map(static fn (string $playerId): string => self::CACHE_KEY_PREFIX . strtolower($playerId), $playerIds));
     }
 
     /**
@@ -123,7 +155,10 @@ readonly final class LiveEventShortcuts
         return $candidates;
     }
 
-    private static function shortcut(LiveEventCandidate $candidate, string $day, DateTimeImmutable $now): null|LiveEventShortcut
+    /**
+     * @param list<array{0: int, 1: int}> $windows
+     */
+    private static function shortcut(LiveEventCandidate $candidate, string $day, DateTimeImmutable $now, array $windows, int $goneAt): null|LiveEventShortcut
     {
         [$role, $route, $parameters] = match (true) {
             $candidate->isOrganiser && $candidate->isOnline => [LiveEventShortcutRole::OnlineOrganiser, 'online_links', ['competitionId' => $candidate->competitionId]],
@@ -137,7 +172,12 @@ readonly final class LiveEventShortcuts
             return null;
         }
 
-        $windows = LiveEventWhen::windowsOn($candidate->roundTimes, $now);
+        // "starts at 18:30" is said in the zone of the round that starts then, not the event's first round's
+        $startZones = [];
+
+        foreach ($candidate->roundTimes as $round) {
+            $startZones[$round->startsAt] ??= $round->zone;
+        }
 
         return new LiveEventShortcut(
             competitionId: $candidate->competitionId,
@@ -148,7 +188,8 @@ readonly final class LiveEventShortcuts
             day: $day,
             windows: $windows,
             when: LiveEventWhen::of($windows, $now->getTimestamp()),
-            zone: $candidate->roundTimes[0]->zone ?? 'UTC',
+            startZones: $startZones,
+            goneAt: $goneAt > 0 ? $goneAt : null,
         );
     }
 

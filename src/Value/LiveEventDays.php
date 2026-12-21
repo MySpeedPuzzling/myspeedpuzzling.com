@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 use DateTimeImmutable;
+use DateTimeZone;
 
 /**
  * The days an event happens on for "Your event is live" (docs/features/live-event-shortcut.md): whole days, 00:00-24:00
@@ -83,5 +84,25 @@ readonly final class LiveEventDays
         }
 
         return null;
+    }
+
+    /**
+     * When the event day $now falls on is over (its next midnight in the span's zone, Unix seconds; rounds in several
+     * zones: the latest of their midnights), null when it is no event day - the browser takes the pill away then (a
+     * round live past midnight keeps it longer, LiveEventShortcuts)
+     */
+    public function dayEndOf(DateTimeImmutable $now): null|int
+    {
+        $end = null;
+
+        foreach ($this->spans as $span) {
+            $day = OccurrenceDates::localDay($now, $span['zone'])->format('Y-m-d');
+
+            if ($day >= $span['from'] && $day <= $span['to']) {
+                $end = max($end ?? 0, new DateTimeImmutable($day . ' 00:00:00', new DateTimeZone($span['zone']))->modify('+1 day')->getTimestamp());
+            }
+        }
+
+        return $end;
     }
 }

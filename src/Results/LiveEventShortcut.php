@@ -17,7 +17,9 @@ readonly final class LiveEventShortcut
     /**
      * @param array<string, string> $routeParameters
      * @param list<array{0: int, 1: int}> $windows today's [start, end) in Unix seconds, by start
-     * @param string $zone the zone "starts at 18:30" is said in before the browser says it in the device's
+     * @param array<int, string> $startZones each window's start => the zone of its round: "starts at 18:30" is said there
+     * @param null|int $goneAt when the browser takes it away (Unix seconds): the event day's midnight, later when a
+     *                         round is still live then; null = the next page decides
      */
     public function __construct(
         public string $competitionId,
@@ -28,7 +30,13 @@ readonly final class LiveEventShortcut
         public string $day,
         public array $windows = [],
         public LiveEventWhen $when = new LiveEventWhen(LiveEventWhen::UNKNOWN, 'today'),
-        public string $zone = 'UTC',
+        public array $startZones = [],
+        public null|int $goneAt = null,
     ) {
+    }
+
+    public function zoneOf(int $start): string
+    {
+        return $this->startZones[$start] ?? 'UTC';
     }
 }

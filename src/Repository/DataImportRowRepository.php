@@ -1204,8 +1204,10 @@ SQL, [
      * photos.md): the result the row stands for, or - of a row that is no result - the puzzle in the player's collection.
      * `r`, `data_import`, `result`, `item`, and `photo_there.now`; the parameter is `importId`.
      *
-     * Only rows that were added: of a waiting row the named result is a hint of the pairing - the same day and time,
-     * maybe of another puzzle. An event's imported result is the event's, the player can not change it.
+     * Of a waiting row the named result is only a hint of the pairing - the same day and time, maybe of another puzzle: it
+     * counts when it is the very puzzle, or came from an earlier import (as `known` in GetImportAddScreen: "on your
+     * profile already" - such a row may never be added). An event's imported result is the event's, the player can not
+     * change it. An owned puzzle that was unlisted and is matched now is found by the item its matching made.
      */
     public static function sqlRowsWithPhoto(): string
     {
@@ -1220,16 +1222,26 @@ LEFT JOIN puzzle_solving_time result ON result.id = COALESCE(r.solving_time_id, 
 LEFT JOIN data_import_puzzle import_puzzle ON import_puzzle.id = r.import_puzzle_id
 LEFT JOIN collection_item item ON r.solving_time_id IS NULL
     AND r.already_yours_solving_time_id IS NULL
-    AND r.made->'unlisted' IS NULL
+    AND r.state IN ('added', 'already_yours')
     AND item.player_id = data_import.player_id
-    AND item.puzzle_id = import_puzzle.puzzle_id
     AND item.collection_id IS NULL
+    AND CASE
+        WHEN r.made->'unlisted' IS NULL THEN item.puzzle_id = import_puzzle.puzzle_id
+        ELSE item.id IN (SELECT kept.converted_item_id FROM unlisted_ownership kept WHERE kept.import_row_id = r.id AND kept.kind = 'owned')
+    END
 CROSS JOIN LATERAL (SELECT CASE
     WHEN result.id IS NOT NULL THEN result.finished_puzzle_photo IS NOT NULL
     ELSE EXISTS (SELECT 1 FROM copy_photo WHERE copy_photo.collection_item_id = item.id)
 END AS now) photo_there
 WHERE r.import_id = :importId
-    AND r.state IN ('added', 'already_yours')
+    AND (
+        r.state IN ('added', 'already_yours')
+        OR (
+            r.state = 'waiting'
+            AND import_puzzle.choice = 'catalogue'
+            AND (r.already_yours_how = 'earlier_import' OR result.puzzle_id = import_puzzle.puzzle_id)
+        )
+    )
     AND r.parsed->>'pictureUrl' ~ '{$pattern}'
     AND (result.id IS NOT NULL OR item.id IS NOT NULL)
 SQL;

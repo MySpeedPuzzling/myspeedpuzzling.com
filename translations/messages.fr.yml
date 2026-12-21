@@ -15628,7 +15628,7 @@ data_import:
         failed: "1 photo n’a pas pu être récupérée.|%number% photos n’ont pas pu être récupérées."
         again: "Réessayer"
         private: "Les photos restent privées. Si vous partagez un résultat avec une autre personne, elle voit aussi sa photo. Les données de localisation sont supprimées."
-        gone: "1 photo n’est plus dans Puzzle Tracker.|%number% photos ne sont plus dans Puzzle Tracker."
+        gone: "1 photo ne peut pas être récupérée : elle n’est plus dans Puzzle Tracker ou elle est trop lourde.|%number% photos ne peuvent pas être récupérées : elles ne sont plus dans Puzzle Tracker ou elles sont trop lourdes."
     finish:
         button: "J'en ai fini avec cet import"
         finished_title: "Cet import est terminé"

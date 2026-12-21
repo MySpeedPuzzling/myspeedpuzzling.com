@@ -9,6 +9,8 @@ use Doctrine\Persistence\ManagerRegistry;
 use Imagick;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\CopyPhotoLimitReached;
+use SpeedPuzzling\Web\Exceptions\CopyPhotoUnreadable;
 use SpeedPuzzling\Web\Message\AddCopyPhoto;
 use SpeedPuzzling\Web\Message\AddPhotoToResult;
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
@@ -166,7 +168,14 @@ readonly final class FetchImportPhotosHandler
     {
         if ($solvingTimeId === null) {
             assert($collectionItemId !== null);
-            $this->messageBus->dispatch(new AddCopyPhoto(Uuid::uuid7(), $collectionItemId, $playerId, $file));
+
+            try {
+                $this->messageBus->dispatch(new AddCopyPhoto(Uuid::uuid7(), $collectionItemId, $playerId, $file, onlyWithoutPhoto: true));
+            } catch (CopyPhotoLimitReached) {
+                return ImportRowPhoto::HasPhoto;
+            } catch (CopyPhotoUnreadable) {
+                return ImportRowPhoto::Gone;
+            }
 
             return ImportRowPhoto::Added;
         }

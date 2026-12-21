@@ -573,6 +573,15 @@ class DataImportRow
         $this->import->photosAlive($now);
     }
 
+    /** An owned puzzle that was unlisted is in the collection now: a place for its photo */
+    public function unlistedOwnershipIsInCollection(): void
+    {
+        if ($this->solvingTimeId === null) {
+            $this->photo = null;
+            $this->import->photosMayWait();
+        }
+    }
+
     public function photoTriedAgain(): void
     {
         $this->photo = null;

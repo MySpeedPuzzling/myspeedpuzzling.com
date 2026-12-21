@@ -425,6 +425,7 @@ readonly final class UnlistedPairer
 
         if ($existing !== null) {
             $ownership->converted($existing->id, false, null, $now);
+            $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
 
             return;
         }
@@ -468,6 +469,8 @@ readonly final class UnlistedPairer
         }
 
         $ownership->converted($item->id, true, $made, $now);
+        // The photo of the player's file, once asked for, has a place now (docs/features/data-import/photos.md)
+        $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
     }
 
     private function takeBackOwnership(UnlistedPairing $pairing, UnlistedOwnership $ownership): void

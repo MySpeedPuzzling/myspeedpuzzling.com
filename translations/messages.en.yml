@@ -15880,7 +15880,7 @@ data_import:
         failed: "1 photo did not come through.|%number% photos did not come through."
         again: "Try again"
         private: "The photos stay private. If you share a result with another player, they see its photo too. Location data is removed."
-        gone: "1 photo is no longer in Puzzle Tracker.|%number% photos are no longer in Puzzle Tracker."
+        gone: "1 photo can’t be brought: it is no longer in Puzzle Tracker, or it is too large.|%number% photos can’t be brought: they are no longer in Puzzle Tracker, or they are too large."
     finish:
         button: "I'm done with this import"
         finished_title: "This import is finished"

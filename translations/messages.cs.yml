@@ -15632,7 +15632,7 @@ data_import:
         failed: "1 fotku se nepodařilo přenést.|%number% fotky se nepodařilo přenést.|%number% fotek se nepodařilo přenést."
         again: "Zkusit znovu"
         private: "Fotky zůstávají soukromé. Pokud je výsledek společný s dalším hráčem, uvidí jeho fotku také. Údaje o poloze odstraníme."
-        gone: "1 fotka už v Puzzle Trackeru není.|%number% fotky už v Puzzle Trackeru nejsou.|%number% fotek už v Puzzle Trackeru není."
+        gone: "1 fotku nelze přenést: v Puzzle Trackeru už není, nebo je příliš velká.|%number% fotky nelze přenést: v Puzzle Trackeru už nejsou, nebo jsou příliš velké.|%number% fotek nelze přenést: v Puzzle Trackeru už nejsou, nebo jsou příliš velké."
     finish:
         button: "S tímto importem jsem hotov"
         finished_title: "Tento import je dokončený"

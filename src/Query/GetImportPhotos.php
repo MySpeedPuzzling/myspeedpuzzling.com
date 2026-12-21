@@ -22,10 +22,10 @@ readonly final class GetImportPhotos
     {
         $rows = DataImportRowRepository::sqlRowsWithPhoto();
 
-        /** @var false|array{asked: bool, to_bring: int|string, added: int|string, failed: int|string, gone: int|string} $row */
+        /** @var false|array{under_way: bool, to_bring: int|string, added: int|string, failed: int|string, gone: int|string} $row */
         $row = $this->database->executeQuery(<<<SQL
 SELECT
-    bool_or(data_import.photos_asked_for_at IS NOT NULL) AS asked,
+    bool_or(data_import.photos_asked_for_at IS NOT NULL AND data_import.photos_settled_at IS NULL) AS under_way,
     COUNT(*) FILTER (WHERE r.photo = 'trying' OR (r.photo IS NULL AND photo_there.now = FALSE)) AS to_bring,
     COUNT(*) FILTER (WHERE r.photo = 'added') AS added,
     COUNT(*) FILTER (WHERE r.photo = 'failed') AS failed,
@@ -39,6 +39,6 @@ SQL, ['importId' => $importId, 'playerId' => $playerId])->fetchAssociative();
             return new ImportPhotos(false, 0, 0, 0, 0);
         }
 
-        return new ImportPhotos($row['asked'], (int) $row['to_bring'], (int) $row['added'], (int) $row['failed'], (int) $row['gone']);
+        return new ImportPhotos($row['under_way'], (int) $row['to_bring'], (int) $row['added'], (int) $row['failed'], (int) $row['gone']);
     }
 }

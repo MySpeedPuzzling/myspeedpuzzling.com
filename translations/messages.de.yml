@@ -15633,7 +15633,7 @@ data_import:
         failed: "1 Foto konnte nicht übernommen werden.|%number% Fotos konnten nicht übernommen werden."
         again: "Erneut versuchen"
         private: "Die Fotos bleiben privat. Teilst du ein Ergebnis mit jemandem, sieht diese Person das Foto auch. Standortdaten werden entfernt."
-        gone: "1 Foto gibt es in Puzzle Tracker nicht mehr.|%number% Fotos gibt es in Puzzle Tracker nicht mehr."
+        gone: "1 Foto kann nicht übernommen werden: Es ist nicht mehr in Puzzle Tracker oder zu groß.|%number% Fotos können nicht übernommen werden: Sie sind nicht mehr in Puzzle Tracker oder zu groß."
     finish:
         button: "Ich bin mit diesem Import fertig"
         finished_title: "Dieser Import ist abgeschlossen"

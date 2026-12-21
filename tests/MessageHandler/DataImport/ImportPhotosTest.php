@@ -31,7 +31,7 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  */
 final class ImportPhotosTest extends KernelTestCase
 {
-    use ImportAddingScenario;
+    use UnlistedScenario;
 
     protected function setUp(): void
     {
@@ -80,7 +80,7 @@ final class ImportPhotosTest extends KernelTestCase
             ['own' => 'added', 'port' => 'added', 'catalogue' => null, 'none' => null, 'taken' => 'has_photo', 'gone' => 'gone', 'page' => 'gone', 'down' => 'failed'],
             array_map(fn (string $rowId): mixed => $this->rowNow($rowId)['photo'], $rows),
         );
-        self::assertEquals(new ImportPhotos(true, 0, 2, 1, 2), $this->photosOf($import, $player));
+        self::assertEquals(new ImportPhotos(false, 0, 2, 1, 2), $this->photosOf($import, $player));
         self::assertCount(5, ImportPhotoHttpMock::urls(), 'a result that has a photo is not even asked for');
 
         foreach (['own', 'port'] as $name) {
@@ -101,7 +101,7 @@ final class ImportPhotosTest extends KernelTestCase
         $this->askForPhotos($import, $player);
         $this->fetchPhotos($import);
         self::assertSame([self::link('down')], ImportPhotoHttpMock::urls());
-        self::assertEquals(new ImportPhotos(true, 0, 3, 0, 2), $this->photosOf($import, $player));
+        self::assertEquals(new ImportPhotos(false, 0, 3, 0, 2), $this->photosOf($import, $player));
 
         // A photo the player removed does not come back
         $this->pairingDatabase()->update('puzzle_solving_time', ['finished_puzzle_photo' => null], ['id' => $this->rowNow($rows['own'])['solving_time_id']]);
@@ -127,6 +127,8 @@ final class ImportPhotosTest extends KernelTestCase
     {
         [$player, $import, , $rows] = $this->importWithPhotos('private', ['one' => self::link('one')]);
         $this->pairingDatabase()->update('player', ['show_new_result_photos' => 'true'], ['id' => $player->id->toString()]);
+        // An "on" left from photos somebody removed since
+        $this->pairingDatabase()->insert('result_media', ['puzzle_solving_time_id' => $this->rowNow($rows['one'])['solving_time_id'], 'photos_public' => 'true', 'updated_at' => '2024-01-01 00:00:00']);
         $this->askForPhotos($import, $player);
         $this->fetchPhotos($import);
 
@@ -188,6 +190,56 @@ final class ImportPhotosTest extends KernelTestCase
         self::assertNotNull($this->pairingDatabase()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $results['mine']]));
     }
 
+    /**
+     * Everything typed by hand long ago: nothing is left to add, the rows wait for ever - the photos come all the same.
+     */
+    public function testAFileWhoseResultsAreAllThereAlreadyStillBringsItsPhotos(): void
+    {
+        $player = $this->seedPairingPlayer('typed');
+        $puzzle = $this->seedCataloguePuzzle('Zq Typed Before', 500, $this->seedBrand('Zqtyped'));
+        $result = $this->typedResult($player, $puzzle, '2024-01-01', 5000);
+        [$import, $sheet] = $this->importOf($player);
+        $rowId = $this->resultRow($import, $sheet, 'Zq Typed Before', 500, 'Zqtyped', '2024-01-01', 5000, ['pictureUrl' => self::link('typed')]);
+        $this->pair($import);
+        self::assertSame('waiting', $this->rowNow($rowId)['state']);
+        self::assertEquals(new ImportPhotos(false, 1, 0, 0, 0), $this->photosOf($import, $player));
+
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame('added', $this->rowNow($rowId)['photo']);
+        self::assertNotNull($this->pairingDatabase()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $result]));
+    }
+
+    public function testPhotosOfAnUnlistedPuzzleComeByThemselvesOnceItIsMatched(): void
+    {
+        $player = $this->seedPairingPlayer('unl');
+        [$import, $sheet] = $this->importOf($player);
+        $solved = $this->resultRow($import, $sheet, 'Zq Unl Solved', 500, 'Zqunlp', '2024-01-01', 5000, ['pictureUrl' => self::link('solved')]);
+        $owned = $this->ownedRow($import, $sheet, 'Zq Unl Owned', 500, 'Zqunlp', ['pictureUrl' => self::link('owned')]);
+        $this->pair($import);
+        $this->keepUnlisted($import, $player, 'Zq Unl Solved', 'Zq Unl Owned');
+        $this->addAndWork($import, $player);
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame([], ImportPhotoHttpMock::urls());
+
+        $brand = $this->seedBrand('Zqunlp');
+        $puzzles = ['Zq Unl Solved' => $this->seedCataloguePuzzle('Zq Unl Solved', 500, $brand), 'Zq Unl Owned' => $this->seedCataloguePuzzle('Zq Unl Owned', 500, $brand)];
+
+        foreach ($puzzles as $name => $puzzleId) {
+            $unlistedId = $this->unlistedPuzzle($player, $name)['id'];
+            self::assertIsString($unlistedId);
+            $this->pairUnlisted($player, $unlistedId, $puzzleId);
+        }
+
+        self::assertEquals(new ImportPhotos(true, 2, 0, 0, 0), $this->photosOf($import, $player));
+        $this->pairingDatabase()->executeStatement("UPDATE data_import SET photos_alive_at = photos_alive_at - INTERVAL '20 minutes' WHERE id = :id", ['id' => $import->id->toString()]);
+        self::assertSame(1, $this->photoTurnsQueuedBySafetyNet($import->id->toString()));
+        $this->fetchPhotos($import);
+        self::assertSame(['added', 'added'], [$this->rowNow($solved)['photo'], $this->rowNow($owned)['photo']]);
+        self::assertSame(1, $this->pairingCount('SELECT COUNT(*) FROM copy_photo JOIN collection_item item ON item.id = copy_photo.collection_item_id WHERE item.puzzle_id = :id', ['id' => $puzzles['Zq Unl Owned']]));
+    }
+
     public function testAPuzzleThePlayerOnlyOwnsGetsItAsAPhotoOfTheirCopy(): void
     {
         $player = $this->seedPairingPlayer('owned');
@@ -233,7 +285,7 @@ final class ImportPhotosTest extends KernelTestCase
         [$player, $import] = $this->importWithPhotos('turns', $links);
         $this->askForPhotos($import, $player);
         self::assertGreaterThan(1, $this->fetchPhotos($import));
-        self::assertEquals(new ImportPhotos(true, 0, 23, 0, 0), $this->photosOf($import, $player));
+        self::assertEquals(new ImportPhotos(false, 0, 23, 0, 0), $this->photosOf($import, $player));
         self::assertCount(23, ImportPhotoHttpMock::urls());
     }
 

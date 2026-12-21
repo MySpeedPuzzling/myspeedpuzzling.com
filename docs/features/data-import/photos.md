@@ -16,9 +16,11 @@ It works for imports made before this was built too - the links were always stor
 
 - **Only the player's own uploads** (`PuzzleTrackerPhoto`): one host, one bucket, one kind of path. The catalogue pictures
   are Puzzle Tracker's, not the player's - never fetched.
-- **For a result that is on the profile** - made by the row, or one the row was recognised as (`already yours`). Only of rows
-  that were added: a waiting row's result is a hint of the pairing (same day, time and piece count), maybe another puzzle's.
-- **For a puzzle the player only owns**, as a photo of their copy (`AddCopyPhoto`) - of the item in the main collection.
+- **For a result that is on the profile** - made by the row, or one the row was recognised as (`already yours`). A waiting
+  row's result is a hint of the pairing (same day, time and piece count), maybe another puzzle's: it counts only when the
+  puzzle is the very one or it came from an earlier import - somebody who typed everything by hand gets the photos too.
+- **For a puzzle the player only owns**, as a photo of their copy (`AddCopyPhoto`) - of the item in the main collection,
+  also one that came there when an unlisted puzzle was matched.
 - **Not for a puzzle kept as unlisted**: it has no place for a photo. The link stays with the row, and once the puzzle is
   matched with one of the catalogue the photo comes by itself. Not for an event's imported result either (nobody but the
   organiser changes it).
@@ -43,11 +45,13 @@ recalculated per photo; `FetchImportPhotosHandler` asks for them once per person
 20 photos or 8 seconds a turn, then the message sends itself again, so other players' imports take their turns in
 between. `FinishImportBatch` queues it for later rows; `ReadWaitingImports` (every 5 minutes) queues it again when photos
 wait and nothing moved for a quarter of an hour (`photos_alive_at`, stamped by `QueueImportPhotosAgain`). With nothing left
-the import is settled (`photos_settled_at`) and the safety net does not look at it, until a new result comes.
+the import is settled (`photos_settled_at`) and the safety net does not look at it, until an Add or a matched puzzle makes
+a new place. If photos wait on a settled import all the same, the card shows the button again, never "on their way".
 
 A row is marked `trying` before its photo is fetched. A later turn that finds the mark knows its turn died with that photo
 (a picture too large for the worker) and gives it up as `failed`, so one photo never holds up the rest. ImageMagick may use
-256 MB in this handler and works on the disk beyond that. Only 403, 404 and 410 are `gone`; any other answer is `failed`
+256 MB in this handler and works on the disk beyond that. `gone` = can't be brought: 403, 404, 410, over 15 MB, not a
+picture; any other answer is `failed`
 and can be tried again.
 
 ## Safety

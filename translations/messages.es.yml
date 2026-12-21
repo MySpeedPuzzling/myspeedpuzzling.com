@@ -15633,7 +15633,7 @@ data_import:
         failed: "1 foto no se pudo traer.|%number% fotos no se pudieron traer."
         again: "Intentar de nuevo"
         private: "Las fotos siguen siendo privadas. Si compartes un resultado con otro jugador, también verá su foto. Se eliminan los datos de ubicación."
-        gone: "1 foto ya no está en Puzzle Tracker.|%number% fotos ya no están en Puzzle Tracker."
+        gone: "1 foto no se puede traer: ya no está en Puzzle Tracker o es demasiado grande.|%number% fotos no se pueden traer: ya no están en Puzzle Tracker o son demasiado grandes."
     finish:
         button: "He terminado con esta importación"
         finished_title: "Esta importación está terminada"

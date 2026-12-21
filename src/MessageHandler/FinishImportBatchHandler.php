@@ -96,6 +96,7 @@ readonly final class FinishImportBatchHandler
 
         // Asked for once, the photos of what is added later come too (docs/features/data-import/photos.md)
         if ($batch->import->photosAskedForAt !== null && $batch->endedByUndo === false) {
+            $batch->import->photosMayWait();
             $this->messageBus->dispatch(new FetchImportPhotos($batch->import->id->toString()));
         }
 

@@ -10,7 +10,8 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class ImportPhotos
 {
     public function __construct(
-        public bool $askedFor,
+        /** Asked for and not settled yet: what waits comes by itself. Else it takes a press - also when more came since */
+        public bool $underWay,
         /** Not tried yet (or right now), and their result or owned puzzle has no photo */
         public int $toBring,
         public int $added,
@@ -21,7 +22,7 @@ readonly final class ImportPhotos
 
     public function isWorking(): bool
     {
-        return $this->askedFor && $this->toBring > 0;
+        return $this->underWay && $this->toBring > 0;
     }
 
     /** What the button offers */

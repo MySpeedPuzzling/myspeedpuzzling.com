@@ -1321,6 +1321,12 @@ html:has(.compete) body {
     }
 }
 
+// The host's stage on screen names who speaks under their tile: no pill over the person's OWN camera then - it read as if
+// their camera showed the host (2026-12-21). Only the look; without the stage the pill is as before
+.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {
+    display: none;
+}
+
 // On the second screen (no camera preview): a line under the host
 .compete-voice--line {
     position: static;

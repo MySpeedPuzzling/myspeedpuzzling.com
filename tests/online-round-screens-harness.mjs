@@ -1184,6 +1184,12 @@ const scenarios = {
         assert.ok(rule.includes(`${scope} .compete-board__switch`), 'and the switch\'s button goes with them (no switch turned off for good)');
         assert.match(rule, /display:\s*none/);
         assert.ok(!rule.includes('.compete-board__line'), 'the line "2 finished" stays');
+
+        // The host speaking: no pill over the person's own camera while the stage names the speaker
+        const pill = '.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {';
+        const pillAt = css.indexOf(pill);
+        assert.notEqual(pillAt, -1, 'the speaking pill gives way to the stage caption');
+        assert.match(css.slice(pillAt, css.indexOf('}', pillAt)), /display:\s*none/);
     },
 
     'dark mode: every heading of the page takes a colour token, outline buttons lose the site\'s white background (compete.scss)': async () => {

@@ -682,8 +682,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN);
         $this->database->executeStatement('INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (gen_random_uuid(), :blocker, :blocked, ' . TestClock::SQL_NOW . ')', ['blocker' => PlayerFixture::PLAYER_ADMIN, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
+        // A host of the event: "Take part yourself" (?form=1) past the host card
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $crawler = $this->browser->request('GET', self::PAGE);
+        $crawler = $this->browser->request('GET', self::PAGE . '?form=1');
         $offered = $crawler->filter('[data-venue-team="' . $pairs . '"] select option')->extract(['value']);
         self::assertContains(PlayerFixture::PLAYER_WITH_FAVORITES, $offered);
         // Somebody who blocks them is missing, like anybody they never played with

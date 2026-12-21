@@ -435,9 +435,11 @@ final class OnlineVenueControllerTest extends WebTestCase
         $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, $participant, PlayerFixture::PLAYER_WITH_STRIPE));
         self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="form"]'));
 
-        // On the list, not here yet: the form
+        // On the list, not here yet - and a host of the event: their host card first, the form one tap away
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="form"]'));
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-state="host"]'));
+        self::assertCount(1, $this->browser->request('GET', (string) $crawler->filter('[data-venue-take-part] a')->attr('href'))->filter('[data-venue-state="form"]'));
     }
 
     public function testAPlayerReplacedInEveryRoundReadsWhoPlaysAndAsksTheHost(): void
@@ -569,8 +571,9 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertIsString($requestId);
         $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, true, null));
 
-        // Signed out, and then somebody else signed in: the form, nobody's link - and "Start over" touches nothing
-        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES] as $somebodyElse) {
+        // Signed out, and then somebody else signed in (no host - a host gets the host card): the form, nobody's link -
+        // and "Start over" touches nothing
+        foreach ([null, PlayerFixture::PLAYER_PRIVATE] as $somebodyElse) {
             $this->browser->getCookieJar()->clear();
 
             if ($somebodyElse !== null) {

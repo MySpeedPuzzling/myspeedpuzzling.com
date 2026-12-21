@@ -28,7 +28,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class OnlineEventDoorController extends AbstractController
 {
-    public const string CSRF_TOKEN_ID = 'online-event-door';
+    // The stateless id the venue's settings use too (config/packages/csrf.php)
+    public const string CSRF_TOKEN_ID = 'submit';
 
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
@@ -54,7 +55,7 @@ final class OnlineEventDoorController extends AbstractController
     public function __invoke(Request $request, string $competitionId): Response
     {
         $competition = $this->competitionRepository->get($competitionId);
-        $organization = $competition->organization ?? $competition->series?->organization ?? throw $this->createNotFoundException();
+        $organization = $competition->organization ?? $competition->series->organization ?? throw $this->createNotFoundException();
         $this->denyAccessUnlessGranted(OrganizationEditVoter::ORGANIZATION_EDIT, $organization->id->toString());
         $venue = $this->venueRepository->findOfOrganization($organization->id->toString()) ?? throw $this->createNotFoundException();
         $competitionId = $competition->id->toString();

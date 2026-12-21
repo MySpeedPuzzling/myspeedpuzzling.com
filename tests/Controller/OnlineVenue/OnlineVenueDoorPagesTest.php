@@ -128,6 +128,11 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-door-proof="qr"]'));
         self::assertNotNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
         self::assertCount(1, $crawler->filter('input[name="name"]'));
+        // The key replaces the passcode, never the robot check
+        self::assertCount(1, $crawler->filter('[data-turnstile-target="widget"]'));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '', 'cf-turnstile-response' => '']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->checkIns());
 
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
         self::assertResponseStatusCodeSame(303);
@@ -155,7 +160,7 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('This QR code no longer opens the door', $this->browser->getCrawler()->filter('[data-venue-error="passcode"]')->text());
         self::assertTrue($this->responseCookie(OnlineVenueCookie::KEY_NAME, self::PAGE)?->isCleared());
-        self::assertSame(0, (int) $this->database->fetchOne('SELECT COUNT(*) FROM online_check_in_request'));
+        self::assertSame(0, $this->checkIns());
     }
 
     public function testAReturningGuestIsWelcomedBackWithoutThePasscode(): void
@@ -203,7 +208,7 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
 
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous']));
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(0, (int) $this->database->fetchOne('SELECT COUNT(*) FROM online_check_in_request'));
+        self::assertSame(0, $this->checkIns());
 
         // Signed in: everybody types the passcode
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
@@ -224,6 +229,75 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         self::assertStringStartsWith('/en/compete/', (string) $this->browser->getResponse()->headers->get('Location'));
         self::assertSame('open', $this->database->fetchOne("SELECT via FROM online_check_in_request WHERE typed_name = 'Rowan Newcomer'"));
+    }
+
+    public function testTheTeamSetsTheDoorAndAnEventMayHaveItsOwn(): void
+    {
+        $settings = '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION;
+        $eventDoor = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/door';
+
+        // Somebody outside the team sees neither
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $eventDoor);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('GET', '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION . '/qr.svg?door=1');
+        self::assertResponseStatusCodeSame(403);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $this->browser->request('GET', $settings);
+        self::assertResponseIsSuccessful();
+        self::assertSame('balanced', $crawler->filter('[data-venue-door-card] input[name="door[preset]"][checked]')->attr('value'));
+        self::assertStringContainsString('?k=' . $this->doorKey(), $crawler->filter('[data-venue-door-qr]')->html());
+        self::assertCount(1, $crawler->filter('[data-venue-new-qr]'));
+        self::assertCount(1, $crawler->filter('[data-venue-forget-devices]'));
+
+        // The door QR: a download of its own, never cached
+        $this->browser->request('GET', '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION . '/qr.svg?door=1');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('play-riverbend-door.svg', (string) $this->browser->getResponse()->headers->get('Content-Disposition'));
+        self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+
+        // "Make a new QR code" and "Forget all devices"
+        $old = $this->doorKey();
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'new_qr']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertNotSame($old, $this->doorKey());
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'forget_devices']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertNotNull($this->database->fetchOne('SELECT devices_forgotten_at FROM online_venue WHERE id = :id', ['id' => $this->venueId]));
+
+        // A custom door: no QR code that stands for the passcode then
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'door', 'door' => ['preset' => 'custom', 'who' => 'list', 'passcode' => 'everyone', 'qr' => '1', 'remember' => '1']]);
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->browser->request('GET', $settings);
+        self::assertSame('custom', $crawler->filter('[data-venue-door-card] input[name="door[preset]"][checked]')->attr('value'));
+        self::assertCount(0, $crawler->filter('[data-venue-door-qr]'));
+        $this->browser->request('GET', '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION . '/qr.svg?door=1');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'door', 'door' => ['preset' => 'balanced']]);
+
+        // The event's own door, and back to the venue's
+        $crawler = $this->browser->request('GET', $eventDoor);
+        self::assertResponseIsSuccessful();
+        self::assertSame('venue', $crawler->filter('input[name="door[preset]"][checked]')->attr('value'));
+        $this->browser->request('POST', $eventDoor, ['_token' => 'csrf-token', 'door' => ['preset' => 'secure']]);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/links', $this->browser->getResponse()->headers->get('Location'));
+        self::assertNotNull($this->database->fetchOne('SELECT online_door FROM competition WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]));
+        $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
+        self::assertStringContainsString('Most secure', $crawler->filter('[data-venue-door-line]')->text());
+
+        $this->browser->request('POST', $eventDoor, ['_token' => 'csrf-token', 'door' => ['preset' => 'venue']]);
+        self::assertResponseStatusCodeSame(303);
+        self::assertNull($this->database->fetchOne('SELECT online_door FROM competition WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]));
+    }
+
+    private function checkIns(): int
+    {
+        $count = $this->database->fetchOne('SELECT COUNT(*) FROM online_check_in_request');
+        self::assertTrue(is_int($count) || is_string($count));
+
+        return (int) $count;
     }
 
     private function doorKey(): string

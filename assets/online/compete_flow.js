@@ -444,9 +444,14 @@ export function waitsFor(state, view) {
  * @param {boolean} [input.secondScreen]       this device is a second screen (live video): it watches, records nothing
  * @param {object|null} [input.finish]         the finish the page stands on, of whichever device (pageFinish()) - left
  *                                             out: this device's own taps, the server's count for a device without any
+ * @param {boolean} [input.asksReady]          the round asks for "I'm ready" (asksReadyOf()) - off: no Get ready screen,
+ *                                             the lobby until the page is ready by itself (autoReadyStep())
+ * @param {boolean} [input.heldElsewhere]      another device holds the entry and this one is not ready (the heartbeat's
+ *                                             `takenOverBy`) - without the step it is the "taken over" screen, whose
+ *                                             "Use this device instead" is the person's choice
  * @returns {string} one of SCREENS
  */
-export function screenFor({ state, view, consent, progress, takenOver = false, linkDead = false, secondScreen = false, finish: shownFinish = undefined }) {
+export function screenFor({ state, view, consent, progress, takenOver = false, linkDead = false, secondScreen = false, finish: shownFinish = undefined, asksReady = true, heldElsewhere = false }) {
     if (linkDead) {
         return 'dead_link';
     }
@@ -506,7 +511,17 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     }
 
     if (!ready) {
-        return 'checklist';
+        if (asksReady) {
+            return 'checklist';
+        }
+
+        // No "I'm ready" step (ready-step.md): the lobby - the page says it is ready by itself in a moment. A start that
+        // came meanwhile shows GO until then (a page opened late), never a Finished button of a page that is not ready
+        if (heldElsewhere) {
+            return 'taken_over';
+        }
+
+        return ['countdown', 'running'].includes(view?.screen) ? 'countdown' : 'waiting';
     }
 
     switch (view?.screen) {
@@ -521,6 +536,86 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         default:
             return 'waiting';
     }
+}
+
+// A page that never tapped "I'm ready" gets ready by itself at the countdown (ready-step.md): it waits this long for the
+// clock's sync that is on its way (taps are measured on the synced clock), then goes on without it and says so
+export const AUTO_READY_CLOCK_WAIT_MS = 4000;
+
+/**
+ * Whether the round asks the puzzlers to tap "I'm ready" (ready-step.md) - the state's `round.settings.asksReady`, sent
+ * only when it is off: a missing key (every round of before) = on.
+ */
+export function asksReadyOf(state) {
+    return state?.round?.settings?.asksReady !== false;
+}
+
+/**
+ * Whether this page says it is ready by itself (ready-step.md), the same `device.ready` as the tap's but marked `auto`:
+ * - `'now'`: go - in a round without the step as soon as the clock is synced (the lobby); with the step only once the
+ *   round counts down or runs (the step is informative, it never keeps anybody out) - then with the synced clock and
+ *   the camera on, or after AUTO_READY_CLOCK_WAIT_MS without them (the page warns of the clock, the camera bar asks for
+ *   the camera, and a host checks the result: `no_camera`);
+ * - `'wait'`: not yet - the clock is syncing, the camera opening, or no heartbeat answered yet who holds the entry;
+ * - `null`: not by itself - ready already, the welcome not done, no entry, an organiser's preview, a second screen, a
+ *   dead link, a round that is over, a start not coming in a round with the step, or **another device holds the entry**:
+ *   a ready of the page never takes it from the phone that competes (a pair's/team's other phone, the person's other
+ *   device) - this one follows as it always did, "Use this device instead" stays the person's choice. A device of a
+ *   pairing that is only the Done button never takes the entry (venue.md §4): it goes on.
+ *
+ * @param {object} input
+ * @param {boolean} input.asksReady       asksReadyOf()
+ * @param {object} input.view             deriveView()
+ * @param {boolean} input.ready           progress.ready
+ * @param {boolean} input.welcomeDone     consent / the intro read
+ * @param {boolean} input.hasEntry        the state names the person's entry in the round
+ * @param {boolean} [input.preview]
+ * @param {boolean} [input.linkDead]
+ * @param {boolean} [input.secondScreen]
+ * @param {boolean} input.holderKnown     a heartbeat answered since the page loaded (its `takenOverBy`)
+ * @param {boolean} input.heldElsewhere   that answer named another device
+ * @param {boolean} [input.controls]      this device is the Done button of a pairing
+ * @param {boolean} [input.cameraMissing] ... and no other device of it films (cameraMissing())
+ * @param {boolean} input.clockSynced     clock_sync.js quality().synced
+ * @param {boolean} [input.withCamera]    this device films in a camera round (not the Done button of a pairing)
+ * @param {boolean} [input.cameraLive]    ... and its camera is on
+ * @param {number} [input.waitedMs]       since this page first waited for a start that came (countdown or running)
+ * @returns {'now'|'wait'|null}
+ */
+export function autoReadyStep({ asksReady, view, ready, welcomeDone, hasEntry, preview = false, linkDead = false, secondScreen = false, holderKnown, heldElsewhere, controls = false, cameraMissing = false, clockSynced, withCamera = false, cameraLive = false, waitedMs = 0 }) {
+    if (ready || !welcomeDone || !hasEntry || preview || linkDead || secondScreen || view?.screen === 'ended') {
+        return null;
+    }
+
+    const starting = view?.screen === 'countdown' || view?.screen === 'running';
+
+    if (asksReady && !starting) {
+        return null;
+    }
+
+    if (!holderKnown) {
+        return 'wait';
+    }
+
+    if (heldElsewhere && !controls) {
+        return null;
+    }
+
+    // The Done button of a pairing waits for the device that films (cameraMissing()) - until the start: then it goes on,
+    // and the review holds what nobody filmed (`no_camera`)
+    if (controls && cameraMissing && !starting) {
+        return 'wait';
+    }
+
+    // A device that films says so with its ready - one ready by itself without the camera on is held for a host
+    // (`no_camera`, OnlineReviewAssessment): so it waits for the camera that is opening, in the lobby as long as it takes
+    const cameraOk = !withCamera || cameraLive;
+
+    if (clockSynced && cameraOk) {
+        return 'now';
+    }
+
+    return starting && waitedMs >= AUTO_READY_CLOCK_WAIT_MS ? 'now' : 'wait';
 }
 
 /**

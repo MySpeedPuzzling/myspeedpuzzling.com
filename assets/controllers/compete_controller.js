@@ -33,7 +33,9 @@ import { FrameGrabber } from '../online/frame_grabber.js';
 import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
+    asksReadyOf,
     autoConfirmOf,
+    autoReadyStep,
     browserStorage,
     buildEvent,
     CAMERA_NONE,
@@ -537,7 +539,17 @@ export default class extends Controller {
 
         this.acceptPhotos();
         this.ensureConsentRecorded();
+        this.unlockFromWelcome();
         this.render();
+    }
+
+    /**
+     * The welcome's tap unlocks the beeps and the host's voice too (browsers grant them only from a tap): a page that gets
+     * ready by itself later (ready-step.md) has had no other tap
+     */
+    unlockFromWelcome() {
+        this.beeps.unlock();
+        this.voiceUnlock();
     }
 
     acceptPhotos() {
@@ -584,6 +596,7 @@ export default class extends Controller {
             saveIntroSeen(this.storage, this.participantId, Date.now());
         }
 
+        this.unlockFromWelcome();
         this.render();
     }
 
@@ -598,13 +611,84 @@ export default class extends Controller {
             return;
         }
 
+        this.becomeReady();
+        this.render();
+    }
+
+    /**
+     * Ready - by the person's tap ("I'm ready", "Use this device instead" in a round without the step), or by the page
+     * itself (`automatic`, ready-step.md: at the countdown of a page that never tapped, in the lobby of a round that does
+     * not ask). The same `device.ready`, marked `auto`, which never takes the entry from another device that holds it -
+     * the page makes no claim for it either, so a heartbeat naming another holder is believed at once (takeoverVerdict()).
+     */
+    becomeReady({ automatic = false, takeover = false } = {}) {
         this.progress.ready = true;
         // The lobby counts this device itself until a read surely holds it - only after this tap, never after a reload
-        this.readyTappedAt = Date.now();
+        this.readyTappedAt = automatic ? null : Date.now();
         this.saveProgress();
-        this.finishClaim(this.startClaim(), this.recordDeviceReady(false));
+
+        if (automatic) {
+            this.recordDeviceReady(false, { automatic: true });
+            // Chrome keeps the screen on without a tap; where the sound or the lock still needs one, "Tap here once" asks
+            this.wakeLock.request();
+
+            if (!this.beeps.isUnlocked()) {
+                this.touched = false;
+            }
+        } else {
+            this.finishClaim(this.startClaim(), this.recordDeviceReady(takeover));
+        }
+
         this.beat();
-        this.render();
+    }
+
+    /**
+     * Ready by itself (compete_flow.js autoReadyStep(), ready-step.md) - asked on every frame, before the screen is chosen
+     */
+    autoReady(view) {
+        const starting = view?.screen === 'countdown' || view?.screen === 'running';
+
+        if (!starting || this.autoReadyWaitSince === undefined) {
+            this.autoReadyWaitSince = null;
+        }
+
+        const step = autoReadyStep({
+            asksReady: this.asksReady(),
+            view,
+            ready: this.progress.ready === true,
+            welcomeDone: this.welcomeDone(),
+            hasEntry: this.state?.entry !== null && typeof this.state?.entry === 'object',
+            preview: this.preview,
+            linkDead: this.linkDead,
+            secondScreen: this.secondScreen,
+            holderKnown: this.holderKnown === true,
+            heldElsewhere: this.heldElsewhere(),
+            controls: this.isControls(),
+            cameraMissing: this.isCameraMissing(),
+            clockSynced: this.clock.quality().synced === true,
+            withCamera: this.withCamera() && !this.isControls(),
+            cameraLive: this.camera.status === 'live',
+            waitedMs: this.autoReadyWaitSince === null ? 0 : performance.now() - this.autoReadyWaitSince,
+        });
+
+        if (step === 'wait' && starting && this.autoReadyWaitSince === null) {
+            this.autoReadyWaitSince = performance.now();
+        }
+
+        if (step === 'now') {
+            this.becomeReady({ automatic: true });
+        }
+    }
+
+    asksReady() {
+        return asksReadyOf(this.state);
+    }
+
+    /**
+     * The last heartbeat named another device as the one holding the entry (applyTakeover())
+     */
+    heldElsewhere() {
+        return this.holderKnown === true && typeof this.lastHolder === 'string' && this.lastHolder !== this.deviceId;
     }
 
     /**
@@ -1024,7 +1108,16 @@ export default class extends Controller {
         this.otherDeviceActive = false;
         this.filmAsk = null;
 
-        if (!this.progress.ready) {
+        if (!this.progress.ready && what === 'claim' && !this.asksReady()) {
+            // "Use this device instead" in a round without the "I'm ready" step (ready-step.md): the person's choice -
+            // ready here, taking the entry as the tap always did
+            this.touched = true;
+            this.beeps.unlock();
+            this.voiceUnlock();
+            this.wakeLock.request();
+            this.becomeReady({ takeover: true });
+            this.render();
+        } else if (!this.progress.ready) {
             this.render();
         } else if (what === 'claim' || (this.withCamera() && this.camera.status !== 'live')) {
             this.takeOver();
@@ -1453,11 +1546,13 @@ export default class extends Controller {
             this.screens.set(element.dataset.competeScreen, element);
         }
 
+        // A row on the Get ready screen and its copy in the lobby of a round without the step (_lobby_setup.html.twig)
         for (const element of this.element.querySelectorAll('[data-compete-check]')) {
-            this.checks.set(element.dataset.competeCheck, {
+            const name = element.dataset.competeCheck;
+            this.checks.set(name, [...(this.checks.get(name) ?? []), {
                 row: element,
                 detail: element.querySelector('[data-compete-check-detail]'),
-            });
+            }]);
         }
 
         // Live video's containers and buttons (templates/compete/_video_*.html.twig) - none without its parts
@@ -2175,6 +2270,11 @@ export default class extends Controller {
     applyTakeover(activeDevice, beatSentAt) {
         this.noteClaim();
         this.lastHolder = typeof activeDevice === 'string' ? activeDevice : null;
+        // Who holds the entry is known from now on - a page gets ready by itself only then (autoReady())
+        if (this.holderKnown !== true) {
+            this.holderKnown = true;
+            this.requestRender();
+        }
 
         // What the page before this one knew is over: nobody else holds the link any more
         if (this.takenOverRemembered) {
@@ -2391,12 +2491,14 @@ export default class extends Controller {
         }
     }
 
-    recordDeviceReady(takeover) {
+    recordDeviceReady(takeover, { automatic = false } = {}) {
         const quality = this.clock.quality();
         const settings = this.camera.settings();
 
         return this.record('device.ready', {
             takeover,
+            // Sent by the page itself (ready-step.md) - it never takes the entry from a device that holds it
+            ...(automatic ? { auto: true } : {}),
             userAgent: navigator.userAgent,
             platform: navigator.userAgentData?.platform ?? navigator.platform ?? null,
             standalone: window.matchMedia?.('(display-mode: standalone)')?.matches === true || navigator.standalone === true,
@@ -2847,6 +2949,8 @@ export default class extends Controller {
             const serverNow = this.clock.serverNow();
             const view = deriveView(this.state, serverNow);
             this.view = view;
+            // Ready by itself before the screen is chosen (ready-step.md): the countdown, never the Get ready screen
+            this.autoReady(view);
             const screen = screenFor({
                 state: this.state,
                 view,
@@ -2857,6 +2961,8 @@ export default class extends Controller {
                 secondScreen: this.secondScreen,
                 // Of whichever device of the entry, once the state names the run's taps (venue.md §4)
                 finish: Array.isArray(this.state?.entry?.runTaps) ? this.shownFinish() : undefined,
+                asksReady: this.asksReady(),
+                heldElsewhere: this.heldElsewhere() && !this.isControls(),
             });
 
             // The real round comes first: a countdown or a running round ends a practice, whatever step it is on
@@ -3135,7 +3241,11 @@ export default class extends Controller {
         this.paintStatus();
         this.paintConnect();
 
-        if (screen === 'checklist' && this.practice === null) {
+        // The lobby of a round without the "I'm ready" step holds the checks as information (ready-step.md)
+        const lobbySetup = screen === 'waiting' && !this.asksReady() && !this.isControls();
+        this.setShown('lobbySetup', lobbySetup);
+
+        if ((screen === 'checklist' || lobbySetup) && this.practice === null) {
             this.paintChecklist();
         }
 
@@ -3335,6 +3445,8 @@ export default class extends Controller {
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
         this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
+        // Ready by itself before its clock synced (ready-step.md) - until the sync that keeps going comes
+        this.setShown('clockAlert', competing && live && this.clock.quality().synced !== true);
         const startBannerShown = startBanner(screen, view);
         this.setShown('liveBanner', startBannerShown === 'live');
         this.setShown('countdownBanner', startBannerShown === 'countdown');
@@ -3516,23 +3628,19 @@ export default class extends Controller {
         };
 
         for (const [name, row] of Object.entries(rows)) {
-            const check = this.checks.get(name);
-
-            if (!check) {
-                continue;
-            }
-
-            if (check.row.dataset.level !== row.level) {
-                check.row.dataset.level = row.level;
-            }
-
             const key = `check_${name}_${row.code}`;
             const entry = this.textsValue?.[key];
             // Plural texts come as {message, locale} (browser_translation())
             const text = entry !== null && typeof entry === 'object' ? this.tc(key, row.count ?? 0) : this.t(key, params);
 
-            if (check.detail && check.detail.textContent !== text) {
-                check.detail.textContent = text;
+            for (const check of this.checks.get(name) ?? []) {
+                if (check.row.dataset.level !== row.level) {
+                    check.row.dataset.level = row.level;
+                }
+
+                if (check.detail && check.detail.textContent !== text) {
+                    check.detail.textContent = text;
+                }
             }
         }
 

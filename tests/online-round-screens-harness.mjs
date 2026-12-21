@@ -476,6 +476,41 @@ const scenarios = {
         }
     },
 
+    'lobby: without the "I\'m ready" step it says who has joined - every page is ready by itself (ready-step.md)': async () => {
+        const off = { asksReady: false };
+
+        for (const [unit, total, said] of [[undefined, 6, '2 of 6 people have joined'], ['pairs', 6, 'Joined: 2 of 6 pairs'], ['teams', 1, 'Joined: 1 of 1 team']]) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: Math.min(2, total) }, unit, rows: [] } }) } });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
+            await timers.advance(0);
+            assert.equal(text(element), said);
+
+            // The organiser turns the step on again (the settings push): "ready" at once, no read needed
+            panel.update({ round: { id: 'r1', settings: {} } }, { screen: 'waiting' });
+            assert.match(text(element), /ready|Ready/u);
+            panel.unmount();
+            element.remove();
+        }
+
+        // In every locale the joined texts render for the counts the lobby shows, with no % left
+        for (const locale of LOCALES) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total: 5, ready: 3 }, rows: [] } }) } });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
+            await timers.advance(0);
+            assert.ok(text(element).includes('3') && text(element).includes('5') && !text(element).includes('%'), `${locale}: ${text(element)}`);
+            panel.unmount();
+            element.remove();
+        }
+    },
+
     'lobby: a reload (ready before this page) shows the server\'s count at once - no +1, no extra read': async () => {
         for (const [why, readyTappedAt, at] of [['a reload', () => null, 0], ['no tap getter', undefined, 0], ['a tap long ago, the lobby again', () => 1_000, 60_000]]) {
             const timers = fakeTimers();

@@ -5574,6 +5574,7 @@ competition:
     "starts_at": "Prévu le %time% (%zone%)"
     "start_in_10": "Démarrer dans 10 s"
     "online_ready": "%ready% prêts sur %entered%"
+    "online_present": "%ready% sur %entered% ont la page ouverte"
     "online_missing": "Qui manque encore ?"
     "online_ready_checking": "Vérification des participants prêts…"
     "online_ready_lost": "Impossible de voir qui est prêt"
@@ -11551,6 +11552,10 @@ compete:
         ready: "{0,1}%ready% personne sur %count% est prête|]1,Inf[%ready% personnes sur %count% sont prêtes"
         ready_pairs: "{0,1}Duos prêts : %ready% sur %count%|]1,Inf[Duos prêts : %ready% sur %count%"
         ready_teams: "{0,1}Équipes prêtes : %ready% sur %count%|]1,Inf[Équipes prêtes : %ready% sur %count%"
+        joined: "{0,1}%ready% personne sur %count% est arrivée|]1,Inf[%ready% personnes sur %count% sont arrivées"
+        joined_pairs: "{0,1}Duos arrivés : %ready% sur %count%|]1,Inf[Duos arrivés : %ready% sur %count%"
+        joined_teams: "{0,1}Équipes arrivées : %ready% sur %count%|]1,Inf[Équipes arrivées : %ready% sur %count%"
+        setup_title: "À vérifier avant le départ"
     practice:
         starts_in: "{0,1}%round% commence dans %count% minute.|]1,Inf[%round% commence dans %count% minutes."
         steps_label: "Étape %step% sur %count%"
@@ -11728,6 +11733,7 @@ compete:
         status_problem: "Problème de connexion – nouvelle tentative"
         status_pending: "%count% photo à envoyer|%count% photos à envoyer"
         camera_alert: "La caméra est éteinte – touchez ici pour la rallumer"
+        clock_alert: "Votre horloge n'est pas encore synchronisée avec la nôtre. Gardez cette page ouverte – Terminé fonctionne comme d'habitude."
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
         wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
@@ -12030,6 +12036,12 @@ online_rounds:
             enabled: "Vidéo en direct"
             enabled_help: "Les téléphones des participants montrent leur caméra sur le puzzle en direct dans la salle de contrôle. L'animateur peut parler à tout le monde et inviter au studio ceux qui ont terminé."
             see_each_other: "Les participants se voient entre eux"
+        ready_step:
+            title: "Étape « Se préparer »"
+            is_on: "Les participants touchent « Je suis prêt »"
+            is_off: "Directement en salle d'attente"
+            enabled: "Demander aux participants de toucher « Je suis prêt »"
+            help: "Activé : après l'accueil, les participants vérifient rapidement leur caméra et leur connexion, puis touchent « Je suis prêt ». Cela ne bloque personne : qui ne l'a pas touché est prêt de lui-même au départ. Désactivé : ils vont directement en salle d'attente, où les mêmes vérifications s'affichent à titre d'information."
         publishing:
             title: "Publication des résultats"
             is_on: "D'elle-même à la fin"
@@ -12164,6 +12176,7 @@ online_rounds:
         message: "Message sur les écrans"
         summary:
             ready: "Prêts : %count% sur %of%"
+            present: "Présents : %count% sur %of%"
             finished: "Ont terminé : %count% sur %of%"
             offline: "Hors ligne : %count%"
             ahead: "À l'avance : %count%"

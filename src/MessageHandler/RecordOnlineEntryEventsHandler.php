@@ -59,7 +59,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   two devices **paired with a code** (venue.md §4, OnlineDevicePairs - the server's record decides, the page's own
  *   `paired` is never believed) the device's row (OnlineEntryDevice) and its `roles` - a device without the camera role
  *   never takes the entry (activeDeviceId stays the camera device), a device taking the camera or the sound takes it
- *   from the others; a device that is not paired takes the entry with every ready, exactly as it always did;
+ *   from the others; a device that is not paired takes the entry with every ready, exactly as it always did - except a
+ *   ready the page sent by itself (`auto`, ready-step.md), which never takes it from another device that holds it;
  *   `device.unpaired` ("Use only this device") → the codes that paired the device with others are gone
  *   (OnlineDevicePairs), up to its moment: devices paired again later stay so; the rows of who filmed stay for the review;
  *   `timeup.pieces` → the reported pieces and measure (the round's when none is named) - the latest report of the
@@ -230,6 +231,9 @@ readonly final class RecordOnlineEntryEventsHandler
                 // whatever it says it is, it never takes the entry from the device that holds it; only a choice of the
                 // person does ("Use this device instead", `takeover`)
                 $letGo = $input->paired() && !$input->takesOver() && $pairs->partnersOf($message->deviceId) === [];
+                // ... nor does a ready the page sent by itself (ready-step.md): the first device of a pair/team to be ready
+                // holds the entry, the other phone follows - a person's tap ("I'm ready", "Use this device instead") still takes it
+                $letGo = $letGo || ($input->isAutomaticReady() && !$input->takesOver());
 
                 // ... from another device that holds it - its own ready (a newer clock) and an entry nobody holds go on as before
                 $keptFromIt = $letGo && $onlineEntry->activeDeviceId !== null && $onlineEntry->activeDeviceId !== $message->deviceId;

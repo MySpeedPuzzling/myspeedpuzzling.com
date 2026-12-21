@@ -64,6 +64,8 @@ export default class extends Controller {
         video: Object,
         // false for a simple-timer round (`camera_mode` none): no photos, no camera marks, no "camera off" count
         camera: { type: Boolean, default: true },
+        // false for a round without the "I'm ready" step (ready-step.md): before the start, who is here - not who is ready
+        asksReady: { type: Boolean, default: true },
     };
 
     connect() {
@@ -815,7 +817,7 @@ export default class extends Controller {
      */
     renderSummary(counts, screen, views, stale = false) {
         if (this.hasSummaryTarget) {
-            const summary = summaryOf(counts, screen, views.map((item) => item.view), { stale });
+            const summary = summaryOf(counts, screen, views.map((item) => item.view), { stale, asksReady: this.asksReadyValue });
             const items = [[summary.key, this.t(`summary_${summary.key}`, { count: summary.count, of: summary.of })]];
 
             if (summary.offline === null) {

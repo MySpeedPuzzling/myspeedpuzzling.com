@@ -5518,6 +5518,7 @@ fair_use_policy:
     "starts_at": "Programado para el %time% (%zone%)"
     "start_in_10": "Iniciar en 10 s"
     "online_ready": "%ready% de %entered% listos"
+    "online_present": "%ready% de %entered% tienen la página abierta"
     "online_missing": "¿Quién falta?"
     "online_ready_checking": "Comprobando quién está listo…"
     "online_ready_lost": "Ahora no se ve quién está listo"
@@ -11556,6 +11557,10 @@ compete:
         ready: "{1}%ready% de 1 persona está lista|[0,Inf[%ready% de %count% personas están listas"
         ready_pairs: "{1}Parejas listas: %ready% de 1|[0,Inf[Parejas listas: %ready% de %count%"
         ready_teams: "{1}Equipos listos: %ready% de 1|[0,Inf[Equipos listos: %ready% de %count%"
+        joined: "{1}%ready% de 1 persona se ha unido|[0,Inf[%ready% de %count% personas se han unido"
+        joined_pairs: "{1}Parejas que se han unido: %ready% de 1|[0,Inf[Parejas que se han unido: %ready% de %count%"
+        joined_teams: "{1}Equipos que se han unido: %ready% de 1|[0,Inf[Equipos que se han unido: %ready% de %count%"
+        setup_title: "Échale un vistazo antes del inicio"
     practice:
         starts_in: "{1}%round% empieza en 1 minuto.|[0,Inf[%round% empieza en %count% minutos."
         steps_label: "Paso %step% de %count%"
@@ -11733,6 +11738,7 @@ compete:
         status_problem: "Problema de conexión: reintentando"
         status_pending: "1 foto por enviar|%count% fotos por enviar"
         camera_alert: "La cámara está apagada: toca aquí para volver a encenderla"
+        clock_alert: "Tu reloj aún no está sincronizado con el nuestro. Deja esta página abierta: Terminado funciona como siempre."
         wake_tap: "Toca aquí una vez: así oirás la salida y la pantalla no se apagará"
         wake_tap_running: "Toca aquí una vez: así oirás el final del tiempo y la pantalla no se apagará"
         keep_open: "Mantén esta página abierta y delante de ti hasta el final."
@@ -12035,6 +12041,12 @@ online_rounds:
             enabled: "Vídeo en directo"
             enabled_help: "Los móviles de los participantes muestran en directo su cámara del puzzle en la sala de control. El presentador puede hablar con todos e invitar al estudio a quienes terminen."
             see_each_other: "Los participantes se ven entre sí"
+        ready_step:
+            title: "Paso «Prepárate»"
+            is_on: "Los participantes tocan «Estoy listo»"
+            is_off: "Directos a la sala de espera"
+            enabled: "Pedir a los participantes que toquen «Estoy listo»"
+            help: "Activado: tras la bienvenida, los participantes revisan rápidamente su cámara y su conexión y tocan «Estoy listo». No retiene a nadie: quien no lo toque queda listo solo al empezar. Desactivado: van directos a la sala de espera y allí ven las mismas comprobaciones solo como información."
         publishing:
             title: "Publicar los resultados"
             is_on: "Solos al final"
@@ -12169,6 +12181,7 @@ online_rounds:
         message: "Mensaje en las pantallas"
         summary:
             ready: "Listos: %count% de %of%"
+            present: "Aquí: %count% de %of%"
             finished: "Terminados: %count% de %of%"
             offline: "Sin conexión: %count%"
             ahead: "Por adelantado: %count%"

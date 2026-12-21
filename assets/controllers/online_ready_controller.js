@@ -16,7 +16,9 @@ const POLL_MS = 10000;
 export default class extends Controller {
     static targets = ['count', 'missing', 'nobody'];
 
-    static values = { url: String, text: String, lost: String };
+    // `count`: `ready` - who tapped "I'm ready" (or was made ready at the start); `present` - a round without that step
+    // (ready-step.md), where "ready" means nothing: whose page is open now (the control room's "online")
+    static values = { url: String, text: String, lost: String, count: { type: String, default: 'ready' } };
 
     connect() {
         this.ask = () => this.refresh();
@@ -72,7 +74,9 @@ export default class extends Controller {
     }
 
     show(live) {
-        const { entered, ready, staying } = countsOf((live?.participants ?? []).map((participant) => participantView(participant, { serverNowMs: live.serverNowMs })));
+        const counts = countsOf((live?.participants ?? []).map((participant) => participantView(participant, { serverNowMs: live.serverNowMs })));
+        const { entered, staying } = counts;
+        const ready = this.countValue === 'present' ? counts.online : counts.ready;
         const nobody = live !== null && entered === 0;
 
         if (!this.nobodyTarget.hidden) {

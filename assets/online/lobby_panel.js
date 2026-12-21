@@ -67,6 +67,8 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
     let count = null;
     let unit = 'people';
     let roundId = null;
+    // The round asks for "I'm ready" (compete_flow.js asksReadyOf(), ready-step.md)
+    let asksReady = true;
     let tappedAt = null;
     let selfPending = false;
     let settleTimer = null;
@@ -82,6 +84,15 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
 
         if (shown === null) {
             line.textContent = '';
+        } else if (!asksReady) {
+            // Without the "I'm ready" step every page is ready by itself on its way into the lobby: who came, not who is ready
+            if (unit === 'pairs') {
+                line.textContent = context.tc('lobby_joined_pairs', shown.total, { ready: shown.ready });
+            } else if (unit === 'teams') {
+                line.textContent = context.tc('lobby_joined_teams', shown.total, { ready: shown.ready });
+            } else {
+                line.textContent = context.tc('lobby_joined', shown.total, { ready: shown.ready });
+            }
         } else if (unit === 'pairs') {
             line.textContent = context.tc('lobby_ready_pairs', shown.total, { ready: shown.ready });
         } else if (unit === 'teams') {
@@ -147,6 +158,12 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
 
         update(state) {
             const nextRoundId = typeof state?.round?.id === 'string' ? state.round.id.toLowerCase() : null;
+            const nextAsksReady = state?.round?.settings?.asksReady !== false;
+
+            if (nextAsksReady !== asksReady) {
+                asksReady = nextAsksReady;
+                draw();
+            }
 
             if (roundId !== null && nextRoundId !== roundId) {
                 count = null;
@@ -181,6 +198,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             count = null;
             unit = 'people';
             roundId = null;
+            asksReady = true;
         },
     };
 }

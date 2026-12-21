@@ -96,7 +96,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     stoppedAtMs: null|int,
  *     endsAtMs: null|int,
  *     stateHash: string,
- *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool},
+ *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false},
  *     settingsHash: string,
  *     heldForEnd?: true,
  *     awaits?: 'to_confirm'|'nobody',

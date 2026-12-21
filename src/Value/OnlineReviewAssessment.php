@@ -1138,7 +1138,8 @@ final readonly class OnlineReviewAssessment
 
     /**
      * Nobody filmed between two moments of a camera round: devices were ready, and every one that was ready then said it
-     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film.
+     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film. A page
+     * ready by itself without its camera on counts as one that does not film (readyByItselfWithoutCamera()).
      *
      * @param list<OnlineReviewEventRow> $events by moment
      */
@@ -1159,7 +1160,7 @@ final readonly class OnlineReviewAssessment
                 $filmed = true;
             }
 
-            if (self::saysNoCamera($event) === false) {
+            if (self::saysNoCamera($event) === false && self::readyByItselfWithoutCamera($event) === false) {
                 $holder = $event['device_id'];
             } elseif ($holder === $event['device_id']) {
                 $holder = null;
@@ -1180,6 +1181,20 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
+     * A page that got ready by itself (`auto`, ready-step.md) without its camera on - at the start of a camera round the
+     * person never said "I'm ready" with what they had: a host checks what was filmed (Jan, 2026-12-21: the result waits
+     * for the host's check, it must never confirm by itself). Read for `no_camera` only - a simple timer has no camera.
+     *
+     * @param OnlineReviewEventRow $event a `device.ready`
+     */
+    private static function readyByItselfWithoutCamera(array $event): bool
+    {
+        $camera = $event['payload']['camera'] ?? null;
+
+        return ($event['payload']['auto'] ?? false) === true && is_array($camera) && ($camera['ok'] ?? null) === false;
+    }
+
+    /**
      * The devices of the run: the one holding the entry at its start (the last `device.ready` before it) and every
      * device that sent anything from the start on
      *
@@ -1194,7 +1209,7 @@ final readonly class OnlineReviewAssessment
         foreach ($events as $event) {
             if ($event['client_ms'] >= $startMs) {
                 $devices[$event['device_id']] = true;
-            } elseif ($event['type'] === OnlineEventType::DeviceReady->value) {
+            } elseif ($event['type'] === OnlineEventType::DeviceReady->value && self::takesTheEntry($event, $holderAtStart)) {
                 $holderAtStart = $event['device_id'];
             }
         }
@@ -1204,6 +1219,19 @@ final readonly class OnlineReviewAssessment
         }
 
         return array_keys($devices);
+    }
+
+    /**
+     * A `device.ready` the page sent by itself (`auto`, ready-step.md) never took the entry from another device that held
+     * it (RecordOnlineEntryEventsHandler) - every other ready did, as it always did
+     *
+     * @param OnlineReviewEventRow $event a `device.ready`
+     */
+    private static function takesTheEntry(array $event, null|string $holder): bool
+    {
+        $automatic = ($event['payload']['auto'] ?? false) === true && ($event['payload']['takeover'] ?? false) !== true;
+
+        return !$automatic || $holder === null || $holder === $event['device_id'];
     }
 
     /**

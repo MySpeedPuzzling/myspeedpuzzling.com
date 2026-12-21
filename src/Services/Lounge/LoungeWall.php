@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
@@ -20,8 +21,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * viewer's own round (the round of their personal link), only while its clock runs, only with live video and "Participants
  * see each other" on (the get-ready page told them others may watch), only
  * entrants without a standing finish on the live board (OnlineBoard). The viewer solved the same puzzle, so no secret
- * leaks; someone of another round never sees this round's puzzle cameras here. Whom the viewer blocked is left out, with
- * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up. Whose camera
+ * leaks; someone of another round never sees this round's puzzle cameras here. A block works both ways: whom the viewer
+ * blocked and whoever blocked the viewer are left out, with the rest of their pair or team
+ * (OnlinePeople::hiddenParticipants()), and so is the viewer's own line-up. Whose camera
  * stays off for a round solved in advance is listed like everybody whose camera is off: `people` gives no video id for them
  * (OnlinePeople, AdvanceCamera), so the page draws neither - and one missing from the list would say why.
  *
@@ -36,6 +38,7 @@ final readonly class LoungeWall
         private OnlineBoard $onlineBoard,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
         private AdvanceCamera $advanceCamera,
+        private GetOnlinePeople $getOnlinePeople,
         private ClockInterface $clock,
     ) {
     }
@@ -82,7 +85,21 @@ final readonly class LoungeWall
             $wall[] = ['kind' => 'participant', 'id' => $row['id']];
         }
 
-        return $wall;
+        if ($wall === [] || $viewer === null) {
+            return $wall;
+        }
+
+        // A block works both ways here, like a lounge camera (LoungeVenue::forViewer()): whoever blocked the viewer is not
+        // shown to them either, with the rest of their pair or team - one statement, only when somebody is on the wall
+        $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewer));
+
+        if ($blockers === []) {
+            return $wall;
+        }
+
+        $blockedBy = OnlinePeople::hiddenParticipants($people, $round, strtolower($viewer), $blockers);
+
+        return array_values(array_filter($wall, static fn (array $ref): bool => !isset($blockedBy[$ref['id']])));
     }
 
     /**

@@ -439,6 +439,17 @@ final class OnlinePeople implements ResetInterface
             }
         }
 
+        // A block works both ways on the strip, like a lounge camera (LoungeVenue::forViewer()): whom the viewer blocked is
+        // not in `people` at all, whoever blocked the viewer is not put on it - with the rest of their pair or team, never
+        // the viewer's own. One statement, only when somebody else could be on it
+        $viewer = $access->participant->player?->id->toString();
+
+        if ($others !== [] && $viewer !== null) {
+            $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewer));
+            $blockedBy = $blockers === [] ? [] : self::hiddenParticipants($people, $round, strtolower($viewer), $blockers);
+            $others = array_values(array_filter($others, static fn (string $id): bool => !isset($blockedBy[$id])));
+        }
+
         $day = $others === [] ? null : $this->loungeDays->ofRound($round);
         $boardsAsOfMs = $day === null ? null : $this->loungeAccess->boardsAsOfMs($day);
         $solving = $day === null ? [] : $this->loungeAccess->solvingRoundsAmong($day, $others);

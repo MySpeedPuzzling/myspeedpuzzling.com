@@ -241,10 +241,16 @@ Flags on **every** browser, no exception (in the code, not an option):
 
 - `--mute-audio` stays even though the boxes have no speakers: the same runner may be started on a Mac by mistake, and a
   headless browser there already played the time's-up alarm aloud once.
-- **The clip** is synthetic (`make-clip.sh`): 1280 × 720, **30 fps**, 5 s loop, ffmpeg `testsrc2` + noise on every
-  frame, ~207 MB raw y4m. No people, no real puzzle photo. It must be **noisy**: a calm loop encodes far below the real
-  900 kbit/s and understates the load. 30 fps at the source because the page caps the puzzle camera's main layer at 24
-  and the host's camera at 30 - a 15 fps clip would fail §2.2 by itself.
+- **The clip** is synthetic (`make-clip.sh`): 1280 × 720, **30 fps**, 5 s loop, ~207 MB raw y4m: one finely detailed
+  still "table" (a frame of heavy noise, held) with a moving test pattern in its middle (the hands). No people, no real
+  puzzle photo. 30 fps at the source because the page caps the puzzle camera's main layer at 24 and the host's camera
+  at 30 - a 15 fps clip would fail §2.2 by itself.
+  **Measured 2026-12-21, one camera:** the main layer is held at its bitrate cap (~900 kbit/s) by every clip tried -
+  even a plain test pattern fills it. What differs is the frame rate: **noise that changes every frame (the plan's first
+  recipe) is incompressible, so the encoder drops to 17 fps** to keep the cap, with `qualityLimitationReason` "none",
+  whatever the CPU (3 or 6 cores) and wherever the file lies. The still detailed table holds 24 fps at the same 900
+  kbit/s - like a real table, whose detail stays put. So the load on the network and the SFU is the full real one, and
+  the frame rate means something. Never use frame-to-frame noise.
 - **Roles:** camera device (welcome button, "I'm ready" once camera and clock are green - the page joins the hall and
   publishes by itself, MANUAL subscriptions as it does), second device (the camera page's pairing code, `/pair#CODE`,
   sent on as `#paired` controls), host (signed in as the test event's maintainer, the control room; host 1 presses
@@ -255,19 +261,29 @@ Flags on **every** browser, no exception (in the code, not an option):
   (`remote-inbound-rtp`), connection state; the join time (navigation → ready); console errors; **1206** wherever it
   shows (console, the key answers, WebSocket frames); 4xx of the key endpoints. Drop and rejoin: `--rejoin N
   --rejoin-after S` closes N camera pages at S seconds and opens them again.
-- Plus the box itself: CPU every 5 s (`/proc/stat`) in the report's timeline, so a slow box is never mistaken for slow
-  video. `--calibrate`: +`--step` cameras (5) every `--step-every` seconds (120) until CPU > `--max-cpu` (75 %), a main
-  layer under 21.6 fps (p5 of the step's last 30 s) or any `cpu` quality limit on a camera; the report says how many the
-  box holds (the last step that passed).
+- Plus the box itself: CPU every 5 s in the report's timeline (`/proc/stat`; in a capped container the cap's own use),
+  so a slow box is never mistaken for slow video. The first 20 s of a camera's sending are its warm-up and are not
+  judged. `--calibrate`: +`--step` cameras (5) every `--step-every` seconds (120, at least 60) until, over the step's
+  last 30 s: CPU > `--max-cpu` (75 %), fewer than `--min-healthy` (90 %) of the cameras' samples with the main layer
+  ≥ 21.6 fps (pooled - a camera dips for one sample whenever another joins), a camera's median under 21.6 fps, or the
+  `cpu` quality limit in more than 10 % of the samples; the report says how many the box holds (the last step that
+  passed).
 
 **The local walk (2026-12-21, the throwaway stack of `local-stack.sh` with a development RealtimeKit app, one Mac):**
 3 cameras + 1 paired second device + 1 host (pressed "Start in 10 s") + 1 spectator through a 3-minute round, and at
 the same time k6 with 10 phones (2 with a second device), 2 control-room tabs and 1 spectator in the same round.
-- Video was real: every camera joined the hall and sent its two layers at 720p, 5.4-9.2 s from opening the link to the
-  first frame sent; the host and the second device received 18-20 fps. A dropped camera page was back sending after
-  3.4 s. No 1206, no 429.
-- The main layer ran at 17-21 fps (median) from a 24 fps camera, with `qualityLimitationReason` none: six browsers on 4
-  capped cores of a shared Mac. **A Mac's numbers say nothing about a CCX63** - the calibration of §5.2 does.
+- Video was real: every camera joined the hall and sent its two layers at 720p, 4-9 s from opening the link to the
+  first frame sent; the host and the second device received 20-24 fps. A dropped camera page was back sending after
+  3.4-3.8 s. No 1206, no 429.
+- With the first clip (noise changing every frame) the main layer ran at 17-21 fps - the clip's fault, not the CPU's
+  (see "The clip" above). With the detailed still table: **24 fps median at ~900 kbit/s per camera**, the q layer 20
+  fps at 150 kbit/s, CPU ~30 % of 4 capped cores for six browsers.
+- But all cameras dipped **together** to 1-5 fps for one 5-s sample about once a minute (`qualityLimitationReason`
+  none), so each camera was healthy in only 73-81 % of its samples (§2.2 wants 95 %). Moments common to every
+  browser point at the shared Mac or its home uplink to Cloudflare, not at an encoder; it cannot be told apart here.
+  **The baseline on the rented boxes (§5.2 step 0) settles it** before any calibration.
+- `--calibrate` ran (+1 camera a minute): its steps, stop reason and the report's calibration section work; on the Mac
+  it stopped at 2 cameras on those dips. Hence the pooled stop rule and `--min-healthy`.
 - k6: 2,622 requests in 5 min, no error, both pairings, every device showed GO (p95 67 ms after it), the board read at
   GO p95 110 ms, 123 uploads, the stream's updates p95 7 ms (`match=`).
 - The tools stop where they must: production is refused outside 05:00-07:00 Prague or without the flag (unit tests in
@@ -450,16 +466,17 @@ time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Gra
 # a. Rent 1 × CCX63 + 1 × CPX62 (Ubuntu 24.04, SSH only from the operator's address) with
 #    tools/online-load/cloud/cloud-init.yaml as user data - or, on a box without it, as root:
 REF=online-load-test-plan bash bootstrap.sh          # ~10 min; ends with "Ready: …" and the clock line
+#    (bootstrap.sh has never run on a real box before this - read its log, /var/log/msp-load-bootstrap.log)
 # b. The host: a made-up maintainer account on the SANDBOX, made by Jan on its server (never a real person's):
-#    php bin/console security:hash-password  → the hash, then
+#    php bin/console security:hash-password  → the hash (or PHP's password_hash(…, PASSWORD_BCRYPT)), then
 #    echo '{"email":"load-host@<a domain of ours>","name":"Load Host","code":"loadhost1","passwordHash":"<hash>",
 #           "locale":"en","country":"cz","membershipEndsAt":null}' | php bin/console myspeedpuzzling:review-account:create
 #    → its player id. E-mail + password go into the operator's shell only (HOST_EMAIL, HOST_PASSWORD).
 # c. The event on the sandbox, from the Mac (SANDBOX_INTERNAL_API_TOKEN in the environment, never typed):
 TARGET=sandbox tools/online-load/node.sh seed.mjs create --participants 200 --minutes 8 --starts-in 1440 \
   --public --maintainer <host player id>
-#    → out/seeded-sandbox.json, input/roster.json + input/links.csv (0600). Slices: calibration 0-59 (CCX63) and
-#      60-99 (CPX62), dry run cameras 120-129, k6 phones 140-159.
+#    → out/seeded-sandbox.json, input/roster.json + input/links.csv (0600). Slices (link numbers from 0): baseline 0
+#      (CCX63) and 60 (CPX62), calibration 1-59 and 61-99, dry run cameras 120-129, k6 phones 140-159.
 # d. The roster onto both boxes only:
 scp tools/online-load/input/roster.json root@<box>:/srv/load/msp/tools/online-load/input/ && \
   ssh root@<box> chmod 600 /srv/load/msp/tools/online-load/input/roster.json
@@ -468,19 +485,27 @@ scp tools/online-load/input/roster.json root@<box>:/srv/load/msp/tools/online-lo
 *Tue 29 Dec, from 05:00 Prague* - on the boxes, in `/srv/load/msp/tools/online-load`, `export NODE_SH_DIRECT=1`:
 ```sh
 chronyc tracking                                                    # every box, before and after; keep the lines
-# 1. Calibration (cameras), both boxes at once - stops by itself, report says how many each box holds
-bash node.sh browsers/run.mjs --target sandbox --name calib-ccx63 --calibrate --offset 0  --max-browsers 60   # CCX63
-bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --offset 60 --max-browsers 40   # CPX62
-# 2. 110 in one meeting: watch-page spectators join the round's studio, where nobody is on air
-bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 300  # CCX63
-bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 300  # CPX62
+# 0. Baseline, each box, 2 min: one camera alone must show "ok" (main layer ~24 fps at ~900 kbit/s). If it does not,
+#    the box or the clip is wrong - stop before calibrating (the cameras' links: CCX63 0, CPX62 60)
+bash node.sh browsers/run.mjs --target sandbox --name base-ccx63 --cameras 1 --offset 0  --duration 120   # CCX63
+bash node.sh browsers/run.mjs --target sandbox --name base-cpx62 --cameras 1 --offset 60 --duration 120   # CPX62
+# 1. Calibration (cameras), both boxes at once - stops by itself, the report says how many each box holds.
+#    If it stops at the first steps with "only N % of the cameras' samples" while the CPU is low, the dips are the
+#    meeting's, not the box's: run again with --min-healthy 0.8 and say so in the report
+bash node.sh browsers/run.mjs --target sandbox --name calib-ccx63 --calibrate --offset 1  --max-browsers 59   # CCX63
+bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --offset 61 --max-browsers 39   # CPX62
+# 2. 110 in one meeting, both boxes started together: watch-page spectators join the round's studio (nobody on air).
+#    --duration counts once a box's browsers are all open (~4 s each), so both overlap for 5 min
+bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 360  # CCX63
+bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 560  # CPX62
 #    any "1206" in either report = no-go for the one-hall design (§6) - stop here and tell Jan
-# 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell) - host 1 starts the round 60 s after
-#    the last device; at the same time on the CPX62 the k6 phones of the same round:
+# 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell): host 1 starts the round 60 s after the
+#    last device, 3 cameras drop and rejoin 4 min after the start; at the same time on the CPX62 the k6 phones of the
+#    same round:
 bash node.sh browsers/run.mjs --target sandbox --name dry20 --offset 120 --cameras 10 --seconds 10 --hosts 1 \
-  --spectators 5 --max-browsers 26 --start-in 60 --duration 720 --rejoin 3 --rejoin-after 420          # CCX63
+  --spectators 5 --max-browsers 26 --start-in 60 --duration 660 --rejoin 3 --rejoin-after 240          # CCX63
 SCRIPT=evening bash k6.sh dry20-k6 -e TARGET=sandbox -e ROSTER=/input/roster.json -e OFFSET=140 -e N=20 \
-  -e SECONDS=0 -e SPECTATORS=5 -e DURATION=12m                                                          # CPX62
+  -e SECONDS=0 -e SPECTATORS=5 -e DURATION=14m                                                          # CPX62
 chronyc tracking
 ```
 Then copy the reports to the Mac (`scp -r root@<box>:/srv/load/msp/tools/online-load/out/<name> tools/online-load/out/`:

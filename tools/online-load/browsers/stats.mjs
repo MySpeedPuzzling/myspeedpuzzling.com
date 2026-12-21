@@ -11,6 +11,8 @@
 
 export const LAYER_MAX_FPS = { q: 20, h: 24, host: 30 };
 export const HEALTHY_SHARE = 0.9;
+// The encoder and the bandwidth estimate ramp up after a join (~20 s locally, 2026-12-21)
+export const WARM_UP_MS = 20000;
 
 export const PEER_HOOK = `(() => {
     const Native = window.RTCPeerConnection;
@@ -100,18 +102,22 @@ export function layerOf(row, role) {
  * One device's samples → its verdict
  *
  * @param {{role: string, startedAtMs: number, samples: Array<{atMs: number, rows: object[]}>, errors: string[], codes: object}} device
+ * @param {{sinceMs?: number|null}} options sinceMs: judge the frame rates from then on only (a calibration step)
  */
-export function summarise(device) {
+export function summarise(device, { sinceMs = null } = {}) {
     // Only the cameras publish (the runner's host does not go on air yet); a spectator receives only what is on air
     const sending = device.role === 'camera';
     const needsVideo = device.role === 'host' || device.role === 'second';
     const out = { q: [], h: [], host: [] };
+    const kbps = { q: [], h: [], host: [] };
+    const lastBytes = {};
     const heights = {};
     const limits = {};
     const inFps = [];
     const srcFps = [];
     const lossFractions = [];
     let firstSendMs = null;
+    let firstSentAtMs = null;
     let firstReceiveMs = null;
     let connectedSamples = 0;
     let failedSamples = 0;
@@ -132,16 +138,29 @@ export function summarise(device) {
                 const layer = layerOf(row, device.role);
                 sentNow = true;
 
-                if (Number.isFinite(row.fps)) {
+                // The encoder ramps up after the join: the first WARM_UP_MS of sending do not count
+                if (Number.isFinite(row.fps) && firstSentAtMs !== null && sample.atMs - firstSentAtMs >= WARM_UP_MS && (sinceMs === null || sample.atMs >= sinceMs)) {
                     out[layer].push(row.fps);
                 }
+
+                // The layer's bitrate between two samples (a calm clip encodes far below a real table)
+                const key = `${layer}:${row.rid ?? '-'}`;
+                const before = lastBytes[key];
+
+                if (before && sample.atMs > before.atMs && row.bytes >= before.bytes) {
+                    kbps[layer].push(((row.bytes - before.bytes) * 8) / (sample.atMs - before.atMs));
+                }
+
+                lastBytes[key] = { atMs: sample.atMs, bytes: row.bytes };
 
                 if (layer !== 'q' && Number.isFinite(row.h)) {
                     heights[row.h] = (heights[row.h] ?? 0) + 1;
                 }
 
-                const reason = row.q ?? 'none';
-                limits[reason] = (limits[reason] ?? 0) + 1;
+                if (sinceMs === null || sample.atMs >= sinceMs) {
+                    const reason = row.q ?? 'none';
+                    limits[reason] = (limits[reason] ?? 0) + 1;
+                }
             } else if (row.t === 'in' && row.frames > 0) {
                 receivedNow = true;
 
@@ -157,6 +176,7 @@ export function summarise(device) {
 
         if (sentNow && firstSendMs === null) {
             firstSendMs = sample.atMs - device.startedAtMs;
+            firstSentAtMs = sample.atMs;
         }
 
         if (receivedNow && firstReceiveMs === null) {
@@ -180,8 +200,11 @@ export function summarise(device) {
             hFpsMedian: quantile(out[mainLayer], 0.5),
             qFpsMedian: quantile(out.q, 0.5),
             sourceFpsMedian: quantile(srcFps, 0.5),
+            hKbpsMedian: quantile(kbps[mainLayer], 0.5) === null ? null : Math.round(quantile(kbps[mainLayer], 0.5)),
+            qKbpsMedian: quantile(kbps.q, 0.5) === null ? null : Math.round(quantile(kbps.q, 0.5)),
             healthyFps,
             healthyShare,
+            judgedSamples: main.length,
             heights,
             limits,
             cpuLimitedShare: limitedTotal === 0 ? null : (limits.cpu ?? 0) / limitedTotal,
@@ -241,20 +264,33 @@ function verdictOf({ sending, needsVideo, firstSendMs, firstReceiveMs, healthySh
  *                                                                the cameras over the last step only
  * @returns {string|null} why not - null: go on
  */
-export function calibrationStop({ cpuBusy, cameras, maxCpu = 0.75 }) {
+export function calibrationStop({ cpuBusy, cameras, maxCpu = 0.75, minHealthy = 0.9 }) {
     if (Number.isFinite(cpuBusy) && cpuBusy > maxCpu) {
         return `CPU ${Math.round(cpuBusy * 100)} % > ${Math.round(maxCpu * 100)} %`;
     }
 
-    const p5s = cameras.map((camera) => camera.sent.hFpsP5).filter(Number.isFinite);
-    const worst = p5s.length === 0 ? null : Math.min(...p5s);
+    // Pooled over the step's cameras, not the worst single sample: a camera dips for one 5-s sample whenever another
+    // joins (keyframes for the new subscriber, seen locally 2026-12-21) - that is the meeting, not the box
+    const floor = LAYER_MAX_FPS.h * HEALTHY_SHARE;
+    const judged = cameras.filter((camera) => (camera.sent.judgedSamples ?? 0) > 0);
+    const total = judged.reduce((sum, camera) => sum + camera.sent.judgedSamples, 0);
+    const healthy = judged.reduce((sum, camera) => sum + camera.sent.healthyShare * camera.sent.judgedSamples, 0);
 
-    if (worst !== null && worst < LAYER_MAX_FPS.h * HEALTHY_SHARE) {
-        return `a camera's main layer at ${worst.toFixed(1)} fps (p5) < ${(LAYER_MAX_FPS.h * HEALTHY_SHARE).toFixed(1)}`;
+    if (total > 0 && healthy / total < minHealthy) {
+        return `main layer ≥ ${floor.toFixed(1)} fps in only ${Math.round((healthy / total) * 100)} % of the cameras' samples`;
     }
 
-    if (cameras.some((camera) => (camera.sent.limits?.cpu ?? 0) > 0)) {
-        return 'qualityLimitationReason=cpu on a camera';
+    const slowest = judged.map((camera) => camera.sent.hFpsMedian).filter(Number.isFinite);
+
+    if (slowest.length > 0 && Math.min(...slowest) < floor) {
+        return `a camera's main layer at ${Math.min(...slowest).toFixed(1)} fps (median) < ${floor.toFixed(1)}`;
+    }
+
+    const limitTotal = cameras.reduce((sum, camera) => sum + Object.values(camera.sent.limits ?? {}).reduce((a, b) => a + b, 0), 0);
+    const cpuLimited = cameras.reduce((sum, camera) => sum + (camera.sent.limits?.cpu ?? 0), 0);
+
+    if (limitTotal > 0 && cpuLimited / limitTotal > 0.1) {
+        return `qualityLimitationReason=cpu in ${Math.round((cpuLimited / limitTotal) * 100)} % of the cameras' samples`;
     }
 
     return null;

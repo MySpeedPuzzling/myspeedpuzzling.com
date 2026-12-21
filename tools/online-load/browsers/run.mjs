@@ -21,10 +21,13 @@
  *   node browsers/run.mjs --name calib --calibrate --step 5 --step-every 120 --max-browsers 60
  *
  * Options: --target (TARGET; must match the roster's), --roster input/roster.json (seed.mjs), --offset 0 (the first
- * link), --duration (default: until 60 s after the round's planned end, at most 30 min), --clip input/clip.y4m,
+ * link), --duration seconds from the moment every browser is open (default: until 60 s after the round's planned end,
+ * 5-30 min), --start-in seconds after that (host 1 presses "Start in 10 s"), --clip input/clip.y4m,
  * --audio input/silence.wav (make-clip.sh), --launch-gap 2000 ms between browser starts (the sandbox's /build is rate-
- * limited), --max-browsers 8 (a shared Mac; a CCX63 takes ~30), --max-cpu 0.75 (calibration), --rejoin N
- * --rejoin-after 480 (drop and rejoin: N camera pages closed and opened again at that second).
+ * limited), --max-browsers 8 (a shared Mac; a CCX63 takes ~30), --max-cpu 0.75 and --min-healthy 0.9 (calibration: the
+ * step's cameras' samples with the main layer ≥ 21.6 fps, pooled), --rejoin N
+ * --rejoin-after 480 (drop and rejoin: N camera pages closed and opened again that many seconds after the start was
+ * pressed, or after every browser is open).
  * Production: ALLOW_PRODUCTION=yes and the 05:00-07:00 Prague window for the whole run (lib/target.js).
  */
 
@@ -65,6 +68,8 @@ const { values: args } = parseArgs({
         step: { type: 'string', default: '5' },
         'step-every': { type: 'string', default: '120' },
         'max-cpu': { type: 'string', default: '0.75' },
+        // The share of the step's camera samples whose main layer must reach 21.6 fps (0.9)
+        'min-healthy': { type: 'string', default: '0.9' },
     },
 });
 
@@ -107,7 +112,9 @@ const durationMs = args.duration ? Number(args.duration) * 1000 : Math.min(30 * 
 let site;
 
 try {
-    site = resolveTarget({ target: args.target, baseUrl: roster.baseUrl, prefix: process.env.NAME_PREFIX, allowProduction: process.env.ALLOW_PRODUCTION, durationMs: durationMs + 60000 });
+    // --duration counts from the moment every browser is open: the launch (≤ ~5 s a browser) comes on top
+    const launchEstimateMs = (counts.cameras + counts.seconds + counts.hosts + counts.spectators) * (Number(args['launch-gap']) + 5000);
+    site = resolveTarget({ target: args.target, baseUrl: roster.baseUrl, prefix: process.env.NAME_PREFIX, allowProduction: process.env.ALLOW_PRODUCTION, durationMs: durationMs + launchEstimateMs + 60000 });
 } catch (e) {
     fail(e.message);
 }
@@ -533,7 +540,6 @@ process.on('SIGINT', () => {
 });
 
 async function runRound() {
-    const endAt = Date.now() + durationMs;
     const sampler = setInterval(() => sampleAll().catch((e) => log(`sampling: ${e.message}`)), SAMPLE_EVERY_MS);
 
     // Watchers first (they see everybody arrive), then the cameras and their second devices, paced
@@ -541,7 +547,9 @@ async function runRound() {
     await launchPaced([...Array(counts.spectators).keys()].map((i) => () => spectator(i)));
     const cameras = await launchPaced([...Array(counts.cameras).keys()].map((i) => () => camera(i)));
     await launchPaced(cameras.slice(0, counts.seconds).map((device, i) => () => secondDevice(i, device)));
-    log(`${devices.length} browsers open`);
+    // --duration counts from here: everybody in
+    const endAt = Date.now() + durationMs;
+    log(`${devices.length} browsers open - staying ${Math.round(durationMs / 1000)} s`);
 
     if (startIn >= 0 && counts.hosts > 0) {
         await sleep(startIn * 1000);
@@ -584,7 +592,8 @@ async function runRound() {
 
 async function runCalibration() {
     const step = whole('step', 1);
-    const stepMs = whole('step-every', 30) * 1000;
+    // A step must outlast the new cameras' warm-up (20 s) plus the 30 s it is judged on
+    const stepMs = whole('step-every', 60) * 1000;
     const maxCpu = Number(args['max-cpu']);
     const steps = [];
     const sampler = setInterval(() => sampleAll().catch((e) => log(`sampling: ${e.message}`)), SAMPLE_EVERY_MS);
@@ -606,9 +615,9 @@ async function runCalibration() {
 
         // This step's last 30 s: the box and every camera
         const since = Date.now() - 30000;
-        const recent = devices.filter((device) => device.role === 'camera').map((device) => summarise({ ...device, samples: device.samples.filter((sample) => sample.atMs >= since) }));
+        const recent = devices.filter((device) => device.role === 'camera').map((device) => summarise(device, { sinceMs: since }));
         const cpuBusy = cpuOver(since);
-        const stop = calibrationStop({ cpuBusy, cameras: recent, maxCpu });
+        const stop = calibrationStop({ cpuBusy, cameras: recent, maxCpu, minHealthy: Number(args['min-healthy']) });
         steps.push({ browsers: devices.length, cpuBusy, stop });
         log(`calibration: ${devices.length} cameras, CPU ${Number.isFinite(cpuBusy) ? Math.round(cpuBusy * 100) : '-'} %${stop ? ` - stop: ${stop}` : ''}`);
 

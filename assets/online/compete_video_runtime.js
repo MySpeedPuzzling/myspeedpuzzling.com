@@ -1765,7 +1765,12 @@ export class ParticipantVideo {
             return;
         }
 
-        this.syncPublication(studio.room, isLive(this.plan.camera) ? this.plan.camera : null);
+        const camera = isLive(this.plan.camera) ? this.plan.camera : null;
+
+        // Switch camera on air: the broadcast keeps the guest's publication and gets the new track (as the hall, syncHall())
+        if (!(camera === null && this.plan.holdCamera === true && studio.room.published !== null)) {
+            this.syncPublication(studio.room, camera);
+        }
 
         if (studio.mic !== null && studio.micPublished === null && !studio.micPublishing) {
             studio.micPublishing = true;

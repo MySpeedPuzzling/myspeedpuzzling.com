@@ -378,8 +378,8 @@ async function openHeldPage() {
 /**
  * A phone's two cameras, one at a time (an iPhone): `refuse` = the back camera does not open (busy, gone)
  */
-function twoCameras({ refuse = false } = {}) {
-    const media = { calls: [], live: [] };
+function twoCameras({ refuse = false, cameras = 2 } = {}) {
+    const media = { calls: [], live: [], held: null };
     const track = (facingMode) => {
         const listeners = {};
         const made = {
@@ -387,14 +387,27 @@ function twoCameras({ refuse = false } = {}) {
             getSettings: () => ({ facingMode, width: 1280, height: 720 }),
             addEventListener: (type, listener) => { listeners[type] = listener; },
             removeEventListener: (type) => { delete listeners[type]; },
-            stop() { made.readyState = 'ended'; media.live = media.live.filter((one) => one !== made); },
+            // The worst a browser does: a stopped track still says `ended` to whoever listens
+            stop() { made.readyState = 'ended'; media.live = media.live.filter((one) => one !== made); listeners.ended?.(); },
         };
 
         return made;
     };
+    // hold(): the next camera opens only on release() - the 1-3 s a phone takes
+    media.hold = () => {
+        let release = () => {};
+        media.held = new Promise((resolve) => { release = resolve; });
+
+        return () => { media.held = null; release(); };
+    };
     media.devices = {
         async getUserMedia(constraints) {
             media.calls.push(constraints);
+
+            if (media.held !== null) {
+                await media.held;
+            }
+
             const wanted = constraints.video?.facingMode?.ideal ?? constraints.video?.facingMode?.exact ?? 'user';
 
             if (media.live.length > 0 || (refuse && wanted === 'environment')) {
@@ -406,27 +419,54 @@ function twoCameras({ refuse = false } = {}) {
 
             return { getVideoTracks: () => [made], getTracks: () => [made] };
         },
-        enumerateDevices: async () => [],
+        enumerateDevices: async () => Array.from({ length: cameras }, (_, n) => ({ kind: 'videoinput', deviceId: `camera-${n}`, label: '' })),
     };
 
     return media;
 }
 
+const IPHONE_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/27.2 Mobile/15E148 Safari/604.1';
+
 /**
- * The compete page's own camera parts (compete_controller.js) on a round's screen - the rest of the page is not there
+ * The compete page's own camera parts (compete_controller.js) on a round's screen - the rest of the page is not there.
+ * `page.ring`: a frame the ring holds (the ±5 s for the bursts); `page.media`: the photos queued; `page.recorded`: events.
  */
-async function filmingPage({ screen = 'running', refuse = false } = {}) {
+async function filmingPage({ screen = 'running', refuse = false, userAgent = IPHONE_AGENT, cameras = 2 } = {}) {
     const { Camera } = await import('../assets/online/camera.js');
-    const media = twoCameras({ refuse });
-    const page = { cancelled: 0, renders: 0, media, holds: [] };
+    const media = twoCameras({ refuse, cameras });
+    const page = { cancelled: 0, renders: 0, media, holds: [], queued: [], recorded: [], ring: null, stills: 0 };
     const controller = Object.assign(Object.create(CompeteController.prototype), {
         screen,
         practice: null,
         closed: false,
         cameraSwitching: false,
+        cameraSwitched: null,
         cameraWantedNow: true,
         cameraLostRecorded: false,
-        frameBuffer: { cancelAll: () => { page.cancelled += 1; } },
+        cameraOpening: false,
+        state: { round: { id: ROUND } },
+        progress: { ready: true },
+        view: { screen: 'running' },
+        clock: { stamp: () => ({ clientMs: Date.now() }), serverNow: () => Date.now() },
+        frameBuffer: {
+            cancelAll: () => { page.cancelled += 1; },
+            frameNear: (momentMs, withinMs) => (page.ring !== null && Math.abs(page.ring.captureMs - momentMs) <= withinMs ? page.ring : null),
+            size: () => 0,
+            burst: () => new Promise(() => {}),
+        },
+        // The camera's picture: there while a camera is live and shown
+        grabber: {
+            hasFrames: () => controller.camera.status === 'live' && controller.videoTarget.srcObject !== null,
+            still: async () => {
+                page.stills += 1;
+
+                return { blob: `still of ${controller.camera.track.facingMode}`, captureMs: Date.now() };
+            },
+            isRunning: () => false,
+        },
+        mayRecord: () => true,
+        record: (type) => { page.recorded.push(type); return 'id'; },
+        enqueueMedia: async (item) => { page.queued.push(item); },
         withCamera: () => true,
         cameraIsWanted: () => true,
         requestRender() {
@@ -441,10 +481,12 @@ async function filmingPage({ screen = 'running', refuse = false } = {}) {
     controller.camera = new Camera({
         mediaDevices: media.devices,
         storage: w.localStorage,
-        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/27.2 Mobile/15E148 Safari/604.1',
+        userAgent,
         onChange: () => controller.cameraChanged(),
+        onTrackEvent: (event) => controller.cameraTrackEvent(event),
     });
     await controller.camera.open({ facing: 'user' });
+    await settle();
     page.controller = controller;
     page.cancelled = 0;
     page.holds = [];
@@ -539,6 +581,83 @@ const scenarios = {
         refused.controller.screen = 'checklist';
         refused.controller.switchCamera();
         assert.ok(refused.cancelled > 0);
+    },
+
+    async 'Done while the other camera opens: Finished still works and its photo comes from the ring - the frame of the tap'() {
+        w.localStorage.clear();
+        const page = await filmingPage();
+        const { controller } = page;
+        const release = page.media.hold();
+        const switching = controller.switchCameraInRound();
+        await settle();
+        assert.equal(controller.camera.status, 'opening', 'no test otherwise');
+        assert.equal(controller.grabber.hasFrames(), false, 'no picture while it opens - no test otherwise');
+
+        const tapMs = Date.now();
+        page.ring = { blob: 'ring frame before the switch', captureMs: tapMs - 1500 };
+        controller.captureFinishEvidence('tap-1', tapMs);
+        await settle();
+        assert.deepEqual(page.queued.map(({ kind, blob, takenMs, eventId }) => ({ kind, blob, takenMs, eventId })), [
+            { kind: 'button', blob: 'ring frame before the switch', takenMs: tapMs - 1500, eventId: 'tap-1' },
+        ], 'the button photo is there, with the frame\'s own time');
+
+        release();
+        await switching;
+        assert.equal(controller.camera.status, 'live');
+        assert.equal(page.media.live.length, 1);
+    },
+
+    async 'a switch running into the countdown and GO: no second camera, the GO photo is the new camera\'s first picture, nothing recorded as the camera lost'() {
+        w.localStorage.clear();
+        const page = await filmingPage({ screen: 'waiting' });
+        const { controller } = page;
+        const release = page.media.hold();
+        const switching = controller.switchCameraInRound();
+        await settle();
+
+        // The countdown, then GO: the page wants its camera on every screen change (applyCameraWanted() → ensureCamera())
+        controller.screen = 'countdown';
+        await controller.ensureCamera();
+        controller.screen = 'running';
+        await controller.ensureCamera();
+        assert.equal(page.media.calls.length, 2, 'the switch\'s camera only - nothing opened beside it');
+        assert.ok(controller.showsSwitchInRound('running'), 'the button stays (disabled) across the screens');
+
+        // GO's photo, asked for while the other camera opens (the ring has nothing of GO yet)
+        const goMs = Date.now();
+        const go = controller.takeStill('start', { momentMs: goMs });
+        await settle();
+        assert.deepEqual(page.queued, [], 'not yet: no picture');
+
+        release();
+        await switching;
+        await go;
+        assert.deepEqual(page.queued.map(({ kind, blob }) => ({ kind, blob })), [{ kind: 'start', blob: 'still of environment' }]);
+        assert.equal(controller.camera.status, 'live');
+        assert.equal(page.media.live.length, 1);
+        assert.deepEqual(page.recorded.filter((type) => type === 'camera.lost'), [], 'a switch is never the camera lost');
+        assert.equal(controller.cameraSwitching, false);
+    },
+
+    async 'Switch camera only where there is another camera: a laptop\'s one webcam has none, two webcams do, a phone always'() {
+        const laptop = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+        const shows = async (options) => {
+            w.localStorage.clear();
+            const page = await filmingPage(options);
+
+            return [page.controller.showsSwitchInRound('running'), page.controller.mayPutSwitchInRound('running')];
+        };
+
+        assert.deepEqual(await shows({ userAgent: laptop, cameras: 1 }), [false, false], 'one webcam: a tap would only restart it and drop the mirror');
+        assert.deepEqual(await shows({ userAgent: laptop, cameras: 2 }), [true, true]);
+        assert.deepEqual(await shows({ userAgent: IPHONE_AGENT, cameras: 0 }), [true, true], 'an iPhone (it lists its cameras only once allowed)');
+
+        // A laptop with one webcam taps nothing even when called
+        w.localStorage.clear();
+        const one = await filmingPage({ userAgent: laptop, cameras: 1 });
+        await one.controller.switchCameraInRound();
+        assert.equal(one.controller.camera.facing, 'user', 'still the front one, mirrored');
+        assert.equal(one.media.calls.length, 1);
     },
 
     async 'the phone of a partner that another phone of the pair replaced: solving there, the result at once, its undo and the end - and nothing of it is this phone\'s to do'() {

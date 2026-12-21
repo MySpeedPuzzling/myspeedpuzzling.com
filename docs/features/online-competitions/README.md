@@ -271,8 +271,13 @@ is back, `nextPeriodicPhotoAt()`) and the frames kept so far stay (no `frameBuff
 camera device's 60 s keep their frames), the camera alert is not shown and nothing counts as the camera lost (a switch
 lets the track go without its events). Live video keeps its publication while the other camera opens (runtime plan
 `holdCamera`) and then gets the new track by `replaceTrack()` - the hosts' tile stays, the picture comes back with the
-new camera. A camera that does not open gives back the one it had (and its remembered choice). Pinned by
-`online-compete-page-harness.mjs` and `online-compete-video-harness.mjs` ("Switch camera during the round …").
+new camera - in the studio's broadcast too. A camera that does not open gives back the one it had (and its
+remembered choice). Finished stays usable while it switches: a Done, GO or time's-up photo asked for while there is no
+picture is the ring's frame nearest to the moment (≤ 5 s, its own time - `stillOf()`, as a Done made on the other
+device), with none there the new camera's first still. Shown (here and on Get ready) only where there is another camera
+to go to: a phone or tablet, or two cameras or more listed by the browser (`camera.js offersCameraSwitch()` - a laptop's
+one webcam would only restart and lose its mirror). Pinned by `online-compete-page-harness.mjs` and
+`online-compete-video-harness.mjs` ("Switch camera …", "Done while the other camera opens …").
 
 **Practice mode** on the same page: a personal clock ("Start a 1-minute practice") to try the set-up and the hands-up detection days before the event, without the organiser. It lowers the support load on the day and - with consent - yields footage for the bench. Since 2026-12-21 (puzzler quick wins) it is a quiet text link "Try it first (1 minute)" without a hint line, and the after screen no longer offers it (the round is over).
 

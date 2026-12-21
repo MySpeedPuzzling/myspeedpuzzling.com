@@ -1314,6 +1314,27 @@ const scenarios = {
         assert.deepEqual(events.own.map(({ id }) => id), ['hall-4']);
     },
 
+    async 'Switch camera on air in the studio: the broadcast keeps the guest\'s publication and gets the new track - no blink'() {
+        const { video, rooms } = runtime();
+        const front = new FakeTrack('video');
+        const back = new FakeTrack('video');
+        video.apply({ ...HALL_CAMERA, camera: front, hall: null, publish: false, studio: true });
+        await settle();
+        const studio = rooms.sessions.at(-1);
+        assert.deepEqual(studio.published()[0], { track: front, source: 'camera' }, 'on air - no test otherwise');
+        const calls = studio.calls.length;
+
+        // The other camera opening (camera.js has no track meanwhile)
+        video.apply({ ...HALL_CAMERA, camera: null, hall: null, publish: false, studio: true, holdCamera: true });
+        await settle();
+        assert.deepEqual(studio.calls.slice(calls).filter(([name]) => ['unpublish', 'publish', 'replaceTrack'].includes(name)), [], 'the broadcast keeps the tile');
+
+        video.apply({ ...HALL_CAMERA, camera: back, hall: null, publish: false, studio: true, holdCamera: false });
+        await settle();
+        assert.deepEqual(studio.calls.slice(calls).filter(([name]) => ['unpublish', 'publish', 'replaceTrack'].includes(name)), [['replaceTrack', front, back]]);
+        assert.equal(rooms.sessions.length, 1, 'the same studio session');
+    },
+
     async 'the studio: the hall left first, the token right before, the same camera and a microphone, "Thank you", back'() {
         const { video, rooms, server, events, microphones, timers } = runtime();
         const camera = new FakeTrack();

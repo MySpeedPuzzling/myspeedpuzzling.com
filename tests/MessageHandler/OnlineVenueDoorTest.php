@@ -542,7 +542,7 @@ final class OnlineVenueDoorTest extends KernelTestCase
         self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(playerId: PlayerFixture::PLAYER_WITH_STRIPE));
 
         // A host answers one: there is room again
-        $this->database->executeStatement("UPDATE online_check_in_request SET status = 'declined', decided_at = now() WHERE typed_name = 'Queued 1'");
+        $this->database->executeStatement("UPDATE online_check_in_request SET status = 'declined', decided_at = " . TestClock::SQL_NOW . " WHERE typed_name = 'Queued 1'");
         self::assertSame('pending', $this->statusOf($this->checkIn(name: 'Rhea Late')->checkInId));
     }
 

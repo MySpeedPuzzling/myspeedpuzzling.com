@@ -12116,7 +12116,6 @@ compete:
 online_rounds:
     messages:
         title: "Messages"
-        intro: "What puzzlers send you, newest first. Nothing is saved by itself: \"Use this time\" opens the place where you save it."
         empty: "No messages yet."
         open: "1 open|%count% open"
         claimed: "round time %time%"
@@ -12128,7 +12127,7 @@ online_rounds:
         is_handled: "Handled"
         is_read: "Time opened"
         send_title: "Message to everybody in the round"
-        send_help: "Shows at the top of every puzzler's screen with a sound, until they tap OK. No names."
+        send_help: "Pops up on every phone with a sound until they tap OK. No names."
         send_label: "Message"
         send: "Send to everybody"
         sent_title: "Sent to everybody"
@@ -12460,7 +12459,7 @@ online_rounds:
         pairs_to_confirm: "{1}1 pair or team to confirm|[0,Inf[%count% pairs or teams to confirm"
         staying:
             line: "%count% person is still looking at their result of %round%.|%count% people are still looking at their results of %round%."
-            help: "Nobody is missing: their pages come here by themselves 20 minutes before the planned start, or with your countdown at the latest."
+            help: "Nobody is missing: their phones come here by themselves 20 min before the start, or with your countdown."
             help_no_start: "Nobody is missing: their pages come here with your countdown at the latest."
             button: "Bring everyone to this round"
             called: "Everyone is on their way to this round."
@@ -12821,7 +12820,7 @@ online_rounds:
     console:
         names_loading: "Names are loading…"
         title: "Video"
-        intro: "Every puzzle camera of the round, live. Click a camera - or press Enter on it - to see it large. Turn on the microphone to talk to all the participants."
+        intro: "Click a camera to see it large."
         try_again: "Try again"
         connection:
             connecting: "Connecting…"
@@ -12862,7 +12861,7 @@ online_rounds:
             latch: "Keep talking"
             latch_on: "Stop talking"
             on_air: "On air - the participants hear you"
-            help: "Hold the button or the Space key while you speak; \"Keep talking\" for longer announcements. The phones' own beeps stay the timing - a voice countdown arrives a little late."
+            help: "Hold the button or Space while you speak. The phones' beeps keep the time - a voice countdown arrives late."
             others: "Talking to the participants: %name%"
             error:
                 mic_denied: "The browser did not allow the microphone. Allow it next to the address bar, then try again."
@@ -24460,7 +24459,7 @@ online_venue:
         not_sent: "That may not have arrived. Check the list and try again."
         no_venue: "This competition's organiser has no online venue. Check-ins from the participants sheet show here too."
         waiting: "Waiting for your answer (%count%)"
-        waiting_help: "A name that needs you: linked to an account, already used, on the list more than once, only similar, or not on your list while the event takes nobody new."
+        waiting_help: "Check these names before they play."
         at_the_door: "Waiting for your answer: at the door (%count%)"
         at_the_door_help: "They can't get in until you answer."
         waiting_none: "Nobody is waiting."

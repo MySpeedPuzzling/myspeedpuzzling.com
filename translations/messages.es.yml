@@ -11870,7 +11870,6 @@ compete:
 online_rounds:
     messages:
         title: "Mensajes"
-        intro: "Lo que te envían los puzzlers, lo más nuevo arriba. Nada se guarda solo: «Usar este tiempo» abre el lugar donde lo guardas."
         empty: "Aún no hay mensajes."
         open: "1 abierto|%count% abiertos"
         claimed: "tiempo de la ronda %time%"
@@ -11882,7 +11881,7 @@ online_rounds:
         is_handled: "Resuelto"
         is_read: "Tiempo abierto"
         send_title: "Mensaje para todos en la ronda"
-        send_help: "Aparece arriba en la pantalla de cada puzzler con un sonido, hasta que pulse OK. Sin nombres."
+        send_help: "Aparece en cada móvil con un sonido hasta que pulsen OK. Sin nombres."
         send_label: "Mensaje"
         send: "Enviar a todos"
         sent_title: "Enviado a todos"
@@ -12214,7 +12213,7 @@ online_rounds:
         pairs_to_confirm: "{1}1 pareja o equipo por confirmar|[0,Inf[%count% parejas o equipos por confirmar"
         staying:
             line: "%count% persona sigue mirando su resultado de %round%.|%count% personas siguen mirando sus resultados de %round%."
-            help: "No falta nadie: sus páginas vienen aquí solas 20 minutos antes del inicio previsto o, como muy tarde, con tu cuenta atrás."
+            help: "No falta nadie: sus móviles vienen aquí solos 20 min antes del inicio o, como muy tarde, con tu cuenta atrás."
             help_no_start: "No falta nadie: sus páginas vienen aquí, como muy tarde, con tu cuenta atrás."
             button: "Traer a todos a esta ronda"
             called: "Todos vienen de camino a esta ronda."
@@ -12575,7 +12574,7 @@ online_rounds:
     console:
         names_loading: "Cargando los nombres…"
         title: "Vídeo"
-        intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
+        intro: "Haz clic en una cámara para verla en grande."
         try_again: "Reintentar"
         connection:
             connecting: "Conectando…"
@@ -12616,7 +12615,7 @@ online_rounds:
             latch: "Seguir hablando"
             latch_on: "Dejar de hablar"
             on_air: "En antena: los participantes te oyen"
-            help: "Mantén pulsado el botón o la barra espaciadora mientras hablas; «Seguir hablando» para anuncios más largos. Los pitidos de los móviles siguen marcando el tiempo: una cuenta atrás de viva voz llega con un poco de retraso."
+            help: "Mantén pulsado el botón o la barra espaciadora mientras hablas. Los pitidos de los móviles marcan el tiempo: una cuenta atrás de viva voz llega con retraso."
             others: "%name% está hablando a los participantes"
             error:
                 mic_denied: "El navegador no permitió el micrófono. Permítelo junto a la barra de direcciones e inténtalo de nuevo."
@@ -24201,7 +24200,7 @@ online_venue:
         not_sent: "Puede que no haya llegado. Mira la lista e inténtalo de nuevo."
         no_venue: "El organizador de esta competición no tiene sala en línea. Las entradas de la hoja de participantes también aparecen aquí."
         waiting: "Esperan tu respuesta (%count%)"
-        waiting_help: "Un nombre que te necesita: vinculado a una cuenta, ya usado, varias veces en la lista, solo parecido, o que no está en la lista cuando la competición no admite a nadie nuevo."
+        waiting_help: "Revisa estos nombres antes de que jueguen."
         at_the_door: "Esperan tu respuesta: en la puerta (%count%)"
         at_the_door_help: "No pueden entrar hasta que respondas."
         waiting_none: "Nadie espera."

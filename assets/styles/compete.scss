@@ -2768,6 +2768,14 @@ html:has(.compete) body {
         margin-top: 0.5rem;
     }
 
+    // "Planned start: 18:25" under the round's name while no start is scheduled (the viewer's own zone)
+    &__planned:not([hidden]) {
+        display: block;
+        margin-top: 0.125rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
     // Among the lines of a message screen: its gap is enough
     .compete-screen--message & {
         margin: 0;

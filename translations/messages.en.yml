@@ -11964,6 +11964,7 @@ compete:
         waiting: "Waiting for the organiser"
         waiting_host: "Waiting for the host to start"
         until_start: "until the start"
+        planned_start: "Planned start: %time%"
         starts_in: "Starts in %time%"
         starts_in_seconds: "%seconds% s"
         left: "%time% left"

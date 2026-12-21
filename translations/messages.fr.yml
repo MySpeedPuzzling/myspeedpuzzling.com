@@ -11713,6 +11713,7 @@ compete:
         waiting: "En attente de l'organisateur"
         waiting_host: "En attente du départ donné par l'organisateur"
         until_start: "avant le départ"
+        planned_start: "Départ prévu : %time%"
         starts_in: "Départ dans %time%"
         starts_in_seconds: "%seconds% s"
         left: "Il reste %time%"

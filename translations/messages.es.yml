@@ -11718,6 +11718,7 @@ compete:
         waiting: "Esperando al organizador"
         waiting_host: "Esperando a que el organizador dé la salida"
         until_start: "para la salida"
+        planned_start: "Salida prevista: %time%"
         starts_in: "Empieza en %time%"
         starts_in_seconds: "%seconds% s"
         left: "Quedan %time%"

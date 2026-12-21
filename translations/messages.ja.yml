@@ -11709,6 +11709,7 @@ compete:
         waiting: "主催者の開始を待っています"
         waiting_host: "主催者のスタートを待っています"
         until_start: "スタートまで"
+        planned_start: "開始予定：%time%"
         starts_in: "開始まで%time%"
         starts_in_seconds: "%seconds%秒"
         left: "残り%time%"

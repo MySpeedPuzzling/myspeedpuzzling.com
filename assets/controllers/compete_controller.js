@@ -45,6 +45,7 @@ import {
     clockText,
     countdownText,
     lobbyCountdownText,
+    plannedStartText,
     deviceIdFrom,
     fill,
     finishCaption,
@@ -3106,6 +3107,12 @@ export default class extends Controller {
         this.setShown('lobbyCountdown', lobbyStartsIn);
         this.setField('lobbyCountdown', lobbyStartsIn ? lobbyCountdownText(view.countdownMs) : '');
         this.setField('lobbyLine', this.t(lobbyStartsIn ? 'until_start' : 'waiting_host'));
+        // No start scheduled yet: the round's planned time as a small line, in the viewer's own zone (_your_round.html.twig)
+        for (const planned of this.element.querySelectorAll('[data-compete-planned-at]')) {
+            const at = plannedStartText(Number(planned.dataset.competePlannedAt), serverNow, document.documentElement.lang || undefined);
+            planned.textContent = at === '' ? '' : this.t('planned_start', { time: at });
+            planned.hidden = lobbyStartsIn || at === '';
+        }
         this.setField('startsIn', startsInText(view.countdownMs, this.t('starts_in_seconds')));
         this.setField('countdown', digit === 0 ? this.t('go') : String(digit));
         this.setField('timeLimit', Number.isFinite(round?.minutesLimit) ? this.tc('time_limit', round.minutesLimit) : '');

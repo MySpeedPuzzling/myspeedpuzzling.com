@@ -11718,6 +11718,7 @@ compete:
         waiting: "Warten auf den Veranstalter"
         waiting_host: "Warten, bis der Veranstalter startet"
         until_start: "bis zum Start"
+        planned_start: "Geplanter Start: %time%"
         starts_in: "Start in %time%"
         starts_in_seconds: "%seconds% s"
         left: "Noch %time%"

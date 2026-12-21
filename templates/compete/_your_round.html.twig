@@ -6,15 +6,17 @@
     And, hidden, for each pair and team round to come: the page moves on to one by itself, or the person gets into it with a
     host's answer (venue-parts.md §9). The screens this stands on show only who is in the round.
     `without_time` (the waiting screen, 2026-12-21): the round's name only - its countdown says when, and a second, planned
-    start time in the organiser's zone under it read as another start.
+    start time in the organiser's zone under it read as another start. While no start is scheduled (no countdown) the
+    planned time stays as a small line under it, in the viewer's own zone (`data-compete-planned-at`, filled and shown by
+    compete_controller.js paint(), hidden while the countdown runs).
     Variables: state, round (null|CompetitionRound), team_rounds_to_come (list<CompetitionRound>), without_time (optional).
 #}
 {% set name_only = without_time ?? false %}
 {% if round is not null and state.entry is not null and state.round.status == 'waiting' and round.startTimeKnown %}
-    <p class="compete-your-round" data-compete-only-round="{{ round.id }}">{{ name_only ? 'online_venue.your_round_name'|trans({'%round%': round.name}) : 'online_venue.your_round'|trans({'%round%': round.name, '%time%': organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
+    <p class="compete-your-round" data-compete-only-round="{{ round.id }}">{{ name_only ? 'online_venue.your_round_name'|trans({'%round%': round.name}) : 'online_venue.your_round'|trans({'%round%': round.name, '%time%': organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed)}) }}{% if name_only %}<span class="compete-your-round__planned" data-compete-planned-at="{{ round.startsAt|date('U') * 1000 }}" hidden></span>{% endif %}</p>
 {% endif %}
 {% for one in team_rounds_to_come|default([]) %}
 {% if one.startTimeKnown and not (round is not null and state.entry is not null and one.id.toString() == round.id.toString()) %}
-    <p class="compete-your-round" data-compete-only-round="{{ one.id }}" hidden>{{ name_only ? 'online_venue.your_round_name'|trans({'%round%': one.name}) : 'online_venue.your_round'|trans({'%round%': one.name, '%time%': organizer_moment(one.startsAt, one.displayTimezone, one.timezoneAssumed)}) }}</p>
+    <p class="compete-your-round" data-compete-only-round="{{ one.id }}" hidden>{{ name_only ? 'online_venue.your_round_name'|trans({'%round%': one.name}) : 'online_venue.your_round'|trans({'%round%': one.name, '%time%': organizer_moment(one.startsAt, one.displayTimezone, one.timezoneAssumed)}) }}{% if name_only %}<span class="compete-your-round__planned" data-compete-planned-at="{{ one.startsAt|date('U') * 1000 }}" hidden></span>{% endif %}</p>
 {% endif %}
 {% endfor %}

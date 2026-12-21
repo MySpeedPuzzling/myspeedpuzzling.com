@@ -11717,6 +11717,7 @@ compete:
         waiting: "Čeká se na organizátora"
         waiting_host: "Čeká se, až pořadatel odstartuje"
         until_start: "do startu"
+        planned_start: "Plánovaný start: %time%"
         starts_in: "Start za %time%"
         starts_in_seconds: "%seconds% s"
         left: "Zbývá %time%"

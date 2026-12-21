@@ -15,6 +15,10 @@
  *   first; the same backoffs and the same answers to a store's failures - `previousFailure` on the next presign).
  *
  * The SSE stream of the same phone runs in its own VU (subscriber.js): k6's SSE call holds its VU while connected.
+ *
+ * Two devices of one entry (venue.md §4; evening.js): `role` camera = the filming phone of a pairing (photos, no
+ * Finished), controls = the Done button next to it (no photos, Finished), both = one phone does it all (the default).
+ * `reader` (venue.js) adds the venue's reads - board, people, stage, messages, venue - to the phone's loop.
  */
 
 import http from 'k6/http';
@@ -147,23 +151,29 @@ export class Phone {
      * @param {string} options.token
      * @param {object} options.config         participants.js config()
      * @param {object} options.media          {photo: ArrayBuffer, burst: ArrayBuffer, burstFrames: [{offset, length}]}
+     * @param {string} [options.role]         both | camera | controls (both)
+     * @param {object} [options.reader]       the venue's reads (venue.js VenueReader) - none: the phone of participants.js
+     * @param {string} [options.deviceId]
      */
-    constructor({ index, token, config, media }) {
+    constructor({ index, token, config, media, role = 'both', reader = null, deviceId = null }) {
         this.index = index;
         this.token = token;
         this.config = config;
         this.media = media;
+        this.role = role;
+        this.reader = reader;
         this.base = config.baseUrl;
         this.api = `${config.baseUrl}/api/compete/${token}`;
-        this.deviceId = `load-${index + 1}-${hex(8)}`;
+        this.deviceId = deviceId ?? `load-${index + 1}-${hex(8)}`;
         this.headers = {
-            'User-Agent': `msp-online-load/1 (k6; participant ${index + 1})`,
+            'User-Agent': `msp-online-load/1 (k6; participant ${index + 1}${role === 'both' ? '' : `; ${role}`})`,
             Accept: 'application/json',
         };
 
         if (config.spoofIps) {
             // Every phone its own client IP (local stack only - the app trusts private proxies; 198.18.0.0/15 is the
-            // benchmarking range). Through Traefik this header is replaced by the real address.
+            // benchmarking range). Through Traefik this header is replaced by the real address. Both devices of a
+            // pairing stand on one Wi-Fi: the same address.
             this.headers['X-Forwarded-For'] = `198.18.${Math.floor(index / 250)}.${(index % 250) + 1}`;
         }
 
@@ -181,8 +191,9 @@ export class Phone {
         this.lastPeriodicMs = null;
         this.nextSlowPollAt = 0;
 
-        // The finish plan: a share of the participants tap Finished (participants.js decides who and when)
-        this.finishPlan = config.finishPlan(index);
+        // The finish plan: a share of the participants tap Finished (participants.js decides who and when) - in a
+        // pairing on the Done button, never on the filming phone
+        this.finishPlan = role === 'camera' ? null : config.finishPlan(index);
         this.finishAt = null;
         this.tapped = null;
         this.undoAt = null;
@@ -318,6 +329,8 @@ export class Phone {
 
         if (best !== null) {
             metrics.clockBestRtt.add(best);
+            // The generator's clock is NTP-synced like the server's: the offset the phone settles on is its error
+            metrics.clockOffset.add(Math.abs(this.offsetMs));
         }
     }
 
@@ -359,6 +372,26 @@ export class Phone {
     // ---- the phone's day
 
     run(endAt) {
+        this.start();
+
+        while (Date.now() < endAt) {
+            this.tick();
+
+            const wait = Math.min(this.nextDue() - Date.now(), 1000, endAt - Date.now());
+
+            if (wait > 0) {
+                sleep(wait / 1000);
+            }
+        }
+
+        this.wrapUp();
+    }
+
+    /**
+     * The page opened: its state, the clock, consent + device.ready, the empty mat (run() - or evening.js, which runs
+     * the two devices of a pairing in one VU)
+     */
+    start() {
         this.joining = true;
 
         if (this.config.page) {
@@ -385,23 +418,25 @@ export class Phone {
                 camera: { ok: true, facing: 'user', pick: 'default', w: 1920, h: 1080, fps: 30 },
                 clock: { offsetMs: this.offsetMs, rttMs: this.rttMs, errorMs: this.rttMs === null ? null : this.rttMs / 2 },
                 wakeLock: 'active',
+                // compete_flow.js readyRoles(): a device of a pairing says what it is for
+                ...(this.role === 'both' ? {} : {
+                    paired: true,
+                    roles: { camera: this.role !== 'controls', controls: this.role !== 'camera', sound: this.role === 'controls' },
+                }),
             });
             this.enqueueMedia('empty_mat', this.media.photo);
         }
 
+        this.reader?.joined(this);
+
         // The page's heartbeat timer starts with the page
         this.nextBeatAt = Date.now() + Math.random() * HEARTBEAT_BEFORE_START_MS;
+    }
 
-        while (Date.now() < endAt) {
-            this.tick();
-
-            const wait = Math.min(this.nextDue() - Date.now(), 1000, endAt - Date.now());
-
-            if (wait > 0) {
-                sleep(wait / 1000);
-            }
-        }
-
+    /**
+     * What the phone still held when the run ended
+     */
+    wrapUp() {
         metrics.outboxLeftEvents.add(this.events.length);
         metrics.outboxLeftMedia.add(this.items.filter((item) => item.state === 'pending').length);
 
@@ -434,9 +469,13 @@ export class Phone {
         this.endEffects(fresh);
 
         if (Date.now() >= this.nextBeatAt) {
-            this.nextBeatAt = Date.now() + (['waiting', 'scheduled', 'countdown'].includes(fresh.screen) ? HEARTBEAT_BEFORE_START_MS : HEARTBEAT_MS);
+            // After a round of an event with more rounds a start may come again: every 3 s (waitsForStart())
+            const startMayCome = ['waiting', 'scheduled', 'countdown'].includes(fresh.screen) || (fresh.screen === 'ended' && this.config.moreRounds === true);
+            this.nextBeatAt = Date.now() + (startMayCome ? HEARTBEAT_BEFORE_START_MS : HEARTBEAT_MS);
             this.beat(fresh);
         }
+
+        this.reader?.tick(this, fresh);
 
         const gap = periodicGapMs(fresh);
 
@@ -456,6 +495,10 @@ export class Phone {
         const now = Date.now();
         const candidates = [this.nextBeatAt, now + 1000];
         const view = viewOf(this.state, this.serverNow());
+
+        if (this.reader !== null) {
+            candidates.push(Math.max(now, this.reader.nextDue()));
+        }
         const toLocal = (serverMs) => serverMs - this.offsetMs;
 
         if (view.startedAtMs !== null) {
@@ -734,6 +777,14 @@ export class Phone {
     // ---- the media outbox
 
     enqueueMedia(kind, body, { eventId = null, takenMs = null, manifest = null } = {}) {
+        // The Done button of a pairing takes no pictures (the filming phone keeps the frames); UPLOADS=off stubs every
+        // upload - counted, never sent
+        if (this.role === 'controls' || this.config.uploads === 'off') {
+            metrics.uploadsSkipped.add(1, { kind });
+
+            return;
+        }
+
         const now = Date.now();
 
         this.items.push({

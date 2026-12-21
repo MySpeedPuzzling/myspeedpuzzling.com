@@ -1,0 +1,7 @@
+#cloud-config
+# User data for a rented load generator (load-test.md §4): it fetches bootstrap.sh from the public repository at the
+# branch below and runs it. Paste it into the provider's "cloud config" field when creating the server; nothing secret
+# goes in here. Progress: /var/log/msp-load-bootstrap.log on the box.
+package_update: false
+runcmd:
+  - [bash, -c, "curl -fsSL https://raw.githubusercontent.com/MySpeedPuzzling/myspeedpuzzling.com/online-load-test-plan/tools/online-load/cloud/bootstrap.sh -o /root/bootstrap.sh && REF=online-load-test-plan bash /root/bootstrap.sh > /var/log/msp-load-bootstrap.log 2>&1"]

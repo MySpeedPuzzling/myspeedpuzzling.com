@@ -993,7 +993,8 @@ the live results.
   `OnlineStageView::of()` and its fingerprint - it is per viewer. It is `LoungeWall::forViewer()`, the lounge's Puzzle
   wall (F2) with its rules exactly: the round runs, live video, "Participants see each other", own team left out,
   blocked either way and private players hidden. Only for a link entered in the round or that solved it in advance and
-  does not film a run in advance now (`mayWatchTheWall()`); anybody else gets `wall: []`. In LoungeWall's order
+  does not film a run in advance now (`mayWatchTheWall()`), and **only while the hosts are on air** (`stage.live`: a Live
+  scene chosen Off air carries `wall: []`, the hosts' preview too); anybody else gets `wall: []`. In LoungeWall's order
   (the people directory's). There is no cheap "closest to the end" fact, so the order is not by progress.
 - **Ids to pictures**: the page resolves each id through `people` (`personById(id)?.video`), which gives a video id only
   for somebody this viewer may watch - a missing one takes no place.
@@ -1004,10 +1005,11 @@ the live results.
   every other scene ignores the wall.
 - **Video**: the runtime's `stage({…, puzzles, puzzleContainer})` subscribes exactly the puzzles shown, on the small
   layer (`STRIP_LAYER`, 320×180), in the lounge's stagger (`LOUNGE_NEW_TILES_PER_STEP` per `LOUNGE_TILE_STEP_MS`, one
-  window for both); one that leaves is let go at once. No stage box (no panel, a refusal, another scene) = none. The
-  lounge and the stage never unsubscribe each other's tiles.
-- **No new polling**: the stage panel reads the stage again on `online.board` (somebody finished = leaves the grid) and
-  when the round's clock changes, through its paced reader; the board is read with it. Statements: a warm Live read
+  window for both); one that leaves is let go at once. No stage box (no panel, a refusal, another scene, a device that
+  only films - `filmingOnly()`) = none. The lounge and the stage never unsubscribe each other's tiles.
+- **No new polling**: the stage panel reads the stage again on `online.board` (somebody finished = leaves the grid),
+  when the round's clock changes, and once `END_READ_AFTER_MS` after `round.endsAtMs` (a time limit ends the round with
+  no change in the state - `roundEndsAtMs()`), through its paced reader; the board is read with it. Statements: a warm Live read
   costs what a Results read costs (7, measured in `ApiStageControllerTest`) - the board (Redis 2 s) and the people
   directory (3 s) are shared answers; the one request that rebuilds both costs 7 more, once per 2-3 s for the whole
   event. The hosts' state adds one row read (`online_round`) in Live only.
@@ -1021,8 +1023,10 @@ the live results.
 - **Platforms**: the compete page in the apps is the web page - one layout by width, no native part.
 - **Tests**: `online-stage-harness.mjs` (layout, panel, newest, look), `online-compete-video-harness.mjs` (the runtime:
   exactly the shown cameras, small layer, stagger, none without the stage box), `ApiStageControllerTest` (finisher /
-  solver / not entered / switch off, the shared answer holds no wall, statements), `OnlineStageEndpointsTest`
-  (suggestion + host wall), Blocklist / PrivateProfile / Draft canaries (`OnlineStageScene::live()`).
+  solver / not entered / waiting for a later round / switch off / Off air, the shared answer holds no wall,
+  statements), `OnlineStageEndpointsTest` (suggestion + host wall, none Off air), Blocklist / PrivateProfile / Draft
+  canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
+  wall and the strip, both directions).
 
 ## 4. Part F - lounge, chat, tables, moderation
 
@@ -1466,7 +1470,10 @@ row).
   puzzles against the viewer's rounds not started yet; **a round without puzzles listed counts as any puzzle** - the
   cheapest safe reading). `wall` = the Puzzle wall (`LoungeWall`: exactly the round strip's rule - the link's round,
   running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
-  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
+  line-up, and **a block either way** - whom one blocked and, since 2026-12-21, whoever blocked one, with the rest of
+  their pair or team; one statement, only when somebody is on the wall). The round's strip of "other participants"
+  counts a block both ways too (`OnlinePeople::stripPeopleOf()`: whoever blocked the viewer gets no `strip` mark; one
+  statement only when somebody else could be on it). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
   whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
   as everywhere) - only for a viewer who may be in the lounge now. **The venue answer, not `people`, decides which
   lounge cameras are shown and received** (walk 2 of #1053: a camera turned on showed 20-57 s late - `people` listed the

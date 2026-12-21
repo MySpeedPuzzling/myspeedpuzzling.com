@@ -96,8 +96,8 @@ final readonly class StageHostView
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
             'results' => in_array($preview['scene'] ?? null, [StageScene::Results->value, StageScene::Live->value], true) ? $this->results($day) : null,
             // The Live scene's puzzle cameras as a finisher's phone has them (LoungeWall) - ids only, the page's `people` gives
-            // the video ids; none in any other scene
-            'wall' => ($preview['scene'] ?? null) === StageScene::Live->value ? $this->wall($day) : [],
+            // the video ids; none in any other scene, and none Off air (what the phones get then)
+            'wall' => ($preview['scene'] ?? null) === StageScene::Live->value && $preview['live'] ? $this->wall($day) : [],
             // The scene a host most likely wants now - one obvious button on the page, never switched by itself: Host before
             // the start, Live while a round runs, Results once one ended
             'suggested' => $this->suggested($day)->value,

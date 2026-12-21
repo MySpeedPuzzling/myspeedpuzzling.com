@@ -233,6 +233,15 @@ final class ApiStageControllerTest extends WebTestCase
         // ... Arthur, still solving, gets nothing of it
         self::assertSame('still_solving', $this->refused(OnlineRoundsFixture::TOKEN_ANONYMOUS));
 
+        // The hosts go Off air with Live chosen: no puzzle camera until they are back on air (Jan's review, 12-21)
+        $this->act(StageAct::OffAir, 3);
+        $offAir = $this->read();
+        self::assertIsArray($offAir['stage'] ?? null);
+        self::assertSame(['live', false], [$offAir['stage']['scene'] ?? null, $offAir['stage']['live'] ?? null], 'Live shown, Off air');
+        self::assertSame([], $offAir['wall'] ?? null, 'Off air: nothing of the wall');
+        $this->act(StageAct::GoLive, 4);
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $this->read()['wall'] ?? null, 'back on air: the wall again');
+
         $notEntered = $this->read(self::TOKEN_NOT_ENTERED);
         self::assertIsArray($notEntered['stage'] ?? null);
         self::assertSame('live', $notEntered['stage']['scene'] ?? null, 'the hosts and the results');
@@ -286,7 +295,7 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertLessThanOrEqual($live + 7, $this->queryCount($this->browser), 'rebuilding the board and the people');
 
         // Another scene: no wall at all
-        $this->act(StageAct::Scene, 3, StageScene::Results);
+        $this->act(StageAct::Scene, 5, StageScene::Results);
         self::assertArrayNotHasKey('wall', $this->read());
         $this->startCountingQueries($this->browser);
         $this->read();

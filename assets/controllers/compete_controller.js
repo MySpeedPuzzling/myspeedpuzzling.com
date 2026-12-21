@@ -514,13 +514,16 @@ export default class extends Controller {
     // ---- actions
 
     consentChanged() {
-        this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;
+        if (this.hasConsentBoxTarget && this.hasConsentButtonTarget) {
+            this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;
+        }
     }
 
     giveConsent(event) {
         event?.preventDefault();
 
-        if (!this.consentBoxTarget.checked) {
+        // The welcome's button is the confirmation itself since 2026-12-21 (no box); a page with the box still asks it
+        if (this.hasConsentBoxTarget && !this.consentBoxTarget.checked) {
             return;
         }
 

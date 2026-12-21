@@ -582,6 +582,30 @@ html:has(.compete) body {
     list-style: disc;
 }
 
+// The welcome's photo notice, layered (2026-12-21): three lines with icons (the simple timer's steps), then the full
+// text word for word in a fold, closed by default
+.compete-consent .compete-consent-summary {
+    margin-bottom: 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.compete-consent-details {
+    margin-bottom: 1rem;
+
+    // Keeps its disclosure triangle (a list item); a 44 px target
+    summary {
+        padding: 0.625rem 0;
+        color: var(--compete-info);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    &[open] summary {
+        margin-bottom: 0.5rem;
+    }
+}
+
 // The simple timer (join-link.md §3.1): the root's data-camera-mode decides which parts are there - the camera's
 // (consent, the phone's way, camera / photo / empty-mat rows, set-up tips) or the timer's (its short intro, its texts).
 // A camera-mode page shows exactly what it showed before.

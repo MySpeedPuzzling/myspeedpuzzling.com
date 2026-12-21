@@ -109,7 +109,19 @@ final class CompetePageControllerTest extends WebTestCase
         // policy's online competitions section; the participant still confirms it before taking part
         $consent = $crawler->filter('.compete-consent');
         self::assertStringContainsString('You can object by writing to support@myspeedpuzzling.com', $consent->text());
-        self::assertStringContainsString('I understand', $consent->filter('label[for="compete-consent"]')->text());
+        // Layered (2026-12-21): three lines, the full text word for word in a closed fold, the button is the confirmation
+        self::assertCount(3, $consent->filter('.compete-consent-summary > li'));
+        $fold = $consent->filter('details.compete-consent-details');
+        self::assertCount(1, $fold);
+        self::assertNull($fold->attr('open'), 'closed by default');
+        self::assertSame('What exactly is collected', trim($fold->filter('summary')->text()));
+        foreach (['30 days after they were taken', 'You can object by writing to support@myspeedpuzzling.com', 'a small photo every 30 seconds', 'is not recorded'] as $passage) {
+            self::assertStringContainsString($passage, $fold->text());
+        }
+        self::assertCount(0, $consent->filter('input[type="checkbox"]'), 'no box: the button itself confirms');
+        $button = $consent->filter('button[type="submit"][data-compete-target="consentButton"]');
+        self::assertSame('I understand - continue', trim($button->text()));
+        self::assertNull($button->attr('disabled'));
         // The sentence for a team's phone holder waits hidden - the page may move to a pairs round without a reload
         $forTeams = $consent->filter('[data-compete-show="team"]');
         self::assertCount(1, $forTeams);

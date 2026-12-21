@@ -112,7 +112,7 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: CompeteController } = await import('../assets/controllers/compete_controller.js');
 // Loaded by the page by import() - here before, so no scenario waits for the disk
 await import('../assets/online/compete_video_page.js');
-const { emptyProgress, runKeyOf, saveConsent, saveDeviceMode, saveProgress } = await import('../assets/online/compete_flow.js');
+const { emptyProgress, loadConsent, runKeyOf, saveConsent, saveDeviceMode, saveProgress } = await import('../assets/online/compete_flow.js');
 const { STORAGE_SECOND_SCREEN } = await import('../assets/online/compete_video_basics.js');
 const { CAMERAS_SILENCE_MS, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
 const { NET_MS, SPREAD_MS } = await import('../assets/online/people.js');
@@ -376,6 +376,42 @@ async function openHeldPage() {
 }
 
 const scenarios = {
+    async 'the welcome\'s "I understand - continue" without a box records the photo notice exactly as the box + Continue did: the stored flag and one `consent.given`'() {
+        const record = async (withBox) => {
+            const page = await openPage({ phone: aPhone({ team: null }) });
+            assert.equal(page.screen(), 'welcome', 'no test otherwise');
+            assert.equal(loadConsent(w.localStorage, ME), false);
+            const form = w.document.createElement('form');
+            form.setAttribute('data-action', 'submit->compete#giveConsent');
+            form.innerHTML = `${withBox ? '<input type="checkbox" data-compete-target="consentBox">' : ''}<button type="submit" data-compete-target="consentButton">I understand - continue</button>`;
+            page.element.append(form);
+            await settle();
+            // What the form's submit calls (data-action="submit->compete#giveConsent")
+            const submit = () => page.controller.giveConsent({ preventDefault() {} });
+
+            if (withBox) {
+                // The old page: an unticked box still holds it back
+                submit();
+                await pass(5_000);
+                assert.equal(loadConsent(w.localStorage, ME), false, 'the box unticked: nothing');
+                form.querySelector('input').checked = true;
+            }
+
+            submit();
+            await pass(5_000);
+            const stored = loadConsent(w.localStorage, ME);
+            const given = page.events.filter((type) => type === 'consent.given').length;
+            await page.close();
+
+            return { stored, given };
+        };
+
+        const before = await record(true);
+        const now = await record(false);
+        assert.deepEqual(before, { stored: true, given: 1 }, 'the box + Continue (as before)');
+        assert.deepEqual(now, before, 'the button alone: the same');
+    },
+
     async 'the phone of a partner that another phone of the pair replaced: solving there, the result at once, its undo and the end - and nothing of it is this phone\'s to do'() {
         for (const way of ['replaced', 'a second screen']) {
             const phone = aPhone({ ready: true, secondScreen: way === 'a second screen', video: true });

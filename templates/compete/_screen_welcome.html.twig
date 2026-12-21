@@ -59,17 +59,25 @@
         </div>
     </div>
 
+    {# Layered (2026-12-21): three lines that are each true against the full text, then the full text word for word in a
+       fold, closed. The button is the confirmation - the same giveConsent() as the old box + Continue: the same
+       `consent.given` and the same stored flag. The team sentence stands above the button, never folded away #}
     <form class="compete-consent card" data-camera-only data-turbo="false" data-action="submit->compete#giveConsent" novalidate>
         <div class="card-body">
             <h2 class="h5">{{ 'compete.page.consent_title'|trans }}</h2>
-            {{ include('compete/_consent_text.html.twig') }}
+            <ul class="compete-intro-steps compete-consent-summary">
+                <li><i class="bi bi-camera" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_photos'|trans }}</span></li>
+                <li><i class="bi bi-broadcast" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_video'|trans }}</span></li>
+                <li><i class="bi bi-clock-history" aria-hidden="true"></i><span>{{ 'compete.page.consent_summary_how_long'|trans }}</span></li>
+            </ul>
+            <details class="compete-consent-details">
+                <summary>{{ 'compete.page.consent_details'|trans }}</summary>
+                {{ include('compete/_consent_text.html.twig', {team_line: false}) }}
+            </details>
+            {# D8: the person holding the phone agrees for everyone at the table #}
+            <p class="fw-medium" data-compete-show="team"{% if state.team is null %} hidden{% endif %}>{{ 'compete.page.consent_team'|trans }}</p>
 
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" id="compete-consent" data-compete-target="consentBox" data-action="change->compete#consentChanged">
-                <label class="form-check-label fw-medium" for="compete-consent">{{ 'compete.page.consent_agree'|trans }}</label>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-lg w-100" data-compete-target="consentButton" disabled>{{ 'compete.page.continue'|trans }}</button>
+            <button type="submit" class="btn btn-primary btn-lg w-100" data-compete-target="consentButton">{{ 'compete.page.consent_continue'|trans }}</button>
         </div>
     </form>
 

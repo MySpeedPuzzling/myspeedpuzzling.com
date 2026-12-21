@@ -5,7 +5,10 @@
  * the report.
  *
  * Inputs (k6 --env / -e):
- *   BASE_URL       the site, e.g. http://online-load-web:8080 (required)
+ *   TARGET         local (default) | sandbox | production - lib/target.js: production only with ALLOW_PRODUCTION=yes
+ *                  and inside 05:00-07:00 Prague time for the whole DURATION
+ *   BASE_URL       the local stack, e.g. http://online-load-web:8080 (default http://<NAME_PREFIX>-web:8080); the
+ *                  sandbox and production have their fixed address
  *   LINKS          the round's personal links - the links page's CSV, or one link / token per line (/input/links.csv)
  *   N, OFFSET      how many participants, from which link on (all / 0)
  *   DURATION       the whole run (5m); JOIN_SPREAD: the phones open their links within this (30s)
@@ -32,69 +35,25 @@ import * as metrics from './lib/metrics.js';
 import { Phone, START_WINDOW_MS } from './lib/phone.js';
 import { buildReport } from './lib/report.js';
 import { subscribe } from './lib/subscriber.js';
-
-function duration(text, fallbackMs) {
-    if (text === undefined || text === '') {
-        return fallbackMs;
-    }
-
-    const match = String(text).trim().match(/^(\d+(?:\.\d+)?)(ms|s|m|h)?$/);
-
-    if (!match) {
-        throw new Error(`Not a duration: ${text}`);
-    }
-
-    const factor = { ms: 1, s: 1000, m: 60000, h: 3600000 }[match[2] ?? 's'];
-
-    return Math.round(parseFloat(match[1]) * factor);
-}
-
-function moment(text) {
-    if (text === undefined || text === '') {
-        return null;
-    }
-
-    const value = /^\d+$/.test(text) ? Number(text) : Date.parse(text);
-
-    if (!Number.isFinite(value)) {
-        throw new Error(`Not a moment: ${text}`);
-    }
-
-    return value;
-}
-
-function share(text, fallback) {
-    const value = text === undefined || text === '' ? fallback : Number(text);
-
-    if (!Number.isFinite(value) || value < 0 || value > 1) {
-        throw new Error(`Not a share between 0 and 1: ${text}`);
-    }
-
-    return value;
-}
-
-// A fixed fraction per participant (the same for both VUs of a phone, the same in every run)
-function fraction(index, salt) {
-    const x = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
-
-    return x - Math.floor(x);
-}
+import { duration, fraction, moment, PROFILES, share } from './lib/options.js';
+import { resolveTarget } from './lib/target.js';
 
 const env = __ENV;
-const PROFILES = {
-    steady: { finishShare: 0.5, finishAfterMs: 60000, finishWindowMs: null },
-    start_burst: { finishShare: 0, finishAfterMs: 60000, finishWindowMs: null },
-    finish_wave: { finishShare: 0.3, finishAfterMs: 120000, finishWindowMs: 60000 },
-};
 const profile = env.PROFILE || 'steady';
 
 if (!PROFILES[profile]) {
     throw new Error(`PROFILE must be one of ${Object.keys(PROFILES).join(', ')}`);
 }
 
-if (!env.BASE_URL) {
-    throw new Error('BASE_URL is required, e.g. -e BASE_URL=http://online-load-web:8080');
-}
+// Where it goes - refused before anything is read or sent (production: the flag and the 05:00-07:00 window)
+const site = resolveTarget({
+    target: env.TARGET,
+    baseUrl: env.BASE_URL,
+    prefix: env.NAME_PREFIX,
+    allowProduction: env.ALLOW_PRODUCTION,
+    durationMs: duration(env.DURATION, 5 * 60000) + 90000,
+    spoofIps: env.SPOOF_IPS === '1',
+});
 
 const tokens = new SharedArray('tokens', () => parseLinks(open(env.LINKS || '/input/links.csv')));
 const offset = Number(env.OFFSET || 0);
@@ -162,7 +121,7 @@ export function setup() {
 
 function config(data) {
     return {
-        baseUrl: env.BASE_URL.replace(/\/+$/, ''),
+        baseUrl: site.baseUrl,
         page: withPage,
         spoofIps,
         endAtMs: data.endAtMs,
@@ -243,7 +202,7 @@ function sleepUntil(epochMs) {
 
 export function handleSummary(data) {
     const report = buildReport(data, {
-        baseUrl: env.BASE_URL,
+        baseUrl: site.baseUrl,
         profile,
         participants,
         offset,

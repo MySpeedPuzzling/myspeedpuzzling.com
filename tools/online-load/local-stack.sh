@@ -17,7 +17,11 @@
 #     the dev database, never a test suite's own
 #   - APP_DIR (default: this repository) is mounted at /app; VENDOR_DIR / BUILD_DIR default to its vendor/ and
 #     public/build/ (a worktree without them: point both at the main checkout's)
-#   - generated secrets and configuration live in out/stack-<prefix>/ (gitignored)
+#   - generated secrets and configuration live in out/stack-<prefix>/ (gitignored), the stack's own internal API token
+#     among them (seed.mjs reads it there; INTERNAL_API_REVIEWER_PLAYER_ID: the fixtures' admin unless set)
+#   - VIDEO_ENV_FILE: an env file with the three REALTIMEKIT_* keys of a development RealtimeKit app (read by Docker
+#     straight from where it lives - never copied, never printed); without it the stack has no live video
+#   - every container has a CPU and memory cap (WEB_CPUS / WEB_MEMORY for the web container; a shared Mac)
 set -euo pipefail
 
 PREFIX="${NAME_PREFIX:-online-load}"
@@ -28,6 +32,21 @@ VENDOR_DIR="${VENDOR_DIR:-$APP_DIR/vendor}"
 BUILD_DIR="${BUILD_DIR:-$APP_DIR/public/build}"
 WORKERS="${WORKERS:-32}"
 STATE_DIR="$DIR/out/stack-$PREFIX"
+WEB_CPUS="${WEB_CPUS:-4}"
+WEB_MEMORY="${WEB_MEMORY:-4g}"
+# The fixtures' admin (tests/DataFixtures/PlayerFixture.php PLAYER_ADMIN): the internal API adds events as this player
+REVIEWER_PLAYER_ID="${INTERNAL_API_REVIEWER_PLAYER_ID:-018d0000-0000-0000-0000-000000000003}"
+VIDEO_ENV_FILE="${VIDEO_ENV_FILE:-}"
+SMALL_CAP=(--cpus 1 --memory 512m)
+
+# The app's containers: the stack's env file, then the video keys when given (a later --env-file wins) - bash 3.2
+# (macOS) has no mapfile, so a fixed array
+ENV_FILES=(--env-file "$STATE_DIR/app.env")
+
+if [ -n "$VIDEO_ENV_FILE" ]; then
+  [ -r "$VIDEO_ENV_FILE" ] || { echo "local-stack.sh: VIDEO_ENV_FILE is not readable" >&2; exit 1; }
+  ENV_FILES+=(--env-file "$VIDEO_ENV_FILE")
+fi
 
 PHP_IMAGE="${PHP_IMAGE:-ghcr.io/myspeedpuzzling/web-base-php85:main}"
 # Production's hub (lily.srv: dunglas/mercure v1.1.6 = Mercure 1.1.6, protocol 1.0)
@@ -66,6 +85,9 @@ app_env_file() {
   # shellcheck disable=SC1091
   source "$STATE_DIR/secrets.env"
   local lock_dsn="${DATABASE_URL/postgresql:/postgresql+advisory:}"
+  # Without the video keys the app's own empty value says "no live video"; with them the second env file holds them
+  local video_line='REALTIMEKIT_APP_ID='
+  [ -z "$VIDEO_ENV_FILE" ] || video_line='# REALTIMEKIT_* from VIDEO_ENV_FILE'
   # Real values here win over .env / .env.local (Symfony Dotenv never overrides set variables) - nothing of the
   # developer's own keys (Stripe, internal API, mailers) reaches these containers
   cat > "$STATE_DIR/app.env" <<EOF
@@ -103,15 +125,17 @@ MAILER_NOTIFICATIONS_DSN=null://null
 LISTMONK_API_TOKEN=
 STRIPE_API_KEY=
 STRIPE_WEBHOOK_SECRET=
-INTERNAL_API_TOKEN=
-REALTIMEKIT_APP_ID=
+INTERNAL_API_TOKEN=$INTERNAL_API_TOKEN
+INTERNAL_API_REVIEWER_PLAYER_ID=$REVIEWER_PLAYER_ID
+$video_line
 EOF
 }
 
 php_run() {
   # A one-off PHP command with the stack's environment (cache warm-up, the app's console commands)
-  docker run --rm --name "$PREFIX-php-$$" --network "$NETWORK" \
-    --env-file "$STATE_DIR/app.env" \
+  # -i: a command may read stdin (myspeedpuzzling:review-account:create takes its JSON there)
+  docker run --rm -i --name "$PREFIX-php-$$" --network "$NETWORK" \
+    "${ENV_FILES[@]}" --cpus 2 --memory 2g \
     -v "$APP_DIR:/app" -v "$VENDOR_DIR:/app/vendor:ro" -v "$BUILD_DIR:/app/public/build:ro" \
     -w /app --entrypoint php "$PHP_IMAGE" "$@"
 }
@@ -148,6 +172,11 @@ EOF
   if ! grep -q '^STORE_SECRET=' "$STATE_DIR/secrets.env"; then
     printf 'STORE_KEY_ID=loadtest\nSTORE_SECRET=%s\n' "$(secret)" >> "$STATE_DIR/secrets.env"
   fi
+  # The stack's own internal API token (seed.mjs --target local reads it here) - a state directory from before it
+  if ! grep -q '^INTERNAL_API_TOKEN=' "$STATE_DIR/secrets.env"; then
+    printf 'INTERNAL_API_TOKEN=%s\n' "$(secret)" >> "$STATE_DIR/secrets.env"
+  fi
+  chmod 600 "$STATE_DIR/secrets.env"
 
   # shellcheck disable=SC1091
   source "$STATE_DIR/secrets.env"
@@ -170,26 +199,26 @@ api_bind_addr = "[::]:3903"
 admin_token = "$GARAGE_ADMIN_TOKEN"
 EOF
 
-  docker run -d --name "$REDIS" --network "$NETWORK" "$REDIS_IMAGE" redis-server --save "" --appendonly no > /dev/null
+  docker run -d --name "$REDIS" --network "$NETWORK" "${SMALL_CAP[@]}" "$REDIS_IMAGE" redis-server --save "" --appendonly no > /dev/null
 
-  docker run -d --name "$MERCURE" --network "$NETWORK" \
+  docker run -d --name "$MERCURE" --network "$NETWORK" "${SMALL_CAP[@]}" \
     -e SERVER_NAME=:80 \
     -e MERCURE_PUBLISHER_JWT_KEY="$MERCURE_SECRET" \
     -e MERCURE_SUBSCRIBER_JWT_KEY="$MERCURE_SECRET" \
     -e MERCURE_TRUSTED_ISSUERS="https://myspeedpuzzling.com" \
     -e GLOBAL_OPTIONS="metrics" \
-    -e MERCURE_EXTRA_DIRECTIVES=$'cors_origins *\nanonymous' \
+    -e MERCURE_EXTRA_DIRECTIVES=$'cors_origins http://'"$WEB"$':8080\nanonymous' \
     "$MERCURE_IMAGE" > /dev/null
 
   # The primary: the same configuration in the region the app signs with, key + bucket from GARAGE_DEFAULT_*
   sed 's/^s3_region = .*/s3_region = "us-east-1"/' "$STATE_DIR/garage.toml" > "$STATE_DIR/store.toml"
-  docker run -d --name "$STORE" --network "$NETWORK" \
+  docker run -d --name "$STORE" --network "$NETWORK" "${SMALL_CAP[@]}" \
     -v "$STATE_DIR/store.toml:/etc/garage.toml:ro" \
     -e GARAGE_DEFAULT_ACCESS_KEY="$STORE_KEY_ID" -e GARAGE_DEFAULT_SECRET_KEY="$STORE_SECRET" \
     -e GARAGE_DEFAULT_BUCKET="$PRIMARY_BUCKET" \
     "$GARAGE_IMAGE" /garage server --single-node --default-bucket > /dev/null
 
-  docker run -d --name "$GARAGE" --network "$NETWORK" \
+  docker run -d --name "$GARAGE" --network "$NETWORK" "${SMALL_CAP[@]}" \
     -v "$STATE_DIR/garage.toml:/etc/garage.toml:ro" \
     "$GARAGE_IMAGE" /garage server --single-node > /dev/null
 
@@ -213,14 +242,14 @@ EOF
   php_run bin/console myspeedpuzzling:online-media:cors --apply > /dev/null
 
   docker run -d --name "$WEB" --network "$NETWORK" \
-    --env-file "$STATE_DIR/app.env" \
+    "${ENV_FILES[@]}" --cpus "$WEB_CPUS" --memory "$WEB_MEMORY" \
     -e FRANKENPHP_WORKER=1 \
     -e "FRANKENPHP_CONFIG=$(printf 'worker {\n    file /app/public/index.php\n    num %s\n}\nmax_wait_time 30s\nmax_requests 500' "$WORKERS")" \
     -v "$APP_DIR:/app" -v "$VENDOR_DIR:/app/vendor:ro" -v "$BUILD_DIR:/app/public/build:ro" \
     "$PHP_IMAGE" > /dev/null
 
   docker run -d --name "$CONSUMER" --network "$NETWORK" \
-    --env-file "$STATE_DIR/app.env" \
+    "${ENV_FILES[@]}" --cpus 1 --memory 1g \
     -v "$APP_DIR:/app" -v "$VENDOR_DIR:/app/vendor:ro" -v "$BUILD_DIR:/app/public/build:ro" \
     -w /app --entrypoint php "$PHP_IMAGE" bin/console messenger:consume async --time-limit=7200 --memory-limit=256M > /dev/null
 

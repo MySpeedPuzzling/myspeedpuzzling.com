@@ -164,7 +164,7 @@ venue.md §2.5 as it stands, plus the gaps found since:
 | Check | Pass |
 |---|---|
 | Join | all 305 in the hall **within 60 s**; join time (navigation → `roomJoined`) p95 ≤ 5 s; `video-token` p95 ≤ 1.5 s; **0** `video_unreachable` |
-| Stability | 99 % stay connected through the 15-minute round; outgoing 720p layer ≥ 25 fps on ≥ 95 % of the samples; packet loss < 2 % (p95 per stream); no freeze > 2 s |
+| Stability | 99 % stay connected through the 15-minute round; the puzzle camera's main (720p) layer at ≥ 90 % of its cap - **≥ 21.6 fps**, the page caps it at 24 (`realtimekit_session.js` `cameraLayers()`: `h` 24, `q` 20; the host's camera 30) - on ≥ 95 % of the samples; packet loss < 2 % (p95 per stream); no freeze > 2 s |
 | Host pages of 16 | a page of 16 cameras fills within 5 s; small tiles stay at 320 × 180 on ≥ 95 % of the 5-s samples (measured with 5 so far) |
 | Stage picture | the host's stage picture does **not** flip between 720p and 180p on a steady line (docs/TODO.md, F2: seen ~every 30 s) - checked on viewers in two different boxes |
 | Drop and rejoin | 20 devices killed and reopened: back in ≤ 15 s, the server's list of people right within 15 s, no ghost tiles |
@@ -198,43 +198,80 @@ These are the tool README's rules, adopted: MSP's own pages slow down (Traefik p
 participant API with the page's cadences, a stream per phone, profiles `steady` / `start_burst` / `finish_wave`, a
 markdown report. Measured locally: ~1 GB of memory and < 0.5 core per 100 phones [measured, spikes.md S5].
 
-It predates the venue. **To build before Run A** (a branch of its own, k6 code only, ~1 day) [estimate]:
-- the venue's reads of a phone (§1.2): the lobby board every 20 s, board reads on `online.board` (≥ 3 s, spread 0-2 s)
-  and **the unspread board read at GO**, people every 60 s, stage every 30 s, messages and venue on their pushes;
-- the 3-second beats after the end of a round in an event with more rounds;
-- a `spectator` scenario: 3 × `/-/time`, state, `watch/token`, people every 60 s, the native EventSource, state at the
-  three checks (no RealtimeKit join - k6 cannot);
-- the clock-sync accuracy: each phone logs its offset next to the generator's NTP time (`chronyc tracking` before and
-  after) so §2.1's offset error can be computed;
-- the edge part of its README is out of date: `/api/compete/*` and `/-/time` have had their own router since 2026-10-14
-  (`myspeedpuzzling-compete-api`: CrowdSec without captcha + 100 req/s, burst 200 per address, **no bot-blocker**).
+**Built for the venue (2026-12-21, `evening.js`, walked locally with 10 phones):**
+- the venue's reads of a phone (`lib/venue.js`, §1.2): the lobby board every 20 s, the board while running every
+  `BOARD_RUNNING` (3 s = the pushes' worst case, spread 0-2 s) and **the unspread board read at GO** (its own trend
+  `board_at_go`), people every 60 s, stage every 30 s, messages every 20 s, venue every 60 s;
+- the 3-second beats after the end of a round in an event with more rounds (`MORE_ROUNDS=1`, default);
+- second devices (`SECONDS`): the camera phone asks a pairing code, the second one sends the `/pair` form, then both
+  run as `camera` / `controls` devices of one entry (`device.ready` with `roles`); the controls device uploads nothing;
+- hosts (`HOSTS` × `HOST_TABS`): signed in once (the maintainer account's e-mail + password from the environment), the
+  control room, `live.json` every 2.5 s (1 s in the countdown), people every 60 s, messages every 20 s;
+- spectators (`SPECTATORS`): watch page, 3 × `/-/time`, the round's state, `watch/token` (counts `studio_full`), people
+  every 60 s, the native EventSource (`match=`), the state at the three checks - no RealtimeKit join, k6 cannot.
+  **A draft's watch page is 404 for anyone who may not edit the event** (`OnlineWatchGate`), so on production the k6
+  spectators run signed in as the host (`WATCH_SIGNED_IN=1`) - their reads are the same;
+- the clock-sync accuracy: each phone's offset after its 8 samples (trend `clock_offset`); record `chronyc tracking`
+  on the box before and after;
+- uploads: `UPLOADS=full` presigns and PUTs to the store the server names (R2 on both targets), `UPLOADS=off` sends
+  none;
+- the target guard (`lib/target.js`, every tool): `TARGET=local` by default, the sandbox and production by their fixed
+  addresses, **production only with `ALLOW_PRODUCTION=yes` and inside 05:00-07:00 Prague for the whole run** (also
+  checked by `k6.sh`; the run stops itself at 07:00).
+- Found on the way: the phones' stream still asked Mercure with `topic=`, while the hubs run Mercure 1.0 since
+  2026-11-16 (`match=`): fixed in `lib/subscriber.js`. The S5 numbers of October predate the switch and stand.
 
-The organiser still starts the round by hand ("Start at", at least 30 s ahead). The script never does.
+The organiser still starts the round by hand ("Start at", at least 30 s ahead). The k6 script never does; the browser
+runner's host 1 presses "Start in 10 s" when told to (`--start-in`).
 
 ### 3.2 Video: headless Chromium with a fake camera
 
-A small Node runner (Playwright or Puppeteer) on each box opens the **real compete, control-room and watch pages** of the
-sandbox with personal links, so the browsers make the real HTTP, Mercure and RealtimeKit load at once.
+**Built (2026-12-21): `tools/online-load/browsers/run.mjs`** (Node + `playwright-core`, the full Chromium in its new
+headless mode, one browser process per device) opens the **real compete, pair, control-room and watch pages** with the
+roster's personal links, so the browsers make the real HTTP, Mercure and RealtimeKit load at once. Report:
+`out/<name>/report.json` + `report.html` (verdict per device, fps over time, CPU, calibration steps).
 
-Flags on **every** browser, no exception:
+Flags on **every** browser, no exception (in the code, not an option):
 
 ```
---headless=new --mute-audio --use-fake-ui-for-media-stream --use-fake-device-for-media-stream
---use-file-for-fake-video-capture=/srv/load/puzzle-720p.y4m --use-file-for-fake-audio-capture=/srv/load/silence.wav
---autoplay-policy=no-user-gesture-required
+--mute-audio --use-fake-ui-for-media-stream --use-fake-device-for-media-stream
+--use-file-for-fake-video-capture=input/clip.y4m --use-file-for-fake-audio-capture=input/silence.wav
+--autoplay-policy=no-user-gesture-required --disable-dev-shm-usage
 ```
 
 - `--mute-audio` stays even though the boxes have no speakers: the same runner may be started on a Mac by mistake, and a
   headless browser there already played the time's-up alarm aloud once.
-- **The clip** is synthetic: 1280 × 720, 15 fps, 10 s loop, made with ffmpeg (`testsrc2` + noise + a moving grid). It has
-  no people and no real puzzle photo. It must be **noisy**: a calm loop encodes far below the real 900 kbit/s and
-  understates the load. Each box gets a copy (~200 MB raw y4m) [estimate].
-- **Roles:** camera device (publishes, MANUAL subscriptions as the page does), second device (`#paired` controls, watches the
-  stage), host (control room with 16-tile pages, stage publishing a camera and microphone), spectator (watch page).
-- **Collected per page, every 5 s** (injected script, JSON lines per box): `getStats()` - outgoing and incoming
-  `frameHeight`, `framesPerSecond`, `packetsLost`, `jitter`, `qualityLimitationReason`, `availableOutgoingBitrate`; the join
-  time; the page's own connection line; errors. The runner also kills and reopens 20 pages on a signal (drop and rejoin).
-- Plus the box itself: CPU, memory and network every 5 s (`sar`), so a slow box is never mistaken for slow video.
+- **The clip** is synthetic (`make-clip.sh`): 1280 × 720, **30 fps**, 5 s loop, ffmpeg `testsrc2` + noise on every
+  frame, ~207 MB raw y4m. No people, no real puzzle photo. It must be **noisy**: a calm loop encodes far below the real
+  900 kbit/s and understates the load. 30 fps at the source because the page caps the puzzle camera's main layer at 24
+  and the host's camera at 30 - a 15 fps clip would fail §2.2 by itself.
+- **Roles:** camera device (welcome button, "I'm ready" once camera and clock are green - the page joins the hall and
+  publishes by itself, MANUAL subscriptions as it does), second device (the camera page's pairing code, `/pair#CODE`,
+  sent on as `#paired` controls), host (signed in as the test event's maintainer, the control room; host 1 presses
+  "Start in 10 s" `--start-in` seconds after the last device joined), spectator (watch page).
+  **Not built yet** (before Run B, 5 Jan): the host's stage publishing camera + microphone, 16-tile lounge viewers.
+- **Collected per page, every 5 s** (`browsers/stats.mjs`, a hook on `RTCPeerConnection`): `getStats()` - outgoing
+  fps, frame height and `qualityLimitationReason` per layer, the camera's own fps (`media-source`), incoming fps, loss
+  (`remote-inbound-rtp`), connection state; the join time (navigation → ready); console errors; **1206** wherever it
+  shows (console, the key answers, WebSocket frames); 4xx of the key endpoints. Drop and rejoin: `--rejoin N
+  --rejoin-after S` closes N camera pages at S seconds and opens them again.
+- Plus the box itself: CPU every 5 s (`/proc/stat`) in the report's timeline, so a slow box is never mistaken for slow
+  video. `--calibrate`: +`--step` cameras (5) every `--step-every` seconds (120) until CPU > `--max-cpu` (75 %), a main
+  layer under 21.6 fps (p5 of the step's last 30 s) or any `cpu` quality limit on a camera; the report says how many the
+  box holds (the last step that passed).
+
+**The local walk (2026-12-21, the throwaway stack of `local-stack.sh` with a development RealtimeKit app, one Mac):**
+3 cameras + 1 paired second device + 1 host (pressed "Start in 10 s") + 1 spectator through a 3-minute round, and at
+the same time k6 with 10 phones (2 with a second device), 2 control-room tabs and 1 spectator in the same round.
+- Video was real: every camera joined the hall and sent its two layers at 720p, 5.4-9.2 s from opening the link to the
+  first frame sent; the host and the second device received 18-20 fps. A dropped camera page was back sending after
+  3.4 s. No 1206, no 429.
+- The main layer ran at 17-21 fps (median) from a 24 fps camera, with `qualityLimitationReason` none: six browsers on 4
+  capped cores of a shared Mac. **A Mac's numbers say nothing about a CCX63** - the calibration of §5.2 does.
+- k6: 2,622 requests in 5 min, no error, both pairings, every device showed GO (p95 67 ms after it), the board read at
+  GO p95 110 ms, 123 uploads, the stream's updates p95 7 ms (`match=`).
+- The tools stop where they must: production is refused outside 05:00-07:00 Prague or without the flag (unit tests in
+  `lib/target.test.mjs`), the clean-up deleted only what it seeded.
 
 **How many browsers one server holds** - no public figure fits our page:
 - Loadero sizes a video participant at 1 core + 2 GB, and a group call at 2 cores + 4 GB
@@ -387,7 +424,7 @@ time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Gra
 
 | Date | Session | Target |
 |---|---|---|
-| now | Cloudflare ticket (§3.3); Hetzner limit raise; the AWS spot quota request (5 → 544 vCPU, so the fallback is real); build the k6 additions and the browser runner (branch, local walk) | - |
+| now | Cloudflare ticket (§3.3); Hetzner limit raise; the AWS spot quota request (5 → 544 vCPU, so the fallback is real); ~~build the k6 additions and the browser runner (branch, local walk)~~ built 2026-12-21 (§3, local walk passed) | - |
 | Tue 29 Dec, 05:00 | calibration + dry run 20 | sandbox |
 | Tue 5 Jan, 05:00 | Run B | sandbox |
 | Wed 6 Jan, 05:00 | Run A | production |
@@ -398,13 +435,63 @@ time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Gra
 
 1. 20 devices: 10 cameras + 10 second devices, 1 host, 5 spectators, through one 6-minute round; check every collector
    writes, the reports open, the clean-up of §5.6 works.
-2. Calibration on the CCX63 and then the CPX62: camera browsers +5 every 2 minutes until CPU > 75 %, the outgoing frame rate
-   < 25 fps or `qualityLimitationReason = cpu`; the same with 16-tile lounge viewers and with second devices. This gives
+2. Calibration on the CCX63 and then the CPX62: camera browsers +5 every 2 minutes until CPU > 75 %, the main layer
+   < 21.6 fps (90 % of its 24 fps cap) or `qualityLimitationReason = cpu`; the same with 16-tile lounge viewers and with second devices. This gives
    `N_camera`, `N_lounge`, `N_second` per box type.
 3. 110 idle browsers (no camera, nothing subscribed) join one meeting for 5 minutes: crosses the unofficial "100" without
    video cost. Error 1206 here = no-go for the one-hall design, before Run B is rented.
 4. k6 with 20 phones against the sandbox with the new venue reads, `SSE=1`.
 5. Size Run B's fleet from step 2; if it differs from 12 × CCX63, change §4 and tell Jan the new total before renting.
+
+**The exact commands** (tools in `tools/online-load/`, README there; every box at the branch's or main's commit):
+
+*Mon 28 Dec, the day before* - Jan, or Claude with his OK in chat for each line that rents, creates or writes:
+```sh
+# a. Rent 1 × CCX63 + 1 × CPX62 (Ubuntu 24.04, SSH only from the operator's address) with
+#    tools/online-load/cloud/cloud-init.yaml as user data - or, on a box without it, as root:
+REF=online-load-test-plan bash bootstrap.sh          # ~10 min; ends with "Ready: …" and the clock line
+# b. The host: a made-up maintainer account on the SANDBOX, made by Jan on its server (never a real person's):
+#    php bin/console security:hash-password  → the hash, then
+#    echo '{"email":"load-host@<a domain of ours>","name":"Load Host","code":"loadhost1","passwordHash":"<hash>",
+#           "locale":"en","country":"cz","membershipEndsAt":null}' | php bin/console myspeedpuzzling:review-account:create
+#    → its player id. E-mail + password go into the operator's shell only (HOST_EMAIL, HOST_PASSWORD).
+# c. The event on the sandbox, from the Mac (SANDBOX_INTERNAL_API_TOKEN in the environment, never typed):
+TARGET=sandbox tools/online-load/node.sh seed.mjs create --participants 200 --minutes 8 --starts-in 1440 \
+  --public --maintainer <host player id>
+#    → out/seeded-sandbox.json, input/roster.json + input/links.csv (0600). Slices: calibration 0-59 (CCX63) and
+#      60-99 (CPX62), dry run cameras 120-129, k6 phones 140-159.
+# d. The roster onto both boxes only:
+scp tools/online-load/input/roster.json root@<box>:/srv/load/msp/tools/online-load/input/ && \
+  ssh root@<box> chmod 600 /srv/load/msp/tools/online-load/input/roster.json
+```
+
+*Tue 29 Dec, from 05:00 Prague* - on the boxes, in `/srv/load/msp/tools/online-load`, `export NODE_SH_DIRECT=1`:
+```sh
+chronyc tracking                                                    # every box, before and after; keep the lines
+# 1. Calibration (cameras), both boxes at once - stops by itself, report says how many each box holds
+bash node.sh browsers/run.mjs --target sandbox --name calib-ccx63 --calibrate --offset 0  --max-browsers 60   # CCX63
+bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --offset 60 --max-browsers 40   # CPX62
+# 2. 110 in one meeting: watch-page spectators join the round's studio, where nobody is on air
+bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 300  # CCX63
+bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 300  # CPX62
+#    any "1206" in either report = no-go for the one-hall design (§6) - stop here and tell Jan
+# 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell) - host 1 starts the round 60 s after
+#    the last device; at the same time on the CPX62 the k6 phones of the same round:
+bash node.sh browsers/run.mjs --target sandbox --name dry20 --offset 120 --cameras 10 --seconds 10 --hosts 1 \
+  --spectators 5 --max-browsers 26 --start-in 60 --duration 720 --rejoin 3 --rejoin-after 420          # CCX63
+SCRIPT=evening bash k6.sh dry20-k6 -e TARGET=sandbox -e ROSTER=/input/roster.json -e OFFSET=140 -e N=20 \
+  -e SECONDS=0 -e SPECTATORS=5 -e DURATION=12m                                                          # CPX62
+chronyc tracking
+```
+Then copy the reports to the Mac (`scp -r root@<box>:/srv/load/msp/tools/online-load/out/<name> tools/online-load/out/`:
+`report.html`, `report.json`, k6's `report.md`; links in them are redacted), delete the roster and the reports from
+both boxes (`rm -rf input/roster.json input/links.csv out/`), and Jan deletes the boxes. The sandbox event: read the
+scope first (`TARGET=sandbox tools/online-load/node.sh seed.mjs cleanup` prints the event, its people and their
+pictures), and `… cleanup --confirm` only after Jan's OK in chat for that exact scope (§5.6) - or keep it for 5 Jan.
+
+Not covered by the tools yet (to build before 5 Jan if the dry run says they matter): `--calibrate` grows cameras only
+(second devices and lounge viewers are calibrated by hand: a fixed `--seconds` / `--spectators` on one box, CPU read off
+the report's timeline); the host's own stage camera and microphone; 16-tile lounge viewers.
 
 ### 5.3 Telling the other apps apart, and protecting them
 

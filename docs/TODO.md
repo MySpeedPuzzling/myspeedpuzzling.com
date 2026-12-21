@@ -7,8 +7,10 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - load test before 8 Jan 2027 (`docs/features/online-competitions/load-test.md`, 2026-12-21)
 - [ ] Cloudflare ticket: participants per RealtimeKit meeting (the hall is ~305 peers) + notice of the test (§3.3)
 - [ ] Hetzner project limit raised for 12 × CCX63 at once (§4.2), Jan in the Console
-- [ ] `tools/online-load`: the venue's reads, the 3-s beats after a round, a spectator scenario, the clock-offset log (§3.1)
-- [ ] The browser runner with a synthetic noisy 720p clip and `--mute-audio` on every browser (§3.2)
+- [x] `tools/online-load`: the venue's reads, the 3-s beats after a round, second devices, hosts, spectators, the clock-offset log, the target guard (§3.1, `evening.js`, 2026-12-21)
+- [x] The browser runner with a synthetic noisy 720p 30 fps clip and `--mute-audio` on every browser, `--calibrate`, drop and rejoin (§3.2, `browsers/run.mjs`, 2026-12-21)
+- [x] The test event + its clean-up through the internal API (`seed.mjs`), a generator's bootstrap (`cloud/bootstrap.sh`)
+- [ ] Before Run B (5 Jan): the runner's host on air (stage camera + microphone) and 16-tile lounge viewers (§3.2 "Not built yet")
 - [ ] Calibration + dry run 20 (29 Dec), Run B (5 Jan), Run A (6 Jan), clean-up (§5.6), yes/no into venue.md §2.5 (8 Jan)
 - [ ] Decide for 28 Feb: time-lapse on production (needs the `timelapse` worker on lily) and the 18:30 backup during the event
 

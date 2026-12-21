@@ -1,0 +1,15 @@
+{
+    "name": "msp-online-load",
+    "private": true,
+    "description": "Load tools of the online venue (README.md): the browser runner and the seed / clean-up scripts. k6 scripts need none of this.",
+    "type": "module",
+    "engines": {
+        "node": ">=22"
+    },
+    "scripts": {
+        "test": "node --test lib/*.test.mjs browsers/*.test.mjs"
+    },
+    "dependencies": {
+        "playwright-core": "1.66.1"
+    }
+}

@@ -16,7 +16,16 @@ are gitignored.
 | `k6.sh` | runs the script in the `grafana/k6:2.3.0` image with the binary `build-k6.sh` made |
 | `build-k6.sh` | builds k6 v2.3.0 + [xk6-sse](https://github.com/phymbert/xk6-sse) v0.2.0 (Apache-2.0) with Grafana's `grafana/xk6:1.4.14` image - k6 itself has no Server-Sent Events, and its automatic extension resolution does not know `k6/x/sse` for k6 v2 (tried 2026-10-13) |
 | `make-media.php` | the evidence the phones upload: `photo.jpg` (1280×720, ~150 KB - every photo kind; a phone's periodic photo is smaller, so this is the pessimistic size) and `burst.bin` + `burst.json` (100 frames 640×360, ~1.8 MB, the way `frame_buffer.js` builds a burst) - synthetic, no people |
-| `local-stack.sh` | the throwaway local stack: FrankenPHP in worker mode like production, the messenger consumer, Redis, production's Mercure image, a Garage as the primary store (MinIO until 2026-11) and another Garage as the second store |
+| `local-stack.sh` | the throwaway local stack: FrankenPHP in worker mode like production, the messenger consumer, Redis, production's Mercure image, a Garage as the primary store (MinIO until 2026-11) and another Garage as the second store; its own internal API token, optional live video (`VIDEO_ENV_FILE`), CPU/memory caps on every container |
+| `lib/target.js` | **where a tool may go** - imported by every entry point (both k6 scripts, `seed.mjs`, the browser runner): `TARGET=local` (default) / `sandbox` / `production`, the address from the target (a `BASE_URL` naming another host is refused, local never a public host), production only with `ALLOW_PRODUCTION=yes` and - for a load run - inside 05:00-07:00 Prague time for its whole length (the k6 evening and the runner also stop at 07:00); `SPOOF_IPS` local only. `k6.sh` checks production a second time. Tests: `node --test lib/*.test.mjs` |
+| `evening.js` | the venue's evening (load-test.md §3.1, Run A): the phones of `participants.js` + the venue's reads (`lib/venue.js`), second devices paired by code (`lib/roles.js`), control-room tabs, watch-page spectators with their EventSource - `SCRIPT=evening k6.sh …`, options at its head |
+| `lib/venue.js` | a phone's venue reads: lobby board every 20 s, the board's unspread read at GO, the board while running (`BOARD_RUNNING`, 3 s = the pushes' worst case), people 60 s, stage 30 s, messages 20 s, venue 60 s |
+| `lib/roles.js` | the second device's pairing (pairing code → `/pair` form → `#paired`), signing in once (the form + Origin), a control-room tab (`live.json` 2.5 s / 1 s in the countdown, people, messages), a spectator (page, 3 × `/-/time`, the round's state, `watch/token`, people, the GO checks) and its stream (`match=`) |
+| `seed.mjs` | the test event through the internal API's existing endpoints: `create` (draft "Online load test (made-up)", one round, online timing with results by review, N "Load Tester NNNN", `input/roster.json` + `input/links.csv`, mode 0600) and `cleanup` (prints the exact scope, deletes only with `--confirm`, refuses anything it did not seed) |
+| `browsers/run.mjs` | the video load in real headless Chromium (load-test.md §3.2, Run B): cameras through the compete page, second devices through `/pair`, hosts in the control room (host 1 presses "Start in 10 s"), spectators on the watch page; `getStats()` every 5 s (`browsers/stats.mjs`), 1206 / 429 / console errors; `out/<name>/report.json` + `report.html` (`browsers/report.mjs`); `--calibrate` (+5 cameras every 2 min until CPU > 75 %, a main layer < 21.6 fps or a CPU limit). **Every Chromium has `--mute-audio`** - not an option |
+| `make-clip.sh` | the fake camera: `input/clip.y4m` (1280×720, 30 fps, 5 s, moving test pattern + noise) and `input/silence.wav` |
+| `node.sh` | runs `seed.mjs` / `browsers/run.mjs` where the target is reachable: locally in a capped container on the stack's Docker network (the runner in the Playwright image), on a generator straight (`NODE_SH_DIRECT=1`) |
+| `cloud/bootstrap.sh`, `cloud/cloud-init.yaml` | a fresh Ubuntu 24.04 box made into a generator (Docker, Node, Chromium, ffmpeg, chrony, the repo at a ref, k6 built, the clip and media made) - no cloud API, no secret |
 
 Open source only (Jan's rule): k6 AGPL-3.0, xk6 and xk6-sse Apache-2.0, Garage AGPL-3.0, Mercure AGPL-3.0 -
 all run as self-hosted tools, none is a service we pay for or depend on.
@@ -43,7 +52,7 @@ every going participant a link when it is opened.
 
 ## Profiles and options
 
-`tools/online-load/k6.sh <run name> -e BASE_URL=… [-e …]` - the report goes to stdout and `out/<run name>/report.md`,
+`tools/online-load/k6.sh <run name> [-e TARGET=…] [-e …]` - the report goes to stdout and `out/<run name>/report.md`,
 k6's raw summary to `out/<run name>/summary.json`.
 
 | Profile (`PROFILE`) | What it stresses |
@@ -54,7 +63,8 @@ k6's raw summary to `out/<run name>/summary.json`.
 
 | Option (`-e NAME=value`) | Default | |
 |---|---|---|
-| `BASE_URL` | - | the site (required) |
+| `TARGET` | `local` | `local` / `sandbox` / `production` (`lib/target.js`: production needs `ALLOW_PRODUCTION=yes` and the 05:00-07:00 Prague window) |
+| `BASE_URL` | `http://<NAME_PREFIX>-web:8080` | the local stack's address; the sandbox and production have their fixed one |
 | `N`, `OFFSET` | all links, 0 | which links |
 | `DURATION` | `5m` | the whole run; the phones stop at its end, the streams are cut there |
 | `JOIN_SPREAD` | `30s` | the phones open their links within this |
@@ -139,9 +149,48 @@ sources within 60 s), the report's failover timeline and uploads per store, `onl
 meanwhile, `garage bucket info <bucket>` (objects on the second store), `docker diff <x>-web` (nothing written into the
 web container), the consumer's VerifyOnlineMedia. The results and the breaker settings they led to: spikes.md S5.
 
+## The venue's evening and its video (load-test.md)
+
+The yes or no of 8 January 2027 ([`load-test.md`](../../docs/features/online-competitions/load-test.md): the plan, the
+pass criteria, the servers, the exact commands of each day in §5). Locally, against the throwaway stack:
+
+```sh
+# 1. the stack, with live video from a development RealtimeKit app (the key file stays where it is, never printed)
+docker exec speedpuzzlingcz-postgres-1 createdb -U postgres -T sp_<slug>_test_template sp_<slug>_test_load
+DATABASE_URL='postgresql://postgres:postgres@postgres:5432/sp_<slug>_test_load?serverVersion=18&charset=utf8' \
+  NAME_PREFIX=olt WORKERS=4 WEB_CPUS=2 WEB_MEMORY=2g VIDEO_ENV_FILE=~/.config/msp/realtimekit-dev.env \
+  VENDOR_DIR=<main checkout>/vendor BUILD_DIR=<main checkout>/public/build tools/online-load/local-stack.sh up
+# 2. a host account (made up; its password in out/stack-olt/host.env, never typed on a command line) - the command
+#    reads a password hash on stdin (myspeedpuzzling:review-account:create), its player id goes to --maintainer
+# 3. the event, the clip, the media, k6
+NAME_PREFIX=olt tools/online-load/node.sh seed.mjs create --participants 13 --minutes 3 --public --maintainer <playerId>
+tools/online-load/make-clip.sh && tools/online-load/build-k6.sh
+# 4. browsers (3 cameras, 1 paired second device, 1 host who starts the round, 1 spectator) and 10 k6 phones at once
+set -a; . tools/online-load/out/stack-olt/host.env; set +a
+NAME_PREFIX=olt BROWSERS_CPUS=4 BROWSERS_MEMORY=6g tools/online-load/node.sh browsers/run.mjs --name walk1 \
+  --cameras 3 --seconds 1 --hosts 1 --spectators 1 --start-in 25 --duration 330
+SCRIPT=evening NAME_PREFIX=olt tools/online-load/k6.sh walk1k6 -e ROSTER=/input/roster.json -e N=10 -e OFFSET=3 \
+  -e SECONDS=2 -e HOSTS=1 -e HOST_TABS=2 -e HOST_EMAIL="$HOST_EMAIL" -e SPECTATORS=1 -e DURATION=5m -e SPOOF_IPS=1
+# 5. clean up: the event (scope first), the stack, the database copy
+NAME_PREFIX=olt tools/online-load/node.sh seed.mjs cleanup            # then again with --confirm
+NAME_PREFIX=olt tools/online-load/local-stack.sh down
+docker exec speedpuzzlingcz-postgres-1 dropdb -U postgres sp_<slug>_test_load
+```
+
+- **Spectators of a draft**: its watch page is for its editors only (`OnlineWatchGate`) - on production (draft event)
+  k6 spectators run with `WATCH_SIGNED_IN=1` (the host's session); locally and on the sandbox `--public` makes the
+  event public instead.
+- **Uploads**: `UPLOADS=full` (default) presigns and PUTs to the store the server names - R2 on the sandbox and
+  production; `UPLOADS=off` sends no picture at all (counted as `uploads_skipped`).
+- **Hosts** sign in with the test event's maintainer account (`HOST_EMAIL` / `HOST_PASSWORD` from the environment; k6
+  signs in once in `setup()` and shares the session). On the sandbox and production Jan makes that account
+  (`myspeedpuzzling:review-account:create` there) - the tools never create accounts on a public site.
+- **The browser runner locally** uses the full Chromium's new headless mode (the headless shell ignores
+  `--unsafely-treat-insecure-origin-as-secure`, so no camera on the stack's plain http).
+
 ## A production run (only with Jan's OK)
 
-The venue's plan for 8 Jan 2027 (venue reads still to add here, a spectator scenario, servers and cost):
+The venue's plan for 8 Jan 2027 - the tools above, servers and cost:
 [`docs/features/online-competitions/load-test.md`](../../docs/features/online-competitions/load-test.md). **Out of date below:**
 `/api/compete/*` and `/-/time` have their own router since 2026-10-14 (`myspeedpuzzling-compete-api`: CrowdSec without captcha +
 the 100 req/s rate limit, no bot-blocker) - step 3's first point applies to the HTML pages only.
@@ -167,7 +216,7 @@ At a quiet hour (Tuesday or Wednesday 05:00-07:00 Prague - the quietest time of 
 4. The bucket CORS rule is not needed for k6 (no browser) - uploads go to the production bucket under
    `online/<the load event>/…` and are removed afterwards (below).
 
-**The run** (`NETWORK=bridge`, `-e BASE_URL=https://myspeedpuzzling.com -e PAGE=0`, no `SPOOF_IPS`)
+**The run** (`ALLOW_PRODUCTION=yes`, `-e TARGET=production -e ALLOW_PRODUCTION=yes -e PAGE=0`, no `SPOOF_IPS`)
 1. 25 phones, 6 min; the organiser schedules the start ~2.5 min ahead and presses "End now" a minute before the end.
 2. 50, then 100 phones the same way (the slices split over the generators).
 3. 100 phones `start_burst`, then `finish_wave`.

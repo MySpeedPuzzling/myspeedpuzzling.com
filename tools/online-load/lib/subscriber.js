@@ -62,7 +62,8 @@ export function subscribe({ index, token, config, endAt }) {
 
         // The state answer is this stream's clock sample: server time = local + offset
         const offsetMs = Number.isFinite(state.serverNowMs) ? state.serverNowMs - (w0 + (w1 - w0) / 2) : 0;
-        const query = subscription.topics.map((topic) => `topic=${encodeURIComponent(topic)}`).join('&');
+        // Mercure protocol 1.0 (the hubs since 2026-11-16): `match=`, as official_results_events.js subscribes
+        const query = subscription.topics.map((topic) => `match=${encodeURIComponent(topic)}`).join('&');
         const streamHeaders = { ...headers, Accept: 'text/event-stream' };
 
         if (typeof subscription.token === 'string' && subscription.token !== '') {

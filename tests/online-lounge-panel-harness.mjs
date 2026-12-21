@@ -563,13 +563,25 @@ const scenarios = {
     'the server\'s online.venue signal reads the venue again (a host opens, a ban, somebody\'s finish)': async () => {
         const { panel, element, log, timers } = await mounted({ venues: [venue({ refused: 'closed' }), venue()] });
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
-        assert.equal(element.find(byClass('compete-lounge')).hidden, true, 'a closed lounge: no card saying "closed"');
-        panel.received({ type: 'online.venue', roundId: 'r1' });
+        assert.equal(element.find(byClass('compete-lounge')).hidden, true, 'a closed lounge: no card saying "closed"');        panel.received({ type: 'online.venue', roundId: 'r1' });
         await timers.advance(MIN_BETWEEN_READS_MS);
         assert.equal(log.venue.length, 2);
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false);
-        assert.equal(element.find(byClass('compete-lounge')).hidden, false, 'shown once it opens');
-        panel.unmount();
+        assert.equal(element.find(byClass('compete-lounge')).hidden, false, 'shown once it opens');        panel.unmount();
+
+        // The lounge closes while its chat is open: the card stays with the lines read and why there is no Send box,
+        // and goes once the person closes the chat
+        const open = await mounted({ venues: [venue(), venue({ refused: 'closed' })] });
+        open.element.find(byClass('compete-lounge__open')).click();
+        open.panel.received({ type: 'online.venue', roundId: 'r1' });
+        await open.timers.advance(MIN_BETWEEN_READS_MS);
+        const card = open.element.find(byClass('compete-lounge'));
+        assert.equal(card.hidden, false, 'the open chat keeps its card');
+        assert.equal(open.element.find(byClass('compete-lounge__outside')).hidden, false, 'with the line why');
+        assert.equal(open.element.find((node) => node.tagName === 'textarea').hidden, true, 'and no Send box');
+        open.element.find(byClass('compete-lounge__box')).find((node) => node.tagName === 'button' && node._text === 'lounge_close').click();
+        assert.equal(card.hidden, true, 'closed chat: the closed lounge\'s card goes');
+        open.panel.unmount();
     },
 
     'every text is filled - no %placeholder% left (the page\'s real fill and plural choice)': async () => {

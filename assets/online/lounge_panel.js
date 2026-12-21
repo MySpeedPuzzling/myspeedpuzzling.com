@@ -611,7 +611,11 @@ export function createLoungePanel({
         send.type = 'submit';
         const close = make('button', 'btn btn-link btn-sm', context.t('lounge_close'));
         close.type = 'button';
-        close.addEventListener('click', () => box.close());
+        close.addEventListener('click', () => {
+            box.close();
+            // A closed lounge's card goes with its last open chat
+            draw();
+        });
         const refusal = make('p', 'small mb-0 compete-lounge__said');
         refusal.setAttribute('role', 'status');
         // Why there is no Send box (taken out, banned, the lounge closed): the lines read so far stay above it
@@ -1156,9 +1160,10 @@ export function createLoungePanel({
         }
 
         parts.line.textContent = said !== '' ? `${line} ${said}` : line;
-        // A closed lounge is not a box that says "nothing here" on the lobby: the card waits hidden until it opens
-        parts.card.hidden = lounge === null || (view.state === 'off' && view.reason === 'closed');
-
+        // A closed lounge is not a box that says "nothing here" on the lobby: the card waits hidden until it opens. Its
+        // chat ends with it (the server refuses every line) - but a chat box open when it closed stays, with the lines
+        // read and the calm line why there is no Send box, until the person closes it
+        parts.card.hidden = lounge === null || (view.state === 'off' && view.reason === 'closed' && parts.box.open !== true);
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';

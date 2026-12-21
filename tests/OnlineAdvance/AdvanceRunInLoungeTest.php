@@ -503,9 +503,6 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
-     * @return array{drawn: bool, studio: bool, organiser: bool, hostsOnly: null|string}
-     */
-    /**
      * @return list<string> participant ids
      */
     private function stageWallOfTheHosts(): array
@@ -518,6 +515,9 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         return array_column($container->get(LoungeWall::class)->forHosts($round, $container->get(OnlineRoundRepository::class)->ofRound(self::MORNING)), 'id');
     }
 
+    /**
+     * @return array{drawn: bool, studio: bool, organiser: bool, hostsOnly: null|string}
+     */
     private function placesShowingArthur(): array
     {
         $container = self::getContainer();

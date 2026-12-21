@@ -255,8 +255,10 @@ final class ApiStageControllerTest extends WebTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->read();
         $this->startCountingQueries($this->browser);
-        self::assertCount(1, $this->read()['wall'] ?? []);
+        $wall = $this->read()['wall'] ?? null;
         $live = $this->queryCount($this->browser);
+        self::assertIsArray($wall);
+        self::assertCount(1, $wall);
         // The request that rebuilds both shared answers (measured: 7 more), once per 2-3 s for the whole event
         self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);

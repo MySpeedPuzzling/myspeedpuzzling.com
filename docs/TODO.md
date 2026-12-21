@@ -2493,7 +2493,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (docs/features/barcode-scanner/README.md §5.12).
 - [ ] Make Notification settings easier to find on desktop: the cog straight in the bell's dropdown, not only after Show
       all. Promised to Sarah (MSP #721, follow-up F362).
-- [ ] Home feed: the place on a finish card ("5th of 17") counts players with a private profile, the puzzle page does
+- [x] Home feed: the place on a finish card ("5th of 17") counts players with a private profile, the puzzle page does
       not - leave them out in FeedFactsCalculator (a pair/team only when every member is private) and recompute the
       stored rows. Promised to Šárka (MSP #737, follow-up F378).
 

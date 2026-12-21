@@ -2140,11 +2140,15 @@ html:has(.compete) body {
 
 // While the host's stage shows the results, the page's own Live results fold to their one line ("Live results ·
 // 2 finished") - the same list twice read as a glitch (2026-12-21). Only the look: the switch and what is read stay;
-// its button goes too, so nobody turns the switch off for good by mistake. In the window after Done the list stays
-.compete:has(.compete-live-stage[data-scene="results"]:not([hidden])) .compete-board:not(.is-off):not(.compete-window .compete-board) {
-    .compete-board__rows,
-    .compete-board__switch {
-        display: none;
+// its button goes too, so nobody turns the switch off for good by mistake. In the window after Done the list stays.
+// The scene Live draws the same results beside (under) its puzzle cameras (stage_panel.js drawLive()) - the same fold
+.compete:has(.compete-live-stage[data-scene="results"]:not([hidden])),
+.compete:has(.compete-live-stage[data-scene="live"]:not([hidden])) {
+    .compete-board:not(.is-off):not(.compete-window .compete-board) {
+        .compete-board__rows,
+        .compete-board__switch {
+            display: none;
+        }
     }
 }
 

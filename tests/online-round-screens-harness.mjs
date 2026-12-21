@@ -1194,17 +1194,23 @@ const scenarios = {
         assert.match(foot, /background:/, 'never see-through over the rows');
     },
 
-    'live results fold to their line while the stage shows the results - the look only, never in the window (compete.scss)': async () => {
+    'live results fold to their line while the stage shows the results (scene Results or Live) - the look only, never in the window (compete.scss)': async () => {
         const sass = require('sass');
         // Sass writes the attribute without quotes
-        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css.replaceAll('[data-scene=results]', '[data-scene="results"]');
-        const scope = '.compete:has(.compete-live-stage[data-scene="results"]:not([hidden])) .compete-board:not(.is-off):not(.compete-window .compete-board)';
-        const at = css.indexOf(`${scope} .compete-board__rows`);
-        assert.notEqual(at, -1, 'the rows fold');
-        const rule = css.slice(at, css.indexOf('}', at));
-        assert.ok(rule.includes(`${scope} .compete-board__switch`), 'and the switch\'s button goes with them (no switch turned off for good)');
-        assert.match(rule, /display:\s*none/);
-        assert.ok(!rule.includes('.compete-board__line'), 'the line "2 finished" stays');
+        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css
+            .replaceAll('[data-scene=results]', '[data-scene="results"]')
+            .replaceAll('[data-scene=live]', '[data-scene="live"]');
+
+        for (const scene of ['results', 'live']) {
+            const scope = `.compete:has(.compete-live-stage[data-scene="${scene}"]:not([hidden])) .compete-board:not(.is-off):not(.compete-window .compete-board)`;
+            const at = css.indexOf(`${scope} .compete-board__rows`);
+            assert.notEqual(at, -1, `${scene}: the rows fold`);
+            const rule = css.slice(at, css.indexOf('}', at));
+            assert.ok(rule.includes(`${scope} .compete-board__switch`), `${scene}: and the switch's button goes with them (no switch turned off for good)`);
+            assert.match(rule, /display:\s*none/);
+            assert.ok(!rule.includes('.compete-board__line'), `${scene}: the line "2 finished" stays`);
+        }
+        assert.ok(!/data-scene="?(host|break|wall)/.test(css), 'other scenes keep the page\'s board');
 
         // The host speaking: no pill over the person's own camera while the stage names the speaker
         const pill = '.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {';

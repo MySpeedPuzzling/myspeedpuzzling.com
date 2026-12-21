@@ -6,7 +6,8 @@
     with its state, who is ready or finished and who is offline beside it, a thin bar of it stays at the top while the
     list scrolls - and the one thing to do now: before the start "Start in 10 s" (solid) or "Start at", counting down
     "Cancel the start", while it runs "Review · N" (outline) and "End now" apart, asked first; once ended "Review"
-    (solid). Then the people. The list and every moving part are drawn by assets/controllers/online_control_controller.js
+    (solid). Then the people (with video their cameras), then the messages box - "Messages" in the clock's links jumps
+    there. The list and every moving part are drawn by assets/controllers/online_control_controller.js
     from the state below and the polls of online_live (without live video a row per person - control_rows.js); the
     clock's actions are the round stopwatch's own routes, asked for JSON.
     With live video (video_console - stream VM, contract phase-1b.md) the page gains the console: the video value, the
@@ -143,12 +144,11 @@
             {# What a host reaches for while the round runs: the big clock for a screen, somebody's lost link, the hall's message #}
             <ul class="online-control-ways">{{ check_ins_waiting is not null ? include('online_rounds/_control_check_ins.html.twig', {competition_id: competition_id, count: check_ins_waiting}, with_context: false) }}
                 <li><a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="mng-quiet" data-online-tool="projector" target="_blank" rel="noopener"><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}</a></li>
+                <li><a href="#online-messages" class="mng-quiet" data-online-tool="messages"><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>{{ 'online_rounds.messages.title'|trans }}</a></li>
                 <li><a href="{{ path('online_links', {competitionId: competition_id}) }}#online-links-title" class="mng-quiet" data-online-tool="links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.list_title'|trans }}</a></li>
                 {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}
             </ul>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}
-
-        {{ include('online_rounds/_messages.html.twig') }}
 
         <section class="online-control-people" aria-labelledby="online-control-people-title">
             <div class="online-control-people-head">
@@ -169,6 +169,9 @@
             <div class="online-control-grid" data-online-control-target="grid"></div>
             <p class="mng-section-help" data-online-control-target="empty" hidden></p>
         </section>
+
+        {# Below the cameras: watching them is the job during a round - the clock's row of links jumps here #}
+        {{ include('online_rounds/_messages.html.twig') }}
 
         {# "End now" - asked here, never with window.confirm #}
         <div class="modal fade" tabindex="-1" aria-labelledby="online-control-end-title" aria-hidden="true" data-online-control-target="endDialog">

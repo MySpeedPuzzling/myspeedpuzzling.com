@@ -18,6 +18,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueCheckInVia;
 use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
@@ -111,6 +112,13 @@ class OnlineCheckInRequest
     public array $teams;
 
     /**
+     * How they came through the venue's door (the attendance view) - null on check-ins from before it was recorded
+     */
+    #[Immutable]
+    #[Column(length: 16, nullable: true, enumType: VenueCheckInVia::class)]
+    public null|VenueCheckInVia $via;
+
+    /**
      * @param list<VenueTeam> $teams
      */
     public function __construct(
@@ -151,8 +159,10 @@ class OnlineCheckInRequest
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|CompetitionParticipant $replaces = null,
         array $teams = [],
+        null|VenueCheckInVia $via = null,
     ) {
         $this->teams = array_map(static fn (VenueTeam $team): array => $team->toArray(), $teams);
+        $this->via = $via;
     }
 
     /**

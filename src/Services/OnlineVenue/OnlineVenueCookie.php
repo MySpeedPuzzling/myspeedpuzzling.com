@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineVenue;
 
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,14 +23,27 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * - `msp_venue_device` (DEVICE_NAME) - a random number that counts this browser's check-ins naming partners
  *   (OnlineVenueAttempts::namesPartners()), set by a form that asks for partners and signed by us (`<number>.<signature>`):
  *   one nobody here gave is no device, never a refusal - the next form gives a real one. The venue paths, 1 day.
+ * - `msp_venue_key` (KEY_NAME) - the venue's door key a QR code brought (VenueDoorKeys): the address `/play/{slug}?k=…`
+ *   puts it here and leads on to the address without it at once, so the key never stays in an address bar, a history,
+ *   a Referer or the page's analytics. Checked only when the form is sent (a wrong one = a wrong passcode, counted the
+ *   same), forgotten once used or refused. The venue paths only, KEY_LIFETIME_SECONDS.
+ * - `msp_venue_known` (KNOWN_NAME) - "remember this device" (VenueDoorPolicy::$rememberDays): `<check-in id>.<issued at>.
+ *   <signature>`, signed by us with the venue's id. The door recognises the device across the venue's events while the
+ *   check-in it names still let a guest in (no take-back), the days the door remembers have not passed since it was
+ *   issued and nobody forgot the venue's devices since (VenueDoor). Only a guest's: an account is its own memory. The
+ *   venue paths, VenueDoorPolicy::REMEMBER_DAYS - the server judges the age, never the browser.
  * The values are secrets: OnlineTokenRedactor keeps them out of the logs and Sentry on every `online_venue*` route.
- * "Not you?" forgets them (forget() + forgetWait()).
+ * "Not you?" forgets them (forget() + forgetWait() + forgetKnown()).
  */
 readonly final class OnlineVenueCookie
 {
     public const string NAME = 'msp_venue';
     public const string WAIT_NAME = 'msp_venue_wait';
     public const string DEVICE_NAME = 'msp_venue_device';
+    public const string KEY_NAME = 'msp_venue_key';
+    public const string KNOWN_NAME = 'msp_venue_known';
+    // From the QR code to the sent form - a scan in the hall, a name typed
+    public const int KEY_LIFETIME_SECONDS = 2 * 3600;
     // "Send your time" (venue-parts.md §5): the secret that finds this browser's unofficial results again - a guest's
     // only way to see the answer and to change one; the rows keep its hash only (UnofficialResultSenderKey)
     public const string SENDER_NAME = 'msp_unofficial';
@@ -114,8 +128,69 @@ readonly final class OnlineVenueCookie
 
     public function forgetWait(Response $response, string $slug): void
     {
+        $this->clear($response, self::WAIT_NAME, $slug);
+    }
+
+    /**
+     * The door key a QR code brought - only its shape is checked here; the door compares it (VenueDoorKeys)
+     */
+    public static function readKey(Request $request): null|string
+    {
+        return self::token($request, self::KEY_NAME);
+    }
+
+    public function rememberKey(Response $response, string $slug, string $key): void
+    {
+        $this->set($response, self::KEY_NAME, $key, $this->venuePaths($slug), self::KEY_LIFETIME_SECONDS);
+    }
+
+    public function forgetKey(Response $response, string $slug): void
+    {
+        $this->clear($response, self::KEY_NAME, $slug);
+    }
+
+    /**
+     * The remembered device's check-in, as this browser holds it - its signature checked, nothing else (VenueDoor
+     * decides whether it still counts)
+     *
+     * @return null|array{checkInId: string, issuedAt: int}
+     */
+    public function known(Request $request, string $venueId): null|array
+    {
+        $value = $request->cookies->get(self::KNOWN_NAME);
+
+        if (!is_string($value) || preg_match('/^([0-9a-f-]{36})\.(\d{1,12})\.([0-9a-f]{32})$/D', $value, $parts) !== 1) {
+            return null;
+        }
+
+        if (hash_equals($this->knownSignature($venueId, $parts[1], (int) $parts[2]), $parts[3]) === false) {
+            return null;
+        }
+
+        return ['checkInId' => $parts[1], 'issuedAt' => (int) $parts[2]];
+    }
+
+    public function rememberKnown(Response $response, string $slug, string $venueId, string $checkInId, int $issuedAt): void
+    {
+        $checkInId = strtolower($checkInId);
+        $value = $checkInId . '.' . $issuedAt . '.' . $this->knownSignature($venueId, $checkInId, $issuedAt);
+        $this->set($response, self::KNOWN_NAME, $value, $this->venuePaths($slug), VenueDoorPolicy::REMEMBER_DAYS * 86400);
+    }
+
+    public function forgetKnown(Response $response, string $slug): void
+    {
+        $this->clear($response, self::KNOWN_NAME, $slug);
+    }
+
+    private function knownSignature(string $venueId, string $checkInId, int $issuedAt): string
+    {
+        return substr(hash_hmac('sha256', 'online-venue-known|' . strtolower($venueId) . '|' . $checkInId . '|' . $issuedAt, $this->kernelSecret), 0, 32);
+    }
+
+    private function clear(Response $response, string $name, string $slug): void
+    {
         foreach ($this->venuePaths($slug) as $path) {
-            $response->headers->clearCookie(self::WAIT_NAME, $path, null, true, true, Cookie::SAMESITE_LAX);
+            $response->headers->clearCookie($name, $path, null, true, true, Cookie::SAMESITE_LAX);
         }
     }
 

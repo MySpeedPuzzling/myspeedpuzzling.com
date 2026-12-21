@@ -119,6 +119,11 @@ readonly final class AnswerVenueCheckInRequestHandler
             return new VenueCheckInAnswer(null, $request->typedName);
         }
 
+        // A door for accounts only has no guests - a guest's request from before the switch is a no or nothing
+        if ($request->player === null && $request->venue->doorOf($request->competition)->takesGuests() === false) {
+            throw new VenueAnswerRefused(VenueAnswerRefusal::AccountRequired);
+        }
+
         // A yes: a new person, a name linked to an account or rounds handed over - the event's open pages read again who
         // is who and their live boards (after the commit; a refusal below rolls it back with everything else)
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);

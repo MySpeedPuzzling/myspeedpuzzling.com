@@ -12,11 +12,14 @@ const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require('jsdom');
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 const bootstrapStub = 'data:text/javascript,export const Modal = { getOrCreateInstance: () => ({ show() {}, hide() {} }) };';
+// The live video console (its own chunk, RealtimeKit behind it): only what the controller calls
+const consoleStub = 'data:text/javascript,export class ConsoleVideo { start() {} close() {} received() {} arrange(shown) { return shown; } dropTile() {} afterGrid() {} updateTile() {} }';
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (specifier === '@hotwired/stimulus') return { url: stimulusUrl, format: 'module', shortCircuit: true };
         if (specifier === 'bootstrap') return { url: bootstrapStub, format: 'module', shortCircuit: true };
+        if (specifier === '../online/console_video.js') return { url: consoleStub, format: 'module', shortCircuit: true };
 
         return nextResolve(specifier, context);
     },
@@ -160,6 +163,33 @@ if (pages.reveal) {
 
     page.stop();
     results.reveal = steps;
+}
+
+// ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")
+
+const holdLook = (page) => {
+    const hold = page.window.document.querySelector('[data-online-console="hold"]');
+
+    return { solid: hold.classList.contains('btn-danger'), outline: hold.classList.contains('btn-outline-danger'), screen: page.room.dataset.screen };
+};
+
+if (pages.talk) {
+    const page = await open(pages.talk);
+    const steps = {};
+    page.controller.received(clock(page, 'running', Date.now() - 60_000));
+    await settle();
+    steps.running = holdLook(page);
+    page.controller.received(clock(page, 'stopped', Date.now() - 60_000, Date.now() - 1000));
+    await settle();
+    steps.ended = holdLook(page);
+    page.stop();
+    results.talk = steps;
+}
+
+if (pages.ended) {
+    const page = await open(pages.ended);
+    results.ended = holdLook(page);
+    page.stop();
 }
 
 results.errors = errors;

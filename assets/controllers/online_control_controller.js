@@ -525,6 +525,12 @@ export default class extends Controller {
             for (const element of this.element.querySelectorAll('[data-online-control-when]')) {
                 element.hidden = !element.dataset.onlineControlWhen.split(' ').includes(screen);
             }
+
+            // Once ended the next step ("Publish results" / "Review") is the one solid button: "Hold to talk" (live
+            // video) turns outline, the same button
+            const hold = this.element.querySelector('[data-online-console="hold"]');
+            hold?.classList.toggle('btn-danger', screen !== 'ended');
+            hold?.classList.toggle('btn-outline-danger', screen === 'ended');
         }
 
         let clock = formatClock(view.elapsedMs);

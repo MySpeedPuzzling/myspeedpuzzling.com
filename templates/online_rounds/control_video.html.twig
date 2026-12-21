@@ -22,7 +22,8 @@
                         <button type="button" class="btn btn-outline-primary" data-online-console="micEnable">
                             {{ 'online_rounds.console.talk.enable'|trans }}
                         </button>
-                        <button type="button" class="btn btn-danger online-talk-hold" data-online-console="hold" aria-pressed="false" hidden>
+                        {#- Solid until the round ends - then "Publish results" is the one solid button (the controller follows the screen) -#}
+                        <button type="button" class="btn {{ status|default('') == 'ended' ? 'btn-outline-danger' : 'btn-danger' }} online-talk-hold" data-online-console="hold" aria-pressed="false" hidden>
                             <i class="bi bi-mic-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.console.talk.hold'|trans }}
                         </button>
                         <button type="button" class="btn btn-outline-danger" data-online-console="latch" aria-pressed="false" hidden>

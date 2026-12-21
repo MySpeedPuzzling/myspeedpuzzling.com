@@ -200,7 +200,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
-  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`).
+  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`). An online
+  event's More starts with "On the day" (Online timing, Check-ins, Giveaways, Lounge moderation, Stage, the toolkit) and
+  has no Referees row while it has no referee (2026-12-21).
 - **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
   (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
   (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.

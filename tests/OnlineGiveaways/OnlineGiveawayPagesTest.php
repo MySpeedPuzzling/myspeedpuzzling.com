@@ -47,8 +47,11 @@ final class OnlineGiveawayPagesTest extends WebTestCase
         // Where hosts find it: the event's More tab, the lounge's moderation page and the round's control room
         $browser->request('GET', '/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/moderation');
         self::assertSelectorExists('a[data-online-giveaways-moderation-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
-        $browser->request('GET', '/en/manage-event/' . OnlineGiveawaysScene::COMPETITION . '/more');
+        $more = $browser->request('GET', '/en/manage-event/' . OnlineGiveawaysScene::COMPETITION . '/more');
         self::assertSelectorExists('a[data-online-giveaways-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
+        // An online event: the day's tools first, no Referees row while it has none
+        self::assertSame('On the day', $more->filter('.mng-section-title')->first()->text());
+        self::assertCount(0, $more->filter('a[data-referees-link]'));
         // The stage stands beside the lounge's moderation there, under the same conditions
         self::assertSelectorExists('a[data-online-moderation-link]');
         self::assertSelectorExists('a[data-online-stage-link][href="/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/stage"]');

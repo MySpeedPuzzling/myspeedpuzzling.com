@@ -2,7 +2,8 @@
 
 {#
     The "More" tab of an event (ManageCompetitionMoreController): what is set up once or rarely, each line with what is set
-    now. Variables: competition_id, setup (EventSetupFacts).
+    now. Variables: competition_id, setup (EventSetupFacts). An online event: "On the day" first, and no Referees row
+    while it has none (no tables to walk; once there is one the row shows).
 #}
 
 {% set active = 'more' %}
@@ -17,7 +18,7 @@
             {icon: 'bi-ticket-perforated', label: 'competition_registration.settings.button', unset: setup.registration is null, value: registration, url: path('manage_competition_registration', back)},
             {icon: 'bi-person-lines-fill', label: 'competition_referees.button', unset: setup.referees == 0, value: setup.referees > 0 ? 'event_manage.more.referees'|trans({'%count%': setup.referees}) : 'event_manage.more.referees_none'|trans, url: path('competition_referees', back), attr: 'data-referees-link'},
             {icon: 'bi-incognito', label: 'participant_names.button', value: ('event_manage.more.names.' ~ (setup.participantNames.value|default('full')))|trans, url: path('participant_names_settings', back), attr: 'data-participant-names-link'},
-        ]},
+        ]|filter(line => not (head.isOnline and line.attr|default('') == 'data-referees-link' and setup.referees == 0))},
         {title: 'event_manage.more.page', lines: [
             {icon: 'bi-layout-text-window-reverse', label: 'page_sections.manage_button', unset: setup.pageSections == 0, value: setup.pageSections > 0 ? 'event_manage.more.sections'|trans({'%count%': setup.pageSections}) ~ (setup.hiddenPageSections > 0 ? ' · ' ~ 'event_manage.more.sections_hidden'|trans({'%count%': setup.hiddenPageSections}) : '') : 'event_manage.more.sections_none'|trans, url: path('manage_competition_page', back)},
             {icon: 'bi-basket', label: head.isOnline ? 'event_collection.settings.title_online' : 'event_collection.title', unset: setup.collectionAdders is null and not setup.seriesHasCollection, value: (setup.collectionAdders ? 'event_collection.more.' ~ setup.collectionAdders.value : (setup.seriesHasCollection ? 'event_collection.more.series' : 'event_collection.more.off'))|trans, url: path('manage_event_collection', back), attr: 'data-event-collection-link'},
@@ -38,7 +39,8 @@
     {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-tools', label: 'competition_toolkit.button', unset: setup.displays == 0, value: setup.displays > 0 ? 'event_manage.more.displays'|trans({'%count%': setup.displays}) : 'event_manage.more.toolkit'|trans, url: path('competition_toolkit', back), attr: 'data-competition-toolkit-link'}]) %}{% endif %}
     {# Printed for the tables and the hands - an online event has neither #}
     {% if not head.isOnline %}{% set tools = tools|merge([{icon: 'bi-person-badge', label: 'event_manage.more.name_tags', value: setup.participants > 0 ? 'event_manage.overview.people'|trans({'%count%': setup.participants}) : 'event_manage.overview.nobody'|trans, unset: setup.participants == 0, url: path('competition_name_tags', back)}]) %}{% endif %}
-    {% if tools is not empty %}{% set groups = groups|merge([{title: 'event_manage.more.day', lines: tools}]) %}{% endif %}
+    {# An online event's host comes here for the day's tools (Online timing, Check-ins, Stage…): that group first #}
+    {% if tools is not empty %}{% set groups = head.isOnline ? [{title: 'event_manage.more.day', lines: tools}]|merge(groups) : groups|merge([{title: 'event_manage.more.day', lines: tools}]) %}{% endif %}
 
     {% for group in groups %}
         {{ include('organizer/_section_head.html.twig', {title: group.title|trans}, with_context: false) }}

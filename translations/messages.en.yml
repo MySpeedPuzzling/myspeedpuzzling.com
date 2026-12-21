@@ -24691,7 +24691,6 @@ online_profile:
     switch:
         label: "Add my result to my profile"
         help: "Your official result goes to your MySpeedPuzzling profile by itself - change it there whenever you like."
-    guest: "Results go to a MySpeedPuzzling profile only when you take part signed in with your account."
     status:
         added: "Your result is on your profile."
         hidden: "Your result is on your profile - hidden until the organiser reveals the puzzle."

@@ -24426,7 +24426,6 @@ online_profile:
     switch:
         label: "Ajouter mon résultat à mon profil"
         help: "Votre résultat officiel s'ajoute tout seul à votre profil MySpeedPuzzling - vous pouvez le modifier là-bas quand vous voulez."
-    guest: "Les résultats ne s'ajoutent à un profil MySpeedPuzzling que si vous participez connecté·e à votre compte."
     status:
         added: "Votre résultat est sur votre profil."
         hidden: "Votre résultat est sur votre profil - caché jusqu'à ce que l'organisateur révèle le puzzle."

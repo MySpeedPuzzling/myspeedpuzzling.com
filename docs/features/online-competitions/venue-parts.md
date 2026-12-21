@@ -124,7 +124,8 @@ review time (days) counts against the dates.
   the web; in the apps the profile opens over the page only after the round, before that the link is not shown). From a
   camera or chat also Report and "Hide this person" (part F). A guest's card has the name and the flag only.
 - **The get-ready page** has the switch "Add my result to my profile", on, with the sentence that the photo goes along
-  (`result_to_profile` of the privacy branch). A guest sees instead: "Sign in and your result goes to your profile."
+  (`result_to_profile` of the privacy branch). A guest sees nothing of it there (since 2026-12-21: the sentence on five
+  screens repeated what the welcome screen's "Sign in to keep this result on your profile" already says).
 - **The window after Done** says what happened: "On your profile" with a link, or "On your profile from 1 March, 18:00 - the
   puzzle is secret until then", or "Waits for the organiser". The same switch is there, so it can still be turned off.
 

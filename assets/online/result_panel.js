@@ -101,6 +101,8 @@ export function createResultPanel({
     let wantsOpen = false;
     // What of the studio the page showed at the last look (context.studio())
     let studioSeen = null;
+    // "Go to the lounge": the lounge's card to bring into view once the window has closed
+    let toLoungeAfterClose = null;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -369,6 +371,7 @@ export function createResultPanel({
         }
 
         opener = null;
+        scrollToLounge();
     };
 
     // ---- drawing
@@ -434,9 +437,16 @@ export function createResultPanel({
         return panel === null || panel.hidden === true || card === null || card.hidden === true ? null : card;
     };
 
+    // Scrolled to once the window has closed (closed()): only then are the lent parts back above the lounge - the
+    // dialog's `close` event comes after close() returns
     const goToLounge = () => {
-        const card = openLounge();
+        toLoungeAfterClose = openLounge();
         closeWindow();
+    };
+
+    const scrollToLounge = () => {
+        const card = toLoungeAfterClose;
+        toLoungeAfterClose = null;
 
         try {
             card?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' });

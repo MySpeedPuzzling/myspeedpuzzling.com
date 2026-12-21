@@ -893,14 +893,18 @@ const scenarios = {
     },
 
     'result: Close is a ✕ named "Close"; "Go to the lounge" at the bottom only while the lounge shows, it closes and goes there': async () => {
-        const { panel, dialog, setResult, timers, cleanup } = resultWindow();
+        const { panel, dialog, setResult, timers, cleanup, lent } = resultWindow();
         const lounge = mountElement('lounge');
         const card = document.createElement('section');
         card.className = 'compete-lounge';
         card.hidden = true;
         lounge.append(card);
         let scrolled = 0;
-        card.scrollIntoView = () => scrolled++;
+        // Only once the lent parts are back on the page above the lounge - else they push it away again
+        card.scrollIntoView = () => {
+            scrolled++;
+            assert.ok(LENT.every((name) => lent[name].parentElement === PAGE()), 'scrolled after the lent parts went home');
+        };
 
         setResult({ seconds: 90, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
         panel.update({}, { screen: 'finished' });
@@ -920,6 +924,8 @@ const scenarios = {
         await timers.advance(OPEN_GUARD_MS);
         go.click();
         assert.equal(dialog().open, false, 'the window closes');
+        // A browser fires the dialog's `close` after close() returns
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
         assert.equal(scrolled, 1, 'and the lounge comes into view');
         cleanup();
     },

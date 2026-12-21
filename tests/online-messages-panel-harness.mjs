@@ -491,6 +491,24 @@ const scenarios = {
         scene.panel.unmount();
     },
 
+    'one sheet at a time: opening "Message the hosts" closes the lounge\'s open chat': async () => {
+        const scene = setUp();
+        const chat = { open: true, close() { this.open = false; } };
+        const asked = [];
+        scene.doc.querySelectorAll = (selector) => {
+            asked.push(selector);
+
+            return selector === 'dialog.compete-lounge__box[open]' && chat.open ? [chat] : [];
+        };
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        linkButton(scene.element).click();
+        assert.equal(scene.element.children[3].open, true, 'the hosts\' sheet is open');
+        assert.equal(chat.open, false, 'the chat went');
+        assert.deepEqual(asked, ['dialog.compete-lounge__box[open]']);
+        scene.panel.unmount();
+    },
+
     "the link shows where a puzzler needs it, never in a preview, and keeps the tap's moment and time": async () => {
         const scene = setUp();
         scene.panel.mount(scene.element, scene.context);

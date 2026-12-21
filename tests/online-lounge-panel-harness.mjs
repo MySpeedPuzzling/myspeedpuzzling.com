@@ -467,6 +467,16 @@ const scenarios = {
         panel.unmount();
     },
 
+    'one sheet at a time: opening the chat closes an open "Message the hosts" sheet': async () => {
+        const { panel, element } = await mounted({ venues: [venue()] });
+        const sheet = { open: true, close() { this.open = false; } };
+        element.ownerDocument.querySelectorAll = (selector) => (selector === 'dialog.compete-messages__box[open]' && sheet.open ? [sheet] : []);
+        element.find(byClass('compete-lounge__open')).click();
+        assert.equal(element.find(byClass('compete-lounge__box')).open, true, 'the chat is open');
+        assert.equal(sheet.open, false, 'the hosts\' sheet went (its own close keeps the typed text)');
+        panel.unmount();
+    },
+
     'the microphones count only from 8 open; Microphone is outlined with a mic-off icon, solid only while on': async () => {
         const few = await mounted({ venues: [venue({ voices: [ID(1), ID(2)] })] });
         assert.equal(few.element.find(byClass('compete-lounge__line')).textContent, '', 'two open: nobody needs the count');

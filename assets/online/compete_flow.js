@@ -593,8 +593,12 @@ export function autoReadyStep({ asksReady, view, ready, welcomeDone, hasEntry, p
         return null;
     }
 
+    // Who holds the entry comes with the first heartbeat answer. Before the start it waits for it; once the round counts
+    // down or runs, no answer (heartbeats failing or slow around GO) never holds a puzzler back from starting: after the
+    // same 4 s as the clock it goes on - the server keeps such a ready from an entry another device holds
+    // (OnlineAutoReadyRule), and the next answer that names another device still sends this one to "taken over"
     if (!holderKnown) {
-        return 'wait';
+        return starting && waitedMs >= AUTO_READY_CLOCK_WAIT_MS ? 'now' : 'wait';
     }
 
     if (heldElsewhere && !controls) {

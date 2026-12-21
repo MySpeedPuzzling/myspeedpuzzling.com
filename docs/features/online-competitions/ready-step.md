@@ -35,8 +35,11 @@ tap's, marked `auto: true`, and `progress.ready` - when:
   itself there once the clock is synced and - in a camera round - the camera is on (the lobby starts it, as it always
   did: `cameraWanted()` includes `waiting`). A start that came before the page was ready shows GO, never a Finished
   button of a page that is not ready; at the start it goes on after the 4 s like above.
-- Never by itself: no welcome yet, no entry, a preview, a dead link, a second screen, a round that is over, no heartbeat
-  answered yet (`holderKnown`), or **another device holds the entry** (below).
+- Never by itself: no welcome yet, no entry, a preview, a dead link, a second screen, a round that is over, or
+  **another device holds the entry** (below). No heartbeat answered yet (`holderKnown`): it waits before the start;
+  once the round counts down or runs it goes on after the same 4 s as for the clock - heartbeats failing or slow
+  around GO never keep a puzzler from starting (the server keeps such a ready from a held entry, and the next answer
+  that names another device still sends the page to "taken over").
 - Asked from `render()`, which runs on `requestAnimationFrame`: a page that is not shown (phone locked, another app or
   tab in front) is asked only when it is shown again - then it goes on at once, or after up to 4 s more without the
   clock and the camera. Seen in a headless walk with a hidden tab: its start came 32 s late, as the GO itself does for a
@@ -79,7 +82,8 @@ controller's `paintChecklist()` rows (`this.checks` = name → every copy), a pa
 
 A ready by itself **never takes the entry from another device that holds it** - two layers:
 
-1. The page: it waits for the first heartbeat answer (`takenOverBy`) and does nothing while another device is named.
+1. The page: it waits for the first heartbeat answer (`takenOverBy`; once the round starts at most 4 s, see above) and
+   does nothing while another device is named.
    With the step it keeps its Get ready screen ("in use on another device", "I'm ready" takes over as before); without
    it shows the "taken over" screen, whose "Use this device instead" is the person's choice (`filmHere('claim')` →
    `takeOver()`: the camera first, then a ready with `takeover`, not `auto` - a camera that did not open is said with
@@ -88,16 +92,21 @@ A ready by itself **never takes the entry from another device that holds it** - 
    an entry nobody holds (or its own) it takes; another device's it never takes (no `ready_at`, no clock, no
    `activeDeviceId` change) - except **before the start, a ready with its camera on against a holder whose own last
    ready came by itself without the camera** (`OnlineEntryEventRepository::lastReadyOf()`): of two phones ready at once
-   the one that films competes. A batch with a `device.ready` locks the online entry's row first
+   the one that films competes. "Before the start" by both clocks - the phone's moment **and** the server's arrival: a
+   clock never synced can be seconds behind, and its ready arriving after GO must not take the entry from the one
+   solving. A batch with a `device.ready` locks the online entry's row first
    (`OnlineEntryRepository::lockForUpdate()` = `SELECT … FOR UPDATE`), so two batches are decided one after the other:
    the first recorded holds, the second follows (a brand-new entry is created by one of them - the other's insert fails
    on the unique entry and is sent again, then it is the second). Such a batch takes its `received_at_ms` once the lock
    is held, so the stamps follow the order the batches were decided in. The review replays the readies before the
    start in that order (`received_at_ms`, then the phone's clock) with the same rule
-   (`OnlineReviewAssessment::holderAtStart()`), so a kept ready is no `takeover`. Left open: two batches stamped in the
-   same millisecond are replayed by the phone's clock, which may name the other one - at worst a `takeover` flag for a
-   host to look at, never another result. Pinned by `TwoDevicesTest::testAReadyWaitsForTheEntryLockedByAnotherBatch`
-   (a second connection holds the row) and `…TwoPagesReadyByThemselvesAtOnce…`. The lock also holds up, for that
+   (`OnlineReviewAssessment::replayReadies()`), so a kept ready is no `takeover` - and `no_camera` (`filmedByNobody()`)
+   leaves out every ready the replay says the server kept: a camera-on ready of a phone that only followed never hides
+   that the one competing had no camera. Left open: two batches stamped in the same millisecond are replayed by the
+   phone's clock, which may name the other one - at worst a `takeover` flag for a host to look at, never another
+   result. Pinned by `TwoDevicesTest::…TwoPagesReadyByThemselvesAtOnce…`, `…ReadyByItselfWithTheCameraTakesTheEntryOnly
+   BeforeTheStart…` and `…ReadyWaitsForTheEntryLockedByAnotherBatch` (that one proves only that the lock query is
+   issued: a second connection holds the row and the batch's `FOR UPDATE` times out). The lock also holds up, for that
    transaction's milliseconds, the other batches of the entry (their event's foreign key takes `FOR KEY SHARE`).
 
 A phone of a pair/team that is not ready yet films where it gets ready (`compete_flow.js filmsBeforeReady()`): on the Get

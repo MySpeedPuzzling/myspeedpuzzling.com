@@ -1199,9 +1199,13 @@ final readonly class OnlineReviewAssessment
         $holder = null;
         $filmed = false;
         $ready = false;
+        $readies = array_filter($events, static fn (array $event): bool => $event['type'] === OnlineEventType::DeviceReady->value && $event['client_ms'] <= $untilMs);
+        // A ready the server kept from the entry (OnlineAutoReadyRule: another device held it) never filmed for it - its
+        // camera being on must not hide that the one holding the entry had none
+        $refused = self::replayReadies($readies, $fromMs)['refused'];
 
-        foreach ($events as $event) {
-            if ($event['type'] !== OnlineEventType::DeviceReady->value || $event['client_ms'] > $untilMs) {
+        foreach ($events as $index => $event) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value || $event['client_ms'] > $untilMs || isset($refused[$index])) {
                 continue;
             }
 
@@ -1269,7 +1273,7 @@ final readonly class OnlineReviewAssessment
             }
         }
 
-        $holderAtStart = self::holderAtStart($readies);
+        $holderAtStart = self::replayReadies($readies, $startMs)['holder'];
 
         if ($holderAtStart !== null) {
             $devices[$holderAtStart] = true;
@@ -1279,26 +1283,33 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
-     * The device holding the entry at the start, replayed as the server took the readies before it
-     * (RecordOnlineEntryEventsHandler): in the order they reached it (then the phone's order), the latest ready on the
-     * phones' clock (whole seconds - OnlineEntry::$readyAt) takes it and an older one that arrived late does not; a ready
-     * the page sent by itself takes it only as OnlineAutoReadyRule says - so two pages ready at once raise no `takeover`.
+     * The readies replayed as the server took them (RecordOnlineEntryEventsHandler): in the order they reached it (then
+     * the phone's order), the latest ready on the phones' clock (whole seconds - OnlineEntry::$readyAt) takes the entry
+     * and an older one that arrived late does not; a ready the page sent by itself takes it only as OnlineAutoReadyRule
+     * says, "before the start" by both clocks (the phone's and the arrival) - so two pages ready at once raise no
+     * `takeover`, and a ready the server kept never counts as the one filming. `holder` = who holds it after them,
+     * `refused` = the keys of the automatic readies it kept from the entry.
      *
-     * @param list<OnlineReviewEventRow> $readies the `device.ready` events before the start, by moment
+     * @param array<int, OnlineReviewEventRow> $readies `device.ready` events, by moment
+     * @return array{holder: null|string, refused: array<int, true>}
      */
-    private static function holderAtStart(array $readies): null|string
+    private static function replayReadies(array $readies, int $startMs): array
     {
         $order = array_keys($readies);
         usort($order, static fn (int $a, int $b): int => [$readies[$a]['received_at_ms'], $readies[$a]['client_ms'], $a] <=> [$readies[$b]['received_at_ms'], $readies[$b]['client_ms'], $b]);
         $holder = null;
         $holderPayload = null;
         $readySecond = null;
+        $refused = [];
 
         foreach ($order as $index) {
             $event = $readies[$index];
             $second = intdiv($event['client_ms'], 1000);
+            $beforeStart = $event['client_ms'] < $startMs && $event['received_at_ms'] < $startMs;
 
-            if (OnlineAutoReadyRule::isAutomatic($event['payload']) && !OnlineAutoReadyRule::takesTheEntry($holder, $event['device_id'], $event['payload'], $holderPayload, true)) {
+            if (OnlineAutoReadyRule::isAutomatic($event['payload']) && !OnlineAutoReadyRule::takesTheEntry($holder, $event['device_id'], $event['payload'], $holderPayload, $beforeStart)) {
+                $refused[$index] = true;
+
                 continue;
             }
 
@@ -1311,7 +1322,7 @@ final readonly class OnlineReviewAssessment
             $readySecond = $second;
         }
 
-        return $holder;
+        return ['holder' => $holder, 'refused' => $refused];
     }
 
     /**

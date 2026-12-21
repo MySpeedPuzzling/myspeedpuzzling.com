@@ -441,6 +441,8 @@ export default class extends Controller {
         // Switch camera on the round's screens is under way (switchCameraInRound()); resolves when it is over
         this.cameraSwitching = false;
         this.cameraSwitched = null;
+        // The switch whose end a ready waits for to be told again (announceReady()) - one telling per switch
+        this.announceAfterSwitch = null;
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => this.clock.toServerMs(perf) });
         // The time-lapse (venue.md §5) - its own consent, behind all evidence in the outbox
         this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
@@ -1391,9 +1393,20 @@ export default class extends Controller {
      * opens it first - the ready says `camera.ok`, and one without it does not film (`no_camera`, ready-step.md)
      */
     announceReady() {
-        // "Switch camera" in the round is turning to the other camera: tell once it is there (never open one over it)
+        // "Switch camera" in the round is turning to the other camera: tell once it is there (never open one over it) -
+        // one telling however often it was asked meanwhile
         if (this.cameraSwitched) {
-            this.cameraSwitched.then(() => this.announceReady());
+            if (this.announceAfterSwitch !== this.cameraSwitched) {
+                const switching = this.cameraSwitched;
+                this.announceAfterSwitch = switching;
+                switching.then(() => {
+                    if (this.announceAfterSwitch === switching) {
+                        this.announceAfterSwitch = null;
+                    }
+
+                    this.announceReady();
+                });
+            }
 
             return;
         }

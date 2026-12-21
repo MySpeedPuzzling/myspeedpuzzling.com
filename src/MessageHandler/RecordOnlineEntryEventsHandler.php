@@ -192,7 +192,7 @@ readonly final class RecordOnlineEntryEventsHandler
                 if ($entries[$input->roundId] instanceof OnlineEntry && isset($readyRounds[$input->roundId])) {
                     $this->onlineEntryRepository->lockForUpdate($entries[$input->roundId]);
                     // ... and stamped once the lock is held: the order of the stamps is the order the batches were
-                    // decided in (the review replays the readies by it - OnlineReviewAssessment::holderAtStart())
+                    // decided in (the review replays the readies by it - OnlineReviewAssessment::replayReadies())
                     $receivedAtMs = max($receivedAtMs, RoundClock::milliseconds($this->clock->now()));
                 }
             }
@@ -267,7 +267,8 @@ readonly final class RecordOnlineEntryEventsHandler
                 // pair/team recorded holds the entry, the other phone follows - the entry's row is locked, so of two such
                 // readies at once one is taken after the other; before the start one with the camera on takes it from a
                 // holder that got ready by itself without it. A person's tap ("I'm ready", "Use this device instead")
-                // still takes it
+                // still takes it. "Before the start" by both clocks: the phone's alone could be a clock never synced, seconds
+                // behind - its ready arriving after GO would take the entry from the one solving
                 if ($heldElsewhere && !$keptFromIt && $input->isAutomaticReady() && !$input->takesOver()) {
                     $runStartedAtMs = RoundClock::fromRound($onlineEntry->entry->round, $now)->startedAtMs;
                     $holder = (string) $onlineEntry->activeDeviceId;
@@ -276,7 +277,7 @@ readonly final class RecordOnlineEntryEventsHandler
                         $message->deviceId,
                         $input->data,
                         $this->onlineEntryEventRepository->lastReadyOf($entryId, $holder),
-                        $runStartedAtMs === null || $input->clientMs < $runStartedAtMs,
+                        $runStartedAtMs === null || ($input->clientMs < $runStartedAtMs && $receivedAtMs < $runStartedAtMs),
                     );
                 }
 

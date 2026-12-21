@@ -256,6 +256,10 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
                 await page.slowBeat;
                 await phone?.slowBeat;
 
+                if (phone?.beatFails) {
+                    return json({ error: 'server' }, 503);
+                }
+
                 return json({ serverNowMs: Date.now(), ...phone?.beat() });
             default:
                 return json({ serverNowMs: Date.now(), now: Date.now(), ok: true });
@@ -573,6 +577,21 @@ const scenarios = {
             await page.close();
         }
 
+        // No heartbeat answers around GO (the page never learns who holds the entry): it goes on like a clock that is not
+        // synced - ready by itself after the 4 s, the running screen with Finished; never held back from starting. The
+        // server keeps such a ready from an entry another device holds (OnlineAutoReadyRule)
+        for (const asksReady of [true, false]) {
+            const phone = Object.assign(aPhone({ team: null, welcomed: true, camera: 'none', asksReady }), { beatFails: true });
+            const page = await openPage({ phone });
+            await pass(5_000);
+            assert.equal(page.controller.holderKnown === true, false, 'no heartbeat answered');
+            assert.ok(page.beats.length > 0, 'it did ask');
+            assert.equal(page.controller.progress.ready, true, `asks ready: ${asksReady}`);
+            assert.equal(page.screen(), 'running', `asks ready: ${asksReady}`);
+            assert.deepEqual(readies(page), [{ auto: true, takeover: false, cameraOk: false }], `asks ready: ${asksReady}`);
+            await page.close();
+        }
+
         // ... and a pair's other phone holds the entry: this one says so and sends nothing - "Use this device instead"
         // is the person's choice, and takes it
         for (const asksReady of [true, false]) {
@@ -646,7 +665,9 @@ const scenarios = {
                 late.controller.cameraSwitching = true;
                 late.controller.camera.stop();
                 const openedBefore = camera.opened();
+                // Asked twice meanwhile (the sound, then a mode change): still one telling after the switch
                 late.controller.soundHere();
+                late.controller.announceReady();
                 await pass(3_000);
                 assert.equal(readies(late).length, before, 'no ready while the camera switches');
                 assert.equal(camera.opened(), openedBefore, 'no camera opened over the switch');

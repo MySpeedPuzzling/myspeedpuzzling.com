@@ -548,8 +548,13 @@ const scenarios = {
             assert.equal(autoReadyAt(waiting, START, { heldElsewhere: true }), null);
             assert.equal(autoReadyAt(counting, START - 5_000, { heldElsewhere: true }), null);
             assert.equal(autoReadyAt(counting, START + 30_000, { heldElsewhere: true }), null);
-            // Nobody answered yet who holds it: wait - never ready on a guess
+            // Nobody answered yet who holds it: wait - in the lobby as long as it takes, once the round starts the same 4 s
+            // as for the clock, then on (heartbeats failing at GO never keep a puzzler from starting; the server keeps
+            // such a ready from a held entry)
+            assert.equal(autoReadyAt(waiting, START, { holderKnown: false, waitedMs: 10 * MINUTE }), settings === undefined ? null : 'wait');
             assert.equal(autoReadyAt(counting, START - 5_000, { holderKnown: false }), 'wait');
+            assert.equal(autoReadyAt(counting, START - 5_000, { holderKnown: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+            assert.equal(autoReadyAt(counting, START + 30_000, { holderKnown: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
         }
 
         // Without the step the phone that does not hold it says so - "Use this device instead" stays the person's choice;

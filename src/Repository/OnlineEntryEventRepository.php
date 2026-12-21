@@ -64,7 +64,8 @@ readonly final class OnlineEntryEventRepository
     }
 
     /**
-     * The data of a device's last `device.ready` on an online entry (the phone's order) - null when it sent none
+     * The data of a device's last `device.ready` on an online entry - in the order the server got them (then the phone's,
+     * as the review replays them: OnlineReviewAssessment::replayReadies()) - null when it sent none
      * (OnlineAutoReadyRule: was the device holding the entry ready by itself, without its camera?)
      *
      * @return null|array<string, mixed>
@@ -76,7 +77,7 @@ readonly final class OnlineEntryEventRepository
         }
 
         $payload = $this->entityManager->getConnection()->fetchOne(
-            'SELECT payload FROM online_entry_event WHERE online_entry_id = :onlineEntryId AND device_id = :deviceId AND type = :type ORDER BY client_ms DESC LIMIT 1',
+            'SELECT payload FROM online_entry_event WHERE online_entry_id = :onlineEntryId AND device_id = :deviceId AND type = :type ORDER BY received_at_ms DESC, client_ms DESC LIMIT 1',
             ['onlineEntryId' => $onlineEntryId, 'deviceId' => $deviceId, 'type' => OnlineEventType::DeviceReady->value],
         );
 

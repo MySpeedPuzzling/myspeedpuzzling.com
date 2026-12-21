@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - load test before 8 Jan 2027 (`docs/features/online-competitions/load-test.md`, 2026-12-21)
+- [ ] Cloudflare ticket: participants per RealtimeKit meeting (the hall is ~305 peers) + notice of the test (§3.3)
+- [ ] Hetzner project limit raised for 12 × CCX63 at once (§4.2), Jan in the Console
+- [ ] `tools/online-load`: the venue's reads, the 3-s beats after a round, a spectator scenario, the clock-offset log (§3.1)
+- [ ] The browser runner with a synthetic noisy 720p clip and `--mute-audio` on every browser (§3.2)
+- [ ] Calibration + dry run 20 (29 Dec), Run B (5 Jan), Run A (6 Jan), clean-up (§5.6), yes/no into venue.md §2.5 (8 Jan)
+- [ ] Decide for 28 Feb: time-lapse on production (needs the `timelapse` worker on lily) and the 18:30 backup during the event
+
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
 - [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
 - [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)

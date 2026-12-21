@@ -1800,7 +1800,8 @@ $online-danger: #b92740;
     align-items: start;
 }
 
-// The hosts small in the preview: with a 2 × 2 grid under them it fits the box's 18rem without scrolling
+// The hosts small in the preview, so the puzzle grid gets the room; a grid of more than one row scrolls inside the
+// box (its 18rem cap) - the controls under it never move
 .online-stage-live-hosts {
     grid-area: hosts;
     display: grid;

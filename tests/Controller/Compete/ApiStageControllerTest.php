@@ -238,6 +238,25 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame('live', $notEntered['stage']['scene'] ?? null, 'the hosts and the results');
         self::assertSame([], $notEntered['wall'] ?? null, 'not entered: no puzzle camera');
 
+        // ... nor once she is entered in a later round of the day, waiting for it: its wall, not this round's
+        $later = '018d0050-0000-7000-8000-00000000a101';
+        $this->connection->executeStatement(
+            "INSERT INTO competition_round SELECT (jsonb_populate_record(NULL::competition_round, to_jsonb(r) || jsonb_build_object('id', CAST(:later AS text), 'slug', 'later-round', 'starts_at', '2026-10-14 14:00:00', 'stopwatch_status', null, 'stopwatch_started_at', null, 'stopwatch_first_started_at', null))).* FROM competition_round r WHERE r.id = :id",
+            ['later' => $later, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_round SELECT (jsonb_populate_record(NULL::online_round, to_jsonb(o) || jsonb_build_object('id', CAST(:onlineId AS text), 'round_id', CAST(:later AS text),'advance_token', null))).* FROM online_round o WHERE o.round_id = :id",
+            ['onlineId' => '018d0050-0000-7000-8000-00000000a151', 'later' => $later, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (:id, :participant, :later)',
+            ['id' => '018d0050-0000-7000-8000-00000000a301', 'participant' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, 'later' => $later],
+        );
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $waiting = $this->read(self::TOKEN_NOT_ENTERED);
+        self::assertSame('live', is_array($waiting['stage'] ?? null) ? ($waiting['stage']['scene'] ?? null) : null, 'waiting for a later round: the hosts and the results');
+        self::assertSame([], $waiting['wall'] ?? null, 'waiting for a later round: no puzzle camera');
+
         // The shared answer of the day never holds the wall (one answer for everybody)
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);

@@ -227,9 +227,7 @@ final class ImportPhotosTest extends KernelTestCase
         $puzzles = ['Zq Unl Solved' => $this->seedCataloguePuzzle('Zq Unl Solved', 500, $brand), 'Zq Unl Owned' => $this->seedCataloguePuzzle('Zq Unl Owned', 500, $brand)];
 
         foreach ($puzzles as $name => $puzzleId) {
-            $unlistedId = $this->unlistedPuzzle($player, $name)['id'];
-            self::assertIsString($unlistedId);
-            $this->pairUnlisted($player, $unlistedId, $puzzleId);
+            $this->pairUnlisted($player, $this->unlistedPuzzle($player, $name)['id'], $puzzleId);
         }
 
         self::assertEquals(new ImportPhotos(true, 2, 0, 0, 0), $this->photosOf($import, $player));

@@ -126,7 +126,9 @@ nobody filmed).
     `online_ready_controller.js` value `count: present` = `countsOf()`'s `online`).
   - Control room: "Here: N of M" (`online_rounds.control.summary.present`, `summaryOf(…, { asksReady })`).
   - The puzzlers' lobby: "3 of 5 people have joined" / "Joined: 2 of 6 pairs" (`compete.lobby.joined*`, the board's
-    `counts.joined` - ready, or with an online entry: a page that made contact, also one still waiting for its camera;
+    `counts.joined` - ready, or the live page wrote an event of its own (`GetOnlineBoardRows` `contacted`: the
+    consent, a ready…), also one still waiting for its camera. Never the online entry alone: a run solved in advance
+    has one too, and nobody but the hosts may notice it (`AdvanceRunSecrecyTest`);
     `lobby_panel.js readyCount()` falls back to `ready` for an answer of before). It counts contact ever (from Postgres,
     the shared board answer), not who has the page open now - a phone closed after its first event still counts; the
     hosts' numbers above are the presence.

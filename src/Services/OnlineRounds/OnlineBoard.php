@@ -47,7 +47,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * participant ids (`ids`), so no name of a private or blocked player can slip into the shared answer.
  *
  * `counts` = every entry of the round, drawn or not: `total`, `ready` (before the start: "96 of 150 people are ready"),
- * `joined` (ready or with an online entry - its page made contact: "96 of 150 have joined" without the "I'm ready" step),
+ * `joined` (ready or the live page wrote an event - it made contact: "96 of 150 have joined" without the "I'm ready" step),
  * `finished` (a time), `unfinished` (pieces), `puzzling` (the rest, while the round runs). `unit` = what an entry is:
  * `people` (solo), `pairs`, `teams` - the lobby says "Ready: 1 of 6 pairs", never people for pairs.
  *
@@ -175,9 +175,10 @@ final readonly class OnlineBoard
                 $counts['ready']++;
             }
 
-            // The page was opened and said something (its online entry exists from the first contact) - a page of a
-            // round without the "I'm ready" step still waiting for its camera has joined, not yet ready (ready-step.md)
-            if ($entry['ready'] || $entry['onlineEntryId'] !== null) {
+            // The live page was opened and said something (an event of its own, e.g. the consent) - a page of a round
+            // without the "I'm ready" step still waiting for its camera has joined, not yet ready (ready-step.md). Never
+            // the online entry alone: a run solved in advance has one too, and must not show (AdvanceRunSecrecyTest)
+            if ($entry['ready'] || $entry['contacted']) {
                 $counts['joined']++;
             }
 
@@ -253,7 +254,7 @@ final readonly class OnlineBoard
     }
 
     /**
-     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
+     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, contacted: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
      * @param array{confirmation: string, cameraMode: string, piecesTotal: null|int, resultsPublished: bool} $round
      * @return null|array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}
      */

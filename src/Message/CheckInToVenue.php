@@ -23,6 +23,8 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * $rememberedCheckInId / $rememberedSince = the remembered device's cookie (its signature checked by the caller), $host =
  * the signed-in player hosts the event (ONLINE_ROUNDS_MANAGE). The handler decides with them under the lock.
  * $clientIp: the visitor's address, for the join link's own limits when the door makes a new participant (anyone).
+ * $deviceWaitToken: the secret of the check-in this browser already waits with (OnlineVenueCookie::readWait()) - one
+ * browser waits for one answer at a time, and only it gets back the request of the same name (CheckInToVenueHandler).
  * Serialised with every other participant write of the event. The handler answers VenueCheckInOutcome.
  */
 readonly final class CheckInToVenue implements SerializedByLock
@@ -49,6 +51,7 @@ readonly final class CheckInToVenue implements SerializedByLock
         public null|string $rememberedCheckInId = null,
         public null|int $rememberedSince = null,
         public null|string $clientIp = null,
+        public null|string $deviceWaitToken = null,
     ) {
     }
 

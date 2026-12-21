@@ -24187,6 +24187,7 @@ online_venue:
         too_many: "Zu viele Versuche. Bitte warten Sie ein paar Minuten."
         account_required: "Dieser Wettbewerb ist für MySpeedPuzzling-Konten. Melden Sie sich an, um einzuchecken."
         not_on_list: "Mit diesem Namen können wir Sie nicht einchecken. Sprechen Sie mit dem Veranstalter."
+        name_waiting: "Jemand mit diesem Namen wartet bereits darauf, dass der Veranstalter ihn hereinlässt. Wenn Sie das sind, kehren Sie zu dieser Seite zurück - sonst sprechen Sie mit dem Veranstalter."
         door_key: "Dieser QR-Code öffnet die Tür nicht mehr. Geben Sie das Passwort ein - Sie erhalten es vom Veranstalter."
     door:
         sign_in_first: "Haben Sie ein MySpeedPuzzling-Konto? Melden Sie sich an und Sie sind mit einem Tippen drin. Ihre Ergebnisse kommen in Ihr Profil."

@@ -130,7 +130,9 @@ final class OnlineVenueCheckInTest extends KernelTestCase
 
         // Only while it is fresh
         $this->database->executeStatement('UPDATE online_check_in_request SET created_at = ' . TestClock::SQL_NOW . " - INTERVAL '6 minutes' WHERE wait_token = :key", ['key' => $key]);
-        self::assertFalse($this->checkIn(name: 'Arthur Anonymous', formKey: $key)->isIn());
+        // Stale: not the first check-in's outcome again but a check-in of its own - and as Arthur's name already waits (the
+        // substitution above, under its own secret) a browser without that request's cookie gets no second one
+        self::assertSame(VenueCheckInRefusal::NameWaiting, $this->refusal('Arthur Anonymous', formKey: $key));
     }
 
     public function testAFormSentAgainAfterATakeBackOrANewLinkHandsOutNothing(): void

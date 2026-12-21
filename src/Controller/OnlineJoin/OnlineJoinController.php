@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinedView;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
@@ -341,7 +342,8 @@ final class OnlineJoinController extends AbstractController
         }
 
         $limits = [
-            $this->onlineJoinIpLimiter->create($request->getClientIp() ?? 'unknown'),
+            // The address as the venue's limits know it (an IPv6 client by its /64): one bucket with the venue's door
+            $this->onlineJoinIpLimiter->create(OnlineVenueAttempts::addressOf($request->getClientIp())),
             $this->onlineJoinEventLimiter->create($competition->id->toString()),
         ];
         $email = ParticipantEmail::read($values['email']);

@@ -106,6 +106,56 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
+     * The guests' check-ins still waiting at the event (signed-in players' are findPendingOfPlayer()), oldest first - at most
+     * CheckInToVenueHandler's cap of them, so loading them is cheap
+     *
+     * @return list<OnlineCheckInRequest>
+     */
+    public function pendingGuestsOf(string $competitionId): array
+    {
+        if (!Uuid::isValid($competitionId)) {
+            return [];
+        }
+
+        /** @var list<OnlineCheckInRequest> $requests */
+        $requests = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.competition = :competitionId')
+            ->andWhere('request.status = :pending')
+            ->andWhere('request.player IS NULL')
+            ->setParameter('competitionId', strtolower($competitionId))
+            ->setParameter('pending', VenueCheckInStatus::Pending)
+            ->orderBy('request.createdAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $requests;
+    }
+
+    /**
+     * How many check-ins wait for a host's answer at the event - guests' and signed-in players' alike
+     */
+    public function countPending(string $competitionId): int
+    {
+        if (!Uuid::isValid($competitionId)) {
+            return 0;
+        }
+
+        $count = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(request.id)')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.competition = :competitionId')
+            ->andWhere('request.status = :pending')
+            ->setParameter('competitionId', strtolower($competitionId))
+            ->setParameter('pending', VenueCheckInStatus::Pending)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count;
+    }
+
+    /**
      * Somebody waits for a host's answer at the event
      */
     public function isAnybodyWaiting(string $competitionId): bool

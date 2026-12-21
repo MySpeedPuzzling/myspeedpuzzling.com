@@ -770,7 +770,17 @@ or a door change committed in between counts; the page asks the same door only t
 (`passcode_events`), and `OnlineVenueAttempts::attemptDoor()` counts what the door counted as wrong. **No secret, no
 list place:** where the door asked nobody the passcode and recognised nothing, a typed exact free name becomes a
 request - nobody joins as a person on the list just by typing their name. A new participant made by the door ("anyone")
-also counts in the join link's own buckets (`online_join_ip`, `online_join_event`; over them = `TooMany`).
+also counts in the join link's own buckets (`online_join_ip`, `online_join_event`; over them = `TooMany`), the address
+anonymised as every venue limit takes it (`OnlineVenueAttempts::addressOf()`: an IPv6 client by its /64), on the join
+page too - one bucket. **Most convenient behind one shared address: 30 new names per 10 minutes** (`online_join_ip`; a
+hall behind one NAT is not the February case - people join from home).
+
+**The hosts' queue holds no flood** (`CheckInToVenueHandler::request()`, 2026-12-21 delta review): a guest's name waits
+once at an event (`VenueNameMatcher::areSame()` - folded, first and last swapped): the same browser (its wait cookie,
+`CheckInToVenue::$deviceWaitToken`) gets that request back, another browser is refused `name_waiting` and never gets the
+first one's secret (it would follow the host's yes to that person's personal link). A browser asking for another name
+withdraws its earlier request (one cookie, one answer). The event's queue holds at most max(50, 2 × the people going)
+waiting check-ins - beyond, `too_many`; checked before anything changes.
 
 **Refusals.** Wrong passcode, closed venue and a wrong or old QR key = the one `door` 422 (at an open venue an old key
 with an empty passcode says "This QR code no longer opens the door" and drops the cookie, counted the same; while the

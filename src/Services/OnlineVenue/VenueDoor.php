@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineVenue;
 
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
@@ -49,20 +50,25 @@ final readonly class VenueDoor
         private GetVenueEvents $getVenueEvents,
         private CompetitionRepository $competitionRepository,
         private OnlineVenueRepository $venueRepository,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
     /**
      * The door of the event's organisation's venue for this event (its own or the venue's), null = no venue - an event
-     * outside an organisation, or one without a venue, is untouched by any door
-     */
-    /**
-     * The door of the event's venue - null: its organisation has none. $fresh: under the event's lock, the event and the
-     * venue read again (a page may have read them before the lock)
+     * outside an organisation, or one without a venue, is untouched by any door. $fresh: under the event's lock, the event
+     * and the venue read again (a page may have read them before the lock).
+     *
+     * A refresh throws away every change of the event and the venue not yet flushed. So $fresh is safe only where nothing
+     * has been written in this transaction before it: JoinOnlineRoundHandler asks it before its first write, also when
+     * CheckInToVenueHandler runs it nested in its step 5 - which writes nothing before that step. A write moved ahead of
+     * either would be lost without a word; the assertion catches a new row persisted before (changes of loaded entities
+     * are not known to the unit of work until a flush computes them - the comment is the guard there).
      */
     public function ofEvent(Competition $competition, bool $fresh = false): null|VenueDoorPolicy
     {
         if ($fresh) {
+            assert($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() === [], 'VenueDoor::ofEvent(fresh) after a write in this transaction - the refresh would discard it');
             $this->competitionRepository->refresh($competition);
         }
 
@@ -76,11 +82,6 @@ final readonly class VenueDoor
         return $venue?->doorOf($competition);
     }
 
-    /**
-     * The door also rules the event's join link (Jan, 2026-12-21): "only my list" = the link is off for everybody, an
-     * account-only door = a guest signs in first; Balanced and Most convenient leave it as it was. Asked by
-     * JoinOnlineRoundHandler (which decides) and the join page (what it shows).
-     */
     /**
      * What the organiser's join-link card says of the door (`online_rounds.join_link.<note>`): door_list = nobody joins by
      * the link, door_account = guests sign in first; null = the link works as ever
@@ -97,6 +98,11 @@ final readonly class VenueDoor
         };
     }
 
+    /**
+     * The door also rules the event's join link (Jan, 2026-12-21): "only my list" = the link is off for everybody, an
+     * account-only door = a guest signs in first; Balanced and Most convenient leave it as it was. Asked by
+     * JoinOnlineRoundHandler (which decides, $fresh - see ofEvent()) and the join page (what it shows).
+     */
     public function joinLinkRefusal(Competition $competition, bool $signedIn, bool $fresh = false): null|OnlineJoinRefusal
     {
         $door = $this->ofEvent($competition, $fresh);

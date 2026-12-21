@@ -24183,6 +24183,7 @@ online_venue:
         too_many: "Trop d'essais. Patientez quelques minutes."
         account_required: "Cette compétition est réservée aux comptes MySpeedPuzzling. Connectez-vous pour vous enregistrer."
         not_on_list: "Nous ne pouvons pas vous enregistrer sous ce nom. Parlez-en à l'organisateur."
+        name_waiting: "Quelqu'un avec ce nom attend déjà que l'organisateur le fasse entrer. Si c'est vous, revenez à cette page - sinon, parlez-en à l'organisateur."
         door_key: "Ce QR code n'ouvre plus la porte. Saisissez le mot de passe - l'organisateur vous le donne."
     door:
         sign_in_first: "Vous avez un compte MySpeedPuzzling ? Connectez-vous et vous entrez d'un seul geste. Vos résultats vont dans votre profil."

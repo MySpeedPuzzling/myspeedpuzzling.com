@@ -481,6 +481,7 @@ final class OnlineVenueController extends AbstractController
                 rememberedCheckInId: $door->rememberedCheckInId,
                 rememberedSince: $door->rememberedSince,
                 clientIp: $request->getClientIp(),
+                deviceWaitToken: OnlineVenueCookie::readWait($request),
             ));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
@@ -1019,7 +1020,7 @@ final class OnlineVenueController extends AbstractController
             VenueCheckInRefusal::PartnerIsYou, VenueCheckInRefusal::PartnerTwice, VenueCheckInRefusal::PartnerNameTooLong => self::teamField((string) $refused->roundId, (int) $refused->partner),
             VenueCheckInRefusal::TeamNameTooLong => self::teamField((string) $refused->roundId, 'name'),
             VenueCheckInRefusal::Door => 'passcode',
-            VenueCheckInRefusal::NameMissing, VenueCheckInRefusal::NameTooLong => 'name',
+            VenueCheckInRefusal::NameMissing, VenueCheckInRefusal::NameTooLong, VenueCheckInRefusal::NameWaiting => 'name',
             VenueCheckInRefusal::NotNow => 'event',
             VenueCheckInRefusal::Expired, VenueCheckInRefusal::AccountRequired, VenueCheckInRefusal::NotOnList, VenueCheckInRefusal::TooMany => 'form',
         };

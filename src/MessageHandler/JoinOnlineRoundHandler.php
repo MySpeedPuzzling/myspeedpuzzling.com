@@ -126,7 +126,10 @@ readonly final class JoinOnlineRoundHandler
 
         // The organisation's venue door rules the link too (venue.md §3 "As built: the door"): "only my list" = off for
         // everybody, an account-only door = no guests; an event without a venue as ever
-        // Read again under the lock: the join page asked the same door before it
+        // Read again under the lock: the join page asked the same door before it. The refresh discards unflushed changes of
+        // the event and the venue - safe only because nothing is written before this point, here and in
+        // CheckInToVenueHandler, which runs this handler nested in its step 5 and writes nothing before that step; a write
+        // moved ahead of it would be lost (VenueDoor::ofEvent() asserts no new row is pending)
         $doorRefusal = $this->venueDoor->joinLinkRefusal($competition, $message->playerId !== null, fresh: true);
 
         if ($doorRefusal !== null) {

@@ -465,6 +465,24 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testANameThatAlreadyWaitsIsNoSecondRequest(): void
+    {
+        $count = "SELECT COUNT(*)::text FROM online_check_in_request WHERE typed_name = 'Quinn Newcomer'";
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));
+        self::assertResponseStatusCodeSame(303);
+        self::assertNotNull($this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE));
+        // (The same browser asking again gets its own request back - OnlineVenueDoorTest; its page shows the waiting screen.)
+
+        // Another browser, the same name: refused at the name, no request, nothing of the first one's
+        $this->browser->getCookieJar()->clear();
+        $crawler = $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Newcomer Quinn']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('already waiting for the organiser', $crawler->filter('#venue-name-error')->text());
+        self::assertNull($this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE));
+        self::assertSame('1', $this->database->fetchOne($count));
+        self::assertSame('0', $this->database->fetchOne("SELECT COUNT(*)::text FROM online_check_in_request WHERE typed_name = 'Newcomer Quinn'"));
+    }
+
     public function testAGuestWaitingAtADoorNowForAccountsIsToldToSignIn(): void
     {
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));

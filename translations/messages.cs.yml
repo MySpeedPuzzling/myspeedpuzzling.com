@@ -24187,6 +24187,7 @@ online_venue:
         too_many: "Příliš mnoho pokusů. Počkej prosím pár minut."
         account_required: "Tahle soutěž je jen pro účty MySpeedPuzzling. Přihlas se a pustíme tě dál."
         not_on_list: "S tímhle jménem tě pustit nemůžeme. Domluv se s pořadatelem."
+        name_waiting: "Někdo s tímhle jménem už čeká, až ho pořadatel pustí. Jestli jsi to ty, vrať se na tu stránku - jinak se domluv s pořadatelem."
         door_key: "Tenhle QR kód už dovnitř nepustí. Napiš heslo - dá ti ho pořadatel."
     door:
         sign_in_first: "Máš účet na MySpeedPuzzling? Přihlas se a jsi uvnitř jedním klepnutím. Výsledky se ti uloží do profilu."

@@ -24449,6 +24449,7 @@ online_venue:
         too_many: "Too many tries. Please wait a few minutes."
         account_required: "This competition is for MySpeedPuzzling accounts. Sign in to check in."
         not_on_list: "We can't check you in with this name. Talk to the organiser."
+        name_waiting: "Somebody with this name is already waiting for the organiser. If that is you, go back to that page - otherwise talk to the organiser."
         door_key: "This QR code no longer opens the door. Type the passcode - the organiser gives it to you."
     door:
         sign_in_first: "Have a MySpeedPuzzling account? Sign in and you are in with one tap. Your results go to your profile."

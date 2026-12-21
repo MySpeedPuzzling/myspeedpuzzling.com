@@ -24190,6 +24190,7 @@ online_venue:
         too_many: "Demasiados intentos. Espera unos minutos."
         account_required: "Esta competición es para cuentas de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
         not_on_list: "No podemos registrar tu llegada con este nombre. Habla con el organizador."
+        name_waiting: "Alguien con este nombre ya está esperando a que el organizador le deje entrar. Si eres tú, vuelve a esa página; si no, habla con el organizador."
         door_key: "Este código QR ya no abre la puerta. Escribe la contraseña: te la da el organizador."
     door:
         sign_in_first: "¿Tienes una cuenta de MySpeedPuzzling? Inicia sesión y entras con un toque. Tus resultados van a tu perfil."

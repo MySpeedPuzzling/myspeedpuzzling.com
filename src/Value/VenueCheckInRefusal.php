@@ -28,6 +28,10 @@ enum VenueCheckInRefusal: string
     // The door takes only the organiser's list (VenueDoorWho::ListOnly) and nobody of that name is on it - a neutral
     // line, nobody is asked
     case NotOnList = 'not_on_list';
-    // A new participant at an open door (anyone with the address) over the join link's own limits - per address, per event
+    // A new participant at an open door (anyone with the address) over the join link's own limits - per address, per event -
+    // or a request over the event's cap of waiting check-ins (CheckInToVenueHandler::MIN_PENDING_CAP)
     case TooMany = 'too_many';
+    // A guest's request under a name another browser already waits with at the event: one request per name, and never the
+    // other browser's - it would follow the host's yes to that person's personal link
+    case NameWaiting = 'name_waiting';
 }

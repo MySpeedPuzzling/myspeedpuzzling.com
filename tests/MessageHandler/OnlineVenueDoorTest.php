@@ -21,10 +21,12 @@ use SpeedPuzzling\Web\Message\RenewOnlineVenueDoorKey;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
+use SpeedPuzzling\Web\MessageHandler\CheckInToVenueHandler;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -439,11 +441,13 @@ final class OnlineVenueDoorTest extends KernelTestCase
         self::assertLessThan($left, $event->consume(0)->getRemainingTokens(), 'the join link\'s per-event bucket');
 
         // The address's bucket used up (by the join page or by the door - the same one): no new person, a calm refusal.
-        // The limiter's store outlives the test (config/packages/test/rate_limiter.php): an address of this run only
-        $address = '2001:db8::' . dechex(random_int(1, 0xFFFF)) . ':' . dechex(random_int(1, 0xFFFF));
-        $ip = self::getContainer()->get('limiter.online_join_ip')->create($address);
+        // The limiter's store outlives the test (config/packages/test/rate_limiter.php): a network of this run only
+        $network = sprintf('2001:db8:%x:%x', random_int(1, 0xFFFF), random_int(1, 0xFFFF));
+        $ip = self::getContainer()->get('limiter.online_join_ip')->create(OnlineVenueAttempts::addressOf($network . '::7'));
         $ip->consume($ip->consume(0)->getRemainingTokens());
-        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Sky Newcomer', passcode: '', clientIp: $address));
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Sky Newcomer', passcode: '', clientIp: $network . '::7'));
+        // Another address of the same /64 is the same client: no way around the bucket
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Sky Newcomer', passcode: '', clientIp: $network . ':0:dead:beef:1'));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Sky Newcomer'"));
     }
 
@@ -468,6 +472,78 @@ final class OnlineVenueDoorTest extends KernelTestCase
         // Where a secret was given - the passcode under Balanced - the free name is theirs
         OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::balanced());
         self::assertTrue($this->checkIn(name: 'Arthur Anonymous')->isIn());
+    }
+
+    public function testANameWaitsOnceAndABrowserWaitsForOneAnswer(): void
+    {
+        // The open door, where every name of the list typed is a host's request: the flood the queue must not take
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $requests = 'SELECT COUNT(*) FROM online_check_in_request WHERE competition_id = :c';
+        $before = $this->number($requests, ['c' => OnlineVenueScene::COMPETITION]);
+
+        $nora = $this->checkIn(name: 'Nora Notoken', passcode: '');
+        self::assertNotNull($nora->waitToken);
+
+        // The same browser again (a new form, Back): the same request, no second row
+        $again = $this->checkIn(name: 'nora  NOTOKEN', passcode: '', deviceWaitToken: $nora->waitToken);
+        self::assertSame($nora->checkInId, $again->checkInId);
+        self::assertSame($nora->waitToken, $again->waitToken);
+
+        // Another browser, the name with first and last swapped: refused - and never handed the first one's secret
+        self::assertSame(VenueCheckInRefusal::NameWaiting, $this->refusal(name: 'Notoken Nora', passcode: ''));
+        self::assertSame(VenueCheckInRefusal::NameWaiting, $this->refusal(name: 'Nora Notoken', passcode: '', deviceWaitToken: OnlineToken::generate()));
+        self::assertSame($before + 1, $this->number($requests, ['c' => OnlineVenueScene::COMPETITION]));
+
+        // The browser asks for another name: it waits for that one now, the first is withdrawn
+        $arthur = $this->checkIn(name: 'Arthur Anonymous', passcode: '', deviceWaitToken: $nora->waitToken);
+        self::assertNotSame($nora->checkInId, $arthur->checkInId);
+        self::assertSame('withdrawn', $this->statusOf($nora->checkInId));
+        self::assertSame('pending', $this->statusOf($arthur->checkInId));
+
+        // Nora's name is free to ask for again - by anybody, once
+        $noraAgain = $this->checkIn(name: 'Nora Notoken', passcode: '');
+        self::assertSame('pending', $this->statusOf($noraAgain->checkInId));
+        self::assertSame(2, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE competition_id = :c AND status = 'pending'", ['c' => OnlineVenueScene::COMPETITION]));
+    }
+
+    public function testTheHostsQueueHasACeiling(): void
+    {
+        // Balanced: a name nobody has on the list is a host's request
+        $first = $this->checkIn(name: 'Quinn Queue');
+        $going = $this->number("SELECT COUNT(*) FROM competition_participant WHERE competition_id = :c AND deleted_at IS NULL AND (registration_status IS NULL OR registration_status <> 'waitlisted')", ['c' => OnlineVenueScene::COMPETITION]);
+        $cap = max(CheckInToVenueHandler::MIN_PENDING_CAP, 2 * $going);
+        self::assertSame(CheckInToVenueHandler::MIN_PENDING_CAP, $cap, 'the scene\'s few people: the floor holds');
+
+        // Fill the queue up to the cap with copies of that request under other names (no wait secret)
+        $columns = array_values(array_filter($this->database->fetchFirstColumn("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'online_check_in_request' ORDER BY ordinal_position"), is_string(...)));
+        $select = array_map(static fn (string $column): string => match ($column) {
+            'id' => 'gen_uuid_v7()',
+            'typed_name' => "'Queued ' || n",
+            'wait_token' => 'NULL',
+            default => $column,
+        }, $columns);
+        $this->database->executeStatement(sprintf(
+            'INSERT INTO online_check_in_request (%s) SELECT %s FROM online_check_in_request, generate_series(1, :more) AS n WHERE id = :id',
+            implode(', ', $columns),
+            implode(', ', $select),
+        ), ['more' => $cap - 1, 'id' => $first->checkInId]);
+        self::assertSame($cap, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE competition_id = :c AND status = 'pending'", ['c' => OnlineVenueScene::COMPETITION]));
+
+        // Full: a new name is refused, nothing written
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Rhea Late'));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Rhea Late'"));
+        // The browser that already waits may still change its name - its request goes, the new one takes its place
+        self::assertNotNull($first->waitToken);
+        $changed = $this->checkIn(name: 'Quinn Queuer', deviceWaitToken: $first->waitToken);
+        self::assertSame('withdrawn', $this->statusOf($first->checkInId));
+        self::assertSame('pending', $this->statusOf($changed->checkInId));
+        // A signed-in player waits in the same queue
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(playerId: PlayerFixture::PLAYER_WITH_STRIPE));
+
+        // A host answers one: there is room again
+        $this->database->executeStatement("UPDATE online_check_in_request SET status = 'declined', decided_at = now() WHERE typed_name = 'Queued 1'");
+        self::assertSame('pending', $this->statusOf($this->checkIn(name: 'Rhea Late')->checkInId));
     }
 
     public function testTheHandlerReadsTheDoorAgainUnderTheLock(): void
@@ -579,7 +655,7 @@ final class OnlineVenueDoorTest extends KernelTestCase
         return self::getContainer()->get(VenueDoorKeys::class)->keyOf($venue);
     }
 
-    private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $clientIp = null): VenueCheckInOutcome
+    private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $clientIp = null, null|string $deviceWaitToken = null): VenueCheckInOutcome
     {
         $outcome = $this->messageBus->dispatch(new CheckInToVenue(
             checkInId: Uuid::uuid7()->toString(),
@@ -595,16 +671,17 @@ final class OnlineVenueDoorTest extends KernelTestCase
             rememberedCheckInId: $rememberedCheckInId,
             rememberedSince: $rememberedSince,
             clientIp: $clientIp,
+            deviceWaitToken: $deviceWaitToken,
         ))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInOutcome::class, $outcome);
 
         return $outcome;
     }
 
-    private function refusal(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $insteadOf = null, null|string $clientIp = null): null|VenueCheckInRefusal
+    private function refusal(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $insteadOf = null, null|string $clientIp = null, null|string $deviceWaitToken = null): null|VenueCheckInRefusal
     {
         try {
-            $this->checkIn($name, $playerId, $passcode, $insteadOf, $doorKey, $host, $rememberedCheckInId, $rememberedSince, $clientIp);
+            $this->checkIn($name, $playerId, $passcode, $insteadOf, $doorKey, $host, $rememberedCheckInId, $rememberedSince, $clientIp, $deviceWaitToken);
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 

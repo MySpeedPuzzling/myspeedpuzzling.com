@@ -35,7 +35,9 @@ export default class extends Controller {
             if (ticked && suffix === null) {
                 suffix = document.createElement('span');
                 suffix.dataset.stopwatchRevealSuffix = '';
-                suffix.textContent = ` + ${this.suffixValue}`;
+                // A margin, not a leading space: the button lays out its parts as flex items, which drop it
+                suffix.className = 'ms-1';
+                suffix.textContent = `+ ${this.suffixValue}`;
                 button.append(suffix);
             } else if (!ticked && suffix !== null) {
                 suffix.remove();

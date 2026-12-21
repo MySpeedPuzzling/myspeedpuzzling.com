@@ -1244,6 +1244,13 @@ $online-danger: #b92740;
     }
 }
 
+// "(test run)" after "Start in 10 s" / "Schedule" while the tick is off: the button lays out its parts as flex items,
+// which drop a leading space - the gap is a margin, and the words never break apart
+.online-control-test-run {
+    margin-left: .3em;
+    white-space: nowrap;
+}
+
 .online-control-reveal-help {
     margin: .25rem 0 0;
     font-size: .8125rem;

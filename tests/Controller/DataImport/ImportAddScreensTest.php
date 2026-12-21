@@ -1143,7 +1143,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
 
         // What the screens themselves read, on top of what every signed-in page loads: the review - the import, the
         // summary, the sheets, the sample, the equal rows, the rows already yours, the people of the file (stage 6d);
-        // the done page - the import and
+        // the done page (+ the photos the file links to, photos.md) - the import and
         // the batch (2; +1 with rows that could not be added)
         // the batch, and what is left of the import (3; +1 with rows that could not be added); "What this import
         // added" - the import, its counts, what the filters offer, a page of rows (4); the rows that wait - 5;
@@ -1151,7 +1151,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         // the Undo (2; +1 with results it kept); Imports home - the imports and where each stands (2)
         $signedIn = $budgets['few']['home'] - 2;
         self::assertSame(
-            ['review' => $signedIn + 5, 'done' => $signedIn + 3, 'added' => $signedIn + 4, 'not-added' => $signedIn + 5, 'undo-step' => $signedIn + 3, 'undone' => $signedIn + 2],
+            ['review' => $signedIn + 5, 'done' => $signedIn + 4, 'added' => $signedIn + 4, 'not-added' => $signedIn + 5, 'undo-step' => $signedIn + 3, 'undone' => $signedIn + 2],
             array_intersect_key($budgets['few'], ['review' => 1, 'done' => 1, 'added' => 1, 'not-added' => 1, 'undo-step' => 1, 'undone' => 1]),
         );
         // The progress the live line asks for: one statement on top of the session's own

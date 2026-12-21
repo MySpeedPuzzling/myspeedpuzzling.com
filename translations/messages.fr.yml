@@ -15617,6 +15617,18 @@ data_import:
         failed: "Un problème est survenu de notre côté pendant la lecture du fichier. Votre fichier est toujours là : veuillez réessayer."
         try_again: "Réessayer"
         upload_again: "Envoyer un autre fichier"
+    photos:
+        title: "Vos photos"
+        offer: "Votre fichier contient un lien vers 1 de vos photos qui n’est pas encore ici.|Votre fichier contient des liens vers %number% de vos photos qui ne sont pas encore ici."
+        button: "Récupérer mes photos"
+        working: "1 photo est encore en route.|%number% photos sont encore en route."
+        leave: "Vous pouvez quitter cette page, l’opération continue sans vous."
+        refresh: "Voir où ça en est"
+        added: "1 photo a été récupérée.|%number% photos ont été récupérées."
+        failed: "1 photo n’a pas pu être récupérée.|%number% photos n’ont pas pu être récupérées."
+        again: "Réessayer"
+        private: "Les photos restent privées. Si vous partagez un résultat avec une autre personne, elle voit aussi sa photo. Les données de localisation sont supprimées."
+        gone: "1 photo ne peut pas être récupérée : elle n’est plus dans Puzzle Tracker ou elle est trop lourde.|%number% photos ne peuvent pas être récupérées : elles ne sont plus dans Puzzle Tracker ou elles sont trop lourdes."
     finish:
         button: "J'en ai fini avec cet import"
         finished_title: "Cet import est terminé"

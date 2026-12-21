@@ -10,6 +10,7 @@ use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\DataImportBatch;
 use SpeedPuzzling\Web\Entity\Notification;
+use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\FinishImportBatch;
 use SpeedPuzzling\Web\Message\SendImportAddedEmail;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
@@ -92,6 +93,12 @@ readonly final class FinishImportBatchHandler
 
         $batch->finished($counts, $now);
         $batch->import->workedOn($now);
+
+        // Asked for once, the photos of what is added later come too (docs/features/data-import/photos.md)
+        if ($batch->import->photosAskedForAt !== null && $batch->endedByUndo === false) {
+            $batch->import->photosMayWait();
+            $this->messageBus->dispatch(new FetchImportPhotos($batch->import->id->toString()));
+        }
 
         if ($batch->endedByUndo === false) {
             $this->notificationRepository->save(new Notification(

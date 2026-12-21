@@ -56,6 +56,8 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-21 - **Photos of a Puzzle Tracker import** ([photos.md](photos.md)): the player's own photos the file links to come
+  to their results on one press, for imports read before this too.
 - 2026-12-20 - **Puzzle Tracker's new export is known (folders), and imports read before can be read again.** The app
   changed its export in autumn 2026 ("Folder" instead of "Status", other headers, in the app's language): files were
   guessed at and "Completed" puzzles became "puzzles I own" without their results. Now: layout

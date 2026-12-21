@@ -15622,6 +15622,18 @@ data_import:
         failed: "Beim Einlesen der Datei ist auf unserer Seite etwas schiefgelaufen. Deine Datei ist noch da - bitte versuche es noch einmal."
         try_again: "Erneut versuchen"
         upload_again: "Andere Datei hochladen"
+    photos:
+        title: "Deine Fotos"
+        offer: "Deine Datei verlinkt 1 Foto von dir, das noch nicht hier ist.|Deine Datei verlinkt %number% Fotos von dir, die noch nicht hier sind."
+        button: "Meine Fotos übernehmen"
+        working: "1 Foto ist noch unterwegs.|%number% Fotos sind noch unterwegs."
+        leave: "Du kannst die Seite verlassen, es geht ohne dich weiter."
+        refresh: "Nachsehen, wie weit es ist"
+        added: "1 Foto wurde übernommen.|%number% Fotos wurden übernommen."
+        failed: "1 Foto konnte nicht übernommen werden.|%number% Fotos konnten nicht übernommen werden."
+        again: "Erneut versuchen"
+        private: "Die Fotos bleiben privat. Teilst du ein Ergebnis mit jemandem, sieht diese Person das Foto auch. Standortdaten werden entfernt."
+        gone: "1 Foto kann nicht übernommen werden: Es ist nicht mehr in Puzzle Tracker oder zu groß.|%number% Fotos können nicht übernommen werden: Sie sind nicht mehr in Puzzle Tracker oder zu groß."
     finish:
         button: "Ich bin mit diesem Import fertig"
         finished_title: "Dieser Import ist abgeschlossen"

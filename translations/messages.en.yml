@@ -15869,6 +15869,18 @@ data_import:
         failed: "Something went wrong on our side while the file was read. Your file is still here - please try again."
         try_again: "Try again"
         upload_again: "Upload another file"
+    photos:
+        title: "Your photos"
+        offer: "Your file links to 1 photo of yours that is not here yet.|Your file links to %number% photos of yours that are not here yet."
+        button: "Bring my photos"
+        working: "1 photo is still on its way.|%number% photos are still on their way."
+        leave: "You can leave this page, it goes on without you."
+        refresh: "See how far it is"
+        added: "1 photo was brought here.|%number% photos were brought here."
+        failed: "1 photo did not come through.|%number% photos did not come through."
+        again: "Try again"
+        private: "The photos stay private. If you share a result with another player, they see its photo too. Location data is removed."
+        gone: "1 photo can’t be brought: it is no longer in Puzzle Tracker, or it is too large.|%number% photos can’t be brought: they are no longer in Puzzle Tracker, or they are too large."
     finish:
         button: "I'm done with this import"
         finished_title: "This import is finished"

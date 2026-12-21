@@ -15621,6 +15621,18 @@ data_import:
         failed: "Při načítání souboru se něco pokazilo na naší straně. Váš soubor tu stále je - zkuste to prosím znovu."
         try_again: "Zkusit znovu"
         upload_again: "Nahrát jiný soubor"
+    photos:
+        title: "Fotky"
+        offer: "V souboru je odkaz na 1 vaši fotku, která tu ještě není.|V souboru jsou odkazy na %number% vaše fotky, které tu ještě nejsou.|V souboru jsou odkazy na %number% vašich fotek, které tu ještě nejsou."
+        button: "Přenést moje fotky"
+        working: "1 fotka je ještě na cestě.|%number% fotky jsou ještě na cestě.|%number% fotek je ještě na cestě."
+        leave: "Stránku můžete zavřít, přenos poběží dál."
+        refresh: "Podívat se, jak to jde"
+        added: "Přenesena 1 fotka.|Přeneseny %number% fotky.|Přeneseno %number% fotek."
+        failed: "1 fotku se nepodařilo přenést.|%number% fotky se nepodařilo přenést.|%number% fotek se nepodařilo přenést."
+        again: "Zkusit znovu"
+        private: "Fotky zůstávají soukromé. Pokud je výsledek společný s dalším hráčem, uvidí jeho fotku také. Údaje o poloze odstraníme."
+        gone: "1 fotku nelze přenést: v Puzzle Trackeru už není, nebo je příliš velká.|%number% fotky nelze přenést: v Puzzle Trackeru už nejsou, nebo jsou příliš velké.|%number% fotek nelze přenést: v Puzzle Trackeru už nejsou, nebo jsou příliš velké."
     finish:
         button: "S tímto importem jsem hotov"
         finished_title: "Tento import je dokončený"

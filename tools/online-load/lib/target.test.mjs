@@ -32,6 +32,34 @@ test('local is the default and never a public site of ours', () => {
     }
 });
 
+test('local is an allow-list: no trailing dot, user part, public IP or other public host slips through', () => {
+    for (const url of ['http://127.0.0.1:8080', 'http://[::1]:8080', 'http://msp.localhost', 'http://web.test:8080', 'http://olt-web:8080', 'http://host.docker.internal:8080']) {
+        assert.equal(resolveTarget({ baseUrl: url }).target, 'local', url);
+    }
+
+    const refused = [
+        'https://myspeedpuzzling.com./',
+        'https://sandbox.myspeedpuzzling.com.',
+        'https://x@myspeedpuzzling.com',
+        'http://olt-web:8080@myspeedpuzzling.com/',
+        'https://user:pass@localhost',
+        'http://203.0.113.7',
+        'http://10.0.0.5:8080',
+        'https://example.com',
+        'http://localhost.example.com',
+        'http://%6dyspeedpuzzling.com',
+        'http://olt-web\\@myspeedpuzzling.com',
+        'ftp://localhost',
+    ];
+
+    for (const url of refused) {
+        assert.throws(() => resolveTarget({ baseUrl: url }), /refuses|goes only to|user part|Not an http/, url);
+    }
+
+    // The other targets compare the real host too
+    assert.throws(() => resolveTarget({ target: 'sandbox', baseUrl: 'https://sandbox.myspeedpuzzling.com@evil.test' }), /user part/);
+});
+
 test('sandbox has its one address', () => {
     assert.equal(resolveTarget({ target: 'sandbox' }).baseUrl, 'https://sandbox.myspeedpuzzling.com');
     assert.throws(() => resolveTarget({ target: 'sandbox', baseUrl: 'https://myspeedpuzzling.com' }), /names another host/);

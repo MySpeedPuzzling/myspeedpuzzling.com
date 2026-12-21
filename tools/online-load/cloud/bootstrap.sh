@@ -12,19 +12,23 @@
 #     synthetic photo + burst (make-clip.sh, make-media.php - made-up pixels)
 #   - limits for many browsers and connections: nofile 1048576, a wider local port range, somaxconn
 #
-# Usage (as root):  REF=online-load-test-plan bash bootstrap.sh
+# Usage (as root):  REF=<40-character commit SHA> bash bootstrap.sh
 #   REPO   https://github.com/MySpeedPuzzling/myspeedpuzzling.com.git
-#   REF    the branch or commit with the tools (main once merged)
+#   REF    the exact commit with the tools - a SHA, never a branch: every box of a run gets the same code, and a push
+#          to the branch while the boxes boot changes nothing (on the Mac: git rev-parse origin/<branch>)
 #   NODE_VERSION  24.24.0 (checked against nodejs.org's SHASUMS256.txt)
+#   MEDIA_IMAGE   the site's PHP image by digest (GD, for make-media.php) - pinned, not :main
 set -euo pipefail
 
 REPO="${REPO:-https://github.com/MySpeedPuzzling/myspeedpuzzling.com.git}"
-REF="${REF:-main}"
+REF="${REF:-}"
 NODE_VERSION="${NODE_VERSION:-24.24.0}"
+MEDIA_IMAGE="${MEDIA_IMAGE:-ghcr.io/myspeedpuzzling/web-base-php85@sha256:fb8b9a86a391950c94e0b83aa96b9159e324dc7062efb0f7dedd4377e78e1ac6}"
 BASE=/srv/load
 TOOLS="$BASE/msp/tools/online-load"
 
 [ "$(id -u)" = 0 ] || { echo "bootstrap.sh: run as root" >&2; exit 1; }
+[[ "$REF" =~ ^[0-9a-f]{40}$ ]] || { echo "bootstrap.sh: REF must be a full 40-character commit SHA, not \"$REF\"" >&2; exit 1; }
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || echo "bootstrap.sh: written for Ubuntu 24.04, this is ${PRETTY_NAME:-unknown} - going on" >&2
 
@@ -67,13 +71,22 @@ sysctl --system > /dev/null
 
 # The tools at REF (public repository - nothing private on this box)
 mkdir -p "$BASE"
-if [ -d "$BASE/msp/.git" ]; then
-  git -C "$BASE/msp" fetch --depth 1 origin "$REF"
-  git -C "$BASE/msp" checkout -q FETCH_HEAD
-else
-  git clone -q --depth 1 --branch "$REF" "$REPO" "$BASE/msp" 2>/dev/null \
-    || { git clone -q --depth 1 "$REPO" "$BASE/msp" && git -C "$BASE/msp" fetch -q --depth 1 origin "$REF" && git -C "$BASE/msp" checkout -q FETCH_HEAD; }
+# Exactly that commit (GitHub serves a commit by its SHA), checked after the checkout
+if [ ! -d "$BASE/msp/.git" ]; then
+  git init -q "$BASE/msp"
+  git -C "$BASE/msp" remote add origin "$REPO"
 fi
+git -C "$BASE/msp" fetch -q --depth 1 origin "$REF"
+git -C "$BASE/msp" checkout -q --detach FETCH_HEAD
+[ "$(git -C "$BASE/msp" rev-parse HEAD)" = "$REF" ] || { echo "bootstrap.sh: checked out $(git -C "$BASE/msp" rev-parse HEAD), not $REF" >&2; exit 1; }
+
+# The third-party images by digest too (k6.sh and build-k6.sh read these)
+cat > /etc/profile.d/msp-load.sh <<'EOF'
+export K6_IMAGE=grafana/k6@sha256:2dd4756ec6e14e62778916e1eb850108e4b499304c02df56760fa0bdb0fba0b8
+export XK6_IMAGE=grafana/xk6@sha256:2bf2f319554253656a00fa9224bc7b40bc401e45b9f04041074d62e39561c084
+export NODE_SH_DIRECT=1
+EOF
+. /etc/profile.d/msp-load.sh
 
 cd "$TOOLS"
 npm ci --no-audit --no-fund --omit=dev
@@ -82,7 +95,7 @@ npx --yes playwright-core install --with-deps chromium
 
 bash build-k6.sh
 bash make-clip.sh
-docker run --rm -v "$TOOLS:/work" -w /work --entrypoint php ghcr.io/myspeedpuzzling/web-base-php85:main make-media.php input
+docker run --rm -v "$TOOLS:/work" -w /work --entrypoint php "$MEDIA_IMAGE" make-media.php input
 
 chronyc -a makestep > /dev/null 2>&1 || true
 echo

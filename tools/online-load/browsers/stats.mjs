@@ -11,6 +11,16 @@
 
 export const LAYER_MAX_FPS = { q: 20, h: 24, host: 30 };
 export const HEALTHY_SHARE = 0.9;
+/**
+ * RealtimeKit's "meeting full" (1206) in a console line, an answer body or a signalling text frame - only in the shape
+ * of an error code ("code": 1206, Error 1206, 1206 … full), never any number 1206 ("took 1206 ms")
+ */
+export function isMeetingFull(text) {
+    const value = String(text ?? '');
+
+    return /(?:error|code|status)\D{0,5}1206\b/i.test(value) || /\b1206\b.{0,40}\b(?:full|capacity|limit)/i.test(value) || /\b(?:full|capacity|limit)\b.{0,40}\b1206\b/i.test(value);
+}
+
 // The encoder and the bandwidth estimate ramp up after a join (~20 s locally, 2026-12-21)
 export const WARM_UP_MS = 20000;
 

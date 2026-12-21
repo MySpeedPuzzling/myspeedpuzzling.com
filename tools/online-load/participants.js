@@ -116,7 +116,14 @@ export const options = {
 export function setup() {
     const startedAtMs = Date.now();
 
-    return { startedAtMs, endAtMs: startedAtMs + runMs };
+    // Production: never past 07:00 Prague time, whatever DURATION says or however long the VUs took to start
+    return { startedAtMs, endAtMs: Math.min(startedAtMs + runMs, site.windowEndMs ?? Infinity) };
+}
+
+function stopAtWindowEnd() {
+    if (site.windowEndMs !== null && Date.now() >= site.windowEndMs) {
+        exec.test.abort('07:00 Prague time - the production window is over');
+    }
 }
 
 function config(data) {
@@ -181,7 +188,9 @@ export async function participant(data) {
     const phone = new Phone({ index, token: tokens[offset + index], config: config(data), media });
 
     sleepUntil(data.startedAtMs + joinDelayMs(index));
+    stopAtWindowEnd();
     phone.run(data.endAtMs);
+    stopAtWindowEnd();
 }
 
 export function stream(data) {
@@ -189,6 +198,7 @@ export function stream(data) {
 
     // The stream opens with its page
     sleepUntil(data.startedAtMs + joinDelayMs(index) + 500);
+    stopAtWindowEnd();
     subscribe({ index, token: tokens[offset + index], config: config(data), endAt: data.endAtMs });
 }
 
@@ -221,6 +231,7 @@ export function handleSummary(data) {
     return {
         stdout: `\n${report}\n`,
         [`${out}/report.md`]: `${report}\n`,
-        [`${out}/summary.json`]: JSON.stringify(data, null, 2),
+        // Without setup()'s data: nothing secret in it here, but the summary never carries a session (evening.js)
+        [`${out}/summary.json`]: JSON.stringify({ ...data, setup_data: undefined }, null, 2),
     };
 }

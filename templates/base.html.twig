@@ -192,11 +192,11 @@
     {% set comparison_launcher = logged_user.profile is not null
         and not hide_comparison_launcher|default(false)
         and logged_user.profile.comparisonLineUp.hasOthers() %}
-    {#~ "Your event is live" (docs/features/live-event-shortcut.md): the player's events of today, the one whose page this
+    {#- "Your event is live" (docs/features/live-event-shortcut.md): the player's events of today, the one whose page this
        is left out - a cached answer per player. Out of the way exactly where the comparison launcher is (forms, bottom
        bars, clocks: `hide_comparison_launcher`), on a page with `{% set hide_live_event_pill = true %}` and on the apps'
-       modal pages. ~#}
-    {%~ set live_event_shortcuts = logged_user.profile is not null
+       modal pages. -#}
+    {%- set live_event_shortcuts = logged_user.profile is not null
         and not hide_comparison_launcher|default(false)
         and not hide_live_event_pill|default(false)
         and not (is_native_app() and (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route')) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES'))
@@ -549,7 +549,7 @@
         {% if comparison_launcher %}
             {{ include('comparison_entry/_launcher.html.twig', {line_up: logged_user.profile.comparisonLineUp, just_added: comparison_just_added}) }}
         {% endif %}
-        {%~ if live_event_shortcuts is not empty %}{{ include('live_event_pill/_pill.html.twig', {shortcuts: live_event_shortcuts, beside_comparison: comparison_launcher}) }}{% endif %}
+        {%- if live_event_shortcuts is not empty %}{{ include('live_event_pill/_pill.html.twig', {shortcuts: live_event_shortcuts, beside_comparison: comparison_launcher}) }}{% endif %}
 
         {# Announcement modals (docs/features/announcement-modals.md): at most one, once per player ever.
            Calling announcement_modal() claims it for this page view - keep this the only call. #}

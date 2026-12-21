@@ -58,7 +58,7 @@ readonly final class GetLiveEventCandidates
         $linkGoing = CompetitionParticipantGoing::sql('linked');
 
         $query = <<<SQL
-WITH mine AS (
+WITH my_events AS (
     SELECT cp.competition_id, false AS organiser
     FROM competition_participant cp
     WHERE cp.player_id = :playerId AND {$going}
@@ -68,9 +68,9 @@ WITH mine AS (
     WHERE perms.kind = 'competition'
 ),
 events AS (
-    SELECT mine.competition_id, bool_or(mine.organiser) AS organiser
-    FROM mine
-    GROUP BY mine.competition_id
+    SELECT my_events.competition_id, bool_or(my_events.organiser) AS organiser
+    FROM my_events
+    GROUP BY my_events.competition_id
 )
 SELECT
     c.id,

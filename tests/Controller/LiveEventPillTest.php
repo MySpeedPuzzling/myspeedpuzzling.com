@@ -102,6 +102,36 @@ final class LiveEventPillTest extends WebTestCase
         $this->assertNoPill($browser, self::PAGE);
     }
 
+    public function testTheSeriesAndOrganizationTeamsOrganiseItsEditionsAndAnAdminDoesNot(): void
+    {
+        $browser = self::createClient();
+        $connection = $this->connection($browser);
+        $organization = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO organization (id, name, slug, created_at, approved_at) VALUES (:id, 'Lantern Club', 'lantern-club-live', " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
+            ['id' => $organization],
+        );
+        $connection->insert('organization_maintainer', ['player_id' => PlayerFixture::PLAYER_PRIVATE, 'organization_id' => $organization]);
+        $series = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO competition_series (id, name, slug, organization_id, approved_at, created_at) VALUES (:id, 'Lantern Nights', 'lantern-nights-live', :organization, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
+            ['id' => $series, 'organization' => $organization],
+        );
+        $connection->insert('competition_series_maintainer', ['competition_series_id' => $series, 'player_id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $edition = $this->event($browser, 'Lantern Night 7', 'lantern-night-7', roundAt: self::TODAY . ' 18:00:00', zone: 'Europe/Prague');
+        $connection->executeStatement('UPDATE competition SET series_id = :series WHERE id = :id', ['series' => $series, 'id' => $edition]);
+
+        foreach ([PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_PRIVATE] as $playerId) {
+            TestingLogin::asPlayer($browser, $playerId);
+            self::assertSame('/en/manage-event/' . $edition, $this->pill($browser, self::PAGE)->filter('a.live-event-pill-link')->attr('href'), $playerId);
+        }
+
+        // An admin may edit every event - and gets no pill for one they neither run nor take part in
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertStringNotContainsString('Lantern Night 7', $crawler->filter('body')->text());
+    }
+
     public function testADraftCountsOnlyForItsTeamAndAPersonalLinkLeadsToTheCompetePage(): void
     {
         $browser = self::createClient();

@@ -102,8 +102,10 @@ new key, so the pill is back. With several events, × puts all of today's away. 
 - `tests/Value/LiveEventDaysTest.php`: zones, midnights, round days, declared spans, long spans.
 - `tests/Services/LiveEventShortcutsOwnPagesTest.php`: the event's own pages.
 - `tests/Controller/LiveEventPillTest.php`: guest none; participant → public page; round days in Auckland; two events →
-  the list; organiser wins → Manage; rejected none; a draft for its creator (online → Online timing) and nobody else;
-  published + personal link → Compete; beside the comparison launcher.
+  the list; organiser wins → Manage; rejected none; series and organization teams yes, an admin no; a draft for its
+  creator (online → Online timing) and nobody else; published + personal link → Compete; beside the comparison launcher.
+- `tests/LiveEventPillScriptTest.php` (+ `live-event-pill-harness.mjs`): the real controller in jsdom - shown, ×, the
+  next event day, pruning, broken storage.
 - `tests/DraftCanaryTest.php` `testTheLiveEventPillNamesADraftOnlyToItsTeam`.
 - Statement budgets: in tests the service's cache lives for the kernel's life (`config/services_test.php`), so the
   `*QueryBudgetTest` classes count a warm request, as production's Redis serves it.

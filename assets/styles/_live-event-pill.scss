@@ -353,7 +353,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 }
 
-// Room under the footer's last links, the launcher's (one rule for both when both show)
-body:has(> .live-event-pill) .footer-bar-inner {
+// Room under the footer's last links, the launcher's (one rule for both when both show) - none once put away
+body:has(> .live-event-pill.is-ready) .footer-bar-inner {
     padding-bottom: calc(1.125rem + #{$live-event-pill-height-sm + $live-event-pill-offset-sm + 8px} + env(safe-area-inset-bottom));
 }

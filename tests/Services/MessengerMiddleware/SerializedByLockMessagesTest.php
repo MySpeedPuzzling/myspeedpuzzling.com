@@ -8,7 +8,6 @@ use Closure;
 use Error;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
-use SpeedPuzzling\Web\Message\RecalculateFeedPlaces;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
@@ -822,7 +821,6 @@ final class SerializedByLockMessagesTest extends TestCase
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',
         BackfillFeedEvents::class => 'Home feed backfill: reads a day of results, listings and published rounds and inserts feed_event rows - never a participant, entry or official result',
-        RecalculateFeedPlaces::class => 'Home feed: reads a day of results and updates the place in their feed_event rows - never a participant, entry or official result',
         PuzzleListedForSale::class => 'Home feed: reads a listing and writes one feed_event row - no event is touched',
         ImportLeagueRoster::class => 'a league roster writes several venue events at once: it takes every venue\'s CompetitionParticipantsLock in moreLockKeys() besides the league\'s key (testALeagueRosterAlsoLocksEveryVenue), the handler refuses a plan touching a venue it holds no lock of, and each venue is written by ApplyParticipantImport',
         AddCompetitionRound::class => 'creates an empty round - nobody is entered, nothing official exists yet',

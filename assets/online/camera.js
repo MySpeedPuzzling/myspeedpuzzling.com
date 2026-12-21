@@ -37,6 +37,20 @@ export const VIDEO_CONSTRAINTS = { width: { ideal: 1920 }, height: { ideal: 1080
 export const RETRY_WAIT_MS = 300;
 
 /**
+ * Whether "Switch camera" has another camera to go to: a phone or a tablet has its front and back ones (an iPad says
+ * "Macintosh" with a touch screen); anything else - a laptop's one webcam - only when the browser lists two cameras or
+ * more (`videoInputs`, null = not counted yet): a tap there would only restart the one webcam, call it the back one and
+ * turn the mirror off.
+ */
+export function offersCameraSwitch({ videoInputs = null, userAgent = '', maxTouchPoints = 0 } = {}) {
+    if (/iPhone|iPad|iPod|Android/i.test(userAgent) || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1)) {
+        return true;
+    }
+
+    return videoInputs !== null && videoInputs >= 2;
+}
+
+/**
  * What a failed getUserMedia means for the participant.
  *
  * @returns {'denied'|'unavailable'|'busy'|'error'}
@@ -156,6 +170,8 @@ export class Camera {
         this.error = null;
         this.stream = null;
         this.track = null;
+        // The cameras the browser lists (countCameras()), null = not counted yet
+        this.videoInputs = null;
         // How the lens was chosen: 'front', 'facingMode', 'remembered main lens', 'main lens' - and 'exact facingMode'
         // when the browser gave the other camera first
         this.pick = null;
@@ -273,6 +289,30 @@ export class Camera {
         }
 
         return this.open({ facing: this.facing === FACING_FRONT ? FACING_BACK : FACING_FRONT });
+    }
+
+    /**
+     * Counts the cameras the browser lists - with the camera allowed, so an iPhone lists them too (Safari lists none
+     * before). Null: it could not tell.
+     *
+     * @returns {Promise<number|null>}
+     */
+    async countCameras() {
+        try {
+            const devices = await this.mediaDevices?.enumerateDevices?.();
+            this.videoInputs = Array.isArray(devices) ? devices.filter((device) => device?.kind === 'videoinput').length : null;
+        } catch (e) {
+            this.videoInputs = null;
+        }
+
+        return this.videoInputs;
+    }
+
+    /**
+     * offersCameraSwitch() for this device
+     */
+    offersSwitch() {
+        return offersCameraSwitch({ videoInputs: this.videoInputs, userAgent: this.userAgent, maxTouchPoints: globalThis.navigator?.maxTouchPoints ?? 0 });
     }
 
     reopen() {

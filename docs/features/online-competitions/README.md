@@ -262,6 +262,23 @@ One page, its screens driven by the round state:
 | **Time's up** | alarm, "Stop puzzling", pieces left (or placed - the competition's measure) if unfinished |
 | **After** | "Results after verification", link to the round results; anonymous: "Sign in to keep this result" |
 
+**Switch camera after "I'm ready"** (Jan, 2026-12-21: the hosts' picture may drop for a moment): a small round button
+on the camera picture's top-right corner on the **Waiting** and **Running** screens (a paired camera-only device too;
+never a phone that only follows its pair's/team's, never a practice) - the same switch as on Get ready
+(`compete_controller.js` `switchCameraInRound()`, text `compete.checklist.camera_switch`). While it switches it stays,
+disabled. The round goes on: the stopwatch, the photo schedule (a periodic photo due meanwhile is taken once the camera
+is back, `nextPeriodicPhotoAt()`) and the frames kept so far stay (no `frameBuffer.cancelAll()` - a burst and a paired
+camera device's 60 s keep their frames), the camera alert is not shown and nothing counts as the camera lost (a switch
+lets the track go without its events). Live video keeps its publication while the other camera opens (runtime plan
+`holdCamera`) and then gets the new track by `replaceTrack()` - the hosts' tile stays, the picture comes back with the
+new camera - in the studio's broadcast too. A camera that does not open gives back the one it had (and its
+remembered choice). Finished stays usable while it switches: a Done, GO or time's-up photo asked for while there is no
+picture is the ring's frame nearest to the moment (≤ 5 s, its own time - `stillOf()`, as a Done made on the other
+device), with none there the new camera's first still. Shown (here and on Get ready) only where there is another camera
+to go to: a phone or tablet, or two cameras or more listed by the browser (`camera.js offersCameraSwitch()` - a laptop's
+one webcam would only restart and lose its mirror). Pinned by `online-compete-page-harness.mjs` and
+`online-compete-video-harness.mjs` ("Switch camera …", "Done while the other camera opens …").
+
 **Practice mode** on the same page: a personal clock ("Start a 1-minute practice") to try the set-up and the hands-up detection days before the event, without the organiser. It lowers the support load on the day and - with consent - yields footage for the bench. Since 2026-12-21 (puzzler quick wins) it is a quiet text link "Try it first (1 minute)" without a hint line, and the after screen no longer offers it (the round is over).
 
 **The top bar** (stream RP, the rehearsal at 360 px): who the phone is for comes first - the participant's side keeps its width (up to 70 % of the bar), the event's name takes what is left and is cut with an ellipsis first; a status word never breaks inside itself (the items wrap as wholes, one too long on its own is cut).

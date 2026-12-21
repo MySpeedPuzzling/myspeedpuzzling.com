@@ -408,12 +408,15 @@ const scenarios = {
     },
 
     'lobby: right after the "I\'m ready" tap the own phone counts at once; the read at 4 s holds it - no double count; then every 20 s': async () => {
-        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, total: 150 });
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, joined: 96, total: 150 }, 'an answer of before: joined = ready');
+        // Without the "I'm ready" step a page still waiting for its camera has joined (ready-step.md)
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96, joined: 100 } }), { ready: 96, joined: 100, total: 150 });
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96, joined: 90 } }), { ready: 96, joined: 96, total: 150 }, 'never fewer than the ready');
         assert.equal(readyCount({ counts: { total: 0, ready: 0 } }), null);
         assert.equal(readyCount(null), null);
-        assert.deepEqual(shownCount({ ready: 95, total: 150 }, true), { ready: 96, total: 150 });
-        assert.deepEqual(shownCount({ ready: 5, total: 5 }, true), { ready: 5, total: 5 }, 'never over the total');
-        assert.deepEqual(shownCount({ ready: 95, total: 150 }, false), { ready: 95, total: 150 });
+        assert.deepEqual(shownCount({ ready: 95, joined: 95, total: 150 }, true), { ready: 96, joined: 96, total: 150 });
+        assert.deepEqual(shownCount({ ready: 5, joined: 5, total: 5 }, true), { ready: 5, joined: 5, total: 5 }, 'never over the total');
+        assert.deepEqual(shownCount({ ready: 95, joined: 99, total: 150 }, false), { ready: 95, joined: 99, total: 150 });
 
         const timers = fakeTimers();
         // The server: this phone's ready arrives after the first read; somebody else gets ready later
@@ -483,7 +486,8 @@ const scenarios = {
             const timers = fakeTimers();
             const element = mountElement('lobby');
             const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
-            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: Math.min(2, total) }, unit, rows: [] } }) } });
+            // One page more has joined than is ready: it waits for its camera
+            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: Math.min(1, total), joined: Math.min(2, total) }, unit, rows: [] } }) } });
             panel.mount(element, context);
             panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
             await timers.advance(0);
@@ -492,6 +496,7 @@ const scenarios = {
             // The organiser turns the step on again (the settings push): "ready" at once, no read needed
             panel.update({ round: { id: 'r1', settings: {} } }, { screen: 'waiting' });
             assert.match(text(element), /ready|Ready/u);
+            assert.ok(text(element).includes(`${Math.min(1, total)} `), `the ready ones: ${text(element)}`);
             panel.unmount();
             element.remove();
         }

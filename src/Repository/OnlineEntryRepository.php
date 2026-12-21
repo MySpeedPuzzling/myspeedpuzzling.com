@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
@@ -33,6 +34,21 @@ readonly final class OnlineEntryRepository
         $onlineEntry = $this->entityManager->find(OnlineEntry::class, $onlineEntryId);
 
         return $onlineEntry ?? throw new OnlineEntryNotFound();
+    }
+
+    /**
+     * Locks an online entry already loaded and reads it again (SELECT … FOR UPDATE) until the transaction ends: two
+     * phones' `device.ready` at the same moment are taken one after the other (RecordOnlineEntryEventsHandler,
+     * OnlineAutoReadyRule). Call it before changing anything on the entity - the refresh drops unsaved changes. An entry
+     * created in this transaction is not in the database yet: nobody else can hold it, nothing to lock.
+     */
+    public function lockForUpdate(OnlineEntry $onlineEntry): void
+    {
+        if ($this->entityManager->getUnitOfWork()->isScheduledForInsert($onlineEntry)) {
+            return;
+        }
+
+        $this->entityManager->refresh($onlineEntry, LockMode::PESSIMISTIC_WRITE);
     }
 
     /**

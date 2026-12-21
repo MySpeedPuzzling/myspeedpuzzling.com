@@ -64,6 +64,37 @@ readonly final class OnlineEntryEventRepository
     }
 
     /**
+     * The data of a device's last `device.ready` on an online entry (the phone's order) - null when it sent none
+     * (OnlineAutoReadyRule: was the device holding the entry ready by itself, without its camera?)
+     *
+     * @return null|array<string, mixed>
+     */
+    public function lastReadyOf(string $onlineEntryId, string $deviceId): null|array
+    {
+        if (!Uuid::isValid($onlineEntryId)) {
+            return null;
+        }
+
+        $payload = $this->entityManager->getConnection()->fetchOne(
+            'SELECT payload FROM online_entry_event WHERE online_entry_id = :onlineEntryId AND device_id = :deviceId AND type = :type ORDER BY client_ms DESC LIMIT 1',
+            ['onlineEntryId' => $onlineEntryId, 'deviceId' => $deviceId, 'type' => OnlineEventType::DeviceReady->value],
+        );
+
+        if (!is_string($payload)) {
+            return null;
+        }
+
+        $data = json_decode($payload, true);
+
+        if (!is_array($data)) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $data */
+        return $data;
+    }
+
+    /**
      * How many events of each type an online entry has from a moment on (its round's current run: from the start of the
      * round clock - an earlier run's events stay stored and are not counted)
      *

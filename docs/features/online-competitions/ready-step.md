@@ -49,13 +49,22 @@ What the person sees when it went on without something:
 - Clock not synced: the running screen with the bar "Your clock is not synced with ours yet…"
   (`compete.screen.clock_alert`, `data-compete-show="clockAlert"`, while competing and the round is live). The sync
   keeps going; the review's `clock_unsure` / `clock_ahead` flags and the 15 s late rule (`OnlineLateReport`) stay the
-  guards - nothing new on the server for it.
+  guards. A Finished tap with no clock measure at all (`rtt_ms` null - no answer of the sync ever) of a device whose
+  automatic ready said its clock was not synced (`auto` + `clock.rttMs` null) gets `clock_unsure` **without seconds**
+  ("The phone's clock was never synced - check the time", `…flag.clock_unsure_none`), and `OnlineAutoConfirmation`
+  never confirms it (`OnlineReviewAssessment::tapOnClockNeverSynced()`). Only such devices: a page of before, or one
+  that tapped "I'm ready", whose tap lacks a measure stays as it was. Known gap: the puzzler's page and the board say
+  "saved" / "just now" for it until a host decides (`OnlineWaitsForHost` reads only finish events - the same gap as
+  for `clock_ahead`, docs/TODO.md); publishing by itself still waits for it (a "just now" row holds it, up to 30 min).
 - Camera not on (camera round): the existing red bar "The camera is off - tap here to turn it back on"
   (`cameraAlert`, `compete#restartCamera` - one tap). Finished works. The result **waits for a host**: the review's
-  `no_camera` flag (`OnlineReviewAssessment::filmedByNobody()` counts a ready that came by itself with `camera.ok`
-  false as one that does not film - `readyByItselfWithoutCamera()`, read for `no_camera` only, never for a pairing's
-  camera holders), and `OnlineAutoConfirmation` never confirms a `no_camera` entry. Strict on purpose (Jan): a camera
-  turned on later does not take the flag away - the host looks.
+  `no_camera` flag (`OnlineReviewAssessment::filmedByNobody()` counts any ready with `camera.ok` false as one that does
+  not film - `readyWithoutCamera()`: the automatic one, the same page telling its roles again later without the camera
+  ("Use as the Done button", the sound, a mode change), "Use this device instead" whose camera did not open; read for
+  `no_camera` only, never for a pairing's camera holders), and `OnlineAutoConfirmation` never confirms a `no_camera`
+  entry. The signal is **advisory**: the page itself says `camera.ok` - a host's check, never a proof of anything. Strict
+  on purpose (Jan): a camera turned on later during the run does not take the flag away - the host looks; only a later
+  ready of a device that says its camera is on counts as filming (as it always did).
 - Sound and the screen lock: the welcome's tap ("I understand - continue", "Continue") now also unlocks the beeps and
   the host's voice (`unlockFromWelcome()`); a page ready by itself without an unlocked sound shows "Tap here once"
   (`touched = false`), as after a reload.
@@ -73,18 +82,30 @@ A ready by itself **never takes the entry from another device that holds it** - 
 1. The page: it waits for the first heartbeat answer (`takenOverBy`) and does nothing while another device is named.
    With the step it keeps its Get ready screen ("in use on another device", "I'm ready" takes over as before); without
    it shows the "taken over" screen, whose "Use this device instead" is the person's choice (`filmHere('claim')` →
-   a ready with `takeover`, not `auto`).
-2. The server: `RecordOnlineEntryEventsHandler` treats an `auto` ready without `takeover` like a paired-but-uncoded
-   one - `$keptFromIt`: it never takes an entry another device holds (no `ready_at`, no clock, no `activeDeviceId`
-   change); an entry nobody holds it takes. The review replays it the same way (`OnlineReviewAssessment::takesTheEntry()`),
+   `takeOver()`: the camera first, then a ready with `takeover`, not `auto` - a camera that did not open is said with
+   it, `no_camera`).
+2. The server: `RecordOnlineEntryEventsHandler` decides an `auto` ready without `takeover` by `OnlineAutoReadyRule`:
+   an entry nobody holds (or its own) it takes; another device's it never takes (no `ready_at`, no clock, no
+   `activeDeviceId` change) - except **before the start, a ready with its camera on against a holder whose own last
+   ready came by itself without the camera** (`OnlineEntryEventRepository::lastReadyOf()`): of two phones ready at once
+   the one that films competes. A batch with a `device.ready` locks the online entry's row first
+   (`OnlineEntryRepository::lockForUpdate()` = `SELECT … FOR UPDATE`), so two batches are decided one after the other:
+   the first recorded holds, the second follows (a brand-new entry is created by one of them - the other's insert fails
+   on the unique entry and is sent again, then it is the second). The review replays the readies before the start in
+   the server's order (`received_at_ms`, then the phone's) with the same rule (`OnlineReviewAssessment::holderAtStart()`),
    so a kept ready is no `takeover`.
 
+A phone of a pair/team that is not ready yet films where it gets ready (`compete_flow.js filmsBeforeReady()`): on the Get
+ready screen, and without the step in the lobby and the countdown - once a heartbeat said nobody else holds the entry; a
+phone that knows another one holds it films nothing (it follows). Without this, the camera would never open before the
+ready of a round without the step, and every pair's ready would come without it after the 4 s (`no_camera`).
+
 Two phones ready by themselves at the same moment: neither made a claim, so the one the server did not keep believes the
-first heartbeat naming the other at once (`takeoverVerdict()` without a claim, no grace window) and gives way - within
-a heartbeat (≤ 3 s before GO, 15 s while running). Two commits racing on an entry nobody held: the last commit holds
-it, the other gives way the same way. Which phone of a team holds the entry = the first ready the server stored; the
-captain row (`ClaimOnlineTeamCaptain`) is still the first events POST, which without the step is simply the phone
-opened first - it decides whose entry row it is, not who competes.
+first heartbeat naming the other at once (`takeoverVerdict()` without a claim, no grace window) and gives way. Each page
+beats once right after its automatic ready left the outbox (`noteAutoReady()` → `beatAgain()`), so the one that lost
+hears it within about a second, not with the next beat. Which phone of a team holds the entry = the first ready the
+server stored (or the one that films); the captain row (`ClaimOnlineTeamCaptain`) is still the first events POST, which
+without the step is simply the phone opened first - it decides whose entry row it is, not who competes.
 
 A paired Done-button device (`controls`) never takes the entry anyway; it goes on by itself while the filming device
 holds it, waits for one to film before the start (`cameraMissing()`) and goes on at the start (`no_camera` holds what
@@ -98,7 +119,8 @@ nobody filmed).
     `online_ready_controller.js` value `count: present` = `countsOf()`'s `online`).
   - Control room: "Here: N of M" (`online_rounds.control.summary.present`, `summaryOf(…, { asksReady })`).
   - The puzzlers' lobby: "3 of 5 people have joined" / "Joined: 2 of 6 pairs" (`compete.lobby.joined*`, the board's
-    ready count - the auto ready of each page on its way in).
+    `counts.joined` - ready, or with an online entry: a page that made contact, also one still waiting for its camera;
+    `lobby_panel.js readyCount()` falls back to `ready` for an answer of before).
 
 ## Tests
 

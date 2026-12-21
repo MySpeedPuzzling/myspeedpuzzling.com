@@ -162,6 +162,10 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         saveConsent(w.localStorage, ME);
         const first = phone.state();
         saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), ready: true, takenOver: phone.wasTakenOver === true, teamConsent: first.team?.id ?? false }, runKeyOf(first));
+    } else if (phone?.teamConsent) {
+        // The phone holder agreed to the photos for the table, not ready yet
+        const first = phone.state();
+        saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), teamConsent: first.team.id }, runKeyOf(first));
     }
 
     if (phone?.controls) {
@@ -183,7 +187,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         entry: { confirmedMomentMs: null, candidates: 0, taps: 0, reportedPieces: null, review: 'pending' },
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`, `/round-stopwatch/${OTHER_ROUND}`], public: true },
     });
-    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, published: 0, reads: [], states: [], events: [], sent: [], streams: [], hubDown, beats: [], slowBeat: null };
+    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, published: 0, reads: [], states: [], events: [], sent: [], sentAt: [], streams: [], hubDown, beats: [], slowBeat: null };
     // This page's camera goes out into the video hall under another id (compete_video_runtime.js - this page has none itself)
     page.goesOut = (id) => {
         const { video } = page.app.getControllerForElementAndIdentifier(w.document.body.firstElementChild, 'compete').videoPage;
@@ -243,6 +247,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
                 const sent = JSON.parse(body).events;
                 page.events.push(...sent.map(({ type }) => type));
                 page.sent.push(...sent);
+                page.sentAt.push(...sent.map(({ type }) => ({ type, at: now, seq: page.beats.length })));
 
                 return json({ acks: sent.map(({ id }) => id), refused: [] });
             }
@@ -310,6 +315,34 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
     }
 
     return page;
+}
+
+/**
+ * A camera for the page (jsdom has none): getUserMedia answers a live track - `opened()` counts the asks
+ */
+function fakeCamera() {
+    let opened = 0;
+    const track = () => ({
+        kind: 'video', readyState: 'live', muted: false, enabled: true,
+        getSettings: () => ({ width: 1280, height: 720, frameRate: 30, facingMode: 'environment' }),
+        getCapabilities: () => ({}), getConstraints: () => ({}),
+        addEventListener() {}, removeEventListener() {},
+        stop() { this.readyState = 'ended'; },
+        clone() { return track(); },
+    });
+    const mediaDevices = {
+        async getUserMedia() {
+            opened++;
+            const video = track();
+
+            return { getVideoTracks: () => [video], getTracks: () => [video], getAudioTracks: () => [] };
+        },
+        enumerateDevices: async () => [],
+        addEventListener() {}, removeEventListener() {},
+    };
+    Object.defineProperty(globalThis.navigator, 'mediaDevices', { value: mediaDevices, configurable: true });
+
+    return { opened: () => opened, remove: () => delete globalThis.navigator.mediaDevices };
 }
 
 const PAIR = { id: ID(77), name: 'The Edge Pieces', members: [{ name: 'Me' }, { name: 'Mate' }], everyoneHasLink: true };
@@ -438,6 +471,42 @@ const scenarios = {
             }
 
             await page.close();
+        }
+
+        // A pair's phone in a camera round without the step: it films in the lobby on its way to its ready, so the ready
+        // says the camera is on (never `no_camera` for every pair) - and it beats once its ready was stored, so a phone
+        // that lost the race hears it within a second. The other phone, which knows its partner competes, films nothing.
+        {
+            const camera = fakeCamera();
+
+            try {
+                const phone = Object.assign(aPhone({ welcomed: true, waiting: true, asksReady: false }), { teamConsent: true });
+                const page = await openPage({ phone });
+                await pass(10_000);
+                assert.equal(page.screen(), 'waiting');
+                assert.ok(camera.opened() > 0, 'the camera opens before the ready');
+                assert.deepEqual(readies(page), [{ auto: true, takeover: false, cameraOk: true }]);
+                // `seq`: how many beats had come when the ready came - the next one asked after it was stored
+                const stored = page.sentAt.find(({ type }) => type === 'device.ready');
+                const next = page.beats[stored.seq];
+                assert.ok(next !== undefined && next.at - stored.at < 1_000, 'a heartbeat right after the stored ready');
+                await page.close();
+
+                const opened = camera.opened();
+                const follower = Object.assign(aPhone({ welcomed: true, waiting: true, asksReady: false }), { teamConsent: true, takenOverBy: 'phone-b' });
+                const other = await openPage({ phone: follower });
+                await pass(10_000);
+                assert.deepEqual(readies(other), [], 'it follows');
+                assert.equal(camera.opened(), opened, 'the follower films nothing');
+
+                // "Use this device instead": the camera first, then the ready that takes the entry says it is on
+                other.controller.claimHere();
+                await pass(5_000);
+                assert.deepEqual(readies(other), [{ auto: false, takeover: true, cameraOk: true }]);
+                await other.close();
+            } finally {
+                camera.remove();
+            }
         }
     },
 

@@ -12357,6 +12357,7 @@ online_rounds:
             start_late: "開始の表示が%seconds%秒遅れました"
             clock_ahead: "「完成」タップの時刻が到着より%seconds%秒後です。スマートフォンの時計がずれていました"
             clock_unsure: "スマートフォンの時計が最大%seconds%秒ずれている可能性があります"
+            clock_unsure_none: "スマートフォンの時計が一度も同期されていません。時間を確認してください"
         detail:
             choose: "参加者を選んでください。"
             loading: "読み込み中…"

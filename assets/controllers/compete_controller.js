@@ -51,6 +51,7 @@ import {
     deviceIdFrom,
     fill,
     finishCaption,
+    filmsBeforeReady,
     followsTeam,
     GO_ON_WAITS_AT_MOST_MS,
     GO_SHOWN_MS,
@@ -628,7 +629,16 @@ export default class extends Controller {
         this.saveProgress();
 
         if (automatic) {
-            this.recordDeviceReady(false, { automatic: true });
+            const event = this.recordDeviceReady(false, { automatic: true });
+
+            // Once it is stored, a heartbeat at once: two phones of a pair ready by themselves at the same moment - the one
+            // the server did not keep hears it within a second, not with the next beat (noteAutoReady())
+            if (event !== null) {
+                this.eventsReady.then(() => {
+                    this.autoReadyEventId = event.id;
+                    this.noteAutoReady();
+                });
+            }
             // Chrome keeps the screen on without a tap; where the sound or the lock still needs one, "Tap here once" asks
             this.wakeLock.request();
 
@@ -640,6 +650,21 @@ export default class extends Controller {
         }
 
         this.beat();
+    }
+
+    /**
+     * The ready this page sent by itself left the outbox (the server stored it): a heartbeat now, which says who holds
+     * the entry
+     */
+    noteAutoReady() {
+        const id = this.autoReadyEventId ?? null;
+
+        if (id === null || !this.eventsOutbox || this.eventsOutbox.isPending(id)) {
+            return;
+        }
+
+        this.autoReadyEventId = null;
+        this.beatAgain();
     }
 
     /**
@@ -1110,13 +1135,23 @@ export default class extends Controller {
 
         if (!this.progress.ready && what === 'claim' && !this.asksReady()) {
             // "Use this device instead" in a round without the "I'm ready" step (ready-step.md): the person's choice -
-            // ready here, taking the entry as the tap always did
-            this.touched = true;
-            this.beeps.unlock();
-            this.voiceUnlock();
-            this.wakeLock.request();
-            this.becomeReady({ takeover: true });
-            this.render();
+            // ready here, taking the entry as the tap always did; the camera first, as takeOver() does (it reports with
+            // the ready - one that failed to open is held for a host, `no_camera`)
+            this.progress.ready = true;
+            this.readyTappedAt = Date.now();
+            this.saveProgress();
+
+            if (this.withCamera()) {
+                this.takeOver();
+            } else {
+                this.touched = true;
+                this.beeps.unlock();
+                this.voiceUnlock();
+                this.wakeLock.request();
+                this.finishClaim(this.startClaim(), this.recordDeviceReady(true));
+                this.beat();
+                this.render();
+            }
         } else if (!this.progress.ready) {
             this.render();
         } else if (what === 'claim' || (this.withCamera() && this.camera.status !== 'live')) {
@@ -1593,6 +1628,7 @@ export default class extends Controller {
             send: (events) => this.api.events({ deviceId: this.deviceId, events }),
             onChange: () => {
                 this.noteClaim();
+                this.noteAutoReady();
                 this.watchLateReport();
                 this.requestRender();
             },
@@ -3023,8 +3059,15 @@ export default class extends Controller {
             return false;
         }
 
-        // A phone that only follows its pair's/team's other one films nothing - getting ready (and a practice) still does
-        const follows = this.followsTeam() && this.screen !== 'checklist' && this.practice === null;
+        // A phone that only follows its pair's/team's other one films nothing - getting ready (and a practice) still does,
+        // also in the lobby of a round without the "I'm ready" step (filmsBeforeReady(), ready-step.md)
+        const follows = this.followsTeam() && this.practice === null && !filmsBeforeReady({
+            screen: this.screen,
+            ready: this.progress.ready === true,
+            asksReady: this.asksReady(),
+            holderKnown: this.holderKnown === true,
+            heldElsewhere: this.heldElsewhere(),
+        });
 
         return (!follows && cameraWanted(this.screen, this.practice !== null)) || this.videoHolds === true;
     }

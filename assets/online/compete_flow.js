@@ -628,6 +628,22 @@ export function followsTeam({ state, ready, takenOver = false, secondScreen = fa
 }
 
 /**
+ * A pair's/team's phone that is not ready yet still films where it gets ready - its camera goes with its ready
+ * (autoReadyStep() waits for it): on the Get ready screen, and without that step (ready-step.md) in the lobby and the
+ * countdown, once a heartbeat said nobody else holds the entry. A phone that knows another one competes films nothing.
+ *
+ * @param {object} input
+ * @param {string} input.screen
+ * @param {boolean} input.ready          progress.ready
+ * @param {boolean} input.asksReady      asksReadyOf()
+ * @param {boolean} input.holderKnown    a heartbeat answered who holds the entry
+ * @param {boolean} input.heldElsewhere  ... and named another device
+ */
+export function filmsBeforeReady({ screen, ready, asksReady, holderKnown, heldElsewhere }) {
+    return screen === 'checklist' || (ready !== true && !asksReady && holderKnown && !heldElsewhere);
+}
+
+/**
  * What a page that is not ready yet says of the start: 'countdown' / 'live', null = nothing. On the welcome screen too -
  * a start ahead of its time finds people there whose page stayed with the round before (README §5.4 "After a round")
  */

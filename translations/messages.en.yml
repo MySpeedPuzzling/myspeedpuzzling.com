@@ -12612,6 +12612,7 @@ online_rounds:
             start_late: "Saw the start %seconds% s late"
             clock_ahead: "Finished tap is %seconds% s later than its arrival - the phone's clock was wrong"
             clock_unsure: "The phone's clock may be off by up to %seconds% s"
+            clock_unsure_none: "The phone's clock was never synced - check the time"
         detail:
             choose: "Choose a participant."
             loading: "Loading…"

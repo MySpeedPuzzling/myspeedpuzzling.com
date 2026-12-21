@@ -14,7 +14,7 @@ final class Version20261221081309 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return '';
+        return 'Online rounds: online_round.asks_ready - whether puzzlers are asked to tap "I\'m ready" (on for every round, docs/features/online-competitions/ready-step.md)';
     }
 
     public function up(Schema $schema): void

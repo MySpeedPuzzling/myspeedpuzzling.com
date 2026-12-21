@@ -12366,6 +12366,7 @@ online_rounds:
             start_late: "Vio el inicio %seconds% s tarde"
             clock_ahead: "El toque de «Terminado» es %seconds% s posterior a su llegada: el reloj del teléfono iba mal"
             clock_unsure: "El reloj del teléfono puede desviarse hasta %seconds% s"
+            clock_unsure_none: "El reloj del teléfono nunca se sincronizó: revisa el tiempo"
         detail:
             choose: "Elige un participante."
             loading: "Cargando…"

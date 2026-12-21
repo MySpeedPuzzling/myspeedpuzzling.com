@@ -31,7 +31,9 @@ export function shownCount(count, selfPending) {
         return null;
     }
 
-    return { ready: Math.min(count.total, count.ready + (selfPending ? 1 : 0)), total: count.total };
+    const ready = Math.min(count.total, count.ready + (selfPending ? 1 : 0));
+
+    return { ready, joined: Math.max(ready, count.joined ?? count.ready), total: count.total };
 }
 
 /**
@@ -45,8 +47,10 @@ export function readyCount(answer) {
     }
 
     const ready = Number.isInteger(counts.ready) ? Math.max(0, Math.min(counts.ready, counts.total)) : 0;
+    // Who opened the page (OnlineBoard `joined`) - never fewer than the ready ones; an answer of before has only those
+    const joined = Number.isInteger(counts.joined) ? Math.max(ready, Math.min(counts.joined, counts.total)) : ready;
 
-    return { ready, total: counts.total };
+    return { ready, joined, total: counts.total };
 }
 
 /**
@@ -86,12 +90,13 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             line.textContent = '';
         } else if (!asksReady) {
             // Without the "I'm ready" step every page is ready by itself on its way into the lobby: who came, not who is ready
+            // - a page still waiting for its camera has come too (`joined`)
             if (unit === 'pairs') {
-                line.textContent = context.tc('lobby_joined_pairs', shown.total, { ready: shown.ready });
+                line.textContent = context.tc('lobby_joined_pairs', shown.total, { ready: shown.joined });
             } else if (unit === 'teams') {
-                line.textContent = context.tc('lobby_joined_teams', shown.total, { ready: shown.ready });
+                line.textContent = context.tc('lobby_joined_teams', shown.total, { ready: shown.joined });
             } else {
-                line.textContent = context.tc('lobby_joined', shown.total, { ready: shown.ready });
+                line.textContent = context.tc('lobby_joined', shown.total, { ready: shown.joined });
             }
         } else if (unit === 'pairs') {
             line.textContent = context.tc('lobby_ready_pairs', shown.total, { ready: shown.ready });

@@ -389,6 +389,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Live results per division (the board ranks the whole round today).
 - [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
       "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A Done on a clock never synced (`clock_unsure` without seconds, `docs/features/online-competitions/ready-step.md`)
+      is never confirmed by itself, but `OnlineWaitsForHost` does not know it (it reads finish events only, no `rtt_ms`
+      nor the device's ready): the board says "just now", the page "saved", until a host decides. Fold it in.
 - [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
       none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
       not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.

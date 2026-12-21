@@ -12366,6 +12366,7 @@ online_rounds:
             start_late: "Hat den Start %seconds% s zu spät gesehen"
             clock_ahead: "Der Tipp auf „Fertig“ liegt %seconds% s nach seinem Eintreffen – die Uhr des Handys ging falsch"
             clock_unsure: "Die Uhr des Handys kann um bis zu %seconds% s abweichen"
+            clock_unsure_none: "Die Uhr des Handys wurde nie abgeglichen - prüfen Sie die Zeit"
         detail:
             choose: "Wählen Sie einen Teilnehmer."
             loading: "Wird geladen…"

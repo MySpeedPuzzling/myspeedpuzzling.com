@@ -636,7 +636,9 @@ final readonly class OnlineReviewAssessment
 
         $unsureMs = self::clockErrorMs($events, $taps);
 
-        if ($unsureMs !== null) {
+        if (self::tapOnClockNeverSynced($events, $taps)) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_UNSURE);
+        } elseif ($unsureMs !== null) {
             $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_UNSURE, seconds: (int) ceil($unsureMs / 1000));
         }
 
@@ -743,6 +745,55 @@ final readonly class OnlineReviewAssessment
     public static function isClockAhead(int $momentMs, int $receivedAtMs): bool
     {
         return $momentMs - $receivedAtMs >= self::CLOCK_AHEAD_MS;
+    }
+
+    /**
+     * A tap not undone carries no clock measure (`rtt_ms` null: its page never had an answer of the clock's sync) on a
+     * device that said, getting ready by itself, that its clock was not synced (`auto` with `clock.rttMs` null -
+     * ready-step.md: after AUTO_READY_CLOCK_WAIT_MS the page goes on without the sync). How far off that clock is nobody
+     * knows: `clock_unsure` without seconds, never confirmed automatically. A tap without a measure of a page of before
+     * (or one that tapped "I'm ready") stays as it was.
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function tapOnClockNeverSynced(array $events, array $taps): bool
+    {
+        $tapIds = [];
+
+        foreach ($taps as $tap) {
+            if ($tap->undone === false) {
+                $tapIds[$tap->eventId] = true;
+            }
+        }
+
+        if ($tapIds === []) {
+            return false;
+        }
+
+        $unsynced = [];
+
+        foreach ($events as $event) {
+            $clock = $event['payload']['clock'] ?? null;
+
+            if (
+                $event['type'] === OnlineEventType::DeviceReady->value
+                && ($event['payload']['auto'] ?? false) === true
+                && is_array($clock)
+                && array_key_exists('rttMs', $clock)
+                && $clock['rttMs'] === null
+            ) {
+                $unsynced[$event['device_id']] = true;
+            }
+        }
+
+        foreach ($events as $event) {
+            if (isset($tapIds[$event['id']], $unsynced[$event['device_id']]) && $event['rtt_ms'] === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1138,8 +1189,8 @@ final readonly class OnlineReviewAssessment
 
     /**
      * Nobody filmed between two moments of a camera round: devices were ready, and every one that was ready then said it
-     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film. A page
-     * ready by itself without its camera on counts as one that does not film (readyByItselfWithoutCamera()).
+     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film. A ready
+     * that says its camera was not on counts as one that does not film (readyWithoutCamera()).
      *
      * @param list<OnlineReviewEventRow> $events by moment
      */
@@ -1160,7 +1211,7 @@ final readonly class OnlineReviewAssessment
                 $filmed = true;
             }
 
-            if (self::saysNoCamera($event) === false && self::readyByItselfWithoutCamera($event) === false) {
+            if (self::saysNoCamera($event) === false && self::readyWithoutCamera($event) === false) {
                 $holder = $event['device_id'];
             } elseif ($holder === $event['device_id']) {
                 $holder = null;
@@ -1181,17 +1232,21 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
-     * A page that got ready by itself (`auto`, ready-step.md) without its camera on - at the start of a camera round the
-     * person never said "I'm ready" with what they had: a host checks what was filmed (Jan, 2026-12-21: the result waits
-     * for the host's check, it must never confirm by itself). Read for `no_camera` only - a simple timer has no camera.
+     * A ready that says its camera was not on (`camera.ok` false), whoever sent it: a page ready by itself at the start
+     * (`auto`, ready-step.md), the same page telling its roles again later ("Use as the Done button", the sound, a mode
+     * change), "Use this device instead" whose camera did not open. In a camera round it does not film - a host checks
+     * what was filmed (Jan, 2026-12-21: the result waits for the host's check, it must never confirm by itself). The page
+     * says it, so it is a sign for a host, not a proof. Read for `no_camera` only - a simple timer has no camera; a device
+     * of a pairing that is only the Done button says so by its roles (saysNoCamera()). A ready of before without `ok`
+     * (fixtures) says nothing.
      *
      * @param OnlineReviewEventRow $event a `device.ready`
      */
-    private static function readyByItselfWithoutCamera(array $event): bool
+    private static function readyWithoutCamera(array $event): bool
     {
         $camera = $event['payload']['camera'] ?? null;
 
-        return ($event['payload']['auto'] ?? false) === true && is_array($camera) && ($camera['ok'] ?? null) === false;
+        return is_array($camera) && ($camera['ok'] ?? null) === false;
     }
 
     /**
@@ -1203,16 +1258,18 @@ final readonly class OnlineReviewAssessment
      */
     private static function devicesOfTheRun(array $events, int $startMs): array
     {
-        $holderAtStart = null;
+        $readies = [];
         $devices = [];
 
         foreach ($events as $event) {
             if ($event['client_ms'] >= $startMs) {
                 $devices[$event['device_id']] = true;
-            } elseif ($event['type'] === OnlineEventType::DeviceReady->value && self::takesTheEntry($event, $holderAtStart)) {
-                $holderAtStart = $event['device_id'];
+            } elseif ($event['type'] === OnlineEventType::DeviceReady->value) {
+                $readies[] = $event;
             }
         }
+
+        $holderAtStart = self::holderAtStart($readies);
 
         if ($holderAtStart !== null) {
             $devices[$holderAtStart] = true;
@@ -1222,16 +1279,39 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
-     * A `device.ready` the page sent by itself (`auto`, ready-step.md) never took the entry from another device that held
-     * it (RecordOnlineEntryEventsHandler) - every other ready did, as it always did
+     * The device holding the entry at the start, replayed as the server took the readies before it
+     * (RecordOnlineEntryEventsHandler): in the order they reached it (then the phone's order), the latest ready on the
+     * phones' clock (whole seconds - OnlineEntry::$readyAt) takes it and an older one that arrived late does not; a ready
+     * the page sent by itself takes it only as OnlineAutoReadyRule says - so two pages ready at once raise no `takeover`.
      *
-     * @param OnlineReviewEventRow $event a `device.ready`
+     * @param list<OnlineReviewEventRow> $readies the `device.ready` events before the start, by moment
      */
-    private static function takesTheEntry(array $event, null|string $holder): bool
+    private static function holderAtStart(array $readies): null|string
     {
-        $automatic = ($event['payload']['auto'] ?? false) === true && ($event['payload']['takeover'] ?? false) !== true;
+        $order = array_keys($readies);
+        usort($order, static fn (int $a, int $b): int => [$readies[$a]['received_at_ms'], $readies[$a]['client_ms'], $a] <=> [$readies[$b]['received_at_ms'], $readies[$b]['client_ms'], $b]);
+        $holder = null;
+        $holderPayload = null;
+        $readySecond = null;
 
-        return !$automatic || $holder === null || $holder === $event['device_id'];
+        foreach ($order as $index) {
+            $event = $readies[$index];
+            $second = intdiv($event['client_ms'], 1000);
+
+            if (OnlineAutoReadyRule::isAutomatic($event['payload']) && !OnlineAutoReadyRule::takesTheEntry($holder, $event['device_id'], $event['payload'], $holderPayload, true)) {
+                continue;
+            }
+
+            if ($readySecond !== null && $second < $readySecond) {
+                continue;
+            }
+
+            $holder = $event['device_id'];
+            $holderPayload = $event['payload'];
+            $readySecond = $second;
+        }
+
+        return $holder;
     }
 
     /**

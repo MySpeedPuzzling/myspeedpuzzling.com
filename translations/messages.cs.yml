@@ -12365,6 +12365,7 @@ online_rounds:
             start_late: "Start viděl(a) o %seconds% s později"
             clock_ahead: "Klepnutí na Hotovo je o %seconds% s pozdější než jeho příchod - hodiny telefonu šly špatně"
             clock_unsure: "Hodiny telefonu se mohou lišit až o %seconds% s"
+            clock_unsure_none: "Hodiny telefonu se nikdy nesesynchronizovaly - zkontroluj čas"
         detail:
             choose: "Vyberte účastníka."
             loading: "Načítání…"

@@ -714,6 +714,31 @@ const scenarios = {
         assert.match(controller, /const step = nextStep\(/);
     },
 
+    'the panel Live: a device that only films (a paired camera) shows no stage and asks the page\'s video for no puzzle camera': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const live = { stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }, { kind: 'participant', id: 'c' }] };
+        const both = await mounted({ people: directory, answers: [live] });
+        assert.deepEqual(both.video.last().puzzles, ['p:b', 'p:c'], 'a device that does both: the wall - no canary otherwise');
+        both.panel.unmount();
+
+        const camera = await mounted({ people: directory, answers: [live], look: 'camera' });
+        assert.equal(camera.panel.isShown(), false);
+        assert.deepEqual([camera.video.last().puzzles, camera.video.last().puzzleContainer], [[], null], 'filming only: no puzzle camera');
+
+        // The other device stops answering and this one becomes both: the wall comes with the next drawing
+        camera.device.look = 'both';
+        camera.panel.update({});
+        assert.deepEqual(camera.video.last().puzzles, ['p:b', 'p:c']);
+        camera.device.look = 'camera';
+        camera.panel.update({});
+        assert.deepEqual(camera.video.last().puzzles, [], 'filming only again: none');
+        camera.panel.unmount();
+    },
+
     'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {
         const doc = fakeDocument();
         const rows = [{ place: '1', who: 'Ann', time: '10:00' }, { place: '2', who: 'Bob', time: '11:00' }];

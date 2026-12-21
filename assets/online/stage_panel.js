@@ -204,7 +204,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             wall: isLive ? wall.map((ref) => ({ kind: ref.kind, video: people?.personById?.(ref.id)?.video ?? null })) : [],
             puzzleSlots: safeWide() ? LIVE_PUZZLES_COMPUTER : LIVE_PUZZLES_PHONE,
         });
-        const puzzles = layout.puzzles.map((tile) => tile.video);
+        // A device that only films shows no stage: nothing of the wall is asked for there either
+        const puzzles = filmingOnly() ? [] : layout.puzzles.map((tile) => tile.video);
 
         // The page's video receives what the layout shows - and whether the hosts are heard, even when nothing shows
         try {

@@ -24,7 +24,10 @@ use SpeedPuzzling\Web\Value\OnlineTableSeatStatus;
  *
  * A seat counts only while its person may be in the lounge now and their page is there (LoungeTables - the read rule):
  * nobody still solving, none taken before a round of theirs began, none of a page gone for a minute. The row is deleted
- * on leaving, a no, the table's close and whatever takes a person out of the lounge. Written under LoungeLock only.
+ * on leaving, a no, the table's close and whatever takes a person out of the lounge. Written under LoungeLock only -
+ * of its own lounge day, with two exceptions that only delete: a take-out (TakePersonOutOfVenue) deletes the person's
+ * seats of every day of the event under the lock of the day it was asked for, and a live-video ban deletes, without a
+ * lock, the seats of a lounge day that no longer exists (nobody reads that lounge any more).
  */
 #[Entity]
 #[UniqueConstraint(name: 'online_table_seat_participant', columns: ['table_id', 'participant_id'])]

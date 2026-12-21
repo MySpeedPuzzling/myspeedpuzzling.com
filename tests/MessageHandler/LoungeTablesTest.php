@@ -415,9 +415,11 @@ final class LoungeTablesTest extends KernelTestCase
         $table = $this->open(self::OLIVIA, 'Banned');
         self::assertSame(1, $this->rows('online_table_seat'));
 
+        $calls = count(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests());
         $this->dispatch(new BanFromLiveVideo(Uuid::uuid7()->toString(), self::COMPETITION, self::OLIVIA, self::HOST, null));
 
         self::assertSame(0, $this->rows('online_table_seat'));
+        self::assertCount($calls, \SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests(), 'no video call inside the ban (its controller takes them out of the rooms afterwards)');
         // Through LeaveOnlineTable (the lounge's lock - seats are written under it only): a table its opener leaves within
         // a minute, nobody else there, closes at once - a bare seat delete would leave it open and empty
         self::assertNotNull($this->connection->fetchOne('SELECT closed_at FROM online_table WHERE id = :id', ['id' => $table]), 'the ban took the seat without the leave');

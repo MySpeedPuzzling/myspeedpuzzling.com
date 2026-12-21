@@ -65,14 +65,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
 - [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
-- [ ] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - the E2 walk ran a simple-timer round
+- [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
 - [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days
 - [ ] Held slides: a slide tied to one day or round (today the hosts upload the next day's slides on that day; on a day of several rounds the first start frees every held slide) - only if an organiser asks
-- [ ] The studio's own "Remove from video" and "Let speak" buttons (part of the brief of E2, not built)
+- [x] The studio's own "Remove from video" and "Let speak" buttons (2026-12-21; a removal ends the person's stage and studio invitations - `RemovedGuestsLeave`)
+- [ ] The moderation page's Ban (`TakePersonOutOfVenue`) leaves the person's stage and studio invitations `joined` until a page notices - call `RemovedGuestsLeave` there too (part F's handler)
 - [ ] A studio guest left alone when the host's page is gone: propose the smaller safe answer (not built in E2)
 - [ ] "Use only this device" ends the old device's studio key (not built in E2)
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
-- [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
+- [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
 - [ ] "Duplicate" copies the slide deck
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
 - [ ] Failed photo uploads count towards an entry's evidence photo limit (`GetOnlineEntryUsage::media()` counts abandoned rows of the evidence, not of the time-lapse) - walk of #1069

@@ -1068,10 +1068,36 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   the Join's camera went off in the same second (a read from before the Join), Leave turned off a camera that was on
   before (`cameraWasOn` in the Join's answer), and the invitation came under the result's window after Done (now said
   over it: `stage_invited_notice`).
-- **Not built** (docs/TODO.md): counts and the messages form on the Stage tab, the studio's own "Remove from video" /
-  "Let speak", a guest alone in the studio when the host's page is gone, "Use only this device" ending the old
-  device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and side
-  by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides to R2.
+- **Counts and messages on the Stage tab (2026-12-21)**: one line under the on-air status, worded on the server
+  (`StageHostView::countsOf()` over `OnlineBoard`, the shared 2 s answer - 0 statements while warm, 2 when the board is
+  built): before the start "Ready: 96 of 150", while running "Solving: 40 · Finished: 110 of 150", after the end
+  "Finished: 148 of 150" (finished = finished + unfinished); on a day of several rounds the round's name first. It rides
+  the stage's own state answer (`counts`), so no new read; cleared when the state has none. Below the stage the control
+  room's `_messages.html.twig` (the hosts' message box: what puzzlers sent + "Message to everybody in the round"), for
+  the round of now - `?round=` picks another of the day ("Messages of" links). Test:
+  `OnlineStageEndpointsTest::testTheStageTabHasTheCountsAndTheHostsMessageBox`.
+- **The studio's own Remove from video and Let speak (2026-12-21)**: the studio page's rows - on air [Thank you, Remove
+  from video], earlier ones (the first per person) [Let speak in the lounge, Remove from video] - post to the control
+  room's JSON endpoints (`online_live_video_ban`, `online_live_video_voice`; refusals in place of the row's line for 8 s:
+  `still_solving`, `taken_out`, `participant_not_in_room`…). **A removal ends every open invitation of the person**
+  (`RemovedGuestsLeave`: the same person's rows of the event, stage ones through `StageGuestActs::thank()`, studio ones
+  `EndStudioGuest` + `StudioLiveUpdates::ended()`), before `RemoveFromLiveVideo` - they were left `joined` before.
+  The moderation page's Ban does not yet (docs/TODO.md). Test:
+  `ApiStageControllerTest::testRemovedFromTheVideoEndsTheirInvitationsToTheStageAndTheStudio`.
+- **Walk of a camera round (2026-12-21)**: RealtimeKit dev app, Camera on the puzzle + live video turned on through the
+  settings page (no SQL for settings), four browsers - a host's computer (Stage tab on air with camera + moderation), two
+  finished phones (one asked to the stage, one watching), one phone that joined by the join link and was solving. Video
+  bytes per producer from `getStats()` (inbound track → the room's participant): the solving phone received **no video
+  at all** - not the guest, not the host, not the other phones - before the Ask, with the guest on the stage, and after
+  "Participants see each other" was turned on (the stage never reads that switch; it gates the strip, never shown while
+  solving - `stripPlan()`); nobody received the solving phone's camera. The hosts' preview had the guest 1.5 s after her
+  Join, the finished phone 2.9 s (≈ 110 KB/s, the stage's size); the solving phone tapped Finished → the stage with host
+  and guest 0.6 s later (the positive control). The solving phone did subscribe to the guest's and the host's voice: the
+  walk's set-up script had ticked every box of Get ready, "Hear the talk" included - sound only, as designed above.
+  Thank you → the stage back to the host on every page, the invitation `ended`.
+- **Not built** (docs/TODO.md): a guest alone in the studio when the host's page is gone, "Use only this device" ending
+  the old device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and
+  side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides to R2.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

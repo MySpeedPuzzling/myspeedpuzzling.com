@@ -1095,8 +1095,9 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   and guest 0.6 s later (the positive control). The solving phone did subscribe to the guest's and the host's voice: the
   walk's set-up script had ticked every box of Get ready, "Hear the talk" included - sound only, as designed above.
   Thank you → the stage back to the host on every page, the invitation `ended`.
-- **Not built** (docs/TODO.md): a guest alone in the studio when the host's page is gone, "Use only this device" ending
-  the old device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and
+- **A guest left alone in the studio (2026-12-21)**: ended like a "Thank you" after 3 minutes without the host's studio
+  page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`).
+- **Not built** (docs/TODO.md): "Use only this device" ending the old device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and
   side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides to R2.
 
 ## 4. Part F - lounge, chat, tables, moderation

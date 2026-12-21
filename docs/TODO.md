@@ -70,7 +70,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Held slides: a slide tied to one day or round (today the hosts upload the next day's slides on that day; on a day of several rounds the first start frees every held slide) - only if an organiser asks
 - [x] The studio's own "Remove from video" and "Let speak" buttons (2026-12-21; a removal ends the person's stage and studio invitations - `RemovedGuestsLeave`)
 - [ ] The moderation page's Ban (`TakePersonOutOfVenue`) leaves the person's stage and studio invitations `joined` until a page notices - call `RemovedGuestsLeave` there too (part F's handler)
-- [ ] A studio guest left alone when the host's page is gone: propose the smaller safe answer (not built in E2)
+- [x] A studio guest left alone when the host's page is gone: ended like a "Thank you" after 3 minutes without the host's studio page (2026-12-21, venue.md §2.6 "A host who is gone") - the threshold and "end, or only say it louder" are Jan's to confirm
 - [ ] "Use only this device" ends the old device's studio key (not built in E2)
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
 - [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
@@ -378,8 +378,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Production: its own RealtimeKit app, `REALTIMEKIT_*` only with the privacy texts (#1006), then
   `myspeedpuzzling:live-video:roles` and a check with two devices - `live-video-operations.md` §4 "The switch on
   production". The sandbox has its app and keys.
-- [ ] A host whose page is gone leaves a guest alone in the studio: the guest reads "Waiting for the host…" and can leave, but
-  nobody ends them while they stay (venue.md §2.6 "A guest who is gone"). End them too, or say it louder?
+- [x] A host whose page is gone leaves a guest alone in the studio: ended after 3 minutes (2026-12-21,
+  `StudioGuestsLeftAlone`, venue.md §2.6 "A host who is gone")
 
 ## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
 - [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`

@@ -149,6 +149,65 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertCount(1, $this->takenOut(), 'before the new invitation is out');
     }
 
+    /**
+     * venue.md §2.6 "A host who is gone": the host's studio page reads the invitations every 3 s while somebody is on air
+     * (console_invites.js OPEN_POLL_MS) - its last read is the sign of a host in the studio. Without one for
+     * StudioGuestsLeftAlone::ALONE_AFTER_MS the guest's own stage read ends them like a "Thank you": not their connection
+     */
+    public function testAGuestLeftAloneEndsOnceTheHostsStudioPageIsGone(): void
+    {
+        $inviteId = $this->onAir();
+
+        $this->studioPageWatchesUntil(300);
+        self::assertSame('joined', $this->row($inviteId)['status'], 'a host in the studio keeps them on air, however long');
+
+        // The host's page closes at 300; the guest's page and Arthur's go on
+        $this->guestAloneUntil(300 + 170);
+        self::assertSame('joined', $this->row($inviteId)['status'], 'a reload, a laptop asleep for a moment, a hidden tab polling once a minute');
+        self::assertSame([], $this->takenOut());
+
+        $this->guestAloneUntil(300 + 200);
+        $row = $this->row($inviteId);
+        self::assertSame('ended', $row['status']);
+        self::assertNull($row['connection_lost_at'], 'not their connection that was lost');
+        self::assertCount(1, $this->takenOut(), 'off air at once, like after a Thank you');
+        self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], $this->guestSees());
+
+        $this->guestAloneUntil(300 + 260);
+        self::assertCount(1, $this->takenOut(), 'once');
+    }
+
+    public function testNoHostOnTheStudioPageYetIsAloneToo(): void
+    {
+        $inviteId = $this->onAir();
+
+        $this->guestAloneUntil(170);
+        self::assertSame('joined', $this->row($inviteId)['status'], 'counted from the Join');
+        $this->guestAloneUntil(200);
+        self::assertSame('ended', $this->row($inviteId)['status'], 'invited from the console, nobody in the studio');
+    }
+
+    public function testOurOwnSilenceEndsNoGuestAlone(): void
+    {
+        $inviteId = $this->onAir();
+        $this->studioPageWatchesUntil(30);
+
+        // Nobody's heartbeat reaches us (redis-state or the server stuck) - only the guest's stage reads
+        for ($second = 60; $second <= 900; $second += 30) {
+            $this->passTo($second);
+            $this->readStage();
+        }
+
+        self::assertSame('joined', $this->row($inviteId)['status'], 'a silence of everybody is ours');
+        self::assertSame([], $this->takenOut());
+
+        // Heartbeats come back: everybody - the host's page too - has the whole time again
+        $this->guestAloneUntil(900 + 170);
+        self::assertSame('joined', $this->row($inviteId)['status']);
+        $this->guestAloneUntil(900 + 200);
+        self::assertSame('ended', $this->row($inviteId)['status']);
+    }
+
     public function testAGuestRealtimeKitCouldNotTakeOutIsTriedAgain(): void
     {
         $inviteId = $this->onAir();
@@ -494,6 +553,49 @@ final class StudioGuestGoneTest extends WebTestCase
             $this->browser->request('GET', self::STUDIO, server: ['HTTP_ACCEPT' => 'application/json']);
             self::assertResponseIsSuccessful();
         }
+    }
+
+    /**
+     * The host's studio page reads the invitations (its own address: `?page=studio`), the guest's page beats and reads the
+     * stage, Arthur's page beats - every 15 s from now until then
+     */
+    private function studioPageWatchesUntil(int $second): void
+    {
+        while (true) {
+            $this->browser->request('GET', self::STUDIO . '?page=studio', server: ['HTTP_ACCEPT' => 'application/json']);
+            self::assertResponseIsSuccessful();
+            $this->beat();
+            $this->beat(participant: self::ARTHUR);
+            $this->readStage();
+
+            if ($this->second() >= $second) {
+                return;
+            }
+
+            $this->passTo(min($second, $this->second() + 15));
+        }
+    }
+
+    /**
+     * No host's page: the guest's page beats and reads the stage, Arthur's page beats - every 15 s until then
+     */
+    private function guestAloneUntil(int $second): void
+    {
+        do {
+            $this->passTo(min($second, $this->second() + 15));
+            $this->beat();
+            $this->beat(participant: self::ARTHUR);
+            $this->readStage();
+        } while ($this->second() < $second);
+    }
+
+    /**
+     * The guest's stage panel reads the stage (every 30 s at the slowest, assets/online/stage_panel.js)
+     */
+    private function readStage(): void
+    {
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'stage'));
+        self::assertResponseIsSuccessful();
     }
 
     private static function tokenOf(string $participant): string

@@ -168,7 +168,8 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertSame([
             'token' => '/en/online-rounds/' . self::ROUND . '/video-token',
             'people' => '/en/online-rounds/' . self::ROUND . '/people.json',
-            'studio' => '/en/online-rounds/' . self::ROUND . '/studio',
+            // Its own address: the sign of a host in the studio (StudioGuestsLeftAlone)
+            'studio' => '/en/online-rounds/' . self::ROUND . '/studio?page=studio',
             'end' => '/en/online-rounds/' . self::ROUND . '/studio-invites/00000000-0000-0000-0000-000000000000/end',
             // The studio's own Remove from video and Let speak (the lounge moderation's actions, on the guests' rows)
             'ban' => '/en/online-rounds/' . self::ROUND . '/live-video/ban',

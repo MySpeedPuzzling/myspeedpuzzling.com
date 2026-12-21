@@ -299,7 +299,16 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   screen of their own device except while they solve or practise; not in the organiser's preview nor on a second screen. The studio page's
   list says "connection lost" of a guest who was in the room and is not (`guestLine()`), never "joining".
   **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
-  studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).
+  studio stores no host. Their guest reads "Waiting for the host…" and can leave; **a guest left alone is ended**
+  (2026-12-21, `StudioGuestsLeftAlone`): only the host's studio page joins the studio room, and its read of the
+  invitations (every 3 s while somebody is on air, its own address `?page=studio` - never the control room's console,
+  which is in the hall) is the sign of a host there, kept in the studio's signal store. Without one for 3 minutes since
+  the later of the Join and the last such read, the guest's own stage read (≤ 30 s while finished) ends them like a
+  "Thank you" - `EndStudioGuest` without a host, their participant deleted, their page says "Thank you for joining the
+  studio!", nothing of a lost connection; a host back on the page invites again. Judged like a guest who is gone: until
+  the event's last sign of life, an outage gives the whole 3 minutes again, nothing known of the event ends nobody. Cost:
+  one read of the signal store per stage read, a statement only for a studio guest on air (its signal is raised by the
+  Join and cleared by the first look at a row that is no longer `joined`). Pinned by `StudioGuestGoneTest`.
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
 - RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
   behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioGuestsLeftAlone;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
@@ -24,7 +25,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * A read of its own, beside `venue` (§0 lists the stage in `venue`): it keeps the lounge's answer as it is, and the
  * stage is cached and signalled on its own (`online.stage`). Read on that signal (spread over 2 s, at most once per 3 s),
- * every 20 s without a live stream and every 30 s anyway (assets/online/stage_panel.js).
+ * every 20 s without a live stream and every 30 s anyway (assets/online/stage_panel.js). The read also ends its person's
+ * studio invitation when no host's studio page is there any more (StudioGuestsLeftAlone).
  */
 final class ApiStageController extends AbstractController
 {
@@ -35,6 +37,7 @@ final class ApiStageController extends AbstractController
         private readonly OnlineStageView $onlineStageView,
         private readonly GetOnlinePeople $getOnlinePeople,
         private readonly StageInviteSignal $stageInviteSignal,
+        private readonly StudioGuestsLeftAlone $studioGuestsLeftAlone,
     ) {
     }
 
@@ -52,6 +55,10 @@ final class ApiStageController extends AbstractController
         if ($access instanceof JsonResponse) {
             return $access;
         }
+
+        // On air in a studio no host's page is in any more: off air like after a "Thank you" - one read of the signal
+        // store, a statement only for a studio guest (StudioGuestsLeftAlone)
+        $this->studioGuestsLeftAlone->endIfAlone($access->competition->id->toString(), $access->participant->id->toString());
 
         $day = $this->loungeAccess->dayOf($access);
 

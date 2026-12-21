@@ -126,7 +126,8 @@ readonly final class JoinOnlineRoundHandler
 
         // The organisation's venue door rules the link too (venue.md §3 "As built: the door"): "only my list" = off for
         // everybody, an account-only door = no guests; an event without a venue as ever
-        $doorRefusal = $this->venueDoor->joinLinkRefusal($competition, $message->playerId !== null);
+        // Read again under the lock: the join page asked the same door before it
+        $doorRefusal = $this->venueDoor->joinLinkRefusal($competition, $message->playerId !== null, fresh: true);
 
         if ($doorRefusal !== null) {
             throw new OnlineJoinRefused($doorRefusal);

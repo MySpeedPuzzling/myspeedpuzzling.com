@@ -835,13 +835,6 @@ switches, never a silent Balanced). The general venue pages (`OnlineVenueControl
 run under Balanced; a test about the passcode of everybody or partners nobody has sets that door itself. Scripts:
 `VenueDoorScriptTest`.
 
-**Open for Jan: the edge's access log.** Traefik on lily logs every request as JSON with `RequestPath` (path **and**
-query), so `/play/{slug}?k=<key>` lands in `/srv/traefik/logs/access.log` (0640, daily, 14 days) and is read by
-CrowdSec and shipped by Alloy to Loki, whose `stage.replace` redacts only `compete/` and `claim/` tokens
-(`infra/observability/alloy/config.alloy`); the bot-blocker gate's fail-open line logs `X-Forwarded-Uri` too. The key
-lives ≤ 2 h in its cookie but stays valid until a new QR code, passcode or closing. A third `stage.replace` for
-`[?&]k=…` (and `%3Fk%3D`) would keep it out of Loki; the raw file is the 14-day window.
-
 ## 4. Two devices (C)
 
 Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second screen only shows.

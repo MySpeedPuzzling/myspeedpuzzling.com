@@ -435,7 +435,8 @@ final class OnlineVenueDoorTest extends KernelTestCase
         $left = $event->consume(0)->getRemainingTokens();
 
         self::assertTrue($this->checkIn(name: 'Rowan Newcomer', passcode: '', clientIp: '203.0.113.7')->isIn());
-        self::assertSame($left - 1, $event->consume(0)->getRemainingTokens(), 'the join link\'s per-event bucket');
+        // Down (the fixture event's bucket is shared with the join link's own suites, which may run alongside)
+        self::assertLessThan($left, $event->consume(0)->getRemainingTokens(), 'the join link\'s per-event bucket');
 
         // The address's bucket used up (by the join page or by the door - the same one): no new person, a calm refusal.
         // The limiter's store outlives the test (config/packages/test/rate_limiter.php): an address of this run only
@@ -509,7 +510,13 @@ final class OnlineVenueDoorTest extends KernelTestCase
         OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
         $this->messageBus->dispatch(new ChangeEventVenueDoor(OnlineVenueScene::COMPETITION, VenueDoorPolicy::mostSecure()));
         self::assertSame(OnlineJoinRefusal::ListOnly, $this->joinRefusal(null, 'Kim Guest'));
-        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name IN ('Ivy Guest', 'Jade Guest', 'Kim Guest')"));
+
+        // The venue's door changed after the page read it, before the lock: the handler reads it again
+        $this->messageBus->dispatch(new ChangeEventVenueDoor(OnlineVenueScene::COMPETITION, null));
+        self::getContainer()->get(OnlineVenueRepository::class)->get($this->venueId);
+        $this->database->executeStatement('UPDATE online_venue SET door = :door WHERE id = :id', ['door' => json_encode(VenueDoorPolicy::mostSecure()->toArray()), 'id' => $this->venueId]);
+        self::assertSame(OnlineJoinRefusal::ListOnly, $this->joinRefusal(null, 'Lia Guest'));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name IN ('Ivy Guest', 'Jade Guest', 'Kim Guest', 'Lia Guest')"));
         self::assertSame(2, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name IN ('Gina Guest', 'Hugo Guest')"));
     }
 

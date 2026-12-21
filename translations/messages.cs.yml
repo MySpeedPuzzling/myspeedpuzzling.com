@@ -24121,7 +24121,7 @@ online_venue:
         results: "Soutěž a její výsledky"
     welcome_back:
         title: "Vítej zpátky, %name%"
-        line: "Jsi přihlášený/á do soutěže %event%."
+        line: "Jsi přihlášen(a) do soutěže %event%."
         open: "Otevřít moji soutěžní stránku"
         not_you: "Nejsi to ty?"
         not_you_text: "Toto zařízení pak zapomene: %name%. Vstoupit tu může někdo jiný. Zpátky pod stejným jménem tě musí znovu pustit pořadatel."
@@ -24140,7 +24140,7 @@ online_venue:
         fix_name: "Opravit jméno"
         have_account: "Máš účet na MySpeedPuzzling?"
         start_over: "Začít znovu"
-        offline: "Nejsi připojený/á. Zkoušíme to dál, nemusíš nic dělat."
+        offline: "Nejsi připojen(a). Zkoušíme to dál, nemusíš nic dělat."
         partners: "%round%: %names%"
     notice:
         not_let_in: "Pořadatel tě takhle pustit nemohl. Promluv si s ním, nebo se přihlas a zkus to znovu."

@@ -56,10 +56,22 @@ final readonly class VenueDoor
      * The door of the event's organisation's venue for this event (its own or the venue's), null = no venue - an event
      * outside an organisation, or one without a venue, is untouched by any door
      */
-    public function ofEvent(Competition $competition): null|VenueDoorPolicy
+    /**
+     * The door of the event's venue - null: its organisation has none. $fresh: under the event's lock, the event and the
+     * venue read again (a page may have read them before the lock)
+     */
+    public function ofEvent(Competition $competition, bool $fresh = false): null|VenueDoorPolicy
     {
+        if ($fresh) {
+            $this->competitionRepository->refresh($competition);
+        }
+
         $organization = $competition->organization ?? $competition->series?->organization;
         $venue = $organization !== null ? $this->venueRepository->findOfOrganization($organization->id->toString()) : null;
+
+        if ($fresh && $venue !== null) {
+            $this->venueRepository->refresh($venue);
+        }
 
         return $venue?->doorOf($competition);
     }
@@ -85,9 +97,9 @@ final readonly class VenueDoor
         };
     }
 
-    public function joinLinkRefusal(Competition $competition, bool $signedIn): null|OnlineJoinRefusal
+    public function joinLinkRefusal(Competition $competition, bool $signedIn, bool $fresh = false): null|OnlineJoinRefusal
     {
-        $door = $this->ofEvent($competition);
+        $door = $this->ofEvent($competition, $fresh);
 
         return match (true) {
             $door === null => null,

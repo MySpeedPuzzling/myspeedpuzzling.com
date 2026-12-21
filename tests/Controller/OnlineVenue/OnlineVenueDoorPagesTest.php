@@ -336,18 +336,18 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
 
     public function testAWrongDoorKeyCountsInTheLimitsOfWrongPasscodes(): void
     {
-        $wrong = self::getContainer()->get('limiter.online_venue_wrong')->create(OnlineVenueAttempts::addressOf('127.0.0.1'));
+        [$address, $wrong] = $this->ownAddress();
         $left = $wrong->consume(0)->getRemainingTokens();
 
         $this->keepCookie(OnlineVenueCookie::KEY_NAME, OnlineToken::generate());
-        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']), server: ['REMOTE_ADDR' => $address]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame($left - 1, $wrong->consume(0)->getRemainingTokens());
 
         // The last ones used up: even the current key waits, as after wrong passcodes
         $wrong->consume($left - 1);
         $this->keepCookie(OnlineVenueCookie::KEY_NAME, $this->doorKey());
-        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']), server: ['REMOTE_ADDR' => $address]);
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="form"]'));
         self::assertSame(0, $this->checkIns());
@@ -474,8 +474,15 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
         self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="waiting"]'));
 
-        // The team switches to accounts only: no host could let the guest in any more
+        $status = self::PAGE . '/status';
+        $this->browser->request('GET', $status);
+        self::assertSame(['status' => 'pending'], json_decode((string) $this->browser->getResponse()->getContent(), true));
+
+        // The team switches to accounts only: no host could let the guest in any more - the open waiting page's poll
+        // sends it to the page again, which says so
         OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostSecure());
+        $this->browser->request('GET', $status);
+        self::assertSame(['status' => 'answered'], json_decode((string) $this->browser->getResponse()->getContent(), true));
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-venue-state="waiting"]'));
@@ -518,10 +525,10 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
     public function testNoEventPickedAtADoorWithoutAPasscodeAsksForTheEventAndCountsNothing(): void
     {
         OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
-        $wrong = self::getContainer()->get('limiter.online_venue_wrong')->create(OnlineVenueAttempts::addressOf('127.0.0.1'));
+        [$address, $wrong] = $this->ownAddress();
         $left = $wrong->consume(0)->getRemainingTokens();
 
-        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Rowan Newcomer', 'passcode' => '', 'event' => Uuid::uuid7()->toString()]));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Rowan Newcomer', 'passcode' => '', 'event' => Uuid::uuid7()->toString()]), server: ['REMOTE_ADDR' => $address]);
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="event"]'));
         self::assertCount(0, $this->browser->getCrawler()->filter('[data-venue-error="passcode"]'));
@@ -591,10 +598,10 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
             self::assertSame(0, $this->checkIns());
         }
 
-        $wrong = self::getContainer()->get('limiter.online_venue_wrong')->create(OnlineVenueAttempts::addressOf('127.0.0.1'));
+        [$address, $wrong] = $this->ownAddress();
         $left = $wrong->consume(0)->getRemainingTokens();
         $this->keepCookie(OnlineVenueCookie::KEY_NAME, OnlineToken::generate());
-        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer', 'passcode' => 'wrong']));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer', 'passcode' => 'wrong']), server: ['REMOTE_ADDR' => $address]);
         $wrongPasscode = $this->browser->getCrawler()->filter('[data-venue-error]')->each(static fn (Crawler $error): string => $error->text());
         if ($door->passcode !== VenueDoorPasscode::Nobody) {
             self::assertResponseStatusCodeSame(422);
@@ -614,8 +621,21 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         // Most convenient let the new name in above, as it says; watching adds nobody
         $people = $this->people();
         $this->browser->request('GET', '/en/online-rounds/' . OnlineVenueScene::SOLO . '/watch');
-        self::assertLessThan(500, $this->browser->getResponse()->getStatusCode());
+        self::assertResponseIsSuccessful();
         self::assertSame($people, $this->people());
+    }
+
+    /**
+     * A client address of this test alone, and its bucket of wrong passcodes - the limiter's store is shared by every
+     * test (and ParaTest worker) and outlives them (config/packages/test/rate_limiter.php)
+     *
+     * @return array{string, \Symfony\Component\RateLimiter\LimiterInterface}
+     */
+    private function ownAddress(): array
+    {
+        $address = sprintf('2001:db8:%x:%x::1', random_int(1, 0xFFFF), random_int(1, 0xFFFF));
+
+        return [$address, self::getContainer()->get('limiter.online_venue_wrong')->create(OnlineVenueAttempts::addressOf($address))];
     }
 
     private function people(null|string $name = null): int

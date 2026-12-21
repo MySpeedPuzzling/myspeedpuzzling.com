@@ -354,8 +354,8 @@ final class OnlineVenueController extends AbstractController
 
             // The QR code's key brought no passcode and the door stayed shut because the key is old: say so, forget it,
             // the passcode field from now on. Only at an open venue: while it is closed every key - the current one or an
-            // old one - gets the door's own words byte for byte and keeps its cookie, so a key held up to a closed venue
-            // learns nothing a guesser could
+            // old one - gets the door's own words byte for byte and keeps its cookie. (The page around it still shows the
+            // passcode field only to who has no current key, as on any GET - a 22-character random key is not guessed.)
             $key = OnlineVenueCookie::readKey($request);
             if ($venue->isOpen && ($errors['passcode'] ?? null) === 'online_venue.error.door' && $key !== null && trim($values['passcode']) === '' && $this->doorKeys->matches($venue, $key) === false) {
                 $errors['passcode'] = 'online_venue.error.door_key';

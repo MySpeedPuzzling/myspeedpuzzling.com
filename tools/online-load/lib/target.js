@@ -93,14 +93,46 @@ export function productionWindowRefusal(startMs, durationMs) {
     return null;
 }
 
-function hostOf(url) {
-    const match = String(url).match(/^(https?):\/\/([^/:?#]+)(?::(\d+))?(?:[/?#]|$)/i);
+// A local run goes only to these hosts (no public address, ours or anybody's - an allow-list, not a deny-list:
+// `myspeedpuzzling.com.` with its trailing dot or a raw public IP would pass any deny-list)
+const LOCAL_HOSTS = [
+    /^localhost$/,
+    /^127\.0\.0\.1$/,
+    /^\[::1\]$/,
+    /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(localhost|test)$/,
+    /^host\.docker\.internal$/,
+    // A Docker container name on the stack's network (dotless: `olt-web`)
+    /^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/,
+];
+
+/**
+ * The host of an http(s) address, strictly: no user part (`https://x@host` really goes to `host`), lower case. k6 has
+ * no URL class, so this parses by hand.
+ */
+export function hostOf(url) {
+    const match = String(url).match(/^(https?):\/\/([^/?#]*)(?:[/?#]|$)/i);
 
     if (!match) {
         throw new Error(`Not an http(s) address: ${url}`);
     }
 
-    return match[2].toLowerCase();
+    const authority = match[2];
+
+    if (authority.includes('@') || authority.includes('\\') || authority.includes('%')) {
+        throw new Error(`An address with a user part or escapes is refused: ${url}`);
+    }
+
+    const hostPort = authority.match(/^(\[[0-9a-f:.]+\]|[^:\[\]]+)(?::(\d{1,5}))?$/i);
+
+    if (!hostPort || hostPort[1] === '') {
+        throw new Error(`Not an http(s) address: ${url}`);
+    }
+
+    return hostPort[1].toLowerCase();
+}
+
+export function isLocalHost(host) {
+    return LOCAL_HOSTS.some((pattern) => pattern.test(host));
 }
 
 /**
@@ -132,8 +164,12 @@ export function resolveTarget({ target, baseUrl, prefix, allowProduction, kind =
         const url = given ?? `http://${prefix || 'online-load'}-web:8080`;
         const host = hostOf(url);
 
-        if (PUBLIC_HOST.test(host)) {
+        if (PUBLIC_HOST.test(host.replace(/\.+$/, ''))) {
             throw new Error(`TARGET=local refuses ${host}: a public site of ours is TARGET=sandbox or TARGET=production`);
+        }
+
+        if (!isLocalHost(host)) {
+            throw new Error(`TARGET=local goes only to localhost, 127.0.0.1, [::1], *.localhost, *.test or a Docker container name - not ${host}`);
         }
 
         return { target: name, baseUrl: url, host, windowEndMs: null };

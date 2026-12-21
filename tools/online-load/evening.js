@@ -324,6 +324,7 @@ export function handleSummary(data) {
     return {
         stdout: `\n${report}\n`,
         [`${out}/report.md`]: `${report}\n`,
-        [`${out}/summary.json`]: JSON.stringify(data, null, 2),
+        // setup()'s data holds the host's session cookies - never written to a file
+        [`${out}/summary.json`]: JSON.stringify({ ...data, setup_data: undefined }, null, 2),
     };
 }

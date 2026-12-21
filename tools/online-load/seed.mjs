@@ -269,14 +269,26 @@ async function cleanup() {
         fail(`refusing ${competitionId}: it was seeded as a draft and is not one any more - look at it by hand`);
     }
 
-    // A seed that stopped before online timing was on has no links answer (409) - and no people of ours yet
+    // The people come from the links answer, which needs online timing on (409 otherwise). Without it the scope cannot
+    // be read person by person: then only an event without anybody in it goes ahead
+    const participantsCount = Number(competition.participantsCount ?? NaN);
     const linksAnswer = await api('GET', `/internal-api/competitions/${competitionId}/online-links`);
+
+    if (linksAnswer.status === 409 && participantsCount !== 0) {
+        fail(`refusing ${competitionId}: online timing is off, so its ${Number.isFinite(participantsCount) ? participantsCount : 'unknown number of'} people cannot be checked one by one - look at it by hand`);
+    }
+
     const links = linksAnswer.status === 409 ? [] : expect(linksAnswer, [200], 'reading the people');
     const people = Array.isArray(links) ? links : links.links ?? links.participants ?? [];
     const strangers = people.filter((person) => !PERSON.test(person.name ?? ''));
 
     if (strangers.length > 0) {
         fail(`refusing ${competitionId}: ${strangers.length} of its people are no "Load Tester NNNN" - look at it by hand`);
+    }
+
+    // The links list only people of online rounds: anybody else in the event is outside what was checked
+    if (!Number.isFinite(participantsCount) || participantsCount !== people.length) {
+        fail(`refusing ${competitionId}: the event has ${Number.isFinite(participantsCount) ? participantsCount : 'an unknown number of'} people, the links answer shows ${people.length} - look at it by hand`);
     }
 
     let media = 0;
@@ -296,7 +308,7 @@ async function cleanup() {
     console.log(`Scope on ${site.target} (${site.baseUrl}):`);
     console.log(`  event      ${competitionId} "${competition.name}" (${competition.draft ? 'draft' : 'public'}, status ${competition.status})`);
     console.log(`  rounds     ${(competition.rounds ?? []).map((round) => `${round.roundId} "${round.name}"`).join(', ') || 'none'}`);
-    console.log(`  people     ${people.length} (all "Load Tester NNNN"); their personal links die with them`);
+    console.log(`  people     ${people.length} of ${participantsCount} in the event (all "Load Tester NNNN"); their personal links die with them`);
     console.log(`  pictures   ${media} stored (${(bytes / 1048576).toFixed(1)} MB) of ${withMedia.length} people - deleted per person first`);
 
     if (!args.confirm) {
@@ -305,8 +317,23 @@ async function cleanup() {
         return;
     }
 
+    // `complete: false` = some objects stayed (a store failed) - call again, a few times, before the event goes
     for (const participantId of withMedia) {
-        expect(await api('DELETE', `/internal-api/competition-participants/${participantId}/online-media`), [200, 204], `deleting the pictures of ${participantId}`);
+        let complete = false;
+
+        for (let attempt = 1; attempt <= 5 && !complete; attempt++) {
+            const answer = await api('DELETE', `/internal-api/competition-participants/${participantId}/online-media`);
+            const body = expect(answer, [200, 204], `deleting the pictures of ${participantId}`);
+            complete = answer.status === 204 || body?.complete !== false;
+
+            if (!complete) {
+                await new Promise((done) => setTimeout(done, attempt * 2000));
+            }
+        }
+
+        if (!complete) {
+            fail(`the pictures of ${participantId} are not all deleted after 5 tries - the event is kept; run cleanup again later`);
+        }
     }
 
     const deleted = await api('DELETE', `/internal-api/competitions/${competitionId}`);

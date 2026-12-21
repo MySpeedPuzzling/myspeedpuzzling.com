@@ -1,7 +1,7 @@
 // The browser runner's verdicts (stats.mjs): `node --test tools/online-load/browsers/stats.test.mjs`
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calibrationStop, cpuBusyBetween, layerOf, quantile, summarise } from './stats.mjs';
+import { calibrationStop, cpuBusyBetween, isMeetingFull, layerOf, quantile, summarise } from './stats.mjs';
 
 function camera(fps, { q = 'none', h = 720, codes = {}, startDelayMs = 4000 } = {}) {
     const samples = [];
@@ -79,4 +79,14 @@ test('CPU busy from /proc/stat', () => {
     const after = 'cpu  200 0 200 1000 0 0 0 0 0 0\ncpu0 …';
 
     assert.equal(cpuBusyBetween(before, after), 0.5);
+});
+
+test('1206 only in the shape of an error code', () => {
+    for (const text of ['{"code":1206,"message":"Meeting is full"}', 'Error 1206: the meeting has reached its participant limit', 'RTKError code=1206', 'meeting full (1206)', 'status: 1206']) {
+        assert.equal(isMeetingFull(text), true, text);
+    }
+
+    for (const text of ['video-token took 1206 ms', 'frame 1206 decoded', 'error: request took 1206 ms', 'peer 01a2-1206-7c1c joined', '', null]) {
+        assert.equal(isMeetingFull(text), false, String(text));
+    }
 });

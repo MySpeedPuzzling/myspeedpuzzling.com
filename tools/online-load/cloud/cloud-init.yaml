@@ -1,7 +1,9 @@
 #cloud-config
-# User data for a rented load generator (load-test.md §4): it fetches bootstrap.sh from the public repository at the
-# branch below and runs it. Paste it into the provider's "cloud config" field when creating the server; nothing secret
-# goes in here. Progress: /var/log/msp-load-bootstrap.log on the box.
+# User data for a rented load generator (load-test.md §4, §5.2): it fetches bootstrap.sh from the public repository at
+# ONE commit and runs it at that same commit. A template: __REF__ must become the full 40-character SHA first -
+#   sed "s/__REF__/$(git rev-parse origin/online-load-test-plan)/g" tools/online-load/cloud/cloud-init.yaml > /tmp/msp-cloud-init.yaml
+# and that file goes into the provider's "cloud config" field. Nothing secret in here. Progress on the box:
+# /var/log/msp-load-bootstrap.log (bootstrap.sh refuses anything but a SHA, so a forgotten __REF__ stops at once).
 package_update: false
 runcmd:
-  - [bash, -c, "curl -fsSL https://raw.githubusercontent.com/MySpeedPuzzling/myspeedpuzzling.com/online-load-test-plan/tools/online-load/cloud/bootstrap.sh -o /root/bootstrap.sh && REF=online-load-test-plan bash /root/bootstrap.sh > /var/log/msp-load-bootstrap.log 2>&1"]
+  - [bash, -c, "curl -fsSL https://raw.githubusercontent.com/MySpeedPuzzling/myspeedpuzzling.com/__REF__/tools/online-load/cloud/bootstrap.sh -o /root/bootstrap.sh && REF=__REF__ bash /root/bootstrap.sh > /var/log/msp-load-bootstrap.log 2>&1"]

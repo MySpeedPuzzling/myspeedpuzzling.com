@@ -459,14 +459,19 @@ time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Gra
 4. k6 with 20 phones against the sandbox with the new venue reads, `SSE=1`.
 5. Size Run B's fleet from step 2; if it differs from 12 × CCX63, change §4 and tell Jan the new total before renting.
 
-**The exact commands** (tools in `tools/online-load/`, README there; every box at the branch's or main's commit):
+**The exact commands** (tools in `tools/online-load/`, README there; every box at ONE commit, by its SHA):
 
 *Mon 28 Dec, the day before* - Jan, or Claude with his OK in chat for each line that rents, creates or writes:
 ```sh
-# a. Rent 1 × CCX63 + 1 × CPX62 (Ubuntu 24.04, SSH only from the operator's address) with
-#    tools/online-load/cloud/cloud-init.yaml as user data - or, on a box without it, as root:
-REF=online-load-test-plan bash bootstrap.sh          # ~10 min; ends with "Ready: …" and the clock line
-#    (bootstrap.sh has never run on a real box before this - read its log, /var/log/msp-load-bootstrap.log)
+# a. The commit every box runs (the branch's head, or main's once merged) - never a branch name on the boxes:
+git fetch origin && SHA=$(git rev-parse origin/online-load-test-plan) && echo "$SHA"
+sed "s/__REF__/$SHA/g" tools/online-load/cloud/cloud-init.yaml > /tmp/msp-cloud-init.yaml
+#    Rent 1 × CCX63 + 1 × CPX62 (Ubuntu 24.04, SSH only from the operator's address) with /tmp/msp-cloud-init.yaml
+#    as user data - or, on a box without it, as root (bootstrap.sh refuses anything but a 40-character SHA):
+curl -fsSL "https://raw.githubusercontent.com/MySpeedPuzzling/myspeedpuzzling.com/$SHA/tools/online-load/cloud/bootstrap.sh" \
+  -o bootstrap.sh && REF=$SHA bash bootstrap.sh       # ~10 min; ends with "Ready: …" and the clock line
+#    (bootstrap.sh has never run on a real box before this - read its log, /var/log/msp-load-bootstrap.log; it pins
+#    the k6, xk6 and PHP images by digest and sets NODE_SH_DIRECT=1 in /etc/profile.d/msp-load.sh)
 # b. The host: a made-up maintainer account on the SANDBOX, made by Jan on its server (never a real person's):
 #    php bin/console security:hash-password  → the hash (or PHP's password_hash(…, PASSWORD_BCRYPT)), then
 #    echo '{"email":"load-host@<a domain of ours>","name":"Load Host","code":"loadhost1","passwordHash":"<hash>",

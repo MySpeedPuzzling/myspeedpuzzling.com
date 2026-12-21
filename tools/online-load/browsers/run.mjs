@@ -37,9 +37,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
-import { redactTokens, resolveTarget } from '../lib/target.js';
+import { hostOf, redactTokens, resolveTarget } from '../lib/target.js';
 import { htmlReport } from './report.mjs';
-import { calibrationStop, COLLECT, cpuBusyBetween, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise } from './stats.mjs';
+import { calibrationStop, COLLECT, cpuBusyBetween, isMeetingFull, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise } from './stats.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_EVERY_MS = 5000;
@@ -123,6 +123,28 @@ if (roster.target !== site.target) {
     fail(`the roster was seeded on ${roster.target}, not on ${site.target}`);
 }
 
+// Calibration grows until a box gives up - it belongs on the sandbox and the rented boxes, never on production
+if (args.calibrate && site.target === 'production') {
+    fail('--calibrate is refused on production: calibrate against the sandbox');
+}
+
+// Every personal link must point at the target's own host (a roster edited by hand could send browsers elsewhere)
+for (const link of roster.links ?? []) {
+    let linkHost;
+
+    try {
+        linkHost = hostOf(link.url);
+    } catch (e) {
+        fail(`a roster link is not an address of ${site.host}`);
+    }
+
+    if (linkHost !== site.host) {
+        fail(`a roster link points at ${linkHost}, not at ${site.host} - refusing the whole roster`);
+    }
+}
+
+const windowOver = () => site.windowEndMs !== null && Date.now() >= site.windowEndMs;
+
 if (counts.seconds > counts.cameras) {
     fail('--seconds pairs with cameras: at most --cameras of them');
 }
@@ -201,20 +223,25 @@ function attachListeners(device) {
         if (device.errors.length < 200) {
             device.errors.push(line);
         }
-
-        if (/\b1206\b/.test(text)) {
-            count('1206');
-        }
     };
 
+    // 1206 only in the shape of an error code (stats.mjs isMeetingFull) - "took 1206 ms" is no full meeting
     page.on('console', (message) => {
         if (message.type() === 'error') {
             note(message.text());
-        } else if (/\b1206\b/.test(message.text())) {
+        }
+
+        if (isMeetingFull(message.text())) {
             count('1206');
         }
     });
-    page.on('pageerror', (error) => note(`pageerror: ${error.message}`));
+    page.on('pageerror', (error) => {
+        note(`pageerror: ${error.message}`);
+
+        if (isMeetingFull(error.message)) {
+            count('1206');
+        }
+    });
     page.on('response', async (response) => {
         const url = response.url();
 
@@ -228,7 +255,7 @@ function attachListeners(device) {
             try {
                 const body = await response.text();
 
-                if (/1206/.test(body)) {
+                if (isMeetingFull(body)) {
                     count('1206');
                 }
 
@@ -238,12 +265,12 @@ function attachListeners(device) {
             }
         }
     });
-    // The signalling socket: a text frame naming 1206 counts as the code; a binary frame carrying the bytes "1206"
-    // only as a hint (ws_1206 - an id could contain them), read next to the console's
+    // The signalling socket: a text frame with the error shape counts as the code; a binary frame carrying the bytes
+    // "1206" only as a hint (ws_1206 - an id or a number could contain them), never in the verdict
     page.on('websocket', (socket) => {
         socket.on('framereceived', ({ payload }) => {
             if (typeof payload === 'string') {
-                if (/\b1206\b/.test(payload)) {
+                if (isMeetingFull(payload)) {
                     count('1206');
                 }
             } else if (Buffer.from(payload).includes('1206')) {
@@ -507,6 +534,10 @@ async function launchPaced(factories) {
     const opened = [];
 
     for (const factory of factories) {
+        if (windowOver()) {
+            stopping = true;
+        }
+
         if (stopping) {
             break;
         }
@@ -539,6 +570,14 @@ process.on('SIGINT', () => {
     closeAll().then(() => process.exit(130));
 });
 
+// Production: at 07:00 Prague time every browser closes, whatever step the run is in (a join can wait 90 s)
+const windowWatch = site.windowEndMs === null ? null : setInterval(() => {
+    if (windowOver() && !stopping) {
+        log('07:00 Prague time - closing every browser');
+        closeAll();
+    }
+}, 1000);
+
 async function runRound() {
     const sampler = setInterval(() => sampleAll().catch((e) => log(`sampling: ${e.message}`)), SAMPLE_EVERY_MS);
 
@@ -551,12 +590,14 @@ async function runRound() {
     const endAt = Date.now() + durationMs;
     log(`${devices.length} browsers open - staying ${Math.round(durationMs / 1000)} s`);
 
-    if (startIn >= 0 && counts.hosts > 0) {
+    if (startIn >= 0 && counts.hosts > 0 && !stopping) {
         await sleep(startIn * 1000);
         const starter = devices.find((device) => device.role === 'host');
-        const button = starter.page.locator('[data-action="online-control#startInTen"]').first();
+        const button = starter?.page.locator('[data-action="online-control#startInTen"]').first();
 
-        if (await button.isVisible().catch(() => false)) {
+        if (stopping || windowOver() || !button) {
+            log('no start pressed: the run is stopping');
+        } else if (await button.isVisible().catch(() => false)) {
             await button.click();
             log('Host 1 pressed "Start in 10 s"');
         } else {
@@ -576,7 +617,7 @@ async function runRound() {
             await Promise.all(chosen.map((device) => dropAndRejoin(device).catch((e) => note(device, `rejoin: ${e.message}`))));
         }
 
-        if (site.windowEndMs !== null && Date.now() >= site.windowEndMs) {
+        if (windowOver()) {
             log('07:00 Prague time - stopping');
             break;
         }
@@ -585,7 +626,10 @@ async function runRound() {
     }
 
     clearInterval(sampler);
-    await sampleAll();
+
+    if (!stopping) {
+        await sampleAll();
+    }
 
     return null;
 }
@@ -601,6 +645,11 @@ async function runCalibration() {
     let result = null;
 
     while (!stopping) {
+        if (windowOver()) {
+            result = `stopped at ${devices.length} browsers: 07:00 Prague time`;
+            break;
+        }
+
         const stepStartedAt = Date.now();
         const room = Math.min(step, maxBrowsers - devices.length, roster.links.length - offset - next);
 
@@ -611,7 +660,16 @@ async function runCalibration() {
 
         await launchPaced([...Array(room).keys()].map((i) => () => camera(next + i)));
         next += room;
-        await sleep(Math.max(0, stepMs - (Date.now() - stepStartedAt)));
+
+        // The step's wait, a second at a time - a stop (Ctrl-C, 07:00) never waits for it
+        while (!stopping && !windowOver() && Date.now() - stepStartedAt < stepMs) {
+            await sleep(1000);
+        }
+
+        if (stopping || windowOver()) {
+            result = `stopped at ${devices.length} browsers before the step was judged`;
+            break;
+        }
 
         // This step's last 30 s: the box and every camera
         const since = Date.now() - 30000;
@@ -679,6 +737,10 @@ try {
     writeFileSync(join(outDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     writeFileSync(join(outDir, 'report.html'), htmlReport(report));
     await closeAll();
+
+    if (windowWatch !== null) {
+        clearInterval(windowWatch);
+    }
     log(`${report.verdict}${calibration?.result ? ` - ${calibration.result}` : ''}`);
     log(`report: out/${args.name}/report.html`);
 }

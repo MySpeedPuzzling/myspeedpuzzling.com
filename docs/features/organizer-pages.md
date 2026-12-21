@@ -339,7 +339,10 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   **Cancel the start** (large, solid dark, no question) with "Starts at 12:11:44 (Central European Time)" in the head's
   time format and zone name and "146 of 150 phones reporting back have the start" and who not yet, while it runs
   "Review · 4" (outline; finished and not confirmed) and "End now" apart (red outline, asks in the page), once ended
-  **Review** (solid). "Reveal the puzzles" stays beside the start. Quiet ways under it: Stopwatch screen, Personal links
+  **Publish results** (solid, to the Results desk; "Results desk" once published) with Review an outline while no finish
+  waits for a review, else **Review · N** (solid) - `endedLeadsTo()`. "Reveal <puzzle> at GO" is the start row's first
+  part, directly left of Start in 10 s (amber "Test run" while unticked). Quiet ways under it: Messages (jumps to the box,
+  which stands below the people), Stopwatch screen, Personal links
   (the links section of Online timing), and "Message on the screens" (Live control, only with the toolkit) - where a
   message form can go later. Without live video a row per person (`assets/online/control_rows.js`): name, one word of
   state, a time; the chips on a tap; who needs help first and the most urgent first among them (offline, late, camera off

@@ -5,8 +5,8 @@
     the event's frame (docs/features/organizer-pages.md "The online pages"): the round's head, then its clock - large,
     with its state, who is ready or finished and who is offline beside it, a thin bar of it stays at the top while the
     list scrolls - and the one thing to do now: before the start "Start in 10 s" (solid) or "Start at", counting down
-    "Cancel the start", while it runs "Review · N" (outline) and "End now" apart, asked first; once ended "Review"
-    (solid). Then the people (with video their cameras), then the messages box - "Messages" in the clock's links jumps
+    "Cancel the start", while it runs "Review · N" (outline) and "End now" apart, asked first; once ended "Publish
+    results" (solid, the Results desk) while no finish waits for a review, else "Review · N" (solid). Then the people (with video their cameras), then the messages box - "Messages" in the clock's links jumps
     there. The list and every moving part are drawn by assets/controllers/online_control_controller.js
     from the state below and the polls of online_live (without live video a row per person - control_rows.js); the
     clock's actions are the round stopwatch's own routes, asked for JSON.
@@ -127,10 +127,17 @@
                         <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
                     </a>
                 </div>
+                {# Once ended: "Publish results" (the Results desk - "Results desk" once they are out) solid while no finish
+                   waits for a review, "Review" then an outline; otherwise Review stays the solid one (control_rows.js endedLeadsTo()) #}
                 <div data-online-control-when="ended" {{ status != 'ended' ? 'hidden' }}>
-                    <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="review-ended">
-                        <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
-                    </a>
+                    <div class="online-control-ended-ways">
+                        <a href="{{ path('results_desk', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="publish-ended" data-online-control-target="endedPublish" hidden>
+                            <i class="bi bi-megaphone me-1" aria-hidden="true"></i>{{ (round.areResultsPublished ? 'results_desk.title' : 'results_desk.publish.button')|trans }}
+                        </a>
+                        <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="review-ended" data-online-control-target="endedReview">
+                            <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
+                        </a>
+                    </div>
                 </div>
                 <div class="online-control-end" data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
                     <button type="button" class="btn btn-outline-danger" data-action="online-control#askToEnd" data-online-control-target="actionButton">

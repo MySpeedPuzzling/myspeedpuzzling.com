@@ -96,6 +96,40 @@ final class OnlineControlRoomControllerTest extends WebTestCase
     }
 
     /**
+     * After the end: "Publish results" (the Results desk) stands first, ready to be the solid button - the page's script
+     * shows it once nothing waits for a review (control_rows.js endedLeadsTo()); until then Review is the solid one.
+     * Published already: the same place says "Results desk".
+     */
+    public function testAfterTheEndPublishResultsLeadsToTheResultsDesk(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+
+        $crawler = $browser->request('GET', self::PAGE);
+
+        self::assertResponseIsSuccessful();
+        $ways = $crawler->filter('[data-online-control-when="ended"] .online-control-ended-ways a');
+        self::assertSame(['publish-ended', 'review-ended'], $ways->each(static fn (Crawler $link): string => (string) $link->attr('data-online-tool')));
+        $publish = $ways->eq(0);
+        self::assertSame('/en/manage-round-results/' . self::ROUND, $publish->attr('href'));
+        self::assertSame('Publish results', trim($publish->text()));
+        self::assertSame('endedPublish', $publish->attr('data-online-control-target'));
+        // Drawn as before until the script counts the reviews: Review solid, Publish results hidden
+        self::assertNotNull($publish->attr('hidden'));
+        self::assertStringContainsString('btn-primary', (string) $ways->eq(1)->attr('class'));
+        self::assertSame('endedReview', $ways->eq(1)->attr('data-online-control-target'));
+
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = :at WHERE id = :id', ['at' => '2026-10-14 12:00:00', 'id' => self::ROUND]);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame('Results desk', trim($crawler->filter('[data-online-tool="publish-ended"]')->text()));
+    }
+
+    /**
      * A secret puzzle revealed at the stopwatch start: the tick is the start row's first part, directly before
      * "Start in 10 s", names the puzzle, says "test run" while unticked - and is never ticked by itself.
      */

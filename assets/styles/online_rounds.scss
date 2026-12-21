@@ -1223,6 +1223,13 @@ $online-danger: #b92740;
     }
 }
 
+// After the end: "Publish results" and "Review" side by side
+.online-control-ended-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
 // "Reveal <puzzle> at GO" - the start row's first part, directly left of "Start in 10 s"; on a phone a line of its own
 .online-control-reveal {
     flex: 0 1 24rem;

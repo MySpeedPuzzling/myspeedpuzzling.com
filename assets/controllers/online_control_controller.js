@@ -76,6 +76,11 @@ export default class extends Controller {
 
         // A start refused for its reveal list: the tick stays off until a reload shows the list as it is now
         this.revealRefused = false;
+        // The page was first drawn outside `waiting` (opened or reloaded during a countdown, a run): its reveal hash is
+        // of that stopwatch state, which no start after a cancel matches. Until a cancel's own answer brings the hash of
+        // the state after it (`revealHash`), the tick stays off and says "Reload the page" - never reloaded for the host
+        // (the control room carries their live video and microphone)
+        this.revealHashStale = false;
         this.filter = 'all';
         this.tiles = new Map();
         this.busy = false;
@@ -413,7 +418,7 @@ export default class extends Controller {
                 }
 
                 answer = response.ok && data && typeof data === 'object' && data.stopwatch
-                    ? { stopwatch: data.stopwatch }
+                    ? { stopwatch: data.stopwatch, revealHash: typeof data.revealHash === 'string' && /^[0-9a-f]{64}$/.test(data.revealHash) ? data.revealHash : null }
                     : { error: typeof data?.error === 'string' ? data.error : (response.status === 403 ? 'forbidden' : 'failed') };
             }
         } catch (e) {
@@ -431,8 +436,15 @@ export default class extends Controller {
                 this.revealRefused = true;
             }
 
+            // The cancel's answer: the hash of the round as it is now - the one a start after the cancel confirms
+            if (answer.stopwatch !== undefined && doneKey === 'done_cancelled' && answer.revealHash) {
+                this.revealCheckboxTarget.dataset.revealHash = answer.revealHash;
+                this.revealHashStale = false;
+            }
+
             this.revealCheckboxTarget.checked = false;
-            this.revealCheckboxTarget.disabled = this.revealRefused || (answer.stopwatch !== undefined && doneKey === 'done_scheduled');
+            this.revealCheckboxTarget.disabled = this.revealRefused || this.revealHashStale || (answer.stopwatch !== undefined && doneKey === 'done_scheduled');
+            this.renderRevealReload();
         }
 
         if (answer.stopwatch) {
@@ -444,6 +456,18 @@ export default class extends Controller {
 
         this.render();
         this.poll();
+    }
+
+    /**
+     * "Reload the page to reveal the puzzle at GO" under a tick kept off for its list (refused, or a hash of another
+     * stopwatch state) - shown only with the tick (`waiting`), the page itself never reloads
+     */
+    renderRevealReload() {
+        const hint = this.element.querySelector('[data-online-control-reveal-reload]');
+
+        if (hint !== null && this.hasRevealCheckboxTarget) {
+            hint.hidden = !(this.revealCheckboxTarget.disabled && (this.revealRefused || this.revealHashStale));
+        }
     }
 
     refusalText(code) {
@@ -510,11 +534,21 @@ export default class extends Controller {
         const screen = view.screen;
 
         if (screen !== this.shownScreen) {
+            // First drawn outside `waiting`: the page's reveal hash is of another stopwatch state (revealHashStale)
+            if (this.shownScreen === null && screen !== 'waiting' && this.hasRevealCheckboxTarget) {
+                this.revealHashStale = true;
+                this.revealCheckboxTarget.checked = false;
+                this.revealCheckboxTarget.disabled = true;
+                this.renderRevealReload();
+            }
+
             // A start cancelled - here, on the Round Stopwatch or in another tab: "Reveal … at GO" is back exactly as
-            // before the start, unticked and usable (never after a run: a reset round's list may have changed)
+            // before the start, unticked and usable (never after a run: a reset round's list may have changed) - unless
+            // the page's hash is of another state (revealHashStale), then off with "Reload the page"
             if (screen === 'waiting' && (this.shownScreen === 'scheduled' || this.shownScreen === 'countdown') && this.hasRevealCheckboxTarget) {
                 this.revealCheckboxTarget.checked = false;
-                this.revealCheckboxTarget.disabled = this.revealRefused;
+                this.revealCheckboxTarget.disabled = this.revealRefused || this.revealHashStale;
+                this.renderRevealReload();
             }
 
             this.shownScreen = screen;

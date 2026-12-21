@@ -16603,6 +16603,7 @@ competition_toolkit:
             checkbox: "Revelar %puzzles% al inicio"
             checkbox_delayed: "Revelar %puzzles% %minutes% min después del inicio"
             test_run: "[0,1]Prueba: el puzzle sigue en secreto|]1,Inf[Prueba: los puzzles siguen en secreto"
+            reload: "[0,1]Vuelve a cargar la página para revelar el puzzle al inicio.|]1,Inf[Vuelve a cargar la página para revelar los puzzles al inicio."
             help: "[0,1]Márcalo para el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse.|]1,Inf[Márcalo para el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse."
             help_delayed: "[0,1]Márcalo para el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto.|]1,Inf[Márcalo para el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos."
         scope:

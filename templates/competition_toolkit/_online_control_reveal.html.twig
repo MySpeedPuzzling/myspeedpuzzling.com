@@ -34,4 +34,7 @@
         {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
         <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
     </p>
+    {#- A start cancelled on another screen while this page shows a list confirmed for another stopwatch state (opened
+        during a countdown, a run): the tick stays off until a reload - never reloaded for the host (live video, mic) -#}
+    <p class="online-control-reveal-reload" data-online-control-reveal-reload role="status" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.reload'|trans({'%count%': count}) }}</p>
 </div>

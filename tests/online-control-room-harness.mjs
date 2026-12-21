@@ -34,8 +34,14 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 /**
  * One page in its own window: the controller connected, `answer(url, body)` deciding what the stopwatch's routes say
  */
-async function open(html) {
+async function open(html, { prepareState = null } = {}) {
     const { window } = new JSDOM(html, { url: 'https://msp.test/en/online-rounds/r/control', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+
+    // The page's own state changed before the controller reads it (the server's clock is the test clock, this one is not)
+    if (prepareState !== null) {
+        const script = window.document.querySelector('[data-online-control-target="initialState"]');
+        script.textContent = JSON.stringify(prepareState(JSON.parse(script.textContent)));
+    }
 
     for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData', 'getComputedStyle']) {
         globalThis[name] = name === 'window' ? window : window[name];
@@ -88,7 +94,10 @@ let asOf = 0;
 function clock(page, status, startedAtMs = null, stoppedAtMs = null) {
     asOf = Math.max(asOf, page.state.asOfMs ?? 0) + 1000;
 
-    return { roundId: page.state.round.id, status, startedAtMs, stoppedAtMs, minutesLimit: page.state.round.minutesLimit ?? 30, asOfMs: asOf };
+    // Both forms of the times, as RoundStopwatchState says them
+    const atom = (ms) => (ms === null ? null : new Date(ms).toISOString());
+
+    return { roundId: page.state.round.id, status, startedAt: atom(startedAtMs), stoppedAt: atom(stoppedAtMs), startedAtMs, stoppedAtMs, minutesLimit: page.state.round.minutesLimit ?? 30, asOfMs: asOf };
 }
 
 // ---------------------------------------------------------------- "Reveal … at GO" before, during and after a start
@@ -163,6 +172,86 @@ if (pages.reveal) {
 
     page.stop();
     results.reveal = steps;
+}
+
+// ---------------------------------------------------------------- a page opened during a ticked start's countdown
+
+// Its reveal hash is of the scheduled state, which no start after the cancel matches (SecretRevealPreview::
+// stopwatchStartHash() folds in the stopwatch and the rows' reveal moments). Its own cancel answers the hash of the
+// round after it; a cancel it only hears of keeps the tick off with "Reload the page" - the page never reloads itself.
+if (pages.scheduled) {
+    const inAnHour = (state) => {
+        const startsAtMs = Date.now() + 3_600_000;
+        const round = { ...state.round, startedAtMs: startsAtMs };
+
+        if (typeof round.startedAt === 'string') {
+            round.startedAt = new Date(startsAtMs).toISOString();
+        }
+
+        return { ...state, round };
+    };
+    const lookOf = (page) => {
+        const doc = page.window.document;
+        const tick = doc.querySelector('#online-control-reveal');
+
+        const shown = !doc.querySelector('[data-online-control-reveal]').hidden;
+
+        return {
+            shown,
+            checked: tick.checked,
+            disabled: tick.disabled,
+            // Seen: the hint and the tick's part around it
+            reload: shown && !doc.querySelector('[data-online-control-reveal-reload]').hidden,
+            screen: page.room.dataset.screen,
+        };
+    };
+    const sentOf = (page) => {
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { route, reveal: body?.reveal ?? null, hash: body?.reveal_hash ?? null };
+    };
+    const steps = {};
+
+    // Its own "Cancel the start" - the server's real answer (asOfMs moved on: the server's clock is the test clock)
+    {
+        const page = await open(pages.scheduled, { prepareState: inAnHour });
+        const doc = page.window.document;
+        steps.loaded = { ...lookOf(page), hash: doc.querySelector('#online-control-reveal').dataset.revealHash };
+        page.answer = (route) => {
+            if (route === 'cancel') {
+                const answer = structuredClone(pages.cancelAnswer);
+                answer.stopwatch.asOfMs = clock(page, null).asOfMs;
+
+                return { status: 200, body: answer };
+            }
+
+            return { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } };
+        };
+        doc.querySelector('[data-action="online-control#cancelStart"]').click();
+        await settle();
+        steps.cancelled = lookOf(page);
+        doc.querySelector('#online-control-reveal').checked = true;
+        doc.querySelector('[data-action="online-control#startInTen"]').click();
+        await settle();
+        steps.tickedStart = { ...lookOf(page), sent: sentOf(page) };
+        page.stop();
+    }
+
+    // A cancel it only hears of (the Round Stopwatch, another device): no hash comes with the push
+    {
+        const page = await open(pages.scheduled, { prepareState: inAnHour });
+        const doc = page.window.document;
+        page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+        page.controller.received(clock(page, null));
+        await settle();
+        steps.cancelledElsewhere = lookOf(page);
+        doc.querySelector('[data-action="online-control#startInTen"]').click();
+        await settle();
+        steps.startAfterwards = { ...lookOf(page), sent: sentOf(page) };
+        page.stop();
+    }
+
+    results.scheduled = steps;
 }
 
 // ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")

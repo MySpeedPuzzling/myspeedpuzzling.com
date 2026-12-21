@@ -545,7 +545,14 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
   screen's way from scheduled/countdown back to waiting, `renderClock()`). Until the demo rehearsal of 2026-12-21 it
   stayed greyed out until a reload, so the next start was a test run by accident. The cancel withdraws a ticked start's
   reveal, so the page's hash stays valid (`StopwatchRevealPagesTest`); only a refused list (`reveal_changed_meanwhile`,
-  `reveal_not_allowed`) keeps the tick off until a reload (`OnlineControlRoomScriptTest`). The JSON body gains `reveal: true, revealHash`. A `409
+  `reveal_not_allowed`) keeps the tick off until a reload (`OnlineControlRoomScriptTest`). **A page first drawn
+  outside waiting** (opened or reloaded during the countdown, on another device, during a run) shows a hash of that
+  stopwatch state - no start after the cancel matches it (the hash folds in the stopwatch and the rows' reveal moments).
+  Its own cancel's JSON answer carries `revealHash`, the hash of the round after the cancel
+  (`AbstractRoundStopwatchController`, organisers only), which the tick takes; a cancel it only hears of by the push
+  (no hash there - the public topic never carries anything of the puzzles) keeps the tick off with "Reload the page to
+  reveal the puzzle at GO" (`competition_toolkit.reveal_stopwatch.control.reload`). The page never reloads itself: the
+  control room carries the host's live video and microphone (review of #1122, 2026-12-21). The JSON body gains `reveal: true, revealHash`. A `409
   reveal_changed_meanwhile` re-fetches the control state. The reveal list goes only into the page render and the
   organiser-only control state, **never into the public `/round-stopwatch/{roundId}` topic or `GetRoundStopwatchState`
   public JSON**.

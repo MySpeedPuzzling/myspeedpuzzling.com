@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -23,6 +24,8 @@ use Symfony\Component\Process\Process;
  *   tick back exactly as before the first start - unticked and usable, also when the cancel came from elsewhere, also
  *   after "Start at" (the tick is away while a start is scheduled). Before the fix it stayed greyed out until a reload,
  *   so the next start was a test run with the puzzle kept secret by accident. Only a refused list keeps it off.
+ *   A page opened during the countdown shows a hash of that state: its own cancel answers the hash of the round after
+ *   it (the start then confirms that one), a cancel it only hears of keeps the tick off with "Reload the page".
  * - After End only the next step is solid: live video's "Hold to talk" turns outline (demo rehearsal r5-42).
  */
 final class OnlineControlRoomScriptTest extends WebTestCase
@@ -44,9 +47,24 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'stopwatch' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
         );
-        $browser->request('GET', self::PAGE);
+        $waiting = $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
         $reveal = (string) $browser->getResponse()->getContent();
+        $waitingHash = $waiting->filter('#online-control-reveal')->attr('data-reveal-hash');
+        self::assertIsString($waitingHash);
+
+        // A ticked start, then the page opened (reloaded, another device) during its countdown: its hash is of that
+        // state, so a start after the cancel would be refused with it (review of #1122) - the cancel's answer carries
+        // the hash of the round after it, which a start then confirms
+        self::stopwatch($browser, 'schedule', ['countdown' => '10', 'reveal' => '1', 'reveal_hash' => $waitingHash]);
+        $scheduledPage = $browser->request('GET', self::PAGE);
+        $scheduled = (string) $browser->getResponse()->getContent();
+        self::assertNotSame($waitingHash, $scheduledPage->filter('#online-control-reveal')->attr('data-reveal-hash'));
+        $cancelAnswer = self::stopwatch($browser, 'cancel', []);
+        self::assertSame($waitingHash, $cancelAnswer['revealHash']);
+        // The answered hash is the one the server takes now (and the round waits again for the harness's pages below)
+        self::stopwatch($browser, 'schedule', ['countdown' => '10', 'reveal' => '1', 'reveal_hash' => $waitingHash]);
+        self::stopwatch($browser, 'cancel', []);
 
         // With live video, while the round runs and after its end
         $connection = self::getContainer()->get(Connection::class);
@@ -65,8 +83,27 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $ended = $browser->request('GET', self::PAGE);
         self::assertSame('btn btn-outline-danger online-talk-hold', $ended->filter('[data-online-console="hold"]')->attr('class'));
 
-        $results = self::harness(['reveal' => $reveal, 'talk' => $talk, 'ended' => (string) $browser->getResponse()->getContent()]);
+        $results = self::harness([
+            'reveal' => $reveal,
+            'scheduled' => $scheduled,
+            'cancelAnswer' => $cancelAnswer,
+            'talk' => $talk,
+            'ended' => (string) $browser->getResponse()->getContent(),
+        ]);
         self::assertSame([], $results['errors']);
+
+        // Opened during the countdown: its own cancel gives the tick back with the hash of the round after the cancel,
+        // and the ticked start sends that one (the page's own would be refused - the puzzle kept secret by accident). A
+        // cancel it only hears of keeps the tick off and says "Reload the page" - the start then is a test run, as said
+        $hidden = ['shown' => false, 'checked' => false, 'disabled' => true, 'reload' => false];
+        $kept = ['shown' => true, 'checked' => false, 'disabled' => true, 'reload' => true, 'screen' => 'waiting'];
+        self::assertSame([
+            'loaded' => [...$hidden, 'screen' => 'scheduled', 'hash' => $scheduledPage->filter('#online-control-reveal')->attr('data-reveal-hash')],
+            'cancelled' => ['shown' => true, 'checked' => false, 'disabled' => false, 'reload' => false, 'screen' => 'waiting'],
+            'tickedStart' => [...$hidden, 'screen' => 'countdown', 'sent' => ['route' => 'schedule', 'reveal' => '1', 'hash' => $waitingHash]],
+            'cancelledElsewhere' => $kept,
+            'startAfterwards' => [...$hidden, 'screen' => 'countdown', 'sent' => ['route' => 'schedule', 'reveal' => null, 'hash' => null]],
+        ], $results['scheduled']);
 
         // After End "Publish results" (or "Review") is the one solid button: "Hold to talk" turns outline, the same
         // button - at the moment it ends and on a page opened after it
@@ -94,7 +131,32 @@ final class OnlineControlRoomScriptTest extends WebTestCase
     }
 
     /**
-     * @param array<string, string> $pages
+     * One stopwatch action as the control room posts it (JSON)
+     *
+     * @param array<string, string> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private static function stopwatch(KernelBrowser $browser, string $action, array $fields): array
+    {
+        $browser->request(
+            'POST',
+            '/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/' . $action,
+            ['_token' => 'csrf-token', ...$fields],
+            [],
+            ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json'],
+        );
+        self::assertResponseIsSuccessful();
+        $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+        self::assertIsArray($answer['stopwatch'] ?? null);
+
+        /** @var array<string, mixed> $answer */
+        return $answer;
+    }
+
+    /**
+     * @param array<string, mixed> $pages
      *
      * @return array<string, mixed>
      */

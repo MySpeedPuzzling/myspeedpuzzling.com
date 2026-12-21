@@ -48,7 +48,7 @@ final class ImportPhotosTest extends KernelTestCase
 
     public function testThePlayersOwnPhotosComeToTheirResultsOnceAskedFor(): void
     {
-        [$player, $import, $sheet, $rows] = $this->importWithPhotos('photos', [
+        [$player, $import, , $rows] = $this->importWithPhotos('photos', [
             'own' => self::link('own'),
             'port' => str_replace('.com/v0', '.com:443/v0', self::link('port')),
             'catalogue' => 'https://storage.googleapis.com/puzzletracker-96482.appspot.com/puzzle-images/zq.jpg',

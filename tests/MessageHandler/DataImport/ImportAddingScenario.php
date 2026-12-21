@@ -295,7 +295,7 @@ trait ImportAddingScenario
     }
 
     /**
-     * @return array{state: string, failure: null|string, solving_time_id: null|string, result_made: bool, collection_item_id: null|string, wish_list_item_id: null|string, already_yours_how: null|string, already_yours_solving_time_id: null|string, batch_id: null|string, undo_id: null|string, made: null|array<string, mixed>}
+     * @return array{state: string, failure: null|string, solving_time_id: null|string, result_made: bool, collection_item_id: null|string, wish_list_item_id: null|string, already_yours_how: null|string, already_yours_solving_time_id: null|string, batch_id: null|string, undo_id: null|string, made: null|array<string, mixed>, photo: null|string}
      */
     private function rowNow(string $rowId): array
     {
@@ -306,7 +306,7 @@ trait ImportAddingScenario
         self::assertIsArray($row);
         $row['made'] = is_string($row['made']) ? json_decode($row['made'], true, flags: JSON_THROW_ON_ERROR) : null;
 
-        /** @var array{state: string, failure: null|string, solving_time_id: null|string, result_made: bool, collection_item_id: null|string, wish_list_item_id: null|string, already_yours_how: null|string, already_yours_solving_time_id: null|string, batch_id: null|string, undo_id: null|string, made: null|array<string, mixed>} $row */
+        /** @var array{state: string, failure: null|string, solving_time_id: null|string, result_made: bool, collection_item_id: null|string, wish_list_item_id: null|string, already_yours_how: null|string, already_yours_solving_time_id: null|string, batch_id: null|string, undo_id: null|string, made: null|array<string, mixed>, photo: null|string} $row */
         return $row;
     }
 

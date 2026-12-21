@@ -1273,6 +1273,6 @@ SQL, ['importId' => $importId])->fetchFirstColumn();
      */
     public function withFailedPhoto(DataImport $import): array
     {
-        return array_values($this->entityManager->getRepository(DataImportRow::class)->findBy(['import' => $import, 'photo' => ImportRowPhoto::Failed]));
+        return $this->entityManager->getRepository(DataImportRow::class)->findBy(['import' => $import, 'photo' => ImportRowPhoto::Failed]);
     }
 }

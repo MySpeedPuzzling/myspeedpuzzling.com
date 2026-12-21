@@ -74,6 +74,8 @@ export default class extends Controller {
             this.revealCheckboxTarget.checked = false;
         }
 
+        // A start refused for its reveal list: the tick stays off until a reload shows the list as it is now
+        this.revealRefused = false;
         this.filter = 'all';
         this.tiles = new Map();
         this.busy = false;
@@ -422,11 +424,15 @@ export default class extends Controller {
 
         if (this.hasRevealCheckboxTarget) {
             // A start goes through once - and a list that changed meanwhile is not confirmed again from this page: the
-            // organiser reloads it to see the list as it is now
+            // organiser reloads it to see the list as it is now (`revealRefused` stays until then). A cancelled start
+            // gives the tick back as it was before the start (renderClock(): back to `waiting`) - the cancel takes a
+            // ticked start's reveal back, so the list shown is the list again
+            if (answer.error === 'reveal_changed_meanwhile' || answer.error === 'reveal_not_allowed') {
+                this.revealRefused = true;
+            }
+
             this.revealCheckboxTarget.checked = false;
-            this.revealCheckboxTarget.disabled = answer.stopwatch !== undefined
-                || answer.error === 'reveal_changed_meanwhile'
-                || answer.error === 'reveal_not_allowed';
+            this.revealCheckboxTarget.disabled = this.revealRefused || (answer.stopwatch !== undefined && doneKey === 'done_scheduled');
         }
 
         if (answer.stopwatch) {
@@ -504,6 +510,13 @@ export default class extends Controller {
         const screen = view.screen;
 
         if (screen !== this.shownScreen) {
+            // A start cancelled - here, on the Round Stopwatch or in another tab: "Reveal … at GO" is back exactly as
+            // before the start, unticked and usable (never after a run: a reset round's list may have changed)
+            if (screen === 'waiting' && (this.shownScreen === 'scheduled' || this.shownScreen === 'countdown') && this.hasRevealCheckboxTarget) {
+                this.revealCheckboxTarget.checked = false;
+                this.revealCheckboxTarget.disabled = this.revealRefused;
+            }
+
             this.shownScreen = screen;
             this.statusBadgeTarget.textContent = this.t(`status_${screen}`);
             this.statusBadgeTarget.className = `mng-pill online-control-state online-control-state--${screen}`;

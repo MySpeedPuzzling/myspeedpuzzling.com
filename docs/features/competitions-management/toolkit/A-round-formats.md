@@ -539,7 +539,13 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
 - **Online control room** (`templates/online_rounds/control.html.twig`, `online_control_controller.js`): the same
   checkbox next to "Start in 10 s" / "Start at" - since 2026-12-21 the start row's first part, directly left of "Start in
   10 s", labelled "Reveal **<names>** at GO" with an amber "Test run: the puzzle stays secret" while unticked (still
-  unticked on every load; `_online_control_reveal.html.twig`, keys `competition_toolkit.reveal_stopwatch.control.*`). The JSON body gains `reveal: true, revealHash`. A `409
+  unticked on every load; `_online_control_reveal.html.twig`, keys `competition_toolkit.reveal_stopwatch.control.*`).
+  It is away while a start is scheduled or counting down; **a cancelled start gives it back exactly as before the first
+  start** - unticked and usable, whether the cancel came from this page, the Round Stopwatch or another tab (the
+  screen's way from scheduled/countdown back to waiting, `renderClock()`). Until the demo rehearsal of 2026-12-21 it
+  stayed greyed out until a reload, so the next start was a test run by accident. The cancel withdraws a ticked start's
+  reveal, so the page's hash stays valid (`StopwatchRevealPagesTest`); only a refused list (`reveal_changed_meanwhile`,
+  `reveal_not_allowed`) keeps the tick off until a reload (`OnlineControlRoomScriptTest`). The JSON body gains `reveal: true, revealHash`. A `409
   reveal_changed_meanwhile` re-fetches the control state. The reveal list goes only into the page render and the
   organiser-only control state, **never into the public `/round-stopwatch/{roundId}` topic or `GetRoundStopwatchState`
   public JSON**.

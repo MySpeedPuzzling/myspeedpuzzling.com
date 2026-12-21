@@ -1,7 +1,7 @@
 // The browser runner's verdicts (stats.mjs): `node --test tools/online-load/browsers/stats.test.mjs`
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calibrationStop, cpuBusyBetween, isMeetingFull, layerOf, quantile, summarise } from './stats.mjs';
+import { calibrationStop, cpuBusyBetween, isMeetingFull, layerOf, meeting1206, quantile, summarise } from './stats.mjs';
 
 function camera(fps, { q = 'none', h = 720, codes = {}, startDelayMs = 4000 } = {}) {
     const samples = [];
@@ -81,12 +81,108 @@ test('CPU busy from /proc/stat', () => {
     assert.equal(cpuBusyBetween(before, after), 0.5);
 });
 
-test('1206 only in the shape of an error code', () => {
-    for (const text of ['{"code":1206,"message":"Meeting is full"}', 'Error 1206: the meeting has reached its participant limit', 'RTKError code=1206', 'meeting full (1206)', 'status: 1206']) {
+test('1206 counts as a full meeting only with a full meeting\'s words', () => {
+    // Cloudflare's error list: 1206 = "Max participants limit reached"
+    for (const text of ['{"code":1206,"message":"Max participants limit reached"}', 'Error 1206: meeting is full', 'RTKError: maximum participants (1206)', '1206 - The meeting has reached its maximum participant capacity']) {
+        assert.equal(meeting1206(text), 'full', text);
         assert.equal(isMeetingFull(text), true, text);
     }
 
-    for (const text of ['video-token took 1206 ms', 'frame 1206 decoded', 'error: request took 1206 ms', 'peer 01a2-1206-7c1c joined', '', null]) {
-        assert.equal(isMeetingFull(text), false, String(text));
+    // The web SDK's own 1206 (checked in its chunk): an error, but not a full meeting - a hint to read, never the verdict
+    for (const text of ['RTKError: MANUAL subscription mode was not activated. code: 1206', '{"code":"1206"}', 'status=1206']) {
+        assert.equal(meeting1206(text), 'other', text);
+        assert.equal(isMeetingFull(text), false, text);
     }
+
+    for (const text of ['video-token took 1206 ms', 'frame 1206 decoded', 'error: request took 1206 ms', 'peer 01a2-1206-7c1c joined']) {
+        assert.equal(meeting1206(text), 'hint', text);
+        assert.equal(isMeetingFull(text), false, text);
+    }
+
+    for (const text of ['', null, 'code 12060', 'took 41206 ms']) {
+        assert.equal(meeting1206(text), null, String(text));
+    }
+});
+
+// A lounge viewer after its Finished tap: `count` tiles painting `fps` frames a second at height `h`
+function viewer({ count = 16, fps = 20, h = 180, loungeAtMs = 1000, samples: n = 12 } = {}) {
+    const samples = [];
+
+    for (let i = 0; i < n; i++) {
+        const atMs = 1000 + i * 5000;
+        samples.push({
+            atMs,
+            rows: [{ t: 'pc', state: 'connected' }],
+            videos: [...Array(count).keys()].map((k) => ({ area: 'tile', track: `t${k}`, w: h * 16 / 9, h, ready: 4, frames: i * 5 * (Array.isArray(fps) ? fps[k % fps.length] : fps), dropped: 0, shown: true })),
+        });
+    }
+
+    return { role: 'lounge', label: 'Lounge 1', startedAtMs: 0, samples, errors: [], codes: {}, loungeAtMs };
+}
+
+test('lounge tiles: 16 small tiles at 20 fps are ok; a tile per track, its first 10 s not judged', () => {
+    const summary = summarise(viewer());
+
+    assert.equal(summary.tiles.distinct, 16);
+    assert.equal(summary.tiles.shownMax, 16);
+    assert.equal(summary.tiles.fpsMedian, 20);
+    assert.equal(summary.tiles.heightOkShare, 1);
+    assert.equal(summary.verdict, 'ok');
+});
+
+test('lounge tiles: too small, too slow, none, never in the lounge', () => {
+    assert.match(summarise(viewer({ h: 90 })).verdict, /tiles at ≥ 180p in 0 %/);
+    assert.match(summarise(viewer({ fps: [20, 12] })).verdict, /tiles ≥ 18 fps in 50 %/);
+    assert.match(summarise(viewer({ count: 0 })).verdict, /no lounge tile shown/);
+    assert.match(summarise(viewer({ loungeAtMs: null })).verdict, /never got into the lounge/);
+    // Only what came after the tap counts
+    assert.equal(summarise(viewer({ loungeAtMs: 1000 + 11 * 5000 })).tiles.judgedSamples, 0);
+});
+
+// The stage host: its camera (the clip's 24 fps, simulcast layers) and its microphone
+function stageHost({ fps = 24, energy = true, bytes = true, onAirAtMs = 1000 } = {}) {
+    const samples = [];
+
+    for (let i = 0; i < 12; i++) {
+        samples.push({
+            atMs: 1000 + i * 5000,
+            rows: [
+                { t: 'pc', state: 'connected' },
+                { t: 'out', rid: 'f', fps, h: 720, q: 'none', frames: 100 + i, bytes: i * 400000, active: true },
+                { t: 'out', rid: 'q', fps: 15, h: 180, q: 'none', frames: 100 + i, bytes: i * 50000, active: true },
+                { t: 'aout', bytes: bytes ? i * 20000 : 0 },
+                { t: 'asrc', level: energy ? 0.3 : 0, energy: energy ? i * 0.5 : 0 },
+            ],
+            videos: [],
+        });
+    }
+
+    return { role: 'stage', label: 'Stage host 1', startedAtMs: 0, samples, errors: [], codes: {}, capFps: 24, onAirAtMs };
+}
+
+test('the stage host: judged on its biggest layer against its clip\'s rate, with sound', () => {
+    const summary = summarise(stageHost());
+
+    assert.equal(summary.sent.hFpsMedian, 24);
+    assert.equal(summary.sent.healthyFps, 24 * 0.9);
+    assert.ok(summary.audio.sentKb > 0);
+    assert.ok(summary.audio.micEnergy > 0);
+    assert.equal(summary.verdict, 'ok');
+
+    assert.match(summarise(stageHost({ energy: false })).verdict, /microphone silent/);
+    assert.match(summarise(stageHost({ bytes: false })).verdict, /never sent sound/);
+    assert.match(summarise(stageHost({ onAirAtMs: null })).verdict, /never went on air/);
+    assert.match(summarise(stageHost({ fps: 15 })).verdict, /main layer healthy in 0 %/);
+});
+
+test('a page that received the stage: its stage card moved, sound came in', () => {
+    const device = camera(24);
+    device.samples.forEach((sample, i) => {
+        sample.rows.push({ t: 'ain', bytes: i * 1000, energy: i });
+        sample.videos = [{ area: 'stage', track: 's1', w: 1280, h: 720, ready: 4, frames: i * 100, dropped: 0, shown: true }];
+    });
+    const summary = summarise(device);
+
+    assert.equal(summary.received.heardSamples, 19);
+    assert.equal(summary.received.stageSamples, 19);
 });

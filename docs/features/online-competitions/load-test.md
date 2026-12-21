@@ -255,12 +255,28 @@ Flags on **every** browser, no exception (in the code, not an option):
   publishes by itself, MANUAL subscriptions as it does), second device (the camera page's pairing code, `/pair#CODE`,
   sent on as `#paired` controls), host (signed in as the test event's maintainer, the control room; host 1 presses
   "Start in 10 s" `--start-in` seconds after the last device joined), spectator (watch page).
-  **Not built yet** (before Run B, 5 Jan): the host's stage publishing camera + microphone, 16-tile lounge viewers.
+  **Stage host** (`--stage N`; `STAGE_HOST_EMAIL` / `STAGE_HOST_PASSWORD`, else the host's account - one account in the
+  control room and on the stage at once worked locally): the event day's stage page, "Start camera and microphone"
+  (pressed until the hall is there), on the stage, the Host scene, Go live. Its fake camera is the clip, its fake
+  microphone a 440 Hz tone (`input/tone.wav`; an input - the browser's output stays muted). Judged on its camera's
+  biggest layer against the clip's rate (≤ 30), on sound going out and the tone's energy in the microphone; every
+  participant page counts the 5-s samples in which its stage card painted new frames and sound came in ("stage
+  reached" in the report). **The stage shows on participants' pages only for a public event** (a draft's stage is its
+  hosts' alone) and only before the start, after Done and after the round - never while solving.
+  **Lounge viewer** (`--lounge N`, the links right after the cameras', a 1280 × 800 computer window = 16 tiles a page):
+  joins as a camera, taps Finished `--lounge-after` seconds after the start (a review round makes no official result,
+  so the clean-up still works), "Go to the lounge" in the result window, then `--lounge-tab` (wall: the round's
+  cameras still solving; everyone: the lounge's cameras). Each tile's `<video>` is read: painted frames → fps, height,
+  dropped frames; judged after its first 10 s on ≥ 180p and ≥ 18 fps (the small layer's 20 fps × 90 %) in ≥ 95 % of
+  samples. Not built: `--calibrate` for viewers (it needs a fixed set of finished cameras to watch) - calibrate them by
+  hand, a fixed `--lounge` on one box and the CPU off the report's timeline.
 - **Collected per page, every 5 s** (`browsers/stats.mjs`, a hook on `RTCPeerConnection`): `getStats()` - outgoing
-  fps, frame height and `qualityLimitationReason` per layer, the camera's own fps (`media-source`), incoming fps, loss
-  (`remote-inbound-rtp`), connection state; the join time (navigation → ready); console errors; **1206** wherever it
-  shows (console, the key answers, WebSocket frames); 4xx of the key endpoints. Drop and rejoin: `--rejoin N
-  --rejoin-after S` closes N camera pages at S seconds and opens them again.
+  fps, frame height and `qualityLimitationReason` per layer, the camera's own fps (`media-source`), incoming fps,
+  dropped frames and freezes, loss (`remote-inbound-rtp`), sound out / in and the microphone's energy, connection
+  state; every `<video>` on the page (painted frames, height); the join time (navigation → ready); console errors;
+  **1206** wherever it shows (console, the key answers, WebSocket frames - counted only next to a full meeting's words,
+  §3.3); 4xx of the key endpoints. Drop and rejoin: `--rejoin N --rejoin-after S` closes N camera pages at S seconds
+  and opens them again. `--shots` (local only): a picture of every page at the end.
 - Plus the box itself: CPU every 5 s in the report's timeline (`/proc/stat`; in a capped container the cap's own use),
   so a slow box is never mistaken for slow video. The first 20 s of a camera's sending are its warm-up and are not
   judged. `--calibrate`: +`--step` cameras (5) every `--step-every` seconds (120, at least 60) until, over the step's
@@ -288,6 +304,13 @@ the same time k6 with 10 phones (2 with a second device), 2 control-room tabs an
   GO p95 110 ms, 123 uploads, the stream's updates p95 7 ms (`match=`).
 - The tools stop where they must: production is refused outside 05:00-07:00 Prague or without the flag (unit tests in
   `lib/target.test.mjs`), the clean-up deleted only what it seeded.
+- **Stage host and lounge viewer (second walk, same day, a public event):** 2 cameras + 1 lounge viewer + 1 stage
+  host + 1 host through a 6-minute round. The stage host went on air in ~10 s and sent its camera at 30 fps / ~1.5
+  Mbit/s with the tone's sound; its picture and sound reached **3 of 3** participant pages (before the start, and the
+  lounge viewer after Done). The lounge viewer's Puzzle wall showed the 2 cameras still solving: **20 fps median, p5
+  18.7, every sample ≥ 180p, 97 % healthy, 5 % frames dropped**. The Mac holds only 2-3 cameras, so this proves the
+  mechanism with 2 tiles, not 16 - the full wall is Run B's. The clean-up read "10 of 10 people" and deleted the
+  Finished taps' 40 pictures first. No 1206 of any kind.
 
 **How many browsers one server holds** - no public figure fits our page:
 - Loadero sizes a video participant at 1 core + 2 GB, and a group call at 2 cores + 4 GB
@@ -311,7 +334,11 @@ devices, or ~14 camera + 14 second devices. **The dry run measures the real numb
   ([RealtimeKit limits](https://developers.cloudflare.com/realtime/realtimekit/platform/limits/),
   [API limits](https://developers.cloudflare.com/fundamentals/api/reference/limits/)).
 - **Participants per meeting: not published.** Error 1206 "Max participants limit reached" exists, so a cap per plan exists
-  ([error codes](https://developers.cloudflare.com/realtime/realtimekit/humans/core/error-codes/)). The only number found is an
+  ([error codes](https://developers.cloudflare.com/realtime/realtimekit/humans/core/error-codes/)). [measured 2026-12-21]
+  The same number has a second meaning: the web SDK in our build throws 1206 for "MANUAL subscription mode was not
+  activated" (Cloudflare's [view modes](https://developers.cloudflare.com/realtime/realtimekit/humans/core/view-modes/)
+  page says so too). The runner counts `1206` only next to a full meeting's words; any other error-shaped 1206 is
+  `1206_other` (read its line in the errors), any other number 1206 `1206_hint`. The only number found is an
   unofficial "100 per session" in a third-party file. **Our hall is one meeting of ~305 peers, so this is the first question:**
   a support ticket to Cloudflare before any server is rented, plus a cheap probe in the dry run (110 idle browsers in one
   meeting).
@@ -471,7 +498,8 @@ sed "s/__REF__/$SHA/g" tools/online-load/cloud/cloud-init.yaml > /tmp/msp-cloud-
 curl -fsSL "https://raw.githubusercontent.com/MySpeedPuzzling/myspeedpuzzling.com/$SHA/tools/online-load/cloud/bootstrap.sh" \
   -o bootstrap.sh && REF=$SHA bash bootstrap.sh       # ~10 min; ends with "Ready: …" and the clock line
 #    (bootstrap.sh has never run on a real box before this - read its log, /var/log/msp-load-bootstrap.log; it pins
-#    the k6, xk6 and PHP images by digest and sets NODE_SH_DIRECT=1 in /etc/profile.d/msp-load.sh)
+#    the k6, xk6 and PHP images by digest and writes them + NODE_SH_DIRECT=1 to tools/online-load/.box.env, which
+#    k6.sh, build-k6.sh and node.sh read themselves - also over a plain `ssh root@<box> '…'`)
 # b. The host: a made-up maintainer account on the SANDBOX, made by Jan on its server (never a real person's):
 #    php bin/console security:hash-password  → the hash (or PHP's password_hash(…, PASSWORD_BCRYPT)), then
 #    echo '{"email":"load-host@<a domain of ours>","name":"Load Host","code":"loadhost1","passwordHash":"<hash>",
@@ -503,12 +531,16 @@ bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --
 #    --duration counts once a box's browsers are all open (~4 s each), so both overlap for 5 min
 bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 360  # CCX63
 bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 560  # CPX62
-#    any "1206" in either report = no-go for the one-hall design (§6) - stop here and tell Jan
-# 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell): host 1 starts the round 60 s after the
-#    last device, 3 cameras drop and rejoin 4 min after the start; at the same time on the CPX62 the k6 phones of the
-#    same round:
+#    any "1206" in either report = no-go for the one-hall design (§6) - stop here and tell Jan. A `1206_other` is
+#    not that yet: read its line in the report's errors (the SDK's own 1206 = manual subscription, §3.3) and tell Jan
+# 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell): a stage host on air with camera + tone
+#    before the start, host 1 starts the round 60 s after the last device, 3 cameras drop and rejoin 4 min after the
+#    start, 2 lounge viewers (links 130-131, right after the cameras' 120-129) tap Finished 2 min after the start and
+#    watch the Puzzle wall; at the same time on the CPX62 the k6 phones of the same round (links 140-159):
 bash node.sh browsers/run.mjs --target sandbox --name dry20 --offset 120 --cameras 10 --seconds 10 --hosts 1 \
-  --spectators 5 --max-browsers 26 --start-in 60 --duration 660 --rejoin 3 --rejoin-after 240          # CCX63
+  --spectators 5 --stage 1 --lounge 2 --lounge-after 120 --max-browsers 29 --start-in 60 --duration 660 \
+  --rejoin 3 --rejoin-after 240                                                                         # CCX63
+#    the report's "stageReached" must say the picture and sound reached every camera and lounge page
 SCRIPT=evening bash k6.sh dry20-k6 -e TARGET=sandbox -e ROSTER=/input/roster.json -e OFFSET=140 -e N=20 \
   -e SECONDS=0 -e SPECTATORS=5 -e DURATION=14m                                                          # CPX62
 chronyc tracking
@@ -520,8 +552,8 @@ scope first (`TARGET=sandbox tools/online-load/node.sh seed.mjs cleanup` prints 
 pictures), and `… cleanup --confirm` only after Jan's OK in chat for that exact scope (§5.6) - or keep it for 5 Jan.
 
 Not covered by the tools yet (to build before 5 Jan if the dry run says they matter): `--calibrate` grows cameras only
-(second devices and lounge viewers are calibrated by hand: a fixed `--seconds` / `--spectators` on one box, CPU read off
-the report's timeline); the host's own stage camera and microphone; 16-tile lounge viewers.
+(second devices and lounge viewers are calibrated by hand: a fixed `--seconds` / `--lounge` on one box, CPU read off
+the report's timeline).
 
 ### 5.3 Telling the other apps apart, and protecting them
 

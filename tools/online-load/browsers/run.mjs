@@ -9,7 +9,14 @@
  *   browser opens /pair#CODE and is sent to the personal link as the Done button (venue.md §4);
  * - hosts: sign in (HOST_EMAIL / HOST_PASSWORD - a maintainer of the test event, never a real person's account), the
  *   control room; host 1 presses "Start in 10 s" --start-in seconds after the last device joined;
- * - spectators: the round's watch page (a hidden viewer).
+ * - spectators: the round's watch page (a hidden viewer);
+ * - stage hosts (--stage): signed in like a host (STAGE_HOST_EMAIL / STAGE_HOST_PASSWORD, else HOST_*), the event day's
+ *   stage page: "Start camera and microphone" (fake camera = the clip, fake microphone = a 440 Hz tone - an input; the
+ *   browser's output stays muted), joins the stage, the Host scene, "Go live" - its camera and voice go to every page
+ *   of the day (venue-parts.md §3);
+ * - lounge viewers (--lounge): a personal link on a computer-sized window (16 tiles a page), joins as a camera, taps
+ *   Finished --lounge-after seconds after the start and opens the lounge's Puzzle wall (--lounge-tab wall: the round's
+ *   cameras still solving; Everyone = the lounge's cameras) - every tile's painted frames and height are read.
  *
  * Every page's RTCPeerConnections are read with getStats() every 5 s (stats.mjs): outgoing fps per layer, frame
  * height, qualityLimitationReason, received fps, loss, connection state; join time; console errors, the video
@@ -27,7 +34,8 @@
  * limited), --max-browsers 8 (a shared Mac; a CCX63 takes ~30), --max-cpu 0.75 and --min-healthy 0.9 (calibration: the
  * step's cameras' samples with the main layer ≥ 21.6 fps, pooled), --rejoin N
  * --rejoin-after 480 (drop and rejoin: N camera pages closed and opened again that many seconds after the start was
- * pressed, or after every browser is open).
+ * pressed, or after every browser is open), --stage N, --stage-audio input/tone.wav, --lounge N, --lounge-after 60,
+ * --lounge-tab wall|everyone|speaker, --shots (local: a picture of every page at the end).
  * Production: ALLOW_PRODUCTION=yes and the 05:00-07:00 Prague window for the whole run (lib/target.js).
  */
 
@@ -39,7 +47,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { hostOf, redactTokens, resolveTarget } from '../lib/target.js';
 import { htmlReport } from './report.mjs';
-import { calibrationStop, COLLECT, cpuBusyBetween, isMeetingFull, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise } from './stats.mjs';
+import { calibrationStop, COLLECT, cpuBusyBetween, meeting1206, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise, TILE_HEALTHY_FPS, TILE_MIN_HEIGHT } from './stats.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_EVERY_MS = 5000;
@@ -56,6 +64,13 @@ const { values: args } = parseArgs({
         seconds: { type: 'string', default: '0' },
         hosts: { type: 'string', default: '0' },
         spectators: { type: 'string', default: '0' },
+        stage: { type: 'string', default: '0' },
+        lounge: { type: 'string', default: '0' },
+        'lounge-after': { type: 'string', default: '60' },
+        'lounge-tab': { type: 'string', default: 'wall' },
+        'stage-audio': { type: 'string', default: join(DIR, 'input', 'tone.wav') },
+        // A picture of every page at the end (out/<name>/end-*.png) - the local stack only (made-up data, no links)
+        shots: { type: 'boolean', default: false },
         'start-in': { type: 'string', default: '-1' },
         duration: { type: 'string' },
         clip: { type: 'string', default: join(DIR, 'input', 'clip.y4m') },
@@ -101,7 +116,10 @@ if (!existsSync(args.roster)) {
 }
 
 const roster = JSON.parse(readFileSync(args.roster, 'utf8'));
-const counts = { cameras: whole('cameras'), seconds: whole('seconds'), hosts: whole('hosts'), spectators: whole('spectators') };
+const counts = { cameras: whole('cameras'), seconds: whole('seconds'), hosts: whole('hosts'), spectators: whole('spectators'), stage: whole('stage'), lounge: whole('lounge') };
+const browsersAsked = Object.values(counts).reduce((a, b) => a + b, 0);
+const loungeAfterMs = whole('lounge-after') * 1000;
+const stageLogin = { email: process.env.STAGE_HOST_EMAIL || process.env.HOST_EMAIL, password: process.env.STAGE_HOST_PASSWORD || process.env.HOST_PASSWORD };
 const offset = whole('offset');
 const maxBrowsers = whole('max-browsers', 1);
 const launchGapMs = whole('launch-gap');
@@ -113,7 +131,7 @@ let site;
 
 try {
     // --duration counts from the moment every browser is open: the launch (≤ ~5 s a browser) comes on top
-    const launchEstimateMs = (counts.cameras + counts.seconds + counts.hosts + counts.spectators) * (Number(args['launch-gap']) + 5000);
+    const launchEstimateMs = browsersAsked * (Number(args['launch-gap']) + 5000);
     site = resolveTarget({ target: args.target, baseUrl: roster.baseUrl, prefix: process.env.NAME_PREFIX, allowProduction: process.env.ALLOW_PRODUCTION, durationMs: durationMs + launchEstimateMs + 60000 });
 } catch (e) {
     fail(e.message);
@@ -149,31 +167,62 @@ if (counts.seconds > counts.cameras) {
     fail('--seconds pairs with cameras: at most --cameras of them');
 }
 
-if (!args.calibrate && counts.cameras + counts.seconds + counts.hosts + counts.spectators > maxBrowsers) {
-    fail(`${counts.cameras + counts.seconds + counts.hosts + counts.spectators} browsers > --max-browsers ${maxBrowsers}`);
+if (!args.calibrate && browsersAsked > maxBrowsers) {
+    fail(`${browsersAsked} browsers > --max-browsers ${maxBrowsers}`);
 }
 
-if (offset + counts.cameras > roster.links.length) {
-    fail(`the roster has ${roster.links.length} links - not enough for --offset ${offset} + ${counts.cameras} cameras`);
+// Links: the cameras from --offset, the lounge viewers right after them
+if (offset + counts.cameras + counts.lounge > roster.links.length) {
+    fail(`the roster has ${roster.links.length} links - not enough for --offset ${offset} + ${counts.cameras} cameras + ${counts.lounge} lounge viewers`);
+}
+
+if (args.calibrate && (counts.stage > 0 || counts.lounge > 0)) {
+    fail('--calibrate grows cameras only - stage hosts and lounge viewers are for a round');
+}
+
+if (!['wall', 'everyone', 'speaker'].includes(args['lounge-tab'])) {
+    fail('--lounge-tab is wall, everyone or speaker');
+}
+
+if (counts.lounge > 0 && Number(args['start-in']) < 0) {
+    fail('lounge viewers tap Finished after the start: --start-in (and --hosts 1) is needed');
 }
 
 if (counts.hosts > 0 && (!process.env.HOST_EMAIL || !process.env.HOST_PASSWORD)) {
     fail('hosts need HOST_EMAIL and HOST_PASSWORD (the test event\'s maintainer account) in the environment');
 }
 
-for (const file of [args.clip, args.audio]) {
+if (counts.stage > 0 && (!stageLogin.email || !stageLogin.password)) {
+    fail('stage hosts need STAGE_HOST_EMAIL / STAGE_HOST_PASSWORD (or HOST_EMAIL / HOST_PASSWORD) in the environment');
+}
+
+for (const file of [args.clip, args.audio, ...(counts.stage > 0 ? [args['stage-audio']] : [])]) {
     if (!existsSync(file)) {
         fail(`no ${file} - run make-clip.sh first`);
     }
 }
 
+// The clip's frame rate (its y4m header "F24:1"): what a camera fed by it can give at most
+const clipFps = (() => {
+    try {
+        const head = readFileSync(args.clip, { encoding: 'latin1' }).slice(0, 200);
+        const match = /\bF(\d+):(\d+)/.exec(head.split('\n')[0]);
+
+        return match ? Number(match[1]) / Number(match[2]) : null;
+    } catch (e) {
+        return null;
+    }
+})();
+
 const outDir = join(DIR, 'out', args.name);
 mkdirSync(outDir, { recursive: true });
 
-const launchArgs = [
+// The stage host's microphone is a tone (proof that sound goes out); everybody else's is silence. The browser's own
+// output is muted for all (ALWAYS_ARGS)
+const launchArgsFor = (role) => [
     ...ALWAYS_ARGS,
     `--use-file-for-fake-video-capture=${resolve(args.clip)}`,
-    `--use-file-for-fake-audio-capture=${resolve(args.audio)}`,
+    `--use-file-for-fake-audio-capture=${resolve(role === 'stage' ? args['stage-audio'] : args.audio)}`,
     // The local stack is plain http on the Docker network: camera and microphone need a secure origin
     ...(site.target === 'local' && site.baseUrl.startsWith('http://') ? [`--unsafely-treat-insecure-origin-as-secure=${site.baseUrl}`] : []),
 ];
@@ -194,11 +243,14 @@ async function openDevice(role, label) {
     // The full Chromium in its new headless mode (channel `chromium`), not the headless shell: the shell ignores
     // --unsafely-treat-insecure-origin-as-secure (no camera on the local stack's http) and is further from a phone's
     // WebRTC (tried 2026-12-21)
-    const browser = await chromium.launch({ headless: true, channel: 'chromium', args: launchArgs });
+    const browser = await chromium.launch({ headless: true, channel: 'chromium', args: launchArgsFor(role) });
+    // Computers: hosts, the stage, spectators and lounge viewers (the lounge shows 16 tiles a page from 768 px wide -
+    // lounge_panel.js PAGE_TILES_WIDE); phones: cameras and second devices
+    const computer = ['host', 'stage', 'spectator', 'lounge'].includes(role);
     const context = await browser.newContext({
-        viewport: role === 'host' ? { width: 1440, height: 900 } : { width: 390, height: 844 },
-        isMobile: role !== 'host' && role !== 'spectator',
-        hasTouch: role !== 'host' && role !== 'spectator',
+        viewport: role === 'host' || role === 'stage' ? { width: 1440, height: 900 } : computer ? { width: 1280, height: 800 } : { width: 390, height: 844 },
+        isMobile: !computer,
+        hasTouch: !computer,
         permissions: ['camera', 'microphone'],
         userAgent: undefined,
     });
@@ -224,23 +276,32 @@ function attachListeners(device) {
             device.errors.push(line);
         }
     };
+    // stats.mjs meeting1206(): only "1206 + a full meeting's words" is the verdict's 1206; an error-shaped 1206 without
+    // them (the SDK's own 1206 = manual subscription not active) is `1206_other`, any other 1206 `1206_hint`
+    const count1206 = (text) => {
+        const kind = meeting1206(text);
 
-    // 1206 only in the shape of an error code (stats.mjs isMeetingFull) - "took 1206 ms" is no full meeting
+        if (kind === 'full') {
+            count('1206');
+        } else if (kind !== null) {
+            count(`1206_${kind}`);
+
+            if (kind === 'other') {
+                note(`1206 (not a full meeting?): ${text}`);
+            }
+        }
+    };
+
     page.on('console', (message) => {
         if (message.type() === 'error') {
             note(message.text());
         }
 
-        if (isMeetingFull(message.text())) {
-            count('1206');
-        }
+        count1206(message.text());
     });
     page.on('pageerror', (error) => {
         note(`pageerror: ${error.message}`);
-
-        if (isMeetingFull(error.message)) {
-            count('1206');
-        }
+        count1206(error.message);
     });
     page.on('response', async (response) => {
         const url = response.url();
@@ -255,9 +316,7 @@ function attachListeners(device) {
             try {
                 const body = await response.text();
 
-                if (isMeetingFull(body)) {
-                    count('1206');
-                }
+                count1206(body);
 
                 note(`${response.status()} ${url}: ${body.slice(0, 200)}`);
             } catch (e) {
@@ -270,9 +329,7 @@ function attachListeners(device) {
     page.on('websocket', (socket) => {
         socket.on('framereceived', ({ payload }) => {
             if (typeof payload === 'string') {
-                if (isMeetingFull(payload)) {
-                    count('1206');
-                }
+                count1206(payload);
             } else if (Buffer.from(payload).includes('1206')) {
                 count('ws_1206');
             }
@@ -433,18 +490,158 @@ async function secondDevice(index, cameraDevice) {
     return device;
 }
 
+async function signIn(page, email, password) {
+    await page.goto(`${site.baseUrl}/login`, { waitUntil: 'domcontentloaded' });
+    await page.fill('#login-form input[name="email"]', email);
+    await page.fill('#login-form input[name="password"]', password);
+    await Promise.all([page.waitForURL((url) => !String(url).includes('/login'), { timeout: 30000 }), page.click('#login-form button[type="submit"]')]);
+}
+
 async function host(index) {
     const device = await openDevice('host', `Host ${index + 1}`);
     const { page } = device;
-    await page.goto(`${site.baseUrl}/login`, { waitUntil: 'domcontentloaded' });
-    await page.fill('#login-form input[name="email"]', process.env.HOST_EMAIL);
-    await page.fill('#login-form input[name="password"]', process.env.HOST_PASSWORD);
-    await Promise.all([page.waitForURL((url) => !String(url).includes('/login'), { timeout: 30000 }), page.click('#login-form button[type="submit"]')]);
+    await signIn(page, process.env.HOST_EMAIL, process.env.HOST_PASSWORD);
     await page.goto(`${site.baseUrl}/en/online-rounds/${roster.roundId}/control`, { waitUntil: 'domcontentloaded' });
     device.joinedAtMs = Date.now();
     log(`${device.label} in the control room`);
 
     return device;
+}
+
+const isShown = async (page, selector) => page.locator(selector).first().isVisible().catch(() => false);
+
+/**
+ * A host on the stage (templates/online_stage/page.html.twig, online_stage_controller.js): camera + microphone in the
+ * day's hall, on the stage, the Host scene, Go live - the way a host starts the evening
+ */
+async function stageHost(index) {
+    const device = await openDevice('stage', `Stage host ${index + 1}`);
+    const { page } = device;
+    device.capFps = clipFps;
+    await signIn(page, stageLogin.email, stageLogin.password);
+    await page.goto(`${site.baseUrl}/en/online-competitions/${roster.competitionId}/stage?round=${roster.roundId}`, { waitUntil: 'domcontentloaded' });
+
+    // "Start camera and microphone" says error_not_connected until the hall's session is there: pressed again until
+    // the page shows Mute (= its camera and microphone run)
+    const until = Date.now() + 90000;
+    let started = false;
+
+    while (!started && Date.now() < until && !stopping && !windowOver()) {
+        if (await isShown(page, '[data-online-stage-target="start"]')) {
+            await page.locator('[data-online-stage-target="start"]').first().click().catch(() => {});
+        }
+
+        await page.waitForTimeout(2000);
+        started = await isShown(page, '[data-online-stage-target="mute"]');
+    }
+
+    if (!started) {
+        await snapshot(device, 'the stage page did not start camera and microphone in 90 s');
+
+        return device;
+    }
+
+    device.joinedAtMs = Date.now();
+
+    // On the stage: the first camera joins by itself while nobody is on it, any other presses Join
+    if (await isShown(page, '[data-online-stage-target="join"]')) {
+        await page.locator('[data-online-stage-target="join"]').first().click().catch(() => {});
+        await page.waitForTimeout(1500);
+    }
+
+    await page.locator('[data-online-stage-scene="host"]').first().click().catch(() => note(device, 'no Host scene button'));
+    await page.waitForTimeout(1500);
+
+    if (await isShown(page, '[data-online-stage-target="goLive"]')) {
+        await page.locator('[data-online-stage-target="goLive"]').first().click().catch(() => {});
+    }
+
+    // Live = the page offers Off air
+    const liveUntil = Date.now() + 20000;
+
+    while (Date.now() < liveUntil && !stopping) {
+        if (await isShown(page, '[data-online-stage-target="offAir"]')) {
+            device.onAirAtMs = Date.now();
+            break;
+        }
+
+        await page.waitForTimeout(1000);
+    }
+
+    if (device.onAirAtMs === undefined) {
+        await snapshot(device, 'the stage did not go live (no Off air button)');
+    } else {
+        log(`${device.label} on air (Host scene)`);
+    }
+
+    const error = page.locator('[data-online-stage-target="error"]').first();
+
+    if (await error.isVisible().catch(() => false)) {
+        note(device, `stage page says: ${(await error.textContent().catch(() => '')).trim()}`);
+    }
+
+    return device;
+}
+
+async function loungeViewer(index) {
+    const device = await openDevice('lounge', `Lounge ${index + 1}`);
+    // Its link comes right after the cameras' (joinAsCamera reads offset + index)
+    device.index = counts.cameras + index;
+    await joinAsCamera(device);
+
+    return device;
+}
+
+/**
+ * Into the lounge: Finished on the running screen (its 10-s undo passes by itself - a review round makes no official
+ * result), then the chosen view of the cameras. Tiles are judged from here on (device.loungeAtMs)
+ */
+async function goToLounge(device) {
+    const { page } = device;
+    const screenOf = () => page.locator('[data-screen]').first().getAttribute('data-screen').catch(() => null);
+    const until = Date.now() + 60000;
+
+    while (await screenOf() !== 'running' && Date.now() < until && !stopping) {
+        await page.waitForTimeout(1000);
+    }
+
+    if (await screenOf() !== 'running') {
+        await snapshot(device, 'not on the running screen - no Finished to tap');
+
+        return;
+    }
+
+    await page.locator('[data-compete-screen="running"] .compete-finish, .compete-finish:visible').first().click().catch((e) => note(device, `Finished: ${e.message}`));
+
+    // The result window (result_panel.js) comes over the page after Done: its "Go to the lounge" closes it and brings
+    // the lounge's card into view; then the chosen view - pressed = aria-pressed true
+    const tabUntil = Date.now() + 60000;
+    const toLounge = page.locator('.compete-window__to-lounge').first();
+    const tab = page.locator(`[data-lounge-tab="${args['lounge-tab']}"]`).first();
+
+    while (Date.now() < tabUntil && !stopping) {
+        if (await toLounge.isVisible().catch(() => false)) {
+            await toLounge.click().catch(() => {});
+            await page.waitForTimeout(1000);
+        }
+
+        if (await tab.isVisible().catch(() => false)) {
+            await tab.click({ timeout: 3000 }).catch(() => {});
+
+            if (await tab.getAttribute('aria-pressed').catch(() => null) === 'true') {
+                device.loungeAtMs = Date.now();
+                break;
+            }
+        }
+
+        await page.waitForTimeout(1000);
+    }
+
+    if (device.loungeAtMs === undefined) {
+        await snapshot(device, `no lounge "${args['lounge-tab']}" view within 60 s of Finished`);
+    } else {
+        log(`${device.label} in the lounge (${args['lounge-tab']}, screen ${await screenOf()})`);
+    }
 }
 
 async function spectator(index) {
@@ -583,8 +780,10 @@ async function runRound() {
 
     // Watchers first (they see everybody arrive), then the cameras and their second devices, paced
     await launchPaced([...Array(counts.hosts).keys()].map((i) => () => host(i)));
+    await launchPaced([...Array(counts.stage).keys()].map((i) => () => stageHost(i)));
     await launchPaced([...Array(counts.spectators).keys()].map((i) => () => spectator(i)));
     const cameras = await launchPaced([...Array(counts.cameras).keys()].map((i) => () => camera(i)));
+    const loungeViewers = await launchPaced([...Array(counts.lounge).keys()].map((i) => () => loungeViewer(i)));
     await launchPaced(cameras.slice(0, counts.seconds).map((device, i) => () => secondDevice(i, device)));
     // --duration counts from here: everybody in
     const endAt = Date.now() + durationMs;
@@ -608,8 +807,17 @@ async function runRound() {
     const rejoinCount = whole('rejoin');
     const rejoinAt = Date.now() + whole('rejoin-after') * 1000;
     let rejoined = rejoinCount === 0;
+    // The lounge viewers tap Finished this long after the start was pressed (the round runs 10 s after it) - in the
+    // background, the loop goes on sampling and rejoining
+    const loungeAt = Date.now() + loungeAfterMs;
+    let lounging = loungeViewers.length === 0 ? Promise.resolve() : null;
 
     while (Date.now() < endAt && !stopping) {
+        if (lounging === null && Date.now() >= loungeAt) {
+            log(`${loungeViewers.length} lounge viewers tap Finished`);
+            lounging = Promise.all(loungeViewers.map((device) => goToLounge(device).catch((e) => note(device, `lounge: ${e.message}`))));
+        }
+
         if (!rejoined && Date.now() >= rejoinAt) {
             rejoined = true;
             const chosen = cameras.slice(0, rejoinCount);
@@ -623,6 +831,10 @@ async function runRound() {
         }
 
         await sleep(1000);
+    }
+
+    if (lounging !== null && !stopping) {
+        await lounging;
     }
 
     clearInterval(sampler);
@@ -692,7 +904,14 @@ async function runCalibration() {
 }
 
 const startedAt = new Date().toISOString();
-log(`target ${site.target} (${site.baseUrl}), round ${roster.roundId}, ${args.calibrate ? 'calibration' : `${counts.cameras} cameras + ${counts.seconds} second devices + ${counts.hosts} hosts + ${counts.spectators} spectators`}`);
+// The participants' pages (cameras, lounge viewers) that painted the stage card's picture / received sound at least once
+function stageReach(summaries) {
+    const pages = summaries.filter((summary) => summary.role === 'camera' || summary.role === 'lounge');
+
+    return `picture on ${pages.filter((summary) => summary.received.stageSamples > 0).length} of ${pages.length} pages, sound on ${pages.filter((summary) => summary.received.heardSamples > 0).length} of ${pages.length}`;
+}
+
+log(`target ${site.target} (${site.baseUrl}), round ${roster.roundId}, ${args.calibrate ? 'calibration' : `${counts.cameras} cameras + ${counts.seconds} second devices + ${counts.hosts} hosts + ${counts.spectators} spectators + ${counts.stage} stage hosts + ${counts.lounge} lounge viewers`}`);
 
 let calibration = null;
 
@@ -723,16 +942,25 @@ try {
             mode: args.calibrate ? 'calibrate' : 'round',
             counts,
             clip: args.clip.split('/').pop(),
+            clipFps,
             cpus: cgroupCores ?? cpus().length,
             cpuMeasure: cgroupCores !== null ? 'container cap (cgroup)' : lastStat !== null ? '/proc/stat' : 'load average',
+            // With a stage host on air: how many of the participants' pages painted the stage's picture and got sound
+            ...(counts.stage > 0 ? { stageReached: stageReach(summaries) } : {}),
         },
-        thresholds: { layerMaxFps: LAYER_MAX_FPS, healthyFps: LAYER_MAX_FPS.h * HEALTHY_SHARE },
+        thresholds: { layerMaxFps: LAYER_MAX_FPS, healthyFps: LAYER_MAX_FPS.h * HEALTHY_SHARE, tileMinHeight: TILE_MIN_HEIGHT, tileHealthyFps: TILE_HEALTHY_FPS },
         verdict: bad.length === 0 ? `ok - all ${summaries.length} devices` : `${bad.length} of ${summaries.length} devices with problems`,
         devices: summaries,
         timeline,
         calibration,
         errors: Object.fromEntries(devices.map((device) => [device.label, device.errors.slice(0, 50)])),
     };
+
+    if (args.shots && site.target === 'local' && !stopping) {
+        for (const device of devices.filter((one) => !one.closed)) {
+            await device.page.screenshot({ path: join(outDir, `end-${device.label.replace(/\W+/g, '-').toLowerCase()}.png`), fullPage: true }).catch(() => {});
+        }
+    }
 
     writeFileSync(join(outDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     writeFileSync(join(outDir, 'report.html'), htmlReport(report));

@@ -9,7 +9,8 @@
 #                      Measured 2026-12-21: noise that changes every frame (the first recipe) is incompressible - the
 #                      encoder keeps the cap by dropping frames (17 fps, qualityLimitationReason "none") whatever the
 #                      CPU; a plain test pattern also fills the cap at 24 fps. Never use frame-to-frame noise.
-#   input/silence.wav  5 s, 48 kHz mono, silent
+#   input/silence.wav  5 s, 48 kHz mono, silent (every browser's microphone)
+#   input/tone.wav     5 s, 48 kHz mono, 440 Hz at 30 % (the stage host's microphone - browsers/run.mjs --stage)
 #
 # Usage: tools/online-load/make-clip.sh   (ffmpeg on the PATH; cloud/bootstrap.sh installs it)
 set -euo pipefail
@@ -27,4 +28,9 @@ ffmpeg -hide_banner -loglevel error -y \
 ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "anullsrc=r=48000:cl=mono" -t 5 "$DIR/input/silence.wav"
 
-ls -l "$DIR/input/clip.y4m" "$DIR/input/silence.wav"
+# The stage host's microphone (an input - every browser's own output stays muted): a quiet 440 Hz tone, so its
+# sending shows energy that silence would not
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=5" -af "volume=0.3" -ac 1 "$DIR/input/tone.wav"
+
+ls -l "$DIR/input/clip.y4m" "$DIR/input/silence.wav" "$DIR/input/tone.wav"

@@ -16,6 +16,8 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+# A load generator's settings (cloud/bootstrap.sh: the images by digest) - read here, a plain `ssh box cmd` reads no profile
+if [ -f "$DIR/.box.env" ]; then . "$DIR/.box.env"; fi
 NAME="${1:-}"
 shift || true
 

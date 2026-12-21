@@ -462,7 +462,7 @@ const scenarios = {
         assert.equal(readyUnit({ unit: 'nonsense' }), 'people');
         assert.equal(readyUnit({}), 'people', 'an older answer without a unit');
 
-        for (const [unit, said] of [['pairs', '1 of 6 pairs are ready'], ['teams', '1 of 1 team is ready'], [undefined, '1 of 6 people are ready']]) {
+        for (const [unit, said] of [['pairs', 'Ready: 1 of 6 pairs'], ['teams', 'Ready: 1 of 1 team'], [undefined, '1 of 6 people are ready']]) {
             const timers = fakeTimers();
             const element = mountElement('lobby');
             const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });

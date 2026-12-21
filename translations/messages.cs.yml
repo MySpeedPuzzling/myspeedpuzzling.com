@@ -11553,8 +11553,8 @@ compete:
         mic_failed: "Mikrofon se na tomto zařízení nepodařilo zapnout."
     lobby:
         ready: "{1}%ready% z 1 člověka je připraven|[2,4]%ready% z %count% lidí je připraveno|[0,Inf[%ready% z %count% lidí je připraveno"
-        ready_pairs: "{1}%ready% z 1 dvojice je připravena|[2,4]%ready% z %count% dvojic je připraveno|[0,Inf[%ready% z %count% dvojic je připraveno"
-        ready_teams: "{1}%ready% z 1 týmu je připraven|[2,4]%ready% z %count% týmů je připraveno|[0,Inf[%ready% z %count% týmů je připraveno"
+        ready_pairs: "{1}Připraveno: %ready% z 1 dvojice|[2,4]Připraveno: %ready% z %count% dvojic|[0,Inf[Připraveno: %ready% z %count% dvojic"
+        ready_teams: "{1}Připraveno: %ready% z 1 týmu|[2,4]Připraveno: %ready% z %count% týmů|[0,Inf[Připraveno: %ready% z %count% týmů"
     practice:
         starts_in: "{1}%round% začíná za 1 minutu.|[2,4]%round% začíná za %count% minuty.|[0,Inf[%round% začíná za %count% minut."
         steps_label: "Krok %step% z %count%"

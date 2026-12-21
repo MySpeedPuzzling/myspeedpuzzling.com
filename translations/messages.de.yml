@@ -11554,8 +11554,8 @@ compete:
         mic_failed: "Das Mikrofon konnte auf diesem Gerät nicht geöffnet werden."
     lobby:
         ready: "{1}%ready% von 1 Person ist bereit|[0,Inf[%ready% von %count% Personen sind bereit"
-        ready_pairs: "{1}%ready% von 1 Paar ist bereit|[0,Inf[%ready% von %count% Paaren sind bereit"
-        ready_teams: "{1}%ready% von 1 Team ist bereit|[0,Inf[%ready% von %count% Teams sind bereit"
+        ready_pairs: "{1}Bereit: %ready% von 1 Paar|[0,Inf[Bereit: %ready% von %count% Paaren"
+        ready_teams: "{1}Bereit: %ready% von 1 Team|[0,Inf[Bereit: %ready% von %count% Teams"
     practice:
         starts_in: "{1}%round% beginnt in 1 Minute.|[0,Inf[%round% beginnt in %count% Minuten."
         steps_label: "Schritt %step% von %count%"

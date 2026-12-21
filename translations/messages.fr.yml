@@ -11549,8 +11549,8 @@ compete:
         mic_failed: "Le micro n'a pas pu être ouvert sur cet appareil."
     lobby:
         ready: "{0,1}%ready% personne sur %count% est prête|]1,Inf[%ready% personnes sur %count% sont prêtes"
-        ready_pairs: "{0,1}%ready% duo sur %count% est prêt|]1,Inf[%ready% duos sur %count% sont prêts"
-        ready_teams: "{0,1}%ready% équipe sur %count% est prête|]1,Inf[%ready% équipes sur %count% sont prêtes"
+        ready_pairs: "{0,1}Duos prêts : %ready% sur %count%|]1,Inf[Duos prêts : %ready% sur %count%"
+        ready_teams: "{0,1}Équipes prêtes : %ready% sur %count%|]1,Inf[Équipes prêtes : %ready% sur %count%"
     practice:
         starts_in: "{0,1}%round% commence dans %count% minute.|]1,Inf[%round% commence dans %count% minutes."
         steps_label: "Étape %step% sur %count%"

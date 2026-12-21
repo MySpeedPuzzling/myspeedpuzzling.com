@@ -48,7 +48,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *
  * `counts` = every entry of the round, drawn or not: `total`, `ready` (before the start: "96 of 150 people are ready"),
  * `finished` (a time), `unfinished` (pieces), `puzzling` (the rest, while the round runs). `unit` = what an entry is:
- * `people` (solo), `pairs`, `teams` - the lobby says "1 of 6 pairs are ready", never people for pairs.
+ * `people` (solo), `pairs`, `teams` - the lobby says "Ready: 1 of 6 pairs", never people for pairs.
  *
  * forget() runs after every write that moves the board (OnlineBoardSignal), before the pages are told: no answer worked out
  * before the commit is given after it (SharedAnswers).

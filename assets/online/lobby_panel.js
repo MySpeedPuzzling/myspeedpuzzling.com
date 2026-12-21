@@ -1,6 +1,6 @@
 /**
  * The lobby on the compete page (docs/features/online-competitions/venue-parts.md §2 "Get ready", "As built: screens"):
- * today's waiting screen plus "96 of 150 people are ready" ("12 of 20 pairs are ready" - the board's `unit`). The hosts' last message is the messages panel's (it draws it
+ * today's waiting screen plus "96 of 150 people are ready" ("Ready: 12 of 20 pairs" - the board's `unit`). The hosts' last message is the messages panel's (it draws it
  * on this screen - one reader of the messages), "Change my settings" the settings panel's, the stage part E's mount
  * element - nothing of them here.
  *
@@ -51,7 +51,7 @@ export function readyCount(answer) {
 
 /**
  * What the board's count counts (OnlineBoard `unit`): `people` in a solo round, `pairs` / `teams` in the others - the
- * lobby says it ("1 of 6 pairs are ready", never people for pairs); an answer without one counts people
+ * lobby says it ("Ready: 1 of 6 pairs", never people for pairs); an answer without one counts people
  */
 export function readyUnit(answer) {
     const unit = answer !== null && typeof answer === 'object' ? answer.unit : null;

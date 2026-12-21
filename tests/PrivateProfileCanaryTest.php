@@ -3993,4 +3993,32 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
         }
     }
+
+    /**
+     * The stage's Live scene (venue-parts.md §3 "As built: Live") follows the lounge's Puzzle wall: a public puzzler still
+     * solving is on a finisher's wall by the event's participant id only; a private one the finisher may not see is not
+     * on it at all - nor their player id, name or code
+     */
+    public function testTheStagesLiveSceneCarriesNothingOfAPrivatePuzzler(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', (string) $browser->getResponse()->getContent(), 'a public solver is not on the wall - it is no canary.');
+
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::OWNER, version: 3);
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"scene":"live"', $content);
+        self::assertStringContainsString('"wall":[]', $content, 'a private puzzler is on the wall of somebody not on their allow list');
+
+        foreach ([self::OWNER, self::OWNER_NAME, 'player2', '_player', OnlineRoundsFixture::PARTICIPANT_ANONYMOUS] as $needle) {
+            self::assertStringNotContainsStringIgnoringCase($needle, $content, $needle);
+        }
+    }
 }

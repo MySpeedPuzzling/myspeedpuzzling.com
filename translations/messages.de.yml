@@ -11534,6 +11534,7 @@ compete:
         break: "Wir sind gleich zurück"
         on_air: "Die Gastgeber sprechen."
         video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
+        live_puzzles: "Puzzeln noch"
     settings:
         title: "Während ich puzzle"
         intro: "Sie können das jederzeit ändern."
@@ -25073,7 +25074,6 @@ online_giveaways:
 online_stage:
     what: "Was die Seite aller Puzzler zeigt: Sie, Folien, Ergebnisse, eine Pause"
     title: "Bühne"
-    intro: "Was Sie hier einstellen, sehen alle Puzzler des Tages auf ihrer Seite - vor dem Start, nach Fertig und nach der Runde, nie während des Puzzelns."
     no_rounds: "Diese Veranstaltung hat noch keine Runde mit Online-Zeitmessung, also auch keine Bühne."
     video_unavailable: "Live-Video ist hier nicht verfügbar, die Bühne zeigt daher nur Folien, Ergebnisse und Pausen."
     preview: "Was alle sehen"
@@ -25094,6 +25094,11 @@ online_stage:
         presentation: "Präsentation"
         results: "Ergebnisse"
         break: "Pause"
+        live: "Live"
+    suggest:
+        host: "Gastgeber zeigen"
+        live: "Live zeigen"
+        results: "Ergebnisse zeigen"
     controls:
         label: "Bühnensteuerung"
         go_live: "Auf Sendung gehen"
@@ -25101,7 +25106,6 @@ online_stage:
         back: "Zurück"
         next: "Weiter"
     me:
-        title: "Ihre Kamera"
         start: "Kamera und Mikrofon starten"
         join: "Auf die Bühne"
         leave: "Bühne verlassen"
@@ -25129,7 +25133,7 @@ online_stage:
         speaking: "Spricht:"
     slides:
         title: "Folien"
-        help: "Bilder bis 10 MB, in dieser Reihenfolge gezeigt. Folien werden 30 Tage nach der Veranstaltung gelöscht."
+        help: "Bilder, je bis 10 MB."
         add: "Folien hinzufügen"
         uploading: "Wird hochgeladen…"
         empty: "Noch keine Folien."

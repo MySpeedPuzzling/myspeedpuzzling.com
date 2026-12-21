@@ -11534,6 +11534,7 @@ compete:
         break: "Volvemos enseguida"
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
+        live_puzzles: "Siguen montando"
     settings:
         title: "Mientras monto"
         intro: "Puedes cambiarlo cuando quieras."
@@ -25076,7 +25077,6 @@ online_giveaways:
 online_stage:
     what: "Lo que muestra la página de todos los participantes: tú, diapositivas, resultados, una pausa"
     title: "Escenario"
-    intro: "Lo que configures aquí aparece en la página de cada participante del día: antes del inicio, después de Terminado y después de la ronda, nunca mientras resuelven."
     no_rounds: "Este evento aún no tiene ninguna ronda con cronometraje en línea, así que no hay escenario."
     video_unavailable: "El vídeo en directo no está disponible aquí, así que el escenario solo muestra diapositivas, resultados y pausas."
     preview: "Lo que ven todos"
@@ -25097,6 +25097,11 @@ online_stage:
         presentation: "Presentación"
         results: "Resultados"
         break: "Pausa"
+        live: "En directo"
+    suggest:
+        host: "Mostrar al anfitrión"
+        live: "Mostrar en directo"
+        results: "Mostrar los resultados"
     controls:
         label: "Controles del escenario"
         go_live: "Salir al aire"
@@ -25104,7 +25109,6 @@ online_stage:
         back: "Atrás"
         next: "Siguiente"
     me:
-        title: "Tu cámara"
         start: "Encender cámara y micrófono"
         join: "Subir al escenario"
         leave: "Bajar del escenario"
@@ -25132,7 +25136,7 @@ online_stage:
         speaking: "Habla:"
     slides:
         title: "Diapositivas"
-        help: "Imágenes de hasta 10 MB, mostradas en este orden. Las diapositivas se borran 30 días después del evento."
+        help: "Imágenes, de hasta 10 MB cada una."
         add: "Añadir diapositivas"
         uploading: "Subiendo…"
         empty: "Aún no hay diapositivas."

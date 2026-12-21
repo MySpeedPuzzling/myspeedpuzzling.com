@@ -11525,6 +11525,7 @@ compete:
         break: "すぐに戻ります"
         on_air: "主催者が話しています。"
         video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
+        live_puzzles: "パズル中"
     settings:
         title: "パズル中の設定"
         intro: "いつでも変更できます。"
@@ -25037,7 +25038,6 @@ online_giveaways:
 online_stage:
     what: "参加者全員のページに出る内容(主催者、スライド、結果、休憩)"
     title: "ステージ"
-    intro: "ここで設定した内容は、その日の参加者全員のページに表示されます。スタート前、完了後、ラウンド後に表示され、解いている間は表示されません。"
     no_rounds: "このイベントにはオンライン計測のラウンドがまだないため、ステージもありません。"
     video_unavailable: "ここではライブビデオが使えないため、ステージにはスライド、結果、休憩だけが表示されます。"
     preview: "全員に見えている内容"
@@ -25058,6 +25058,11 @@ online_stage:
         presentation: "プレゼンテーション"
         results: "結果"
         break: "休憩"
+        live: "ライブ"
+    suggest:
+        host: "主催者を映す"
+        live: "ライブを映す"
+        results: "結果を映す"
     controls:
         label: "ステージの操作"
         go_live: "オンエアにする"
@@ -25065,7 +25070,6 @@ online_stage:
         back: "前へ"
         next: "次へ"
     me:
-        title: "あなたのカメラ"
         start: "カメラとマイクを開始"
         join: "ステージに上がる"
         leave: "ステージを降りる"
@@ -25093,7 +25097,7 @@ online_stage:
         speaking: "話しています:"
     slides:
         title: "スライド"
-        help: "10 MBまでの画像を、この順番で表示します。スライドはイベントの30日後に削除されます。"
+        help: "画像（1枚10 MBまで）"
         add: "スライドを追加"
         uploading: "アップロード中…"
         empty: "まだスライドはありません。"

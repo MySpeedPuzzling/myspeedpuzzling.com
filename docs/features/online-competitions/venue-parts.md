@@ -713,6 +713,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
 | Host | the host's camera, with people on the stage beside it | first |
 | Presentation | the slide or the shared screen big, the host small | first |
 | Results | the live results, drawn by the page itself from `board` | first |
+| Live | the hosts' cameras, the puzzle cameras of people still solving (the lounge's Puzzle wall, 4 on a phone / 9 on a computer) and the live results - "As built: Live" | built 2026-12-21 |
 | Puzzle wall | up to 16 puzzle cameras the host picks, or "closest to the end" by hand | second |
 | Side by side, Winner | two cameras with their times; the winner's card and photo | last |
 
@@ -975,8 +976,60 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
 - **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
-  winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
-  the R2 store for slides (today the site's bucket, private).
+  winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one is the scene Live below), PDF
+  conversion, counts on the hosts' page, "Duplicate" copying slides, the R2 store for slides (today the site's bucket,
+  private).
+
+### As built: Live (2026-12-21)
+
+One screen like a video call while a round runs: the hosts' cameras, the puzzle cameras of people still solving and
+the live results.
+
+- **The scene** `StageScene::Live` (`live` in the varchar `online_stage.scene`, no migration). `StageOnAir`: always
+  shown, like Results; the hosts' cameras only while on air and present.
+- **Who sees it**: exactly who sees the stage today (`StageAccess`: never somebody still solving, taken out or after
+  the day's end). Somebody solving gets the refusal and no `wall` key at all, so their page asks for no puzzle camera.
+- **Whose cameras**: `GET /api/compete/{token}/stage` adds `wall` (participant ids only) **outside** the shared answer
+  `OnlineStageView::of()` and its fingerprint - it is per viewer. It is `LoungeWall::forViewer()`, the lounge's Puzzle
+  wall (F2) with its rules exactly: the round runs, live video, "Participants see each other", own team left out,
+  blocked either way and private players hidden. Only for a link entered in the round or that solved it in advance and
+  does not film a run in advance now (`mayWatchTheWall()`), and **only while the hosts are on air** (`stage.live`: a Live
+  scene chosen Off air carries `wall: []` on the phones; the hosts' preview keeps it, so a host checks Live before going
+  on air - the page says Off air, and these cameras are the control room's anyway); anybody else gets `wall: []`. In LoungeWall's order
+  (the people directory's). There is no cheap "closest to the end" fact, so the order is not by progress.
+- **Ids to pictures**: the page resolves each id through `people` (`personById(id)?.video`), which gives a video id only
+  for somebody this viewer may watch - a missing one takes no place.
+- **Layout**: `stage_layout.js` stays pure. Input `wall` (typed refs `{kind: 'participant', video}`) and `puzzleSlots`;
+  output `puzzles: [{key, video}]` apart from `videos` (the hosts' cameras, unchanged). At most `LIVE_PUZZLES_PHONE` = 4
+  below 768 px, `LIVE_PUZZLES_COMPUTER` = 9 from 768 px (chosen for the first build: 2×2 is what a phone shows legibly,
+  3×3 beside the results on a computer). Only cameras the hall has; video down = the results alone with the line;
+  every other scene ignores the wall.
+- **Video**: the runtime's `stage({…, puzzles, puzzleContainer})` subscribes exactly the puzzles shown, on the small
+  layer (`STRIP_LAYER`, 320×180), in the lounge's stagger (`LOUNGE_NEW_TILES_PER_STEP` per `LOUNGE_TILE_STEP_MS`, one
+  window for both); one that leaves is let go at once. No stage box (no panel, a refusal, another scene, a device that
+  only films - `filmingOnly()`) = none. The lounge and the stage never unsubscribe each other's tiles.
+- **No new polling**: the stage panel reads the stage again on `online.board` (somebody finished = leaves the grid),
+  when the round's clock changes, and once `END_READ_AFTER_MS` after `round.endsAtMs` (a time limit ends the round with
+  no change in the state - `roundEndsAtMs()`; a state seen past that moment before the timer fired reads at once instead),
+  through its paced reader; the board is read with it. Statements: a warm Live read
+  costs what a Results read costs (7, measured in `ApiStageControllerTest`) - the board (Redis 2 s) and the people
+  directory (3 s) are shared answers; the one request that rebuilds both costs 7 more, once per 2-3 s for the whole
+  event. The hosts' state adds one row read (`online_round`) in Live only.
+- **Results beside the grid** (computer) or under it (phone): `drawStageResults()` with `newest` - the row first seen on
+  a later board is marked (`__result--newest`, `aria-current`), the Results scene draws exactly as before.
+- **Hosts**: a "Live" scene button and one suggestion button ("Show live" while a round runs, "Show the results" after
+  one ended, "Show the host" before the start - `StageHostView::suggested()`), only while it differs from the scene.
+  The preview shows the hosts, up to 9 puzzle cameras (`LoungeWall::forHosts()`: everybody in the round without a
+  standing finish, same gate, no viewer filters - but nobody whose camera `AdvanceCamera` keeps off: the hosts' `people`
+  has every video id, and the stage shows to everybody) and the results.
+- **Platforms**: the compete page in the apps is the web page - one layout by width, no native part.
+- **Tests**: `online-stage-harness.mjs` (layout, panel, newest, look), `online-compete-video-harness.mjs` (the runtime:
+  exactly the shown cameras, small layer, stagger, none without the stage box), `ApiStageControllerTest` (finisher /
+  solver / not entered / waiting for a later round / switch off / Off air, the shared answer holds no wall,
+  statements), `OnlineStageEndpointsTest` (suggestion + host wall, kept Off air), `LoungeVenueQueryCountTest` (who
+  blocked the viewer: one statement per venue / people read - the cameras, the wall and the strip share it), Blocklist / PrivateProfile / Draft
+  canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
+  wall and the strip, both directions).
 
 ## 4. Part F - lounge, chat, tables, moderation
 
@@ -1420,7 +1473,10 @@ row).
   puzzles against the viewer's rounds not started yet; **a round without puzzles listed counts as any puzzle** - the
   cheapest safe reading). `wall` = the Puzzle wall (`LoungeWall`: exactly the round strip's rule - the link's round,
   running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
-  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
+  line-up, and **a block either way** - whom one blocked and, since 2026-12-21, whoever blocked one, with the rest of
+  their pair or team; one statement, only when somebody is on the wall). The round's strip of "other participants"
+  counts a block both ways too (`OnlinePeople::stripPeopleOf()`: whoever blocked the viewer gets no `strip` mark; one
+  statement only when somebody else could be on it). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
   whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
   as everywhere) - only for a viewer who may be in the lounge now. **The venue answer, not `people`, decides which
   lounge cameras are shown and received** (walk 2 of #1053: a camera turned on showed 20-57 s late - `people` listed the

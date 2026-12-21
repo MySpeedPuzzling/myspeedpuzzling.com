@@ -44,8 +44,35 @@ export function stageResults(board, person) {
     return shown;
 }
 
-/** `<ol>` of the rows, or the line that says there are none yet. Names as text only. `block`: the BEM block of the page */
-export function drawStageResults(doc, rows, { block, empty }) {
+/**
+ * The Live scene's newest finish: of the rows shown, the one the page met last - by `seen` (who → the number of the board
+ * that first had them, 0 = the first board the page read: nobody's news). Null: none new since the page came
+ *
+ * @param {{who: string}[]} rows
+ * @param {Map<string, number>|null} seen
+ * @returns {string|null} the row's `who`
+ */
+export function newestRow(rows, seen) {
+    let newest = null;
+    let at = 0;
+
+    for (const row of rows) {
+        const met = seen?.get(row.who) ?? 0;
+
+        if (met > at) {
+            newest = row.who;
+            at = met;
+        }
+    }
+
+    return newest;
+}
+
+/**
+ * `<ol>` of the rows, or the line that says there are none yet. Names as text only. `block`: the BEM block of the page;
+ * `newest`: the `who` of the row to mark (the Live scene) - a class and `aria-current`, nothing else changes
+ */
+export function drawStageResults(doc, rows, { block, empty, newest = null }) {
     const make = (tag, element, text = null) => {
         const node = doc.createElement(tag);
         node.className = `${block}__${element}`;
@@ -64,6 +91,12 @@ export function drawStageResults(doc, rows, { block, empty }) {
     const list = make('ol', 'results');
     rows.forEach(({ place, who, time }) => {
         const item = make('li', 'result');
+
+        if (newest !== null && who === newest) {
+            item.className += ` ${block}__result--newest`;
+            item.setAttribute('aria-current', 'true');
+        }
+
         item.append(make('span', 'place', place), make('span', 'who', who), make('span', 'time', time));
         list.append(item);
     });

@@ -11529,6 +11529,7 @@ compete:
         break: "On revient tout de suite"
         on_air: "Les animateurs parlent."
         video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
+        live_puzzles: "Encore en plein puzzle"
     settings:
         title: "Pendant que j'assemble"
         intro: "Vous pouvez le changer à tout moment."
@@ -25069,7 +25070,6 @@ online_giveaways:
 online_stage:
     what: "Ce que montre la page de tous les puzzleurs : vous, des diapositives, les résultats, une pause"
     title: "Scène"
-    intro: "Ce que vous réglez ici s'affiche sur la page de chaque puzzleur du jour : avant le départ, après Terminé et après la manche, jamais pendant qu'ils assemblent."
     no_rounds: "Cet événement n'a pas encore de manche avec chronométrage en ligne, donc pas de scène."
     video_unavailable: "La vidéo en direct n'est pas disponible ici, la scène ne montre donc que des diapositives, des résultats et des pauses."
     preview: "Ce que tout le monde voit"
@@ -25090,6 +25090,11 @@ online_stage:
         presentation: "Présentation"
         results: "Résultats"
         break: "Pause"
+        live: "En direct"
+    suggest:
+        host: "Montrer l'animateur"
+        live: "Montrer le direct"
+        results: "Montrer les résultats"
     controls:
         label: "Commandes de la scène"
         go_live: "Passer à l'antenne"
@@ -25097,7 +25102,6 @@ online_stage:
         back: "Précédent"
         next: "Suivant"
     me:
-        title: "Votre caméra"
         start: "Démarrer caméra et micro"
         join: "Monter sur scène"
         leave: "Quitter la scène"
@@ -25125,7 +25129,7 @@ online_stage:
         speaking: "Parle :"
     slides:
         title: "Diapositives"
-        help: "Images jusqu'à 10 Mo, montrées dans cet ordre. Les diapositives sont supprimées 30 jours après l'événement."
+        help: "Images, jusqu'à 10 Mo chacune."
         add: "Ajouter des diapositives"
         uploading: "Envoi…"
         empty: "Pas encore de diapositives."

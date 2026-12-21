@@ -25106,7 +25106,6 @@ online_stage:
         back: "Zpět"
         next: "Další"
     me:
-        title: "Tvoje kamera"
         start: "Zapnout kameru a mikrofon"
         join: "Jít na scénu"
         leave: "Odejít ze scény"

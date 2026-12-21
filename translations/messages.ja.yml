@@ -25070,7 +25070,6 @@ online_stage:
         back: "前へ"
         next: "次へ"
     me:
-        title: "あなたのカメラ"
         start: "カメラとマイクを開始"
         join: "ステージに上がる"
         leave: "ステージを降りる"

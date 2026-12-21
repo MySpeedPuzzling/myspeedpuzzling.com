@@ -25109,7 +25109,6 @@ online_stage:
         back: "Atrás"
         next: "Siguiente"
     me:
-        title: "Tu cámara"
         start: "Encender cámara y micrófono"
         join: "Subir al escenario"
         leave: "Bajar del escenario"

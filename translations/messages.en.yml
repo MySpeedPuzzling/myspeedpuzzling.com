@@ -25367,7 +25367,6 @@ online_stage:
         back: "Back"
         next: "Next"
     me:
-        title: "Your camera"
         start: "Start camera and microphone"
         join: "Join the stage"
         leave: "Leave the stage"

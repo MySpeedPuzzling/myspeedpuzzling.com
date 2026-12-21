@@ -24015,7 +24015,7 @@ online_devices:
         text: "Sie nutzen jetzt nur noch Ihr anderes Gerät. Dieses hier erfasst nichts mehr."
         tapped: "Sie nutzen jetzt nur noch Ihr anderes Gerät. Ihr hier getipptes Ziel ist gespeichert: %time%."
     saved:
-        pictures: "Ihre Zeit ist gespeichert, die Fotos werden geprüft."
+        pictures: "Ihre Zeit ist gespeichert."
         time: "Ihre Zeit ist gespeichert."
         pieces: "Ihr Ergebnis ist gespeichert."
     decided:

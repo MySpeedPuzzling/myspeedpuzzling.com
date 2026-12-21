@@ -24018,7 +24018,7 @@ online_devices:
         text: "Elegiste usar solo tu otro dispositivo. Este ya no registra nada."
         tapped: "Elegiste usar solo tu otro dispositivo. El final que marcaste aquí está guardado: %time%."
     saved:
-        pictures: "Tu tiempo está guardado, estamos comprobando las fotos."
+        pictures: "Tu tiempo está guardado."
         time: "Tu tiempo está guardado."
         pieces: "Tu resultado está guardado."
     decided:

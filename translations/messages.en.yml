@@ -24276,7 +24276,7 @@ online_devices:
         text: "You chose to use only your other device. This one records nothing any more."
         tapped: "You chose to use only your other device. The finish you tapped here is saved: %time%."
     saved:
-        pictures: "Your time is saved, checking the pictures."
+        pictures: "Your time is saved."
         time: "Your time is saved."
         pieces: "Your result is saved."
     decided:

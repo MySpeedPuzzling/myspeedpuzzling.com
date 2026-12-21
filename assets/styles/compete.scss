@@ -963,6 +963,14 @@ html:has(.compete) body {
     flex-direction: column;
     align-items: center;
     gap: 0.35rem;
+    margin-top: 0.75rem;
+}
+
+// Under the round clock, quiet: a bordered button right under a fresh time invited a mistaken tap
+.compete-keep-puzzling__link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 .compete-round-clock {

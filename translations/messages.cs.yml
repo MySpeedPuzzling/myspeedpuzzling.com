@@ -24015,8 +24015,8 @@ online_devices:
         text: "Rozhodli jste se používat jen druhé zařízení. Toto už nic nezaznamenává."
         tapped: "Rozhodli jste se používat jen druhé zařízení. Dokončení, které jste tady potvrdili, je uložené: %time%."
     saved:
-        pictures: "Váš čas je uložený, kontrolujeme fotky."
-        time: "Váš čas je uložený."
+        pictures: "Tvůj čas je uložený."
+        time: "Tvůj čas je uložený."
         pieces: "Váš výsledek je uložený."
     decided:
         time: "Organizátor potvrdil váš čas"

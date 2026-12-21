@@ -24011,7 +24011,7 @@ online_devices:
         text: "Vous avez choisi d'utiliser seulement votre autre appareil. Celui-ci n'enregistre plus rien."
         tapped: "Vous avez choisi d'utiliser seulement votre autre appareil. L'arrivée validée ici est bien prise en compte : %time%."
     saved:
-        pictures: "Votre temps est bien reçu, nous vérifions les photos."
+        pictures: "Votre temps est bien reçu."
         time: "Votre temps est bien reçu."
         pieces: "Votre résultat est bien reçu."
     decided:

@@ -251,7 +251,8 @@ nested messages take (`SerializedByLocks` - `LockUntilCommittedMiddleware` takes
 No Extras for a series - every feature belongs to a date.
 **An online event's Extras** (2026-12-21, host quick wins): Online timing first; Registration on MySpeedPuzzling and
 "Registration or results elsewhere" folded under "More options" (`data-event-wizard-more-options`, open while one is on
-or the step was refused); the referees row stays in the form but is hidden while the event has no referee and it is
+or the step was refused; a field the browser refuses before sending - capacity 0, a bad link - opens it too, through
+`wizard_step_controller.js`'s `invalid` listener, so Continue never does nothing); the referees row stays in the form but is hidden while the event has no referee and it is
 off; no note about table numbers, and Review leaves out "Same table for a whole championship". Online timing still
 starts off (unchanged default). In person: as before.
 An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)

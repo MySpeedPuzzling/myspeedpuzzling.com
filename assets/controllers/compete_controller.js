@@ -431,6 +431,8 @@ export default class extends Controller {
             onTrackEvent: (event) => this.cameraTrackEvent(event),
         });
         this.element.dataset.facing = this.camera.facing;
+        // Switch camera on the round's screens is under way (switchCameraInRound())
+        this.cameraSwitching = false;
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => this.clock.toServerMs(perf) });
         // The time-lapse (venue.md §5) - its own consent, behind all evidence in the outbox
         this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
@@ -740,6 +742,50 @@ export default class extends Controller {
         }
 
         this.reportPieces({ measure: 'left', pieces: 0 }, { complete: true });
+    }
+
+    /**
+     * "Switch camera" on the camera picture of the waiting and running screens (a paired camera device too): the same
+     * switch as on Get ready, while the round goes on - the clock, the frames kept so far and the photo schedule stay,
+     * nothing is recorded as the camera lost, live video keeps its publication and sends the new camera
+     * (compete_video_runtime.js `holdCamera`), and a camera that does not open gives back the one it had.
+     */
+    async switchCameraInRound() {
+        if (!this.mayPutSwitchInRound(this.screen)) {
+            return;
+        }
+
+        const before = this.camera.facing;
+        this.cameraSwitching = true;
+        this.requestRender();
+
+        try {
+            const status = await this.camera.switchFacing();
+
+            // Refused, not there, failed: the camera it had, again (blocked = blocked for every camera)
+            if (['unavailable', 'busy', 'error'].includes(status) && !this.closed && this.cameraIsWanted()) {
+                await this.camera.open({ facing: before });
+            }
+        } finally {
+            this.cameraSwitching = false;
+            this.requestRender();
+        }
+    }
+
+    /**
+     * The switch on the camera picture: on the round's screens, while this device films and its camera is live - and
+     * while it switches (disabled then, so nothing blinks); a tap counts only when it is usable
+     */
+    showsSwitchInRound(screen) {
+        return ['waiting', 'running'].includes(screen)
+            && this.cameraWantedNow === true
+            && this.withCamera()
+            && this.practice === null
+            && (this.cameraSwitching || this.camera.status === 'live');
+    }
+
+    mayPutSwitchInRound(screen) {
+        return this.showsSwitchInRound(screen) && !this.cameraSwitching && this.camera.status === 'live';
     }
 
     switchCamera() {
@@ -2622,7 +2668,12 @@ export default class extends Controller {
         const stream = this.camera.stream;
 
         if (this.videoTarget.srcObject !== stream) {
-            this.frameBuffer.cancelAll();
+            // Switched during the round: the frames kept so far stay (a burst waiting for frames, a paired camera
+            // device's 60 s for the other device's Done) - the new camera's follow them
+            if (!this.cameraSwitching) {
+                this.frameBuffer.cancelAll();
+            }
+
             this.videoTarget.srcObject = stream;
 
             if (stream) {
@@ -3334,7 +3385,9 @@ export default class extends Controller {
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
-        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !this.cameraSwitching && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraSwitchInRound', this.showsSwitchInRound(screen));
+        this.setDisabled('cameraSwitchInRound', this.cameraSwitching);
         const startBannerShown = startBanner(screen, view);
         this.setShown('liveBanner', startBannerShown === 'live');
         this.setShown('countdownBanner', startBannerShown === 'countdown');
@@ -3846,6 +3899,8 @@ export default class extends Controller {
             secondScreen: this.secondScreen || this.isControls(),
             cameraStatus: this.camera.status,
             cameraTrack: this.camera.track,
+            // The publication waits for the other camera instead of going (switchCameraInRound())
+            cameraSwitching: this.cameraSwitching,
             practice: this.practice !== null,
             otherDeviceActive: this.otherDeviceActive,
         };

@@ -899,6 +899,39 @@ const scenarios = {
         assert.equal(rooms.sessions.length, 1);
     },
 
+    async 'Switch camera during the round: the publication waits for the other camera and gets its track - never unpublished, never published anew'() {
+        const { video, rooms } = runtime();
+        const front = new FakeTrack('video');
+        const back = new FakeTrack('video');
+
+        video.apply({ ...HALL_CAMERA, camera: front });
+        await settle();
+        const [session] = rooms.sessions;
+        const calls = session.calls.length;
+
+        // The page's camera is opening (camera.js has no track while it does)
+        video.apply({ ...HALL_CAMERA, camera: null, publish: false, holdCamera: true });
+        await settle();
+        assert.deepEqual(session.calls.slice(calls), [], 'the hosts\' tile stays');
+        assert.equal(video.snapshot().publishing, true);
+
+        video.apply({ ...HALL_CAMERA, camera: back, holdCamera: true });
+        await settle();
+        assert.deepEqual(session.calls.slice(calls), [['replaceTrack', front, back]]);
+        video.apply({ ...HALL_CAMERA, camera: back, holdCamera: false });
+        await settle();
+        assert.deepEqual(session.calls.slice(calls), [['replaceTrack', front, back]]);
+
+        // No camera came at all: once the switch is over, the publication goes
+        video.apply({ ...HALL_CAMERA, camera: null, publish: false, holdCamera: true });
+        await settle();
+        video.apply({ ...HALL_CAMERA, camera: null, publish: false, holdCamera: false });
+        await settle();
+        assert.deepEqual(session.calls.at(-1), ['unpublish', back]);
+        assert.equal(rooms.sessions.length, 1);
+        assert.equal(front.stops + back.stops, 0);
+    },
+
     async 'another lens is the same publication with the new track; a camera off is unpublished'() {
         const { video, rooms } = runtime();
         const front = new FakeTrack('video');
@@ -1697,8 +1730,14 @@ const scenarios = {
         assert.equal(page.page.plan(finished), false, 'the round screens hold the camera themselves');
         page.page.tick();
         assert.deepEqual(page.applied.at(-1), {
-            hall: 'camera', publish: true, camera: finished.cameraTrack, strip: false, hostVideo: false, studio: false, voiceVolume: 1,
+            hall: 'camera', publish: true, camera: finished.cameraTrack, holdCamera: false, strip: false, hostVideo: false, studio: false, voiceVolume: 1,
         });
+        // Switch camera during the round: the controller's `cameraSwitching` reaches the runtime as `holdCamera`
+        page.page.plan({ ...finished, cameraSwitching: true });
+        page.page.tick();
+        assert.equal(page.applied.at(-1).holdCamera, true);
+        page.page.plan(finished);
+        page.page.tick();
 
         page.page.heartbeat({ studioInviteId: INVITE }, page.now());
         page.page.plan(finished);

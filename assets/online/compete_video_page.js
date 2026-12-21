@@ -127,7 +127,7 @@ export class CompeteVideoPage {
      * Before the screen is shown: the phone's place in the hall. Returns whether live video holds the camera.
      *
      * @param {object} input   {state, screen, view, serverNowMs, ready, claimPending, takenOver, preview, linkDead,
-     *                         secondScreen, cameraStatus, cameraTrack, practice, otherDeviceActive}
+     *                         secondScreen, cameraStatus, cameraTrack, cameraSwitching, practice, otherDeviceActive}
      */
     plan(input) {
         this.input = input;
@@ -189,6 +189,8 @@ export class CompeteVideoPage {
             publish: hall.publish,
             // The very track the frame grabber reads (camera.js)
             camera: input.cameraTrack ?? null,
+            // Switch camera during the round: the publication waits for the other camera (replaceTrack), never goes
+            holdCamera: input.cameraSwitching === true,
             strip: strip.tiles,
             hostVideo: hall.room === 'screen',
             studio: studioWanted(this.studio),

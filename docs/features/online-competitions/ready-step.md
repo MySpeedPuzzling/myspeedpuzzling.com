@@ -1,6 +1,6 @@
 # The "I'm ready" step - informative, optional, never blocking
 
-As built 2026-12-21 (branch `worktree-agent-a1cd40167669318c6`, draft PR - it merges after the live demo of 23 Dec).
+As built 2026-12-21 (branch `online-ready-step-optional`, PR #1125 - it merges after the live demo of 23 Dec).
 
 Jan, 2026-12-21: *"regards the ready - it should not be blocking and is only informative and should be optional +
 configurable -> to skip at all asking participants to be ready - i do not want to remove it but if organizer chooses to
@@ -37,6 +37,12 @@ tap's, marked `auto: true`, and `progress.ready` - when:
   button of a page that is not ready; at the start it goes on after the 4 s like above.
 - Never by itself: no welcome yet, no entry, a preview, a dead link, a second screen, a round that is over, no heartbeat
   answered yet (`holderKnown`), or **another device holds the entry** (below).
+- Asked from `render()`, which runs on `requestAnimationFrame`: a page that is not shown (phone locked, another app or
+  tab in front) is asked only when it is shown again - then it goes on at once, or after up to 4 s more without the
+  clock and the camera. Seen in a headless walk with a hidden tab: its start came 32 s late, as the GO itself does for a
+  hidden page. On purpose - a page that is not shown films nothing and hears nothing anyway.
+- The 4 s wait counts from the first frame of the countdown: in a walk (camera refused) the countdown showed, the page
+  got ready with 3.3 s of it left, GO 13 ms late.
 
 What the person sees when it went on without something:
 
@@ -103,3 +109,9 @@ screen after GO, Get ready without a start, the lobby without the step, a pair's
 6 locales), `TwoDevicesTest` (kept from a held entry, takes a free one, `no_camera` held, simple timer confirmed),
 `OnlineParticipantSettingsTest`, `OnlineRoundSettingsControllerTest`, `SeriesOnlineTimingControllerTest`,
 `EventWizardOnlineTimingTest`, `DuplicatedOnlineRoundTest`.
+
+Walked 2026-12-21 in headless Chrome (fake camera, solo camera round, review mode): with the step and never tapped →
+running at GO, Finished recorded; without the step on a fresh phone → welcome, lobby, countdown, running, finished (never
+the Get ready screen), the automatic ready 1.2 s after the consent, "1 of 2 have the page open", "Here: 1 of 2"; with
+the step and the camera refused → the red camera bar on the running screen, Finished recorded, the review says "Nobody
+filmed this round". Not walked: real phones, two phones of a pair.

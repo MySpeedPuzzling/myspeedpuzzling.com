@@ -153,7 +153,10 @@
                 <li><a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="mng-quiet" data-online-tool="projector" target="_blank" rel="noopener"><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}</a></li>
                 <li><a href="#online-messages" class="mng-quiet" data-online-tool="messages"><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>{{ 'online_rounds.messages.title'|trans }}</a></li>
                 <li><a href="{{ path('online_links', {competitionId: competition_id}) }}#online-links-title" class="mng-quiet" data-online-tool="links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.list_title'|trans }}</a></li>
-                {# The day's Stage (venue-parts.md §3) - what every puzzler's page shows; opens beside the control room #}
+                {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}
+                {# The day's Stage (venue-parts.md §3) - what every puzzler's page shows; opens beside the control room. The same
+                   hosts as here (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE) and a round with online timing is always one of its
+                   days, so it opens for whoever sees this link - with or without live video or a venue #}
                 <li><a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}" class="mng-quiet" data-online-tool="stage" target="_blank" rel="noopener"><i class="bi bi-easel me-1" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}</a></li>
             </ul>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}

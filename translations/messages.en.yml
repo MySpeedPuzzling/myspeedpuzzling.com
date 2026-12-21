@@ -12410,6 +12410,7 @@ online_rounds:
     control:
         more: "More of the control room"
         people: "Puzzlers"
+        message: "Message on the screens"
         summary:
             ready: "Ready: %count% of %of%"
             finished: "Finished: %count% of %of%"

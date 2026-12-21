@@ -12164,6 +12164,7 @@ online_rounds:
     control:
         more: "Más de la sala de control"
         people: "Participantes"
+        message: "Mensaje en las pantallas"
         summary:
             ready: "Listos: %count% de %of%"
             finished: "Terminados: %count% de %of%"

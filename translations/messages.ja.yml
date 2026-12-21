@@ -12155,6 +12155,7 @@ online_rounds:
     control:
         more: "コントロールルームのその他"
         people: "参加者"
+        message: "画面へのメッセージ"
         summary:
             ready: "準備完了：%of%人中%count%人"
             finished: "完成：%of%人中%count%人"

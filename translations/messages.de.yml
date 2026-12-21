@@ -12164,6 +12164,7 @@ online_rounds:
     control:
         more: "Mehr zum Kontrollraum"
         people: "Teilnehmende"
+        message: "Nachricht auf den Bildschirmen"
         summary:
             ready: "Bereit: %count% von %of%"
             finished: "Fertig: %count% von %of%"

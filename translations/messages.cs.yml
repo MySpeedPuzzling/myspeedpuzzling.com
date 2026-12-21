@@ -12163,6 +12163,7 @@ online_rounds:
     control:
         more: "Další k velínu"
         people: "Soutěžící"
+        message: "Zpráva na obrazovky"
         summary:
             ready: "Připraveno: %count% z %of%"
             finished: "Dokončilo: %count% z %of%"

@@ -12159,6 +12159,7 @@ online_rounds:
     control:
         more: "Plus pour la salle de contrôle"
         people: "Participants"
+        message: "Message sur les écrans"
         summary:
             ready: "Prêts : %count% sur %of%"
             finished: "Ont terminé : %count% sur %of%"

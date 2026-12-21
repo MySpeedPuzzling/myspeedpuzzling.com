@@ -52,9 +52,9 @@ final class OnlineVenueControllerTest extends WebTestCase
         $this->browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
         $this->database = self::getContainer()->get(Connection::class);
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        // Under the default door, Balanced (the door itself: OnlineVenueDoorPagesTest); a test about people nobody has on
+        // the list sets the door that takes them
         OnlineVenueScene::build($this->database, $this->messageBus);
-        // These pages as they were before the door's settings - the door itself: OnlineVenueDoorPagesTest
-        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
     }
 
     public function testTheAddressWithoutALanguageLeadsToThePageAndAnUnknownOneNowhere(): void
@@ -244,6 +244,8 @@ final class OnlineVenueControllerTest extends WebTestCase
 
     public function testASignedInPlayerOnTheListIsInWithOneTapAndKeepsNoCookie(): void
     {
+        // The passcode from everybody (under Balanced a proven place asks none: OnlineVenueDoorPagesTest)
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertCount(1, $crawler->filter('[data-venue-you]'));
@@ -444,6 +446,8 @@ final class OnlineVenueControllerTest extends WebTestCase
 
     public function testAPlayerReplacedInEveryRoundReadsWhoPlaysAndAsksTheHost(): void
     {
+        // The passcode from everybody (under Balanced a proven place asks none: OnlineVenueDoorPagesTest)
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         // Signed in, the passcode is asked once - no promise of a single tap
         $form = $this->browser->request('GET', self::PAGE)->filter('[data-venue-form]');
@@ -537,6 +541,8 @@ final class OnlineVenueControllerTest extends WebTestCase
 
     public function testSigningInWhileWaitingOffersOneTapAndTakesTheGuestsCheckInBack(): void
     {
+        // The passcode from everybody: a wrong one is part of the story (under Balanced Olivia's account asks none)
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Olivia Online']));
         $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
         self::assertNotNull($wait);

@@ -739,8 +739,19 @@ remembered; configurable from the most secure to the most convenient, set by the
 only counts under `strangers`, `qrCounts()`), `remember_days` (0 or `REMEMBER_DAYS` 60), `account` (no guests).
 `VenueDoorPreset` (secure / balanced / convenient / custom) is derived from the switches, never stored. `fromArray()`
 falls back to Balanced field by field, so `'{}'` (the column's default, every venue from before) and a damaged value are
-Balanced. **Existing venues are Balanced**: a walk-in whose name the list has not waits for a host instead of joining by
-the join link (that is Most convenient's "anyone" now).
+Balanced.
+
+**What changes for a venue that exists today** (they all become Balanced on the deploy; before, every venue was "anyone
+may come, the passcode from everybody"):
+- *Stricter.* A walk-in whose name the list has not waits for a host instead of joining at once by the join link's rules
+  (that is "anyone" now, Most convenient or Custom). In a pair or team round, partners typed by name whom the list has not
+  make no new people unless the door is "anyone": the check-in goes to a host. A guest who typed the exact free name of
+  somebody on the list still gets that place - with the passcode; at a door that asks nobody the passcode and recognised
+  nothing (Most convenient, Custom "passcode: nobody"), that exact match is a host's decision instead (a new name still
+  joins at once). The event's join link follows the door (below).
+- *Looser.* Whoever is recognised types no passcode: a signed-in player with a proven place, a remembered device (60
+  days), the venue's current QR key, a host. Nothing else is skipped - the list, the name rules, substitutes, Turnstile
+  and the limits stay.
 
 | Preset | Who | Passcode | QR skips it | Remember | Account |
 |---|---|---|---|---|---|
@@ -753,13 +764,20 @@ event (ONLINE_ROUNDS_MANAGE - the page shows them a host card, `host.html.twig`,
 signed-in player with a going, **proven** place (`isProvenToBeThePlayers()`, not taken back - a claim is nobody's proof);
 a remembered device; the venue's current QR key. Being recognised replaces the passcode **only**: the list, the name rules,
 substitutes, Turnstile and the limits stay. `opens()` = venue open and (no passcode asked or the right one).
-`CheckInToVenueHandler` decides under the event lock; the page asks the same door only to show or hide the passcode field
-(`passcode_events`), and `OnlineVenueAttempts::attemptDoor()` counts what the door counted as wrong.
+`CheckInToVenueHandler` decides under the event lock, and reads again there what the page read before it (the event and
+its own door, the remembered check-in and its participant, the player's places - `assess(fresh: true)`), so a take-back
+or a door change committed in between counts; the page asks the same door only to show or hide the passcode field
+(`passcode_events`), and `OnlineVenueAttempts::attemptDoor()` counts what the door counted as wrong. **No secret, no
+list place:** where the door asked nobody the passcode and recognised nothing, a typed exact free name becomes a
+request - nobody joins as a person on the list just by typing their name. A new participant made by the door ("anyone")
+also counts in the join link's own buckets (`online_join_ip`, `online_join_event`; over them = `TooMany`).
 
-**Refusals.** Wrong passcode, closed venue and a wrong or old QR key = the one `door` 422 (an old key with an empty
-passcode says "This QR code no longer opens the door" and drops the cookie, counted the same; a key that still matches -
-scanned before a host opened the venue - keeps the door's own words and its cookie). Where the door asks no passcode the
-refusal stands above the form, never inside the hidden field. `AccountRequired` (a guest
+**Refusals.** Wrong passcode, closed venue and a wrong or old QR key = the one `door` 422 (at an open venue an old key
+with an empty passcode says "This QR code no longer opens the door" and drops the cookie, counted the same; while the
+venue is closed every key - the current one or an old one - gets the door's words byte for byte and keeps its cookie).
+Where the door asks no passcode the refusal stands above the form, never inside the hidden field; no event picked at a
+venue door that asks nobody the passcode = "pick an event", nothing counted. `?k[]=…` = a 400 (never a 500), array
+cookies are none of ours, and the log line of it is still written (`OnlineTokenRedactor` reads every bag through `all()`). `AccountRequired` (a guest
 at an account-only door; also the host's yes to a guest - `VenueAnswerRefusal::AccountRequired` - "Send your time" -
 `UnofficialResultRefusal::AccountRequired` -, the guest welcome-back and new partners by name), `NotOnList` (only my
 list: a neutral line, no request - also "instead of" a name nobody on the list has). `list_and_asked` = a request; `anyone` + the join link + an open solo round = joins as
@@ -778,11 +796,15 @@ leaked QR code the team also taps "Forget all devices". `/play/{slug}?k=…` and
 cookie on venue routes (Sentry: `OnlineTokenSentryScrubber`). Used once = forgotten.
 
 **Remembered device** (`msp_venue_known` = `<check-in id>.<issued at>.<HMAC with the venue id>`, venue paths, 60 days,
-HttpOnly/Secure/Lax): set when a guest gets in while the door remembers. The handler judges it: signature, issued within
+HttpOnly/Secure/Lax): set when a guest gets in while the door remembers - and only for a check-in that proved something
+(`VenueCheckInVia::remembersBy()`: passcode, qr, device or account; never `open` nor a row from before `via`), so an open
+door's guests are not let in without the passcode once the door is tightened. The handler judges it: signature, issued within
 the door's days, after `online_venue.devices_forgotten_at` ("Forget all devices", `ForgetOnlineVenueDevices`), the
-check-in it names still admitted or accepted (a take-back ends it) and still nobody's account. It recognises the device
-across the venue's events, but a new event still needs the list or the door's rules. A signed-in player is remembered by
-the account (`latestInOfPlayerAtVenue`), no cookie. "Not you?" forgets it with the other cookies.
+check-in it names of this venue, proven as above, still admitted or accepted (a take-back ends it) and still nobody's
+account. It recognises the device across the venue's events, but a new event still needs the list or the door's rules. A
+signed-in player is remembered by the account (`latestInOfPlayerAtVenue`, same `via` rule), no cookie. "Not you?" forgets
+it with the other cookies. A guest still waiting when the door becomes accounts-only: the request is withdrawn and the
+page says "This event now needs a MySpeedPuzzling account" with the sign-in (`online_venue.notice.account_now`).
 
 **Host side.** Settings card "Who gets in" (`_door_fields.html.twig` + `venue_door_controller.js`: preset radios, the
 switches under "More options", Custom when they match no preset), the door QR + "Make a new QR code", "Forget all devices"
@@ -793,15 +815,32 @@ linked from the door row of the Online timing page's venue card. The attendance 
 opening it; old rows nothing); the attendance and Online timing pages carry one quiet "door in use" line
 (`_door_in_use.html.twig`; not the control room, whose partial has neither venue nor event).
 
-**Invariants, every preset** (`OnlineVenueDoorTest` data provider): a typed name never opens a place linked to an
-account; a substitute always waits for a host; a closed venue lets nobody in (hosts neither); results reach a profile only
-through a proven account; guests keep Turnstile and the limits; no guest sees the list's names; watching makes nobody a
-participant. Pages: `OnlineVenueDoorPagesTest` (cookie flags and paths, the key off the address on both routes, a closed venue's
-visible refusal, a wrong key in the limits, a double tap with the key, `via` on attendance, an event's door QR); scripts:
+**The event's join link follows the door** (Jan, 2026-12-21; events of an organisation with a venue only, the rest
+untouched): accounts only = a guest is asked to sign in (`OnlineJoinRefusal::AccountRequired`, a state page with "Sign in
+with MySpeedPuzzling" back to the link), only my list = nobody joins by it (`ListOnly`, also a signed-in player);
+Balanced and Most convenient = as ever. `JoinOnlineRoundHandler` decides (`VenueDoor::joinLinkRefusal()`, the event's
+own door first) before it writes anything; the join page only spares the form. The join-link row on Online timing and
+the card in the round's settings say why (`online_rounds.join_link.door_list` / `door_account`). Who joined before keeps
+their "You're in".
+
+**Invariants, every preset.** `OnlineVenueDoorTest`'s data provider: a typed name never opens a place linked to an
+account; a substitute always waits for a host; a closed venue lets nobody in (hosts neither); a wrong key reads exactly
+like a wrong passcode; a guest's check-in never links an account (results reach a profile only through a proven one).
+`OnlineVenueDoorPagesTest`'s: no guest sees the list's names, Turnstile stays, a wrong passcode reads like a closed
+venue, a wrong key counts in the wrong-passcode limits, watching makes nobody a participant. Also there: cookie flags and
+paths, the key off the address on both routes, `?k[]=`, a closed venue's visible refusal and the same words for the right
+and a wrong key, a double tap with the key, `via` on attendance, an event's door QR, the join link, another venue's
+device, a guest waiting or known at a door now for accounts, an event door sent without a preset (Custom from its
+switches, never a silent Balanced). The general venue pages (`OnlineVenueControllerTest`, `OnlineVenueTeamsPagesTest`)
+run under Balanced; a test about the passcode of everybody or partners nobody has sets that door itself. Scripts:
 `VenueDoorScriptTest`.
 
-**Open for Jan:** the event's own join link (`/join/{token}`) is not a venue path and is untouched by the door - a guest
-with that link still joins at an "account required" or "only my list" door while the organiser keeps the join link on.
+**Open for Jan: the edge's access log.** Traefik on lily logs every request as JSON with `RequestPath` (path **and**
+query), so `/play/{slug}?k=<key>` lands in `/srv/traefik/logs/access.log` (0640, daily, 14 days) and is read by
+CrowdSec and shipped by Alloy to Loki, whose `stage.replace` redacts only `compete/` and `claim/` tokens
+(`infra/observability/alloy/config.alloy`); the bot-blocker gate's fail-open line logs `X-Forwarded-Uri` too. The key
+lives ≤ 2 h in its cookie but stays valid until a new QR code, passcode or closing. A third `stage.replace` for
+`[?&]k=…` (and `%3Fk%3D`) would keep it out of Loki; the raw file is the 14-day window.
 
 ## 4. Two devices (C)
 

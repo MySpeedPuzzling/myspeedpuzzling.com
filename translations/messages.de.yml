@@ -11948,6 +11948,8 @@ online_rounds:
         title: "Anmeldelink"
         intro: "Ein Link für die ganze Veranstaltung: Wer ihn hat, meldet sich selbst für eine offene Runde an und bekommt sofort den persönlichen Link. Teilen Sie ihn in Ihrer Gruppe, Ihrem Newsletter oder Stream."
         switch: "Jeder mit dem Link kann teilnehmen"
+        door_list: "Die Tür Ihres Treffpunkts lässt nur Personen von Ihrer Liste herein, daher kann niemand über diesen Link teilnehmen."
+        door_account: "Die Tür Ihres Treffpunkts verlangt ein MySpeedPuzzling-Konto: Gäste werden gebeten, sich vor der Teilnahme anzumelden."
         is_off: "Aus"
         is_on: "An"
         enable: "Einschalten"
@@ -22633,6 +22635,13 @@ online_join:
         already_joined:
             title: "Sie sind in jeder offenen Runde dabei"
             line: "Sie sind bereits in jeder Runde angemeldet, die über diesen Link offen ist. Ihr persönlicher Link ist in Ihrer E-Mail oder in diesem Browser gespeichert."
+        account_required:
+            title: "Melden Sie sich zum Teilnehmen an"
+            line: "Der Veranstalter führt diese Veranstaltung für MySpeedPuzzling-Konten durch. Melden Sie sich an, dann können Sie über diesen Link teilnehmen."
+        list_only:
+            title: "Teilnahme per Link ist aus"
+            line: "Diese Veranstaltung ist nur für die Personen auf der Liste des Veranstalters. Fragen Sie den Veranstalter, wenn Sie meinen, dass Sie dabei sein sollten."
+    sign_in: "Mit MySpeedPuzzling anmelden"
     joined:
         title: "Sie sind dabei!"
         waitlisted_title: "Sie stehen auf der Warteliste"
@@ -24135,6 +24144,7 @@ online_venue:
         partners: "%round%: mit %names%"
     notice:
         not_let_in: "Der Veranstalter konnte Sie so nicht hineinlassen. Sprechen Sie mit ihm, oder melden Sie sich an und versuchen Sie es noch einmal."
+        account_now: "Für diese Veranstaltung ist jetzt ein MySpeedPuzzling-Konto nötig. Melden Sie sich an, um einzuchecken."
     form:
         event: "Welcher Wettbewerb?"
         finished: "beendet"

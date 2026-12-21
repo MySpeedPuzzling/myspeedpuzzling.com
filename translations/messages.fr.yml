@@ -11943,6 +11943,8 @@ online_rounds:
         title: "Lien d'inscription"
         intro: "Un seul lien pour tout l'événement : qui l'a s'inscrit lui-même à une manche ouverte et reçoit aussitôt son lien personnel. Partagez-le dans votre groupe, votre newsletter ou votre stream."
         switch: "Toute personne ayant le lien peut s'inscrire"
+        door_list: "La porte de votre salle ne laisse entrer que les personnes de votre liste : personne ne peut donc s'inscrire avec ce lien."
+        door_account: "La porte de votre salle demande un compte MySpeedPuzzling : les invités doivent se connecter avant de s'inscrire."
         is_off: "Désactivé"
         is_on: "Activé"
         enable: "Activer"
@@ -22629,6 +22631,13 @@ online_join:
         already_joined:
             title: "Vous êtes inscrit(e) à toutes les manches ouvertes"
             line: "Vous êtes déjà inscrit(e) à toutes les manches ouvertes sur ce lien. Votre lien personnel est dans votre e-mail ou enregistré dans ce navigateur."
+        account_required:
+            title: "Connectez-vous pour vous inscrire"
+            line: "L'organisateur réserve cet événement aux comptes MySpeedPuzzling. Connectez-vous, puis vous pourrez vous inscrire avec ce lien."
+        list_only:
+            title: "L'inscription par lien est désactivée"
+            line: "Cet événement est réservé aux personnes de la liste de l'organisateur. Contactez l'organisateur si vous pensez devoir y être."
+    sign_in: "Se connecter avec MySpeedPuzzling"
     joined:
         title: "Vous êtes inscrit(e) !"
         waitlisted_title: "Vous êtes en liste d'attente"
@@ -24131,6 +24140,7 @@ online_venue:
         partners: "%round% : avec %names%"
     notice:
         not_let_in: "L'organisateur n'a pas pu vous faire entrer ainsi. Parlez-lui, ou connectez-vous et réessayez."
+        account_now: "Cet événement demande maintenant un compte MySpeedPuzzling. Connectez-vous pour vous enregistrer."
     form:
         event: "Quelle compétition ?"
         finished: "terminée"

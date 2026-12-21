@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\OnlineJoinRefused;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
@@ -15,18 +16,25 @@ use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\ForgetOnlineVenueDevices;
+use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\RenewOnlineVenueDoorKey;
+use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
+use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use SpeedPuzzling\Web\Value\VenueDoorPasscode;
@@ -346,6 +354,7 @@ final class OnlineVenueDoorTest extends KernelTestCase
     public function testOnlyAnOpenDoorTakesNewPartnersByName(): void
     {
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        // The QR code's key: something proven, so a free name on the list is theirs (OnlineVenueDoorTest's "no secret" case)
         $checkIn = fn (string $name, string $partner): CheckInToVenue => new CheckInToVenue(
             checkInId: Uuid::uuid7()->toString(),
             venueId: $this->venueId,
@@ -356,16 +365,204 @@ final class OnlineVenueDoorTest extends KernelTestCase
             insteadOfName: null,
             waitToken: OnlineToken::generate(),
             teams: [new VenueTeam($pairs, [new OnlineJoinMember($partner)])],
+            doorKey: $this->doorKey(),
         );
 
         // Balanced: a partner nobody has is no new person
         $this->messageBus->dispatch($checkIn('Arthur Anonymous', 'Brand New Partner'));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Brand New Partner'"));
 
-        // Most convenient: the same check-in brings the partner in (so the line above says something)
-        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        // Anyone may come (the QR code still proves the guest's free name): the same check-in brings the partner in, so
+        // the line above says something
+        OnlineVenueScene::door($this->messageBus, new VenueDoorPolicy(VenueDoorWho::Anyone, VenueDoorPasscode::Strangers, true, 60, false));
         $this->messageBus->dispatch($checkIn('Nora Notoken', 'Other New Partner'));
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Other New Partner'"));
+    }
+
+    public function testAnOpenDoorsCheckInIsNoRememberedDeviceOnceTheDoorIsTighter(): void
+    {
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $open = $this->checkIn(name: 'Rowan Newcomer', passcode: '');
+        self::assertTrue($open->isIn());
+        self::assertSame('open', $this->viaOf($open->checkInId));
+        $since = TestClock::now()->getTimestamp() - 60;
+
+        // Balanced again: the open door proved nothing, so it remembers nobody - the passcode
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::balanced());
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Rowan Newcomer', passcode: '', rememberedCheckInId: $open->checkInId, rememberedSince: $since));
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Nora Notoken', passcode: '', rememberedCheckInId: $open->checkInId, rememberedSince: $since));
+
+        // The same with a check-in that typed the passcode: remembered (so the line above says something)
+        $typed = $this->checkIn(name: 'Arthur Anonymous');
+        self::assertTrue($this->checkIn(name: 'Nora Notoken', passcode: '', rememberedCheckInId: $typed->checkInId, rememberedSince: $since)->isIn());
+    }
+
+    public function testARememberedGuestWhosePlaceWasLinkedToAnAccountSinceIsNobody(): void
+    {
+        $first = $this->checkIn(name: 'Arthur Anonymous');
+        $since = TestClock::now()->getTimestamp() - 60;
+        // Arthur's place is an account's now: the device that typed his name proves nothing of that account
+        OnlineVenueScene::link($this->database, self::ARTHUR, PlayerFixture::PLAYER_ADMIN, ParticipantLinkMethod::Organiser);
+
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Nora Notoken', passcode: '', rememberedCheckInId: $first->checkInId, rememberedSince: $since));
+    }
+
+    public function testAnotherVenuesKeyAndCheckInOpenNothingHere(): void
+    {
+        // Another organisation's venue, with a check-in of its own id
+        $otherId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SetUpOnlineVenue($otherId, OrganizationFixture::ORGANIZATION_MAPLE_PENDING));
+        $this->messageBus->dispatch(new UpdateOnlineVenue(OrganizationFixture::ORGANIZATION_MAPLE_PENDING, 'maple-door', 'Acorn 3'));
+        $other = self::getContainer()->get(OnlineVenueRepository::class)->get($otherId);
+        $otherKey = self::getContainer()->get(VenueDoorKeys::class)->keyOf($other);
+        self::assertNotSame($this->doorKey(), $otherKey);
+
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Arthur Anonymous', passcode: '', doorKey: $otherKey));
+
+        // A check-in of this venue, moved to the other one: not this venue's memory
+        $first = $this->checkIn(name: 'Arthur Anonymous');
+        $this->database->executeStatement('UPDATE online_check_in_request SET venue_id = :other WHERE id = :id', ['other' => $otherId, 'id' => $first->checkInId]);
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Nora Notoken', passcode: '', rememberedCheckInId: $first->checkInId, rememberedSince: TestClock::now()->getTimestamp() - 60));
+    }
+
+    public function testANewParticipantByTheDoorCountsInTheJoinLinksOwnLimits(): void
+    {
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $event = self::getContainer()->get('limiter.online_join_event')->create(OnlineVenueScene::COMPETITION);
+        $left = $event->consume(0)->getRemainingTokens();
+
+        self::assertTrue($this->checkIn(name: 'Rowan Newcomer', passcode: '', clientIp: '203.0.113.7')->isIn());
+        self::assertSame($left - 1, $event->consume(0)->getRemainingTokens(), 'the join link\'s per-event bucket');
+
+        // The address's bucket used up (by the join page or by the door - the same one): no new person, a calm refusal.
+        // The limiter's store outlives the test (config/packages/test/rate_limiter.php): an address of this run only
+        $address = '2001:db8::' . dechex(random_int(1, 0xFFFF)) . ':' . dechex(random_int(1, 0xFFFF));
+        $ip = self::getContainer()->get('limiter.online_join_ip')->create($address);
+        $ip->consume($ip->consume(0)->getRemainingTokens());
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Sky Newcomer', passcode: '', clientIp: $address));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Sky Newcomer'"));
+    }
+
+    public function testWithoutAnySecretAFreeNameOnTheListIsAHostsDecision(): void
+    {
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+
+        // Nora's free name, typed by anybody: a request - never in as Nora
+        $asked = $this->checkIn(name: 'Nora Notoken', passcode: '');
+        self::assertFalse($asked->isIn());
+        self::assertSame('pending', $this->statusOf($asked->checkInId));
+        self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => self::NORA]));
+        // A new name joins at once, as the preset says
+        self::assertTrue($this->checkIn(name: 'Rowan Newcomer', passcode: '')->isIn());
+
+        // Custom, the passcode from nobody: the same
+        OnlineVenueScene::door($this->messageBus, new VenueDoorPolicy(VenueDoorWho::ListAndAsked, VenueDoorPasscode::Nobody, false, 0, false));
+        self::assertFalse($this->checkIn(name: 'Arthur Anonymous', passcode: '')->isIn());
+        self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => self::ARTHUR]));
+
+        // Where a secret was given - the passcode under Balanced - the free name is theirs
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::balanced());
+        self::assertTrue($this->checkIn(name: 'Arthur Anonymous')->isIn());
+    }
+
+    public function testTheHandlerReadsTheDoorAgainUnderTheLock(): void
+    {
+        $first = $this->checkIn(name: 'Arthur Anonymous');
+        $since = TestClock::now()->getTimestamp() - 60;
+        $repository = self::getContainer()->get(OnlineCheckInRequestRepository::class);
+
+        // The page read the check-in (admitted) before the lock; a host's take-back commits in between
+        self::assertNotNull($repository->find($first->checkInId));
+        $this->database->executeStatement("UPDATE online_check_in_request SET status = 'taken_back' WHERE id = :id", ['id' => $first->checkInId]);
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Nora Notoken', passcode: '', rememberedCheckInId: $first->checkInId, rememberedSince: $since));
+
+        // The event's own door, changed in between: Most secure takes no guest
+        self::getContainer()->get(CompetitionRepository::class)->get(OnlineVenueScene::COMPETITION);
+        $this->database->executeStatement('UPDATE competition SET online_door = :door WHERE id = :id', ['door' => json_encode(VenueDoorPolicy::mostSecure()->toArray()), 'id' => OnlineVenueScene::COMPETITION]);
+        self::assertSame(VenueCheckInRefusal::AccountRequired, $this->refusal(name: 'Nora Notoken'));
+    }
+
+    public function testTheVenueDoorRulesTheEventsJoinLink(): void
+    {
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+
+        // Balanced and Most convenient: the link as ever
+        self::assertNull($this->joinRefusal(null, 'Gina Guest'));
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        self::assertNull($this->joinRefusal(null, 'Hugo Guest'));
+
+        // Accounts only: a guest signs in first, an account joins
+        OnlineVenueScene::door($this->messageBus, new VenueDoorPolicy(VenueDoorWho::Anyone, VenueDoorPasscode::Strangers, true, 60, true));
+        self::assertSame(OnlineJoinRefusal::AccountRequired, $this->joinRefusal(null, 'Ivy Guest'));
+        self::assertNull($this->joinRefusal(PlayerFixture::PLAYER_ADMIN, null));
+
+        // Only my list: nobody joins by the link, an account neither
+        OnlineVenueScene::door($this->messageBus, new VenueDoorPolicy(VenueDoorWho::ListOnly, VenueDoorPasscode::Strangers, true, 60, false));
+        self::assertSame(OnlineJoinRefusal::ListOnly, $this->joinRefusal(null, 'Jade Guest'));
+        self::assertSame(OnlineJoinRefusal::ListOnly, $this->joinRefusal(PlayerFixture::PLAYER_WITH_FAVORITES, null));
+
+        // The event's own door wins: Most secure on the event, Most convenient on the venue
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new ChangeEventVenueDoor(OnlineVenueScene::COMPETITION, VenueDoorPolicy::mostSecure()));
+        self::assertSame(OnlineJoinRefusal::ListOnly, $this->joinRefusal(null, 'Kim Guest'));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name IN ('Ivy Guest', 'Jade Guest', 'Kim Guest')"));
+        self::assertSame(2, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name IN ('Gina Guest', 'Hugo Guest')"));
+    }
+
+    /**
+     * The rest of the invariants under every door (the first three above): a wrong key reads exactly like a wrong
+     * passcode, a guest's check-in never links an account (only a proven account brings results to a profile)
+     */
+    #[DataProvider('presets')]
+    public function testAWrongKeyIsAWrongPasscodeAndAGuestNeverLinksAnAccount(VenueDoorPolicy $door): void
+    {
+        OnlineVenueScene::door($this->messageBus, $door);
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $linked = $this->number('SELECT COUNT(*) FROM competition_participant WHERE player_id IS NOT NULL AND competition_id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+
+        self::assertSame(
+            $this->refusal(name: 'Quinn Newcomer', passcode: 'wrong'),
+            $this->refusal(name: 'Quinn Newcomer', passcode: 'wrong', doorKey: OnlineToken::generate()),
+        );
+
+        foreach (['Arthur Anonymous', 'Nora Notoken', 'Olivia Online', 'Zoe Newcomer'] as $name) {
+            $this->refusal(name: $name, doorKey: $this->doorKey());
+        }
+
+        self::assertSame($linked, $this->number('SELECT COUNT(*) FROM competition_participant WHERE player_id IS NOT NULL AND competition_id = :id', ['id' => OnlineVenueScene::COMPETITION]));
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM online_check_in_request WHERE player_id IS NOT NULL'));
+    }
+
+    private function joinRefusal(null|string $playerId, null|string $name): null|OnlineJoinRefusal
+    {
+        $token = $this->database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        self::assertIsString($token);
+
+        try {
+            $this->messageBus->dispatch(new JoinOnlineRound(
+                competitionId: OnlineVenueScene::COMPETITION,
+                roundId: OnlineVenueScene::SOLO,
+                joinToken: $token,
+                playerId: $playerId,
+                joinerName: $name,
+                country: null,
+                members: [],
+                teamName: null,
+                email: null,
+                knownParticipantToken: null,
+            ));
+        } catch (HandlerFailedException $failed) {
+            $previous = $failed->getPrevious();
+            self::assertInstanceOf(OnlineJoinRefused::class, $previous);
+
+            return $previous->refusal;
+        }
+
+        return null;
     }
 
     private function doorKey(): string
@@ -375,7 +572,7 @@ final class OnlineVenueDoorTest extends KernelTestCase
         return self::getContainer()->get(VenueDoorKeys::class)->keyOf($venue);
     }
 
-    private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null): VenueCheckInOutcome
+    private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $clientIp = null): VenueCheckInOutcome
     {
         $outcome = $this->messageBus->dispatch(new CheckInToVenue(
             checkInId: Uuid::uuid7()->toString(),
@@ -390,16 +587,17 @@ final class OnlineVenueDoorTest extends KernelTestCase
             host: $host,
             rememberedCheckInId: $rememberedCheckInId,
             rememberedSince: $rememberedSince,
+            clientIp: $clientIp,
         ))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInOutcome::class, $outcome);
 
         return $outcome;
     }
 
-    private function refusal(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $insteadOf = null): null|VenueCheckInRefusal
+    private function refusal(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $insteadOf = null, null|string $clientIp = null): null|VenueCheckInRefusal
     {
         try {
-            $this->checkIn($name, $playerId, $passcode, $insteadOf, $doorKey, $host, $rememberedCheckInId, $rememberedSince);
+            $this->checkIn($name, $playerId, $passcode, $insteadOf, $doorKey, $host, $rememberedCheckInId, $rememberedSince, $clientIp);
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 

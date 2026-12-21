@@ -98,10 +98,15 @@ readonly final class OnlineVenueCookie
      */
     public function deviceKey(Request $request): null|string
     {
-        $value = $request->cookies->get(self::DEVICE_NAME);
-        $number = is_string($value) ? explode('.', $value, 2)[0] : '';
+        $value = self::sent($request, self::DEVICE_NAME);
 
-        return OnlineToken::looksValid($number) && hash_equals($this->signed($number), (string) $value) ? $number : null;
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $number = explode('.', $value, 2)[0];
+
+        return OnlineToken::looksValid($number) && hash_equals($this->signed($number), $value) ? $number : null;
     }
 
     public function rememberDevice(Response $response, string $slug): void
@@ -157,7 +162,7 @@ readonly final class OnlineVenueCookie
      */
     public function known(Request $request, string $venueId): null|array
     {
-        $value = $request->cookies->get(self::KNOWN_NAME);
+        $value = self::sent($request, self::KNOWN_NAME);
 
         if (!is_string($value) || preg_match('/^([0-9a-f-]{36})\.(\d{1,12})\.([0-9a-f]{32})$/D', $value, $parts) !== 1) {
             return null;
@@ -230,8 +235,17 @@ readonly final class OnlineVenueCookie
 
     private static function token(Request $request, string $name): null|string
     {
-        $value = $request->cookies->get($name);
+        $value = self::sent($request, $name);
 
         return is_string($value) && OnlineToken::looksValid($value) ? $value : null;
+    }
+
+    /**
+     * A cookie as sent - through all(): get() throws on an array (`msp_venue[]=…`), and such a cookie would answer every
+     * venue page with a 400 for as long as the browser keeps it. Not a string = none of ours.
+     */
+    private static function sent(Request $request, string $name): mixed
+    {
+        return $request->cookies->all()[$name] ?? null;
     }
 }

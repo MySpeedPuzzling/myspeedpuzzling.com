@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Value\VenueDoorCredentials;
 use SpeedPuzzling\Web\Value\VenueDoorWho;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -115,6 +116,8 @@ readonly final class CheckInToVenueHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private VenueDoor $door,
+        private RateLimiterFactoryInterface $onlineJoinIpLimiter,
+        private RateLimiterFactoryInterface $onlineJoinEventLimiter,
     ) {
     }
 
@@ -134,9 +137,11 @@ readonly final class CheckInToVenueHandler
         }
 
         $competition = $this->competitionRepository->get($message->competitionId);
+        // Its own door as it is now, and every row the door reads (fresh) - the page asked the door before the lock
+        $this->competitionRepository->refresh($competition);
         $policy = $venue->doorOf($competition);
         $credentials = new VenueDoorCredentials($message->passcode, $message->doorKey, $message->playerId, $message->host, $message->rememberedCheckInId, $message->rememberedSince);
-        $door = $this->door->assess($venue, $policy, $competition->id->toString(), $credentials, $now);
+        $door = $this->door->assess($venue, $policy, $competition->id->toString(), $credentials, $now, fresh: true);
 
         if ($this->door->opens($venue, $door, $credentials) === false) {
             throw new VenueCheckInRefused(VenueCheckInRefusal::Door);
@@ -235,7 +240,11 @@ readonly final class CheckInToVenueHandler
         // 4. The name
         $matches = $this->nameMatcher->match($competition->id->toString(), $player !== null ? ($player->name ?? '') : $typedName);
 
-        if ($player === null) {
+        // Without any secret - a door that asks nobody the passcode and recognised nothing - a typed name proves nothing at
+        // all: a place on the list is a host's decision then; a new name still joins at once (step 5)
+        $nothingProven = $door->asksPasscode === false && $door->isRecognised() === false;
+
+        if ($player === null && $nothingProven === false) {
             $free = $matches->theOneFree();
 
             if ($free !== null) {
@@ -267,7 +276,7 @@ readonly final class CheckInToVenueHandler
         }
 
         $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $newPeopleLeft);
-        $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== []);
+        $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== [], clientIp: $message->clientIp);
 
         if ($joined === null) {
             return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
@@ -281,7 +290,7 @@ readonly final class CheckInToVenueHandler
      * off, no solo round's joining is open, the event manages registration) or the join refused. With no solo round to join
      * somebody who comes with a partner is a new person of their pair/team round ($withPartner: the plan found it open).
      */
-    private function joinAsNew(Competition $competition, null|Player $player, string $typedName, string $locale, bool $withPartner): null|CompetitionParticipant
+    private function joinAsNew(Competition $competition, null|Player $player, string $typedName, string $locale, bool $withPartner, null|string $clientIp): null|CompetitionParticipant
     {
         if ($competition->onlineJoinToken === null || $competition->registrationManaged) {
             return null;
@@ -289,8 +298,20 @@ readonly final class CheckInToVenueHandler
 
         $soloRound = $this->openSoloRound($competition, $this->clock->now());
 
+        if ($soloRound === null && $withPartner === false) {
+            return null;
+        }
+
+        // A new participant by the door counts in the join link's own limits (OnlineJoinController shares the buckets):
+        // the venue's address is no way around them
+        foreach ([$this->onlineJoinIpLimiter->create($clientIp ?? 'unknown'), $this->onlineJoinEventLimiter->create($competition->id->toString())] as $limiter) {
+            if ($limiter->consume()->isAccepted() === false) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
+            }
+        }
+
         if ($soloRound === null) {
-            return $withPartner ? $this->newPerson($competition, $player, $typedName) : null;
+            return $this->newPerson($competition, $player, $typedName);
         }
 
         try {

@@ -243,7 +243,8 @@ final readonly class OnlineTokenRedactor
 
         // A pairing code typed at /pair (docs/features/online-competitions/venue.md §4) - as typed and as compared
         if ($route === 'online_pair_page' && $request->isMethod('POST')) {
-            $typed = $request->request->get('code');
+            // Read through all(): get() throws on an array (`code[]=`), and a log line must never fail the request
+            $typed = $request->request->all()['code'] ?? null;
 
             if (is_string($typed) && strlen(trim($typed)) >= 4) {
                 $tokens[] = trim($typed);
@@ -256,7 +257,7 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($route) && str_starts_with($route, 'online_join')) {
-            $cookie = $request->cookies->get(OnlineJoinCookie::NAME);
+            $cookie = $request->cookies->all()[OnlineJoinCookie::NAME] ?? null;
 
             if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
                 $tokens[] = $cookie;
@@ -265,29 +266,30 @@ final readonly class OnlineTokenRedactor
 
         if (is_string($route) && str_starts_with($route, 'online_venue')) {
             foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME, OnlineVenueCookie::KEY_NAME] as $name) {
-                $cookie = $request->cookies->get($name);
+                $cookie = $request->cookies->all()[$name] ?? null;
 
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
                     $tokens[] = $cookie;
                 }
             }
 
-            // The venue QR code's door key in the address, before it goes into its cookie (venue.md §3 "As built: the door")
-            $doorKey = $request->query->get(VenueDoorKeys::QUERY_PARAMETER);
+            // The venue QR code's door key in the address, before it goes into its cookie (venue.md §3 "As built: the door");
+            // `?k[]=…` is an array - all(), never get(), which would throw while the 400 is being logged
+            $doorKey = $request->query->all()[VenueDoorKeys::QUERY_PARAMETER] ?? null;
 
             if (is_string($doorKey) && OnlineToken::looksValid($doorKey)) {
                 $tokens[] = $doorKey;
             }
 
             // A remembered device: `<check-in id>.<moment>.<signature>` - the whole value, then the signature alone
-            $known = $request->cookies->get(OnlineVenueCookie::KNOWN_NAME);
+            $known = $request->cookies->all()[OnlineVenueCookie::KNOWN_NAME] ?? null;
 
             if (is_string($known) && substr_count($known, '.') === 2) {
                 $tokens = [...$tokens, $known, explode('.', $known)[2]];
             }
 
             // `<number>.<signature>` - the whole value first, then the number alone
-            $device = $request->cookies->get(OnlineVenueCookie::DEVICE_NAME);
+            $device = $request->cookies->all()[OnlineVenueCookie::DEVICE_NAME] ?? null;
 
             if (is_string($device) && OnlineToken::looksValid(explode('.', $device, 2)[0])) {
                 $tokens = [...$tokens, $device, explode('.', $device, 2)[0]];

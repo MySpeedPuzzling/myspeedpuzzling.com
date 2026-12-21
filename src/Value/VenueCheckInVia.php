@@ -23,6 +23,16 @@ enum VenueCheckInVia: string
     case OpenDoor = 'open';
 
     /**
+     * A check-in that proved something at the door - the passcode, the QR code's key, a remembered device or an account -
+     * is one a device or an account may be remembered by. An open door proved nothing: remembered, it would outlive a
+     * door tightened later (Most convenient switched to Balanced). A check-in from before `via` was recorded neither.
+     */
+    public static function remembersBy(null|self $via): bool
+    {
+        return $via !== null && $via !== self::OpenDoor;
+    }
+
+    /**
      * What the door was passed with: the passcode where it was asked, else whatever recognised them
      */
     public static function of(VenueDoorPolicy $policy, VenueDoorProof $proof): self

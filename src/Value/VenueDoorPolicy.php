@@ -118,14 +118,15 @@ final readonly class VenueDoorPolicy
 
     /**
      * The door card's answer (templates/online_venue/_door_fields.html.twig): a preset is that preset, whatever the
-     * switches under "More options" say; Custom reads the switches - one a request does not know is Balanced's
+     * switches under "More options" say; Custom reads the switches - one a request does not know is Balanced's. A
+     * request without a preset it knows is Custom too: what it sent is what it gets, never a silent Balanced
      *
      * @param array<mixed> $form
      */
     public static function fromForm(array $form): self
     {
         $preset = is_string($form['preset'] ?? null) ? VenueDoorPreset::tryFrom($form['preset']) : null;
-        $policy = ($preset ?? VenueDoorPreset::Balanced)->policy();
+        $policy = ($preset ?? VenueDoorPreset::Custom)->policy();
 
         if ($policy !== null) {
             return $policy;

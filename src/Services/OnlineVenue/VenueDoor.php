@@ -12,9 +12,14 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
+use SpeedPuzzling\Web\Value\VenueDoorWho;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Results\VenueDoorAssessment;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueCheckInVia;
 use SpeedPuzzling\Web\Value\VenueDoorCredentials;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use SpeedPuzzling\Web\Value\VenueDoorProof;
@@ -43,7 +48,53 @@ final readonly class VenueDoor
         private GetCompetitionParticipants $getCompetitionParticipants,
         private GetVenueEvents $getVenueEvents,
         private CompetitionRepository $competitionRepository,
+        private OnlineVenueRepository $venueRepository,
     ) {
+    }
+
+    /**
+     * The door of the event's organisation's venue for this event (its own or the venue's), null = no venue - an event
+     * outside an organisation, or one without a venue, is untouched by any door
+     */
+    public function ofEvent(Competition $competition): null|VenueDoorPolicy
+    {
+        $organization = $competition->organization ?? $competition->series?->organization;
+        $venue = $organization !== null ? $this->venueRepository->findOfOrganization($organization->id->toString()) : null;
+
+        return $venue?->doorOf($competition);
+    }
+
+    /**
+     * The door also rules the event's join link (Jan, 2026-12-21): "only my list" = the link is off for everybody, an
+     * account-only door = a guest signs in first; Balanced and Most convenient leave it as it was. Asked by
+     * JoinOnlineRoundHandler (which decides) and the join page (what it shows).
+     */
+    /**
+     * What the organiser's join-link card says of the door (`online_rounds.join_link.<note>`): door_list = nobody joins by
+     * the link, door_account = guests sign in first; null = the link works as ever
+     */
+    public function joinLinkNote(Competition $competition): null|string
+    {
+        $door = $this->ofEvent($competition);
+
+        return match (true) {
+            $door === null => null,
+            $door->who === VenueDoorWho::ListOnly => 'door_list',
+            $door->takesGuests() === false => 'door_account',
+            default => null,
+        };
+    }
+
+    public function joinLinkRefusal(Competition $competition, bool $signedIn): null|OnlineJoinRefusal
+    {
+        $door = $this->ofEvent($competition);
+
+        return match (true) {
+            $door === null => null,
+            $door->who === VenueDoorWho::ListOnly => OnlineJoinRefusal::ListOnly,
+            $signedIn === false && $door->takesGuests() === false => OnlineJoinRefusal::AccountRequired,
+            default => null,
+        };
     }
 
     /**
@@ -68,13 +119,17 @@ final readonly class VenueDoor
         return false;
     }
 
-    public function assess(OnlineVenue $venue, VenueDoorPolicy $policy, string $competitionId, VenueDoorCredentials $credentials, DateTimeImmutable $now): VenueDoorAssessment
+    /**
+     * $fresh: under the event's lock (CheckInToVenueHandler) - every row it reads is read again, so a take-back, an
+     * unlinking or a new account link committed after the page's own read is what counts
+     */
+    public function assess(OnlineVenue $venue, VenueDoorPolicy $policy, string $competitionId, VenueDoorCredentials $credentials, DateTimeImmutable $now, bool $fresh = false): VenueDoorAssessment
     {
-        $remembered = $policy->remembers() ? $this->remembered($venue, $policy, $credentials, $now) : null;
+        $remembered = $policy->remembers() ? $this->remembered($venue, $policy, $credentials, $now, $fresh) : null;
 
         $proof = match (true) {
             $credentials->host => VenueDoorProof::Host,
-            $credentials->playerId !== null && $this->hasProvenPlace($competitionId, $credentials->playerId) => VenueDoorProof::Account,
+            $credentials->playerId !== null && $this->hasProvenPlace($competitionId, $credentials->playerId, $fresh) => VenueDoorProof::Account,
             $remembered !== null => VenueDoorProof::RememberedDevice,
             $policy->qrCounts() && $this->keys->matches($venue, $credentials->doorKey) => VenueDoorProof::VenueQr,
             default => VenueDoorProof::None,
@@ -91,10 +146,14 @@ final readonly class VenueDoor
         return $venue->isOpen && ($assessment->asksPasscode === false || $venue->passcodeMatches($credentials->passcode));
     }
 
-    private function hasProvenPlace(string $competitionId, string $playerId): bool
+    private function hasProvenPlace(string $competitionId, string $playerId, bool $fresh): bool
     {
         foreach ($this->getCompetitionParticipants->getPlayerConnections($competitionId, $playerId) as $participantId) {
             $participant = $this->participantRepository->get($participantId);
+
+            if ($fresh) {
+                $this->participantRepository->refresh($participant);
+            }
 
             if ($participant->isGoing() && $participant->isProvenToBeThePlayers() && $this->requestRepository->wasLastTakenBack($participantId) === false) {
                 return true;
@@ -107,13 +166,18 @@ final readonly class VenueDoor
     /**
      * The place of the remembered check-in - null when the device or account is not remembered (any more)
      */
-    private function remembered(OnlineVenue $venue, VenueDoorPolicy $policy, VenueDoorCredentials $credentials, DateTimeImmutable $now): null|CompetitionParticipant
+    private function remembered(OnlineVenue $venue, VenueDoorPolicy $policy, VenueDoorCredentials $credentials, DateTimeImmutable $now, bool $fresh = false): null|CompetitionParticipant
     {
         if ($credentials->playerId !== null) {
             $checkIn = $this->requestRepository->latestInOfPlayerAtVenue($venue->id->toString(), $credentials->playerId);
+
+            if ($fresh && $checkIn !== null) {
+                $this->readAgain($checkIn);
+            }
+
             $since = $checkIn?->decidedAt;
 
-            if ($checkIn === null || $since === null || self::isStillRemembered($venue, $policy, $since->getTimestamp(), $now) === false) {
+            if ($checkIn === null || $since === null || VenueCheckInVia::remembersBy($checkIn->via) === false || self::isStillRemembered($venue, $policy, $since->getTimestamp(), $now) === false) {
                 return null;
             }
 
@@ -132,7 +196,20 @@ final readonly class VenueDoor
 
         $checkIn = $this->requestRepository->find($credentials->rememberedCheckInId);
 
+        if ($fresh && $checkIn !== null) {
+            $this->readAgain($checkIn);
+        }
+
         return $checkIn !== null && self::letAGuestIn($checkIn, $venue) ? $checkIn->participant : null;
+    }
+
+    private function readAgain(OnlineCheckInRequest $checkIn): void
+    {
+        $this->requestRepository->refresh($checkIn);
+
+        if ($checkIn->participant !== null) {
+            $this->participantRepository->refresh($checkIn->participant);
+        }
     }
 
     private static function isStillRemembered(OnlineVenue $venue, VenueDoorPolicy $policy, int $since, DateTimeImmutable $now): bool
@@ -149,6 +226,7 @@ final readonly class VenueDoor
         $participant = $checkIn->participant;
 
         return $checkIn->venue->id->equals($venue->id)
+            && VenueCheckInVia::remembersBy($checkIn->via)
             && in_array($checkIn->status, [VenueCheckInStatus::Admitted, VenueCheckInStatus::Accepted], true)
             && $checkIn->player === null
             && $participant !== null

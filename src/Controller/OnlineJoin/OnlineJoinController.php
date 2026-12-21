@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinedView;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -79,6 +80,7 @@ final class OnlineJoinController extends AbstractController
         private readonly RateLimiterFactoryInterface $onlineJoinIpLimiter,
         private readonly RateLimiterFactoryInterface $onlineJoinEventLimiter,
         private readonly RateLimiterFactoryInterface $onlineJoinEmailLimiter,
+        private readonly VenueDoor $venueDoor,
     ) {
     }
 
@@ -134,6 +136,14 @@ final class OnlineJoinController extends AbstractController
 
         $values = [];
         $errors = [];
+        // The organisation's venue door rules the join link too (venue.md §3 "As built: the door", Jan 2026-12-21):
+        // only its list = no joining by link, accounts only = a guest signs in first. JoinOnlineRoundHandler decides it
+        // again under the lock; here it only spares the form and the limits.
+        $doorRefusal = $this->venueDoor->joinLinkRefusal($competition, $profile !== null);
+
+        if ($request->isMethod('POST') && $doorRefusal !== null) {
+            return $this->statePage($competition, $doorRefusal, Response::HTTP_UNPROCESSABLE_ENTITY, pageUrl: $pageUrl);
+        }
 
         if ($request->isMethod('POST')) {
             $values = $this->submittedValues($request);
@@ -206,6 +216,11 @@ final class OnlineJoinController extends AbstractController
 
         if ($formRounds === []) {
             return $this->statePage($competition, $openRounds === [] ? $this->closedReason($onlineRounds, null, $now) : OnlineJoinRefusal::AlreadyJoined, Response::HTTP_OK, $known);
+        }
+
+        // Who is in already still sees "You're in" above; nobody else gets the form the door would refuse
+        if ($doorRefusal !== null) {
+            return $this->statePage($competition, $doorRefusal, Response::HTTP_OK, $known, $pageUrl);
         }
 
         $chosen = $this->chosenRound($formRounds, $values['round'] ?? $request->query->getString('round')) ?? $formRounds[0];
@@ -463,12 +478,14 @@ final class OnlineJoinController extends AbstractController
         return false;
     }
 
-    private function statePage(null|Competition $competition, OnlineJoinRefusal $state, int $status, null|CompetitionParticipant $known = null): Response
+    private function statePage(null|Competition $competition, OnlineJoinRefusal $state, int $status, null|CompetitionParticipant $known = null, null|string $pageUrl = null): Response
     {
         $response = $this->render('online_join/state.html.twig', [
             'competition' => $competition,
             'state' => $state->value,
             'known' => $known,
+            // A door for accounts only: sign in, then back to this link
+            'login_url' => $state === OnlineJoinRefusal::AccountRequired && $pageUrl !== null ? $this->generateUrl('login', ['return' => $pageUrl]) : null,
         ], new Response(status: $status));
 
         return $this->private($response);

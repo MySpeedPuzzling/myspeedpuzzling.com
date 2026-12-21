@@ -88,13 +88,13 @@
                             </label>
                         </div>
                     {% endfor %}
-                    {% if errors.event is defined %}<div class="invalid-feedback d-block">{{ errors.event|trans }}</div>{% endif %}
+                    {% if errors.event is defined %}<div class="invalid-feedback d-block" data-venue-error="event">{{ errors.event|trans }}</div>{% endif %}
                 </fieldset>
             {% else %}
                 <input type="hidden" name="event" value="{{ chosen_event.competitionId }}">
                 <h2 class="h5 mb-1" data-venue-event>{{ chosen_event.name }}</h2>
                 <p class="small text-muted mb-3" data-venue-event-start>{{ organizer_moment(chosen_event.firstStartsAt, chosen_event.timezone, chosen_event.timezoneAssumed, chosen_event.startTimeKnown) }}</p>
-                {% if errors.event is defined %}<div class="alert alert-warning py-2" role="alert">{{ errors.event|trans }}</div>{% endif %}
+                {% if errors.event is defined %}<div class="alert alert-warning py-2" role="alert" data-venue-error="event">{{ errors.event|trans }}</div>{% endif %}
             {% endif %}
 
             {# Only where the chosen event's door asks this person (online_venue_form_controller.js follows the choice) #}

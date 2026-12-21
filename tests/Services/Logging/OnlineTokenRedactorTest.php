@@ -190,6 +190,32 @@ final class OnlineTokenRedactorTest extends TestCase
         self::assertSame('code ' . self::TOKEN, (new OnlineTokenRedactor($elsewhere))->redact('code ' . self::TOKEN));
     }
 
+    /**
+     * `?k[]=x`, `msp_venue[]=…`, `code[]=…`: arrays where a string belongs - the request itself is a 400, and its log line
+     * must still be written (InputBag::get() would throw inside the logging), with the real secrets beside them redacted
+     */
+    public function testArraysWhereASecretBelongsNeitherBreakNorLeak(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/play/riverbend?k[]=x', 'POST', ['code' => ['abc 234']], cookies: [
+            OnlineVenueCookie::NAME => ['AnonymousTestCupToken2'],
+            OnlineVenueCookie::KNOWN_NAME => ['a.b.c'],
+            OnlineVenueCookie::DEVICE_NAME => ['x'],
+            OnlineVenueCookie::WAIT_NAME => self::TOKEN,
+        ]);
+        $request->attributes->set('_route', 'online_venue_page');
+        $requestStack->push($request);
+        $redactor = new OnlineTokenRedactor($requestStack);
+
+        self::assertSame('wait [redacted], array AnonymousTestCupToken2', $redactor->redact('wait ' . self::TOKEN . ', array AnonymousTestCupToken2'));
+
+        $pair = new RequestStack();
+        $pairRequest = Request::create('/en/pair', 'POST', ['code' => ['abc 234']], cookies: [OnlineJoinCookie::NAME => ['x']]);
+        $pairRequest->attributes->set('_route', 'online_pair_page');
+        $pair->push($pairRequest);
+        self::assertSame('code abc 234', (new OnlineTokenRedactor($pair))->redact('code abc 234'));
+    }
+
     public function testTokensFoundInPathsAreKnownEverywhere(): void
     {
         $redactor = new OnlineTokenRedactor(new RequestStack());

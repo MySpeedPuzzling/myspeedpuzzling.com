@@ -28,4 +28,6 @@ enum VenueCheckInRefusal: string
     // The door takes only the organiser's list (VenueDoorWho::ListOnly) and nobody of that name is on it - a neutral
     // line, nobody is asked
     case NotOnList = 'not_on_list';
+    // A new participant at an open door (anyone with the address) over the join link's own limits - per address, per event
+    case TooMany = 'too_many';
 }

@@ -11948,6 +11948,8 @@ online_rounds:
         title: "Enlace de inscripción"
         intro: "Un enlace para todo el evento: quien lo tenga se inscribe por su cuenta en una ronda abierta y recibe su enlace personal al instante. Compártelo en tu grupo, tu boletín o tu directo."
         switch: "Cualquiera con el enlace puede inscribirse"
+        door_list: "La puerta de tu sala solo deja entrar a las personas de tu lista, así que nadie puede inscribirse con este enlace."
+        door_account: "La puerta de tu sala pide una cuenta de MySpeedPuzzling: a los invitados se les pide que inicien sesión antes de inscribirse."
         is_off: "Desactivado"
         is_on: "Activado"
         enable: "Activar"
@@ -22636,6 +22638,13 @@ online_join:
         already_joined:
             title: "Ya estás en todas las rondas abiertas"
             line: "Ya te has inscrito en todas las rondas abiertas en este enlace. Tu enlace personal está en tu correo o guardado en este navegador."
+        account_required:
+            title: "Inicia sesión para inscribirte"
+            line: "El organizador hace este evento para cuentas de MySpeedPuzzling. Inicia sesión y luego podrás inscribirte con este enlace."
+        list_only:
+            title: "La inscripción por enlace está desactivada"
+            line: "Este evento es solo para las personas de la lista del organizador. Pregunta al organizador si crees que deberías estar."
+    sign_in: "Iniciar sesión con MySpeedPuzzling"
     joined:
         title: "¡Ya estás dentro!"
         waitlisted_title: "Estás en la lista de espera"
@@ -24138,6 +24147,7 @@ online_venue:
         partners: "%round%: con %names%"
     notice:
         not_let_in: "El organizador no pudo dejarte entrar así. Habla con él, o inicia sesión y vuelve a intentarlo."
+        account_now: "Este evento ahora necesita una cuenta de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
     form:
         event: "¿Qué competición?"
         finished: "terminada"

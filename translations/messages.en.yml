@@ -12194,6 +12194,8 @@ online_rounds:
         title: "Join link"
         intro: "One link for the whole event: whoever has it joins an open round by themselves and gets their personal link at once. Share it in your group, newsletter or stream."
         switch: "Anyone with the link can join"
+        door_list: "Your venue door lets only people on your list in, so nobody can join by this link."
+        door_account: "Your venue door asks for a MySpeedPuzzling account: guests are asked to sign in before they join."
         is_off: "Off"
         is_on: "On"
         enable: "Turn on"
@@ -22892,6 +22894,13 @@ online_join:
         already_joined:
             title: "You're in every open round"
             line: "You have already joined every round open on this link. Your personal link is in your e-mail or saved in this browser."
+        account_required:
+            title: "Sign in to join"
+            line: "The organiser runs this event for MySpeedPuzzling accounts. Sign in, then you can join with this link."
+        list_only:
+            title: "Joining by link is off"
+            line: "This event is only for the people on the organiser's list. Ask the organiser if you think you should be in."
+    sign_in: "Sign in with MySpeedPuzzling"
     joined:
         title: "You're in!"
         waitlisted_title: "You're on the waitlist"
@@ -24397,6 +24406,7 @@ online_venue:
         partners: "%round%: with %names%"
     notice:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
+        account_now: "This event now needs a MySpeedPuzzling account. Sign in to check in."
     form:
         event: "Which competition?"
         finished: "finished"

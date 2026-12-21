@@ -94,6 +94,7 @@
                     <div class="mng-setting-value">
                         {{- ('online_rounds.join_link.' ~ (competition.onlineJoinToken ? 'is_on' : 'is_off'))|trans -}}
                         {%- if competition.onlineJoinToken %}<span class="mng-row-sub">{{ 'online_rounds.join_link.joined'|trans({'%count%': joined_count}) }}</span>{% endif -%}
+                        {%- if join_link_door_note %}<span class="mng-row-sub" data-join-link-door="{{ join_link_door_note }}">{{ ('online_rounds.join_link.' ~ join_link_door_note)|trans }}</span>{% endif -%}
                     </div>
                 </div>
                 <a href="{{ path('online_round_settings', {roundId: join_link_round, _fragment: 'online-join-link'}|merge(back)) }}" class="mng-quiet">{{ 'organizer.edit'|trans }}<span class="visually-hidden">: {{ 'online_rounds.join_link.title'|trans }}</span></a>

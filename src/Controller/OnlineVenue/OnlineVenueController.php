@@ -48,7 +48,9 @@ use SpeedPuzzling\Web\Value\TurnstileVerdict;
 use SpeedPuzzling\Web\Value\VenueAttempt;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueCheckInVia;
 use SpeedPuzzling\Web\Value\VenueDoorCredentials;
+use SpeedPuzzling\Web\Value\VenueDoorPasscode;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -198,6 +200,15 @@ final class OnlineVenueController extends AbstractController
         // 1. Waiting - unless they asked as a guest and signed in since: their account may let them in at once
         $askedAsGuest = $waiting !== null && $waiting->isPending() && $waiting->player === null && $profile !== null;
 
+        // A guest's request at a door that takes accounts only since they asked: no host can let them in any more (a yes
+        // is refused, VenueAnswerRefusal::AccountRequired) - it ends, and the page says why, with the sign-in
+        if ($waiting !== null && $askedAsGuest === false && $waiting->isPending() && $waiting->player === null && $venue->doorOf($waiting->competition)->takesGuests() === false) {
+            $this->withdraw($request, $waiting);
+            $answered = true;
+            $notice = 'online_venue.notice.account_now';
+            $waiting = null;
+        }
+
         if ($waiting !== null && $askedAsGuest === false) {
             if ($waiting->isPending()) {
                 return self::private($this->render('online_venue/waiting.html.twig', [
@@ -342,10 +353,11 @@ final class OnlineVenueController extends AbstractController
             }
 
             // The QR code's key brought no passcode and the door stayed shut because the key is old: say so, forget it,
-            // the passcode field from now on. A key that still matches (the venue is not open yet) keeps the door's own
-            // words and stays - who holds the current key learns nothing a guesser could
+            // the passcode field from now on. Only at an open venue: while it is closed every key - the current one or an
+            // old one - gets the door's own words byte for byte and keeps its cookie, so a key held up to a closed venue
+            // learns nothing a guesser could
             $key = OnlineVenueCookie::readKey($request);
-            if (($errors['passcode'] ?? null) === 'online_venue.error.door' && $key !== null && trim($values['passcode']) === '' && $this->doorKeys->matches($venue, $key) === false) {
+            if ($venue->isOpen && ($errors['passcode'] ?? null) === 'online_venue.error.door' && $key !== null && trim($values['passcode']) === '' && $this->doorKeys->matches($venue, $key) === false) {
                 $errors['passcode'] = 'online_venue.error.door_key';
                 $keyRefused = true;
             }
@@ -468,6 +480,7 @@ final class OnlineVenueController extends AbstractController
                 host: $door->host,
                 rememberedCheckInId: $door->rememberedCheckInId,
                 rememberedSince: $door->rememberedSince,
+                clientIp: $request->getClientIp(),
             ));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
@@ -512,11 +525,12 @@ final class OnlineVenueController extends AbstractController
 
     /**
      * "Remember this device" (VenueDoorPolicy::$rememberDays): a guest's browser that was let in keeps the signed check-in
-     * for the venue's door - only while the event's door remembers devices
+     * for the venue's door - only while the event's door remembers devices, and only a check-in that proved something at
+     * the door (VenueCheckInVia::remembersBy() - never one an open door let in; VenueDoor would not honour it either)
      */
     private function rememberThisDevice(Response $response, OnlineVenue $venue, VenueDoorPolicy $door, string $checkInId): void
     {
-        if ($door->remembers() && $door->takesGuests()) {
+        if ($door->remembers() && $door->takesGuests() && VenueCheckInVia::remembersBy($this->requestRepository->find($checkInId)?->via)) {
             $this->cookie->rememberKnown($response, $venue->slug, $venue->id->toString(), $checkInId, $this->clock->now()->getTimestamp());
         }
     }
@@ -557,6 +571,12 @@ final class OnlineVenueController extends AbstractController
             if ($verdict !== TurnstileVerdict::Passed) {
                 return ['form' => $verdict === TurnstileVerdict::Unavailable ? 'online_venue.error.check_unavailable' : 'online_venue.error.check_failed'];
             }
+        }
+
+        // No event picked at a door that asks nobody the passcode: nothing was typed to be wrong - pick an event, nothing
+        // counted among the wrong tries
+        if ($event === null && $venue->door()->passcode === VenueDoorPasscode::Nobody) {
+            return ['event' => 'online_venue.error.event'];
         }
 
         $attempt = $event === null
@@ -1001,7 +1021,7 @@ final class OnlineVenueController extends AbstractController
             VenueCheckInRefusal::Door => 'passcode',
             VenueCheckInRefusal::NameMissing, VenueCheckInRefusal::NameTooLong => 'name',
             VenueCheckInRefusal::NotNow => 'event',
-            VenueCheckInRefusal::Expired, VenueCheckInRefusal::AccountRequired, VenueCheckInRefusal::NotOnList => 'form',
+            VenueCheckInRefusal::Expired, VenueCheckInRefusal::AccountRequired, VenueCheckInRefusal::NotOnList, VenueCheckInRefusal::TooMany => 'form',
         };
     }
 

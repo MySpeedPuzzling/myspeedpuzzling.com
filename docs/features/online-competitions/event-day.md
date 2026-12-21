@@ -5,7 +5,8 @@ microphone and the messages always beside them. Jan approved B1 of the February 
 `h-1-event-day-before.jpg`, `h-2-event-day-running.jpg`, `h-3-event-day-after-round.jpg` (wireframes; grey boxes are
 cameras, names are made up).
 
-**Status:** plan, nothing built. **Target:** the CJPA team test on Wed 24 Feb 2027 (10 people), then 150 puzzlers on Sun
+**Status:** plan, decided 21 Dec 2026 (§10), nothing built. Implementation starts after #1124 and #1125 merge on Thu 24
+Dec. **Target:** the CJPA team test on Wed 24 Feb 2027 (10 people), then 150 puzzlers on Sun
 28 Feb. The February plan puts B1 between 15 Jan and 5 Feb.
 
 **Why.** Today the evening takes 9 kinds of page in 3 frames: a control room per round, a check-in page, the stage in a
@@ -203,9 +204,10 @@ gaps" - built in B4, not here; this page shows B4's line once it exists).
 | **Next: Pairs 1 · planned 20:00** with the staying line and "Bring everyone to Pairs 1" (outline) | `_staying_people.html.twig` |
 | Quiet: "Change a time…" (`results_desk` with `?return`), "Excel" (`results_desk_export`) | existing routes |
 
-**Solid button** = the control room's own rule, `control_rows.js` `endedLeadsTo()`: **Review · N** while finishes wait
-for a host (Publish an outline then), else **Publish results**. The mockup's note ("Check 2 results" as an outline before a
-solid Publish) is the other way round; this contract keeps `endedLeadsTo()`, decided in the 21 Dec rehearsal (§10 Q8).
+**Solid button** = the control room's own rule, `control_rows.js` `endedLeadsTo()`: **Review first** - the Review button
+with the number waiting ("Review · N") is the solid one while anything waits for a host, Publish an outline then; once
+nothing waits, **Publish results** is solid. The mockup's note ("Check 2 results" as an outline before a solid Publish) is
+the other way round; Jan decided Review first (21 Dec, §10 Q8).
 
 **Publishing that needs the desk.** When the round's secret puzzles were never revealed by the stopwatch (a test run:
 the desk's "Also reveal the hidden puzzles now", `revealMissed`), or runs solved in advance wait (`online_advance.held_publish`
@@ -265,7 +267,7 @@ Writes: `online_stage_act` = `SetOnlineStage` (`StageAct`: scene, go_live, off_a
 `version` (a click on an old one = `outdated`, the page shows the stage as it is now). State: `online_stage_state`.
 
 Not built and not in B1: "Invite a finisher…" (mockup h-2) needs "Ask to the stage" (spotlight writes, `StudioInvite`
-with a place - `docs/TODO.md`). The page shows nothing for it (§10 Q7).
+with a place - `docs/TODO.md`). The page shows nothing for it: not for February (Jan, 21 Dec, §10 Q7).
 
 ### Talk - what exactly hears the host's microphone
 
@@ -422,8 +424,8 @@ in slice 2.
    meeting are not measured** (one SDK chunk, two `meeting` objects, two microphone clones of one device): a guess until
    a spike proves it, and that spike is **the first step of slice 3**, where the compact stage and the core's call link
    first stand on one page. The receiving session must not play the page's own call back (its own `hostPerson()`); check
-   that in the same spike, with how the stage page filters its own host today. The alternative (one session, a call flag
-   our server tells) is §10 Q1.
+   that in the same spike, with how the stage page filters its own host today. Decided in §10 Q1: this second peer, if the slice 3 test
+   passes; else the alternative (one session, a call flag our server tells) goes back to Jan.
 4. **Without live video** (no `REALTIMEKIT_*`, or no round of the day has video on): no session; rows instead of tiles
    (`control_rows.js`), the stage preview shows slides, results and the logo with the video-down line, Talk is not shown.
    Video is on for the page when `LiveVideoSettings::isAvailable()` and any round of the day has `videoEnabled`.
@@ -574,23 +576,32 @@ targets inside the plan's 15 Jan - 5 Feb window.
 
 ---
 
-## 10. Open questions for Jan
+## 10. Decided (21 Dec 2026)
 
-| # | Question | Recommendation | Why |
-|---|---|---|---|
-| Q1 | **Talk on one page:** a second, send-only peer with the call identity while the microphone is on (§6), or one session where our server tells which host is "calling"? | **The second peer**, if slice 3's spike shows two sessions work in one page. | It keeps today's identities (control room + stage tabs, measured) and their safety: the identity in the key decides who 150 solving phones hear, and no page can claim it. Two sessions in one document are not measured yet - the spike comes first. A server-told call flag means a new message, a push on every press (latency on push-to-talk) and a change to every phone's `host_voices.js` six weeks before the event |
-| Q2 | When does the page move on from a round: **at Publish** (or publishing by itself), or at the round's end? | **At Publish.** | Publishing is the round's last job, and the phase is where the next step is. With `publishes_itself` on it happens by itself at the latest 30 min after the end, and starting the next round early always wins anyway |
-| Q3 | Should **"Start timer"** (Online timing, the event page, the Get ready tip) lead to the Event day page for a round of today, instead of the Round Stopwatch? | **Yes, in slice 5**, after the walk. | One way in on the evening. The Round Stopwatch keeps Reset and stays in ⋯ More. Not earlier, so a February test can still run on today's pages if B1 slips |
-| Q4 | **"Message to everybody"** reaches the phase's round only (§4). Do we need a message to the whole day? | **Phase's round for February**; a day-wide message only if the CJPA test shows a need. | It works with today's messages and phones. The case it misses (somebody who played only Solo 1 and stays on its result while Pairs 1 waits) is rare, and the box says whom it reaches |
-| Q5 | **Tiles per page:** 16 on a computer and 6 on a phone (today 25)? | **Yes, pending the 8 Jan load test.** | 16 is what the load test measures; 25 small tiles were never measured; a phone on mobile data should not pull 25 cameras |
-| Q6 | On the day, should the event's **Overview** lead straight to the Event day page? | **Yes**, the round card's button on a day with an online round today. | Hosts start at the Overview; "every way that means the event goes to its Overview" stays true, and the next step from there is the evening |
-| Q7 | **"Invite a finisher to the stage"** (mockup h-2) needs "Ask to the stage", which is not built. In B1? | **No, after February.** | It is a new write path (spotlight, `StudioInvite` with a place) and not needed to run the evening; the lounge and the stage already work without it |
-| Q8 | After a round with results that wait for a host: **Review solid and Publish an outline** (today's `endedLeadsTo()`), or the mockup's note (Publish solid, "Check 2 results" an outline)? | **Keep `endedLeadsTo()`.** | Publishing with results still waiting leaves them out of the published list; the 21 Dec rehearsal settled this order for the control room, and one rule for both pages |
-| Q9 | In the apps, should **Back ask** while the host is on air or Talk is latched? | **Yes, only then.** | Leaving takes the host off the stage for everybody; otherwise Back must just work |
-| Q10 | **The page's name**: "Event day" is also the title of `organizer-pages.md`'s section about the hall tools. | **Keep "Event day"** for this page and rename that section to "Tools in the hall" when slice 1 lands. | It is the word in Jan's approval and the mockups; the section is a doc heading, not a page name |
-| Q11 | **Rounds starting together** (divisions): one "Start both in 10 s" sending two starts at the same moment, or two separate Start buttons? | **"Start both"**, with a refusal of the second said and its own Start offered. | One solid button and one moment for everybody; no new message. Not walked before February (guess: CJPA has no parallel rounds) |
+No question is open. The numbers stay Q1-Q11, as the sections above refer to them.
 
----
+### Jan's answers
+
+| # | Decision | Why |
+|---|---|---|
+| Q2 | **The page moves on from a round at Publish** - by a host or by itself (`PublishOnlineRoundWhenDone`) - never at the round's end. | Publishing is the round's last job, and the phase is where the next step is. With `publishes_itself` on it happens at the latest 30 min after the end; starting the next round early always wins anyway (§2) |
+| Q8 | **Review first.** While anything waits for a host, the Review button with the number waiting is the solid one; Publish becomes solid once nothing waits - today's `endedLeadsTo()`, not the mockup's note. | Publishing with results still waiting leaves them out of the published list; one rule for the control room and this page (§3 "A round, After") |
+| Q7 | **No "Invite a finisher to the stage" for February.** | A new write path (spotlight, `StudioInvite` with a place), not needed to run the evening (§4) |
+
+### Claude's decisions - Jan can overturn any of them
+
+Made as recommended in the first version of this contract.
+
+| # | Decision | Why |
+|---|---|---|
+| Q1 | **Talk is a second, send-only peer** with the call identity, joined only while the microphone is on (§6) - **if the slice 3 test passes** (two RealtimeKit sessions in one page, the call heard by a solving phone, the page not hearing its own call). If it fails, the alternative (one session, a call flag our server tells) goes back to Jan before anything else in that slice. | It keeps today's identities (control room + stage tabs, measured) and their safety: the identity in the key decides who 150 solving phones hear, and no page can claim it. A server-told flag means a new message, a push on every press and a change to every phone's `host_voices.js` six weeks before the event |
+| Q3 | **"Start timer"** (Online timing, the event page, the Get ready tip) leads to the Event day page for a round of today - **in slice 5**, after the walk. The Round Stopwatch keeps Reset in ⋯ More. | One way in on the evening; not earlier, so a February test can still run on today's pages if B1 slips |
+| Q4 | **"Message to everybody" goes to the current phase's round only** (§4). A day-wide message only if the CJPA test shows a need. | It works with today's messages and phones; the case it misses (somebody who played only Solo 1 and still looks at its result while Pairs 1 waits) is rare, and the box says whom it reaches |
+| Q5 | **16 tiles a page on a computer, 6 on a phone** (today 25), **pending the 8 Jan load test.** | 16 is what the load test measures; 25 small tiles were never measured; a phone on mobile data should not pull 25 cameras |
+| Q6 | **The event's Overview leads to the Event day page on the day** (the round card's button on a day with an online round today). | Hosts start at the Overview; the next step from there is the evening |
+| Q9 | **In the apps, Back asks only while the host is on air or Talk is open** (latched). | Leaving takes the host off the stage for everybody; otherwise Back must just work |
+| Q10 | **Keep the name "Event day"** for this page; the section of that name in `organizer-pages.md` becomes **"Tools in the hall"** when slice 1 lands. | It is the word in Jan's approval and the mockups; the section is a doc heading, not a page name |
+| Q11 | **"Start both in 10 s"** for rounds starting together: two starts at the same moment, a refusal of the second said with its own Start offered. **A guess** - not walked before February (CJPA is not expected to have parallel rounds). | One solid button and one moment for everybody; no new message |
 
 ## Not in B1
 

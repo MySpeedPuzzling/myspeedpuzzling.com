@@ -18069,6 +18069,7 @@ event_wizard:
         standings_help: "Adds up each competitor's times over the rounds - one standing per category."
         standings_set_up: "Overall standings are set up"
         tables_note: "Table numbers are assigned once people are in - the \"Get ready\" checklist reminds you."
+        more_options: "More options"
         table_names: "Name the tables like your hall plan"
         table_names_help: "Like A1, A2 … B1 instead of 1, 2, 3 - referees type them, name plates print them. Off = plain numbers."
         table_names_preview: "%category%: %count% names, %first% … %last%"

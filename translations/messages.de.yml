@@ -17822,6 +17822,7 @@ event_wizard:
         standings_help: "Zählt die Zeiten jedes Teilnehmers über die Runden zusammen – eine Gesamtwertung pro Kategorie."
         standings_set_up: "Gesamtwertungen sind eingerichtet"
         tables_note: "Tischnummern werden vergeben, sobald die Teilnehmer feststehen – die Checkliste „Vorbereitung“ erinnert dich daran."
+        more_options: "Weitere Optionen"
         table_names: "Tische wie im Hallenplan benennen"
         table_names_help: "Etwa A1, A2 … B1 statt 1, 2, 3 - Schiedsrichter tippen sie ein, Namensschilder drucken sie. Aus = einfache Nummern."
         table_names_preview: "%category%: %count% Namen, %first% … %last%"

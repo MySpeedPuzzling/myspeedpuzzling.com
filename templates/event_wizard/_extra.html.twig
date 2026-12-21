@@ -1,9 +1,9 @@
 {#
     One extra of the Extras step: its switch, and its fields while it is on (organizer-form; without JavaScript they stand
-    there and the server ignores those of an extra switched off). `key`, `field` (the switch), `name` (the field's name);
-    embed it to fill `fields` and `after`.
+    there and the server ignores those of an extra switched off). `key`, `field` (the switch), `name` (the field's name),
+    `row_hidden` (optional: the row stays in the form, not shown); embed it to fill `fields` and `after`.
 #}
-<li class="wz-extra" data-event-wizard-extra="{{ key }}">
+<li class="wz-extra" data-event-wizard-extra="{{ key }}"{{ row_hidden|default(false) ? ' hidden' }}>
     <div class="form-switch wz-switch">{{ form_row(field, {row_attr: {class: 'mb-0'}}) }}</div>
     {%- set fields_html %}{% block fields %}{% endblock %}{% endset -%}
     {% if fields_html|trim is not empty %}

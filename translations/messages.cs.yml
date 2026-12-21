@@ -17821,6 +17821,7 @@ event_wizard:
         standings_help: "Sečte časy každého soutěžícího za všechna kola – jedno pořadí pro každou kategorii."
         standings_set_up: "Celkové pořadí je nastavené"
         tables_note: "Čísla stolů se přidělují, až budou lidé přihlášení – připomene ti to kontrolní seznam „Připravte se“."
+        more_options: "Další možnosti"
         table_names: "Pojmenovat stoly podle plánu sálu"
         table_names_help: "Např. A1, A2 … B1 místo 1, 2, 3 - rozhodčí je píší, jmenovky je tisknou. Vypnuto = obyčejná čísla."
         table_names_preview: "%category%: %count% názvů, %first% … %last%"

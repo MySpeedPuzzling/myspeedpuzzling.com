@@ -51,10 +51,15 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $competitionId = $this->startDraft(online: false);
 
-        $this->browser->request('GET', $this->url($competitionId));
+        $extras = $this->browser->request('GET', $this->url($competitionId));
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-event-wizard-extra="online_timing"]');
         self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineTiming]"]');
+        // In person: the rows as ever, nothing folded, the referees row and the note about tables shown
+        self::assertSelectorNotExists('[data-event-wizard-more-options]');
+        self::assertNull($extras->filter('[data-event-wizard-extra="judges"]')->attr('hidden'));
+        self::assertSame('registration', $extras->filter('.wz-extras')->first()->children()->eq(0)->attr('data-event-wizard-extra'));
+        self::assertSelectorExists('[data-event-wizard-tables-note]');
 
         // Review's line: the place, then its flag after a comma
         $this->database()->executeStatement("UPDATE competition SET location_country_code = 'cz' WHERE id = :id", ['id' => $competitionId]);
@@ -86,6 +91,18 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertSelectorTextContains('[data-event-wizard-online-results]', 'recorded automatically');
         // Not a toolkit row
         self::assertCount(0, $crawler->filter('[data-event-wizard-toolkit-rows] ~ [data-event-wizard-extra="online_timing"]'));
+        // An online event: Online timing first, the registration rows folded under "More options" (closed while off),
+        // no referees row while it has none (its switch still in the form) and no note about tables
+        $rows = $crawler->filter('.wz-extras')->first()->children();
+        self::assertSame('online_timing', $rows->eq(0)->attr('data-event-wizard-extra'));
+        self::assertNotNull($crawler->filter('[data-event-wizard-extra="judges"]')->attr('hidden'));
+        self::assertCount(1, $crawler->filter('input[name="' . self::FORM . '[judges]"]'));
+        $more = $crawler->filter('[data-event-wizard-more-options]');
+        self::assertNull($more->attr('open'));
+        self::assertStringStartsWith('More options', trim($more->filter('summary')->text()));
+        self::assertCount(1, $more->filter('[data-event-wizard-extra="registration"]'));
+        self::assertCount(1, $more->filter('[data-event-wizard-extra="elsewhere"]'));
+        self::assertSelectorNotExists('[data-event-wizard-tables-note]');
 
         $this->submit($competitionId, []);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);

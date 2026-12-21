@@ -17814,6 +17814,7 @@ event_wizard:
         standings_help: "各出場者のラウンドのタイムを合計します - カテゴリごとに1つの総合順位です。"
         standings_set_up: "総合順位は設定済みです"
         tables_note: "テーブル番号は出場者がそろってから割り当てます。「準備」チェックリストでお知らせします。"
+        more_options: "その他のオプション"
         table_names: "会場図のようにテーブルに名前を付ける"
         table_names_help: "1、2、3 の代わりに A1、A2 … B1 など。審判が入力し、ネームプレートに印刷されます。オフ = 通常の番号。"
         table_names_preview: "%category%: %count% 件、%first% … %last%"

@@ -247,6 +247,11 @@ names the row), the event re-read from the database (`EntityManager::refresh`: t
 request's memory otherwise). The composite holds the event's participants lock and the referees' and displays' keys its
 nested messages take (`SerializedByLocks` - `LockUntilCommittedMiddleware` takes every key, sorted, until the commit).
 No Extras for a series - every feature belongs to a date.
+**An online event's Extras** (2026-12-21, host quick wins): Online timing first; Registration on MySpeedPuzzling and
+"Registration or results elsewhere" folded under "More options" (`data-event-wizard-more-options`, open while one is on
+or the step was refused); the referees row stays in the form but is hidden while the event has no referee and it is
+off; no note about table numbers, and Review leaves out "Same table for a whole championship". Online timing still
+starts off (unchanged default). In person: as before.
 An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)
 or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `EnableOnlineRound` per round, the camera's
 settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:

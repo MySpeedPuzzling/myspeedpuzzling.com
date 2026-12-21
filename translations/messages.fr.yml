@@ -17818,6 +17818,7 @@ event_wizard:
         standings_help: "Additionne les temps de chaque concurrent sur les manches - un classement par catégorie."
         standings_set_up: "Le classement général est configuré"
         tables_note: "Les numéros de table s'attribuent une fois les participants inscrits - la liste « Préparatifs » vous le rappelle."
+        more_options: "Plus d'options"
         table_names: "Nommer les tables comme sur le plan de la salle"
         table_names_help: "Comme A1, A2 … B1 au lieu de 1, 2, 3 - les arbitres les saisissent, les chevalets les impriment. Désactivé = numéros simples."
         table_names_preview: "%category% : %count% noms, %first% … %last%"

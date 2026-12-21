@@ -17825,6 +17825,7 @@ event_wizard:
         standings_help: "Suma los tiempos de cada participante en las rondas: una clasificación por categoría."
         standings_set_up: "La clasificación general está configurada"
         tables_note: "Los números de mesa se asignan cuando ya hay inscritos: la lista «Prepárate» te lo recuerda."
+        more_options: "Más opciones"
         table_names: "Nombrar las mesas como en el plano de la sala"
         table_names_help: "Como A1, A2 … B1 en lugar de 1, 2, 3: los árbitros los escriben y las placas con el nombre los imprimen. Desactivado = números normales."
         table_names_preview: "%category%: %count% nombres, %first% … %last%"

@@ -21,8 +21,9 @@
     }}) }}
         {{ form_errors(form) }}
 
-        <div class="mng-card mng-card--list">
-            <ul class="wz-extras">
+        {#- Each row drawn once, then placed: an online event starts with Online timing, its registration rows fold under
+            "More options" and the referees row is left out while it has none (host quick wins 2026-12-21) -#}
+        {% set registration_row %}
                 {% embed 'event_wizard/_extra.html.twig' with {key: 'registration', field: form.registration, name: 'registration', form: form, extras: extras} only %}
                     {% block fields %}
                         <div class="wz-fields">
@@ -37,7 +38,9 @@
                         <p class="form-text mb-0">{{ 'event_wizard.extras.registration_zone'|trans({'%zone%': timezone_name(extras.registrationTimezone, false)}) }}</p>
                     {% endblock %}
                 {% endembed %}
+        {% endset %}
 
+        {% set elsewhere_row %}
                 {% embed 'event_wizard/_extra.html.twig' with {key: 'elsewhere', field: form.elsewhere, name: 'elsewhere', form: form} only %}
                     {% block fields %}
                         <div class="wz-fields">
@@ -46,8 +49,12 @@
                         </div>
                     {% endblock %}
                 {% endembed %}
+        {% endset %}
 
-                {% embed 'event_wizard/_extra.html.twig' with {key: 'judges', field: form.judges, name: 'judges', form: form, extras: extras} only %}
+        {#- An online event has no tables to walk: no referees row while it has none (its switch still posts, off) -#}
+        {% set judges_hidden = extras.isOnline and extras.referees is empty and not form.judges.vars.checked %}
+        {% set judges_row %}
+                {% embed 'event_wizard/_extra.html.twig' with {key: 'judges', field: form.judges, name: 'judges', form: form, extras: extras, row_hidden: judges_hidden} only %}
                     {% block fields %}
                         {% if extras.referees is not empty %}
                             <ul class="wz-items" data-event-wizard-judges>
@@ -69,7 +76,9 @@
                         {% endif %}
                     {% endblock %}
                 {% endembed %}
+        {% endset %}
 
+        {% set online_row %}
                 {#- Online timing (docs/features/online-competitions/join-link.md §3.6) - an online event with rounds, every organiser -#}
                 {% if form.onlineTiming is defined %}
                     {% embed 'event_wizard/_extra.html.twig' with {key: 'online_timing', field: form.onlineTiming, name: 'onlineTiming', form: form} only %}
@@ -116,6 +125,30 @@
                 {% elseif extras.onlineTimingShown %}
                     {%- set line %}{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}{% endset -%}
                     {{ include('event_wizard/_extra_set_up.html.twig', {key: 'online_timing', text: line, url: path('online_round_settings', {roundId: extras.firstOnlineRoundId})}, with_context = false) }}
+                {% endif %}
+        {% endset %}
+
+        <div class="mng-card mng-card--list">
+            <ul class="wz-extras">
+                {% if extras.isOnline %}
+                    {{ online_row }}
+                    {{ judges_row }}
+                    {#- Registration rows folded, open while one is on (or the step was refused) -#}
+                    {%- set more_on = form.registration.vars.checked or form.elsewhere.vars.checked or (form.vars.submitted and not form.vars.valid) -%}
+                    <li class="wz-extra wz-extra--more">
+                        <details class="mng-more"{{ more_on ? ' open' }} data-event-wizard-more-options>
+                            <summary>{{ 'event_wizard.extras.more_options'|trans }} <span class="mng-more-now">{{ 'event_wizard.extras.registration'|trans }} · {{ 'event_wizard.extras.elsewhere'|trans }}</span></summary>
+                            <ul class="wz-extras">
+                                {{ registration_row }}
+                                {{ elsewhere_row }}
+                            </ul>
+                        </details>
+                    </li>
+                {% else %}
+                    {{ registration_row }}
+                    {{ elsewhere_row }}
+                    {{ judges_row }}
+                    {{ online_row }}
                 {% endif %}
             </ul>
         </div>
@@ -212,7 +245,8 @@
             </div>
         {% endif %}
 
-        <p class="form-text" data-event-wizard-tables-note>{{ 'event_wizard.extras.tables_note'|trans }}</p>
+        {#- Tables are the hall's - an online event has none -#}
+        {% if not extras.isOnline %}<p class="form-text" data-event-wizard-tables-note>{{ 'event_wizard.extras.tables_note'|trans }}</p>{% endif %}
 
         {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
         {%- set previous = progress.previous(step) -%}

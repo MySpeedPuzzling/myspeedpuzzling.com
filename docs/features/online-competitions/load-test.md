@@ -258,17 +258,21 @@ Flags on **every** browser, no exception (in the code, not an option):
   **Stage host** (`--stage N`; `STAGE_HOST_EMAIL` / `STAGE_HOST_PASSWORD`, else the host's account - one account in the
   control room and on the stage at once worked locally): the event day's stage page, "Start camera and microphone"
   (pressed until the hall is there), on the stage, the Host scene, Go live. Its fake camera is the clip, its fake
-  microphone a 440 Hz tone (`input/tone.wav`; an input - the browser's output stays muted). Judged on its camera's
-  biggest layer against the clip's rate (≤ 30), on sound going out and the tone's energy in the microphone; every
+  microphone a speech-like gliding, pulsing tone (`input/tone.wav`; an input - the browser's output stays muted). A
+  steady sine does not do: the page asks for noise suppression, which took it away (energy 0.00002 a second against
+  0.17 for the speech-like file, measured). Judged on its camera's biggest layer against the clip's rate (≤ 30), on
+  sound going out at ≥ 12 kbit/s and ≥ 0.01 energy a second in the microphone; every
   participant page counts the 5-s samples in which its stage card painted new frames and sound came in ("stage
   reached" in the report). **The stage shows on participants' pages only for a public event** (a draft's stage is its
   hosts' alone) and only before the start, after Done and after the round - never while solving.
   **Lounge viewer** (`--lounge N`, the links right after the cameras', a 1280 × 800 computer window = 16 tiles a page):
   joins as a camera, taps Finished `--lounge-after` seconds after the start (a review round makes no official result,
   so the clean-up still works), "Go to the lounge" in the result window, then `--lounge-tab` (wall: the round's
-  cameras still solving; everyone: the lounge's cameras). Each tile's `<video>` is read: painted frames → fps, height,
+  cameras still solving; everyone: the lounge's cameras, i.e. the finished people's - Run B needs both, the wall early
+  in the round, everyone once most have finished). Each tile's `<video>` is read: painted frames → fps, height,
   dropped frames; judged after its first 10 s on ≥ 180p and ≥ 18 fps (the small layer's 20 fps × 90 %) in ≥ 95 % of
-  samples. Not built: `--calibrate` for viewers (it needs a fixed set of finished cameras to watch) - calibrate them by
+  samples, and on `--lounge-min-tiles` at once (Run B: 16 - a viewer with one tile would pass otherwise). Not built:
+  the lounge's voices (§2.2's "12 voices": open microphones in the lounge); and `--calibrate` for viewers (it needs a fixed set of finished cameras to watch) - calibrate them by
   hand, a fixed `--lounge` on one box and the CPU off the report's timeline.
 - **Collected per page, every 5 s** (`browsers/stats.mjs`, a hook on `RTCPeerConnection`): `getStats()` - outgoing
   fps, frame height and `qualityLimitationReason` per layer, the camera's own fps (`media-source`), incoming fps,
@@ -304,13 +308,19 @@ the same time k6 with 10 phones (2 with a second device), 2 control-room tabs an
   GO p95 110 ms, 123 uploads, the stream's updates p95 7 ms (`match=`).
 - The tools stop where they must: production is refused outside 05:00-07:00 Prague or without the flag (unit tests in
   `lib/target.test.mjs`), the clean-up deleted only what it seeded.
-- **Stage host and lounge viewer (second walk, same day, a public event):** 2 cameras + 1 lounge viewer + 1 stage
-  host + 1 host through a 6-minute round. The stage host went on air in ~10 s and sent its camera at 30 fps / ~1.5
-  Mbit/s with the tone's sound; its picture and sound reached **3 of 3** participant pages (before the start, and the
-  lounge viewer after Done). The lounge viewer's Puzzle wall showed the 2 cameras still solving: **20 fps median, p5
-  18.7, every sample ≥ 180p, 97 % healthy, 5 % frames dropped**. The Mac holds only 2-3 cameras, so this proves the
-  mechanism with 2 tiles, not 16 - the full wall is Run B's. The clean-up read "10 of 10 people" and deleted the
-  Finished taps' 40 pictures first. No 1206 of any kind.
+- **Stage host and lounge viewers (later walks, same day, a public event):** a 6-minute round each, with 1 stage host
+  and 1 host; the verdicts said "3 of 5 devices with problems" both times - the Mac's dips again (cameras 72-84 %
+  healthy, the stage host's camera 74-91 %), nothing of the new pieces.
+  - The stage host went on air in ~10 s and sent its camera at 30 fps / ~1.5 Mbit/s and its sound at 30 kbit/s; its
+    picture reached **3 of 3** participant pages, and audio packets arrived on 3 of 3 (bytes received - nobody listens
+    in a muted browser). With the speech-like file the microphone's energy was 27.7 over the run (0.004 with the first,
+    steady 440 Hz tone - see above).
+  - Puzzle wall (2 cameras + 1 viewer): the 2 cameras still solving, **20 fps median, p5 18.7, every sample ≥ 180p,
+    97 % healthy, 5 % frames dropped** - verdict ok. Everyone (1 camera + 2 viewers): each viewer saw the other's
+    camera as it was after Done, 20 fps median, ≥ 180p throughout, 88 % / 100 % healthy.
+  - The Mac holds only 2-3 cameras, so this proves the mechanism with 1-2 tiles, not 16 - the full page is Run B's.
+    The clean-up read "10 of 10 people" and deleted the Finished taps' 40 pictures first (`complete: true` at once -
+    the retry on `complete: false` has not run yet). No 1206 of any kind.
 
 **How many browsers one server holds** - no public figure fits our page:
 - Loadero sizes a video participant at 1 core + 2 GB, and a group call at 2 cores + 4 GB
@@ -531,15 +541,17 @@ bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --
 #    --duration counts once a box's browsers are all open (~4 s each), so both overlap for 5 min
 bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 360  # CCX63
 bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 560  # CPX62
-#    any "1206" in either report = no-go for the one-hall design (§6) - stop here and tell Jan. A `1206_other` is
-#    not that yet: read its line in the report's errors (the SDK's own 1206 = manual subscription, §3.3) and tell Jan
+#    passes when all 110 stay connected and neither report has a 1206 of any kind. "1206" (next to a full meeting's
+#    words) = no-go for the one-hall design (§6) - stop here and tell Jan; "1206_other" (in the verdict too) = read its
+#    line in the report's errors first (the SDK's own 1206 = manual subscription, §3.3) and tell Jan either way
 # 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell): a stage host on air with camera + tone
 #    before the start, host 1 starts the round 60 s after the last device, 3 cameras drop and rejoin 4 min after the
 #    start, 2 lounge viewers (links 130-131, right after the cameras' 120-129) tap Finished 2 min after the start and
-#    watch the Puzzle wall; at the same time on the CPX62 the k6 phones of the same round (links 140-159):
+#    watch the Puzzle wall - the 10 cameras still solving, so 10 tiles each; at the same time on the CPX62 the k6
+#    phones of the same round (links 140-159):
 bash node.sh browsers/run.mjs --target sandbox --name dry20 --offset 120 --cameras 10 --seconds 10 --hosts 1 \
-  --spectators 5 --stage 1 --lounge 2 --lounge-after 120 --max-browsers 29 --start-in 60 --duration 660 \
-  --rejoin 3 --rejoin-after 240                                                                         # CCX63
+  --spectators 5 --stage 1 --lounge 2 --lounge-after 120 --lounge-min-tiles 10 --max-browsers 29 --start-in 60 \
+  --duration 660 --rejoin 3 --rejoin-after 240                                                          # CCX63
 #    the report's "stageReached" must say the picture and sound reached every camera and lounge page
 SCRIPT=evening bash k6.sh dry20-k6 -e TARGET=sandbox -e ROSTER=/input/roster.json -e OFFSET=140 -e N=20 \
   -e SECONDS=0 -e SPECTATORS=5 -e DURATION=14m                                                          # CPX62

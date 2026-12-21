@@ -10,7 +10,8 @@
 #                      encoder keeps the cap by dropping frames (17 fps, qualityLimitationReason "none") whatever the
 #                      CPU; a plain test pattern also fills the cap at 24 fps. Never use frame-to-frame noise.
 #   input/silence.wav  5 s, 48 kHz mono, silent (every browser's microphone)
-#   input/tone.wav     5 s, 48 kHz mono, 440 Hz at 30 % (the stage host's microphone - browsers/run.mjs --stage)
+#   input/tone.wav     5 s, 48 kHz mono, a speech-like gliding, pulsing tone (the stage host's microphone - browsers/run.mjs
+#                      --stage; a steady sine is removed by the page's noise suppression)
 #
 # Usage: tools/online-load/make-clip.sh   (ffmpeg on the PATH; cloud/bootstrap.sh installs it)
 set -euo pipefail
@@ -28,9 +29,11 @@ ffmpeg -hide_banner -loglevel error -y \
 ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "anullsrc=r=48000:cl=mono" -t 5 "$DIR/input/silence.wav"
 
-# The stage host's microphone (an input - every browser's own output stays muted): a quiet 440 Hz tone, so its
-# sending shows energy that silence would not
+# The stage host's microphone (an input - every browser's own output stays muted): speech-like, not a steady tone -
+# the page asks for noiseSuppression, and WebRTC's suppressor takes a steady sine for noise (2026-12-21: a plain 440 Hz
+# tone left almost no energy). A pitch gliding 220-380 Hz, loudness pulsing at 3 Hz like syllables, a pause each second
 ffmpeg -hide_banner -loglevel error -y \
-  -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=5" -af "volume=0.3" -ac 1 "$DIR/input/tone.wav"
+  -f lavfi -i "aevalsrc='0.5*sin(2*PI*(300+80*sin(2*PI*0.7*t))*t)*(0.5+0.5*sin(2*PI*3*t))*lt(mod(t,1),0.75)':s=48000:d=5" \
+  -ac 1 "$DIR/input/tone.wav"
 
 ls -l "$DIR/input/clip.y4m" "$DIR/input/silence.wav" "$DIR/input/tone.wav"

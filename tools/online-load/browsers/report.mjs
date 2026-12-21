@@ -35,7 +35,7 @@ export function htmlReport(report) {
         <td>${escape(Object.entries(device.sent.limits).map(([reason, n]) => `${reason}×${n}`).join(' '))}</td>
         <td>${num(device.received.fpsMedian)}</td><td>${num(device.received.lossP95, 3)}</td>
         <td>${device.tiles ? `${device.tiles.distinct} (max ${device.tiles.shownMax} at once) · ${num(device.tiles.fpsMedian)} / ${num(device.tiles.fpsP5)} fps · ≥${report.thresholds?.tileMinHeight ?? 180}p ${pct(device.tiles.heightOkShare)} · healthy ${pct(device.tiles.healthyShare)} · dropped ${pct(device.tiles.droppedShare)}` : '-'}</td>
-        <td>${device.audio ? `mic energy ${num(device.audio.micEnergy, 2)} · ${device.audio.sentKb ?? '-'} kB sent` : `${device.received.stageSamples ?? 0} / ${device.received.heardSamples ?? 0}`}</td>
+        <td>${device.audio ? `mic energy ${num(device.audio.micEnergy, 2)} · sound ${device.audio.sentKbps ?? '-'} kbit/s (${device.audio.sentKb ?? '-'} kB)` : `${device.received.stageSamples ?? 0} / ${device.received.heardSamples ?? 0}`}</td>
         <td>${pct(device.connectedShare)}</td>
         <td>${escape((device.rejoins ?? []).map((rejoin) => (rejoin.videoBackAfterMs === null ? 'not back' : ms(rejoin.videoBackAfterMs))).join(', ') || '-')}</td>
         <td>${device.errors}</td><td>${escape(Object.entries(device.codes ?? {}).map(([code, n]) => `${code}×${n}`).join(' '))}</td>

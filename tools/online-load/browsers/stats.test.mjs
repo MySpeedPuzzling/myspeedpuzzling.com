@@ -137,10 +137,18 @@ test('lounge tiles: too small, too slow, none, never in the lounge', () => {
     assert.match(summarise(viewer({ loungeAtMs: null })).verdict, /never got into the lounge/);
     // Only what came after the tap counts
     assert.equal(summarise(viewer({ loungeAtMs: 1000 + 11 * 5000 })).tiles.judgedSamples, 0);
+    // Run B's full page: fewer tiles than asked for is a problem
+    assert.match(summarise({ ...viewer({ count: 3 }), minTiles: 16 }).verdict, /at most 3 tiles at once \(expected ≥ 16\)/);
+    assert.equal(summarise({ ...viewer(), minTiles: 16 }).verdict, 'ok');
+});
+
+test('an error-shaped 1206 of unknown meaning is in the verdict, a loose number 1206 is not', () => {
+    assert.match(summarise(camera(24, { codes: { '1206_other': 1 } })).verdict, /1206 of unknown meaning/);
+    assert.equal(summarise(camera(24, { codes: { '1206_hint': 3 } })).verdict, 'ok');
 });
 
 // The stage host: its camera (the clip's 24 fps, simulcast layers) and its microphone
-function stageHost({ fps = 24, energy = true, bytes = true, onAirAtMs = 1000 } = {}) {
+function stageHost({ fps = 24, energy = true, bytes = true, onAirAtMs = 1000, bytesPerSample = 20000 } = {}) {
     const samples = [];
 
     for (let i = 0; i < 12; i++) {
@@ -150,7 +158,7 @@ function stageHost({ fps = 24, energy = true, bytes = true, onAirAtMs = 1000 } =
                 { t: 'pc', state: 'connected' },
                 { t: 'out', rid: 'f', fps, h: 720, q: 'none', frames: 100 + i, bytes: i * 400000, active: true },
                 { t: 'out', rid: 'q', fps: 15, h: 180, q: 'none', frames: 100 + i, bytes: i * 50000, active: true },
-                { t: 'aout', bytes: bytes ? i * 20000 : 0 },
+                { t: 'aout', bytes: bytes ? i * bytesPerSample : 0 },
                 { t: 'asrc', level: energy ? 0.3 : 0, energy: energy ? i * 0.5 : 0 },
             ],
             videos: [],
@@ -169,9 +177,13 @@ test('the stage host: judged on its biggest layer against its clip\'s rate, with
     assert.ok(summary.audio.micEnergy > 0);
     assert.equal(summary.verdict, 'ok');
 
-    assert.match(summarise(stageHost({ energy: false })).verdict, /microphone silent/);
+    assert.match(summarise(stageHost({ energy: false })).verdict, /microphone \(nearly\) silent/);
+    assert.ok(summarise(stageHost()).audio.micEnergyPerS >= 0.01);
     assert.match(summarise(stageHost({ bytes: false })).verdict, /never sent sound/);
     assert.match(summarise(stageHost({ onAirAtMs: null })).verdict, /never went on air/);
+    // 2,000 bytes per 5 s = 3 kbit/s: silence, not a voice
+    assert.equal(summarise(stageHost({ bytesPerSample: 2000 })).audio.sentKbps, 3);
+    assert.match(summarise(stageHost({ bytesPerSample: 2000 })).verdict, /sound out at only 3 kbit\/s/);
     assert.match(summarise(stageHost({ fps: 15 })).verdict, /main layer healthy in 0 %/);
 });
 

@@ -216,8 +216,12 @@ export function videoCensus(samples) {
 export function audioOf(samples) {
     let micEnergy = null;
     let micEnergyFirst = null;
+    let micFirstAtMs = null;
+    let micLastAtMs = null;
     let sentBytes = 0;
     let sentFirst = null;
+    let sentFirstAtMs = null;
+    let sentLastAtMs = null;
     let heardSamples = 0;
     let lastIn = null;
     let stageSamples = 0;
@@ -230,9 +234,13 @@ export function audioOf(samples) {
         for (const row of sample.rows) {
             if (row.t === 'asrc' && Number.isFinite(row.energy)) {
                 micEnergyFirst ??= row.energy;
+                micFirstAtMs ??= sample.atMs;
+                micLastAtMs = sample.atMs;
                 micEnergy = Math.max(micEnergy ?? 0, row.energy);
             } else if (row.t === 'aout') {
                 sentFirst ??= row.bytes;
+                sentFirstAtMs ??= sample.atMs;
+                sentLastAtMs = sample.atMs;
                 sentBytes = Math.max(sentBytes, row.bytes);
             } else if (row.t === 'ain') {
                 inBytes += row.bytes;
@@ -265,7 +273,11 @@ export function audioOf(samples) {
 
     return {
         micEnergy: micEnergy === null ? null : micEnergy - (micEnergyFirst ?? 0),
+        // Per second: the speech-like file gives ~0.17 through the page's noise suppression, a steady sine ~0.00002
+        micEnergyPerS: micEnergy === null || micLastAtMs <= micFirstAtMs ? null : ((micEnergy - (micEnergyFirst ?? 0)) * 1000) / (micLastAtMs - micFirstAtMs),
         sentKb: sentFirst === null ? null : Math.round((sentBytes - sentFirst) / 1024),
+        // Opus sends a few kbit/s for silence (or nothing, with DTX) and ~24-32 for a voice
+        sentKbps: sentFirst === null || sentLastAtMs <= sentFirstAtMs ? null : Math.round(((sentBytes - sentFirst) * 8) / (sentLastAtMs - sentFirstAtMs)),
         heardSamples,
         stageSamples,
         stageFirstAtMs: stageFirst,
@@ -424,7 +436,7 @@ export function summarise(device, { sinceMs = null } = {}) {
             limitedShare: limitedTotal === 0 ? null : limited / limitedTotal,
         },
         received: { fpsMedian: quantile(inFps, 0.5), lossP95: quantile(lossFractions, 0.95), heardSamples: audio.heardSamples, stageSamples: audio.stageSamples },
-        audio: device.role === 'stage' ? { micEnergy: audio.micEnergy, sentKb: audio.sentKb, onAirAtMs: device.onAirAtMs ?? null } : null,
+        audio: device.role === 'stage' ? { micEnergy: audio.micEnergy, micEnergyPerS: audio.micEnergyPerS, sentKb: audio.sentKb, sentKbps: audio.sentKbps, onAirAtMs: device.onAirAtMs ?? null } : null,
         tiles,
         // What the page had on screen at most: <video> elements by area (tile, stage, other), and of them with a picture
         videoElements: videoCensus(device.samples),
@@ -432,21 +444,30 @@ export function summarise(device, { sinceMs = null } = {}) {
         failedSamples,
         errors: device.errors.length,
         codes: device.codes,
-        verdict: verdictOf({ role: device.role, sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes: device.codes, connectedShare: device.samples.length === 0 ? null : connectedSamples / device.samples.length, tiles, audio, onAirAtMs: device.onAirAtMs ?? null, loungeAtMs: device.loungeAtMs ?? null }),
+        verdict: verdictOf({ role: device.role, sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes: device.codes, connectedShare: device.samples.length === 0 ? null : connectedSamples / device.samples.length, tiles, audio, onAirAtMs: device.onAirAtMs ?? null, loungeAtMs: device.loungeAtMs ?? null, minTiles: device.minTiles ?? 1 }),
     };
 }
 
-function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes, connectedShare, tiles = null, audio = null, onAirAtMs = null, loungeAtMs = null }) {
+// Below this the stage host's sound is no voice (Opus: a few kbit/s for silence, ~24-32 for speech)
+export const STAGE_MIN_SOUND_KBPS = 12;
+// The microphone's energy per second on air (totalAudioEnergy): measured 0.17 for the speech-like file, 0.00002 for a
+// steady sine the noise suppression took away (2026-12-21)
+export const STAGE_MIN_MIC_ENERGY_PER_S = 0.01;
+
+function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes, connectedShare, tiles = null, audio = null, onAirAtMs = null, loungeAtMs = null, minTiles = 1 }) {
     const problems = [];
 
-    // The stage host: on air, its microphone (a tone) heard by the hall - bytes out and energy in the source
+    // The stage host: on air, its microphone (the speech-like file) going out - at a voice's bitrate, with energy in the
+    // source (both: Opus may send its full rate for silence, a disabled track has no energy)
     if (role === 'stage') {
         if (onAirAtMs === null) {
             problems.push('never went on air');
         } else if (!(audio?.sentKb > 0)) {
             problems.push('never sent sound');
-        } else if (!(audio?.micEnergy > 0)) {
-            problems.push('microphone silent (muted, or a silent file)');
+        } else if (!(audio?.sentKbps >= STAGE_MIN_SOUND_KBPS)) {
+            problems.push(`sound out at only ${audio?.sentKbps ?? 0} kbit/s (silence?)`);
+        } else if (!(audio?.micEnergyPerS >= STAGE_MIN_MIC_ENERGY_PER_S)) {
+            problems.push('microphone (nearly) silent: muted, a silent file, or a steady tone the noise suppression removed');
         }
     }
 
@@ -457,6 +478,11 @@ function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, hea
         } else if (!tiles || tiles.distinct === 0) {
             problems.push('no lounge tile shown');
         } else {
+            // Run B wants a full page: --lounge-min-tiles 16
+            if (tiles.shownMax < minTiles) {
+                problems.push(`at most ${tiles.shownMax} tiles at once (expected ≥ ${minTiles})`);
+            }
+
             if (tiles.heightOkShare !== null && tiles.heightOkShare < 0.95) {
                 problems.push(`tiles at ≥ ${TILE_MIN_HEIGHT}p in ${Math.round(tiles.heightOkShare * 100)} % of samples`);
             }
@@ -477,6 +503,12 @@ function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, hea
 
     if ((codes?.['1206'] ?? 0) > 0) {
         problems.push('1206 (meeting full?)');
+    }
+
+    // An error-shaped 1206 without a full meeting's words: maybe the SDK's own (manual subscription), maybe a full
+    // meeting saying it differently - never let through unread
+    if ((codes?.['1206_other'] ?? 0) > 0) {
+        problems.push('1206 of unknown meaning - read its line in the errors');
     }
 
     if ((codes?.['429'] ?? 0) > 0) {

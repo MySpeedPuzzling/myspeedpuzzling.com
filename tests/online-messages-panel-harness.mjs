@@ -488,6 +488,17 @@ const scenarios = {
         assert.equal(box.children.find((node) => node._text?.startsWith("I'm done")), undefined, 'no second time report');
         assert.ok(box.children.find((node) => node._text === TEXTS.messages_problem), '"I have a problem" stays');
         assert.ok(box.find((node) => node.tagName === 'textarea'), 'and the text field');
+        box.find((node) => node._text === TEXTS.messages_cancel).click();
+
+        // Undone, or "Keep puzzling": back on `running` - the result painted before may still be there, the chip and
+        // its time claim are exactly as before
+        scene.panel.update(running(), { screen: 'running' });
+        linkButton(scene.element).click();
+        const done = box.children.find((node) => node._text?.startsWith("I'm done"));
+        assert.equal(done?._text, "I'm done - my time is 00:12:34", 'after an undo: the chip with the time at the tap');
+        done.click();
+        await scene.timers.advance(0);
+        assert.deepEqual(scene.sent, [{ id: scene.sent[0].id, roundId: ROUND, kind: 'done', text: null, claimedMs: STARTED_AT + 754_321 }]);
         scene.panel.unmount();
     },
 

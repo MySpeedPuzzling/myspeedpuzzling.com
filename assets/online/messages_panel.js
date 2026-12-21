@@ -61,6 +61,8 @@ export const RETRY_MS = 15_000;
 export const LAST_SCREEN = 'waiting';
 // The link to the hosts: while the round is on or just over, and on a device that lost Done (taken over, second screen)
 export const LINK_SCREENS = Object.freeze(['running', 'finished', 'timeup', 'after', 'taken_over', 'second_screen']);
+// The screens of a standing finish (not undone, not continued) - the sheet offers no "I'm done" there
+export const FINISHED_SCREENS = Object.freeze(['finished', 'after']);
 // ... and the one of somebody who checked in and whose partner no host has confirmed, once their round runs without them
 // (`round.awaits`, venue-parts.md §9) - without "I'm done": they have not started
 const AWAITING_SCREEN = 'not_entered';
@@ -469,9 +471,11 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     const openSheet = () => {
         const claimedMs = Math.round(serverNow());
         const toNext = answersNext();
-        // The page holds a finish of its own (context.result() = the finished screen's result): no "I'm done - my time
-        // is …" - it invited a second, confusing time report (2026-12-21)
-        const finished = Number.isFinite(context.result?.()?.seconds);
+        // A standing finish of the page's own (the finished/after screen with its result - context.result()): no "I'm
+        // done - my time is …", it invited a second, confusing time report (2026-12-21). After an undo or "Keep puzzling"
+        // the page is back on `running` and the chip with its time is as before - the screen decides, never the result
+        // alone (it may still be the one painted before the undo)
+        const finished = FINISHED_SCREENS.includes(screen) && Number.isFinite(context.result?.()?.seconds);
         // One sheet at a time: the lounge's chat goes (its typed text stays in it)
         for (const chat of element?.ownerDocument?.querySelectorAll?.('dialog.compete-lounge__box[open]') ?? []) {
             chat.close();

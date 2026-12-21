@@ -1,0 +1,66 @@
+{#
+    "Your event is live" (docs/features/live-event-shortcut.md): a pill on the bottom left of every page on the day of an
+    event the player takes part in or organises - the comparison launcher's look, on the other side. One event: its name
+    and, where the tap does not lead to the event page, a short word for where it does. Several: "2 events today",
+    opening a list (a Bootstrap drop-up - Esc closes it on the web, system Back in the Android app through the `overlay`
+    bridge; in the apps it is a sheet from the bottom edge).
+
+    Shown by live_event_pill_controller.js (`is-ready`) unless the player put it away for this event day (localStorage),
+    so a dismissed pill never flashes; it slips away while the page scrolls down, like the launcher.
+
+    Inputs:
+      - shortcuts: list<LiveEventShortcut>, not empty
+      - beside_comparison: bool - the comparison launcher shows too: this pill leaves it its room (_live-event-pill.scss)
+#}
+{% set many = shortcuts|length > 1 %}
+{% set dismiss_keys = shortcuts|map(shortcut => shortcut.dismissKey()) %}
+{% if not is_web() and not beside_comparison %}
+    {# No footer in the apps: room under the page's last content - the launcher's spacer, once for both #}
+    <div class="comparison-launcher-spacer{{ is_android() ? ' is-android-app' }}" aria-hidden="true"></div>
+{% endif %}
+<div class="live-event-pill{{ many ? ' dropup' }}{{ beside_comparison ? ' is-beside-comparison' }}{{ is_android() ? ' is-android-app' }}{{ is_ios() ? ' is-ios-app' }}"
+     data-controller="live-event-pill"
+     data-live-event-pill-keys-value="{{ dismiss_keys|json_encode }}"
+     data-nosnippet>
+    {% if many %}
+        <button type="button" class="live-event-pill-link" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
+                aria-label="{{ 'live_event_pill.many_label'|trans({'%count%': shortcuts|length}) }}">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="live-event-pill-name{{ beside_comparison ? ' has-short' }}">{{ 'live_event_pill.many'|trans({'%count%': shortcuts|length}) }}</span>
+            {# Beside the comparison launcher on a phone: "2 events" (_live-event-pill.scss) #}
+            {% if beside_comparison %}<span class="live-event-pill-name-short">{{ 'live_event_pill.many_short'|trans({'%count%': shortcuts|length}) }}</span>{% endif %}
+            <i class="bi bi-chevron-up live-event-pill-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="dropdown-menu live-event-pill-menu">
+            <p class="live-event-pill-menu-title" aria-hidden="true">{{ 'live_event_pill.many'|trans({'%count%': shortcuts|length}) }}</p>
+            <ul class="live-event-pill-menu-list">
+                {% for shortcut in shortcuts %}
+                    {% set word_key = shortcut.role.wordKey() %}
+                    <li>
+                        <a class="dropdown-item live-event-pill-row" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}">
+                            <span class="live-dot" aria-hidden="true"></span>
+                            <span class="live-event-pill-row-text">
+                                <span class="live-event-pill-row-name">{{ shortcut.name }}</span>
+                                {% if word_key %}<span class="live-event-pill-row-role">{{ word_key|trans }}</span>{% endif %}
+                            </span>
+                            <i class="bi bi-chevron-right live-event-pill-row-go" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        {% set shortcut = shortcuts|first %}
+        {% set word_key = shortcut.role.wordKey() %}
+        <a class="live-event-pill-link" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}"
+           aria-label="{{ 'live_event_pill.one_label'|trans({'%event%': shortcut.name}) ~ (word_key ? ' – ' ~ word_key|trans) }}">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="live-event-pill-name">{{ shortcut.name }}</span>
+            {% if word_key %}<span class="live-event-pill-role" aria-hidden="true">{{ word_key|trans }}</span>{% endif %}
+        </a>
+    {% endif %}
+    <button type="button" class="live-event-pill-dismiss" data-action="live-event-pill#dismiss"
+            aria-label="{{ 'live_event_pill.dismiss'|trans }}" title="{{ 'live_event_pill.dismiss'|trans }}">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+</div>

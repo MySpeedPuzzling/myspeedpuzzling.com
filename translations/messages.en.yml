@@ -9355,6 +9355,16 @@ digest_emails:
         done: "Done – you won't get e-mails about new messages any more. Your messages still arrive on MySpeedPuzzling as usual."
         settings_hint: "You can switch them on again any time in Settings → Notifications."
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "1 event today|%count% events today"
+    many_short: "1 event|%count% events"
+    many_label: "Your events today: %count% - show them"
+    one_label: "%event% is on today"
+    dismiss: "Hide until the next event day"
+    role:
+        manage: "Manage"
+        compete: "Compete"
 comparison_entry:
     add: "Add to comparison"
     remove: "Remove from comparison"

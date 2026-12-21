@@ -207,6 +207,13 @@ return App::config([
                     'adapters' => ['cache.app'],
                     'default_lifetime' => 600,
                 ],
+                // "Your event is live" (LiveEventShortcuts, docs/features/live-event-shortcut.md): one entry per signed-in
+                // player - the events around now they take part in or organise, an empty list for nearly everybody -
+                // 3 minutes, forgotten when they join or leave one. Disposable
+                'live_event_shortcuts_cache' => [
+                    'adapters' => ['cache.app'],
+                    'default_lifetime' => 180,
+                ],
                 // The puzzle database's "popular now" view (PopularPuzzles): the week and month rankings and the strips, three
                 // shared entries, fully hydrated, 30 minutes - overwritten every 10 minutes by
                 // myspeedpuzzling:refresh-popular-puzzles, the web reads the same pool and keys. Disposable: a miss is one

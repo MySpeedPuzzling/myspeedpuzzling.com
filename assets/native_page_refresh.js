@@ -48,7 +48,8 @@
 //
 // Outside <main> the fresh page also brings the comparison launcher (`.comparison-launcher` + its spacer, the body's
 // `has-comparison-launcher`) - the only server-rendered part out there that changes with the player's own actions in
-// another tab; everything else outside <main> is untouched as before.
+// another tab - and "Your event is live" (`.live-event-pill`, docs/features/live-event-shortcut.md), which changes with
+// the clock (an event day begins or ends); everything else outside <main> is untouched as before.
 
 import { BUSY, FETCHED_AT, GENERATION, OPEN_OVER_THE_PAGE, RESTORED, VIEWER, hasTouchedField } from './native_page_cache.js';
 import { hasNativeBridgeComponent } from './native_bridge.js';
@@ -80,7 +81,7 @@ const STALLED_AFTER_MS = 20000;
 /** A Turbo visit started (or proposed) this recently and not loaded yet brings the page itself */
 const VISIT_PENDING_MS = 3000;
 // Server-rendered parts outside <main> that follow the fresh page (direct children of <body>)
-const OUTSIDE_PARTS = '.comparison-launcher, .comparison-launcher-spacer';
+const OUTSIDE_PARTS = '.comparison-launcher, .comparison-launcher-spacer, .live-event-pill';
 const OUTSIDE_BODY_CLASSES = ['has-comparison-launcher'];
 // An open menu, popover or tooltip: Popper places it with an inline style the morph would take away
 const OPEN_MENUS = '.dropdown-menu.show, .popover.show, .tooltip.show';
@@ -836,8 +837,9 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         const plain = (element) => {
             const copy = element.cloneNode(true);
             copy.querySelectorAll('img.loaded').forEach((img) => img.classList.remove('loaded'));
-            // `is-away`: the launcher slipped away while scrolling (comparison_launcher_controller.js) - not page data
-            copy.classList.remove('is-new', 'is-away');
+            // `is-away`: the launcher slipped away while scrolling (comparison_launcher_controller.js) - not page data;
+            // `is-ready`: the live pill shown by its script (live_event_pill_controller.js)
+            copy.classList.remove('is-new', 'is-away', 'is-ready');
 
             return copy.outerHTML;
         };

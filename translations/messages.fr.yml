@@ -8912,6 +8912,16 @@ digest_emails:
         done: "C’est fait – vous ne recevrez plus d’e-mails sur les nouveaux messages. Vos messages continuent d’arriver sur MySpeedPuzzling comme d’habitude."
         settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "1 événement aujourd'hui|%count% événements aujourd'hui"
+    many_short: "1 événement|%count% événements"
+    many_label: "Vos événements aujourd'hui : %count% – les afficher"
+    one_label: "%event% a lieu aujourd'hui"
+    dismiss: "Masquer jusqu'au prochain jour de l'événement"
+    role:
+        manage: "Gérer"
+        compete: "Participer"
 comparison_entry:
     add: "Ajouter à la comparaison"
     remove: "Retirer de la comparaison"

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
+use SpeedPuzzling\Web\Services\LiveEventShortcuts;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantClaims;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
@@ -52,6 +53,7 @@ readonly final class JoinCompetitionHandler
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantClaims $participantClaims,
         private MessageBusInterface $messageBus,
+        private LiveEventShortcuts $liveEventShortcuts,
     ) {
     }
 
@@ -62,6 +64,9 @@ readonly final class JoinCompetitionHandler
      */
     public function __invoke(JoinCompetition $message): null|ClaimOutcome
     {
+        // "Your event is live" asks again on the next page (docs/features/live-event-shortcut.md)
+        $this->liveEventShortcuts->forget($message->playerId);
+
         // Only a publicly visible event can be joined (docs/features/organizations/README.md, P17): a draft, an event
         // waiting for approval or a rejected one has no public page - picking a name from its list included
         if ($this->isCompetitionPubliclyVisible->check($message->competitionId) === false) {

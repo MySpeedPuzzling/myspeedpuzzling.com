@@ -1097,7 +1097,14 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Thank you → the stage back to the host on every page, the invitation `ended`.
 - **A guest left alone in the studio (2026-12-21)**: ended like a "Thank you" after 3 minutes without the host's studio
   page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`).
-- **Not built** (docs/TODO.md): "Use only this device" ending the old device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and
+- **Another device takes the entry (2026-12-21)**: "Use only this device", "Use this device instead" and "Film with this
+  device" - any `device.ready` that moves the entry (`activeDeviceChanged`) - delete a studio guest's participant in the
+  studio after the commit (`StudioGuestTakenOver`, beside `LoungeCameraTakenOver` in the events controller; a statement
+  only when the entry moved): the device before is off air at once and its key opens nothing. The invitation stays
+  `joined`, so the device that holds the entry now goes back on air by its own tap ("Go back to the studio") - the
+  participant is per person and room, so there is no taking one device's key alone. Test:
+  `StudioGuestGoneTest::testAnotherDeviceTakingTheEntryEndsTheOldDevicesStudioKey`.
+- **Not built** (docs/TODO.md): "Duplicate" copying the slide deck and an end for slides of an event without rounds - and
   side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides to R2.
 
 ## 4. Part F - lounge, chat, tables, moderation

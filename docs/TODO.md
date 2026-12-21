@@ -71,7 +71,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] The studio's own "Remove from video" and "Let speak" buttons (2026-12-21; a removal ends the person's stage and studio invitations - `RemovedGuestsLeave`)
 - [ ] The moderation page's Ban (`TakePersonOutOfVenue`) leaves the person's stage and studio invitations `joined` until a page notices - call `RemovedGuestsLeave` there too (part F's handler)
 - [x] A studio guest left alone when the host's page is gone: ended like a "Thank you" after 3 minutes without the host's studio page (2026-12-21, venue.md §2.6 "A host who is gone") - the threshold and "end, or only say it louder" are Jan's to confirm
-- [ ] "Use only this device" ends the old device's studio key (not built in E2)
+- [x] "Use only this device" ends the old device's studio key (2026-12-21, `StudioGuestTakenOver`: any move of the entry to another device deletes the studio participant, the invitation stays for "Go back to the studio")
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
 - [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
 - [ ] "Duplicate" copies the slide deck
@@ -370,8 +370,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The cache pools' Redis connection (`cache.app`, framework config) is given up for good after a longer silence of the
   cache Redis, like redis-state's was (`LostRedisConnections` covers redis-state and the rate limits): each FrankenPHP
   worker then runs without its cache until it is restarted. Measured for redis-state on 2026-12-20.
-- [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
-      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
+- [x] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
+      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18). Built 2026-12-21 (`StudioGuestTakenOver`).
 - [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
       has them since F1 (`venue-lounge-voices`).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).

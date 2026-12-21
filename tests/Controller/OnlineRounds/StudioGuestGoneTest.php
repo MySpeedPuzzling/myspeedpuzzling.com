@@ -208,6 +208,31 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertSame('ended', $this->row($inviteId)['status']);
     }
 
+    /**
+     * docs/TODO.md `venue-devices` (walk of #1014): "Use only this device" / "Use this device instead" moves the entry to
+     * another device - the device before must not stay on air in the studio with its key. Its connection ends (the
+     * studio participant deleted, as after a Thank you); the invitation stays, so the device that holds the entry now goes
+     * back on air with its own key ("Go back to the studio")
+     */
+    public function testAnotherDeviceTakingTheEntryEndsTheOldDevicesStudioKey(): void
+    {
+        $inviteId = $this->onAir();
+
+        $this->deviceReady(self::PHONE);
+        self::assertSame([], $this->takenOut(), 'the device on air said it is ready again: nothing moved');
+
+        $this->deviceReady('the-laptop');
+        self::assertCount(1, $this->takenOut(), 'the phone\'s studio connection ends');
+        self::assertSame('joined', $this->row($inviteId)['status'], 'still their invitation');
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'video-token'), ['deviceId' => 'the-laptop', 'room' => 'studio', 'role' => 'camera']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('joined', $this->row($inviteId)['status']);
+
+        $this->deviceReady('the-laptop');
+        self::assertCount(1, $this->takenOut(), 'once');
+    }
+
     public function testAGuestRealtimeKitCouldNotTakeOutIsTriedAgain(): void
     {
         $inviteId = $this->onAir();
@@ -596,6 +621,16 @@ final class StudioGuestGoneTest extends WebTestCase
     {
         $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'stage'));
         self::assertResponseIsSuccessful();
+    }
+
+    private function deviceReady(string $deviceId): void
+    {
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'events'), [
+            'deviceId' => $deviceId,
+            'events' => [['id' => Uuid::uuid7()->toString(), 'type' => 'device.ready', 'clientMs' => RoundClock::milliseconds($this->clock()->now()), 'roundId' => self::ROUND, 'data' => (object) []]],
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"refused":[]', (string) $this->browser->getResponse()->getContent());
     }
 
     private static function tokenOf(string $participant): string

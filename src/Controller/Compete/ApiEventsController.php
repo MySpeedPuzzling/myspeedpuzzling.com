@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioGuestTakenOver;
 use SpeedPuzzling\Web\Services\Lounge\LoungeCameraTakenOver;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
@@ -55,6 +56,7 @@ final class ApiEventsController extends AbstractController
         private readonly OnlineBoardSignal $onlineBoardSignal,
         private readonly LoungeSolvingAgain $loungeSolvingAgain,
         private readonly LoungeCameraTakenOver $loungeCameraTakenOver,
+        private readonly StudioGuestTakenOver $studioGuestTakenOver,
     ) {
     }
 
@@ -134,6 +136,9 @@ final class ApiEventsController extends AbstractController
 
             // The lounge shows their camera from the device before: off, this one's puzzle camera is none of the lounge's
             $this->loungeCameraTakenOver->by($access, $deviceId);
+
+            // A studio guest's device before leaves the studio: its key opens nothing any more
+            $this->studioGuestTakenOver->by($access);
         }
 
         // Two devices (venue.md §4): the other devices of the entry hear of a Done, an undo or a change of roles at once

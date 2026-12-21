@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineVenue;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueQrFile;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -28,6 +30,8 @@ final class OnlineVenueQrController extends AbstractController
         private readonly OnlineVenueRepository $venueRepository,
         private readonly OnlineVenueQrFile $qrFile,
         private readonly VenueDoorKeys $doorKeys,
+        private readonly VenueDoor $door,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -53,7 +57,7 @@ final class OnlineVenueQrController extends AbstractController
         $withKey = $request->query->getBoolean('door');
 
         if ($withKey) {
-            $venue->door()->qrCounts() || throw $this->createNotFoundException();
+            $this->door->qrCountsSomewhere($venue, $this->clock->now()) || throw $this->createNotFoundException();
             $address = $this->doorKeys->addressWithKey($venue, $address);
         }
 

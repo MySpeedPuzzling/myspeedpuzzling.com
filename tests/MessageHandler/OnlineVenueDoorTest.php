@@ -70,10 +70,27 @@ final class OnlineVenueDoorTest extends KernelTestCase
         $venue = self::getContainer()->get(OnlineVenueRepository::class)->get($this->venueId);
         self::assertTrue($venue->door()->equals(VenueDoorPolicy::balanced()));
 
-        // A venue from before the switches: the column's default
-        $this->database->executeStatement("UPDATE online_venue SET door = '{}' WHERE id = :id", ['id' => $this->venueId]);
-        self::assertTrue(VenueDoorPolicy::fromArray([])->equals(VenueDoorPolicy::balanced()));
+        // A venue from before the switches, as every one is on the deploy: the columns' defaults, read again
+        $this->database->executeStatement("UPDATE online_venue SET door = '{}', door_key_seed = NULL, devices_forgotten_at = NULL WHERE id = :id", ['id' => $this->venueId]);
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+        $old = self::getContainer()->get(OnlineVenueRepository::class)->get($this->venueId);
+        self::assertNull($old->doorKeySeed);
+        self::assertTrue($old->door()->equals(VenueDoorPolicy::balanced()));
+        // Its QR key: a secret of its own all the same, never empty, never the passcode
+        $keys = self::getContainer()->get(VenueDoorKeys::class);
+        $oldKey = $keys->keyOf($old);
+        self::assertTrue(OnlineToken::looksValid($oldKey));
+        self::assertNotSame(OnlineVenueScene::PASSCODE, $oldKey);
+        self::assertFalse($keys->matches($old, ''));
+        self::assertFalse($keys->matches($old, null));
+        self::assertTrue($this->checkIn(name: 'Arthur Anonymous', passcode: '', doorKey: $oldKey)->isIn());
+        // "Make a new QR code" gives it a seed: the old key is dead
+        $this->messageBus->dispatch(new RenewOnlineVenueDoorKey(OnlineVenueScene::ORGANIZATION));
+        self::assertNotSame($oldKey, $this->doorKey());
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Nora Notoken', passcode: '', doorKey: $oldKey));
+
         // A damaged value is never wider than Balanced
+        self::assertTrue(VenueDoorPolicy::fromArray([])->equals(VenueDoorPolicy::balanced()));
         self::assertTrue(VenueDoorPolicy::fromArray(['who' => 'everybody', 'passcode' => 7, 'remember_days' => 999])->equals(VenueDoorPolicy::balanced()));
     }
 
@@ -114,7 +131,13 @@ final class OnlineVenueDoorTest extends KernelTestCase
         $this->database->executeStatement('DELETE FROM online_check_in_request');
         OnlineVenueScene::door($this->messageBus, new VenueDoorPolicy(VenueDoorWho::ListOnly, VenueDoorPasscode::Strangers, true, 60, false));
         self::assertSame(VenueCheckInRefusal::NotOnList, $this->refusal(playerId: PlayerFixture::PLAYER_ADMIN));
+        // Nor "instead of" a name nobody on the list has - that would be anybody's way to ask the hosts
+        self::assertSame(VenueCheckInRefusal::NotOnList, $this->refusal(playerId: PlayerFixture::PLAYER_ADMIN, insteadOf: 'Nobody Known'));
+        self::assertSame(VenueCheckInRefusal::NotOnList, $this->refusal(name: 'Quinn Newcomer', insteadOf: 'Nobody Known'));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM online_check_in_request'));
+        // Instead of somebody on it: a host decides
+        self::assertFalse($this->checkIn(name: 'Quinn Newcomer', insteadOf: 'Arthur Anonymous')->isIn());
+        self::assertSame(1, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE status = 'pending'"));
     }
 
     public function testAnUnknownGuestUnderEachPreset(): void
@@ -323,22 +346,26 @@ final class OnlineVenueDoorTest extends KernelTestCase
     public function testOnlyAnOpenDoorTakesNewPartnersByName(): void
     {
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
-        $team = new VenueTeam($pairs, [new OnlineJoinMember('Brand New Partner')]);
-
-        // Balanced: a partner nobody has is no new person
-        $this->messageBus->dispatch(new CheckInToVenue(
+        $checkIn = fn (string $name, string $partner): CheckInToVenue => new CheckInToVenue(
             checkInId: Uuid::uuid7()->toString(),
             venueId: $this->venueId,
             competitionId: OnlineVenueScene::COMPETITION,
             passcode: OnlineVenueScene::PASSCODE,
-            playerId: PlayerFixture::PLAYER_REGULAR,
-            typedName: null,
+            playerId: null,
+            typedName: $name,
             insteadOfName: null,
             waitToken: OnlineToken::generate(),
-            teams: [$team],
-        ));
+            teams: [new VenueTeam($pairs, [new OnlineJoinMember($partner)])],
+        );
 
+        // Balanced: a partner nobody has is no new person
+        $this->messageBus->dispatch($checkIn('Arthur Anonymous', 'Brand New Partner'));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Brand New Partner'"));
+
+        // Most convenient: the same check-in brings the partner in (so the line above says something)
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch($checkIn('Nora Notoken', 'Other New Partner'));
+        self::assertSame(1, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Other New Partner'"));
     }
 
     private function doorKey(): string
@@ -369,10 +396,10 @@ final class OnlineVenueDoorTest extends KernelTestCase
         return $outcome;
     }
 
-    private function refusal(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null): null|VenueCheckInRefusal
+    private function refusal(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $doorKey = null, bool $host = false, null|string $rememberedCheckInId = null, null|int $rememberedSince = null, null|string $insteadOf = null): null|VenueCheckInRefusal
     {
         try {
-            $this->checkIn($name, $playerId, $passcode, null, $doorKey, $host, $rememberedCheckInId, $rememberedSince);
+            $this->checkIn($name, $playerId, $passcode, $insteadOf, $doorKey, $host, $rememberedCheckInId, $rememberedSince);
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 

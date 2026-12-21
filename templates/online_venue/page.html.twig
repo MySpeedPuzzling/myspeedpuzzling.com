@@ -71,6 +71,10 @@
             {% if errors.form is defined %}
                 <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
             {% endif %}
+            {# The door said no while it asks this visitor no passcode (a closed venue, a recognised visitor): the words stand above, never inside a hidden field #}
+            {% if errors.passcode is defined and not passcode_shown %}
+                <div class="alert alert-danger" role="alert" data-venue-error="passcode">{{ errors.passcode|trans }}</div>
+            {% endif %}
 
             {% if events|length > 1 %}
                 <fieldset class="mb-3" data-venue-events>
@@ -97,7 +101,7 @@
             <div class="mb-3" data-online-venue-form-target="passcode" data-passcode-events="{{ passcode_events|join(' ') }}" data-venue-passcode{% if not passcode_shown %} hidden{% endif %}>
                 <label class="form-label" for="venue-passcode">{{ 'online_venue.form.passcode'|trans }}</label>
                 <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="venue-passcode" name="passcode" value="" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"{% if passcode_shown %} required{% else %} disabled{% endif %}{% if errors.passcode is defined %} aria-describedby="venue-passcode-error"{% endif %}>
-                {% if errors.passcode is defined %}<div class="invalid-feedback" id="venue-passcode-error" data-venue-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
+                {% if errors.passcode is defined and passcode_shown %}<div class="invalid-feedback" id="venue-passcode-error" data-venue-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
                 <p class="online-join-why">{{ (profile is not null and replaced is null ? 'online_venue.form.passcode_help_player' : 'online_venue.form.passcode_help')|trans }}</p>
             </div>
 

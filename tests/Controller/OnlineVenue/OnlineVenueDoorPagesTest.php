@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\ChangeEventVenueDoor;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\RenewOnlineVenueDoorKey;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -290,6 +296,124 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         $this->browser->request('POST', $eventDoor, ['_token' => 'csrf-token', 'door' => ['preset' => 'venue']]);
         self::assertResponseStatusCodeSame(303);
         self::assertNull($this->database->fetchOne('SELECT online_door FROM competition WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]));
+    }
+
+    public function testAClosedVenueSaysSoToEveryoneTheDoorAsksNoPasscode(): void
+    {
+        // Not open yet: the QR code was printed after closing (closing makes a new key), people scan it before a host taps Open
+        $this->messageBus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, false));
+        $closedKey = $this->doorKey();
+
+        // A guest holding the current key: the door's own words, visible, and the key stays
+        $this->keepCookie(OnlineVenueCookie::KEY_NAME, $closedKey);
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
+        self::assertResponseStatusCodeSame(422);
+        $this->assertVisibleDoorError();
+        self::assertStringNotContainsString('no longer opens', $this->browser->getCrawler()->filter('[data-venue-error="passcode"]')->text());
+        self::assertNull($this->responseCookie(OnlineVenueCookie::KEY_NAME, self::PAGE), 'a key the door still takes is kept');
+
+        // A signed-in player with a proven place (Balanced asks them no passcode)
+        $this->browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('POST', self::PAGE, ['_token' => 'csrf-token', 'action' => 'check_in']);
+        self::assertResponseStatusCodeSame(422);
+        $this->assertVisibleDoorError();
+
+        // Most convenient: nobody types a passcode
+        $this->browser->getCookieJar()->clear();
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Rowan Newcomer', 'passcode' => '']));
+        self::assertResponseStatusCodeSame(422);
+        $this->assertVisibleDoorError();
+        self::assertSame(0, $this->checkIns());
+    }
+
+    public function testAWrongDoorKeyCountsInTheLimitsOfWrongPasscodes(): void
+    {
+        $wrong = self::getContainer()->get('limiter.online_venue_wrong')->create(OnlineVenueAttempts::addressOf('127.0.0.1'));
+        $left = $wrong->consume(0)->getRemainingTokens();
+
+        $this->keepCookie(OnlineVenueCookie::KEY_NAME, OnlineToken::generate());
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($left - 1, $wrong->consume(0)->getRemainingTokens());
+
+        // The last ones used up: even the current key waits, as after wrong passcodes
+        $wrong->consume($left - 1);
+        $this->keepCookie(OnlineVenueCookie::KEY_NAME, $this->doorKey());
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="form"]'));
+        self::assertSame(0, $this->checkIns());
+    }
+
+    public function testADoubleTapWithTheQrCodeIsOneCheckIn(): void
+    {
+        $key = $this->doorKey();
+        $this->keepCookie(OnlineVenueCookie::KEY_NAME, $key);
+        $formKey = OnlineToken::generate();
+
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '', 'form_key' => $formKey]));
+        self::assertResponseStatusCodeSame(303);
+        $first = $this->browser->getResponse()->headers->get('Location');
+
+        // The second tap left before the first answer came: it still carries the key, not yet the remembered device
+        $this->browser->getCookieJar()->clear();
+        $this->keepCookie(OnlineVenueCookie::KEY_NAME, $key);
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '', 'form_key' => $formKey]));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($first, $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame(1, $this->checkIns());
+    }
+
+    public function testAttendanceSaysHowEachPersonCameIn(): void
+    {
+        // Arthur by the QR code, Olivia by her personal link (no door), Nora from before the door's switches
+        $this->keepCookie(OnlineVenueCookie::KEY_NAME, $this->doorKey());
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
+        self::assertResponseStatusCodeSame(303);
+        $this->database->executeStatement('UPDATE competition_participant SET checked_in_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Nora Notoken']));
+        self::assertResponseStatusCodeSame(303);
+        $this->database->executeStatement("UPDATE online_check_in_request SET via = NULL WHERE typed_name = 'Nora Notoken'");
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
+        self::assertResponseIsSuccessful();
+        $via = static fn (string $participantId): null|string => $crawler->filter('[data-venue-person="' . $participantId . '"] [data-venue-came-via]')->count() > 0
+            ? $crawler->filter('[data-venue-person="' . $participantId . '"] [data-venue-came-via]')->attr('data-venue-came-via')
+            : null;
+
+        self::assertSame('qr', $via(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+        self::assertSame('personal_link', $via(OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        self::assertNull($via(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN), 'a check-in from before the switches says nothing');
+        self::assertStringContainsString('venue QR code', $crawler->filter('[data-venue-person="' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"] [data-venue-came-via]')->text());
+    }
+
+    public function testAnEventsOwnDoorGetsTheQrCodeWhenTheVenuesDoesNot(): void
+    {
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostSecure());
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $settings = '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION;
+
+        self::assertCount(0, $this->browser->request('GET', $settings)->filter('[data-venue-door-qr]'));
+        $this->browser->request('GET', $settings . '/qr.svg?door=1');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->messageBus->dispatch(new ChangeEventVenueDoor(OnlineVenueScene::COMPETITION, VenueDoorPolicy::balanced()));
+        self::assertStringContainsString('?k=' . $this->doorKey(), $this->browser->request('GET', $settings)->filter('[data-venue-door-qr]')->html());
+        $this->browser->request('GET', $settings . '/qr.svg?door=1');
+        self::assertResponseIsSuccessful();
+    }
+
+    private function assertVisibleDoorError(): void
+    {
+        $error = $this->browser->getCrawler()->filter('[data-venue-error="passcode"]');
+        self::assertCount(1, $error, 'the door\'s refusal is said once');
+        self::assertCount(0, $error->ancestors()->reduce(static fn (Crawler $ancestor): bool => $ancestor->attr('hidden') !== null), 'never inside a hidden field');
+        self::assertStringContainsString('passcode', strtolower($error->text()));
     }
 
     private function checkIns(): int

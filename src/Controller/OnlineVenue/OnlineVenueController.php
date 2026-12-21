@@ -128,6 +128,7 @@ final class OnlineVenueController extends AbstractController
         private readonly PartnersOfEvent $partnersOfEvent,
         private readonly CompetitionRepository $competitionRepository,
         private readonly VenueDoor $door,
+        private readonly VenueDoorKeys $doorKeys,
     ) {
     }
 
@@ -340,9 +341,11 @@ final class OnlineVenueController extends AbstractController
                 $lock?->release();
             }
 
-            // The QR code's key brought no passcode and the door stayed shut: it is old (or the venue closed) - the same
-            // words for both, and the passcode field from now on
-            if (($errors['passcode'] ?? null) === 'online_venue.error.door' && OnlineVenueCookie::readKey($request) !== null && trim($values['passcode']) === '') {
+            // The QR code's key brought no passcode and the door stayed shut because the key is old: say so, forget it,
+            // the passcode field from now on. A key that still matches (the venue is not open yet) keeps the door's own
+            // words and stays - who holds the current key learns nothing a guesser could
+            $key = OnlineVenueCookie::readKey($request);
+            if (($errors['passcode'] ?? null) === 'online_venue.error.door' && $key !== null && trim($values['passcode']) === '' && $this->doorKeys->matches($venue, $key) === false) {
                 $errors['passcode'] = 'online_venue.error.door_key';
                 $keyRefused = true;
             }

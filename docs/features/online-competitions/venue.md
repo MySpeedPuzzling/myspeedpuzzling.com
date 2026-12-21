@@ -728,7 +728,7 @@ keep that file within its budget; still true):
   `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
   others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
 
-### As built: the door (branch `venue-door`, 2026-12-21)
+### As built: the door (2026-12-21)
 
 Jan, 2026-12-21: prefer the MySpeedPuzzling account, no passcode for whoever has the QR code, is signed in or is
 remembered; configurable from the most secure to the most convenient, set by the organiser; **Balanced** is the default.
@@ -757,17 +757,21 @@ substitutes, Turnstile and the limits stay. `opens()` = venue open and (no passc
 (`passcode_events`), and `OnlineVenueAttempts::attemptDoor()` counts what the door counted as wrong.
 
 **Refusals.** Wrong passcode, closed venue and a wrong or old QR key = the one `door` 422 (an old key with an empty
-passcode says "This QR code no longer opens the door" and drops the cookie, counted the same). `AccountRequired` (a guest
+passcode says "This QR code no longer opens the door" and drops the cookie, counted the same; a key that still matches -
+scanned before a host opened the venue - keeps the door's own words and its cookie). Where the door asks no passcode the
+refusal stands above the form, never inside the hidden field. `AccountRequired` (a guest
 at an account-only door; also the host's yes to a guest - `VenueAnswerRefusal::AccountRequired` - "Send your time" -
 `UnofficialResultRefusal::AccountRequired` -, the guest welcome-back and new partners by name), `NotOnList` (only my
-list: a neutral line, no request). `list_and_asked` = a request; `anyone` + the join link + an open solo round = joins as
+list: a neutral line, no request - also "instead of" a name nobody on the list has). `list_and_asked` = a request; `anyone` + the join link + an open solo round = joins as
 before (`newPeopleLeft` is 0 at every other door).
 
 **The QR key** (`VenueDoorKeys`): HMAC(kernel secret, venue id + `online_venue.door_key_seed`), 16 bytes as a 22-character
 base58 token, compared with `hash_equals`, never stored, never the passcode. The seed changes with "Make a new QR code"
 (`RenewOnlineVenueDoorKey`), a new passcode and closing the venue - each kills every printed copy (a kernel secret
 rotation too). The address QR on the label stays keyless; the door QR is its own block on the settings page
-(`online_venue_qr?door=1`, only while `qrCounts()`). `/play/{slug}?k=…` and `/{locale}/play/{slug}?k=…` put the key into
+(`online_venue_qr?door=1`, only while a door in use counts it - the venue's or the own door of an event open now or
+next, `VenueDoor::qrCountsSomewhere()`). A new passcode or a new QR code leaves remembered devices remembered: after a
+leaked QR code the team also taps "Forget all devices". `/play/{slug}?k=…` and `/{locale}/play/{slug}?k=…` put the key into
 `msp_venue_key` (venue paths, 2 h) and answer 302 to the same address without it (other parameters kept, `no-store`,
 `Referrer-Policy: no-referrer`) - the key never stays in an address bar, a history or a Referer; `k` is a
 `PrivateAddress::QUERY_PARAMETERS` (no analytics) and `OnlineTokenRedactor` redacts `?k=` / `%3Fk%3D` anywhere and the
@@ -792,7 +796,12 @@ opening it; old rows nothing); the attendance and Online timing pages carry one 
 **Invariants, every preset** (`OnlineVenueDoorTest` data provider): a typed name never opens a place linked to an
 account; a substitute always waits for a host; a closed venue lets nobody in (hosts neither); results reach a profile only
 through a proven account; guests keep Turnstile and the limits; no guest sees the list's names; watching makes nobody a
-participant. Pages: `OnlineVenueDoorPagesTest` (cookie flags and paths, the key off the address on both routes).
+participant. Pages: `OnlineVenueDoorPagesTest` (cookie flags and paths, the key off the address on both routes, a closed venue's
+visible refusal, a wrong key in the limits, a double tap with the key, `via` on attendance, an event's door QR); scripts:
+`VenueDoorScriptTest`.
+
+**Open for Jan:** the event's own join link (`/join/{token}`) is not a venue path and is untouched by the door - a guest
+with that link still joins at an "account required" or "only my list" door while the organiser keeps the join link on.
 
 ## 4. Two devices (C)
 

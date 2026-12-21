@@ -66,7 +66,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    passcode, so it is refused the same. The event is one the venue checks people in to now (GetVenueEvents: the
  *    organisation's, public, online, in its window). A door for accounts only refuses every guest (`account_required`).
  *    The same form sent twice (a double tap) ends here with the outcome of its first request (VenueCheckInRepeat);
- * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did);
+ * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did) - at a
+ *    door for the list only it must name somebody on the list, else `not_on_list` and nobody is asked;
  * 3. a signed-in player linked to a participant of the event who is going is in at once when that link is proven
  *    (CompetitionParticipant::isProvenToBeThePlayers()). A name they only picked from the list ("This is me") is nobody's
  *    proof and never hands out the personal link, and neither does a participant whose last check-in a host took back
@@ -187,9 +188,16 @@ readonly final class CheckInToVenueHandler
             }
         }
 
-        // 2. Playing instead of somebody - always the host's decision
+        // 2. Playing instead of somebody - always the host's decision; at a door for the list only, instead of somebody on it
+        // (a name matching nobody there would be anybody's way to ask the hosts)
         if ($insteadOf !== '') {
-            $replaced = $this->nameMatcher->match($competition->id->toString(), $insteadOf)->single();
+            $insteadOfMatches = $this->nameMatcher->match($competition->id->toString(), $insteadOf);
+
+            if ($policy->who === VenueDoorWho::ListOnly && $insteadOfMatches->isEmpty()) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::NotOnList);
+            }
+
+            $replaced = $insteadOfMatches->single();
 
             return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now, $insteadOf, $replaced?->participantId);
         }

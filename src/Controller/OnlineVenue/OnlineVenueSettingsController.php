@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenuePasscodes;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use SpeedPuzzling\Web\Value\VenueDoorPreset;
@@ -62,6 +63,7 @@ final class OnlineVenueSettingsController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
         private readonly VenueDoorKeys $doorKeys,
+        private readonly VenueDoor $door,
     ) {
     }
 
@@ -150,8 +152,8 @@ final class OnlineVenueSettingsController extends AbstractController
         $events = $venue !== null ? $this->getVenueEvents->ofOrganization($organizationId, $this->clock->now()) : ['open' => [], 'next' => null];
 
         $door = $venue?->door();
-        // The QR code that stands for the passcode - only while the door lets it (VenueDoorPolicy::qrCounts())
-        $doorAddress = $venue !== null && $door !== null && $door->qrCounts()
+        // The QR code that stands for the passcode - only while a door in use lets it (the venue's or an event's own)
+        $doorAddress = $venue !== null && $this->door->qrCountsSomewhere($venue, $this->clock->now())
             ? $this->doorKeys->addressWithKey($venue, (string) $address)
             : null;
 

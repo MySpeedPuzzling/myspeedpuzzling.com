@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetVenueEvents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Results\VenueDoorAssessment;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
@@ -39,7 +41,31 @@ final readonly class VenueDoor
         private OnlineCheckInRequestRepository $requestRepository,
         private CompetitionParticipantRepository $participantRepository,
         private GetCompetitionParticipants $getCompetitionParticipants,
+        private GetVenueEvents $getVenueEvents,
+        private CompetitionRepository $competitionRepository,
     ) {
+    }
+
+    /**
+     * Whether the venue's QR code with the door key stands for the passcode at any door in use - the venue's own, or the
+     * own door of an event open now or coming next (an event may differ from its venue, ChangeEventVenueDoor). The key is
+     * the venue's, one for all its events, so the team gets the code wherever one of these doors takes it.
+     */
+    public function qrCountsSomewhere(OnlineVenue $venue, DateTimeImmutable $now): bool
+    {
+        if ($venue->door()->qrCounts()) {
+            return true;
+        }
+
+        $events = $this->getVenueEvents->ofOrganization($venue->organization->id->toString(), $now);
+
+        foreach ([...$events['open'], ...($events['next'] !== null ? [$events['next']] : [])] as $event) {
+            if ($venue->doorOf($this->competitionRepository->get($event->competitionId))->qrCounts()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function assess(OnlineVenue $venue, VenueDoorPolicy $policy, string $competitionId, VenueDoorCredentials $credentials, DateTimeImmutable $now): VenueDoorAssessment

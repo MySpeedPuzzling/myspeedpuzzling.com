@@ -47,11 +47,12 @@ How sure each number is:
 | The last 7 days | MSP web peak 17.7 req/s (5-min mean 6.3); whole Traefik peak 32 req/s; lily CPU peak 30.5 % (mean 12 %); load5 max 10.6; MSP web CPU peak 0.46 cores, its db 0.9 | [measured] Prometheus |
 | **Sunday 20 Dec, 15-22 Prague** (the event's slot of the week) | MSP web 6.5-7.9 req/s, lily CPU 12-16 % | [measured] Prometheus |
 
-The event falls in **MSP's busiest hours of the week** (Sunday 17-22 Prague, memory note of 2026-10-11). The quiet test
+The event falls in **MSP's busiest hours of the week** (Sunday 17-22 Prague, measured from Prometheus on 2026-10-11). The quiet test
 hour does not have that baseline, so every CPU and latency target in §2 leaves room for it.
 
 The box also has batch work that must not overlap a run or the event:
-- `lily-backup.sh` at 06:30 and 18:30 box time (Europe/Prague; the crontab comment says UTC). On 28 Feb, 18:30 falls inside
+- `lily-backup.sh` at 06:30 and 18:30 box time (the box runs on Europe/Prague and root's crontab sets no `CRON_TZ`; the
+  crontab's comment says UTC). On 28 Feb, 18:30 falls inside
   the event;
 - the AI jobs at 07:20-07:50;
 - the vision cycle every 10 minutes while its `ENABLED` marker exists (its runs took up to 1.6 cores each this week).
@@ -154,7 +155,7 @@ All numbers are on the test's own clock (k6, the browser's `getStats()`), unless
 | Clock sync under load | every phone shows GO within 250 ms of the true GO (p99), p95 ≤ 50 ms (locally 4 ms). The offset error = the page's server time minus the generator's NTP time, with lily's own NTP state (`timedatectl`/`chronyc`) recorded before and after: p99 ≤ 100 ms, **also from the North American generator** |
 | Uploads | presign → PUT → acknowledged p95 ≤ 2 s from Europe, ≤ 4 s from North America (R2 is in the EU jurisdiction; not measured from Canada yet, venue.md §6) |
 | Queues | the `async` transport's oldest message < 60 s at any time (`VerifyOnlineMedia`); e-mails sent meanwhile are not delayed more than that |
-| A host with 4 tabs | a real host browser keeps control room, stage, moderation and studio open through two countdowns: no 403, no challenge page, no `429` |
+| A host with 4 tabs | a real host browser keeps control room, stage, moderation and studio open through two countdowns: no 403, no challenge page, no `429`. **It runs from an ordinary home or mobile line** - not from a generator (the test router skips the bot-blocker) and not from an operator address (CrowdSec ignores those), or it proves nothing |
 
 ### 2.2 Video (Run B, 1×, sandbox)
 
@@ -316,7 +317,7 @@ so the video's upload (~71 GB an hour for 150 cameras [estimate]) costs nothing 
 
 From `~/.aws/config`; nothing was called at AWS. The project may create resources in this Region only, so there is no
 American box on AWS. Spot from the public [Vantage data](https://instances.vantage.sh/) (average of 2026-12-21), on-demand
-from AWS's price file:
+from AWS's price file behind [EC2 on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/):
 
 | Item | Type | vCPU / RAM | $/h spot (on-demand) | Count × hours | $ spot |
 |---|---|---|---|---|---|
@@ -366,7 +367,7 @@ session.
 |---|---|---|
 | Tests what the evening uses | yes: the same web replicas, Postgres, Mercure, Traefik routers, R2 bucket | no: its caps are a quarter of production's (2 × 8 workers at 2 CPUs, db 2 CPUs); it would measure the caps |
 | Data | a draft event only its creator sees; deleted afterwards | made-up by design |
-| Bot-blocker in front of HTML pages | yes: it would challenge headless browsers from datacenter addresses | no (pages run on `public-edge`) |
+| Bot-blocker in front of HTML pages | yes: it scores headless browsers and may challenge them | no (pages run on `public-edge`) |
 | RealtimeKit | production's app: 300 test people in its pool for 7 days | its own app, so production's pool stays clean |
 | Same physical box | yes | yes - box-level headroom and the other tenants are tested either way |
 
@@ -379,13 +380,14 @@ lift them for the window: web `num 32`, `cpus` 6, then revert. That is a lily.sr
 
 The real check of production's video comes on 24 Feb with the team of 10.
 
-**Hours:** Tuesday or Wednesday **05:00-06:25 Prague**: the week's quietest hours (memory note of 2026-10-11, measured
-from Prometheus) and before the 06:30 backup and the AI jobs at 07:20. At 05:00 Prague it is 23:00 on the US East Coast,
-so some American players are still about. A run that is not done by 06:25 stops and goes to the reserve slot.
+**Hours:** Tuesday or Wednesday **05:00-06:25 Prague**: the week's quietest hours (the tool's README, measured from
+Prometheus on 2026-10-11) and before the 06:30 backup and the AI jobs at 07:20. At 05:00 Prague it is 23:00 on the US East Coast,
+so some American players are still about. A run that is not done by 06:25 stops and goes to the reserve slot. Only the browsers and k6 stop then: the sandbox's
+time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Grafana.
 
 | Date | Session | Target |
 |---|---|---|
-| now | Cloudflare ticket (§3.3); Hetzner limit raise; build the k6 additions and the browser runner (branch, local walk) | - |
+| now | Cloudflare ticket (§3.3); Hetzner limit raise; the AWS spot quota request (5 → 544 vCPU, so the fallback is real); build the k6 additions and the browser runner (branch, local walk) | - |
 | Tue 29 Dec, 05:00 | calibration + dry run 20 | sandbox |
 | Tue 5 Jan, 05:00 | Run B | sandbox |
 | Wed 6 Jan, 05:00 | Run A | production |
@@ -422,11 +424,14 @@ What stands in the way today:
   devices per address. **A Hetzner address that is on CrowdSec's community blocklist is refused outright** - check every
   generator address before the run.
 - Watch page, control room and other HTML: `myspeedpuzzling-edge` (CrowdSec with captcha) + **the bot-blocker** (90 requests a
-  minute per address + User-Agent, a risk score that is higher for datacenter addresses).
+  minute per address + User-Agent, a risk score on HTML pages).
 - Mercure: the shared `public-edge` (CrowdSec + the same rate limit).
-- CrowdSec scenarios read the access log. The background paths of the online pages are whitelisted
-  (`zz-whitelist-app-background-paths`), but **`watch/people` is not in that list**. `http-dynamic-velocity` does not look at
-  MSP's own host at all.
+- CrowdSec scenarios read the access log. Which of the venue's paths its exceptions cover is in the server's own repository;
+  check the watch page's reads there before Run A.
+- **The sandbox serves `/build` through the same per-address rate limit** (100 req/s, burst 200). ~28 cold browsers per box
+  loading their chunks at once would get 429s and spoil the join times. So each box starts its browsers **one every 2 s**
+  from **a warmed profile copied per browser** (assets and the service worker already cached); the 110-browser probe too,
+  over 4 boxes or with the same pacing.
 
 The changes, temporary, in lily.srv, each with Jan's OK in chat, made the day before and removed after the run:
 
@@ -434,7 +439,7 @@ The changes, temporary, in lily.srv, each with Jan's OK in chat, made the day be
 |---|---|---|---|
 | 1 | Read-only first: `cscli decisions list -i <address>` for every generator address | a recycled cloud address may be banned already: replace that box | - |
 | 2 | A CrowdSec whitelist file `zz-whitelist-loadtest.yaml` with the generator addresses (names come from `hcloud server list`), for production and sandbox | a crawl scenario must not ban a generator mid-run; it also keeps the test from measuring the defences | delete the file, reload CrowdSec |
-| 3 | A Traefik router `myspeedpuzzling-loadtest` (file provider, priority 60): `Host(myspeedpuzzling.com) && ClientIP(<generator addresses>)`, the `myspeedpuzzling-api-edge` chain - **with** the rate limit, **without** the bot-blocker | the k6 spectators' HTML and the host simulation reach the app; everything else stays as for real visitors | delete the file (Traefik watches the directory) |
+| 3 | A Traefik router `myspeedpuzzling-loadtest` (file provider, **priority 20**: above the pages routers (1, 10), below every specific one (50, 100) so Mercure, `/api/compete/*` and the assets keep their own): `Host(myspeedpuzzling.com) && ClientIP(<generator addresses>)`, the `myspeedpuzzling-api-edge` chain - **with** the rate limit, **without** the bot-blocker. A request body from it is not buffered at the edge (the body router's buffering is skipped) - fine for k6 | the k6 spectators' HTML and the host simulation reach the app; everything else stays as for real visitors | delete the file (Traefik watches the directory) |
 | 4 | Optional: `ONLINE_WATCH_MAX_SPECTATORS=300` on the sandbox | only if Jan wants 300 spectators tested; production keeps 200 | revert the line |
 | 5 | Nothing at Cloudflare: R2 and RealtimeKit see real clients | - | - |
 
@@ -450,7 +455,7 @@ The changes, temporary, in lily.srv, each with Jan's OK in chat, made the day be
 10. Prometheus baseline: 15 minutes of the quiet hour before the start.
 11. The ramp (Run A, per the tool's README): 25 → 100 → 200 → **400 phones + 200 spectators**, then `start_burst` and
     `finish_wave` at 400. Jan or a helper schedules each start ("Start at", ≥ 30 s ahead) and presses "End now". Hosts:
-    2-3 real browsers with 4 tabs each.
+    2-3 real browsers with 4 tabs each, from a home or mobile line (§2.1).
 12. Run B: hosts and second devices join first, then the 150 cameras within 60 s; a 15-minute round; 20 drop and rejoin
     at minute 8; Done spread over minutes 10-14; time's up; then the lounge for 10 minutes; the time-lapse queue watched
     until the last video.
@@ -476,7 +481,8 @@ a dump offered first where it is cheap.
 **Yes** when all of these hold:
 - Run A passes §2.1 and §2.3 at **2×**;
 - Run B passes §2.2, which is venue.md §2.5's yes;
-- Cloudflare confirmed (or the probe showed) that one meeting holds ≥ 350 participants;
+- one meeting holds the hall: Cloudflare's written answer of ≥ 350 participants, or Run B's 305 all in with no error 1206
+  (the 110-browser probe only rules out a cap of 100);
 - the American generator's clock and upload numbers pass.
 
 **What a no leads to**, cheapest first. Each is a known lever, so a no is a plan for February, not the end.
@@ -532,4 +538,5 @@ a dump offered first where it is cheap.
 | Time-lapse: last of ~130-150 videos ~45 min after the end | from a bench of one 2-hour round at 20 s | Run B |
 | The y4m clip size (~200 MB) and whether Chromium keeps it all in memory per browser | not tried | calibration |
 | Whether the bot-blocker counts a signed-in host's background requests (~99 a minute with 4 tabs) | not in the docs | Run A, real host browsers |
+| How many requests a cold browser makes for the assets, and whether pacing at one per 2 s is enough | not measured | the dry run |
 | The Sunday baseline on 28 Feb (12-16 % CPU, ~7 req/s on 20 Dec) | one Sunday only | Prometheus on 21 and 28 Feb |

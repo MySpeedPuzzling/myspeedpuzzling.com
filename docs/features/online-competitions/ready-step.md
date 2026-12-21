@@ -91,14 +91,21 @@ A ready by itself **never takes the entry from another device that holds it** - 
    the one that films competes. A batch with a `device.ready` locks the online entry's row first
    (`OnlineEntryRepository::lockForUpdate()` = `SELECT … FOR UPDATE`), so two batches are decided one after the other:
    the first recorded holds, the second follows (a brand-new entry is created by one of them - the other's insert fails
-   on the unique entry and is sent again, then it is the second). The review replays the readies before the start in
-   the server's order (`received_at_ms`, then the phone's) with the same rule (`OnlineReviewAssessment::holderAtStart()`),
-   so a kept ready is no `takeover`.
+   on the unique entry and is sent again, then it is the second). Such a batch takes its `received_at_ms` once the lock
+   is held, so the stamps follow the order the batches were decided in. The review replays the readies before the
+   start in that order (`received_at_ms`, then the phone's clock) with the same rule
+   (`OnlineReviewAssessment::holderAtStart()`), so a kept ready is no `takeover`. Left open: two batches stamped in the
+   same millisecond are replayed by the phone's clock, which may name the other one - at worst a `takeover` flag for a
+   host to look at, never another result. Pinned by `TwoDevicesTest::testAReadyWaitsForTheEntryLockedByAnotherBatch`
+   (a second connection holds the row) and `…TwoPagesReadyByThemselvesAtOnce…`. The lock also holds up, for that
+   transaction's milliseconds, the other batches of the entry (their event's foreign key takes `FOR KEY SHARE`).
 
 A phone of a pair/team that is not ready yet films where it gets ready (`compete_flow.js filmsBeforeReady()`): on the Get
-ready screen, and without the step in the lobby and the countdown - once a heartbeat said nobody else holds the entry; a
-phone that knows another one holds it films nothing (it follows). Without this, the camera would never open before the
-ready of a round without the step, and every pair's ready would come without it after the 4 s (`no_camera`).
+ready screen (with the step an unready page is always on it, also while the round runs), and without the step in the
+lobby and the countdown - once a heartbeat said nobody else holds the entry; a phone that knows another one holds it
+films nothing (it follows). Without this, the camera would never open before the ready of a round without the step, and
+every pair's ready would come without it after the 4 s (`no_camera`). A ready device telling its roles again (the
+sound, a mode change, stale roles - `announceReady()`) opens its wanted camera first too, so the ready says it films.
 
 Two phones ready by themselves at the same moment: neither made a claim, so the one the server did not keep believes the
 first heartbeat naming the other at once (`takeoverVerdict()` without a claim, no grace window) and gives way. Each page
@@ -120,7 +127,9 @@ nobody filmed).
   - Control room: "Here: N of M" (`online_rounds.control.summary.present`, `summaryOf(…, { asksReady })`).
   - The puzzlers' lobby: "3 of 5 people have joined" / "Joined: 2 of 6 pairs" (`compete.lobby.joined*`, the board's
     `counts.joined` - ready, or with an online entry: a page that made contact, also one still waiting for its camera;
-    `lobby_panel.js readyCount()` falls back to `ready` for an answer of before).
+    `lobby_panel.js readyCount()` falls back to `ready` for an answer of before). It counts contact ever (from Postgres,
+    the shared board answer), not who has the page open now - a phone closed after its first event still counts; the
+    hosts' numbers above are the presence.
 
 ## Tests
 
@@ -128,7 +137,10 @@ nobody filmed).
 another device holds it / two phones / Done button), `online-compete-page-harness.mjs` (the real controller: running
 screen after GO, Get ready without a start, the lobby without the step, a pair's other phone), `online-ready-harness.mjs`
 (`present`), `online-review-harness.mjs` (`summaryOf` present), `online-round-screens-harness.mjs` (lobby joined texts in
-6 locales), `TwoDevicesTest` (kept from a held entry, takes a free one, `no_camera` held, simple timer confirmed),
+6 locales; `joined`), `TwoDevicesTest` (kept from a held entry, takes a free one, `no_camera` held also after a
+re-announce without the camera, simple timer confirmed, the race + the row lock, a Done on a clock never synced held),
+`OnlineReviewAssessmentTest` (`clock_unsure` without seconds), the page harness's pair case (a fake camera: the camera
+before the automatic ready, the follower films nothing, "Use this device instead" and a re-announce camera first),
 `OnlineParticipantSettingsTest`, `OnlineRoundSettingsControllerTest`, `SeriesOnlineTimingControllerTest`,
 `EventWizardOnlineTimingTest`, `DuplicatedOnlineRoundTest`.
 

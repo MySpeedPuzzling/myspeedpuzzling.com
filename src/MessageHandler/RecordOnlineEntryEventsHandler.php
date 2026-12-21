@@ -191,6 +191,9 @@ readonly final class RecordOnlineEntryEventsHandler
                 // moment, OnlineAutoReadyRule) - locked before anything of it changes
                 if ($entries[$input->roundId] instanceof OnlineEntry && isset($readyRounds[$input->roundId])) {
                     $this->onlineEntryRepository->lockForUpdate($entries[$input->roundId]);
+                    // ... and stamped once the lock is held: the order of the stamps is the order the batches were
+                    // decided in (the review replays the readies by it - OnlineReviewAssessment::holderAtStart())
+                    $receivedAtMs = max($receivedAtMs, RoundClock::milliseconds($this->clock->now()));
                 }
             }
 

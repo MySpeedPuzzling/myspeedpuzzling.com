@@ -629,8 +629,9 @@ export function followsTeam({ state, ready, takenOver = false, secondScreen = fa
 
 /**
  * A pair's/team's phone that is not ready yet still films where it gets ready - its camera goes with its ready
- * (autoReadyStep() waits for it): on the Get ready screen, and without that step (ready-step.md) in the lobby and the
- * countdown, once a heartbeat said nobody else holds the entry. A phone that knows another one competes films nothing.
+ * (autoReadyStep() waits for it): on the Get ready screen - with the step an unready page is always on it, also while
+ * the round counts down or runs (screenFor()) - and without that step (ready-step.md) in the lobby and the countdown,
+ * once a heartbeat said nobody else holds the entry. A phone that knows another one competes films nothing.
  *
  * @param {object} input
  * @param {string} input.screen

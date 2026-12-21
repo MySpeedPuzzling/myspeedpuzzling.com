@@ -1192,7 +1192,7 @@ export default class extends Controller {
         this.soundOverride = !this.devices().sound;
 
         if (this.progress.ready) {
-            this.recordDeviceReady(false);
+            this.announceReady();
         }
 
         this.refreshSoon(PUSH_REFRESH_JITTER_MS);
@@ -1324,8 +1324,26 @@ export default class extends Controller {
         this.setDeviceMode(next);
 
         if (this.devices().mode !== before && this.progress.ready && this.mayRecord()) {
-            this.recordDeviceReady(false);
+            this.announceReady();
         }
+    }
+
+    /**
+     * A ready device tells the server again what it is (its mode, its sound): a device that films and wants its camera
+     * opens it first - the ready says `camera.ok`, and one without it does not film (`no_camera`, ready-step.md)
+     */
+    announceReady() {
+        if (this.withCamera() && !this.isControls() && this.camera.status !== 'live' && this.cameraIsWanted()) {
+            this.ensureCamera({ force: true }).catch(() => {}).finally(() => {
+                if (this.progress.ready && this.mayRecord()) {
+                    this.recordDeviceReady(false);
+                }
+            });
+
+            return;
+        }
+
+        this.recordDeviceReady(false);
     }
 
     /**
@@ -1341,7 +1359,7 @@ export default class extends Controller {
 
         if (this.announcedRoles !== announced) {
             this.announcedRoles = announced;
-            this.recordDeviceReady(false);
+            this.announceReady();
         }
     }
 

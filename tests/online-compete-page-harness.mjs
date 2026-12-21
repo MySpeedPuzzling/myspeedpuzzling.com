@@ -504,6 +504,21 @@ const scenarios = {
                 await pass(5_000);
                 assert.deepEqual(readies(other), [{ auto: false, takeover: true, cameraOk: true }]);
                 await other.close();
+
+                // With the step, a pair's phone that never tapped and comes to a round that runs: on the Get ready screen
+                // until its ready by itself, so it films on its way to it too
+                const late = await openPage({ phone: Object.assign(aPhone({ welcomed: true }), { teamConsent: true }) });
+                await pass(10_000);
+                assert.deepEqual(readies(late), [{ auto: true, takeover: false, cameraOk: true }]);
+                assert.equal(late.screen(), 'running');
+
+                // A ready page tells its roles again (here the sound) while its camera is out for a moment: the camera
+                // first, so the ready says it films (a ready without it does not film - `no_camera`)
+                late.controller.camera.stop();
+                late.controller.soundHere();
+                await pass(5_000);
+                assert.deepEqual(readies(late).at(-1), { auto: false, takeover: false, cameraOk: true });
+                await late.close();
             } finally {
                 camera.remove();
             }

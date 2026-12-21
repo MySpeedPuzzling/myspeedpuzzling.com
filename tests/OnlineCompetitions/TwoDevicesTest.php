@@ -500,6 +500,46 @@ final class TwoDevicesTest extends KernelTestCase
     }
 
     /**
+     * Two batches with a `device.ready` of one entry are decided one after the other (ready-step.md): the batch takes
+     * the online entry's row lock before it reads who holds it. Another request holding it (not committed yet) is a
+     * second database connection; this test's statements give up after 200 ms instead of waiting.
+     */
+    public function testAReadyWaitsForTheEntryLockedByAnotherBatch(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $databaseUrl = $_ENV['DATABASE_URL'] ?? null;
+        self::assertIsString($databaseUrl);
+        $url = parse_url($databaseUrl);
+        self::assertIsArray($url);
+        $otherRequest = new \PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $url['host'] ?? 'postgres', $url['port'] ?? 5432, ltrim($url['path'] ?? '', '/')),
+            $url['user'] ?? null,
+            $url['pass'] ?? null,
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $otherRequest->beginTransaction();
+        $otherRequest->query(sprintf("SELECT id FROM online_entry WHERE id = '%s' FOR UPDATE", OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED));
+        $this->connection->executeStatement("SET LOCAL lock_timeout = '200ms'");
+        $waited = null;
+
+        try {
+            $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: true)]);
+        } catch (HandlerFailedException $exception) {
+            for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof \Doctrine\DBAL\Exception\DriverException && $cause->getSQLState() === '55P03') {
+                    $waited = $cause->getQuery()?->getSQL();
+                }
+            }
+        } finally {
+            $otherRequest->rollBack();
+        }
+
+        self::assertIsString($waited, 'the ready waited for the entry\'s row lock');
+        self::assertStringContainsString('online_entry', $waited);
+        self::assertStringContainsString('FOR UPDATE', $waited);
+    }
+
+    /**
      * A page ready by itself after the 4 s without the clock's sync (ready-step.md) and a Done on that clock, still
      * never synced: how far off the time is nobody knows - a host decides
      */

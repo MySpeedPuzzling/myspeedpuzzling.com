@@ -35,8 +35,9 @@
  * step's cameras' samples with the main layer ≥ 21.6 fps, pooled), --rejoin N
  * --rejoin-after 480 (drop and rejoin: N camera pages closed and opened again that many seconds after the start was
  * pressed, or after every browser is open), --stage N, --stage-audio input/tone.wav, --lounge N, --lounge-after 60,
- * --lounge-tab wall|everyone|speaker, --lounge-min-tiles 1 (Run B: 16), --shots (local: a picture of every page at
- * the end).
+ * --lounge-tab wall|everyone|speaker, --lounge-min-tiles 1 (Run B: 16), --shots (a picture of a page whose step did not
+ * work, local and sandbox; locally also of every page at the end; refused on production - without it no screenshots).
+ * Exit code 3: the run was cut at 07:00 Prague time.
  * Production: ALLOW_PRODUCTION=yes and the 05:00-07:00 Prague window for the whole run (lib/target.js).
  */
 
@@ -46,9 +47,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
-import { hostOf, redactTokens, resolveTarget } from '../lib/target.js';
+import { originOf, redactTokens, resolveTarget } from '../lib/target.js';
 import { htmlReport } from './report.mjs';
-import { calibrationStop, COLLECT, cpuBusyBetween, meeting1206, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise, TILE_HEALTHY_FPS, TILE_MIN_HEIGHT } from './stats.mjs';
+import { calibrationStop, codes1206Of, COLLECT, cpuBusyBetween, kind1206, runVerdict, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise, TILE_HEALTHY_FPS, TILE_MIN_HEIGHT } from './stats.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_EVERY_MS = 5000;
@@ -150,18 +151,25 @@ if (args.calibrate && site.target === 'production') {
     fail('--calibrate is refused on production: calibrate against the sandbox');
 }
 
-// Every personal link must point at the target's own host (a roster edited by hand could send browsers elsewhere)
+if (args.shots && site.target === 'production') {
+    fail('--shots is refused on production: a host\'s page shows the account');
+}
+
+// Every personal link must point at the target's own server - scheme, host and port (a roster edited by hand could
+// send browsers elsewhere)
+const siteOrigin = originOf(site.baseUrl);
+
 for (const link of roster.links ?? []) {
-    let linkHost;
+    let linkOrigin;
 
     try {
-        linkHost = hostOf(link.url);
+        linkOrigin = originOf(link.url);
     } catch (e) {
-        fail(`a roster link is not an address of ${site.host}`);
+        fail(`a roster link is not an http(s) address of ${siteOrigin} (${e.message.replace(/:.*$/, '')}) - refusing the whole roster`);
     }
 
-    if (linkHost !== site.host) {
-        fail(`a roster link points at ${linkHost}, not at ${site.host} - refusing the whole roster`);
+    if (linkOrigin !== siteOrigin) {
+        fail(`a roster link points at ${linkOrigin}, expected ${siteOrigin} (the target's) - refusing the whole roster`);
     }
 }
 
@@ -232,6 +240,8 @@ const launchArgsFor = (role) => [
 ];
 
 const devices = [];
+// Browsers launched but not yet devices (their context and page still opening)
+const starting = new Set();
 const timeline = [];
 let stopping = false;
 
@@ -247,7 +257,20 @@ async function openDevice(role, label) {
     // The full Chromium in its new headless mode (channel `chromium`), not the headless shell: the shell ignores
     // --unsafely-treat-insecure-origin-as-secure (no camera on the local stack's http) and is further from a phone's
     // WebRTC (tried 2026-12-21)
+    if (stopping) {
+        throw new Error('the run is stopping');
+    }
+
     const browser = await chromium.launch({ headless: true, channel: 'chromium', args: launchArgsFor(role) });
+
+    // Stopped while this one started (closeAll did not know it yet); until it is a device, closeAll finds it here
+    if (stopping) {
+        await browser.close().catch(() => {});
+        throw new Error('the run is stopping');
+    }
+
+    starting.add(browser);
+
     // Computers: hosts, the stage, spectators and lounge viewers (the lounge shows 16 tiles a page from 768 px wide -
     // lounge_panel.js PAGE_TILES_WIDE); phones: cameras and second devices
     const computer = ['host', 'stage', 'spectator', 'lounge'].includes(role);
@@ -263,6 +286,7 @@ async function openDevice(role, label) {
     const device = { role, label, browser, context, page, startedAtMs: Date.now(), samples: [], errors: [], codes: {}, joinedAtMs: null };
     attachListeners(device);
     devices.push(device);
+    starting.delete(browser);
 
     return device;
 }
@@ -280,32 +304,37 @@ function attachListeners(device) {
             device.errors.push(line);
         }
     };
-    // stats.mjs meeting1206(): only "1206 + a full meeting's words" is the verdict's 1206; an error-shaped 1206 without
-    // them (the SDK's own 1206 = manual subscription not active) is `1206_other`, any other 1206 `1206_hint`
-    const count1206 = (text) => {
-        const kind = meeting1206(text);
+    // stats.mjs meeting1206(): "1206 + a full meeting's words" is the verdict's 1206. Any other 1206 where errors show
+    // (a console error, a page error, a refused key, a text frame of the signalling socket - `inError`) is `1206_other`,
+    // which fails the device too ("Failed to join: 1206" could be a full meeting); elsewhere (a console log line) it is
+    // `1206_hint`, counted and shown in the report's head, never in the verdict. `noted`: the line is in the errors
+    // already, so it is not written twice
+    const count1206 = (text, { inError, noted = false }) => {
+        const kind = kind1206(text, { inError });
 
         if (kind === 'full') {
             count('1206');
         } else if (kind !== null) {
             count(`1206_${kind}`);
+        }
 
-            if (kind === 'other') {
-                note(`1206 (not a full meeting?): ${text}`);
-            }
+        if ((kind === 'full' || kind === 'other') && !noted) {
+            note(`1206${kind === 'other' ? ' (meaning unknown)' : ''}: ${text}`);
         }
     };
 
     page.on('console', (message) => {
-        if (message.type() === 'error') {
+        const isError = message.type() === 'error';
+
+        if (isError) {
             note(message.text());
         }
 
-        count1206(message.text());
+        count1206(message.text(), { inError: isError, noted: isError });
     });
     page.on('pageerror', (error) => {
         note(`pageerror: ${error.message}`);
-        count1206(error.message);
+        count1206(error.message, { inError: true, noted: true });
     });
     page.on('response', async (response) => {
         const url = response.url();
@@ -320,20 +349,25 @@ function attachListeners(device) {
             try {
                 const body = await response.text();
 
-                count1206(body);
-
                 note(`${response.status()} ${url}: ${body.slice(0, 200)}`);
+                count1206(body, { inError: true, noted: body.length <= 200 });
+
+                // The watch key's "studio full" (409) is the studio's capacity, not a "not yet"
+                if (body.includes('studio_full')) {
+                    count('studio_full');
+                }
             } catch (e) {
                 // The page went away
             }
         }
     });
-    // The signalling socket: a text frame with the error shape counts as the code; a binary frame carrying the bytes
-    // "1206" only as a hint (ws_1206 - an id or a number could contain them), never in the verdict
+    // The signalling socket: any 1206 in a text frame is at least `1206_other`; a binary frame carrying the bytes
+    // "1206" is `ws_1206` (an id or a number could contain them) - not in a device's verdict, but in the report's head
+    // and in step 2's "no 1206 of any kind"
     page.on('websocket', (socket) => {
         socket.on('framereceived', ({ payload }) => {
             if (typeof payload === 'string') {
-                count1206(payload);
+                count1206(payload, { inError: true });
             } else if (Buffer.from(payload).includes('1206')) {
                 count('ws_1206');
             }
@@ -449,12 +483,18 @@ function note(device, text) {
     device.errors.push(redactTokens(text));
 }
 
-// What the page showed when a step did not work: its screen name and a picture (out/<name>/, made-up data only)
+// What the page showed when a step did not work: its screen name, and with --shots a picture (out/<name>/; a host's
+// page shows the account, so never without the flag, and the flag is refused on production)
 async function snapshot(device, why) {
     const screen = await device.page.locator('[data-screen]').first().getAttribute('data-screen').catch(() => null);
-    const file = `${device.label.replace(/\W+/g, '-').toLowerCase()}.png`;
-    await device.page.screenshot({ path: join(outDir, file), fullPage: true }).catch(() => {});
-    note(device, `${why} (screen ${screen ?? '?'}, ${file})`);
+    let file = null;
+
+    if (args.shots) {
+        file = `${device.label.replace(/\W+/g, '-').toLowerCase()}.png`;
+        await device.page.screenshot({ path: join(outDir, file), fullPage: true }).catch(() => {});
+    }
+
+    note(device, `${why} (screen ${screen ?? '?'}${file === null ? '' : `, ${file}`})`);
 }
 
 async function secondDevice(index, cameraDevice) {
@@ -756,15 +796,21 @@ async function launchPaced(factories) {
     return opened;
 }
 
+// All at once: one after another, 30 browsers would still be closing well after 07:00
 async function closeAll() {
     stopping = true;
 
-    for (const device of devices) {
-        if (!device.closed) {
+    const half = [...starting];
+    starting.clear();
+
+    await Promise.allSettled([
+        ...devices.filter((device) => !device.closed).map((device) => {
             device.closed = true;
-            await device.browser.close().catch(() => {});
-        }
-    }
+
+            return device.browser.close();
+        }),
+        ...half.map((browser) => browser.close()),
+    ]);
 }
 
 process.on('SIGINT', () => {
@@ -772,11 +818,21 @@ process.on('SIGINT', () => {
     closeAll().then(() => process.exit(130));
 });
 
-// Production: at 07:00 Prague time every browser closes, whatever step the run is in (a join can wait 90 s)
+// Production: at 07:00 Prague time every browser closes, whatever step the run is in (a join can wait 90 s) - its own
+// flag, not `stopping` (launchPaced sets that at the window too, and the browsers must close all the same). If the
+// run has not ended WINDOW_GRACE_MS later, the process exits (non-zero; Playwright kills the browsers it started on exit)
+const WINDOW_GRACE_MS = 20000;
+let stoppedByWindow = false;
+let hardExit = null;
 const windowWatch = site.windowEndMs === null ? null : setInterval(() => {
-    if (windowOver() && !stopping) {
+    if (windowOver() && !stoppedByWindow) {
+        stoppedByWindow = true;
         log('07:00 Prague time - closing every browser');
         closeAll();
+        hardExit = setTimeout(() => {
+            log(`still running ${WINDOW_GRACE_MS / 1000} s after 07:00 Prague time - exiting without a report`);
+            process.exit(3);
+        }, WINDOW_GRACE_MS);
     }
 }, 1000);
 
@@ -935,7 +991,6 @@ try {
 
         return { ...summary, verdict, rejoins: device.rejoins };
     });
-    const bad = summaries.filter((summary) => summary.verdict !== 'ok');
     const report = {
         run: {
             name: args.name,
@@ -952,9 +1007,11 @@ try {
             cpuMeasure: cgroupCores !== null ? 'container cap (cgroup)' : lastStat !== null ? '/proc/stat' : 'load average',
             // With a stage host on air: how many of the participants' pages painted the stage's picture and got sound
             ...(counts.stage > 0 ? { stageReached: stageReach(summaries) } : {}),
+            codes1206: codes1206Of(summaries),
         },
         thresholds: { layerMaxFps: LAYER_MAX_FPS, healthyFps: LAYER_MAX_FPS.h * HEALTHY_SHARE, tileMinHeight: TILE_MIN_HEIGHT, tileHealthyFps: TILE_HEALTHY_FPS },
-        verdict: bad.length === 0 ? `ok - all ${summaries.length} devices` : `${bad.length} of ${summaries.length} devices with problems`,
+        // Devices, then every 1206 of the run, the ones no device's verdict counts too (log lines, binary frames)
+        verdict: `${runVerdict(summaries)}${stoppedByWindow ? '; stopped at 07:00 Prague time' : ''}`,
         devices: summaries,
         timeline,
         calibration,
@@ -974,6 +1031,16 @@ try {
     if (windowWatch !== null) {
         clearInterval(windowWatch);
     }
+
+    if (hardExit !== null) {
+        clearTimeout(hardExit);
+    }
+
     log(`${report.verdict}${calibration?.result ? ` - ${calibration.result}` : ''}`);
     log(`report: out/${args.name}/report.html`);
+
+    // A run cut at 07:00 is not a finished run
+    if (stoppedByWindow) {
+        process.exitCode = 3;
+    }
 }

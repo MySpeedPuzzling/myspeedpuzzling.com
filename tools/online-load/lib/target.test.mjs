@@ -1,7 +1,7 @@
 // The guard of every load tool (target.js): `node --test tools/online-load/lib/` - no dependencies
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pragueClock, pragueOffsetMinutes, productionWindowEnd, redactTokens, resolveTarget } from './target.js';
+import { originOf, pragueClock, pragueOffsetMinutes, productionWindowEnd, redactTokens, resolveTarget } from './target.js';
 
 const at = (iso) => Date.parse(iso);
 
@@ -33,7 +33,7 @@ test('local is the default and never a public site of ours', () => {
 });
 
 test('local is an allow-list: no trailing dot, user part, public IP or other public host slips through', () => {
-    for (const url of ['http://127.0.0.1:8080', 'http://[::1]:8080', 'http://msp.localhost', 'http://web.test:8080', 'http://olt-web:8080', 'http://host.docker.internal:8080']) {
+    for (const url of ['http://127.0.0.1:8080', 'http://[::1]:8080', 'http://msp.localhost', 'http://web.test:8080', 'http://olt-web:8080', 'http://olt2-web:8080', 'http://speedpuzzlingcz-web-1:8080', 'http://host.docker.internal:8080']) {
         assert.equal(resolveTarget({ baseUrl: url }).target, 'local', url);
     }
 
@@ -50,6 +50,12 @@ test('local is an allow-list: no trailing dot, user part, public IP or other pub
         'http://%6dyspeedpuzzling.com',
         'http://olt-web\\@myspeedpuzzling.com',
         'ftp://localhost',
+        // A dotless number is an IPv4 address to fetch and Chromium (203.0.113.7 = 3405803777)
+        'http://3405803777',
+        'http://0x7f000001',
+        'http://2130706433:8080',
+        'http://0xcb007107',
+        'http://017700000001',
     ];
 
     for (const url of refused) {
@@ -58,6 +64,15 @@ test('local is an allow-list: no trailing dot, user part, public IP or other pub
 
     // The other targets compare the real host too
     assert.throws(() => resolveTarget({ target: 'sandbox', baseUrl: 'https://sandbox.myspeedpuzzling.com@evil.test' }), /user part/);
+});
+
+test('originOf compares scheme, host and port', () => {
+    assert.equal(originOf('https://sandbox.myspeedpuzzling.com/en/compete/abc'), 'https://sandbox.myspeedpuzzling.com');
+    assert.equal(originOf('HTTPS://Sandbox.MySpeedPuzzling.com:443/x'), 'https://sandbox.myspeedpuzzling.com');
+    assert.equal(originOf('http://olt-web:8080/en'), 'http://olt-web:8080');
+    assert.notEqual(originOf('http://sandbox.myspeedpuzzling.com/x'), originOf('https://sandbox.myspeedpuzzling.com'));
+    assert.notEqual(originOf('https://sandbox.myspeedpuzzling.com:8443/x'), originOf('https://sandbox.myspeedpuzzling.com'));
+    assert.throws(() => originOf('https://x@sandbox.myspeedpuzzling.com'), /user part/);
 });
 
 test('sandbox has its one address', () => {

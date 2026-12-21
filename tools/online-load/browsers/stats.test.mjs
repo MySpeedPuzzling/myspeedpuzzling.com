@@ -1,7 +1,7 @@
 // The browser runner's verdicts (stats.mjs): `node --test tools/online-load/browsers/stats.test.mjs`
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calibrationStop, cpuBusyBetween, isMeetingFull, layerOf, meeting1206, quantile, summarise } from './stats.mjs';
+import { calibrationStop, codes1206Of, cpuBusyBetween, isMeetingFull, kind1206, layerOf, meeting1206, quantile, runVerdict, summarise } from './stats.mjs';
 
 function camera(fps, { q = 'none', h = 720, codes = {}, startDelayMs = 4000 } = {}) {
     const samples = [];
@@ -113,7 +113,7 @@ function viewer({ count = 16, fps = 20, h = 180, loungeAtMs = 1000, samples: n =
         samples.push({
             atMs,
             rows: [{ t: 'pc', state: 'connected' }],
-            videos: [...Array(count).keys()].map((k) => ({ area: 'tile', track: `t${k}`, w: h * 16 / 9, h, ready: 4, frames: i * 5 * (Array.isArray(fps) ? fps[k % fps.length] : fps), dropped: 0, shown: true })),
+            videos: [...Array(typeof count === 'function' ? count(i) : count).keys()].map((k) => ({ area: 'tile', track: `t${k}`, w: h * 16 / 9, h, ready: 4, frames: i * 5 * (Array.isArray(fps) ? fps[k % fps.length] : fps), dropped: 0, shown: true })),
         });
     }
 
@@ -140,6 +140,46 @@ test('lounge tiles: too small, too slow, none, never in the lounge', () => {
     // Run B's full page: fewer tiles than asked for is a problem
     assert.match(summarise({ ...viewer({ count: 3 }), minTiles: 16 }).verdict, /at most 3 tiles at once \(expected ≥ 16\)/);
     assert.equal(summarise({ ...viewer(), minTiles: 16 }).verdict, 'ok');
+});
+
+test('a full page once is not enough: --lounge-min-tiles counts in 95 % of the samples after the first 10 s', () => {
+    // 16 tiles in the first samples, 4 afterwards: shownMax is 16, the page was not full
+    const fading = { ...viewer({ count: (i) => (i < 4 ? 16 : 4) }), minTiles: 16 };
+    assert.match(summarise(fading).verdict, /≥ 16 tiles at once in only \d+ % of samples/);
+
+    // Tiles still arriving in the first 10 s after the tap do not count against it
+    const arriving = { ...viewer({ count: (i) => (i < 2 ? 3 : 16) }), minTiles: 16 };
+    assert.equal(summarise(arriving).tiles.enoughTilesShare, 1);
+    assert.equal(summarise(arriving).verdict, 'ok');
+});
+
+test('a key endpoint\'s 403, 5xx or full studio fails the device, its 409 does not', () => {
+    assert.match(summarise(camera(24, { codes: { 403: 1 } })).verdict, /403 from a key endpoint ×1/);
+    assert.match(summarise(camera(24, { codes: { 503: 2 } })).verdict, /503 from a key endpoint ×2/);
+    assert.match(summarise(camera(24, { codes: { 409: 1, studio_full: 1 } })).verdict, /studio full ×1/);
+    assert.equal(summarise(camera(24, { codes: { 409: 3, 422: 1 } })).verdict, 'ok');
+});
+
+test('the run\'s verdict names every 1206, also the ones no device\'s verdict counts', () => {
+    const clean = [summarise(camera(24))];
+    assert.equal(runVerdict(clean), 'ok - all 1 devices; no 1206 of any kind');
+
+    const hinted = [summarise(camera(24, { codes: { '1206_hint': 2 } })), summarise(camera(24, { codes: { ws_1206: 1 } }))];
+    assert.deepEqual(codes1206Of(hinted), { full: 0, other: 0, hint: 2, ws: 1, any: 3 });
+    assert.equal(runVerdict(hinted), 'ok - all 2 devices; 1206 seen: 2 in log lines, 1 in binary socket frames - read the errors (step 2 needs none of any kind)');
+
+    const full = [summarise(camera(24, { codes: { 1206: 1 } }))];
+    assert.match(runVerdict(full), /^1 of 1 devices with problems; 1206 seen: 1 next to a full meeting's words/);
+});
+
+test('a 1206 seen in an error is at least of unknown meaning, the same in a log line only a hint', () => {
+    for (const text of ['Failed to join: 1206', 'peer 01a2-1206-7c1c left', '{"t":"x","v":1206}']) {
+        assert.equal(kind1206(text, { inError: true }), 'other', text);
+        assert.equal(kind1206(text, { inError: false }), 'hint', text);
+    }
+
+    assert.equal(kind1206('1206: Max participants limit reached', { inError: false }), 'full');
+    assert.equal(kind1206('all fine', { inError: true }), null);
 });
 
 test('an error-shaped 1206 of unknown meaning is in the verdict, a loose number 1206 is not', () => {

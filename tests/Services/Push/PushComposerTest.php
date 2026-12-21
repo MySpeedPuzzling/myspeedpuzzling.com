@@ -268,6 +268,15 @@ final class PushComposerTest extends KernelTestCase
         self::assertStringContainsString('“Tom <3 puzzles & co”', $message->body);
     }
 
+    public function testManyResultsSharedAtOnceLeadToThePair(): void
+    {
+        self::bootKernel();
+        $message = self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::ResultsSharedWithYou), self::ID, 'en');
+
+        self::assertNotNull($message);
+        self::assertStringContainsString('added you to results you solved together.', $message->body);
+    }
+
     public function testAChatMessageIsShortenedForTheLockScreen(): void
     {
         self::bootKernel();

@@ -143,6 +143,10 @@ final readonly class PushComposer
                     : $this->trans('notifications.puzzling_team.name_removed', ['%player%' => $actor]),
                 $n->teamId !== null ? $this->path('puzzling_team_detail', ['teamId' => $n->teamId]) : $notifications,
             ],
+            NotificationType::ResultsSharedWithYou => [
+                $this->trans('notifications.puzzling_team.results_shared', ['%player%' => $actor]),
+                $n->teamId !== null ? $this->path('puzzling_team_detail', ['teamId' => $n->teamId]) : $notifications,
+            ],
             NotificationType::GuestLinkRequested => [
                 $this->trans('notifications.guest_link.requested', ['%player%' => $actor, '%guest%' => $n->guestLinkGuestName ?? '']),
                 $n->guestLinkRequestId !== null ? $this->path('pairs_and_teams_guest_link', ['requestId' => $n->guestLinkRequestId]) : $notifications,

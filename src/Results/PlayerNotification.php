@@ -478,6 +478,14 @@ readonly final class PlayerNotification
         return $this->notificationType === NotificationType::PuzzlingTeamRenamed;
     }
 
+    /**
+     * "<player> added you to results you solved together" - the target is the pair/team they are of now.
+     */
+    public function isResultsSharedNotification(): bool
+    {
+        return $this->notificationType === NotificationType::ResultsSharedWithYou;
+    }
+
     public function isOfficialResultNotification(): bool
     {
         return $this->notificationType === NotificationType::OfficialResultPublished && $this->roundId !== null;

@@ -580,6 +580,7 @@ export class ParticipantVideo {
             previous.hall === next.hall
             && previous.publish === next.publish
             && previous.camera === next.camera
+            && previous.holdCamera === next.holdCamera
             && previous.strip === next.strip
             && previous.hostVideo === next.hostVideo
             && previous.studio === next.studio
@@ -869,7 +870,13 @@ export class ParticipantVideo {
             Promise.resolve(session.limitCamera(limit)).catch(() => {});
         }
 
-        this.syncPublication(hall, camera);
+        // Switch camera during the round (compete_controller.js switchCameraInRound()): while the other camera opens the
+        // publication stays - its copy already let the old camera go (track_copies.js) - and the new track replaces the
+        // old one in it (replaceTrack): the hosts' tile stays, the picture comes back with the new camera
+        if (!(camera === null && this.plan.holdCamera === true && hall.published !== null)) {
+            this.syncPublication(hall, camera);
+        }
+
         this.syncHallSubscriptions(hall);
         this.syncVolume(hall);
     }
@@ -1758,7 +1765,12 @@ export class ParticipantVideo {
             return;
         }
 
-        this.syncPublication(studio.room, isLive(this.plan.camera) ? this.plan.camera : null);
+        const camera = isLive(this.plan.camera) ? this.plan.camera : null;
+
+        // Switch camera on air: the broadcast keeps the guest's publication and gets the new track (as the hall, syncHall())
+        if (!(camera === null && this.plan.holdCamera === true && studio.room.published !== null)) {
+            this.syncPublication(studio.room, camera);
+        }
 
         if (studio.mic !== null && studio.micPublished === null && !studio.micPublishing) {
             studio.micPublishing = true;

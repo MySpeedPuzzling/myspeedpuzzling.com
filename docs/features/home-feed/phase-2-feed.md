@@ -466,7 +466,14 @@ Size: about 1,700 rows a day before pruning → about 150k rows at 90 days, a fe
 **Facts** (`Value\FeedFacts`, typed reader of the JSON) are computed by `FeedFactsCalculator` "as of" the result's
 `tracked_at`:
 - `rank` / `of`: the time's place among the puzzle's players' best times of the same kind (solo / pair / team). Times
-  that need verification and opted-out players are left out (the leaderboard's own rule). Timed results only.
+  that need verification are left out. Timed results only. **Who counts = the puzzle page as a guest sees it**
+  (2026-12-21, a player saw "5th of 17" on the card and 4th of 16 on the page): other private players are left out by
+  their own setting (a pair/team only when every member is private) and players opted out of rankings count - the page
+  always listed them, the opt-out only hides their own rank and rating. An opted-out actor's card still has no place.
+  One stored fact for every reader: a viewer on a private player's allow list, or with a block, may see one more or one
+  fewer on the page. `HomeFeedWritersTest::testThePlaceIsThePuzzlePagesOne`. Rows written before were recomputed with
+  `myspeedpuzzling:feed:recalculate-places [--days=91] [--sync]` → one `RecalculateFeedPlaces` per UTC day on `imports`
+  (`rank`, `of`, `puzzle_record` and the weight only, still as of `tracked_at`; idempotent).
 - `puzzle_record`: rank 1 with ≥ 10 ranked solvers. Below that the rank is shown, with no "record".
 - `pb_pieces` + `pb_previous`: personal best on the piece count, with **the same definition as
   `PlayerMomentDetector::personalBests()`**, shared through one SQL builder. A test pins that both agree.
@@ -692,7 +699,7 @@ POSTs (stateless token; the no-referrer gotcha, memory `project_no_referrer_brea
 | Listings | The marketplace's own visibility fragment, plus two feed-only exclusions: sellers private to the viewer and marketplace-banned sellers. A test pins that a listing missing from `GetMarketplaceListings` for a viewer is missing from that viewer's feed (reserved, blocked, secret), and that the two exclusions hold. | `FeedListingParityTest` |
 | Custom field values | never selected | `CustomValuesCoverageTest` (nothing to add; the new statements must pass) |
 | Members-only achievements | A badge row shows only while its owner has an active membership (the showcase's rule, read time). The owner's own unrevealed tiers are hidden from the owner (the reveal invite above the feed stays), and others see them at once (D4). Off entirely while `xp-launch` is off for non-admins. Drop and recalculation earns never become rows, and a re-dated badge is hidden (D-badge). | new `HomeFeedAchievementsTest` (incl. a `recalculate-badges --sync` run and a `date-achievements-from-history` run produce no visible card) |
-| Opted out of rankings | `rank` / `of` facts leave opted-out players out (the leaderboard's rule), and an opted-out actor's card shows no rank. Opted-out players are on neither side of "Beat your time". | `FeedFactsCalculatorTest`, `GetBeatYourTimeTest` |
+| Opted out of rankings | `rank` / `of` count opted-out players like the puzzle page does (2026-12-21), and an opted-out actor's card shows no rank. Opted-out players are on neither side of "Beat your time". | `FeedFactsCalculatorTest`, `GetBeatYourTimeTest` |
 | User text | the result's comment (caption) and the listing comment are auto-escaped, with no `\|raw` | `HtmlEscapingCanaryTest` gets the finish caption |
 
 ## Statement budget (`HomeFeedQueryBudgetTest`)

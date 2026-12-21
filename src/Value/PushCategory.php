@@ -90,6 +90,7 @@ enum PushCategory: string
 
             NotificationType::GroupSolvingTimeEdited,
             NotificationType::PuzzlingTeamRenamed,
+            NotificationType::ResultsSharedWithYou,
             NotificationType::GuestLinkRequested,
             NotificationType::GuestLinkAccepted,
             NotificationType::GuestClaimRequested,

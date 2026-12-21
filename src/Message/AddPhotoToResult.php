@@ -28,6 +28,8 @@ readonly final class AddPhotoToResult implements HandledOutsideTransaction
         public string $token,
         // Many photos at once (an import's): the caller looks at the achievements once, at the end
         public bool $achievementsLater = false,
+        // Never beside a photo that is there already - also one that came a moment ago
+        public bool $onlyWithoutPhoto = false,
     ) {
     }
 }

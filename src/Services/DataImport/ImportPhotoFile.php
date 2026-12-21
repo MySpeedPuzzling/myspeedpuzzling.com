@@ -37,7 +37,7 @@ readonly final class ImportPhotoFile
     /**
      * @return null|ImportRowPhoto null = the file is at $localPath; else why it is not
      */
-    public function fetchTo(PuzzleTrackerPhoto $photo, string $localPath): null|ImportRowPhoto
+    public function fetchTo(#[\SensitiveParameter] PuzzleTrackerPhoto $photo, string $localPath): null|ImportRowPhoto
     {
         $addresses = $this->hostAddresses->of(PuzzleTrackerPhoto::HOST);
 
@@ -69,8 +69,8 @@ readonly final class ImportPhotoFile
             $status = $response->getStatusCode();
 
             if ($status !== 200) {
-                // 429 and 5xx pass; anything else (deleted, no longer shared, moved) stays as it is
-                return $status === 429 || $status >= 500 ? ImportRowPhoto::Failed : ImportRowPhoto::Gone;
+                // Deleted or no longer shared stays so; anything else (over a quota, busy, down) may pass
+                return in_array($status, [403, 404, 410], true) ? ImportRowPhoto::Gone : ImportRowPhoto::Failed;
             }
 
             return $this->receive($response, $localPath);

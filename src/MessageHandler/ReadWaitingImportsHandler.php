@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use SpeedPuzzling\Web\Message\FetchImportPhotos;
+use SpeedPuzzling\Web\Message\QueueImportPhotosAgain;
 use SpeedPuzzling\Web\Message\ReadWaitingImports;
 use SpeedPuzzling\Web\Message\RecordImportFetchFailed;
 use SpeedPuzzling\Web\Message\RecordImportReadFailed;
@@ -129,7 +129,7 @@ readonly final class ReadWaitingImportsHandler
 
         // Photos the player asked for that wait although nothing moves (docs/features/data-import/photos.md)
         foreach ($this->dataImportRepository->idsPhotosStandingSince($now->modify('-' . DataImportLimits::READING_STALLED_AFTER_SECONDS . ' seconds'), self::PER_RUN) as $importId) {
-            $this->messageBus->dispatch(new FetchImportPhotos($importId));
+            $this->messageBus->dispatch(new QueueImportPhotosAgain($importId));
             $queued++;
         }
 

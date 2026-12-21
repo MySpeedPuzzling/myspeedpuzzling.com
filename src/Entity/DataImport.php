@@ -212,6 +212,11 @@ class DataImport
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $photosAliveAt = null;
 
+    /** Nothing was left to bring - null again when a result came that may have a photo in the file */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $photosSettledAt = null;
+
     /** The only questions an answer can stand for: the two one answer is right for (group-answers.md) */
     public const array STANDING_QUESTIONS = ['unusual_time', 'said_already_on_profile'];
 
@@ -764,10 +769,22 @@ class DataImport
     {
         $this->photosAskedForAt = $now;
         $this->photosAliveAt = $now;
+        $this->photosSettledAt = null;
     }
 
-    public function photoTried(DateTimeImmutable $now): void
+    /** A photo was tried, or the work was queued again */
+    public function photosAlive(DateTimeImmutable $now): void
     {
         $this->photosAliveAt = $now;
+    }
+
+    public function photosSettled(DateTimeImmutable $now): void
+    {
+        $this->photosSettledAt = $now;
+    }
+
+    public function photosMayWait(): void
+    {
+        $this->photosSettledAt = null;
     }
 }

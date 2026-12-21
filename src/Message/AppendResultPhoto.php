@@ -22,6 +22,7 @@ readonly final class AppendResultPhoto implements SerializedByLock
         public string $path,
         public null|array $metadata,
         public bool $achievementsLater = false,
+        public bool $onlyWithoutPhoto = false,
     ) {
     }
 

@@ -20,13 +20,13 @@ readonly final class GetImportPhotos
      */
     public function ofImport(string $importId, string $playerId): ImportPhotos
     {
-        $rows = DataImportRowRepository::sqlRowsWithPhotoAndResult();
+        $rows = DataImportRowRepository::sqlRowsWithPhoto();
 
         /** @var false|array{asked: bool, to_bring: int|string, added: int|string, failed: int|string, gone: int|string} $row */
         $row = $this->database->executeQuery(<<<SQL
 SELECT
     bool_or(data_import.photos_asked_for_at IS NOT NULL) AS asked,
-    COUNT(*) FILTER (WHERE r.photo IS NULL AND result.finished_puzzle_photo IS NULL) AS to_bring,
+    COUNT(*) FILTER (WHERE r.photo = 'trying' OR (r.photo IS NULL AND photo_there.now = FALSE)) AS to_bring,
     COUNT(*) FILTER (WHERE r.photo = 'added') AS added,
     COUNT(*) FILTER (WHERE r.photo = 'failed') AS failed,
     COUNT(*) FILTER (WHERE r.photo = 'gone') AS gone

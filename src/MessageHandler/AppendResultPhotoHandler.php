@@ -60,7 +60,7 @@ readonly final class AppendResultPhotoHandler
             return true;
         }
 
-        if (1 + count($others) >= ResultPhoto::MAX_PHOTOS) {
+        if ($message->onlyWithoutPhoto || 1 + count($others) >= ResultPhoto::MAX_PHOTOS) {
             return false;
         }
 

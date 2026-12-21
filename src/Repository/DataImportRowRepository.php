@@ -1201,44 +1201,71 @@ SQL, [
     }
 
     /**
-     * The rows of an import that link to a photo of the player's own and stand for a result of theirs that is there
-     * (docs/features/data-import/photos.md): `r`, `data_import`, `result`; the parameter is `importId`.
+     * The rows of an import that link to a photo of the player's own and have a place for it (docs/features/data-import/
+     * photos.md): the result the row stands for, or - of a row that is no result - the puzzle in the player's collection.
+     * `r`, `data_import`, `result`, `item`, and `photo_there.now`; the parameter is `importId`.
+     *
+     * Only rows that were added: of a waiting row the named result is a hint of the pairing - the same day and time,
+     * maybe of another puzzle. An event's imported result is the event's, the player can not change it.
      */
-    public static function sqlRowsWithPhotoAndResult(): string
+    public static function sqlRowsWithPhoto(): string
     {
         $pattern = PuzzleTrackerPhoto::PATTERN;
 
         return <<<SQL
 FROM data_import_row r
 JOIN data_import ON data_import.id = r.import_id
-JOIN puzzle_solving_time result ON result.id = COALESCE(r.solving_time_id, r.already_yours_solving_time_id) AND result.player_id = data_import.player_id
+LEFT JOIN puzzle_solving_time result ON result.id = COALESCE(r.solving_time_id, r.already_yours_solving_time_id)
+    AND result.player_id = data_import.player_id
+    AND result.created_via IS DISTINCT FROM 'event_import'
+LEFT JOIN data_import_puzzle import_puzzle ON import_puzzle.id = r.import_puzzle_id
+LEFT JOIN collection_item item ON r.solving_time_id IS NULL
+    AND r.already_yours_solving_time_id IS NULL
+    AND r.made->'unlisted' IS NULL
+    AND item.player_id = data_import.player_id
+    AND item.puzzle_id = import_puzzle.puzzle_id
+    AND item.collection_id IS NULL
+CROSS JOIN LATERAL (SELECT CASE
+    WHEN result.id IS NOT NULL THEN result.finished_puzzle_photo IS NOT NULL
+    ELSE EXISTS (SELECT 1 FROM copy_photo WHERE copy_photo.collection_item_id = item.id)
+END AS now) photo_there
 WHERE r.import_id = :importId
+    AND r.state IN ('added', 'already_yours')
     AND r.parsed->>'pictureUrl' ~ '{$pattern}'
+    AND (result.id IS NOT NULL OR item.id IS NOT NULL)
 SQL;
     }
 
     /**
-     * @return list<array{rowId: string, link: string, solvingTimeId: string, hasPhoto: bool}> never tried, in the file's order
+     * The next photo that was never tried, with what is true of its place right now.
+     *
+     * @return null|array{rowId: string, link: string, solvingTimeId: null|string, collectionItemId: null|string, hasPhoto: bool}
      */
-    public function photosToBring(string $importId, int $limit): array
+    public function nextPhotoToBring(string $importId): null|array
     {
-        $rows = self::sqlRowsWithPhotoAndResult();
+        $rows = self::sqlRowsWithPhoto();
 
-        /** @var list<array{row_id: string, link: string, solving_time_id: string, has_photo: bool}> $found */
-        $found = $this->entityManager->getConnection()->executeQuery(<<<SQL
-SELECT r.id AS row_id, r.parsed->>'pictureUrl' AS link, result.id AS solving_time_id, result.finished_puzzle_photo IS NOT NULL AS has_photo
+        /** @var false|array{row_id: string, link: string, solving_time_id: null|string, collection_item_id: null|string, has_photo: bool} $row */
+        $row = $this->entityManager->getConnection()->executeQuery(<<<SQL
+SELECT r.id AS row_id, r.parsed->>'pictureUrl' AS link, result.id AS solving_time_id, item.id AS collection_item_id, photo_there.now AS has_photo
 {$rows}
     AND r.photo IS NULL
 ORDER BY r.id
-LIMIT :limit
-SQL, ['importId' => $importId, 'limit' => $limit], ['limit' => ParameterType::INTEGER])->fetchAllAssociative();
+LIMIT 1
+SQL, ['importId' => $importId])->fetchAssociative();
 
-        return array_map(static fn (array $row): array => [
+        return $row === false ? null : [
             'rowId' => $row['row_id'],
             'link' => $row['link'],
             'solvingTimeId' => $row['solving_time_id'],
+            'collectionItemId' => $row['collection_item_id'],
             'hasPhoto' => $row['has_photo'],
-        ], $found);
+        ];
+    }
+
+    public function resultHasPhoto(string $solvingTimeId): bool
+    {
+        return $this->entityManager->getConnection()->fetchOne('SELECT finished_puzzle_photo IS NOT NULL FROM puzzle_solving_time WHERE id = :id', ['id' => $solvingTimeId]) === true;
     }
 
     /**
@@ -1248,7 +1275,7 @@ SQL, ['importId' => $importId, 'limit' => $limit], ['limit' => ParameterType::IN
      */
     public function peopleOfPhotosBrought(string $importId): array
     {
-        $rows = self::sqlRowsWithPhotoAndResult();
+        $rows = self::sqlRowsWithPhoto();
 
         /** @var list<string> $ids */
         $ids = $this->entityManager->getConnection()->executeQuery(<<<SQL
@@ -1256,6 +1283,7 @@ WITH brought AS (
     SELECT result.player_id, result.team
     {$rows}
         AND r.photo = 'added'
+        AND result.id IS NOT NULL
 )
 SELECT player_id::text FROM brought
 UNION
@@ -1271,8 +1299,8 @@ SQL, ['importId' => $importId])->fetchFirstColumn();
     /**
      * @return list<DataImportRow>
      */
-    public function withFailedPhoto(DataImport $import): array
+    public function withPhotoState(DataImport $import, ImportRowPhoto $photo): array
     {
-        return $this->entityManager->getRepository(DataImportRow::class)->findBy(['import' => $import, 'photo' => ImportRowPhoto::Failed]);
+        return $this->entityManager->getRepository(DataImportRow::class)->findBy(['import' => $import, 'photo' => $photo]);
     }
 }

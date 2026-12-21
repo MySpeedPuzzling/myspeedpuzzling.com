@@ -8,11 +8,14 @@
         {% if photos.added > 0 %}
             <p class="mb-1" data-testid="import-photos-added"><i class="bi bi-check-lg text-success me-1" aria-hidden="true"></i>{{ 'data_import.photos.added'|trans({'%count%': photos.added, '%number%': photos.added|format_number}) }}</p>
         {% endif %}
+        {% if photos.gone > 0 %}
+            <p class="text-muted mb-1" data-testid="import-photos-gone">{{ 'data_import.photos.gone'|trans({'%count%': photos.gone, '%number%': photos.gone|format_number}) }}</p>
+        {% endif %}
         {% if photos.isWorking %}
             <p class="mb-1" data-testid="import-photos-working">{{ 'data_import.photos.working'|trans({'%count%': photos.toBring, '%number%': photos.toBring|format_number}) }}</p>
             <p class="fs-sm text-muted mb-0">
                 {{ 'data_import.photos.leave'|trans }}
-                <a href="{{ path('data_import_detail', {importId: import_id, _fragment: 'photos'}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.photos.refresh'|trans }}</a>
+                <a href="{{ path('data_import_detail', {importId: import_id, _fragment: 'photos'}) }}" class="d-flex align-items-center" style="min-height: 44px;">{{ 'data_import.photos.refresh'|trans }}</a>
             </p>
         {% elseif photos.offered > 0 %}
             <p class="mb-2" data-testid="import-photos-offer">{{ (photos.toBring > 0 ? 'data_import.photos.offer' : 'data_import.photos.failed')|trans({'%count%': photos.offered, '%number%': photos.offered|format_number}) }}</p>

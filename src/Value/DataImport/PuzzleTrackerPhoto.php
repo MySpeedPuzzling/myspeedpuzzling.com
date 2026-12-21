@@ -9,7 +9,7 @@ namespace SpeedPuzzling\Web\Value\DataImport;
  * of the app's catalogue pictures, which live at another address (`storage.googleapis.com/…/puzzle-images/…`).
  *
  * **The link carries its own key** (`token`): whoever has it sees the photo. It is never logged, shown or put into an
- * exception. What is requested is built here from the checked parts - one host, one bucket, one kind of path.
+ * exception - a parameter that carries it is a #[\SensitiveParameter], so no stack trace holds it either. What is requested is built here from the checked parts - one host, one bucket, one kind of path.
  */
 readonly final class PuzzleTrackerPhoto
 {
@@ -23,7 +23,7 @@ readonly final class PuzzleTrackerPhoto
     ) {
     }
 
-    public static function tryFrom(string $link): null|self
+    public static function tryFrom(#[\SensitiveParameter] string $link): null|self
     {
         if (preg_match('~' . self::PATTERN . '~D', $link) !== 1) {
             return null;

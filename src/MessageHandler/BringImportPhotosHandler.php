@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\BringImportPhotos;
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Repository\DataImportRepository;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
+use SpeedPuzzling\Web\Value\DataImport\ImportRowPhoto;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -33,7 +34,7 @@ readonly final class BringImportPhotosHandler
 
         $import->photosAskedFor($this->clock->now());
 
-        foreach ($this->rowRepository->withFailedPhoto($import) as $row) {
+        foreach ($this->rowRepository->withPhotoState($import, ImportRowPhoto::Failed) as $row) {
             $row->photoTriedAgain();
         }
 

@@ -45,7 +45,7 @@ final class ImportPhotosCardTest extends WebTestCase
             $card = $browser->request('GET', $url)->filter('[data-testid="import-photos"]');
             self::assertResponseIsSuccessful();
             self::assertSame(['1', '0', 'false'], [$card->attr('data-to-bring'), $card->attr('data-added'), $card->attr('data-working')], $url);
-            self::assertStringContainsString('Your file links to 1 photo of a result that has none here yet.', $card->text());
+            self::assertStringContainsString('Your file links to 1 photo of yours that is not here yet.', $card->text());
             // The link is the key to the photo: it is on no page
             self::assertStringNotContainsString('made-up-card', (string) $browser->getResponse()->getContent());
         }

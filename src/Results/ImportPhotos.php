@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 /**
- * The photos an import's file links to and the results they belong to (docs/features/data-import/photos.md) - numbers only.
+ * The photos an import's file links to and that have a place here (docs/features/data-import/photos.md) - numbers only.
  */
 readonly final class ImportPhotos
 {
     public function __construct(
         public bool $askedFor,
-        /** Not tried yet, and the result is there and has no photo */
+        /** Not tried yet (or right now), and their result or owned puzzle has no photo */
         public int $toBring,
         public int $added,
         public int $failed,
@@ -32,6 +32,6 @@ readonly final class ImportPhotos
 
     public function hasAnything(): bool
     {
-        return $this->offered() > 0 || $this->added > 0;
+        return $this->offered() + $this->added + $this->gone > 0;
     }
 }

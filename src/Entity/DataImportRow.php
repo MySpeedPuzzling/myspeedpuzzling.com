@@ -232,6 +232,9 @@ class DataImportRow
     {
         $this->solvingTimeId = $solvingTimeId;
         $this->resultMadeAt = $now;
+        // A photo was for another result: this one may have its own
+        $this->photo = null;
+        $this->import->photosMayWait();
     }
 
     public function isQueuedIn(string $batchId): bool
@@ -355,6 +358,8 @@ class DataImportRow
     {
         $this->alreadyYoursHow = 'profile';
         $this->alreadyYoursSolvingTimeId = $solvingTimeId;
+        $this->photo = null;
+        $this->import->photosMayWait();
     }
 
     /**
@@ -565,7 +570,7 @@ class DataImportRow
     public function photoSettled(ImportRowPhoto $photo, DateTimeImmutable $now): void
     {
         $this->photo = $photo;
-        $this->import->photoTried($now);
+        $this->import->photosAlive($now);
     }
 
     public function photoTriedAgain(): void

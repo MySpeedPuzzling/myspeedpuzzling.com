@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\MessageHandler\FetchImportPhotosHandler;
 use SpeedPuzzling\Web\Query\GetImportPhotos;
 use SpeedPuzzling\Web\Results\ImportPhotos;
+use SpeedPuzzling\Web\Services\DataImport\ImportPhotoFile;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses;
 use SpeedPuzzling\Web\Tests\TestDouble\ImportPhotoHttpMock;
@@ -113,6 +114,138 @@ final class ImportPhotosTest extends KernelTestCase
         // Undo takes the result back with its photo; added again, the photo comes again
         $this->undo($import, $player, DataImportUndoScope::Import);
         self::assertNull($this->rowNow($rows['own'])['photo']);
+        $this->addAndWork($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame('added', $this->rowNow($rows['own'])['photo']);
+        self::assertNotNull($this->coverOf($rows['own']));
+    }
+
+    /**
+     * Private, whatever the player's switch for new photos says: years of old photos are not published at once.
+     */
+    public function testBroughtPhotosArePrivate(): void
+    {
+        [$player, $import, , $rows] = $this->importWithPhotos('private', ['one' => self::link('one')]);
+        $this->pairingDatabase()->update('player', ['show_new_result_photos' => 'true'], ['id' => $player->id->toString()]);
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+
+        self::assertSame('added', $this->rowNow($rows['one'])['photo']);
+        self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM result_media WHERE photos_public AND puzzle_solving_time_id = :id', ['id' => $this->rowNow($rows['one'])['solving_time_id']]));
+    }
+
+    /**
+     * Before a row is added, the result it names is only a hint: the same day, time and piece count - of another puzzle.
+     */
+    public function testAWaitingRowsPhotoNeverGoesToAResultThatOnlyLooksLikeIt(): void
+    {
+        $player = $this->seedPairingPlayer('hint');
+        $brand = $this->seedBrand('Zqhint');
+        $this->seedCataloguePuzzle('Zq Hint Mine', 500, $brand);
+        $other = $this->typedResult($player, $this->seedCataloguePuzzle('Zq Hint Other', 500, $brand), '2024-01-01', 5000);
+        [$import, $sheet] = $this->importOf($player);
+        $rowId = $this->resultRow($import, $sheet, 'Zq Hint Mine', 500, 'Zqhint', '2024-01-01', 5000, ['pictureUrl' => self::link('mine')]);
+        $this->pair($import);
+        $this->pairingDatabase()->update('data_import_row', ['already_yours_how' => 'profile', 'already_yours_solving_time_id' => $other], ['id' => $rowId]);
+
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame([], ImportPhotoHttpMock::urls());
+        self::assertFalse($this->photosOf($import, $player)->hasAnything());
+
+        // Added, the photo finds its own result
+        $this->addAndWork($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame('added', $this->rowNow($rowId)['photo']);
+        self::assertNotSame($other, $this->rowNow($rowId)['solving_time_id']);
+        self::assertNull($this->pairingDatabase()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $other]));
+    }
+
+    public function testAResultTheRowWasRecognisedAsGetsThePhotoUnlessItIsAnEvents(): void
+    {
+        $player = $this->seedPairingPlayer('known');
+        $brand = $this->seedBrand('Zqknown');
+        $results = [];
+        $rows = [];
+        $days = ['mine' => '2024-01-01', 'event' => '2024-01-02'];
+        $puzzles = array_map(fn (string $name): string => $this->seedCataloguePuzzle('Zq Known ' . $name, 500, $brand), array_combine(array_keys($days), array_keys($days)));
+        [$import, $sheet] = $this->importOf($player);
+
+        foreach ($days as $name => $day) {
+            $results[$name] = $this->typedResult($player, $puzzles[$name], $day, 5000);
+            $rows[$name] = $this->resultRow($import, $sheet, 'Zq Known ' . $name, 500, 'Zqknown', $day, 5000, ['pictureUrl' => self::link($name)]);
+        }
+
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+        $this->pairingDatabase()->update('puzzle_solving_time', ['created_via' => 'event_import'], ['id' => $results['event']]);
+        self::assertSame(['already_yours', 'already_yours'], [$this->rowNow($rows['mine'])['state'], $this->rowNow($rows['event'])['state']]);
+
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame(['added', null], [$this->rowNow($rows['mine'])['photo'], $this->rowNow($rows['event'])['photo']]);
+        self::assertSame([self::link('mine')], ImportPhotoHttpMock::urls());
+        self::assertNotNull($this->pairingDatabase()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $results['mine']]));
+    }
+
+    public function testAPuzzleThePlayerOnlyOwnsGetsItAsAPhotoOfTheirCopy(): void
+    {
+        $player = $this->seedPairingPlayer('owned');
+        $this->seedCataloguePuzzle('Zq Owned Only', 500, $this->seedBrand('Zqowned'));
+        [$import, $sheet] = $this->importOf($player);
+        $rowId = $this->ownedRow($import, $sheet, 'Zq Owned Only', 500, 'Zqowned', ['pictureUrl' => self::link('owned')]);
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+        self::assertEquals(new ImportPhotos(false, 1, 0, 0, 0), $this->photosOf($import, $player));
+
+        foreach ([1, 2] as $press) {
+            $this->askForPhotos($import, $player);
+            $this->fetchPhotos($import);
+            self::assertSame('added', $this->rowNow($rowId)['photo']);
+            self::assertSame(1, $this->pairingCount('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :id', ['id' => $this->rowNow($rowId)['collection_item_id']]), 'press ' . $press);
+        }
+    }
+
+    /**
+     * A turn that died with a photo (a picture too large for the worker): the row is given up, the rest go on.
+     */
+    public function testAPhotoItsTurnDiedWithIsGivenUpAndTheRestGoOn(): void
+    {
+        [$player, $import, , $rows] = $this->importWithPhotos('died', ['first' => self::link('first'), 'second' => self::link('second')]);
+        $this->askForPhotos($import, $player);
+        $this->pairingDatabase()->update('data_import_row', ['photo' => 'trying'], ['id' => $rows['first']]);
+        self::assertEquals(new ImportPhotos(true, 2, 0, 0, 0), $this->photosOf($import, $player));
+
+        $this->fetchPhotos($import);
+
+        self::assertSame(['failed', 'added'], [$this->rowNow($rows['first'])['photo'], $this->rowNow($rows['second'])['photo']]);
+        self::assertSame([self::link('second')], ImportPhotoHttpMock::urls());
+    }
+
+    public function testMoreThanATurnsPhotosComeInTurns(): void
+    {
+        $links = [];
+
+        for ($number = 1; $number <= 23; $number++) {
+            $links['p' . $number] = self::link('turn-' . $number);
+        }
+
+        [$player, $import] = $this->importWithPhotos('turns', $links);
+        $this->askForPhotos($import, $player);
+        self::assertGreaterThan(1, $this->fetchPhotos($import));
+        self::assertEquals(new ImportPhotos(true, 0, 23, 0, 0), $this->photosOf($import, $player));
+        self::assertCount(23, ImportPhotoHttpMock::urls());
+    }
+
+    /**
+     * The link is the key to the photo: with stack traces that keep arguments, no frame of ours may hold it.
+     */
+    public function testNoStackTraceHoldsTheLink(): void
+    {
+        foreach ([[FetchImportPhotosHandler::class, 'bring', 0], [ImportPhotoFile::class, 'fetchTo', 0], [PuzzleTrackerPhoto::class, 'tryFrom', 0]] as [$class, $method, $position]) {
+            $parameter = new \ReflectionMethod($class, $method)->getParameters()[$position];
+            self::assertCount(1, $parameter->getAttributes(\SensitiveParameter::class), $class . '::' . $method);
+        }
     }
 
     public function testPhotosOfRowsAddedLaterComeByThemselves(): void
@@ -142,6 +275,7 @@ final class ImportPhotosTest extends KernelTestCase
         self::assertSame(0, $this->photoTurnsQueuedBySafetyNet($importId));
         $this->pairingDatabase()->executeStatement("UPDATE data_import SET photos_alive_at = photos_alive_at - INTERVAL '20 minutes' WHERE id = :id", ['id' => $importId]);
         self::assertSame(1, $this->photoTurnsQueuedBySafetyNet($importId));
+        self::assertSame(0, $this->photoTurnsQueuedBySafetyNet($importId), 'queued already: not again on the next run');
 
         $this->fetchPhotos($import);
         $this->pairingDatabase()->executeStatement("UPDATE data_import SET photos_alive_at = photos_alive_at - INTERVAL '20 minutes' WHERE id = :id", ['id' => $importId]);
@@ -217,17 +351,21 @@ final class ImportPhotosTest extends KernelTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new BringImportPhotos($import->id->toString(), $player->id->toString()));
     }
 
-    /** The `imports` worker's turns */
-    private function fetchPhotos(DataImport $import): void
+    /** The `imports` worker's turns - answers how many there were */
+    private function fetchPhotos(DataImport $import): int
     {
+        $turns = 0;
         $imports = $this->transport('imports');
 
         do {
+            $turns++;
             $imports->reset();
             $this->pairingEntityManager()->clear();
             (self::getContainer()->get(FetchImportPhotosHandler::class))(new FetchImportPhotos($import->id->toString()));
             $again = array_filter($imports->getSent(), static fn ($envelope): bool => $envelope->getMessage() instanceof FetchImportPhotos) !== [];
         } while ($again);
+
+        return $turns;
     }
 
     private function photosOf(DataImport $import, Player|string $player): ImportPhotos
@@ -244,6 +382,8 @@ final class ImportPhotosTest extends KernelTestCase
     {
         $imports = $this->transport('imports');
         $imports->reset();
+        // The tests move the time in the database: what is in memory is not what a new run would read
+        $this->pairingEntityManager()->clear();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReadWaitingImports());
 
         return count(array_filter($imports->getSent(), static function ($envelope) use ($importId): bool {

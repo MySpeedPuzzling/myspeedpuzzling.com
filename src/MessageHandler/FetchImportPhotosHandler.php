@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+use Imagick;
 use Psr\Log\LoggerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AddCopyPhoto;
 use SpeedPuzzling\Web\Message\AddPhotoToResult;
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecordImportRowPhoto;
+use SpeedPuzzling\Web\Message\SettleImportPhotos;
 use SpeedPuzzling\Web\Repository\DataImportRepository;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportPhotoFile;
@@ -22,9 +27,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * Every photo goes the way of a photo added by hand (AddPhotoToResult: checked, scaled, every metadata tag removed) and
- * stays the player's own until they show it. A result that has a photo is left alone. Nobody is told anything; the
- * achievements of the results' people are looked at once, at the end - not once per photo.
+ * Every photo goes the way of one added by hand (AddPhotoToResult, or AddCopyPhoto for a puzzle the player only owns):
+ * checked, scaled, every metadata tag removed, and private. Where a photo is already, nothing is brought. Nobody is told
+ * anything; the achievements of the results' people are looked at once, at the end - not once per photo.
+ *
+ * A row is marked before its photo is fetched. Found marked by a later turn, its turn died with it (a picture too large for
+ * the worker): it is given up, never tried first again and again.
  *
  * What is logged names ids and an exception's class only: a photo's link is the key to it.
  */
@@ -33,12 +41,16 @@ readonly final class FetchImportPhotosHandler
 {
     private const int PHOTOS_PER_TURN = 20;
 
+    /** ImageMagick works on the disk beyond it: the worker's container has 768 MB for everything */
+    private const int PICTURE_MEMORY_BYTES = 256 * 1024 * 1024;
+
     public function __construct(
         private DataImportRepository $dataImportRepository,
         private DataImportRowRepository $rowRepository,
         private ImportPhotoFile $photoFile,
         private MessageBusInterface $messageBus,
         private EntityManagerInterface $entityManager,
+        private ManagerRegistry $managerRegistry,
         private LoggerInterface $logger,
     ) {
     }
@@ -52,37 +64,53 @@ readonly final class FetchImportPhotosHandler
         }
 
         $playerId = $import->player->id->toString();
-        $rows = $this->rowRepository->photosToBring($message->importId, self::PHOTOS_PER_TURN);
 
-        if ($rows === []) {
-            return;
+        // One turn of an import at a time (the message's lock): a row still marked is of a turn that never ended
+        foreach ($this->rowRepository->withPhotoState($import, ImportRowPhoto::Trying) as $left) {
+            $this->messageBus->dispatch(new RecordImportRowPhoto($left->id->toString(), ImportRowPhoto::Failed));
         }
 
         $startedAt = hrtime(true);
+        $memoryLimit = Imagick::getResourceLimit(Imagick::RESOURCETYPE_MEMORY);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, self::PICTURE_MEMORY_BYTES);
 
-        foreach ($rows as $row) {
-            $this->messageBus->dispatch(new RecordImportRowPhoto($row['rowId'], $this->bring($row, $playerId)));
+        try {
+            for ($photos = 0; $photos < self::PHOTOS_PER_TURN; $photos++) {
+                $row = $this->rowRepository->nextPhotoToBring($message->importId);
 
-            if ((hrtime(true) - $startedAt) / 1e9 >= DataImportLimits::SECONDS_PER_TURN) {
-                break;
+                if ($row === null) {
+                    $this->finish($message->importId);
+
+                    return;
+                }
+
+                $this->messageBus->dispatch(new RecordImportRowPhoto($row['rowId'], ImportRowPhoto::Trying));
+                $this->messageBus->dispatch(new RecordImportRowPhoto($row['rowId'], $this->bring($row, $playerId)));
+
+                if ((hrtime(true) - $startedAt) / 1e9 >= DataImportLimits::SECONDS_PER_TURN) {
+                    break;
+                }
             }
+        } finally {
+            Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, $memoryLimit);
         }
 
-        if ($this->rowRepository->photosToBring($message->importId, 1) !== []) {
-            $this->messageBus->dispatch(new FetchImportPhotos($message->importId));
+        $this->messageBus->dispatch(new FetchImportPhotos($message->importId));
+    }
 
-            return;
-        }
+    private function finish(string $importId): void
+    {
+        $this->messageBus->dispatch(new SettleImportPhotos($importId));
 
-        foreach ($this->rowRepository->peopleOfPhotosBrought($message->importId) as $memberId) {
+        foreach ($this->rowRepository->peopleOfPhotosBrought($importId) as $memberId) {
             $this->messageBus->dispatch(new RecalculateBadgesForPlayer($memberId));
         }
     }
 
     /**
-     * @param array{rowId: string, link: string, solvingTimeId: string, hasPhoto: bool} $row
+     * @param array{rowId: string, link: string, solvingTimeId: null|string, collectionItemId: null|string, hasPhoto: bool} $row
      */
-    private function bring(array $row, string $playerId): ImportRowPhoto
+    private function bring(#[\SensitiveParameter] array $row, string $playerId): ImportRowPhoto
     {
         if ($row['hasPhoto']) {
             return ImportRowPhoto::HasPhoto;
@@ -107,20 +135,24 @@ readonly final class FetchImportPhotosHandler
                 return $notFetched;
             }
 
-            $added = $this->messageBus->dispatch(new AddPhotoToResult(
-                solvingTimeId: $row['solvingTimeId'],
-                playerId: $playerId,
-                photo: new UploadedFile($localPath, 'photo', test: true),
-                token: $photo->token(),
-                achievementsLater: true,
-            ))->last(HandledStamp::class)?->getResult() === true;
+            // Not a picture at all (a page that says so): nothing a second try could change
+            if (@getimagesize($localPath) === false) {
+                return ImportRowPhoto::Gone;
+            }
 
-            return $added ? ImportRowPhoto::Added : ImportRowPhoto::Gone;
+            return $this->put(new UploadedFile($localPath, 'photo', test: true), $photo->token(), $row['solvingTimeId'], $row['collectionItemId'], $playerId);
         } catch (\Throwable $e) {
-            $this->entityManager->clear();
-            $this->logger->warning('A photo of an import could not be put on its result', [
+            // A failed flush leaves it closed - the next row, and the note of what came of this one, need it open
+            if ($this->entityManager->isOpen()) {
+                $this->entityManager->clear();
+            } else {
+                $this->managerRegistry->resetManager();
+            }
+
+            $this->logger->warning('A photo of an import could not be stored', [
                 'import_row_id' => $row['rowId'],
                 'solving_time_id' => $row['solvingTimeId'],
+                'collection_item_id' => $row['collectionItemId'],
                 'failure' => ($e->getPrevious() ?? $e)::class,
             ]);
 
@@ -128,5 +160,27 @@ readonly final class FetchImportPhotosHandler
         } finally {
             @unlink($localPath);
         }
+    }
+
+    private function put(UploadedFile $file, string $token, null|string $solvingTimeId, null|string $collectionItemId, string $playerId): ImportRowPhoto
+    {
+        if ($solvingTimeId === null) {
+            assert($collectionItemId !== null);
+            $this->messageBus->dispatch(new AddCopyPhoto(Uuid::uuid7(), $collectionItemId, $playerId, $file));
+
+            return ImportRowPhoto::Added;
+        }
+
+        $added = $this->messageBus->dispatch(new AddPhotoToResult(
+            solvingTimeId: $solvingTimeId,
+            playerId: $playerId,
+            photo: $file,
+            token: $token,
+            achievementsLater: true,
+            onlyWithoutPhoto: true,
+        ))->last(HandledStamp::class)?->getResult() === true;
+
+        // Refused: no picture the site takes - or the player was faster and put one there themselves
+        return $added ? ImportRowPhoto::Added : ($this->rowRepository->resultHasPhoto($solvingTimeId) ? ImportRowPhoto::HasPhoto : ImportRowPhoto::Gone);
     }
 }

@@ -9,8 +9,10 @@ namespace SpeedPuzzling\Web\Value\DataImport;
  */
 enum ImportRowPhoto: string
 {
+    /** Being fetched right now - found by a later turn, that turn never ended: it is given up (Failed), not tried for ever */
+    case Trying = 'trying';
     case Added = 'added';
-    /** The result has a photo already - the player's own choice stays */
+    /** There is a photo already - the player's own choice stays */
     case HasPhoto = 'has_photo';
     /** The link is dead, or what it leads to is no picture we take */
     case Gone = 'gone';

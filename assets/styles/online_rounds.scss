@@ -1244,18 +1244,6 @@ $online-danger: #b92740;
     }
 }
 
-// While it is unticked: a test run, said in amber - gone the moment the box is ticked (no script)
-.online-control-reveal-test {
-    margin: .25rem 0 0;
-    font-size: .875rem;
-    font-weight: 600;
-    color: shade-color($warning, 60%);
-
-    .form-check-input:checked ~ & {
-        display: none;
-    }
-}
-
 .online-control-reveal-help {
     margin: .25rem 0 0;
     font-size: .8125rem;

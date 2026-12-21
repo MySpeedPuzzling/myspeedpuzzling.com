@@ -18,8 +18,10 @@ use SpeedPuzzling\Web\Tests\CompetitionToolkit\CreatesCompetitionDisplays;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -34,7 +36,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * "Reveal the puzzles" at the stopwatch start, seen from the organiser's pages (docs/features/competitions-management/
  * toolkit/A-round-formats.md §4.3): the checkbox exists only for a round with puzzles waiting for the start and is never
- * ticked; ticked it reveals the list confirmed and tells the round's results pages (the reveal push); the public
+ * ticked in person (with online timing it starts ticked beside "Test start"); ticked it reveals the list confirmed and tells the round's results pages (the reveal push); the public
  * stopwatch topic and state never carry anything of the puzzles; the option on the round puzzles page is the toolkit's.
  */
 final class StopwatchRevealPagesTest extends WebTestCase
@@ -73,6 +75,9 @@ final class StopwatchRevealPagesTest extends WebTestCase
         $checkbox = $page->filter('[data-stopwatch-reveal] input[type="checkbox"]');
         self::assertCount(1, $checkbox);
         self::assertNull($checkbox->attr('checked'));
+        // In person it stays unticked on every load - only rounds with online timing start ticked
+        self::assertSame('false', $page->filter('[data-round-stopwatch-reveal-preticked-value]')->attr('data-round-stopwatch-reveal-preticked-value'));
+        self::assertCount(0, $page->filter('form[data-stopwatch-test-start]'));
         self::assertStringContainsString(self::SECRET_NAME, $page->filter('[data-stopwatch-reveal]')->text());
         self::assertCount(3, $page->filter('form[data-stopwatch-reveal-start]'), 'Start, Start in 10 s, Start at');
 
@@ -85,6 +90,45 @@ final class StopwatchRevealPagesTest extends WebTestCase
 
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
         self::assertStringContainsString(self::SECRET_NAME, $page->filter('[data-stopwatch-reveal-still-hidden]')->text());
+    }
+
+    /**
+     * A round with online timing (B3 of the February plan, like its control room): the box starts ticked on a page
+     * drawn before the start, and "Test start" is a form of its own that never carries the reveal (no
+     * `data-stopwatch-reveal-start`) and asks first. Drawn during the countdown, nothing is ticked: its hash is of that
+     * state.
+     */
+    public function testAnOnlineRoundsBoxStartsTickedBesideATestStart(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'stopwatch' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+        $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($page->filter('#round-stopwatch-reveal')->attr('checked'));
+        self::assertSame('true', $page->filter('[data-round-stopwatch-reveal-preticked-value]')->attr('data-round-stopwatch-reveal-preticked-value'));
+        self::assertStringContainsString('Test start', $page->filter('[data-stopwatch-reveal]')->text());
+        $test = $page->filter('form[data-stopwatch-test-start]');
+        self::assertCount(1, $test);
+        self::assertNull($test->attr('data-stopwatch-reveal-start'));
+        self::assertStringEndsWith('/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/schedule', (string) $test->attr('action'));
+        self::assertSame('10', $test->filter('input[name="countdown"]')->attr('value'));
+        self::assertSame('Test start (the puzzle stays secret)', trim($test->filter('button')->text()));
+        self::assertStringContainsString('btn-outline-secondary', (string) $test->filter('button')->attr('class'));
+        self::assertStringContainsString('Reset', (string) $test->attr('data-mng-confirm-text'));
+        self::assertCount(2, $page->filter('form[data-stopwatch-reveal-start]'), 'Start in 10 s, Start at');
+
+        // Counting down: drawn without the tick
+        $connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = :at WHERE id = :id",
+            ['at' => TestClock::now()->modify('+1 hour')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertNull($page->filter('#round-stopwatch-reveal')->attr('checked'));
+        self::assertSame('false', $page->filter('[data-round-stopwatch-reveal-preticked-value]')->attr('data-round-stopwatch-reveal-preticked-value'));
     }
 
     public function testATickedStartRevealsAndPushesWhileThePublicStopwatchCarriesNoPuzzle(): void

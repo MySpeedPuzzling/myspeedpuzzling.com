@@ -107,40 +107,85 @@ if (pages.reveal) {
     const doc = page.window.document;
     const tick = doc.querySelector('#online-control-reveal');
     const shown = () => !doc.querySelector('[data-online-control-reveal]').hidden;
-    const look = () => ({ shown: shown(), checked: tick.checked, disabled: tick.disabled, screen: page.room.dataset.screen });
-    const startInTen = () => doc.querySelector('[data-action="online-control#startInTen"]').click();
+    const mainButton = doc.querySelector('[data-action="online-control#startInTen"]');
+    const scheduleButton = doc.querySelector('form.online-control-start-at button[type="submit"]');
+    const testButton = doc.querySelector('[data-action="online-control#testStart"]');
+    // The buttons say "(test run)" while the start would reveal nothing
+    const testRun = (button) => {
+        const mark = button.querySelector('[data-online-control-test-run]');
+
+        return mark !== null && !mark.hidden;
+    };
+    const look = () => ({ shown: shown(), checked: tick.checked, disabled: tick.disabled, mainSaysTestRun: testRun(mainButton), scheduleSaysTestRun: testRun(scheduleButton), screen: page.room.dataset.screen });
+    const startInTen = () => mainButton.click();
+    const testStart = () => testButton.click();
     const cancel = () => doc.querySelector('[data-action="online-control#cancelStart"]').click();
     const startAt = () => doc.querySelector('form.online-control-start-at').dispatchEvent(new page.window.Event('submit', { bubbles: true, cancelable: true }));
-    const steps = { loaded: look() };
+    // Every question the page asks, and the answer the harness gives
+    const asked = [];
+    let answerYes = true;
+    page.window.confirm = (text) => {
+        asked.push(text);
+
+        return answerYes;
+    };
+    const name = doc.querySelector('label[for="online-control-reveal"] strong').textContent;
+    const question = () => {
+        const text = asked.at(-1) ?? '';
+
+        return { namesPuzzle: text.includes(name), isTestRun: text === testButton.dataset.confirm };
+    };
+    const steps = { loaded: look(), testButton: { label: testButton.textContent.trim(), solid: testButton.classList.contains('btn-primary') } };
     const lastPost = () => {
         const { route, body } = page.posts.at(-1) ?? {};
 
-        return { route, reveal: body?.reveal ?? null, hashSent: body?.reveal_hash === tick.dataset.revealHash };
+        return { route, reveal: body?.reveal ?? null, hashSent: body?.reveal_hash === tick.dataset.revealHash, countdown: body?.countdown ?? null };
     };
+    const scheduleIn = (ms) => (route) => (route === 'schedule' ? { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + ms) } } : { status: 200, body: { stopwatch: clock(page, null) } });
 
-    // Ticked, started: the reveal goes with the start; counting down the tick is away (and not usable)
-    page.answer = (route) => (route === 'schedule' ? { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } } : { status: 200, body: { stopwatch: clock(page, null) } });
-    tick.checked = true;
+    // Ticked on load, the solid button started: the reveal goes with it, the question names the puzzle; counting
+    // down the tick is away (and not usable)
+    page.answer = scheduleIn(9000);
     startInTen();
     await settle();
-    steps.tickedStart = { ...look(), sent: lastPost() };
+    steps.mainStart = { ...look(), sent: lastPost(), asked: question() };
 
-    // "Cancel the start": the tick is back exactly as before the first start
+    // "Cancel the start": the tick is back, ticked
     cancel();
     await settle();
     steps.cancelled = { ...look(), sent: lastPost() };
 
-    // A test run started without it, cancelled elsewhere (the Round Stopwatch, another tab): back by the push
-    startInTen();
+    // "Test start": asks its own question, sends no reveal whatever the tick says; cancelled elsewhere (the Round
+    // Stopwatch, another tab) it is back ticked by the push
+    testStart();
     await settle();
-    steps.untickedStart = { ...look(), sent: lastPost() };
+    steps.testStart = { ...look(), sent: lastPost(), asked: question() };
     page.controller.received(clock(page, null));
     await settle();
     steps.cancelledElsewhere = look();
 
-    // "Start at" with the tick: the tick goes while the start is scheduled and comes back after its cancel
-    page.answer = (route) => (route === 'schedule' ? { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 3_600_000) } } : { status: 200, body: { stopwatch: clock(page, null) } });
-    tick.checked = true;
+    // "Test start" answered No: nothing goes
+    const postsBefore = page.posts.length;
+    answerYes = false;
+    testStart();
+    await settle();
+    steps.testDeclined = { ...look(), posted: page.posts.length - postsBefore };
+    answerYes = true;
+
+    // Unticked by hand: both buttons say "(test run)" and the start sends no reveal - and asks nothing
+    tick.click();
+    await settle();
+    steps.unticked = look();
+    const askedBefore = asked.length;
+    startInTen();
+    await settle();
+    steps.untickedStart = { ...look(), sent: lastPost(), asked: asked.length - askedBefore };
+    cancel();
+    await settle();
+    steps.untickedCancelled = look();
+
+    // "Start at" with the tick: the tick goes while the start is scheduled and comes back ticked after its cancel
+    page.answer = scheduleIn(3_600_000);
     startAt();
     await settle();
     steps.scheduledAt = { ...look(), sent: lastPost() };
@@ -148,22 +193,27 @@ if (pages.reveal) {
     await settle();
     steps.scheduleCancelled = look();
 
-    // Ticked again and started: it goes through as the real start
-    tick.checked = true;
-    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
-    startInTen();
+    // A start the server refuses for another reason (offline, a moment in the past): the tick stays as it was - the
+    // retry is the real start again, never a test run by accident
+    page.answer = () => ({ status: 422, body: { error: 'start_in_the_past' } });
+    startAt();
     await settle();
-    steps.realStart = { ...look(), sent: lastPost() };
+    steps.failedStart = look();
+
+    // A test run that ran, then Reset (on the Round Stopwatch): waiting again - ticked again, its hash holds (a reset
+    // brings the stopwatch back to the state the page was drawn in; a list that changed meanwhile is refused)
+    page.controller.received(clock(page, 'running', Date.now() - 60_000));
+    await settle();
     page.controller.received(clock(page, null));
     await settle();
+    steps.resetAfterRun = look();
 
     // A list changed meanwhile: refused - the tick stays off until a reload, a cancelled start later included
-    tick.checked = true;
     page.answer = () => ({ status: 409, body: { error: 'reveal_changed_meanwhile' } });
     startInTen();
     await settle();
     steps.refused = { ...look(), sent: lastPost() };
-    page.answer = (route) => (route === 'schedule' ? { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } } : { status: 200, body: { stopwatch: clock(page, null) } });
+    page.answer = scheduleIn(9000);
     startInTen();
     await settle();
     cancel();
@@ -252,6 +302,48 @@ if (pages.scheduled) {
     }
 
     results.scheduled = steps;
+}
+
+// ---------------------------------------------------------------- the Round Stopwatch of the same round: its own box
+
+// Only its reveal controller (assets/controllers/round_stopwatch_reveal_controller.js): ticked on connect when the page
+// was drawn before the start, the start forms carry the reveal, "Test start" never does
+if (pages.stopwatch) {
+    const { window } = new JSDOM(pages.stopwatch, { url: 'https://msp.test/en/manage-round-stopwatch/r', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+
+    for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent']) {
+        globalThis[name] = name === 'window' ? window : window[name];
+    }
+
+    window.confirm = () => true;
+    const doc = window.document;
+    const box = doc.querySelector('#round-stopwatch-reveal');
+    // As a restored form would have it: the controller decides
+    box.checked = false;
+    const { default: RevealController } = await import('../assets/controllers/round_stopwatch_reveal_controller.js');
+    const application = new Application(doc.documentElement);
+    application.handleError = (error, message) => errors.push(`${message}: ${error?.stack ?? error}`);
+    application.register('round-stopwatch-reveal', RevealController);
+    await application.start();
+    await settle();
+
+    // A submit as the browser sends it - kept from leaving the page; what the form carries then
+    const submit = (form) => {
+        form.addEventListener('submit', (event) => event.preventDefault(), { once: true });
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+
+        return Object.fromEntries(new window.FormData(form));
+    };
+    const startInTen = doc.querySelector('form[data-stopwatch-reveal-start] input[name="countdown"]').form;
+    const testStart = doc.querySelector('form[data-stopwatch-test-start]');
+    const sentOf = (fields) => ({ countdown: fields.countdown ?? null, reveal: fields.reveal ?? null, hash: typeof fields.reveal_hash === 'string' });
+    const steps = { loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
+    steps.startInTen = sentOf(submit(startInTen));
+    steps.testStart = sentOf(submit(testStart));
+    box.click();
+    steps.unticked = { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null, sent: sentOf(submit(startInTen)) };
+    application.stop();
+    results.stopwatch = steps;
 }
 
 // ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")

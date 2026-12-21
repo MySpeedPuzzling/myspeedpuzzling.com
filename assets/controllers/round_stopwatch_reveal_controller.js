@@ -3,8 +3,10 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * "Reveal the puzzles" on the round stopwatch's control page (templates/manage_round_stopwatch.html.twig,
- * docs/features/competitions-management/toolkit/A-round-formats.md §4.3): one checkbox, unticked on every page load,
- * for every start form of the page (`data-stopwatch-reveal-start`: Start, Start in 10 s, Start at). Ticked, a start
+ * docs/features/competitions-management/toolkit/A-round-formats.md §4.3): one checkbox for every start form of the
+ * page (`data-stopwatch-reveal-start`: Start, Start in 10 s, Start at). In person it is unticked on every page load;
+ * with online timing (`preticked`: a page drawn before the start) it starts ticked, like the control room's, and the
+ * test run is the page's "Test start" form (`data-stopwatch-test-start` - never carries the reveal). Ticked, a start
  * asks once (confirm) and sends `reveal=1` + the list it confirmed (`reveal_hash`); the start buttons say they reveal.
  * Without this script the box does nothing - a start then reveals nothing, the safe side.
  */
@@ -15,11 +17,12 @@ export default class extends Controller {
         hash: String,
         confirm: String,
         suffix: String,
+        preticked: Boolean,
     };
 
     connect() {
-        // Never ticked by the browser restoring a form (back button, a reload keeping the form state)
-        this.checkboxTarget.checked = false;
+        // Never set by the browser restoring a form (back button, a reload keeping the form state): as the page says
+        this.checkboxTarget.checked = this.pretickedValue;
         this.toggle();
     }
 

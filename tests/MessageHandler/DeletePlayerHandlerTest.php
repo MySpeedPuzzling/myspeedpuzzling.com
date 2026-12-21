@@ -763,6 +763,8 @@ SQL,
     {
         $connection = $this->entityManager->getConnection();
         $venueId = OnlineVenueScene::build($connection, $this->messageBus);
+        // The door as it was before its settings: a new name joins by the join link (the door itself: OnlineVenueDoorTest)
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
 
         $pairs = OnlineVenueScene::addTeamRound($connection, $this->messageBus);

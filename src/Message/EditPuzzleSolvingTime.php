@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Message;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\FormData\EditPuzzleSolvingTimeFormData;
+use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Value\CompetitionPick;
 use SpeedPuzzling\Web\Value\FirstTryResolution;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
+use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -50,7 +52,42 @@ readonly final class EditPuzzleSolvingTime
         // (docs/features/competitions-management/unfinished-results-plan.md, step 3). Without it an unfinished result is
         // refused (UnfinishedResultNeedsItsOwnEdit): it is edited through EditUnfinishedPuzzleSolvingTime
         public bool $endsUnfinishedResult = false,
+        // One of many results changed at once (ChangeWhoSolvedResults): whoever joins them is told once for all of them.
+        // Only of a result nobody but the editor was on - the others are told about their own result as always
+        public bool $othersToldTogether = false,
     ) {
+    }
+
+    /**
+     * The stored result with other people on it - everything else exactly as it is saved.
+     *
+     * @param list<string> $groupPlayers
+     */
+    public static function whoSolvedStored(
+        string $userId,
+        SolvedPuzzleDetail $time,
+        array $groupPlayers,
+        null|string $teamName = null,
+        bool $othersToldTogether = false,
+    ): self {
+        $competitionPick = CompetitionPick::ofTime($time->competitionId, $time->seriesPickId, $time->competitionIsEdition);
+
+        return new self(
+            currentUserId: $userId,
+            puzzleSolvingTimeId: $time->timeId,
+            competitionId: $competitionPick?->competitionId(),
+            time: $time->time !== null ? new SolvingTime($time->time)->toTimeString() : null,
+            comment: $time->comment,
+            groupPlayers: $groupPlayers,
+            finishedAt: $time->finishedAt,
+            finishedPuzzlesPhoto: null,
+            firstAttempt: $time->firstAttempt,
+            unboxed: $time->unboxed,
+            teamName: $teamName,
+            puzzleId: $time->puzzleId,
+            seriesId: $competitionPick?->seriesId(),
+            othersToldTogether: $othersToldTogether,
+        );
     }
 
     /**

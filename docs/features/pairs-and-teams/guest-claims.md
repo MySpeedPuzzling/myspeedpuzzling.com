@@ -92,12 +92,14 @@ An entry point is a link and adds no statement to the page:
 - **The data import**, a line under "I'm done with this import": an import cannot know pairs a partner saved.
 - The notification and its push, for the member.
 
+Many own solo results into a pair at once: built 2026-12-21 in My data (`docs/features/my-data.md` "Many at once: who
+solved them").
+
 ## Not built yet (build order of the proposal)
 
 1. An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were
    older than 14 days).
 2. "Your guest may be X" on the Guests tab (the member's side of the same matching).
 3. The import calling the player back with these candidates.
-4. "Who solved these?" for many results at once, and "make it a pair" for a result saved as solo.
-5. Names at events on one screen.
-6. Widening the teammates' duplicate detection to near copies (1-10 s apart).
+4. Names at events on one screen.
+5. Widening the teammates' duplicate detection to near copies (1-10 s apart).

@@ -1151,7 +1151,8 @@ export function createLoungePanel({
         }
 
         parts.line.textContent = said !== '' ? `${line} ${said}` : line;
-        parts.card.hidden = lounge === null;
+        // A closed lounge is not a box that says "nothing here" on the lobby: the card waits hidden until it opens
+        parts.card.hidden = lounge === null || (view.state === 'off' && view.reason === 'closed');
 
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;

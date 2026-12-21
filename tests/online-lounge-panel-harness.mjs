@@ -553,10 +553,12 @@ const scenarios = {
     'the server\'s online.venue signal reads the venue again (a host opens, a ban, somebody\'s finish)': async () => {
         const { panel, element, log, timers } = await mounted({ venues: [venue({ refused: 'closed' }), venue()] });
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
+        assert.equal(element.find(byClass('compete-lounge')).hidden, true, 'a closed lounge: no card saying "closed"');
         panel.received({ type: 'online.venue', roundId: 'r1' });
         await timers.advance(MIN_BETWEEN_READS_MS);
         assert.equal(log.venue.length, 2);
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false);
+        assert.equal(element.find(byClass('compete-lounge')).hidden, false, 'shown once it opens');
         panel.unmount();
     },
 

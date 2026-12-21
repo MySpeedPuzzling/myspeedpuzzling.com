@@ -2090,7 +2090,11 @@ const scenarios = {
         assert.equal(now.applied.camera, camera);
         now = step(on('waiting', { seeEachOther: true }));
         assert.equal(now.applied.strip, true);
-        assert.equal(page.shown.get('videoStrip'), true);
+        assert.equal(page.shown.get('videoStrip'), false, 'no other camera yet: no empty box saying so');
+        page.snapshot.cameras = 1;
+        now = step(on('waiting', { seeEachOther: true }));
+        assert.equal(now.applied.strip, true);
+        assert.equal(page.shown.get('videoStrip'), true, 'the strip once it has a camera');
         now = step(on('waiting', { seeEachOther: false }));
         assert.equal(now.applied.strip, false);
         assert.equal(page.shown.get('videoStrip'), false);

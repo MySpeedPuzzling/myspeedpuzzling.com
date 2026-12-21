@@ -494,8 +494,9 @@ export class CompeteVideoPage {
         field('videoSpeaking', speaking.length > 0 && speaking[0] !== '' ? t('video_host_speaking_name', { name: speaking[0] }) : t('video_host_speaking'));
         shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown);
 
-        // The others
-        shown('videoStrip', strip.shown);
+        // The others - the strip only once it has a camera to show (2026-12-21): "0 other participants · No other cameras
+        // yet" was one more box saying "nothing here", against the ready count above it. What is sent stays the plan's
+        shown('videoStrip', strip.shown && snapshot.cameras > 0);
         shown('videoStripTiles', strip.tiles);
         shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
         field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));

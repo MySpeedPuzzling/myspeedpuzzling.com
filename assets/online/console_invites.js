@@ -171,10 +171,12 @@ export function studioPollDelay(invites, serverNowMs) {
 export const HIDDEN_BEAT_MS = 30000;
 
 /**
- * How long a hidden studio page waits before it asks again - null = it does not ask while hidden (nothing is happening)
+ * How long a hidden studio page waits before it asks again - null = it does not ask while hidden. It asks while it is in
+ * the studio room (`present`: invitations are sent from the control room or the moderation list, so a background
+ * studio page may know of none, and a guest joining it must still find a host there) or knows of an open invitation
  */
-export function hiddenStudioPollDelay(invites, serverNowMs) {
-    return hasOpenInvite(invites, serverNowMs) ? HIDDEN_BEAT_MS : null;
+export function hiddenStudioPollDelay(invites, serverNowMs, present = false) {
+    return present || hasOpenInvite(invites, serverNowMs) ? HIDDEN_BEAT_MS : null;
 }
 
 /**

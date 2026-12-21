@@ -89,6 +89,9 @@ export default class extends Controller {
             serverNow: () => this.serverNow(),
             // Its asks tell the server the studio page is there (StudioGuestsLeftAlone): OBS in front must not end a guest
             asksWhileHidden: true,
+            // In the studio room: a background tab may know of no invitation (sent from the control room) and still
+            // be the host a joining guest finds
+            present: () => this.session !== null,
             onChange: (invites) => {
                 this.invites = invites;
                 this.render();

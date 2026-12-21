@@ -254,15 +254,18 @@ export class StudioInvites {
      * @param {function(Map): void} options.onChange
      * @param {function(number, number, number): void} [options.onServerTime]  each answer's serverNowMs with the local
      *        Date.now() before and after the request - a clock sample
-     * @param {boolean} [options.asksWhileHidden]  the host's studio page: keeps asking in a hidden tab while something is
-     *        happening (hiddenStudioPollDelay()) - its asks are what tells the server the studio page is there
+     * @param {boolean} [options.asksWhileHidden]  the host's studio page: keeps asking in a hidden tab while it is in the
+     *        studio room or something is happening (hiddenStudioPollDelay()), and a hint() asks while hidden too - its
+     *        asks are what tells the server the studio page is there
+     * @param {function(): boolean} [options.present]  the page is in the studio room now
      */
-    constructor({ url, serverNow, onChange, onServerTime = null, asksWhileHidden = false }) {
+    constructor({ url, serverNow, onChange, onServerTime = null, asksWhileHidden = false, present = () => false }) {
         this.url = url;
         this.serverNow = serverNow;
         this.onChange = onChange;
         this.onServerTime = onServerTime;
         this.asksWhileHidden = asksWhileHidden;
+        this.present = present;
         this.invites = new Map();
         this.polling = false;
         this.closed = false;
@@ -293,7 +296,8 @@ export class StudioInvites {
 
     hint() {
         window.clearTimeout(this.timers.hint);
-        this.timers.hint = window.setTimeout(() => this.refresh(), STUDIO_HINT_MS);
+        // Something changed (a guest came or went): the studio page asks even when hidden
+        this.timers.hint = window.setTimeout(() => this.refresh({ force: this.asksWhileHidden }), STUDIO_HINT_MS);
     }
 
     schedule() {
@@ -313,15 +317,19 @@ export class StudioInvites {
             return null;
         }
 
-        return hiddenStudioPollDelay(this.invites, this.serverNow());
+        return hiddenStudioPollDelay(this.invites, this.serverNow(), this.present() === true);
     }
 
-    async refresh() {
+    /**
+     * @param {object} [options]
+     * @param {boolean} [options.force]  ask also in a hidden tab (a hint of the studio page)
+     */
+    async refresh({ force = false } = {}) {
         if (this.closed) {
             return;
         }
 
-        if (this.polling || (document.visibilityState !== 'visible' && this.hiddenDelay() === null)) {
+        if (this.polling || (document.visibilityState !== 'visible' && !force && this.hiddenDelay() === null)) {
             this.schedule();
 
             return;

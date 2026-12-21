@@ -1106,7 +1106,9 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Thank you → the stage back to the host on every page, the invitation `ended`.
 - **A guest left alone in the studio (2026-12-21)**: ended like a "Thank you" after 3 minutes without the host's studio
   page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`). The studio page
-  keeps asking in a hidden tab (every 30 s while somebody is invited or on air), so OBS in front never ends a guest.
+  keeps asking in a hidden tab (every 30 s while it is in the studio room or knows of somebody invited or on air, and at
+  once when a guest comes or goes), so OBS in front never ends a guest. A studio page opened before the deploy of this
+  (no `?page=studio`) is no sign: hosts reload the studio page after a deploy (organizer guide).
 - **Another device takes the entry (2026-12-21)**: "Use only this device", "Use this device instead" and "Film with this
   device" - any `device.ready` that moves the entry (`activeDeviceChanged`) - delete a studio guest's participant in the
   studio after the commit (`StudioGuestTakenOver`, beside `LoungeCameraTakenOver` in the events controller; a statement

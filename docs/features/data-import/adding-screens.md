@@ -444,7 +444,7 @@ one name makes the rows pair results, more make them team results) → "Use for 
 2026-12-21): a pair gets the guest "Puzzle buddy", a team "Puzzle buddy 1" and "Puzzle buddy 2" (the word in the page's
 language), changed later in My data → "Who solved these?". Only rows that name nobody
 (`GetImportAddScreen::rowsWithoutPeople()`) - names that do not fit their row are never written over. For a player who
-asked us, `myspeedpuzzling:answer-import-rows <importId> <rowIds…> --with "Name" --status result` (or `--leave-out`) answers rows
+asked us, `myspeedpuzzling:answer-import-rows <importId> <rowIds…> --with "Name" --status result --type team` (or `--leave-out`) answers rows
 without adding them; `add-import-rows` adds. `POST …/not-added/people` (`data_import_not_added_people`): the rows are worked
 out by the server (never sent by the form), answered through the pairing screens' own message
 (`AnswerImportRows`: `solved_with` - answerable since this stage, also on the row sheet - and `solving_type`), then

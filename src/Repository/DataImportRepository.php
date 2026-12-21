@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\ParameterType;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
@@ -335,5 +336,28 @@ SQL, [
             ->getResult();
 
         return $imports;
+    }
+
+    /**
+     * Imports whose player asked for their photos, not settled yet, and nothing tried since: a turn was lost - or a
+     * puzzle was matched later and its result has just come.
+     *
+     * @return list<string>
+     */
+    public function idsPhotosStandingSince(DateTimeImmutable $since, int $limit): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->entityManager->getConnection()->executeQuery(<<<'SQL'
+SELECT id
+FROM data_import
+WHERE photos_asked_for_at IS NOT NULL
+    AND photos_settled_at IS NULL
+    AND photos_alive_at < :since
+    AND discarded_at IS NULL
+ORDER BY photos_alive_at
+LIMIT :limit
+SQL, ['since' => $since->format('Y-m-d H:i:s'), 'limit' => $limit], ['limit' => ParameterType::INTEGER])->fetchFirstColumn();
+
+        return $ids;
     }
 }

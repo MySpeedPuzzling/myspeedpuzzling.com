@@ -230,6 +230,10 @@ const REOPEN_DELAY_MS = 600;
 const HIDDEN_WARNING_MS = 3000;
 // The start photo is taken only when the page was there at GO
 const START_PHOTO_WITHIN_MS = 3000;
+// A still asked for during Switch camera waits this long for the other camera's first picture (stillOf())
+const STILL_AFTER_SWITCH_MS = 3000;
+// ...and takes the ring's frame of the moment from this far (a switch takes 1-3 s; the frame keeps its own time)
+const RING_STILL_WITHIN_MS = 5000;
 // A push without asOfMs (an older payload) - the state is fetched, spread over this much time
 const REFRESH_JITTER_MS = 2000;
 // The organiser saved the online timing settings: every open page fetches its state - spread over this much time
@@ -434,6 +438,9 @@ export default class extends Controller {
             onTrackEvent: (event) => this.cameraTrackEvent(event),
         });
         this.element.dataset.facing = this.camera.facing;
+        // Switch camera on the round's screens is under way (switchCameraInRound()); resolves when it is over
+        this.cameraSwitching = false;
+        this.cameraSwitched = null;
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => this.clock.toServerMs(perf) });
         // The time-lapse (venue.md §5) - its own consent, behind all evidence in the outbox
         this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
@@ -849,6 +856,57 @@ export default class extends Controller {
         }
 
         this.reportPieces({ measure: 'left', pieces: 0 }, { complete: true });
+    }
+
+    /**
+     * "Switch camera" on the camera picture of the waiting and running screens (a paired camera device too): the same
+     * switch as on Get ready, while the round goes on - the clock, the frames kept so far and the photo schedule stay,
+     * nothing is recorded as the camera lost, live video keeps its publication and sends the new camera
+     * (compete_video_runtime.js `holdCamera`), and a camera that does not open gives back the one it had.
+     */
+    async switchCameraInRound() {
+        if (!this.mayPutSwitchInRound(this.screen)) {
+            return;
+        }
+
+        const before = this.camera.facing;
+        this.cameraSwitching = true;
+        this.requestRender();
+        let switched = () => {};
+        // A still asked for meanwhile (GO, time's up) waits for the other camera when the ring has no frame of its moment
+        this.cameraSwitched = new Promise((resolve) => { switched = resolve; });
+
+        try {
+            const status = await this.camera.switchFacing();
+
+            // Refused, not there, failed: the camera it had, again (blocked = blocked for every camera)
+            if (['unavailable', 'busy', 'error'].includes(status) && !this.closed && this.cameraIsWanted()) {
+                await this.camera.open({ facing: before });
+            }
+        } finally {
+            this.cameraSwitching = false;
+            this.cameraSwitched = null;
+            switched();
+            this.requestRender();
+        }
+    }
+
+    /**
+     * The switch on the camera picture: on the round's screens, while this device films and its camera is live - and
+     * while it switches (disabled then, so nothing blinks); a tap counts only when it is usable. Only where there is
+     * another camera to go to (camera.js offersCameraSwitch(): a phone or tablet, or two cameras listed)
+     */
+    showsSwitchInRound(screen) {
+        return ['waiting', 'running'].includes(screen)
+            && this.cameraWantedNow === true
+            && this.withCamera()
+            && this.practice === null
+            && this.camera.offersSwitch()
+            && (this.cameraSwitching || this.camera.status === 'live');
+    }
+
+    mayPutSwitchInRound(screen) {
+        return this.showsSwitchInRound(screen) && !this.cameraSwitching && this.camera.status === 'live';
     }
 
     switchCamera() {
@@ -1333,6 +1391,13 @@ export default class extends Controller {
      * opens it first - the ready says `camera.ok`, and one without it does not film (`no_camera`, ready-step.md)
      */
     announceReady() {
+        // "Switch camera" in the round is turning to the other camera: tell once it is there (never open one over it)
+        if (this.cameraSwitched) {
+            this.cameraSwitched.then(() => this.announceReady());
+
+            return;
+        }
+
         if (this.withCamera() && !this.isControls() && this.camera.status !== 'live' && this.cameraIsWanted()) {
             this.ensureCamera({ force: true }).catch(() => {}).finally(() => {
                 if (this.progress.ready && this.mayRecord()) {
@@ -2628,17 +2693,52 @@ export default class extends Controller {
         }
     }
 
-    async takeStill(kind, { eventId = null } = {}) {
-        if (!this.withCamera() || !this.mayRecord() || !this.grabber.hasFrames()) {
+    /**
+     * A photo of a moment (GO, time's up, the empty mat). `momentMs` (server clock): a moment that must not be lost
+     * while Switch camera has no picture (stillOf()).
+     */
+    async takeStill(kind, { eventId = null, momentMs = null } = {}) {
+        if (!this.withCamera() || !this.mayRecord()) {
             return;
         }
 
         const roundId = this.state.round.id;
-        const shot = await this.grabber.still();
+        const shot = momentMs === null
+            ? (this.grabber.hasFrames() ? await this.grabber.still() : null)
+            : await this.stillOf(momentMs);
 
         if (shot !== null) {
             await this.enqueueMedia({ kind, blob: shot.blob, takenMs: shot.captureMs, eventId, roundId });
         }
+    }
+
+    /**
+     * The photo of a moment: the camera's full-resolution still - or, while Switch camera has no picture (the other
+     * camera takes 1-3 s to open), the ring's frame nearest to the moment (as a Done made on the other device,
+     * collectPartnerEvidence()), and with none there the new camera's first still once it is there.
+     *
+     * @returns {Promise<{blob: Blob, captureMs: number}|null>}
+     */
+    async stillOf(momentMs) {
+        const shot = this.grabber.hasFrames() ? await this.grabber.still().catch(() => null) : null;
+
+        if (shot !== null) {
+            return shot;
+        }
+
+        const kept = this.frameBuffer.frameNear(momentMs, RING_STILL_WITHIN_MS);
+
+        if (kept !== null || this.cameraSwitched === null) {
+            return kept;
+        }
+
+        await this.cameraSwitched;
+
+        for (let waited = 0; !this.grabber.hasFrames() && waited < STILL_AFTER_SWITCH_MS; waited += 100) {
+            await new Promise((resolve) => { window.setTimeout(resolve, 100); });
+        }
+
+        return this.grabber.hasFrames() ? this.grabber.still().catch(() => null) : null;
     }
 
     async takePeriodic(serverNow) {
@@ -2667,13 +2767,12 @@ export default class extends Controller {
 
         const roundId = this.state.round.id;
 
-        if (this.grabber.hasFrames()) {
-            this.grabber.still().then((shot) => {
-                if (shot !== null) {
-                    this.enqueueMedia({ kind: 'button', blob: shot.blob, takenMs: shot.captureMs, eventId, roundId });
-                }
-            }).catch(() => {});
-        }
+        // Also during Switch camera (stillOf(): the ring's frame of the tap - Finished stays usable while it switches)
+        this.stillOf(momentMs).then((shot) => {
+            if (shot !== null) {
+                this.enqueueMedia({ kind: 'button', blob: shot.blob, takenMs: shot.captureMs, eventId, roundId });
+            }
+        }).catch(() => {});
 
         if (this.frameBuffer.size() > 0 || this.grabber.isRunning()) {
             this.frameBuffer.burst(momentMs).then((burst) => {
@@ -2778,11 +2877,18 @@ export default class extends Controller {
         const stream = this.camera.stream;
 
         if (this.videoTarget.srcObject !== stream) {
-            this.frameBuffer.cancelAll();
+            // Switched during the round: the frames kept so far stay (a burst waiting for frames, a paired camera
+            // device's 60 s for the other device's Done) - the new camera's follow them
+            if (!this.cameraSwitching) {
+                this.frameBuffer.cancelAll();
+            }
+
             this.videoTarget.srcObject = stream;
 
             if (stream) {
                 this.videoTarget.play()?.catch?.(() => {});
+                // Whether Switch camera has another camera to go to (the browser lists them once it is allowed)
+                this.camera.countCameras().then(() => this.requestRender()).catch(() => {});
             }
         }
 
@@ -3145,7 +3251,7 @@ export default class extends Controller {
                 // Only at GO itself: the unwrapped package, the pieces not touched yet
                 if (view.elapsedMs < START_PHOTO_WITHIN_MS) {
                     this.beeps.goVibration();
-                    this.takeStill('start');
+                    this.takeStill('start', { momentMs: view.startedAtMs });
                 }
             });
         }
@@ -3157,7 +3263,7 @@ export default class extends Controller {
                 }
 
                 if (screen === 'timeup') {
-                    this.takeStill('end');
+                    this.takeStill('end', { momentMs: Number.isFinite(view.endedAtMs) ? view.endedAtMs : this.clock.serverNow() });
                 }
             });
         }
@@ -3505,7 +3611,9 @@ export default class extends Controller {
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
-        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !this.cameraSwitching && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraSwitchInRound', this.showsSwitchInRound(screen));
+        this.setDisabled('cameraSwitchInRound', this.cameraSwitching);
         // Ready by itself before its clock synced (ready-step.md) - until the sync that keeps going comes
         this.setShown('clockAlert', competing && live && this.clock.quality().synced !== true);
         const startBannerShown = startBanner(screen, view);
@@ -3726,7 +3834,7 @@ export default class extends Controller {
 
         this.setShown('readyFilm', blocker === 'partner' && this.filmAsk === null);
         this.setShown('cameraRetry', ['denied', 'unavailable', 'busy', 'error', 'ended', 'idle'].includes(this.camera.status));
-        this.setShown('cameraSwitch', this.camera.status === 'live');
+        this.setShown('cameraSwitch', this.camera.status === 'live' && this.camera.offersSwitch());
         this.setShown('emptyMatButton', !this.progress.emptyMat && this.camera.status === 'live' && this.mayRecord());
     }
 
@@ -4015,6 +4123,8 @@ export default class extends Controller {
             secondScreen: this.secondScreen || this.isControls(),
             cameraStatus: this.camera.status,
             cameraTrack: this.camera.track,
+            // The publication waits for the other camera instead of going (switchCameraInRound())
+            cameraSwitching: this.cameraSwitching,
             practice: this.practice !== null,
             otherDeviceActive: this.otherDeviceActive,
         };

@@ -41,6 +41,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetOnlineProfileFacts.php' => 'The online result to the profile (venue-parts.md §1): whether this player has a time in the round - by `player_id = :playerId` or their place in the `team` puzzlers; a result without a tracker matches neither and is never theirs.',
         'MessageHandler/BackfillFeedEventsHandler.php' => self::D4 . ' The feed backfill inner-joins the tracker (docs/features/home-feed/phase-2-feed.md).',
         'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows (finish rows exist for tracked results only).',
+        'MessageHandler/RecalculateFeedPlacesHandler.php' => self::WRITE . ' Recomputes the stored place of existing feed rows (finish rows exist for tracked results only).',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::COUNTS,
         'Query/GetAiExportRows.php' => self::MEMBERS . ' The AI solves export: a solo result is its tracker\'s record, a pair/team result one record per registered member - an imported result nobody has claimed has no player and gives no record. The predictions export: `playerId` = a solo result\'s tracker (null on a pair/team result or a tracker-less one), never used to drop a row.',
         'Query/GetGroupMemberSoloCounts.php' => self::SOLO . ' Model v3: the solo results of pair/team members (`player_id IN (registered members)`).',

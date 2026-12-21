@@ -890,11 +890,12 @@ There is no admin-only or invited stage (Q10). What carries the risk instead:
   "waiting to arrive" stay as tags or custom fields. **The wish list is in**: a row whose status says so is added to
   the player's wish list (the existing `AddPuzzleToWishList`), with the same "already yours" rule.
 - Fetching pictures by itself. A picture link from an export is kept with the puzzle and used only when the player
-  asks ("Unlisted puzzles").
+  asks ("Unlisted puzzles"; the player's own photos of their results: [photos.md](photos.md)).
 - Events / competitions of a result, the place and the number of competitors (kept as custom fields or notes).
 - Results of a part of a puzzle, drills (flipping, sorting) and anything else that is not a whole puzzle solved.
 - Registered co-puzzlers (D12).
-- Photos (no picture travels in a spreadsheet; the unlisted list is where photos are added).
+- Photos that are not linked to (no picture travels in a spreadsheet). Links to the player's own Puzzle Tracker photos
+  are brought on the player's press since December 2026 - [photos.md](photos.md).
 - Scheduled re-reading of a Google sheet.
 - Artist and year of release as catalogue data - both files have them; worth its own look once imports show how common
   they are.

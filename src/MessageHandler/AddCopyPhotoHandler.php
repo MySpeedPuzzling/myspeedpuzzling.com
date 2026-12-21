@@ -58,7 +58,7 @@ readonly final class AddCopyPhotoHandler
 
         $photos = $this->copyPhotoRepository->ofCollectionItems([$item]);
 
-        if (count($photos) >= CopyPhotoLimits::MAX_PER_ITEM) {
+        if (count($photos) >= ($message->onlyWithoutPhoto ? 1 : CopyPhotoLimits::MAX_PER_ITEM)) {
             throw new CopyPhotoLimitReached();
         }
 

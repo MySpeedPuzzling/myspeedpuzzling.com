@@ -2395,6 +2395,7 @@ notifications:
     puzzling_team:
         renamed: "%player% named your pair/team “%name%”."
         name_removed: "%player% removed the name of your pair/team."
+        results_shared: "%player% added you to results you solved together."
     guest_claim:
         requested: "%player% says they are “%guest%” in results you saved. Please confirm if that's them."
         accepted: "%player% confirmed you are “%guest%”. Those results are in your history now."
@@ -8636,6 +8637,7 @@ copuzzler_picker:
         nobody: "Add who you puzzled with, or switch to Solo."
 
 pairs_and_teams:
+    who_solved_entry: "Saved some of your solves as solo, but somebody was with you? Change many at once."
     title: "Pairs & teams"
     intro: "Everybody you puzzled with, as the pairs and teams you formed. A pair or team is the exact group of people - the same people are always the same team."
     tab_pairs: "Pairs"
@@ -15881,6 +15883,18 @@ data_import:
         failed: "Something went wrong on our side while the file was read. Your file is still here - please try again."
         try_again: "Try again"
         upload_again: "Upload another file"
+    photos:
+        title: "Your photos"
+        offer: "Your file links to 1 photo of yours that is not here yet.|Your file links to %number% photos of yours that are not here yet."
+        button: "Bring my photos"
+        working: "1 photo is still on its way.|%number% photos are still on their way."
+        leave: "You can leave this page, it goes on without you."
+        refresh: "See how far it is"
+        added: "1 photo was brought here.|%number% photos were brought here."
+        failed: "1 photo did not come through.|%number% photos did not come through."
+        again: "Try again"
+        private: "The photos stay private. If you share a result with another player, they see its photo too. Location data is removed."
+        gone: "1 photo can’t be brought: it is no longer in Puzzle Tracker, or it is too large.|%number% photos can’t be brought: they are no longer in Puzzle Tracker, or they are too large."
     finish:
         button: "I'm done with this import"
         finished_title: "This import is finished"
@@ -16571,6 +16585,34 @@ my_data:
         cell_hint: "Press Enter to save, Esc to cancel."
         in_sheet_only: "Other puzzlers are on this result - open the row to edit it, so they are told once."
         not_moved: "The puzzle was not moved: it is no longer in that collection, or the other collection already holds it."
+    select:
+        button: "Select"
+        one: "Select the result of %puzzle%"
+        hint: "Solved some of these with somebody? Tick them and say who, all at once."
+        bar_label: "Selected results"
+        all_title: "Select every result on this page"
+    who_solved:
+        button: "Who solved these?"
+        title: "Who solved this result?|Who solved these %count% results?"
+        submit: "Save for 1 result|Save for %count% results"
+        alone: "I solved them alone"
+        kept: "Times, dates, comments, photos and your own fields stay as they are. Check who you pick: once another player is on a result, you can only change it back one by one."
+        not_changed: "Results from events, unfinished results and results another player is already on are left as they are - open those one by one."
+        nothing_selected: "No results are selected. Close this and tick some first."
+        done: "1 result changed.|%count% results changed."
+        already_so: "These results say that already - nothing changed."
+        gone: "These results are not there any more - nothing changed."
+        skipped_intro: "1 result stays as it was: %puzzles%. Open it to change it on its own.|%count% results stay as they were: %puzzles%. Open them to change them one by one."
+        skipped_more: "and 1 more|and %count% more"
+        skipped:
+            event: "from an event"
+            shared: "another player is on it"
+            unfinished: "unfinished"
+            first_try: "check the first try"
+            needs_a_look: "check the time or a duplicate"
+        problem:
+            nobody: "Pick who you solved them with - or tap \"I solved them alone\"."
+            not_possible: "One of the people you picked cannot be added to your results. Nothing was changed."
 unfinished_result:
     pieces: "%placed% / %total% pcs"
     ppm_title: "Pieces per minute within the time limit"

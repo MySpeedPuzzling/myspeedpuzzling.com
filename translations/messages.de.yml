@@ -1882,6 +1882,7 @@ competition_referees:
   "puzzling_team":
     "renamed": "%player% hat dein Paar/Team „%name%“ genannt."
     "name_removed": "%player% hat den Namen deines Paars/Teams entfernt."
+    "results_shared": "%player% hat dich zu Ergebnissen hinzugefügt, die ihr zusammen gepuzzelt habt."
   "guest_claim":
     "requested": "%player% sagt, „%guest%“ in von dir gespeicherten Ergebnissen zu sein. Bitte bestätige, ob das stimmt."
     "accepted": "%player% hat bestätigt, dass du „%guest%“ bist. Diese Ergebnisse sind jetzt in deinem Verlauf."
@@ -8135,6 +8136,7 @@ favorite_puzzlers:
     "nobody": "Fügen Sie hinzu, mit wem Sie gepuzzelt haben, oder wechseln Sie zu Solo."
 
 "pairs_and_teams":
+  "who_solved_entry": "Etwas als Solo gespeichert, obwohl jemand mitgepuzzelt hat? Ändere viele auf einmal."
   "title": "Paare & Teams"
   "intro": "Alle, mit denen Sie gepuzzelt haben, als die Paare und Teams, die Sie gebildet haben. Ein Paar oder Team ist die genaue Gruppe von Personen - dieselben Personen sind immer dasselbe Team."
   "tab_pairs": "Paare"
@@ -15634,6 +15636,18 @@ data_import:
         failed: "Beim Einlesen der Datei ist auf unserer Seite etwas schiefgelaufen. Deine Datei ist noch da - bitte versuche es noch einmal."
         try_again: "Erneut versuchen"
         upload_again: "Andere Datei hochladen"
+    photos:
+        title: "Deine Fotos"
+        offer: "Deine Datei verlinkt 1 Foto von dir, das noch nicht hier ist.|Deine Datei verlinkt %number% Fotos von dir, die noch nicht hier sind."
+        button: "Meine Fotos übernehmen"
+        working: "1 Foto ist noch unterwegs.|%number% Fotos sind noch unterwegs."
+        leave: "Du kannst die Seite verlassen, es geht ohne dich weiter."
+        refresh: "Nachsehen, wie weit es ist"
+        added: "1 Foto wurde übernommen.|%number% Fotos wurden übernommen."
+        failed: "1 Foto konnte nicht übernommen werden.|%number% Fotos konnten nicht übernommen werden."
+        again: "Erneut versuchen"
+        private: "Die Fotos bleiben privat. Teilst du ein Ergebnis mit jemandem, sieht diese Person das Foto auch. Standortdaten werden entfernt."
+        gone: "1 Foto kann nicht übernommen werden: Es ist nicht mehr in Puzzle Tracker oder zu groß.|%number% Fotos können nicht übernommen werden: Sie sind nicht mehr in Puzzle Tracker oder zu groß."
     finish:
         button: "Ich bin mit diesem Import fertig"
         finished_title: "Dieser Import ist abgeschlossen"
@@ -16324,6 +16338,34 @@ my_data:
         cell_hint: "Enter speichert, Esc bricht ab."
         in_sheet_only: "An diesem Ergebnis sind weitere Puzzler beteiligt - öffne die Zeile, um es zu bearbeiten, damit sie nur einmal benachrichtigt werden."
         not_moved: "Das Puzzle wurde nicht verschoben: Es ist nicht mehr in dieser Sammlung, oder die andere Sammlung enthält es bereits."
+    select:
+        button: "Auswählen"
+        one: "Ergebnis von %puzzle% auswählen"
+        hint: "Einige davon mit jemandem gepuzzelt? Hake sie an und sag mit wem, alle auf einmal."
+        bar_label: "Ausgewählte Ergebnisse"
+        all_title: "Alle Ergebnisse auf dieser Seite auswählen"
+    who_solved:
+        button: "Wer hat gepuzzelt?"
+        title: "Wer hat dieses Ergebnis gepuzzelt?|Wer hat diese %count% Ergebnisse gepuzzelt?"
+        submit: "Für 1 Ergebnis speichern|Für %count% Ergebnisse speichern"
+        alone: "Ich habe allein gepuzzelt"
+        kept: "Zeiten, Daten, Kommentare, Fotos und deine eigenen Felder bleiben, wie sie sind. Prüfe, wen du auswählst: Sobald jemand mit Konto an einem Ergebnis beteiligt ist, kannst du es nur noch einzeln zurückändern."
+        not_changed: "Ergebnisse von Events, nicht beendete Ergebnisse und Ergebnisse, an denen schon jemand anderes beteiligt ist, bleiben unverändert - öffne diese einzeln."
+        nothing_selected: "Es sind keine Ergebnisse ausgewählt. Schließe das Fenster und hake zuerst welche an."
+        done: "1 Ergebnis geändert.|%count% Ergebnisse geändert."
+        already_so: "Bei diesen Ergebnissen steht das schon so - nichts wurde geändert."
+        gone: "Diese Ergebnisse gibt es nicht mehr - nichts wurde geändert."
+        skipped_intro: "1 Ergebnis bleibt, wie es war: %puzzles%. Öffne es, um es einzeln zu ändern.|%count% Ergebnisse bleiben, wie sie waren: %puzzles%. Öffne sie, um sie einzeln zu ändern."
+        skipped_more: "und 1 weiteres|und %count% weitere"
+        skipped:
+            event: "von einem Event"
+            shared: "jemand anderes ist schon dabei"
+            unfinished: "nicht beendet"
+            first_try: "bitte den ersten Versuch prüfen"
+            needs_a_look: "bitte die Zeit oder ein Duplikat prüfen"
+        problem:
+            nobody: "Wähle, mit wem du sie gepuzzelt hast - oder tippe auf „Ich habe allein gepuzzelt“."
+            not_possible: "Eine der ausgewählten Personen kann nicht zu deinen Ergebnissen hinzugefügt werden. Es wurde nichts geändert."
 unfinished_result:
     pieces: "%placed% / %total% Teile"
     ppm_title: "Teile pro Minute innerhalb des Zeitlimits"

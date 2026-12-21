@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\AwardSantaClaus;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\RecalculateFeedPlaces;
 use SpeedPuzzling\Web\Message\NotifyFasterThanYou;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
@@ -276,6 +277,7 @@ return App::config([
                 // "Someone was faster than you", an hour after the finish (DelayStamp) - docs/features/home-feed/phase-3-reactions-share.md
                 NotifyFasterThanYou::class => 'async',
                 BackfillFeedEvents::class => 'imports',
+                RecalculateFeedPlaces::class => 'imports',
                 // The To do lists a result finishes or opens again (docs/features/collections/types-and-look.md) - queued
                 // by the sync result events like the feed, never worked out in the request that saves the result
                 SettleToDoItems::class => 'async',

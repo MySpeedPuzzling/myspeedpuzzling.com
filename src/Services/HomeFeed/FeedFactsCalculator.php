@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\HomeFeed;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\CountsAsSolve;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\FeedFacts;
 use SpeedPuzzling\Web\Value\FeedWeight;
 use SpeedPuzzling\Web\Value\PlayerMomentType;
@@ -16,8 +17,11 @@ use SpeedPuzzling\Web\Value\PlayerMomentType;
  * backfill all go through here, so their facts can never disagree. Two statements per result, both by index.
  *
  * - Rank: the time's place among the puzzle's best times of the same kind (solo / pair / team; a pair or team is one
- *   solver - the leaderboard's like with like), timed and finished results only, times needing verification and players
- *   opted out of rankings left out. No rank for an opted-out actor nor for a relax solve.
+ *   solver - the leaderboard's like with like), timed and finished results only, times needing verification left out.
+ *   The pool is the puzzle page's as a guest sees it (PuzzlesSorter::filterOutPrivateProfiles()), so the card and the
+ *   page agree: other private players are left out by their own setting - a pair or team only when every member is
+ *   private - and players opted out of rankings count, as they do there. The facts are one row for every reader, so a
+ *   viewer's allow list or blocks never change them. No rank for an opted-out actor nor for a relax solve.
  * - Personal best on the piece count: the same definition as PlayerMomentDetector::personalBests() - solo timed times
  *   of the same piece count, ordered by when solved, then tracked, then id.
  * - Running totals (n-th result, pieces placed, n-th of a brand, first of a piece count) count the actor's results as
@@ -37,6 +41,8 @@ readonly final class FeedFactsCalculator
     {
         $solve = CountsAsSolve::condition('r');
         $pieces = CountsAsSolve::piecesPuzzled('r', 'r.pieces_count');
+        $trackerIsPublic = PrivateProfileAccess::sqlPublicByOwnSetting('op');
+        $memberIsPublic = PrivateProfileAccess::sqlPublicByOwnSetting('om');
 
         $sql = <<<SQL
 WITH me AS (
@@ -72,7 +78,17 @@ others AS (
         AND o.relay_result_id IS NULL
         AND o.tracked_at <= me.tracked_at
         AND o.id <> me.id
-        AND COALESCE(op.ranking_opted_out, false) = false
+        AND (
+            -- Nobody's yet (an imported single person) or a public player's
+            (o.team IS NULL AND (op.id IS NULL OR {$trackerIsPublic}))
+            -- A guest without a profile is not private
+            OR (o.team IS NOT NULL AND EXISTS (
+                SELECT 1
+                FROM json_array_elements(o.team -> 'puzzlers') AS member(puzzler)
+                LEFT JOIN player om ON om.id = (member.puzzler ->> 'player_id')::uuid
+                WHERE om.id IS NULL OR {$memberIsPublic}
+            ))
+        )
     GROUP BY 1
 )
 SELECT

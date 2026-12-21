@@ -113,9 +113,9 @@ its text ("Not published", "Running").
 | **A host starts Pairs 1 before Solo 1 is published** | Pairs 1 goes live and wins (rule 2). Solo 1's tab carries "Not published". After Pairs 1 is published, the first unsettled group is Solo 1 again: the page goes back to Solo 1 After, because publishing it is still to do. With `publishes_itself` on it has published itself by then (at the latest 30 min after its end) |
 | **A pause** | My reading: **an online round has no pause.** `stopped` means ended (`RoundClock`: "an online round has no resume - End now ends it"), so the Event day page offers no Pause. "Pause" here means the break **between** rounds: nothing is live, the last group is published, the next is Before. The page shows the next Start, the stage's suggestion is "Break" or "Host", and Talk and Messages work. A host who must stop puzzlers mid-round uses Talk or the preset "Please wait" (`online_rounds.messages.preset.wait`) |
 | **A round reset** | Reset stays on the Round Stopwatch (⋯ More) and is refused while official results exist (`results_confirmed`). After a Reset the clock is `waiting` again, so the group is unsettled and Before: the page goes back to that group's Start, the reveal tick pre-ticked again (#1124). A test start (#1124's "Test start") is the usual reason |
-| **A round ending early** | "End now" (stop, asked first) makes the clock `ended` at once and the push arrives: After. When everybody has finished while the clock still runs, "End the round" becomes the solid button, labelled "Everyone finished - end the round" (the finished count equals the entered count in `online_live`'s counts) |
+| **A round ending early** | "End now" (stop, asked first) makes the clock `ended` at once and the push arrives: After. When everybody has finished while the clock still runs, "End the round" becomes the solid button, labelled "Everyone finished - end the round": nobody is still puzzling, so every row of `online_live` that started is finished or sent its pieces (`control_rows.js` groups: no row in the "fine while running" state). People who never opened the page do not hold it back, so a no-show among 150 does not keep the button an outline |
 | **The time limit** | No push. The twin moves the page to After at `endsAtMs` by the synced clock, and the page reads the day state again 1.5 s later (the stage panel does the same with `END_READ_AFTER_MS`) |
-| **Two hosts at once** | Every write is an existing one with its own refusal, and every page follows the pushes: a second "Start in 10 s" while a countdown runs moves the countdown, and is refused `StartScheduled` inside the last `ScheduledRoundStart::MINIMUM_LEAD_SECONDS` (8 s). The page disables Start the moment it knows of a countdown. A stage click on an old `version` is refused `outdated`. Publish twice publishes once (notifications only at the first publish). One check-in answered by two hosts gives the second "already answered" (`HeldList`, same `form_key` = same outcome). The phase is the same on both devices, because it is derived from the same state |
+| **Two hosts at once** | Every write is an existing one with its own refusal, and every page follows the pushes: a second "Start in 10 s" while a countdown runs moves the countdown, and is refused `StartScheduled` inside the last `ScheduledRoundStart::MINIMUM_LEAD_SECONDS` (8 s). The page disables Start the moment it knows of a countdown. A stage click on an old `version` is refused `outdated`. Publish twice publishes once (notifications only at the first publish). One check-in request answered by two hosts: the first answer wins, the second is refused `VenueAnswerRefusal::NotPending` ("Someone already answered this.", `AnswerVenueCheckInRequestHandler` checks `isPending()` under the event lock), and the list redraws without moving under the finger (`HeldList`, client side). The phase is the same on both devices, because it is derived from the same state |
 | **A reload mid-phase** | The phase comes back from the state, the clock from `clock_sync.js`, nothing is lost. What a reload does cost: it leaves the video room, so a host on air is gone for the stage until they press "Start my camera" again (the stage falls back after 30 s, `StageOnAir`). That is why a phase change never reloads or navigates (§5) |
 | **Rounds starting together** | One group, one phase, a block per round. The solid button is "Start both in 10 s": one moment, sent as two `schedule_round_start` requests with the same `startsAt` (`ScheduledStartKind::ExactMoment`). If the second is refused, the page says so and offers that round's own Start. **Guess:** CJPA has no parallel rounds, so this path is built but not walked before February |
 | **Page opened days before** | `pick()` gives the next day: Check-in with "Sat 27 Feb, first start 19:00". Start works as on the control room |
@@ -142,7 +142,7 @@ Rules for every phase:
 The control room's body (the clock bar, the clock card with the start row, staying people, pairs to confirm, the people
 or cameras, the End dialog) moves out of `templates/online_rounds/control.html.twig` into
 **`templates/online_rounds/_control_core.html.twig`**. The control room includes it as it is; the Event day page
-includes it once per round of the phase's group, with `event_day: true`. The controller stays
+includes it once per round of the phase's group, with `event_day: true` and an `id_prefix` (gap: the template's fixed ids - `online-control-title`, `online-control-start-at`, `online-control-end-title`, the filter radios' name `online-control-filter` - would repeat with two rounds in a group, so the extraction takes a prefix). The controller stays
 `assets/controllers/online_control_controller.js` and runs unchanged on both pages. With `event_day: true`:
 - the "ways" row (Stopwatch screen, Messages, Personal links, Message on the screens, Stage) is left out: those links
   live in ⋯ More and the right column;
@@ -158,7 +158,7 @@ The control room's own page gets nothing new except one quiet link to the Event 
 
 | Block | Reuses |
 |---|---|
-| **Who is here**: "12 checked in · 9 ready · 3 not here yet", then each waiting check-in request with its buttons ("Let her play", "No"), the venue's address and passcode with Copy, "See everybody" | Counts: `GetVenueCheckInsWaiting` + `online_live`'s counts. Requests: the waiting section of `templates/online_venue/_attendance_list.html.twig` (a new `section: 'waiting'` variable renders only `#venue-waiting` and the pairs hint), live through `assets/controllers/online_venue_live_controller.js` on `OnlineVenueLiveUpdates::attendanceTopic()` + its 20 s poll, answers through `online_venue_answer` = `AnswerVenueCheckInRequest`. "See everybody" = `online_venue_attendance` |
+| **Who is here**: "12 checked in · 9 ready · 3 not here yet", then each waiting check-in request with its buttons ("Let her play", "No"), the venue's address and passcode with Copy, "See everybody" | Counts: "checked in" and "not here yet" are the attendance list's (`GetVenueAttendance`: arrived, missing - rendered with the list part), "ready" is `online_live`'s (`summaryOf()`). Requests: the waiting section of `templates/online_venue/_attendance_list.html.twig` (a new `section: 'waiting'` variable renders only `#venue-waiting` and the pairs hint), live through `assets/controllers/online_venue_live_controller.js` on `OnlineVenueLiveUpdates::attendanceTopic()` + its 20 s poll, answers through `online_venue_answer` = `AnswerVenueCheckInRequest`. "See everybody" = `online_venue_attendance` |
 | **Start**: "Solo 1 · starts 19:00", "Ready: 9 of 12" (or "Here: 9 of 12" with the ready step off), the reveal tick, "Start Solo 1 in 10 s", "Test start (the puzzle stays secret)", "Start at a set time…" | `_control_core.html.twig` in `waiting`: `competition_toolkit/_online_control_reveal.html.twig`, `_online_control_test_start.html.twig`, `_online_control_test_run_mark.html.twig` (#1124); counts `summaryOf()` (#1125); start reach `startReach()` in the countdown |
 | **Cameras**: who needs help first, a page of tiles, "Show all 12" | `_control_core.html.twig`'s people section. Without live video: rows (`control_rows.js` `rowState()`, `rowOrder()`). With live video: tiles (§6) |
 
@@ -188,7 +188,7 @@ gaps" - built in B4, not here; this page shows B4's line once it exists).
 | **Review · N** (outline) while finishes wait for a host | `online_review` with `?return=` to the Event day page |
 
 **Solid button:** none while people solve; "Cancel the start" (solid dark, as today) during the countdown;
-"Everyone finished - end the round" once all have finished. "End the round" otherwise is a red outline that asks first
+"Everyone finished - end the round" once nobody is still puzzling (§2). "End the round" otherwise is a red outline that asks first
 (`online_rounds.control.end_dialog.*`, `stop_round_stopwatch` = `StopRoundStopwatch`).
 
 **⋯ More (Live):** Review, Round Stopwatch, Stopwatch screen (`round_stopwatch`, new tab), Message on the screens
@@ -279,14 +279,21 @@ The mockup's caption ("Only people who chose 'Hear the talk' hear you while they
     `VOICE_DUCKED`);
   - **the stage's** (`h:{id}`): heard only while the stage is on air (`live`), and by somebody solving only with "Hear the
     talk" on (`lounge_talk_panel.js`).
-- Who does **not** hear a call: a phone that is not in the day's hall (the round's live video is off, video can't be
-  reached, the page never joined), a device that plays no sound (a camera-only second device: "one camera, one sound"),
-  and the public watch page (the round's studio meeting, another room).
+- Who does **not** hear a call: every page that is not in the day's hall. From `compete_video.js` `hallPlan()`: no media
+  server or the round's live video off, a page not entered, an organiser's preview, a dead link, a guest who is in the
+  studio (the studio takes the phone out of the hall), and a device that is not ready on one of `PUBLISH_SCREENS`
+  (`waiting`, `countdown`, `running`, `finished`, `timeup`, `after`) - since #1125 every page gets ready by itself at the
+  countdown, so at GO that is everybody with live video. A paired second screen (`room: 'screen'`) is in the hall. Not
+  the public watch page either (the round's studio, another meeting). **To confirm in slice 3:** whether a camera-only
+  paired device plays the call ("one camera, one sound", `devicePlan().sound`) - the runtime subscribes to the host's
+  microphone by `hostVoices()` alone.
 
 So the Talk card says (new keys `online_event_day.talk.*`):
 - title **"Talk to everybody"**;
 - help **"Everybody in the video room hears you at once - also the people still solving. Their phones lower your voice
-  around the beeps and GO. To talk only to those who have finished, use the stage (Go live)."**;
+  around the beeps and GO."** The stage's microphone is the other one, and it is not "finishers only": it reaches the
+  lobby before the start, the finishers, and solvers who turned on "Hear the talk", while the stage is live. The Stage
+  card's microphone line says that, not the Talk card;
 - buttons as today: "Turn on the microphone", then **Hold to talk** (or Space), "Keep talking" on touch screens
   (`console_talk.js` `talkReducer`, `spaceTalks()`; the latch is the phone's way, since holding a button while reading
   is hard). Hold to talk is a **red outline** on this page at every moment (today `btn-danger` solid until the round
@@ -321,10 +328,18 @@ people exists; "Ask to the stage" is in `docs/TODO.md`).
 
 ## 5. Live updates
 
-**One page, no navigation.** The page is drawn once. On a phase change only the **main column** is swapped: the page
-fetches `?part=main` and replaces that element; Stimulus disconnects the old `online-control` controllers and connects the
-new ones. The right column, the phase bar's element and the video session are never replaced. The page never reloads
-itself (a reload leaves the video room, §2).
+**One page, no navigation.** The page is drawn once. The **main column is swapped only when the group changes**
+(Solo 1 → Pairs 1, or → Results): the page fetches `?part=main` and replaces that element; Stimulus disconnects the old
+`online-control` controllers and connects the new ones. **Steps inside a group are never a swap:** a group's part holds
+Before, Live and After, and the running `online-control` controller shows the one that fits, as it does on the control
+room today - so the controller holding a countdown is never replaced seconds before GO. The After step's results block
+loads its rows into the part when After begins. The right column and the phase bar's element are never replaced, and the
+page never reloads itself (a reload leaves the video room, §2).
+
+**Known limit until slice 4:** in slices 1-3 the cameras and Talk belong to the core's `console_video.js`, which closes its
+hall link on `disconnect()` (`online_control_controller.js` calls `this.video?.close()`). So a group change rejoins the
+hall for the grid (about 2 s) and turns an open Talk microphone off. A group changes at Publish or at the next Start,
+rarely while somebody talks. Slice 4 moves the session to the page and ends this.
 
 **The day state** `online_event_day_state` (JSON): the phase (kind, group key, step per round), per round its clock
 (`RoundClock::toArray()`), `resultsPublishedAt`, `publishesItself`, `toConfirm`, entered/finished counts, staying count
@@ -340,9 +355,15 @@ itself (a reload leaves the video room, §2).
 | Poll | stage state | every 5 s (`online_stage_controller.js` `POLL_MS`) |
 | Poll | messages, check-ins | every 20 s (their controllers' `POLL_MS`) |
 
-**Reconnect.** The live stream is the site's module (`mercure_hub_controller.js`), which survives Turbo visits. When the
-stream comes back, or the page is shown again, every part reads once (`assets/refresh_coalesce.js`: shown again and the
-stream's return are one read). A failed poll backs off as the control room does (`BACKOFF_MS` 5, 10, 20, 30 s). **The
+**Streams.** Each part keeps the stream it has today: the control core its `OfficialResultsEvents` (a private token
+stream per round), and the messages box, the check-in list and the stage each a `VenueLive` (`online_venue_live.js`,
+public topics); the day state adds one `OfficialResultsEvents` for its topics. That is about 5-6 streams on one page
+(one more per extra round of a group), each reconnecting by itself (1, 2, 5, 15 s, then every minute, with
+`Last-Event-ID`) and reading its own state once it is open again. Over HTTP/2 to one host that is fine; one shared stream
+is a later clean-up, not needed for February. **Guess:** the count, to be read in the slice 1 walk.
+
+**Reconnect.** When a stream comes back, or the page is shown again, every part reads once (`assets/refresh_coalesce.js`:
+shown again and the stream's return are one read). A failed poll backs off as the control room does (`BACKOFF_MS` 5, 10, 20, 30 s). **The
 host's own lost connection never turns everybody "Offline"**: after 10 s without an answer (`freshness()` in
 `control_rows.js`) the page draws the last state, greys the clock and the counts and says "Not updated for 45 s - check
 your connection". The phase bar does not jump on stale data; only the twin's clock-based moves (a countdown reaching GO, a
@@ -354,7 +375,8 @@ participants and for 1 and 3 rounds):
 
 | Request | Budget | Note |
 |---|---|---|
-| day state | ≤ 5 | `LoungeDays::allOf()` 2, `GetOnlineRoundsWaiting` 1, `GetVenueCheckInsWaiting` 1, frame-free. **Guess** until measured in slice 1 |
+| day state | ≤ 5 | `LoungeDays::allOf()` 2, `GetOnlineRoundsWaiting` 1, `GetVenueCheckInsWaiting` 1 (the waiting count for the tab's dot), frame-free. **Guess** until measured in slice 1 |
+| check-in list part | as the attendance page's list | `GetVenueAttendance`, existing; on its signal + 20 s |
 | `online_live` | 2 | existing, `OnlineLiveQueryBudgetTest` |
 | stage state | as today | **not measured yet**; slice 3 pins it in `OnlineStageEndpointsTest` (+1 row read in Live, venue-parts.md §3 "As built: Live") |
 | messages of the day | 1 | `ofRounds()` |
@@ -395,10 +417,13 @@ in slice 2.
    with `call: true`, audio only, subscribing to nothing (`MANUAL` mode: nothing arrives). It leaves when the host turns
    the microphone off or leaves the page (`sayGoodbye()`). Why: whether 150 solving phones hear a voice is decided by the
    identity our server puts in the key (`LiveVideoIdentity::call()`), never by anything a page says in the room - that
-   is the safety property of `host_voices.js`, and one key has one identity. This is exactly today's two-tab set-up
-   (proven), without the second tab and without the second camera grid. The receiving session must not play the page's
-   own call back (its own `hostPerson()`); **check in slice 4** how the stage page filters its own host today. The
-   alternative (one session, a call flag our server tells) is §10 Q1.
+   is the safety property of `host_voices.js`, and one key has one identity. It is the same pair of identities as
+   today's two tabs (control room + stage), which are measured. **Two SDK sessions in one document joining the same
+   meeting are not measured** (one SDK chunk, two `meeting` objects, two microphone clones of one device): a guess until
+   a spike proves it, and that spike is **the first step of slice 3**, where the compact stage and the core's call link
+   first stand on one page. The receiving session must not play the page's own call back (its own `hostPerson()`); check
+   that in the same spike, with how the stage page filters its own host today. The alternative (one session, a call flag
+   our server tells) is §10 Q1.
 4. **Without live video** (no `REALTIMEKIT_*`, or no round of the day has video on): no session; rows instead of tiles
    (`control_rows.js`), the stage preview shows slides, results and the logo with the video-down line, Talk is not shown.
    Video is on for the page when `LiveVideoSettings::isAvailable()` and any round of the day has `videoEnabled`.
@@ -434,7 +459,7 @@ in slice 2.
 | **Web, phone (below 992 px)** | The main column first, full width. A bar fixed at the bottom with three buttons, **Stage · Talk · Messages** (each with its state: "On air", "1 new"), opens a bottom sheet: a `<dialog>` with a grabber, ✕ and swipe down to close; one sheet at a time, its three parts as tabs inside it. In Talk the hold button is 56 px high, "Keep talking" beside it | Nothing below 44 px (rule 8). A web sheet needs its own visible ✕ and a swipe, because a website has no system Back of its own to rely on (the February plan's platform table) |
 | **iOS app** | The same page in the Hotwire Native shell (portrait only). The sheet looks like an iOS sheet (rounded top, grabber, swipe down). The back swipe and ‹ close an open sheet first, through the `leave-guard` bridge component held only while the sheet is open (`native_leave_guard_controller.js`, as the result window does in `result_panel.js`). Camera and microphone prompts come only on the host's tap ("Start my camera", "Turn on the microphone"). No "Share my screen" (no `getDisplayMedia`): the line "Sharing a screen needs a computer" | Human Interface Guidelines: sheets are dismissed by swiping down, Back never leaves the screen while a sheet is up; permission prompts at the moment of use. No native sheet component exists in the shells, so this is a web sheet styled like iOS - **not walked on a real iPhone yet** |
 | **Android app** | System Back closes the sheet first (`native_overlay_controller.js` closes `dialog[open]`, bridge `overlay` held only while one is open). Material 3 bottom sheet: solid surface, drag handle, scrim. Solid top bar, no Liquid Glass | Material 3: system Back dismisses the topmost overlay before it navigates. **Not walked on a real device yet** |
-| **Both apps** | A `leave-guard` question ("You're on air - leave the event day?") only while the host is on air or Talk is latched open; otherwise Back leaves normally. The page is never cached: it goes into `NEVER_INSTANT_ROUTES` and the C class of `NativeSnapshotPolicy` (`NativeSnapshotPolicyTest`) - a live page must never show a stale copy | Never stale data on a cached page, and no surprise question when nothing would be lost (CLAUDE.md "Three platforms") |
+| **Both apps** | A `leave-guard` question ("You're on air - leave the event day?") only while the host is on air or Talk is latched open; otherwise Back leaves normally. The page is never cached: it goes into `NativeSnapshotPolicy::NEVER_INSTANT_ROUTES`, stays class C (fetched fresh, never kept for Back) and stays out of `REVISIT_ROUTES` (a refresh in place morphs `<main>`, which must never touch the video session) - `NativeSnapshotPolicyTest` | Never stale data on a cached page, and no surprise question when nothing would be lost (CLAUDE.md "Three platforms") |
 
 No second Back: the page has no "‹ Back to …" link of its own except with `?return` (`web-back`, `NativeBackLinkTest`).
 
@@ -477,7 +502,8 @@ targets inside the plan's 15 Jan - 5 Feb window.
 ### Slice 1 - the page, the phase bar, Check-in and Start (no video work)
 
 - Route, access, empty state, `?day=` / `?round=`, frame (§1); the event's head with an "Event day" pill instead of the
-  tabs (a `tabs: false` variable of `event_manage/_layout.html.twig` - the phase bar takes their place).
+  tabs (gap: `event_manage/_layout.html.twig` has no way to leave its tabs out; a new `tabs: false` variable, the phase
+  bar takes their place).
 - `EventDayPhases` + `event_day_phase.js` + `event-day-phase-cases.json`, the day state endpoint, the phase bar, looking
   at a phase (§2).
 - `_control_core.html.twig` extracted; the main column includes it for every step. So Before, Live and After **all
@@ -511,9 +537,12 @@ targets inside the plan's 15 Jan - 5 Feb window.
 
 ### Slice 3 - the right column and the phone sheet
 
+- **First step: the spike** of two RealtimeKit sessions in one document in the same meeting (§6 point 3), on the real
+  service: both join, the call is heard by a solving phone, the page does not hear its own call. If it fails, Q1's
+  alternative comes back to Jan before anything else in this slice.
 - Stage: `_controls.html.twig` extracted from the stage page, `compact` mode (§4). Talk moved into the right column with
-  the corrected text, still on the control core's call link (one call peer per round's core: fine, only one core per
-  group runs it). Messages as in slice 1.
+  the corrected text, still on the control core's call link (only the group's first core loads Talk - `talk: false`
+  for a second round's core, so there is one call peer). Messages as in slice 1.
 - Phone: the bottom bar and the sheet (web, iOS styling + `leave-guard`, Android `overlay`).
 - Tests: `online-stage-harness.mjs` (compact: no slide management, suggestion as outline), `OnlineStageEndpointsTest`
   (pins the stage state's statements), harness (one sheet at a time, ✕, swipe, Escape; one solid button with the
@@ -525,7 +554,7 @@ targets inside the plan's 15 Jan - 5 Feb window.
 
 - `event_day_hall.js`, `hall_subscriptions.js`, `ConsoleVideo` and the stage controller take the given link (§6); Talk
   becomes the send-only call peer joined on "Turn on the microphone".
-- The receiving session does not play the page's own call.
+- The receiving session does not play the page's own call (proven by slice 3's spike, now pinned in the harness).
 - Tests: `online-event-day-video-harness.mjs` (fake session: one join for grid + preview, refcounted subscriptions, a
   phase change keeps the session, Talk joins a second peer only while on, never subscribes), `online-host-voices-harness.mjs`
   unchanged, `RealtimeKitRequestsCarryNothingOfOursTest` unchanged.
@@ -549,7 +578,7 @@ targets inside the plan's 15 Jan - 5 Feb window.
 
 | # | Question | Recommendation | Why |
 |---|---|---|---|
-| Q1 | **Talk on one page:** a second, send-only peer with the call identity while the microphone is on (§6), or one session where our server tells which host is "calling"? | **The second peer.** | It is today's two-tab set-up, measured and safe: the identity in the key decides who 150 solving phones hear, and no page can claim it. A server-told call flag means a new message, a push on every press (latency on push-to-talk) and a change to every phone's `host_voices.js` six weeks before the event |
+| Q1 | **Talk on one page:** a second, send-only peer with the call identity while the microphone is on (§6), or one session where our server tells which host is "calling"? | **The second peer**, if slice 3's spike shows two sessions work in one page. | It keeps today's identities (control room + stage tabs, measured) and their safety: the identity in the key decides who 150 solving phones hear, and no page can claim it. Two sessions in one document are not measured yet - the spike comes first. A server-told call flag means a new message, a push on every press (latency on push-to-talk) and a change to every phone's `host_voices.js` six weeks before the event |
 | Q2 | When does the page move on from a round: **at Publish** (or publishing by itself), or at the round's end? | **At Publish.** | Publishing is the round's last job, and the phase is where the next step is. With `publishes_itself` on it happens by itself at the latest 30 min after the end, and starting the next round early always wins anyway |
 | Q3 | Should **"Start timer"** (Online timing, the event page, the Get ready tip) lead to the Event day page for a round of today, instead of the Round Stopwatch? | **Yes, in slice 5**, after the walk. | One way in on the evening. The Round Stopwatch keeps Reset and stays in ⋯ More. Not earlier, so a February test can still run on today's pages if B1 slips |
 | Q4 | **"Message to everybody"** reaches the phase's round only (§4). Do we need a message to the whole day? | **Phase's round for February**; a day-wide message only if the CJPA test shows a need. | It works with today's messages and phones. The case it misses (somebody who played only Solo 1 and stays on its result while Pairs 1 waits) is rare, and the box says whom it reaches |

@@ -40,6 +40,7 @@ final class AnswerImportRowsCommand extends Command
         $this->addArgument('rowIds', InputArgument::REQUIRED | InputArgument::IS_ARRAY, 'The ids of the rows');
         $this->addOption('with', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'A guest\'s name or a player\'s "#CODE" (repeat it for a team)');
         $this->addOption('status', null, InputOption::VALUE_REQUIRED, 'What the rows are: "result" (the puzzle is not theirs), "owned", "wish_list" or "both"');
+        $this->addOption('type', null, InputOption::VALUE_REQUIRED, 'How they were solved, when the file does not say it clearly: "solo", "duo" or "team"');
         $this->addOption('leave-out', null, InputOption::VALUE_NONE, 'Leave the rows out instead');
     }
 
@@ -52,6 +53,7 @@ final class AnswerImportRowsCommand extends Command
         /** @var list<string> $with */
         $with = $input->getOption('with');
         $status = $input->getOption('status');
+        $type = $input->getOption('type');
         $leaveOut = $input->getOption('leave-out') === true;
         $answers = [];
 
@@ -63,8 +65,12 @@ final class AnswerImportRowsCommand extends Command
             $answers[ImportField::Status->value] = $status;
         }
 
+        if (is_string($type)) {
+            $answers[ImportField::SolvingType->value] = $type;
+        }
+
         if (($answers !== []) === $leaveOut) {
-            $output->writeln('say either --with / --status or --leave-out');
+            $output->writeln('say either --with / --status / --type or --leave-out');
 
             return Command::INVALID;
         }

@@ -668,16 +668,17 @@ final class ImportAddScreensTest extends WebTestCase
         self::assertSame(Command::INVALID, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]]]));
         self::assertSame(Command::INVALID, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--with' => ['Ben'], '--leave-out' => true]));
         self::assertSame(Command::FAILURE, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--status' => 'mine']));
+        self::assertSame(Command::FAILURE, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--type' => 'pair']));
         // All of them or none
         self::assertSame(Command::FAILURE, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0], '0193e7a0-0000-7000-8000-000000000099'], '--with' => ['Ben']]));
 
-        self::assertSame(Command::SUCCESS, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--with' => ['Ben', 'Eva'], '--status' => 'result']));
+        self::assertSame(Command::SUCCESS, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--with' => ['Ben', 'Eva'], '--status' => 'result', '--type' => 'team']));
         self::assertStringContainsString('answered: 1 rows', $command->getDisplay());
         self::assertSame(Command::SUCCESS, $command->execute(['importId' => $importId, 'rowIds' => [$rows[1]], '--leave-out' => true]));
 
         self::assertSame(
-            [['["Ben", "Eva"]', 'waiting'], ['[]', 'left_out'], ['[]', 'waiting']],
-            array_map(fn (string $row): array => array_values($this->pairingDatabase()->fetchAssociative("SELECT COALESCE(parsed ->> 'people', '[]') AS people, state FROM data_import_row WHERE id = :id", ['id' => $row]) ?: []), $rows),
+            [['["Ben", "Eva"]', 'team', 'waiting'], ['[]', null, 'left_out'], ['[]', 'solo', 'waiting']],
+            array_map(fn (string $row): array => array_values($this->pairingDatabase()->fetchAssociative("SELECT COALESCE(parsed ->> 'people', '[]') AS people, parsed ->> 'type' AS type, state FROM data_import_row WHERE id = :id", ['id' => $row]) ?: []), $rows),
         );
         self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM data_import_batch WHERE import_id = :id', ['id' => $importId]));
     }

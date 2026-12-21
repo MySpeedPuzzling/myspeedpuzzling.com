@@ -193,6 +193,20 @@ if (pages.reveal) {
     await settle();
     steps.scheduleCancelled = look();
 
+    // A ticked start lost on the way (offline): the tick stays as it was, the retry sends the same reveal and list
+    page.answer = () => {
+        throw new TypeError('Failed to fetch');
+    };
+    startInTen();
+    await settle();
+    steps.offline = { ...look(), sent: lastPost() };
+    page.answer = scheduleIn(9000);
+    startInTen();
+    await settle();
+    steps.offlineRetry = { ...look(), sent: lastPost() };
+    cancel();
+    await settle();
+
     // A start the server refuses for another reason (offline, a moment in the past): the tick stays as it was - the
     // retry is the real start again, never a test run by accident
     page.answer = () => ({ status: 422, body: { error: 'start_in_the_past' } });
@@ -222,6 +236,104 @@ if (pages.reveal) {
 
     page.stop();
     results.reveal = steps;
+}
+
+// ---------------------------------------------------------------- a ticked start that revealed, then Reset
+
+// The puzzle is out once the clock passed start + the round's reveal delay: back in `waiting` (a Reset on the Round
+// Stopwatch) nothing is left to reveal - no tick, no "Test start", no "(test run)", as a reload draws it; the next start
+// sends no reveal. Stopped within a delay the reveal is taken back: ticked again. A start another page made is known
+// only by the server's `reveal_not_allowed`: then the same.
+if (pages.reveal) {
+    const lookOf = (page) => {
+        const doc = page.window.document;
+        const tick = doc.querySelector('#online-control-reveal');
+        const mark = doc.querySelector('[data-action="online-control#startInTen"] [data-online-control-test-run]');
+
+        return {
+            shown: !doc.querySelector('[data-online-control-reveal]').hidden,
+            testStart: !doc.querySelector('[data-online-control-test-start]').hidden,
+            checked: tick.checked,
+            disabled: tick.disabled,
+            mainSaysTestRun: !mark.hidden,
+            screen: page.room.dataset.screen,
+        };
+    };
+    const sentOf = (page) => {
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { route, reveal: body?.reveal ?? null };
+    };
+    const openCounting = async (html) => {
+        const page = await open(html);
+        page.asked = [];
+        page.window.confirm = (text) => {
+            page.asked.push(text);
+
+            return true;
+        };
+        page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+
+        return page;
+    };
+    const press = async (page) => {
+        page.window.document.querySelector('[data-action="online-control#startInTen"]').click();
+        await settle();
+    };
+    const push = async (page, ...clockArgs) => {
+        page.controller.received(clock(page, ...clockArgs));
+        await settle();
+    };
+    const steps = {};
+
+    // Ticked start, GO, a minute running, End, Reset
+    {
+        const page = await openCounting(pages.reveal);
+        await press(page);
+        steps.tickedStart = { ...lookOf(page), sent: sentOf(page) };
+        await push(page, 'running', Date.now() - 60_000);
+        steps.running = lookOf(page);
+        await push(page, 'stopped', Date.now() - 60_000, Date.now() - 1000);
+        steps.ended = lookOf(page);
+        await push(page, null);
+        steps.reset = lookOf(page);
+        const asked = page.asked.length;
+        await press(page);
+        steps.nextStart = { ...lookOf(page), sent: sentOf(page), asked: page.asked.length - asked };
+        page.stop();
+    }
+
+    // The round reveals 5 minutes after the start: ended after one minute, the reveal was taken back - ticked again
+    {
+        const page = await openCounting(pages.reveal.replace('data-reveal-delay-minutes="0"', 'data-reveal-delay-minutes="5"'));
+        await press(page);
+        await push(page, 'running', Date.now() - 60_000);
+        await push(page, 'stopped', Date.now() - 60_000, Date.now() - 1000);
+        await push(page, null);
+        steps.resetWithinDelay = lookOf(page);
+        await press(page);
+        steps.resetWithinDelayStart = { ...lookOf(page), sent: sentOf(page) };
+        page.stop();
+    }
+
+    // Another page's ticked start revealed it (this page only heard the clock): its ticked start is refused as nothing
+    // waits any more - the tick and "Test start" go, the next press starts without a reveal
+    {
+        const page = await openCounting(pages.reveal);
+        await push(page, 'running', Date.now() - 60_000);
+        await push(page, null);
+        steps.elsewhereReset = lookOf(page);
+        page.answer = () => ({ status: 409, body: { error: 'reveal_not_allowed' } });
+        await press(page);
+        steps.elsewhereRefused = { ...lookOf(page), sent: sentOf(page) };
+        page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+        const asked = page.asked.length;
+        await press(page);
+        steps.elsewhereNextStart = { sent: sentOf(page), asked: page.asked.length - asked };
+        page.stop();
+    }
+
+    results.revealedRun = steps;
 }
 
 // ---------------------------------------------------------------- a page opened during a ticked start's countdown
@@ -318,6 +430,8 @@ if (pages.stopwatch) {
     window.confirm = () => true;
     const doc = window.document;
     const box = doc.querySelector('#round-stopwatch-reveal');
+    // Before the (lazy) controller connects: never shown ticked - the start would carry no reveal
+    const beforeConnect = box.checked;
     // As a restored form would have it: the controller decides
     box.checked = false;
     const { default: RevealController } = await import('../assets/controllers/round_stopwatch_reveal_controller.js');
@@ -337,7 +451,7 @@ if (pages.stopwatch) {
     const startInTen = doc.querySelector('form[data-stopwatch-reveal-start] input[name="countdown"]').form;
     const testStart = doc.querySelector('form[data-stopwatch-test-start]');
     const sentOf = (fields) => ({ countdown: fields.countdown ?? null, reveal: fields.reveal ?? null, hash: typeof fields.reveal_hash === 'string' });
-    const steps = { loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
+    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
     steps.startInTen = sentOf(submit(startInTen));
     steps.testStart = sentOf(submit(testStart));
     box.click();

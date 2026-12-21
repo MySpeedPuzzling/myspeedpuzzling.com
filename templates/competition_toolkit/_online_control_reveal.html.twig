@@ -5,6 +5,9 @@
     `waiting` and after a cancelled start (B3 of the February plan, 2026-12-21 - forgetting the tick turned the real start
     into a test run); a test run is "Test start" (_online_control_test_start.html.twig). Never ticked on a page drawn
     outside `waiting`: its hash is of another stopwatch state. Off by hand, both start buttons say "(test run)".
+    Drawn ticked by the server (no blip): every start of this page is the controller's (Stimulus actions, no form that
+    posts by itself), so before the lazy controller connects nothing can start without the reveal it shows. After a
+    ticked start's reveal (a Reset after the run) the controller hides the box and "Test start", as a reload would.
     online_control_controller.js sends `reveal=1` + `reveal_hash` with "Start in 10 s" / "Start at" when ticked (after a
     confirm naming the puzzles - they can never be hidden again). The list lives in the page only - never in the control
     state or the public stopwatch topic.
@@ -29,6 +32,7 @@
                data-online-control-target="revealCheckbox"
                data-action="change->online-control#revealChanged"
                data-reveal-hash="{{ reveal_hash }}"
+               data-reveal-delay-minutes="{{ delay }}"
                data-reveal-confirm="{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.confirm_delayed' : 'competition_toolkit.reveal_stopwatch.control.confirm')|trans({'%count%': count, '%minutes%': delay, '%puzzles%': names}) }}"
                aria-describedby="online-control-reveal-help"{{ status == 'waiting' ? ' checked' }}>
         <label class="form-check-label" for="online-control-reveal">{{ label[0] }}<strong>{{ names }}</strong>{{ label[1]|default('') }}</label>

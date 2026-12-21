@@ -113,7 +113,6 @@
                     phase: phase,
                     round: round,
                     online_timing: online_timing,
-                    preticked: online_timing and phase == 'idle',
                 }) }}
                 <div class="round-clock-actions">
                     {# Start now - a resumed start for a stopped clock (in person: stopped = paused). Not for a round with
@@ -139,9 +138,10 @@
                         </form>
                     </div>{% if online_timing and stopwatch_reveal is not empty %}
 
-                    {# "Test start" (B3 of the February plan): never carries the reveal (no data-stopwatch-reveal-start), asks first #}
+                    {# "Test start" (B3 of the February plan): never carries the reveal (no data-stopwatch-reveal-start), asks
+                       first; a start form like the others (data-stopwatch-start: the press's clicked_at) #}
                     <div data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>
-                        <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" data-stopwatch-test-start data-mng-confirm="{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': stopwatch_reveal|length}) }}" data-mng-confirm-text="{{ 'competition_toolkit.reveal_stopwatch.control.test_confirm'|trans({'%count%': stopwatch_reveal|length}) }}">
+                        <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" data-stopwatch-start data-stopwatch-test-start data-mng-confirm="{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': stopwatch_reveal|length}) }}" data-mng-confirm-text="{{ 'competition_toolkit.reveal_stopwatch.control.test_confirm'|trans({'%count%': stopwatch_reveal|length}) }}">
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <input type="hidden" name="countdown" value="10">
                             <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': stopwatch_reveal|length}) }}</button>

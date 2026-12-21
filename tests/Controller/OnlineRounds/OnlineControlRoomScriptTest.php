@@ -144,6 +144,9 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'untickedCancelled' => $ticked,
             'scheduledAt' => [...$counting, 'screen' => 'scheduled', 'sent' => [...$revealed, 'countdown' => null]],
             'scheduleCancelled' => $ticked,
+            // Lost on the way: the tick as it was, the retry is the same real start
+            'offline' => [...$ticked, 'sent' => $revealed],
+            'offlineRetry' => [...$counting, 'sent' => $revealed],
             'failedStart' => $ticked,
             'resetAfterRun' => $ticked,
             'refused' => [...$unticked, 'disabled' => true, 'sent' => $revealed],
@@ -151,14 +154,53 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         ], $results['reveal']);
         self::assertStringContainsString('Reset', (string) $waiting->filter('[data-action="online-control#testStart"]')->attr('data-confirm'));
 
-        // The Round Stopwatch keeps the same rule: ticked on a page drawn before the start (its script ticks a box a
-        // restored form left empty), "Start in 10 s + reveal 1 puzzle" sends the reveal, "Test start" never does
+        // A ticked start that revealed (its clock passed start + the delay), then Reset: nothing is left to reveal - no
+        // tick, no "Test start", no "(test run)", as the server draws it after a reload (below); the next start sends
+        // no reveal and asks nothing. Ended within a delay the reveal was taken back: ticked again. A start another page
+        // made shows only as `reveal_not_allowed` - then the same
+        $out = ['shown' => false, 'testStart' => false, 'checked' => false, 'disabled' => true, 'mainSaysTestRun' => false];
+        $goneCounting = [...$out, 'mainSaysTestRun' => true, 'screen' => 'countdown'];
+        $tickedAgain = ['shown' => true, 'testStart' => true, 'checked' => true, 'disabled' => false, 'mainSaysTestRun' => false, 'screen' => 'waiting'];
         self::assertSame([
+            'tickedStart' => [...$goneCounting, 'testStart' => false, 'sent' => ['route' => 'schedule', 'reveal' => '1']],
+            'running' => [...$goneCounting, 'screen' => 'running'],
+            'ended' => [...$goneCounting, 'screen' => 'ended'],
+            'reset' => [...$out, 'screen' => 'waiting'],
+            'nextStart' => [...$goneCounting, 'mainSaysTestRun' => false, 'sent' => ['route' => 'schedule', 'reveal' => null], 'asked' => 0],
+            'resetWithinDelay' => $tickedAgain,
+            'resetWithinDelayStart' => [...$goneCounting, 'sent' => ['route' => 'schedule', 'reveal' => '1']],
+            'elsewhereReset' => $tickedAgain,
+            'elsewhereRefused' => [...$out, 'screen' => 'waiting', 'sent' => ['route' => 'schedule', 'reveal' => '1']],
+            'elsewhereNextStart' => ['sent' => ['route' => 'schedule', 'reveal' => null], 'asked' => 0],
+        ], $results['revealedRun']);
+
+        // The Round Stopwatch keeps the same rule: ticked on a page drawn before the start by its script (never drawn
+        // ticked: before the lazy script connects a start carries no reveal), "Start in 10 s + reveal 1 puzzle" sends
+        // the reveal, "Test start" never does
+        self::assertSame([
+            'beforeConnect' => ['checked' => false],
             'loaded' => ['checked' => true, 'suffix' => true],
             'startInTen' => ['countdown' => '10', 'reveal' => '1', 'hash' => true],
             'testStart' => ['countdown' => '10', 'reveal' => null, 'hash' => false],
             'unticked' => ['checked' => false, 'suffix' => false, 'sent' => ['countdown' => '10', 'reveal' => null, 'hash' => false]],
         ], $results['stopwatch']);
+
+        // What a reload draws once the ticked start revealed and the stopwatch was Reset: no tick, no "Test start", no
+        // "(test run)" - what the page above turned into by itself
+        $connection->executeStatement(
+            'UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_first_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id',
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $connection->executeStatement(
+            'UPDATE competition_round_puzzle SET reveal_at = :at WHERE id = :id',
+            ['at' => TestClock::now()->modify('-10 minutes')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+        $afterReveal = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $afterReveal->filter('#online-control-reveal'));
+        self::assertCount(0, $afterReveal->filter('[data-online-control-test-start]'));
+        self::assertCount(0, $afterReveal->filter('[data-online-control-test-run]'));
+        self::assertCount(1, $afterReveal->filter('[data-action="online-control#startInTen"]'));
     }
 
     /**

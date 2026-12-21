@@ -94,9 +94,10 @@ final class StopwatchRevealPagesTest extends WebTestCase
 
     /**
      * A round with online timing (B3 of the February plan, like its control room): the box starts ticked on a page
-     * drawn before the start, and "Test start" is a form of its own that never carries the reveal (no
-     * `data-stopwatch-reveal-start`) and asks first. Drawn during the countdown, nothing is ticked: its hash is of that
-     * state.
+     * drawn before the start - by its controller (`preticked`), never drawn ticked: the forms post by themselves and
+     * only the controller adds the reveal - and "Test start" is a start form of its own (clicked_at) that never
+     * carries the reveal (no `data-stopwatch-reveal-start`) and asks first. Drawn during the countdown, nothing is
+     * ticked: its hash is of that state.
      */
     public function testAnOnlineRoundsBoxStartsTickedBesideATestStart(): void
     {
@@ -108,12 +109,13 @@ final class StopwatchRevealPagesTest extends WebTestCase
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
 
         self::assertResponseIsSuccessful();
-        self::assertNotNull($page->filter('#round-stopwatch-reveal')->attr('checked'));
+        self::assertNull($page->filter('#round-stopwatch-reveal')->attr('checked'));
         self::assertSame('true', $page->filter('[data-round-stopwatch-reveal-preticked-value]')->attr('data-round-stopwatch-reveal-preticked-value'));
         self::assertStringContainsString('Test start', $page->filter('[data-stopwatch-reveal]')->text());
         $test = $page->filter('form[data-stopwatch-test-start]');
         self::assertCount(1, $test);
         self::assertNull($test->attr('data-stopwatch-reveal-start'));
+        self::assertNotNull($test->attr('data-stopwatch-start'), 'the press moment goes with it (clicked_at)');
         self::assertStringEndsWith('/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/schedule', (string) $test->attr('action'));
         self::assertSame('10', $test->filter('input[name="countdown"]')->attr('value'));
         self::assertSame('Test start (the puzzle stays secret)', trim($test->filter('button')->text()));

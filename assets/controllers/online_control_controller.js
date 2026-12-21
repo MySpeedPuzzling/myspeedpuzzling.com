@@ -78,6 +78,15 @@ export default class extends Controller {
         // the state after it (`revealHash`), the tick stays off and says "Reload the page" - never reloaded for the host
         // (the control room carries their live video and microphone)
         this.revealHashStale = false;
+        // A ticked start of this page went through (`tickedStart`) and its clock passed start + the round's reveal
+        // delay (`tickedStartRevealed`, seen on the running or ended screen): the puzzles are out. Back in `waiting`
+        // (a Reset) nothing is left to reveal - `revealGone`: the tick and "Test start" go, as on a reload
+        // (the server draws neither for a round with nothing waiting). A cancel, a stop or reset within the delay
+        // and a test run leave the puzzles waiting: the tick comes back ticked. A start another page made is not
+        // known here - its reveal shows as the server's `reveal_not_allowed` at the next ticked start (revealGone too)
+        this.tickedStart = false;
+        this.tickedStartRevealed = false;
+        this.revealGone = false;
         this.filter = 'all';
         this.tiles = new Map();
         this.busy = false;
@@ -326,6 +335,11 @@ export default class extends Controller {
     // ---------------------------------------------------------------- the actions
 
     startInTen() {
+        // A second press while the first one is on its way: no question, nothing sent (act() would drop it anyway)
+        if (this.busy) {
+            return;
+        }
+
         const reveal = this.revealFields();
 
         if (reveal !== null) {
@@ -335,6 +349,11 @@ export default class extends Controller {
 
     scheduleAt(event) {
         event.preventDefault();
+
+        if (this.busy) {
+            return;
+        }
+
         const reveal = this.revealFields();
 
         if (reveal !== null) {
@@ -355,6 +374,10 @@ export default class extends Controller {
      * after its own question (it says a Reset comes before the real start)
      */
     testStart(event) {
+        if (this.busy) {
+            return;
+        }
+
         const question = event.currentTarget.dataset.confirm;
 
         if (typeof question === 'string' && question !== '' && !window.confirm(question)) {
@@ -440,7 +463,12 @@ export default class extends Controller {
         this.busy = false;
 
         if (this.hasRevealCheckboxTarget) {
-            if (answer.error === 'reveal_changed_meanwhile' || answer.error === 'reveal_not_allowed') {
+            if (answer.error === 'reveal_not_allowed') {
+                // Nothing waits for the stopwatch start any more (a start another page made revealed it): the tick and
+                // "Test start" go, as on a reload - the next press starts without a reveal
+                this.revealGone = true;
+                this.giveRevealTickBack();
+            } else if (answer.error === 'reveal_changed_meanwhile') {
                 // A list that changed meanwhile is not confirmed again from this page: the organiser reloads it to see
                 // the list as it is now (`revealRefused` stays until then)
                 this.revealRefused = true;
@@ -455,7 +483,10 @@ export default class extends Controller {
 
                 this.giveRevealTickBack();
             } else if (answer.stopwatch && doneKey === 'done_scheduled') {
-                // A start goes through once: away while it is scheduled, back by renderClock() once `waiting` again
+                // A start goes through once: away while it is scheduled, back by renderClock() once `waiting` again -
+                // unless it was ticked and its clock passed the reveal moment (tickedStart)
+                this.tickedStart = fields.reveal === '1';
+                this.tickedStartRevealed = false;
                 this.revealCheckboxTarget.checked = false;
                 this.revealCheckboxTarget.disabled = true;
                 this.renderTestRunMarks();
@@ -483,11 +514,46 @@ export default class extends Controller {
      * that changed meanwhile is refused by the server (nothing starts).
      */
     giveRevealTickBack() {
-        const usable = !this.revealRefused && !this.revealHashStale;
+        const usable = !this.revealGone && !this.revealRefused && !this.revealHashStale;
         this.revealCheckboxTarget.disabled = !usable;
         this.revealCheckboxTarget.checked = usable;
         this.renderRevealReload();
         this.renderTestRunMarks();
+        this.renderRevealGone();
+    }
+
+    /**
+     * Nothing left to reveal (`revealGone`): the tick and "Test start" hidden on every screen, as the server draws a
+     * round without puzzles waiting for the stopwatch start
+     */
+    renderRevealGone() {
+        if (!this.revealGone) {
+            return;
+        }
+
+        for (const element of this.element.querySelectorAll('[data-online-control-reveal], [data-online-control-test-start]')) {
+            element.hidden = true;
+        }
+    }
+
+    /**
+     * A ticked start of this page: its puzzles are out once the clock passed start + the round's reveal delay
+     * (RoundPuzzleReveal::stopwatchRevealAt()) - running past it, or ended after it. A stop or reset before it takes
+     * the reveal back on the server.
+     */
+    noteRevealMoment(view) {
+        if ((view.screen !== 'running' && view.screen !== 'ended') || typeof view.startedAtMs !== 'number') {
+            return;
+        }
+
+        const delayMinutes = Number(this.revealCheckboxTarget.dataset.revealDelayMinutes ?? 0);
+        const revealAtMs = view.startedAtMs + (Number.isFinite(delayMinutes) ? delayMinutes : 0) * 60_000;
+        // Ended: by a stop or by the time limit, whichever came first (deriveView())
+        const reached = view.screen === 'ended' && typeof view.endedAtMs === 'number' ? view.endedAtMs : this.clock.serverNow();
+
+        if (reached >= revealAtMs) {
+            this.tickedStartRevealed = true;
+        }
     }
 
     revealChanged() {
@@ -506,7 +572,8 @@ export default class extends Controller {
         const reveals = this.revealCheckboxTarget.checked && !this.revealCheckboxTarget.disabled;
 
         for (const mark of this.element.querySelectorAll('[data-online-control-test-run]')) {
-            mark.hidden = reveals;
+            // Nothing left to reveal: no start is a test run any more
+            mark.hidden = reveals || this.revealGone;
         }
     }
 
@@ -585,6 +652,10 @@ export default class extends Controller {
         const view = this.view();
         const screen = view.screen;
 
+        if (this.hasRevealCheckboxTarget && this.tickedStart && !this.tickedStartRevealed) {
+            this.noteRevealMoment(view);
+        }
+
         if (screen !== this.shownScreen) {
             if (this.hasRevealCheckboxTarget) {
                 // First drawn outside `waiting`: the page's reveal hash is of another stopwatch state (revealHashStale)
@@ -592,9 +663,17 @@ export default class extends Controller {
                     this.revealHashStale = true;
                 }
 
+                // Back in `waiting` after this page's ticked start: out if its clock passed the reveal moment (a Reset
+                // after the run), else still waiting (cancelled, or stopped/reset within the delay)
+                if (this.shownScreen !== null && screen === 'waiting' && this.tickedStart) {
+                    this.revealGone = this.revealGone || this.tickedStartRevealed;
+                    this.tickedStart = false;
+                    this.tickedStartRevealed = false;
+                }
+
                 // Drawn in `waiting`, or back in it - a start cancelled here, on the Round Stopwatch or in another tab,
-                // or a run reset: "Reveal … at GO" ticked - unless refused or of another state, then off with "Reload
-                // the page"
+                // or a test run reset: "Reveal … at GO" ticked - unless refused or of another state, then off with
+                // "Reload the page"; nothing left to reveal: gone
                 if (this.shownScreen === null || screen === 'waiting') {
                     this.giveRevealTickBack();
                 }
@@ -608,6 +687,8 @@ export default class extends Controller {
             for (const element of this.element.querySelectorAll('[data-online-control-when]')) {
                 element.hidden = !element.dataset.onlineControlWhen.split(' ').includes(screen);
             }
+
+            this.renderRevealGone();
 
             // Once ended the next step ("Publish results" / "Review") is the one solid button: "Hold to talk" (live
             // video) turns outline, the same button

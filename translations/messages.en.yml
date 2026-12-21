@@ -16852,7 +16852,7 @@ competition_toolkit:
             # After "Start in 10 s" / "Schedule" while the tick is off
             test_run: "(test run)"
             test_start: "[0,1]Test start (the puzzle stays secret)|]1,Inf[Test start (the puzzles stay secret)"
-            test_confirm: "[0,1]Start a test run in 10 s? The puzzle stays secret. Once it has started, the real start needs a Reset first: clear any test results at the Results desk, then Reset the stopwatch on the Round stopwatch page.|]1,Inf[Start a test run in 10 s? The puzzles stay secret. Once it has started, the real start needs a Reset first: clear any test results at the Results desk, then Reset the stopwatch on the Round stopwatch page."
+            test_confirm: "[0,1]Start a test run in 10 s? The puzzle stays secret. Cancelled within the 10 s, nothing changes. Once the test run has started, the real start needs a Reset first: clear any test results at the Results desk, then Reset the stopwatch on the Round stopwatch page.|]1,Inf[Start a test run in 10 s? The puzzles stay secret. Cancelled within the 10 s, nothing changes. Once the test run has started, the real start needs a Reset first: clear any test results at the Results desk, then Reset the stopwatch on the Round stopwatch page."
             confirm: "[0,1]Reveal %puzzles% at GO? Once out, it can never be hidden again.|]1,Inf[Reveal %puzzles% at GO? Once out, they can never be hidden again."
             confirm_delayed: "[0,1]Reveal %puzzles% %minutes% min after GO? Once out, it can never be hidden again.|]1,Inf[Reveal %puzzles% %minutes% min after GO? Once out, they can never be hidden again."
             reload: "[0,1]Reload the page to reveal the puzzle at GO.|]1,Inf[Reload the page to reveal the puzzles at GO."

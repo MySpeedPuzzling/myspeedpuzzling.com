@@ -9,6 +9,8 @@ use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
 use SpeedPuzzling\Web\Repository\OnlineTableRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,6 +44,7 @@ final class CompeteLoungeBlockController extends AbstractController
         private readonly OnlineMessageRepository $onlineMessageRepository,
         private readonly OnlineTableRepository $onlineTableRepository,
         private readonly MessageBusInterface $messageBus,
+        private readonly LoungeSignal $loungeSignal,
     ) {
     }
 
@@ -119,6 +122,16 @@ final class CompeteLoungeBlockController extends AbstractController
             blockerId: $playerId,
             blockedId: $writer->player->id->toString(),
         ));
+
+        // A line at a table (F3): there a block counts both ways, so the writer's page must let go of the blocker at
+        // once - the table chat's next read takes back what it shows of them (GetLoungeMessages `deleted`), the
+        // venue's drops their seat and voice. The same two signals as any table write, nothing named
+        $tableId = $line->scope === null ? null : LiveVideoScope::fromValue($line->scope)->tableId();
+
+        if ($tableId !== null) {
+            $this->loungeSignal->chatChanged($day, $tableId);
+            $this->loungeSignal->venueChanged($day);
+        }
 
         return $this->api->json(['done' => true]);
     }

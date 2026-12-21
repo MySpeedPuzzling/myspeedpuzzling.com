@@ -1655,7 +1655,11 @@ sit together, and nothing tells a block apart from what happens anyway: such a t
 while both sat there: the table stays, the other is gone from it for them); sitting down or knocking there is answered as
 at a closed table (`table_gone`); letting in a knocker blocked either way by somebody sitting there (a block made since the
 knock) does not seat them - the knock goes, as a "Not now" ("Not this time" to them, a knock that went to whoever
-answered), never a "full" at a table that is not.
+answered), never a "full" at a table that is not. A block made while both sit there also takes back the other's lines
+the page already shows: the table chat's `deleted` lists them (`GetLoungeMessages::forViewer()` with `since`, the same
+statement), so they go as a host's deleted line goes. A Block on a table's line (`compete_lounge_block`) signals that
+table's chat and the venue at once (`CompeteLoungeBlockControllerTest`), so the writer's page reads again and lets go;
+a block made elsewhere on the site is taken at the table's next read (walked 2026-12-21: gone 0.9 s after that read).
 
 **Answers.** `…/venue`: `lounge.tables` (refs `{id, number, name, knock, seats, knocks, hosts, closesAtMs, countdownFromMs}`
 - ids only, never a name; a table with somebody the viewer blocked or who blocked them is not listed, at their own table

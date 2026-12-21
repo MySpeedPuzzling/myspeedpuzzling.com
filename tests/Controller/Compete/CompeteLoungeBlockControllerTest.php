@@ -135,6 +135,44 @@ final class CompeteLoungeBlockControllerTest extends WebTestCase
         self::assertStringNotContainsString('data-compete-lounge-block-token', (string) $this->browser->getResponse()->getContent());
     }
 
+    /**
+     * A block on a line at a table (F3: there it counts both ways) tells the table's pages and the venue at once, so the
+     * writer's page takes back what it shows of the blocker (the table chat's `deleted`) and drops their seat - a block
+     * on a hall line tells no table
+     */
+    public function testABlockAtATableTellsTheTableAndTheVenue(): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE competition_participant SET player_id = :player WHERE id = :id',
+            ['player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        $scope = LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;
+        $tableId = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Tea', false));
+        $tableLine = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage($tableLine, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, null, 'At the table', $tableId));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $signals = function (): array {
+            $hub = $this->browser->getContainer()->get(\SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            self::assertInstanceOf(\SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub::class, $hub);
+
+            return array_map(static fn (\Symfony\Component\Mercure\Update $update): string => $update->getData(), $hub->getPublishedUpdates());
+        };
+
+        $this->block(self::ARTHUR_LINE);
+        self::assertSame(['done' => true], $this->answer());
+        self::assertSame([], array_values(array_filter($signals(), static fn (string $data): bool => str_contains($data, '"online.table"'))), 'a hall line tells a table');
+
+        $this->connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker', ['blocker' => PlayerFixture::PLAYER_REGULAR]);
+        $this->block($tableLine);
+        self::assertSame(['done' => true], $this->answer());
+        $sent = implode("\n", $signals());
+        self::assertStringContainsString('"online.table"', $sent, 'the table\'s pages are not told');
+        self::assertStringContainsString(strtolower($tableId), $sent);
+        self::assertStringContainsString('"online.venue"', $sent, 'the venue is not told');
+    }
+
     private function block(string $lineId): void
     {
         self::forgetCachedAccess($this->browser);

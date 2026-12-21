@@ -196,7 +196,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   goes (`event_deletion()`, `_delete_text.html.twig`); publishing names rounds without a puzzle (`publish_missing`).
 - **Overview** (`manage_competition`, `/en/manage-event/<id>`): the round to work on now (`LeagueNightsNow` over `EventRound`,
   the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
-  begun), then how it is set up. The wizard ends here.
+  begun), then how it is set up - an online event's without the Referees row while it has no referee, as on More
+  (demo rehearsal, 2026-12-21). The wizard ends here.
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,

@@ -12164,7 +12164,6 @@ online_rounds:
     control:
         more: "Další k velínu"
         people: "Soutěžící"
-        message: "Zpráva na obrazovky"
         summary:
             ready: "Připraveno: %count% z %of%"
             finished: "Dokončilo: %count% z %of%"
@@ -12576,7 +12575,6 @@ online_rounds:
         names_loading: "Jména se načítají…"
         title: "Video"
         intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
-        open_studio: "Studio"
         try_again: "Zkusit znovu"
         connection:
             connecting: "Připojování…"

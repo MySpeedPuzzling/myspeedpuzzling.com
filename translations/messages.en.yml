@@ -12411,7 +12411,6 @@ online_rounds:
     control:
         more: "More of the control room"
         people: "Puzzlers"
-        message: "Message on the screens"
         summary:
             ready: "Ready: %count% of %of%"
             finished: "Finished: %count% of %of%"
@@ -12823,7 +12822,6 @@ online_rounds:
         names_loading: "Names are loading…"
         title: "Video"
         intro: "Every puzzle camera of the round, live. Click a camera - or press Enter on it - to see it large. Turn on the microphone to talk to all the participants."
-        open_studio: "Studio"
         try_again: "Try again"
         connection:
             connecting: "Connecting…"

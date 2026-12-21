@@ -12165,7 +12165,6 @@ online_rounds:
     control:
         more: "Más de la sala de control"
         people: "Participantes"
-        message: "Mensaje en las pantallas"
         summary:
             ready: "Listos: %count% de %of%"
             finished: "Terminados: %count% de %of%"
@@ -12577,7 +12576,6 @@ online_rounds:
         names_loading: "Cargando los nombres…"
         title: "Vídeo"
         intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
-        open_studio: "Estudio"
         try_again: "Reintentar"
         connection:
             connecting: "Conectando…"

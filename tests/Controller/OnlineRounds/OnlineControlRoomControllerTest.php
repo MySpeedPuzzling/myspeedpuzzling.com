@@ -93,6 +93,12 @@ final class OnlineControlRoomControllerTest extends WebTestCase
 
         // No intro under the title: "Start in 10 s" stands on the first screen (host quick wins, 2026-12-21)
         self::assertCount(0, $crawler->filter('[data-online-control-intro]'));
+
+        // The quiet ways: the day's Stage by its own name, also without live video; no "Message on the screens" any more
+        $stage = $crawler->filter('.online-control-ways [data-online-tool="stage"]');
+        self::assertSame('/en/online-competitions/' . self::COMPETITION . '/stage?round=' . self::ROUND, $stage->attr('href'));
+        self::assertSame('Stage', trim($stage->text()));
+        self::assertCount(0, $crawler->filter('[data-online-tool="message"]'));
     }
 
     /**

@@ -343,8 +343,9 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   waits for a review, else **Review · N** (solid) - `endedLeadsTo()`. "Reveal <puzzle> at GO" is the start row's first
   part, directly left of Start in 10 s (amber "Test run" while unticked). Quiet ways under it: Messages (jumps to the box,
   which stands below the people), Stopwatch screen, Personal links
-  (the links section of Online timing), and "Message on the screens" (Live control, only with the toolkit) - where a
-  message form can go later. Without live video a row per person (`assets/online/control_rows.js`): name, one word of
+  (the links section of Online timing), and **Stage** (`online_stage` of the round's day, a new tab; since 2026-12-21 it
+  replaces "Message on the screens", the toolkit's Live control, which stays in the event's More). The ⋯ item to the
+  same page with video is called "Stage" too (was "Studio"). Without live video a row per person (`assets/online/control_rows.js`): name, one word of
   state, a time; the chips on a tap; who needs help first and the most urgent first among them (offline, late, camera off
   ... then "Not started - time runs", then never opened - `urgencyOf()`), the finished folded behind one line ("Finished or sent their
   pieces: 9") in the whole list; nothing moves while a row is open or 3 s after a touch. With live video the console keeps

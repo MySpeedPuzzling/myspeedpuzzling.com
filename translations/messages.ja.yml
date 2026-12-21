@@ -12156,7 +12156,6 @@ online_rounds:
     control:
         more: "コントロールルームのその他"
         people: "参加者"
-        message: "画面へのメッセージ"
         summary:
             ready: "準備完了：%of%人中%count%人"
             finished: "完成：%of%人中%count%人"
@@ -12568,7 +12567,6 @@ online_rounds:
         names_loading: "名前を読み込み中…"
         title: "映像"
         intro: "このラウンドのすべてのパズル用カメラをライブで表示します。カメラをクリックする（またはカメラを選んでEnterキーを押す）と、拡大表示されます。マイクをオンにすると、会場の全員に話しかけられます。"
-        open_studio: "スタジオ"
         try_again: "再試行"
         connection:
             connecting: "接続中…"

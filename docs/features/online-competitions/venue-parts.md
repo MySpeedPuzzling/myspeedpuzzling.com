@@ -612,7 +612,7 @@ controller, listed below.
   the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
   `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
-  (open) and `waiting` (folded behind "Change my settings"; the device stays ready, so it never drops out of the ready
+  and `waiting`, both folded behind "Change my settings" (Get ready folded too since 2026-12-21, puzzler quick wins; the device stays ready, so it never drops out of the ready
   count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
   (part B; no fake switch).
 - **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A

@@ -308,7 +308,7 @@ const scenarios = {
         assert.equal(showsSettings(flow.deviceLook({ mode: 'camera', state: simpleTimer, deviceId: 'd1' })), true);
     },
 
-    'settings: open on Get ready, folded on the lobby behind "Change my settings"': async () => {
+    'settings: folded on Get ready and on the lobby behind "Change my settings"': async () => {
         const element = mountElement('settings');
         const panel = createSettingsPanel({ storage: memoryStorage(), mic: () => ({ stop() {} }) });
         const { context } = contextFor('en', 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
@@ -316,9 +316,13 @@ const scenarios = {
         panel.update({}, { screen: 'checklist' });
         const toggle = element.querySelector('.compete-settings__toggle');
         const body = element.querySelector('.compete-settings__body');
-        assert.equal(toggle.hidden, true);
+        assert.equal(toggle.hidden, false, 'Get ready folds it too');
+        assert.equal(text(toggle), 'Change my settings');
+        assert.equal(body.hidden, true);
+        toggle.click();
         assert.equal(body.hidden, false);
 
+        // The lobby starts folded again
         panel.update({}, { screen: 'waiting' });
         assert.equal(toggle.hidden, false);
         assert.equal(text(toggle), 'Change my settings');

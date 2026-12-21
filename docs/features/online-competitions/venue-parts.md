@@ -1634,8 +1634,11 @@ counts), the lounge's end; every close but the empty one shows a 30 s countdown 
 when the work fails, so the next read tries again), queues taking whoever no longer counts out of the table's video room
 (`LoungeRemoval::fromTables(queued: true)` → `RemoveFromLoungeTables` on `async`: up to 25 × 8 RealtimeKit calls never
 wait in a phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key)
-and signals the venue. After a person's own act (a host's Leave or Close, somebody leaving or moving) the same message
-runs at once (`sync`): an old key must not keep hearing the table once its pages no longer show that person. A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
+and signals the venue. Solving again (an undo or "Keep puzzling" in the events POST, `LoungeSolvingAgain`) queues it
+too: the solve's request never waits on RealtimeKit, and the read rule already leaves a solver out. After a person's
+own act in the lounge (a host's Leave or Close, somebody leaving or moving) the same message runs at once (`sync`): an
+old key must not keep hearing the table once its pages no longer show that person. A failed deletion is retried either
+way (`RetryLiveVideoRemoval` on `async`). A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
 
 **No flooding** (2026-12-21): only tables somebody sits at count toward the 25 (`LoungeTables::countingTowardsTheCap()`,
 the open write and `tablesOpenable` alike) - an empty table waiting its 2 minutes holds none; a table its opener leaves
@@ -1657,8 +1660,9 @@ at a closed table (`table_gone`); letting in a knocker blocked either way by som
 knock) does not seat them - the knock goes, as a "Not now" ("Not this time" to them, a knock that went to whoever
 answered), never a "full" at a table that is not. A block made while both sit there also takes back the other's lines
 the page already shows: the table chat's `deleted` lists them (`GetLoungeMessages::forViewer()` with `since`, the same
-statement), so they go as a host's deleted line goes. A Block on a table's line (`compete_lounge_block`) signals that
-table's chat and the venue at once (`CompeteLoungeBlockControllerTest`), so the writer's page reads again and lets go;
+statement, only lines since the viewer's seat), so they go as a host's deleted line goes. A lounge Block
+(`compete_lounge_block`) signals the chat of the line's table and of the blocker's own table (a hall line while both
+sit together) and the venue at once (`CompeteLoungeBlockControllerTest`), so the pages there read again and let go;
 a block made elsewhere on the site is taken at the table's next read (walked 2026-12-21: gone 0.9 s after that read).
 
 **Answers.** `…/venue`: `lounge.tables` (refs `{id, number, name, knock, seats, knocks, hosts, closesAtMs, countdownFromMs}`

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
 use SpeedPuzzling\Web\Repository\OnlineTableRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use SpeedPuzzling\Web\Services\Lounge\LoungeTables;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -45,6 +46,7 @@ final class CompeteLoungeBlockController extends AbstractController
         private readonly OnlineTableRepository $onlineTableRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly LoungeSignal $loungeSignal,
+        private readonly LoungeTables $loungeTables,
     ) {
     }
 
@@ -123,13 +125,20 @@ final class CompeteLoungeBlockController extends AbstractController
             blockedId: $writer->player->id->toString(),
         ));
 
-        // A line at a table (F3): there a block counts both ways, so the writer's page must let go of the blocker at
-        // once - the table chat's next read takes back what it shows of them (GetLoungeMessages `deleted`), the
-        // venue's drops their seat and voice. The same two signals as any table write, nothing named
-        $tableId = $line->scope === null ? null : LiveVideoScope::fromValue($line->scope)->tableId();
+        // At a table (F3) a block counts both ways, so the pages there must let go of the blocker at once - the table
+        // chat's next read takes back what it shows of them (GetLoungeMessages `deleted`), the venue's drops their seat
+        // and voice. The line's table and the blocker's own (a hall line while both sit together); the same two signals
+        // as any table write, nothing named
+        $tables = array_unique(array_filter([
+            $line->scope === null ? null : LiveVideoScope::fromValue($line->scope)->tableId(),
+            $this->loungeTables->tableOf($day, $access->participant->id->toString()),
+        ]));
 
-        if ($tableId !== null) {
+        foreach ($tables as $tableId) {
             $this->loungeSignal->chatChanged($day, $tableId);
+        }
+
+        if ($tables !== []) {
             $this->loungeSignal->venueChanged($day);
         }
 

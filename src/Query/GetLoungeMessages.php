@@ -122,10 +122,10 @@ SQL,
         // has of the other one - dropped like a deleted line, the same statement (the hall's own blocks: the page's
         // own `hidden`, lounge_panel.js)
         $hiddenWriter = $since === null ? '' : <<<SQL
- OR EXISTS (
+ OR (message.received_at >= :since AND EXISTS (
     SELECT 1 FROM competition_participant writer
     WHERE writer.id = message.participant_id AND writer.player_id IN (:blocked)
-)
+))
 SQL;
         /** @var list<string> $deleted */
         $deleted = $this->database->fetchFirstColumn(
@@ -137,7 +137,7 @@ WHERE message.scope = :scope AND message.channel = 'lounge' AND (message.deleted
 SQL,
             $since === null
                 ? ['scope' => $scope, 'from' => $last - self::DELETED_WINDOW]
-                : ['scope' => $scope, 'from' => $last - self::DELETED_WINDOW, 'blocked' => $parameters['blocked']],
+                : ['scope' => $scope, 'from' => $last - self::DELETED_WINDOW, 'blocked' => $parameters['blocked'], 'since' => $parameters['since']],
             $since === null ? [] : $types,
         );
 

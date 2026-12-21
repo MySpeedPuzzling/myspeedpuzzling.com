@@ -122,6 +122,24 @@ final readonly class LoungeTables
     }
 
     /**
+     * The open table this person sits at now (a seat that counts), or null - the same read as of()
+     *
+     * @phpstan-impure
+     */
+    public function tableOf(LoungeDay $day, string $participantId): null|string
+    {
+        foreach ($this->of($day) as $open) {
+            foreach ($open['seats'] as $seat) {
+                if ($seat->participant !== null && $seat->participant->id->toString() === strtolower($participantId)) {
+                    return $open['table']->id->toString();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Does this host visit this open table now? - what a host's key of a table asks
      *
      * @phpstan-impure read again after a key is made

@@ -171,6 +171,15 @@ final class CompeteLoungeBlockControllerTest extends WebTestCase
         self::assertStringContainsString('"online.table"', $sent, 'the table\'s pages are not told');
         self::assertStringContainsString(strtolower($tableId), $sent);
         self::assertStringContainsString('"online.venue"', $sent, 'the venue is not told');
+
+        // A hall line while both sit at one table (the Block the page offers): the blocker's own table is told
+        $this->connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker', ['blocker' => PlayerFixture::PLAYER_REGULAR]);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        $this->block(self::ARTHUR_LINE);
+        self::assertSame(['done' => true], $this->answer());
+        $sent = implode("\n", $signals());
+        self::assertStringContainsString('"online.table"', $sent, 'the table both sit at is not told of a block on a hall line');
+        self::assertStringContainsString(strtolower($tableId), $sent);
     }
 
     private function block(string $lineId): void

@@ -24,16 +24,19 @@ export const SELF_SETTLE_MS = 4000;
 
 /**
  * What the lobby says: the read's count, with this device counted while the read may not hold it yet (never over the
- * total). The next read started after SELF_SETTLE_MS corrects it.
+ * total). The next read started after SELF_SETTLE_MS corrects it. `selfHere`: this page stands in the lobby of a round
+ * without the "I'm ready" step - it has joined, so never "Joined: 0 of 6" while a read from before its first contact
+ * is the latest (the next read counts it among the others).
  */
-export function shownCount(count, selfPending) {
+export function shownCount(count, selfPending, selfHere = false) {
     if (count === null) {
         return null;
     }
 
     const ready = Math.min(count.total, count.ready + (selfPending ? 1 : 0));
+    const joined = Math.min(count.total, Math.max(ready, count.joined ?? count.ready, selfHere ? 1 : 0));
 
-    return { ready, joined: Math.max(ready, count.joined ?? count.ready), total: count.total };
+    return { ready, joined, total: count.total };
 }
 
 /**
@@ -84,7 +87,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             return;
         }
 
-        const shown = shownCount(count, selfPending);
+        const shown = shownCount(count, selfPending, !asksReady);
 
         if (shown === null) {
             line.textContent = '';

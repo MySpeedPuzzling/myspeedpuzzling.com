@@ -417,6 +417,10 @@ const scenarios = {
         assert.deepEqual(shownCount({ ready: 95, joined: 95, total: 150 }, true), { ready: 96, joined: 96, total: 150 });
         assert.deepEqual(shownCount({ ready: 5, joined: 5, total: 5 }, true), { ready: 5, joined: 5, total: 5 }, 'never over the total');
         assert.deepEqual(shownCount({ ready: 95, joined: 99, total: 150 }, false), { ready: 95, joined: 99, total: 150 });
+        // Without the step, the page in the lobby has joined: never "Joined: 0 of 1" from a read before its first contact
+        assert.deepEqual(shownCount({ ready: 0, joined: 0, total: 1 }, false, true), { ready: 0, joined: 1, total: 1 });
+        assert.deepEqual(shownCount({ ready: 0, joined: 3, total: 6 }, false, true), { ready: 0, joined: 3, total: 6 }, 'already among them');
+        assert.deepEqual(shownCount({ ready: 0, joined: 0, total: 1 }, false, false), { ready: 0, joined: 0, total: 1 }, 'with the step: as read');
 
         const timers = fakeTimers();
         // The server: this phone's ready arrives after the first read; somebody else gets ready later

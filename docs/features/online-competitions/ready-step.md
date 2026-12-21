@@ -133,7 +133,8 @@ nobody filmed).
     has one too, and nobody but the hosts may notice it (`AdvanceRunSecrecyTest`);
     `lobby_panel.js readyCount()` falls back to `ready` for an answer of before). It counts contact ever (from Postgres,
     the shared board answer), not who has the page open now - a phone closed after its first event still counts; the
-    hosts' numbers above are the presence.
+    hosts' numbers above are the presence. The page in the lobby counts itself (`shownCount(…, selfHere)`): a read
+    from before its first contact never says "Joined: 0 of 1 pair" to the person standing in it (seen in the walk).
 
 ## Tests
 

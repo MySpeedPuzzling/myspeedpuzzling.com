@@ -53,10 +53,10 @@ const facts = { one: {}, many: {} };
 const cases = JSON.parse(readFileSync(path.join(here, 'fixtures/live-event-when-cases.json'), 'utf8'));
 const flat = (when) => [when.state, when.key, when.hours, when.minutes, when.nextStart];
 cases.one.forEach((testCase) => {
-    facts.one[testCase.name] = flat(whenOf(testCase.windows, testCase.now));
+    facts.one[testCase.name] = flat(whenOf(testCase.windows, testCase.at));
 });
 cases.many.forEach((testCase) => {
-    facts.many[testCase.name] = flat(manyOf(testCase.events.map((windows) => whenOf(windows, testCase.now)), testCase.now));
+    facts.many[testCase.name] = flat(manyOf(testCase.events.map((windows) => whenOf(windows, testCase.at)), testCase.at));
 });
 
 const application = Application.start(window.document.documentElement);

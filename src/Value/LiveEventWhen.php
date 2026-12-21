@@ -32,6 +32,11 @@ readonly final class LiveEventWhen
     public const string AFTER = 'after';
     public const string UNKNOWN = 'unknown';
 
+    /** The dot's look (`.live-dot.is-…`): pulsing red, still coral, grey */
+    public const string DOT_LIVE = 'live';
+    public const string DOT_UPCOMING = 'upcoming';
+    public const string DOT_TODAY = 'today';
+
     // A round without a time limit counts as live this long after its start
     public const int LIVE_WITHOUT_LIMIT_SECONDS = 2 * 3600;
 
@@ -152,9 +157,9 @@ readonly final class LiveEventWhen
     public function dot(): string
     {
         return match ($this->state) {
-            self::LIVE => 'live',
-            self::BEFORE, self::BETWEEN => 'upcoming',
-            default => 'today',
+            self::LIVE => self::DOT_LIVE,
+            self::BEFORE, self::BETWEEN => self::DOT_UPCOMING,
+            default => self::DOT_TODAY,
         };
     }
 

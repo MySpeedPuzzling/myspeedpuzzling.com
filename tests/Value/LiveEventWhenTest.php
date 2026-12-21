@@ -46,7 +46,7 @@ final class LiveEventWhenTest extends TestCase
     public static function oneEventCases(): iterable
     {
         foreach (self::cases()['one'] as $case) {
-            yield $case['name'] => [$case['windows'], $case['now'], $case['expect']];
+            yield $case['name'] => [$case['windows'], $case['at'], $case['expect']];
         }
     }
 
@@ -56,7 +56,7 @@ final class LiveEventWhenTest extends TestCase
     public static function manyEventsCases(): iterable
     {
         foreach (self::cases()['many'] as $case) {
-            yield $case['name'] => [$case['events'], $case['now'], $case['expect']];
+            yield $case['name'] => [$case['events'], $case['at'], $case['expect']];
         }
     }
 
@@ -94,11 +94,11 @@ final class LiveEventWhenTest extends TestCase
 
     public function testDotsAndParameters(): void
     {
-        self::assertSame('live', LiveEventWhen::of([[0, 100]], 50)->dot());
-        self::assertSame('upcoming', LiveEventWhen::of([[100, 200]], 0)->dot());
-        self::assertSame('upcoming', LiveEventWhen::of([[0, 100], [300, 400]], 200)->dot());
-        self::assertSame('today', LiveEventWhen::of([[0, 100]], 200)->dot());
-        self::assertSame('today', LiveEventWhen::of([], 0)->dot());
+        self::assertSame(LiveEventWhen::DOT_LIVE, LiveEventWhen::of([[0, 100]], 50)->dot());
+        self::assertSame(LiveEventWhen::DOT_UPCOMING, LiveEventWhen::of([[100, 200]], 0)->dot());
+        self::assertSame(LiveEventWhen::DOT_UPCOMING, LiveEventWhen::of([[0, 100], [300, 400]], 200)->dot());
+        self::assertSame(LiveEventWhen::DOT_TODAY, LiveEventWhen::of([[0, 100]], 200)->dot());
+        self::assertSame(LiveEventWhen::DOT_TODAY, LiveEventWhen::of([], 0)->dot());
         self::assertSame(['%hours%' => 2, '%minutes%' => 30], LiveEventWhen::of([[9000, 9100]], 0)->parameters());
         self::assertSame([], LiveEventWhen::of([], 0)->parameters());
     }

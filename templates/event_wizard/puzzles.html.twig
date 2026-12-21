@@ -39,7 +39,7 @@
         </div>
         {{ include('event_wizard/_bar.html.twig', {back: back, href: path('event_wizard_review', {competitionId: competition_id}), review: path('event_wizard_review', {competitionId: competition_id})}, with_context = false) }}
     {% else %}
-        <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
+        <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}" data-event-wizard-puzzles-secret-field-value="{{ form.secret.vars.full_name }}" data-event-wizard-puzzles-reveal-field-value="{{ form.revealMode.vars.full_name }}">
             {{ form_start(form, {attr: {
                 'data-controller': 'wizard-step',
                 'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
@@ -130,11 +130,14 @@
                             </div>
                         {% endif %}
 
+                        {#- The automatic reveal's time only while this round's puzzles are revealed automatically: its own
+                            choice, else the one chosen above (event_wizard_puzzles_controller.js follows a change) -#}
+                        {%- set reveal = row.override.vars.value is not empty ? row.override.vars.value : (form.secret.vars.checked ? form.revealMode.vars.value : 'public') -%}
                         <details class="mng-more"{% if row.override.vars.value is not empty or not row.override.vars.valid %} open{% endif %} data-event-wizard-puzzles-override>
                             <summary>{{ 'event_wizard.puzzles.change_secret'|trans }}</summary>
                             <div class="wz-fold-body mng-field-narrow">
-                                {{ form_row(row.override, {row_attr: {class: 'mb-2'}}) }}
-                                <p class="form-text mb-0">{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
+                                {{ form_row(row.override, {row_attr: {class: 'mb-2'}, attr: {'data-event-wizard-puzzles-override-choice': ''}}) }}
+                                <p class="form-text mb-0" data-event-wizard-puzzles-automatic-at{{ reveal != 'automatic' ? ' hidden' }}>{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
                             </div>
                         </details>
                     </div>

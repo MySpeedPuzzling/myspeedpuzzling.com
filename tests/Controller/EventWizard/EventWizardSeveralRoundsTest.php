@@ -506,6 +506,8 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(7, $crawler->filter('[data-event-wizard-puzzles-row]'));
         self::assertSelectorExists('input[name="event_wizard_puzzles[revealMode]"][value="stopwatch"]');
+        // Nothing secret yet: no round names its automatic reveal (the script follows every change - WizardSmallScriptsTest)
+        self::assertCount(7, $crawler->filter('[data-event-wizard-puzzles-automatic-at][hidden]'));
 
         $this->submitGrid($crawler, [
             'secret' => '1',
@@ -533,9 +535,14 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertSame(4, $this->database()->fetchOne('SELECT stopwatch_reveal_delay_minutes FROM competition_round WHERE id = :id', ['id' => $ids[0]]));
         self::assertSame(0, $this->database()->fetchOne('SELECT stopwatch_reveal_delay_minutes FROM competition_round WHERE id = :id', ['id' => $ids[6]]));
 
-        // Five rounds left for later: resuming comes back to the grid
+        // Five rounds left for later: resuming comes back to the grid - secret now, revealed automatically as offered
+        // first, so every round names its automatic reveal
         $this->browser->request('GET', '/en/new-event/' . $competitionId);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzles');
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/puzzles');
+        self::assertNotNull($crawler->filter('input[name="event_wizard_puzzles[secret]"]')->attr('checked'));
+        self::assertCount(7, $crawler->filter('[data-event-wizard-puzzles-automatic-at]'));
+        self::assertCount(0, $crawler->filter('[data-event-wizard-puzzles-automatic-at][hidden]'));
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertResponseIsSuccessful();

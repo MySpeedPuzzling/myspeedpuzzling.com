@@ -1,6 +1,7 @@
-// Runs three small controllers of the event wizard in jsdom with the real Stimulus, for tests/WizardSmallScriptsTest.php:
+// Runs four small controllers of the event wizard in jsdom with the real Stimulus, for tests/WizardSmallScriptsTest.php:
 // stale_preview_controller.js ("Add the next dates": the button creates what the list shows) and past_day_controller.js
-// ("This day has passed"), and wizard_bar_controller.js (Back and Continue have a ground only while they float). Prints {scenario: "ok" | error}.
+// ("This day has passed"), wizard_bar_controller.js (Back and Continue have a ground only while they float) and the
+// Puzzles grid's automatic reveal time (event_wizard_puzzles_controller.js). Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
@@ -39,6 +40,8 @@ const application = Application.start(document.documentElement);
 application.register('stale-preview', StalePreviewController);
 application.register('past-day', PastDayController);
 application.register('wizard-bar', WizardBarController);
+const { default: EventWizardPuzzlesController } = await import('../assets/controllers/event_wizard_puzzles_controller.js');
+application.register('event-wizard-puzzles', EventWizardPuzzlesController);
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const hidden = (id) => document.getElementById(id).hidden;
@@ -155,6 +158,31 @@ const scenarios = {
         layout.resized();
         assert.equal(plain(), false, 'the step grew');
         assert.equal(document.getElementById('bar').style.position, '', 'measured without a trace');
+    },
+    async 'the automatic reveal time stands only under a round revealed automatically'() {
+        // As templates/event_wizard/puzzles.html.twig renders it: the reveal chosen once, two rounds with their own choice
+        const choice = (id, value, checked) => `<input type="radio" id="${id}" name="p[revealMode]" value="${value}"${checked ? ' checked' : ''}>`;
+        const round = (id) => `<section data-event-wizard-puzzles-row="${id}"><select id="own-${id}" data-event-wizard-puzzles-override-choice>
+                <option value="" selected></option><option value="public"></option><option value="automatic"></option><option value="stopwatch"></option><option value="manual"></option></select>
+                <p id="at-${id}" data-event-wizard-puzzles-automatic-at>22:40</p></section>`;
+        document.body.innerHTML = `<div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="[]" data-event-wizard-puzzles-secret-field-value="p[secret]" data-event-wizard-puzzles-reveal-field-value="p[revealMode]">
+            <form><input type="checkbox" id="secret" name="p[secret]" checked>${choice('automatic', 'automatic', true)}${choice('stopwatch', 'stopwatch', false)}${choice('manual', 'manual', false)}${round('a')}${round('b')}</form></div>`;
+        await settle();
+        const shown = () => [!hidden('at-a'), !hidden('at-b')];
+        const pick = (id) => { document.getElementById(id).checked = true; document.getElementById(id).dispatchEvent(new Event('change', { bubbles: true })); };
+        assert.deepEqual(shown(), [true, true], 'automatic for every round');
+        pick('stopwatch');
+        assert.deepEqual(shown(), [false, false], 'when I start the round\'s stopwatch');
+        put('own-b', 'automatic', 'change');
+        assert.deepEqual(shown(), [false, true], 'one round automatic on its own');
+        pick('automatic');
+        assert.deepEqual(shown(), [true, true], 'back to automatic');
+        put('own-a', 'stopwatch', 'change');
+        assert.deepEqual(shown(), [false, true], 'one round at the stopwatch start');
+        document.getElementById('secret').checked = false;
+        document.getElementById('secret').dispatchEvent(new Event('change', { bubbles: true }));
+        put('own-a', '', 'change');
+        assert.deepEqual(shown(), [false, true], 'not secret: nothing is revealed - but the round of its own choice');
     },
 };
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
@@ -31,7 +32,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE, the stateless CSRF header). The ban is stored first
  * (BanFromLiveVideo, every new key refused from then on - LiveVideoKeys), then the participant is taken out of every
  * room of the event at RealtimeKit (RemoveFromLiveVideo: `removed` participants deleted, `failed` = RealtimeKit did not
- * delete that many - they may still be in a room: the host is told, asking again tries them again).
+ * delete that many - they may still be in a room: the host is told, asking again tries them again), and only then do
+ * their open stage and studio invitations end (RemovedGuestsLeave; a failure there is a warning, never the answer).
  * `participant_not_found` 404 for somebody of another event, `invalid_fields` 422.
  */
 final class OnlineLiveVideoBanController extends AbstractController
@@ -46,6 +48,7 @@ final class OnlineLiveVideoBanController extends AbstractController
         private readonly LoungeDays $loungeDays,
         private readonly StageSignal $stageSignal,
         private readonly RemovedGuestsLeave $removedGuestsLeave,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -98,16 +101,7 @@ final class OnlineLiveVideoBanController extends AbstractController
             return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
         }
 
-        // Committed - their open invitations end (stage and studio), each in its own transaction
-        $this->removedGuestsLeave->leave($competitionId, $participantId, $access['playerId']);
-
-        // A ban takes the stage too (StageAccess `taken_out`): the pages read it again now, not at their next poll
-        $day = $this->loungeDays->ofRound($access['round']);
-
-        if ($day !== null) {
-            $this->stageSignal->changed($day);
-        }
-
+        // Committed - out of every room at RealtimeKit first: that is what the ban is for
         $removal = new LiveVideoRemoval();
 
         if ($this->liveVideoSettings->isAvailable()) {
@@ -116,6 +110,25 @@ final class OnlineLiveVideoBanController extends AbstractController
                 competitionId: $competitionId,
                 participantIds: [$participantId],
             ))->last(HandledStamp::class)?->getResult() ?? $removal;
+        }
+
+        // Then their open invitations end (stage and studio), each in its own transaction. A failure here leaves an
+        // invitation joined until a page notices (LostStudioGuests, the stage's reads) - never a 500 for a ban that holds
+        try {
+            $this->removedGuestsLeave->leave($competitionId, $participantId, $access['playerId']);
+        } catch (\Throwable $e) {
+            $this->logger->warning('A banned participant\'s stage or studio invitations did not end', [
+                'competition_id' => $competitionId,
+                'participant_id' => $participantId,
+                'exception' => $e,
+            ]);
+        }
+
+        // A ban takes the stage too (StageAccess `taken_out`): the pages read it again now, not at their next poll
+        $day = $this->loungeDays->ofRound($access['round']);
+
+        if ($day !== null) {
+            $this->stageSignal->changed($day);
         }
 
         return OfficialResultsApi::json(['banned' => true, 'removed' => $removal->removed, 'failed' => $removal->failed]);

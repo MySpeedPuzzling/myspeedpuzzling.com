@@ -11710,6 +11710,8 @@ compete:
         empty_mat_take: "Noch nicht aufgenommen"
     screen:
         waiting: "Warten auf den Veranstalter"
+        waiting_host: "Warten, bis der Veranstalter startet"
+        until_start: "bis zum Start"
         starts_in: "Start in %time%"
         starts_in_seconds: "%seconds% s"
         left: "Noch %time%"

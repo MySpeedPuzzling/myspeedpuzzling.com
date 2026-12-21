@@ -42,7 +42,7 @@ Record per device: model, OS + browser version, pass / fail per step, a screensh
 | 7 | "Take the photo" (empty mat) | Row turns green "Taken", Photo uploads "Working"; the server lists an `empty_mat` photo |
 | 8 | Block the camera for the site in the browser settings, reload, Continue | Camera row red "Blocked …" with Try again; "I'm ready" disabled. Allow it again, Try again → live |
 | 9 | "Try it first (1 minute)" | Countdown 10 → 1 with **beeps on 3, 2, 1 and GO**, the stopwatch runs, Finished shows "Your practice time"; at 1:00 an alarm; **the server recorded nothing** |
-| 10 | "I'm ready" | Waiting screen, 00:00, "Waiting for the organiser"; `consent.given` + `device.ready` on the server; a `periodic` photo every 30 s |
+| 10 | "I'm ready" | Waiting screen, "Waiting for the host to start" (a scheduled start: its time as the big number + "until the start"); `consent.given` + `device.ready` on the server; a `periodic` photo every 30 s |
 | 11 | Leave the phone untouched for 3 minutes | The screen never dims or locks (wake lock) |
 | 12 | Lock the phone (side / power button) for 20 s, unlock | The page is back with a notice "This page was in the background for …"; the preview moves again within ~2 s (iOS unmutes, Android re-opens); server: `page.hidden`, `page.visible`, `camera.lost`, `camera.back` |
 | 13 | Organiser: "Start in 10 s" | Every phone shows the countdown **within a second** (the push; without Mercure within ~4 s), beeps on 3-2-1 and GO, Android vibrates at GO. **Film two or three phones side by side: GO within ±100 ms** (criterion P1). Server: `countdown.seen`, `start.seen` (lateMs small), a `start` photo |

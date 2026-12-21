@@ -11709,6 +11709,8 @@ compete:
         empty_mat_take: "Zatím nevyfoceno"
     screen:
         waiting: "Čeká se na organizátora"
+        waiting_host: "Čeká se, až pořadatel odstartuje"
+        until_start: "do startu"
         starts_in: "Start za %time%"
         starts_in_seconds: "%seconds% s"
         left: "Zbývá %time%"

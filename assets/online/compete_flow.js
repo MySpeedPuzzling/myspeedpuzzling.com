@@ -1863,6 +1863,14 @@ export function countdownText(ms) {
 }
 
 /**
+ * The lobby's big number (the time to a start, "4:19" / "2:13:05" / "0:30"): countdownText() without its leading zero -
+ * read like a clock, not like a stopwatch's 00:00.
+ */
+export function lobbyCountdownText(ms) {
+    return countdownText(ms).replace(/^0(?=\d)/, '');
+}
+
+/**
  * The time left in the banner "The round is about to start." (the last COUNTDOWN_MS) - `seconds` is the text with
  * %seconds%; '' without a start
  */

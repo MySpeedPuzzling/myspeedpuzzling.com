@@ -20,6 +20,7 @@ import {
     connectionStatus,
     clockText,
     countdownText,
+    lobbyCountdownText,
     currentFinish,
     deviceIdFrom,
     DEVICE_KEY,
@@ -615,6 +616,12 @@ const scenarios = {
         assert.equal(countdownText(29_001), '00:30');
         assert.equal(countdownText(2 * 3_600_000 + 13 * MINUTE + 4_200), '02:13:05');
         assert.equal(countdownText(0), '00:00');
+
+        // The lobby's big number: read like a clock, without the leading zero
+        assert.equal(lobbyCountdownText(4 * MINUTE + 18_200), '4:19');
+        assert.equal(lobbyCountdownText(30_000), '0:30');
+        assert.equal(lobbyCountdownText(12 * MINUTE), '12:00');
+        assert.equal(lobbyCountdownText(2 * 3_600_000 + 13 * MINUTE + 4_200), '2:13:05');
     },
 
     async 'what the device remembers: consent per participant, the set-up per round, taps and pieces per run, nothing breaks on a broken storage'() {

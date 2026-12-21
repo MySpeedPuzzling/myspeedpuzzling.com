@@ -11705,6 +11705,8 @@ compete:
         empty_mat_take: "Pas encore prise"
     screen:
         waiting: "En attente de l'organisateur"
+        waiting_host: "En attente du départ donné par l'organisateur"
+        until_start: "avant le départ"
         starts_in: "Départ dans %time%"
         starts_in_seconds: "%seconds% s"
         left: "Il reste %time%"

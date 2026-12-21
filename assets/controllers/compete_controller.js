@@ -44,6 +44,7 @@ import {
     connectionStatus,
     clockText,
     countdownText,
+    lobbyCountdownText,
     deviceIdFrom,
     fill,
     finishCaption,
@@ -3097,6 +3098,11 @@ export default class extends Controller {
         this.setField('waitingLine', Number.isFinite(view.countdownMs) && view.countdownMs > 0
             ? this.t('starts_in', { time: countdownText(view.countdownMs) })
             : this.t('waiting'));
+        // The lobby (waiting screen): the time to the start is the big number, its words under it - text only
+        const lobbyStartsIn = Number.isFinite(view.countdownMs) && view.countdownMs > 0;
+        this.setShown('lobbyCountdown', lobbyStartsIn);
+        this.setField('lobbyCountdown', lobbyStartsIn ? lobbyCountdownText(view.countdownMs) : '');
+        this.setField('lobbyLine', this.t(lobbyStartsIn ? 'until_start' : 'waiting_host'));
         this.setField('startsIn', startsInText(view.countdownMs, this.t('starts_in_seconds')));
         this.setField('countdown', digit === 0 ? this.t('go') : String(digit));
         this.setField('timeLimit', Number.isFinite(round?.minutesLimit) ? this.tc('time_limit', round.minutesLimit) : '');

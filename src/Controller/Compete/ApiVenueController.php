@@ -68,7 +68,12 @@ final class ApiVenueController extends AbstractController
         $player = $access->participant->player?->id->toString();
         $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
         $self = strtolower($access->participant->id->toString());
-        $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player);
+        // Who blocked the player: one statement for the cameras and the Puzzle wall together, only when one shows somebody
+        $blockers = null;
+        $blockersOf = $player === null ? null : function () use ($player, &$blockers): array {
+            return $blockers ??= $this->getOnlinePeople->blockersOf(strtolower($player));
+        };
+        $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player, $blockersOf);
         // A camera lapsed since (its device silent): whoever reads first has every page hear of it
         $this->loungeLapses->tell($day, $this->loungeVenue->lapsedOf($day));
         $place = array_search($self, $lounge['hands'], true);
@@ -96,7 +101,7 @@ final class ApiVenueController extends AbstractController
             'ageMs' => $ageMs,
             'lounge' => $lounge,
             // The Puzzle wall (F2): those of the link's round still solving, whose camera this viewer may watch
-            'wall' => $this->loungeWall->forViewer($access, $blocked),
+            'wall' => $this->loungeWall->forViewer($access, $blocked, $blockersOf),
             'me' => [
                 'id' => $self,
                 'refused' => $refusal,

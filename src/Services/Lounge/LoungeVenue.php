@@ -181,6 +181,8 @@ final readonly class LoungeVenue
      *
      * @param list<string> $blocked player ids the viewer blocked
      * @param null|string $viewerParticipantId the link's participant (null: only the blocks count)
+     * @param null|\Closure(): list<string> $blockersOf who blocked the viewer, from a caller that asks it for another part
+     *   of the same answer too (the Puzzle wall) - asked once for both, still only when something is shown
      * @return LoungeVenueAnswer
      */
     public function forViewer(
@@ -189,6 +191,7 @@ final readonly class LoungeVenue
         null|string $viewerParticipantId = null,
         null|CompetitionRound $viewerRound = null,
         null|string $viewerPlayerId = null,
+        null|\Closure $blockersOf = null,
     ): array {
         $cached = $this->cached($day);
         $venue = $cached['venue'];
@@ -199,7 +202,7 @@ final readonly class LoungeVenue
         }
 
         if ($viewerPlayerId !== null && $venue['cameras'] !== []) {
-            $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId));
+            $blockers = $blockersOf !== null ? $blockersOf() : $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId));
 
             if ($blockers !== []) {
                 $hidden = OnlinePeople::hiddenParticipants(

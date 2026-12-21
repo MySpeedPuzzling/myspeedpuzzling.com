@@ -45,9 +45,11 @@ final readonly class LoungeWall
 
     /**
      * @param list<string> $blocked player ids the viewer blocked
+     * @param null|\Closure(): list<string> $blockersOf who blocked the viewer, when the caller asks it for another part of
+     *   the same answer too (the lounge's cameras) - asked once for both
      * @return list<array{kind: string, id: string}>
      */
-    public function forViewer(OnlineAccessContext $access, array $blocked): array
+    public function forViewer(OnlineAccessContext $access, array $blocked, null|\Closure $blockersOf = null): array
     {
         $round = $access->round;
         $finished = $this->finishedOf($round, $access->onlineRound);
@@ -91,7 +93,7 @@ final readonly class LoungeWall
 
         // A block works both ways here, like a lounge camera (LoungeVenue::forViewer()): whoever blocked the viewer is not
         // shown to them either, with the rest of their pair or team - one statement, only when somebody is on the wall
-        $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewer));
+        $blockers = $blockersOf !== null ? $blockersOf() : $this->getOnlinePeople->blockersOf(strtolower($viewer));
 
         if ($blockers === []) {
             return $wall;

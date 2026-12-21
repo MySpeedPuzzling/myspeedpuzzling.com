@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlinePeopleSeen;
 use SpeedPuzzling\Web\Value\OnlineVideoConnection;
@@ -97,6 +99,33 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $statements = $this->statementsOfReads();
 
         self::assertSame(['venue' => 10, 'people' => 14], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * A block counts both ways for a lounge camera, the Puzzle wall and the round's strip: who blocked the viewer is one
+     * statement per read, however many of those parts show somebody (a running round - Arthur solving, on the wall and
+     * the strip - and a lounge camera)
+     */
+    public function testWhoBlockedTheViewerIsAskedOncePerRead(): void
+    {
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $statements = $this->statementsOfReads();
+
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
+        $venue = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('"cameras":[{', $venue, 'No lounge camera - no test.');
+        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', $venue, 'Nobody on the wall - no test.');
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
+        self::assertStringContainsString('"strip":true', (string) $this->browser->getResponse()->getContent(), 'Nobody on the strip - no test.');
+
+        $blockersOf = static fn (array $sql): int => count(array_filter($sql, static fn (mixed $statement): bool => is_string($statement) && str_contains($statement, 'FROM user_block WHERE blocked_id')));
+        self::assertSame(
+            ['venue cold' => 1, 'venue warm' => 1, 'people cold' => 1, 'people warm' => 1],
+            array_map($blockersOf, $statements),
+        );
     }
 
     /**

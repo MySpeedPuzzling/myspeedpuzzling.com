@@ -440,7 +440,12 @@ the first answers "changed meanwhile" with the same address (what the sheet was 
 An export that marks pair / team by a tag and names nobody leaves dozens of rows with `people_do_not_fit_type`. On
 top of the list, one card for all of them (up to 500, of the "Add" the list is about): **names** (commas; guests -
 one name makes the rows pair results, more make them team results) → "Use for these rows and add them (14)", or
-**"They were solo - add them (14)"**. `POST …/not-added/people` (`data_import_not_added_people`): the rows are worked
+**"They were solo - add them (14)"**, or **"I'll add the names later - add them (14)"** (`later`,
+2026-12-21): a pair gets the guest "Puzzle buddy", a team "Puzzle buddy 1" and "Puzzle buddy 2" (the word in the page's
+language), changed later in My data → "Who solved these?". Only rows that name nobody
+(`GetImportAddScreen::rowsWithoutPeople()`) - names that do not fit their row are never written over. For a player who
+asked us, `myspeedpuzzling:answer-import-rows <importId> <rowIds…> --with "Name" --status result` (or `--leave-out`) answers rows
+without adding them; `add-import-rows` adds. `POST …/not-added/people` (`data_import_not_added_people`): the rows are worked
 out by the server (never sent by the form), answered through the pairing screens' own message
 (`AnswerImportRows`: `solved_with` - answerable since this stage, also on the row sheet - and `solving_type`), then
 added by their ids (`AddImportRows`); the form's `request_id` makes a resent form answer the same batch.

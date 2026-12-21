@@ -46,6 +46,14 @@
                         {{ 'data_import.not_added.people.solo'|trans({'%number%': people_rows|format_number}) }}
                     </button>
                 </div>
+                {% if names_later_rows > 0 %}
+                    <div class="border-top mt-3 pt-3">
+                        <p class="fs-sm text-muted mb-2" id="import-people-later-hint">{{ 'data_import.not_added.people.later_hint'|trans({'%buddy%': 'data_import.not_added.people.buddy'|trans, '%mydata%': 'my_data.title'|trans, '%who%': 'my_data.who_solved.button'|trans}) }}</p>
+                        <button type="submit" name="action" value="later" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" aria-describedby="import-people-later-hint" data-testid="import-not-added-people-later">
+                            <i class="bi bi-clock me-1" aria-hidden="true"></i>{{ 'data_import.not_added.people.later'|trans({'%number%': names_later_rows|format_number}) }}
+                        </button>
+                    </div>
+                {% endif %}
             </form>
         </div>
     {% endif %}

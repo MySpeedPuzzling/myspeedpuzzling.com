@@ -55,10 +55,9 @@ final class PlayerProfileControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('input[data-model="onlyFirstTries"]'), 'The average time chart and the solved puzzles both have the switch');
 
         // A label acts on the first element with its id: a shared id would flip the switch of another component
-        $fieldIds = array_count_values($crawler->filter('[id]')->extract(['id']));
-
         foreach ($crawler->filter('label[for]')->extract(['for']) as $target) {
-            self::assertSame(1, $fieldIds[$target] ?? 0, sprintf('The label for "%s" must have exactly one field', $target));
+            self::assertIsString($target);
+            self::assertCount(1, $crawler->filter(sprintf('[id="%s"]', $target)), sprintf('The label for "%s" must have exactly one field', $target));
         }
     }
 

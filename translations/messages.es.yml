@@ -24200,7 +24200,7 @@ online_venue:
         not_sent: "Puede que no haya llegado. Mira la lista e inténtalo de nuevo."
         no_venue: "El organizador de esta competición no tiene sala en línea. Las entradas de la hoja de participantes también aparecen aquí."
         waiting: "Esperan tu respuesta (%count%)"
-        waiting_help: "Revisa estos nombres antes de que jueguen."
+        waiting_help: "Revisa estos nombres antes de que jueguen: vinculado a una cuenta, ya usado, varias veces en la lista, solo parecido, o fuera de la lista cuando no admites a nadie nuevo."
         at_the_door: "Esperan tu respuesta: en la puerta (%count%)"
         at_the_door_help: "No pueden entrar hasta que respondas."
         waiting_none: "Nadie espera."

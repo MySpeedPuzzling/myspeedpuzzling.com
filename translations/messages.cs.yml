@@ -24197,7 +24197,7 @@ online_venue:
         not_sent: "Možná to neprošlo. Podívejte se na seznam a zkuste to znovu."
         no_venue: "Pořadatel této soutěže nemá online místo. Příchody z tabulky účastníků se tu ukazují také."
         waiting: "Čekají na vaši odpověď (%count%)"
-        waiting_help: "Zkontroluj tato jména, než budou soutěžit."
+        waiting_help: "Zkontroluj tato jména, než budou soutěžit: propojené s účtem, už použité, na seznamu víckrát, jen podobné, nebo chybí na seznamu a nové lidi nebereš."
         at_the_door: "Čekají na vaši odpověď: u dveří (%count%)"
         at_the_door_help: "Bez vaší odpovědi se dovnitř nedostanou."
         waiting_none: "Nikdo nečeká."

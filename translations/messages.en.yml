@@ -24459,7 +24459,7 @@ online_venue:
         not_sent: "That may not have arrived. Check the list and try again."
         no_venue: "This competition's organiser has no online venue. Check-ins from the participants sheet show here too."
         waiting: "Waiting for your answer (%count%)"
-        waiting_help: "Check these names before they play."
+        waiting_help: "Check these names before they play: linked to an account, already used, on your list more than once, only similar, or not on your list while you take nobody new."
         at_the_door: "Waiting for your answer: at the door (%count%)"
         at_the_door_help: "They can't get in until you answer."
         waiting_none: "Nobody is waiting."

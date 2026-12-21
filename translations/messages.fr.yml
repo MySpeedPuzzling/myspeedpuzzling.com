@@ -24193,7 +24193,7 @@ online_venue:
         not_sent: "Cela n'est peut-être pas passé. Regardez la liste et réessayez."
         no_venue: "L'organisateur de cette compétition n'a pas de salle en ligne. Les entrées de la feuille des participants s'affichent aussi ici."
         waiting: "En attente de votre réponse (%count%)"
-        waiting_help: "Avant qu'ils ne jouent : vérifiez ces noms."
+        waiting_help: "Avant qu'ils ne jouent : vérifiez ces noms - lié à un compte, déjà utilisé, plusieurs fois sur la liste, seulement ressemblant, ou absent de la liste alors que vous n'acceptez personne de nouveau."
         at_the_door: "En attente de votre réponse : à la porte (%count%)"
         at_the_door_help: "Ces personnes ne peuvent pas entrer sans votre réponse."
         waiting_none: "Personne n'attend."

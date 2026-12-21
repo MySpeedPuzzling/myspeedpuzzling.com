@@ -24197,7 +24197,7 @@ online_venue:
         not_sent: "Das ist vielleicht nicht angekommen. Sehen Sie in der Liste nach und versuchen Sie es noch einmal."
         no_venue: "Der Veranstalter dieses Wettbewerbs hat keinen Online-Treffpunkt. Check-ins aus der Teilnehmertabelle erscheinen hier auch."
         waiting: "Warten auf Ihre Antwort (%count%)"
-        waiting_help: "Prüfen Sie diese Namen, bevor sie spielen."
+        waiting_help: "Prüfen Sie diese Namen, bevor sie spielen: mit einem Konto verbunden, schon verwendet, mehrmals auf der Liste, nur ähnlich oder nicht auf der Liste, während Sie niemand Neues aufnehmen."
         at_the_door: "Warten auf Ihre Antwort: an der Tür (%count%)"
         at_the_door_help: "Sie kommen erst hinein, wenn Sie antworten."
         waiting_none: "Niemand wartet."

@@ -863,6 +863,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PuzzleMergeReverted::class => 're-links players\' own times to rounds (puzzle_solving_time) - never entries or official results',
         ReconcileRoundResults::class => 'console reconcile of players\' own times and their rounds (puzzle_solving_time) - never entries or official results',
         SeriesEditionsChanged::class => 're-matches players\' series picks to editions and their rounds (puzzle_solving_time) - never entries or official results',
+        ChangeWhoSolvedResults::class => 'who solved many of a player\'s own times: dispatches their EditPuzzleSolvingTime one by one, never for a time of an event - never writes entries or official results',
         EditPuzzleSolvingTime::class => 'a player\'s own time - reads the rounds to link it, never writes entries or official results',
         ChooseSolvingTimeRound::class => 'a player\'s own time placed in a round they pick - reads the rounds to check it is a candidate, never writes entries or official results',
         LinkSolvingTimesToEvent::class => 'players\' own times linked to an event ("Link my results") - reads the rounds to link them, never writes entries or official results',

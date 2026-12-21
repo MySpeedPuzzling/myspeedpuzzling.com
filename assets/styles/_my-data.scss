@@ -277,4 +277,25 @@
     .my-data-selected {
         background: rgba($primary, .08);
     }
+
+    // One action with a long text: on a phone it gets its own row, full width (in German or French one row cut it off)
+    .collection-selection-bar {
+        @media (max-width: 575.98px) {
+            border-radius: 1rem;
+
+            .collection-selection-bar-inner {
+                flex-wrap: wrap;
+            }
+
+            .collection-selection-actions {
+                flex: 1 0 100%;
+                margin: 0;
+
+                .btn {
+                    flex: 1 1 auto;
+                    min-height: 44px;
+                }
+            }
+        }
+    }
 }

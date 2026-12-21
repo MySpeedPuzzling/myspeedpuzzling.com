@@ -59,7 +59,9 @@ final readonly class LoungeSolvingAgain
                     }
                 }
 
-                $this->loungeRemoval->fromTables($access->competition->id->toString(), $leftTables);
+                // Queued: this runs inside the solve's own events POST, which never waits on RealtimeKit - the read rule
+                // already leaves somebody solving out of every table's voices and key
+                $this->loungeRemoval->fromTables($access->competition->id->toString(), $leftTables, queued: true);
 
                 // Their lounge camera too (F2): solving again, the round's own camera goes on by the round's rules
                 $this->messageBus->dispatch(new HideLoungeCamera(

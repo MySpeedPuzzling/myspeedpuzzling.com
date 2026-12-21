@@ -81,6 +81,42 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
      * The lazy tidy runs inside whichever phone's venue read comes first: it only queues the RealtimeKit calls
      * (RemoveFromLoungeTables on `async`) - none is made in the read, however many people leave
      */
+    /**
+     * Solving again (an undo, "Keep puzzling" - the events POST, LoungeSolvingAgain) takes the person off their table,
+     * and its room's removal is queued: the solve's own request never waits on RealtimeKit. Meanwhile the read rule
+     * already leaves somebody solving out of the table's voices and key
+     */
+    public function testSolvingAgainTakesThemOffTheTableWithoutACallInTheSolvesRequest(): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $this->tableId));
+        $this->ask();
+        self::assertResponseIsSuccessful();
+        // The round's clock runs and Olivia has no Done that stands: she is solving
+        $this->connection()->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :started WHERE id = :id",
+            ['started' => \SpeedPuzzling\Web\Tests\TestClock::now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'id' => self::ROUND],
+        );
+        $this->forgetEverything();
+        $async = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $async);
+        $async->reset();
+        $requestsBefore = count(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests());
+
+        $access = self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain::class)->check($access);
+
+        self::assertSame(0, $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM online_table_seat WHERE table_id = :table AND participant_id = :participant',
+            ['table' => $this->tableId, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        ), 'off the table');
+        self::assertCount($requestsBefore, \SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests(), 'a RealtimeKit call in the solve\'s request');
+        $queued = array_values(array_filter(
+            array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), $async->getSent()),
+            static fn (object $message): bool => $message instanceof \SpeedPuzzling\Web\Message\RemoveFromLoungeTables,
+        ));
+        self::assertCount(1, $queued, 'the room\'s removal is queued');
+    }
+
     public function testATidyInAVenueReadOnlyQueuesTheRoomRemovals(): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $this->tableId));

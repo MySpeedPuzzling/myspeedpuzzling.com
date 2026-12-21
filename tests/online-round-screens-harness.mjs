@@ -1186,6 +1186,12 @@ const scenarios = {
         assert.match(moved, /inset:\s*auto 0 0/, 'at the bottom, not over the window\'s top');
         assert.match(block('.compete:has(.compete-messages__notice:not([hidden])) .compete-window[open]'), /padding-bottom:/, 'the window\'s content scrolls clear of it');
         assert.ok(zIndex('.compete-messages__notice') > zIndex('.compete-window'), 'the notice stays above the window - a host\'s word is never covered');
+
+        // "Go to the lounge" stays on a phone's screen however long the board is
+        const foot = block('.compete-window__foot');
+        assert.match(foot, /position:\s*sticky/);
+        assert.match(foot, /bottom:\s*0/);
+        assert.match(foot, /background:/, 'never see-through over the rows');
     },
 
     'live results fold to their line while the stage shows the results - the look only, never in the window (compete.scss)': async () => {

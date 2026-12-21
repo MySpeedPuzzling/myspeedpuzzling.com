@@ -3149,9 +3149,16 @@ html:has(.compete) body {
         text-decoration: none;
     }
 
-    // The way on after the result, full width at the bottom (above the home indicator)
+    // The way on after the result, full width at the bottom (above the home indicator) - sticky, so a long board never
+    // pushes it out of a phone's screen
     &__foot {
-        padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin-top: 0.5rem;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--compete-border);
+        background: var(--compete-bg);
 
         &[hidden] {
             display: none;

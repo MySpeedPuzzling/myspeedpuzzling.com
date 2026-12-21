@@ -1,0 +1,314 @@
+---
+paths:
+  - "src/**/LiveVideo/**"
+  - "src/**/*LiveVideo*"
+  - "src/**/*RealtimeKit*"
+  - "src/**/*Studio*Guest*"
+  - "src/**/*StudioInvite*"
+  - "src/**/*LeaveStudio*"
+  - "src/**/OnlineStudio*"
+  - "src/**/ApiStudio*"
+  - "src/**/*ToStudio*"
+  - "src/**/*OnlinePeople*"
+  - "src/**/SharedAnswers.php"
+  - "src/**/*OnlineCv*"
+  - "src/**/*CheckOnlineFinishPhoto*"
+  - "src/**/*OnlineMediaCheck*"
+  - "src/**/*OnlineDetect*"
+  - "src/**/*OnlineEventSigns*"
+  - "src/**/*OnlineEventPeople*"
+  - "src/**/*OnlineAccuracy*"
+  - "src/**/*OnlineControlRoom*"
+  - "src/**/*OnlineWatch*"
+  - "src/**/ApiPeople*"
+  - "src/**/*Timelapse*"
+  - "src/**/*OnlineBoard*"
+  - "src/**/ApiBoard*"
+  - "src/**/*PublishOnlineRoundWhenDone*"
+  - "src/**/*OnlineMessage*"
+  - "src/**/ApiMessages*"
+  - "src/**/*OnlineHostMessage*"
+  - "src/**/*OnlineRoundMessages*"
+  - "src/**/AnswersTheHostOnMessages.php"
+  - "src/**/Lounge/**"
+  - "src/**/*Lounge*"
+  - "src/**/*OnlineModeration*"
+  - "src/**/*AddOnlineResultToProfile*"
+  - "src/**/*OnlineProfileFingerprint*"
+  - "src/**/*OnlineProfile*"
+  - "src/**/UnofficialResults/**"
+  - "src/**/*Unofficial*"
+  - "src/**/*Giveaway*"
+  - "src/**/Stage/**"
+  - "src/**/*OnlineStage*"
+  - "src/**/ApiStage*"
+  - "src/Value/Stage*"
+  - "src/**/OnlineAdvance/**"
+  - "src/**/*OnlineAdvance*"
+  - "src/**/*AdvanceRun*"
+  - "src/**/ApiAdvance*"
+  - "src/**/*InAdvance*"
+  - "src/**/*AdvanceSolvers*"
+  - "src/**/*AdvanceMedia*"
+  - "src/**/*AdvanceAddress*"
+  - "src/**/*AdvanceTry*"
+  - "src/**/*AdvanceFirstTry*"
+  - "src/**/*AdvanceRequest*"
+  - "templates/compete/_panels.html.twig"
+  - "templates/compete/panels/**"
+  - "templates/compete/_video*"
+  - "templates/compete/*advance*"
+  - "templates/compete/_detection_*"
+  - "templates/online_rounds/control*"
+  - "templates/online_rounds/accuracy.html.twig"
+  - "templates/online_rounds/studio*"
+  - "templates/online_rounds/watch*"
+  - "templates/online_rounds/_messages*"
+  - "templates/online_rounds/_setting_unofficial_days.html.twig"
+  - "templates/online_venue/send_time.html.twig"
+  - "templates/online_venue/_send_time_link.html.twig"
+  - "templates/online_venue/_solved_ahead.html.twig"
+  - "templates/online_advance/**"
+  - "templates/online_giveaways/**"
+  - "templates/online_moderation/**"
+  - "templates/online_stage/**"
+  - "templates/online_timelapse/**"
+  - "templates/unofficial_results/**"
+  - "templates/round_results/_unofficial.html.twig"
+  - "templates/round_results/_timelapse_videos.html.twig"
+  - "assets/controllers/compete_controller.js"
+  - "assets/controllers/online_watch_controller.js"
+  - "assets/controllers/online_lounge*"
+  - "assets/controllers/online_messages*"
+  - "assets/controllers/online_stage*"
+  - "assets/controllers/online_studio*"
+  - "assets/controllers/advance_run_controller.js"
+  - "assets/controllers/advance_check_controller.js"
+  - "assets/online/*_panel.js"
+  - "assets/online/panels.js"
+  - "assets/online/paced_reader.js"
+  - "assets/online/live_*.js"
+  - "assets/online/realtimekit_*.js"
+  - "assets/online/compete_video*.js"
+  - "assets/online/compete_detection*.js"
+  - "assets/online/detector*.js"
+  - "assets/online/hands_up_signal.js"
+  - "assets/online/console_*.js"
+  - "assets/online/host_*.js"
+  - "assets/online/lounge_*.js"
+  - "assets/online/stage_*.js"
+  - "assets/online/studio_left.js"
+  - "assets/online/timelapse*.js"
+  - "assets/online/advance_*.js"
+  - "assets/online/people.js"
+  - "assets/online/player_card.js"
+  - "assets/online/round_settings.js"
+  - "assets/online/track_copies.js"
+  - "assets/online/video_reach.js"
+  - "assets/online/watch_view.js"
+  - "assets/styles/_compete-stage.scss"
+  - "assets/build/realtimekit-navigator-loader.js"
+  - ".docker/online-detector/**"
+  - "bin/fetch-online-detector.mjs"
+  - "docs/features/online-competitions/venue*.md"
+  - "docs/features/online-competitions/live-video-operations.md"
+  - "tools/online-cv/**"
+  - "tests/**/LiveVideo/**"
+  - "tests/**/*LiveVideo*"
+  - "tests/**/*RealtimeKit*"
+  - "tests/**/OnlineStudio*"
+  - "tests/**/*StudioGuest*"
+  - "tests/**/*StudioInvite*"
+  - "tests/**/ApiStudio*"
+  - "tests/**/*OnlinePeople*"
+  - "tests/**/SharedAnswers*"
+  - "tests/**/*OnlineCv*"
+  - "tests/**/*OnlineMediaCheck*"
+  - "tests/**/*OnlineDetect*"
+  - "tests/**/CompetePageDetection*"
+  - "tests/**/*OnlineAccuracy*"
+  - "tests/**/*OnlineControlRoom*"
+  - "tests/**/*OnlineWatch*"
+  - "tests/**/*OnlineProfile*"
+  - "tests/**/*Timelapse*"
+  - "tests/**/*OnlineBoard*"
+  - "tests/**/*OnlineMessages*"
+  - "tests/**/ApiMessages*"
+  - "tests/**/*OnlineRoundMessages*"
+  - "tests/**/*Lounge*"
+  - "tests/**/OnlineModeration/**"
+  - "tests/**/*Unofficial*"
+  - "tests/**/*Giveaway*"
+  - "tests/**/*OnlineStage*"
+  - "tests/**/ApiStage*"
+  - "tests/**/Stage/**"
+  - "tests/Value/Stage*"
+  - "tests/**/OnlineAdvance/**"
+  - "tests/OnlineAdvanceScriptTest.php"
+  - "tests/OnlinePanelsScriptTest.php"
+  - "tests/**/Online*Panel*"
+  - "tests/fixtures/compete-panels/**"
+  - "tests/CompeteTextsTest.php"
+  - "tests/online-round-screens-harness.mjs"
+  - "tests/online-advance*-harness.mjs"
+  - "tests/online-*panel*-harness.mjs"
+  - "tests/online-lounge-*-harness.mjs"
+  - "tests/online-realtimekit*-harness.mjs"
+  - "tests/online-compete-video-harness.mjs"
+  - "tests/online-console-harness.mjs"
+  - "tests/online-detection-harness.mjs"
+  - "tests/online-hands-up-harness.mjs"
+  - "tests/online-host-voices-harness.mjs"
+  - "tests/online-people-harness.mjs"
+  - "tests/online-player-card-harness.mjs"
+  - "tests/online-round-settings-harness.mjs"
+  - "tests/online-stage-harness.mjs"
+  - "tests/online-timelapse-video-harness.mjs"
+  - "tests/online-watch-harness.mjs"
+---
+
+The core of online timing (personal links, results, pairs/teams, two devices, join link, venue check-in, the start,
+set-up): `.claude/rules/features/online-competitions.md`.
+
+# Online competitions - live video and the live parts
+
+Loaded when you read or edit the live parts of online timing (live video, detection, time-lapse, the compete page's
+panels, live results, messages, lounge, screens, result to the profile, unofficial results, giveaways, stage and studio,
+solved in advance). The design of record is `docs/features/online-competitions/venue.md` + `venue-parts.md` (servers:
+`live-video-operations.md`); the rest of `docs/features/online-competitions/` as in the core rule. Read the doc before
+changing behaviour; update both when behaviour changes.
+
+- Control room `online_control_room`, accuracy report `online_accuracy`. **Live video is Cloudflare RealtimeKit, the venue's
+  files go to Cloudflare R2** (plan: `docs/features/online-competitions/venue.md`, read it before any work on the venue;
+  servers: `live-video-operations.md`). One provider: `src/Services/LiveVideo/`, on when all three
+  `REALTIMEKIT_*` are set (`LiveVideoSettings`), else the site works without video. Every key goes through `LiveVideoKeys` (a `LiveVideoBan` refuses it,
+  `video_banned` 403) and its answer names its `provider`; pages import `assets/online/live_session.js` only, never an
+  adapter (`realtimekit_session.js`, the SDK its own lazy chunk; another carrier = a case of `LiveVideoProvider` + an adapter). Hall per event
+  day + studio per round (`LiveVideoScope`, `live_video_room`), one participant per person and room
+  (`live_video_member`), keys always
+  expire, who may be heard = `voices` (`LiveVideoVoices`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
+  retry), our own camera reaches an SDK as a clone only and its copies go before the lens does (`track_copies.js`), roles from `LiveVideoRoles` by
+  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant; a guest with no page for 62 s - never by our own silence, `OnlineEventSigns`: judge any silence by it - is ended by whoever
+  looks next - `LostStudioGuests`, venue.md §2.6). **RealtimeKit never
+  gets a name, code, e-mail or id of ours** - everybody is `Guest` with a random number
+  (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page, is `OnlinePeople`
+  (`…/people`, decided per viewer: private masked, blocked missing, a participant only whom they may meet; host pages keep
+  unnamed cameras (`showUnnamed`); `assets/online/people.js`, venue.md §2.7) - never show a
+  name from a video room, extend that answer instead; a private player has the organiser's name there (Jan, 2026-12-17).
+  The SDK also gets a `navigator` without device names (`assets/build/realtimekit-navigator-loader.js`); a new SDK version
+  fails `OnlineRealtimeKitSdkScriptTest` until it is read again. Daily `myspeedpuzzling:prune-live-video-people` deletes the people at
+  RealtimeKit 7 days after the event, deleted events by `DeleteLiveVideoPeopleOfDeletedEvent` (§2.8). The switch
+  "Participants see each other" only decides what our pages show (`live_video.*` texts). `StudioInvite`; after
+  `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the video server" + Try again and keeps
+  trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
+  CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
+  `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
+- **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18; **behind
+  `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
+  full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
+  (`dropTimelapse()`), switch API 404, chunks refused; the own bucket set only in part = critical log once, evidence to
+  `primary`; rows of an unconfigured store are kept and logged as errors - its config stays while rows exist): "Make my time-lapse"
+  = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
+  consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
+  `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =
+  panel `timelapse_panel.js` (Get ready + lobby, camera rounds). `timelapse.js` takes 1280×720 every 3 s on the filming
+  device while `running`, 20 = one chunk (`timelapse_chunk`, concatenated JPEGs `.mjpeg` + manifest, its run =
+  `run_started_at_ms`; a Reset drops the frames). Server: camera round, the run on the clock, until 30 min after the
+  end, also after confirmation; own limits in `OnlineEntryQuota`; out of the review; pruned after 7 days; account
+  deletion takes the chunks of kept entries. Outbox: chunks are their own lane behind all evidence (evidence aborts a
+  chunk upload; a chunk's trouble never pauses evidence nor feeds the breaker; given up first for room, never thinning
+  evidence; not in `pendingCount()`). Storage: `OnlineMediaStore::Dedicated` = `ONLINE_MEDIA_PRIMARY_*` (R2), where new
+  uploads go while configured (`OnlineMediaStores::uploadStore()`); `primary` stays the site's `S3_*` bucket, so rows
+  never move. **Videos** (PR 2, venue.md §5 "As built: G, pull request 2"): `RenderOnlineTimelapse` on its own
+  transport **`timelapse`** (never `async`; consumer on lily, ffmpeg in the image), one `online_timelapse_video` per
+  entry + run (claim under a row lock, made once, a failure recorded and tried once more - `MAX_ATTEMPTS`, `too_large`
+  never; a claim older than 60 min retaken, a stuck one by the daily prune or failed `stuck`). **Every claim has its own
+  `claim_token`** (work directory, object key; only the current token records - a stale attempt's upload is deleted).
+  **A chunk is hostile until read**: manifest slices follow one another inside the signed size (refused on report,
+  skipped in the composer), pictures ≤ 1920 px / 2.1 Mpx and the run's most common size, `frames.mjpeg` ≤ 600 MB,
+  ffmpeg `-max_alloc` 256 MB, dead attempts' work directories swept by age; event logo ≤ 2 MB / 4096 px (venue.md §5 "Limits of a hostile chunk"). MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
+  the last short chunk after the undo window, round end + 3 min; a chunk after its video is ignored. The handler is
+  `HandledOutsideTransaction`, clears the EntityManager after the claim, and the record re-reads under a lock (a
+  withdrawal mid-render deletes the MP4). Ready = panel `timelapse_video_panel.js` + bell/push (`OnlineTimelapseReady`,
+  proven links only). Watching only through `OnlineTimelapseViewer` / `GetOnlineTimelapseVideos` (15-min presigned links,
+  `no-store`; others: shared by the owner - off by default -, results published, public event, not private, no block
+  either way; download = owner only); results page partial `round_results/_timelapse_videos.html.twig`. In the Blocklist,
+  PrivateProfile and Draft canaries (`OnlineTimelapseScene`).
+- **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part (stage, board, result
+  window, lounge, messages, winner, advance) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
+  mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that
+  element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
+  caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`. A panel that reads goes through
+  `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
+  `resumed()` (page shown / online again).
+- **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
+  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s - every
+  answer shared by an event's pages goes through `SharedAnswers`, read its rule first; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
+  Names = `people`, which also lists the link's round with `video: null, boardOnly: true` - never meet anybody by that.
+  Every write that moves the board sends `online.board` after the commit (`OnlineBoardSignal`: events controller,
+  `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
+  `online_round.publishes_itself` (on for a venue's new rounds, a settings switch, automatic results only) →
+  `PublishOnlineRoundWhenDone` from 5 min after the end: publishes once nothing waits for a host, at 30 min regardless; never after an unpublish or in review mode.
+- **Messages** (venue-parts.md §2 "As built: messages"): `online_message` (`to_hosts` / `to_all`, ≤ 300 characters, the
+  tap's `claimed_ms` + the server's `received_at`; never a result). Phone: panel `messages_panel.js` → `POST/GET
+  /api/compete/{token}/messages` (refusals answer 200; reads personal, paced like the board, cursor = `seq` taken under
+  the round's lock; the sheet a `<dialog>` Back closes, brought into view on opening; the notice = newest + "+N more",
+  bounded; OK answers all up to the newest shown, kept per device; only news
+  since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
+  `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
+- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one per event day
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `…/venue` `heard`: `LoungeAccess::countingAmong()`, off for good at a round's GO →
+  `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
+  `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
+  only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
+  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
+- **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`, scheduled ≤ 60 s counts);
+  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; page-enforced, not by RealtimeKit.
+- **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
+  `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
+  countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
+  `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s; +1 for this phone only right after its "I'm ready" tap on this page), `practice` (browser only:
+  `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
+  context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
+  `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
+- **The result to the profile + player cards**: read venue-parts.md §1 "As built: B" first (`AddOnlineResultToProfileHandler`
+  decides alone; never answered = on; follows only while `OnlineProfileFingerprint` matches; card = `OnlinePeople::cardFor()`).
+- **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
+  `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
+  round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings
+  row). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
+  under the participants lock; venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
+  pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
+  per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
+  nobody with a result or a Finished tap; changed until accepted),
+  `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
+  Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
+  row holds. Public: `round_results/_unofficial.html.twig`,
+  accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
+  organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
+  (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
+  deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
+- **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
+  participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
+- **Stage and studio** (venue-parts.md §3 "As built: E" - read it first): `online_stage` per event day (typed source
+  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab. Live:
+  `wall` = `LoungeWall` per viewer, not in `OnlineStageView`. Host's microphone
+  is the stage's or a call (`h:…call`, always heard): `host_voices.js` decides. Never style `.compete-stage` (the
+  page's layout) - the card is `.compete-live-stage`; a page back under a new peer id must rejoin.
+  A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
+  video as well: `LeftStudios`); a host's change of the own
+  result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
+- **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
+  rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
+  before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
+  page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
+  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
+  `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
+  off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
+  cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
+  `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`); after the end only their own tap turns it on. Nobody is taken out of a
+  running solve (`AdvanceRunGoing`); another try counts from its code on.

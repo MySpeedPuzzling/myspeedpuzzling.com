@@ -141,6 +141,11 @@ web container), the consumer's VerifyOnlineMedia. The results and the breaker se
 
 ## A production run (only with Jan's OK)
 
+The venue's plan for 8 Jan 2027 (venue reads still to add here, a spectator scenario, servers and cost):
+[`docs/features/online-competitions/load-test.md`](../../docs/features/online-competitions/load-test.md). **Out of date below:**
+`/api/compete/*` and `/-/time` have their own router since 2026-10-14 (`myspeedpuzzling-compete-api`: CrowdSec without captcha +
+the 100 req/s rate limit, no bot-blocker) - step 3's first point applies to the HTML pages only.
+
 At a quiet hour (Tuesday or Wednesday 05:00-07:00 Prague - the quietest time of lily's week), announced, Jan watching.
 
 **Before the day**

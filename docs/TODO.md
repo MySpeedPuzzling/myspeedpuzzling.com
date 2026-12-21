@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - load test before 8 Jan 2027 (`docs/features/online-competitions/load-test.md`, 2026-12-21)
+- [ ] Participants per RealtimeKit meeting (the hall is ~305 peers): measured in the dry run and Run B, watching for 1206 (§3.3) - the free plan cannot open a technical case at Cloudflare (Jan, 2026-12-27)
+- [ ] Hetzner limits raised for 12 × CCX63 at once (§4.2): requested 2026-12-27 (576 dedicated + 64 shared vCPUs, 30 Primary IPs; 48 dedicated by 29 Dec as the fallback), in review
+- [ ] `tools/online-load`: the venue's reads, the 3-s beats after a round, a spectator scenario, the clock-offset log (§3.1)
+- [ ] The browser runner with a synthetic noisy 720p clip and `--mute-audio` on every browser (§3.2)
+- [ ] Calibration + dry run 20 (29 Dec), Run B (5 Jan), Run A (6 Jan), clean-up (§5.6), yes/no into venue.md §2.5 (8 Jan)
+- [ ] Decide for 28 Feb: time-lapse on production (needs the `timelapse` worker on lily) and the 18:30 backup during the event
+
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 

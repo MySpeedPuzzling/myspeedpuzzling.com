@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Lounge;
 
 use Doctrine\DBAL\Connection;
-use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -23,6 +22,8 @@ use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * A viewer's venue read costs the same whatever the number of lounge cameras (venue-parts.md §4 "As built: F2", 150
@@ -37,6 +38,18 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
+        // The site's cache on the test's clock. The answers counted here live 1-3 s (SharedAnswers: the venue 1 s, the boards
+        // 2 s, the people's directory 3 s; OnlineAccessLight's round hashes 2 s). SharedAnswers checks an answer's age on the
+        // frozen clock, but the test's filesystem pool dropped the item by real time - one stored for N s is a miss from the
+        // wall clock's next second + N - 1 on, a millisecond later perhaps - so a read slower than that (a busy machine)
+        // built an answer again in its middle and came out with statements more. In memory on the clock nothing runs out
+        // unless the test moves the clock; the numbers stay exact. Never emptied between two requests of the kept kernel
+        // (reset() of the pool on the site forgets nothing either). Traced, as the test's pools are (the profiler asks)
+        self::getContainer()->set('cache.app', new TraceableAdapter(new class (0, true, 0, 0, self::getContainer()->get(ClockInterface::class)) extends ArrayAdapter {
+            public function reset(): void
+            {
+            }
+        }));
         $this->connection = self::getContainer()->get(Connection::class);
         // The round began half an hour ago (TestClock 12:00 UTC), its clock not running: the lounge is open
         $this->connection->executeStatement(
@@ -172,24 +185,27 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $statements = [];
 
         foreach ($paths as $path) {
-            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
-
-            // Warm: the shortest of three - the shared answers live a second, a busy computer may take longer between two reads
-            for ($read = 0; $read < 4; $read++) {
-                self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
-                self::getContainer()->get('doctrine.debug_data_holder')->reset();
-                $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
-                self::assertResponseIsSuccessful();
-                $sql = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
-                $name = $path . ($read === 0 ? ' cold' : ' warm');
-
-                if (!isset($statements[$name]) || count($sql) < count($statements[$name])) {
-                    $statements[$name] = $sql;
-                }
-            }
+            // Cold: from nothing cached; warm: right after another read built the shared answers. One read each - never
+            // the cheapest of several, that would hide a statement only some reads need
+            self::getContainer()->get('cache.app')->clear();
+            $statements[$path . ' cold'] = $this->statementsOfOneRead($path);
+            $statements[$path . ' warm'] = $this->statementsOfOneRead($path);
         }
 
         return $statements;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function statementsOfOneRead(string $path): array
+    {
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        self::getContainer()->get('doctrine.debug_data_holder')->reset();
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
+        self::assertResponseIsSuccessful();
+
+        return array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
     }
 
     /**
@@ -300,32 +316,10 @@ final class LoungeVenueQueryCountTest extends WebTestCase
      */
     private function costOfAVenueRead(mixed &$answer = null, bool $cold = true): array
     {
-        // Never the cheapest of several - that would hide a statement only some reads need. A cold read counts when it built
-        // the shared answer, once, from nothing cached; a warm one when it found it. The answer lives a second of real time:
-        // on a busy computer it may run out within one request (built twice) or before the next (built again) - asked anew
-        for ($try = 0; $try < 5; $try++) {
-            if (!$cold) {
-                $this->costOfOneVenueRead($answer, true);
-            }
-
-            $cost = $this->costOfOneVenueRead($answer, $cold);
-
-            if ($cost[2] === ($cold ? 1 : 0)) {
-                return $cost;
-            }
-        }
-
-        self::fail(sprintf('%s read of the venue asks for the camera rows %d times, five times in a row', $cold ? 'A cold' : 'A warm', $cost[2]));
-    }
-
-    /**
-     * @return array{int, int, int}
-     */
-    private function costOfOneVenueRead(mixed &$answer, bool $cold): array
-    {
+        // One read - never the cheapest of several, that would hide a statement only some reads need
         if ($cold) {
             // Nothing is cached, of the shared answer or of what it is worked out from
-            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
+            self::getContainer()->get('cache.app')->clear();
         }
 
         // The light access is computed again either way - not the people: the shared answer is made of them, a change there

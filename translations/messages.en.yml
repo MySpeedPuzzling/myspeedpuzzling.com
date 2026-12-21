@@ -9361,7 +9361,17 @@ live_event_pill:
     many_short: "1 event|%count% events"
     many_label: "Your events today: %count% - show them"
     one_label: "%event% is on today"
-    dismiss: "Hide until the next event day"
+    starts_at: "starts at %time%"
+    when:
+        starting: "starting"
+        in_minutes: "in %minutes% min"
+        in_hours_minutes: "in %hours% h %minutes% min"
+        in_hours: "in %hours% h"
+        live: "Live"
+        next_in_minutes: "next in %minutes% min"
+        next_in_hours_minutes: "next in %hours% h %minutes% min"
+        next_in_hours: "next in %hours% h"
+        today: "Today"
     role:
         manage: "Manage"
         compete: "Compete"

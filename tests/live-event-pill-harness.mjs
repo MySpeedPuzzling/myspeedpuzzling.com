@@ -1,19 +1,21 @@
-// Runs the real assets/controllers/live_event_pill_controller.js (with the real @hotwired/stimulus) in jsdom for
-// tests/LiveEventPillScriptTest.php: shown unless put away for the event day, the × puts it away and remembers it, the
-// next event day (another key) shows it again, old days are forgotten. Bootstrap is stubbed - no list is open here.
+// Runs assets/live_event_when.js over the shared case table (tests/fixtures/live-event-when-cases.json - the PHP twin
+// runs the same file) and the real assets/controllers/live_event_pill_controller.js (with the real @hotwired/stimulus)
+// in jsdom for tests/LiveEventPillScriptTest.php: the server's words stay, the next timer is set for the round's start
+// second, and at that second the pill says Live with the pulsing dot - a fake clock and captured timers, no real waits.
 // One object of observed facts is printed.
 //
 // By hand: node tests/live-event-pill-harness.mjs
 
 import { createRequire, registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
+const here = path.dirname(fileURLToPath(import.meta.url));
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
-const bootstrapStub = 'data:text/javascript,export const Dropdown = { getInstance: () => null };';
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -21,80 +23,104 @@ registerHooks({
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }
 
-        if (specifier === 'bootstrap') {
-            return { url: bootstrapStub, format: 'module', shortCircuit: true };
-        }
-
         return nextResolve(specifier, context);
     },
 });
 
-const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/faq', pretendToBeVisual: true });
+const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://example.test/en/faq', pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'localStorage']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+// The clock and the timers are ours
+let nowMs = 1_800_000_000_000;
+Date.now = () => nowMs;
+const timers = [];
+window.setTimeout = (callback, delay) => {
+    timers.push({ callback, delay });
+
+    return timers.length;
+};
+window.clearTimeout = () => {};
+
 const { Application } = await import(stimulusUrl);
-const { default: PillController, DISMISSED_STORAGE_KEY } = await import('../assets/controllers/live_event_pill_controller.js');
+const { whenOf, manyOf } = await import('../assets/live_event_when.js');
+const { default: PillController } = await import('../assets/controllers/live_event_pill_controller.js');
+
+const facts = { one: {}, many: {} };
+const cases = JSON.parse(readFileSync(path.join(here, 'fixtures/live-event-when-cases.json'), 'utf8'));
+const flat = (when) => [when.state, when.key, when.hours, when.minutes, when.nextStart];
+cases.one.forEach((testCase) => {
+    facts.one[testCase.name] = flat(whenOf(testCase.windows, testCase.now));
+});
+cases.many.forEach((testCase) => {
+    facts.many[testCase.name] = flat(manyOf(testCase.events.map((windows) => whenOf(windows, testCase.now)), testCase.now));
+});
 
 const application = Application.start(window.document.documentElement);
 application.register('live-event-pill', PillController);
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => new Promise((resolve) => { globalThis.setTimeout(resolve, 20); });
 
-// The pill as templates/live_event_pill/_pill.html.twig renders it - only what the controller reads
-const render = async (keys) => {
-    window.document.body.innerHTML = `<div class="live-event-pill" data-controller="live-event-pill" data-live-event-pill-keys-value='${JSON.stringify(keys)}'>`
-        + '<a class="live-event-pill-link" href="/en/events/x">X</a>'
-        + '<button type="button" class="live-event-pill-dismiss" data-action="live-event-pill#dismiss">×</button></div>';
-    await settle();
-
-    return window.document.querySelector('.live-event-pill');
+const texts = {
+    starts_at: 'starts at %time%',
+    starting: 'starting',
+    in_minutes: 'in %minutes% min',
+    in_hours_minutes: 'in %hours% h %minutes% min',
+    in_hours: 'in %hours% h',
+    live: 'Live',
+    next_in_minutes: 'next in %minutes% min',
+    next_in_hours_minutes: 'next in %hours% h %minutes% min',
+    next_in_hours: 'next in %hours% h',
+    today: 'Today',
+    many_live: 'Live · 2 events',
+    many_next: '2 events · %when%',
+    many_today: '2 events today',
 };
-const shown = (pill) => pill.classList.contains('is-ready');
-const stored = () => JSON.parse(window.localStorage.getItem(DISMISSED_STORAGE_KEY) || '{}');
+const now = () => Math.floor(nowMs / 1000);
+const start = now() + 25 * 60;
 
-const facts = {};
-const day1 = 'a1:2026-10-14';
-const day2 = 'a1:2026-10-15';
-const other = 'b2:2026-10-14';
-
-let pill = await render([day1]);
-facts.shownAtFirst = shown(pill);
-
-pill.querySelector('.live-event-pill-dismiss').click();
+// One event, its round in 25 minutes - as the server rendered it
+window.document.body.innerHTML = `<div class="live-event-pill" data-controller="live-event-pill" data-live-event-pill-texts-value='${JSON.stringify(texts)}'>`
+    + `<a class="live-event-pill-link" href="/en/events/x" data-live-event-pill-target="event" data-windows="[[${start},${start + 3600}]]" data-label="X is on today" data-role-word="">`
+    + '<span class="live-dot is-upcoming" data-role="dot"></span><span class="live-event-pill-text"><span class="live-event-pill-name">X</span>'
+    + '<span class="live-event-pill-when" data-role="when">in 25 min</span></span></a></div>';
 await settle();
-facts.hiddenAfterTheX = !shown(pill);
-facts.storedKeys = Object.keys(stored());
+const pill = window.document.querySelector('.live-event-pill');
+const link = pill.querySelector('a');
+const words = () => link.querySelector('[data-role="when"]').textContent;
+const dot = () => [...link.querySelector('[data-role="dot"]').classList].filter((name) => name.startsWith('is-'));
 
-// The next page of the same day: never shown, not even for a moment
-pill = await render([day1]);
-facts.shownOnTheNextPageOfTheDay = shown(pill);
+facts.connected = { words: words(), dot: dot(), nextTimerMs: timers.at(-1)?.delay, ariaHasTime: /starts at \d/.test(link.getAttribute('aria-label') ?? '') };
 
-// The next event day has its own key
-pill = await render([day2]);
-facts.shownOnTheNextEventDay = shown(pill);
+// 30 s later: still counting down
+nowMs += 30_000;
+timers.at(-1).callback();
+facts.halfAMinuteLater = { words: words(), dot: dot() };
 
-// Several events: shown while one of them is not put away; × puts all of today's away
-pill = await render([day1, other]);
-facts.shownWithAnotherEventToo = shown(pill);
-pill.querySelector('.live-event-pill-dismiss').click();
+// One second before the start, then the start second itself: the timer was set for it
+nowMs = (start - 1) * 1000;
+timers.at(-1).callback();
+facts.aSecondBefore = { words: words(), dot: dot(), nextTimerMs: timers.at(-1).delay };
+nowMs = start * 1000 + 50;
+timers.at(-1).callback();
+facts.atTheStart = { words: words(), dot: dot(), aria: link.getAttribute('aria-label') };
+
+// Several events: the button's words follow the soonest, then Live
+const second = now() + 6 * 3600;
+window.document.body.innerHTML = `<div class="live-event-pill dropup" data-controller="live-event-pill" data-live-event-pill-texts-value='${JSON.stringify(texts)}'>`
+    + '<button type="button" class="live-event-pill-link"><span class="live-dot is-today" data-live-event-pill-target="manyDot"></span><span class="live-event-pill-name" data-live-event-pill-target="manyText">2 events today</span></button>'
+    + `<a data-live-event-pill-target="event" data-windows="[[${now() + 40 * 60},${now() + 100 * 60}]]"><span class="live-dot" data-role="dot"></span><span data-role="when"></span></a>`
+    + `<a data-live-event-pill-target="event" data-windows="[[${second},${second + 3600}]]"><span class="live-dot" data-role="dot"></span><span data-role="when"></span></a></div>`;
 await settle();
-facts.storedAfterTheSecondX = Object.keys(stored()).sort();
-
-// A day put away more than 14 days ago is forgotten when the next one is stored
-window.localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify({ 'old:2026-09-01': Date.now() - 15 * 24 * 3600 * 1000, [day1]: Date.now() }));
-pill = await render([day2]);
-pill.querySelector('.live-event-pill-dismiss').click();
-await settle();
-facts.storedAfterPruning = Object.keys(stored()).sort();
-
-// Broken storage: shown, and × still hides it
-window.localStorage.setItem(DISMISSED_STORAGE_KEY, '{not json');
-pill = await render([day1]);
-facts.shownWithBrokenStorage = shown(pill);
+const many = () => window.document.querySelector('[data-live-event-pill-target="manyText"]').textContent;
+const rows = () => [...window.document.querySelectorAll('[data-role="when"]')].map((element) => element.textContent);
+facts.manyPill = { connected: { label: many(), rows: rows() } };
+nowMs += 40 * 60 * 1000;
+timers.at(-1).callback();
+facts.manyPill.whenOneStarts = { label: many(), rows: rows() };
 
 process.stdout.write(JSON.stringify(facts));
 process.exit(0);

@@ -9,13 +9,14 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * "Your event is live" (docs/features/live-event-shortcut.md "Put away"): the real live_event_pill_controller.js in
- * jsdom - shown unless put away for the event day, × remembers the day, the next event day shows it again. One node
- * process for every scenario.
+ * "Your event is live" (docs/features/live-event-shortcut.md "When it starts"): assets/live_event_when.js gives the
+ * same answer as LiveEventWhen.php for every case of the shared table, and the real live_event_pill_controller.js in
+ * jsdom counts down, sets its timer for the start second and says Live with the pulsing dot at it - for one event and
+ * for the pill of several. One node process, a fake clock, no real waits.
  */
 final class LiveEventPillScriptTest extends TestCase
 {
-    public function testPutAwayForOneEventDay(): void
+    public function testTheBrowserTellsTheTimeLikeTheServer(): void
     {
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
@@ -23,16 +24,27 @@ final class LiveEventPillScriptTest extends TestCase
         $process = new Process([$node, __DIR__ . '/live-event-pill-harness.mjs']);
         $process->mustRun();
 
+        /** @var array{one: array<string, list<mixed>>, many: array<string, list<mixed>>, connected: array<string, mixed>, halfAMinuteLater: array<string, mixed>, aSecondBefore: array<string, mixed>, atTheStart: array<string, mixed>, manyPill: array<string, mixed>} $facts */
+        $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        /** @var array{one: list<array{name: string, expect: list<mixed>}>, many: list<array{name: string, expect: list<mixed>}>} $cases */
+        $cases = json_decode((string) file_get_contents(__DIR__ . '/fixtures/live-event-when-cases.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach (['one', 'many'] as $group) {
+            $expected = [];
+            foreach ($cases[$group] as $case) {
+                $expected[$case['name']] = $case['expect'];
+            }
+            self::assertSame($expected, $facts[$group], "the browser twin, {$group}");
+        }
+
+        self::assertSame(['words' => 'in 25 min', 'dot' => ['is-upcoming'], 'nextTimerMs' => 30000, 'ariaHasTime' => true], $facts['connected']);
+        self::assertSame(['words' => 'in 25 min', 'dot' => ['is-upcoming']], $facts['halfAMinuteLater']);
+        // The next timer is set for the start second (+50 ms), not the next 30 s
+        self::assertSame(['words' => 'starting', 'dot' => ['is-upcoming'], 'nextTimerMs' => 1050], $facts['aSecondBefore']);
+        self::assertSame(['words' => 'Live', 'dot' => ['is-live'], 'aria' => 'X is on today – Live'], $facts['atTheStart']);
         self::assertSame([
-            'shownAtFirst' => true,
-            'hiddenAfterTheX' => true,
-            'storedKeys' => ['a1:2026-10-14'],
-            'shownOnTheNextPageOfTheDay' => false,
-            'shownOnTheNextEventDay' => true,
-            'shownWithAnotherEventToo' => true,
-            'storedAfterTheSecondX' => ['a1:2026-10-14', 'b2:2026-10-14'],
-            'storedAfterPruning' => ['a1:2026-10-14', 'a1:2026-10-15'],
-            'shownWithBrokenStorage' => true,
-        ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+            'connected' => ['label' => '2 events · next in 40 min', 'rows' => ['in 40 min', 'in 6 h']],
+            'whenOneStarts' => ['label' => 'Live · 2 events', 'rows' => ['Live', 'in 5 h']],
+        ], $facts['manyPill']);
     }
 }

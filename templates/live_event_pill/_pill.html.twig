@@ -1,48 +1,70 @@
 {#
     "Your event is live" (docs/features/live-event-shortcut.md): a pill on the bottom left of every page on the day of an
-    event the player takes part in or organises - the comparison launcher's look, on the other side. One event: its name
-    and, where the tap does not lead to the event page, a short word for where it does. Several: "2 events today",
-    opening a list (a Bootstrap drop-up - Esc closes it on the web, system Back in the Android app through the `overlay`
-    bridge; in the apps it is a sheet from the bottom edge).
+    event the player takes part in or organises - the comparison launcher's look, on the other side. One event: its name,
+    when it starts ("in 6 h", "Live", "next in 40 min", "Today" - LiveEventWhen) and, where the tap does not lead to the
+    event page, a short word for where it does. Several: "2 events · next in 25 min" / "Live · 2 events" / "2 events
+    today", opening a list (a Bootstrap drop-up - Esc closes it on the web, system Back in the Android app through the
+    `overlay` bridge; in the apps it is a sheet from the bottom edge), each row with its own time.
 
-    Shown by live_event_pill_controller.js (`is-ready`) unless the player put it away for this event day (localStorage),
-    so a dismissed pill never flashes; it slips away while the page scrolls down, like the launcher.
+    No ×: it goes by itself once the event day is over. One element to tap - the link (one event) or the button opening
+    the list (several). The dot: pulsing red while live, still coral before a start, grey for the rest of the day.
+
+    The words here are the server's answer at render time; live_event_pill_controller.js counts on from the windows in
+    `data-windows` (Unix seconds) - every 30 s and at each start and end - so it flips to Live at the second, and says
+    "starts at 18:30" in the device's time. It also slips the pill away while the page scrolls down, like the launcher.
 
     Inputs:
       - shortcuts: list<LiveEventShortcut>, not empty
       - beside_comparison: bool - the comparison launcher shows too: this pill leaves it its room (_live-event-pill.scss)
 #}
 {% set many = shortcuts|length > 1 %}
-{% set dismiss_keys = shortcuts|map(shortcut => shortcut.dismissKey()) %}
+{% set when_keys = ['starting', 'in_minutes', 'in_hours_minutes', 'in_hours', 'live', 'next_in_minutes', 'next_in_hours_minutes', 'next_in_hours', 'today'] %}
+{% set texts = {starts_at: 'live_event_pill.starts_at'|trans} %}
+{% for key in when_keys %}{% set texts = texts|merge({(key): ('live_event_pill.when.' ~ key)|trans}) %}{% endfor %}
+{% if many %}
+    {% set count = shortcuts|length %}
+    {% set many_short = 'live_event_pill.many_short'|trans({'%count%': count}) %}
+    {% set texts = texts|merge({
+        many_live: 'live_event_pill.when.live'|trans ~ ' · ' ~ many_short,
+        many_next: many_short ~ ' · %when%',
+        many_today: 'live_event_pill.many'|trans({'%count%': count}),
+    }) %}
+{% endif %}
+{% macro words(when) %}{{ ('live_event_pill.when.' ~ when.key)|trans(when.parameters()) }}{% endmacro %}
+{% macro starts_at(when, zone) %}{% if when.nextStart is not null %}{{ 'live_event_pill.starts_at'|trans({'%time%': when.nextStart|date('H:i', zone)}) }}{% endif %}{% endmacro %}
 {% if not is_web() and not beside_comparison %}
     {# No footer in the apps: room under the page's last content - the launcher's spacer, once for both #}
     <div class="comparison-launcher-spacer{{ is_android() ? ' is-android-app' }}" aria-hidden="true"></div>
 {% endif %}
 <div class="live-event-pill{{ many ? ' dropup' }}{{ beside_comparison ? ' is-beside-comparison' }}{{ is_android() ? ' is-android-app' }}{{ is_ios() ? ' is-ios-app' }}"
      data-controller="live-event-pill"
-     data-live-event-pill-keys-value="{{ dismiss_keys|json_encode }}"
+     data-live-event-pill-texts-value="{{ texts|json_encode }}"
      data-nosnippet>
     {% if many %}
+        {% set many_when = live_event_many_when(shortcuts) %}
+        {% set many_text = many_when.state == 'live' ? texts.many_live : (many_when.dot() == 'upcoming' ? texts.many_next|replace({'%when%': _self.words(many_when)}) : texts.many_today) %}
         <button type="button" class="live-event-pill-link" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
-                aria-label="{{ 'live_event_pill.many_label'|trans({'%count%': shortcuts|length}) }}">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span class="live-event-pill-name{{ beside_comparison ? ' has-short' }}">{{ 'live_event_pill.many'|trans({'%count%': shortcuts|length}) }}</span>
-            {# Beside the comparison launcher on a phone: "2 events" (_live-event-pill.scss) #}
-            {% if beside_comparison %}<span class="live-event-pill-name-short">{{ 'live_event_pill.many_short'|trans({'%count%': shortcuts|length}) }}</span>{% endif %}
+                aria-label="{{ 'live_event_pill.many_label'|trans({'%count%': count}) }}">
+            <span class="live-dot is-{{ many_when.dot() }}" data-live-event-pill-target="manyDot" aria-hidden="true"></span>
+            <span class="live-event-pill-name{{ beside_comparison ? ' has-short' }}" data-live-event-pill-target="manyText">{{ many_text }}</span>
+            {# Beside the comparison launcher on a phone: "2 events", the dot tells the rest (_live-event-pill.scss) #}
+            {% if beside_comparison %}<span class="live-event-pill-name-short">{{ many_short }}</span>{% endif %}
             <i class="bi bi-chevron-up live-event-pill-chevron" aria-hidden="true"></i>
         </button>
         <div class="dropdown-menu live-event-pill-menu">
-            <p class="live-event-pill-menu-title" aria-hidden="true">{{ 'live_event_pill.many'|trans({'%count%': shortcuts|length}) }}</p>
+            <p class="live-event-pill-menu-title" aria-hidden="true">{{ texts.many_today }}</p>
             <ul class="live-event-pill-menu-list">
                 {% for shortcut in shortcuts %}
                     {% set word_key = shortcut.role.wordKey() %}
                     <li>
-                        <a class="dropdown-item live-event-pill-row" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}">
-                            <span class="live-dot" aria-hidden="true"></span>
+                        <a class="dropdown-item live-event-pill-row" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}"
+                           data-live-event-pill-target="event" data-windows="{{ shortcut.windows|json_encode }}">
+                            <span class="live-dot is-{{ shortcut.when.dot() }}" data-role="dot" aria-hidden="true"></span>
                             <span class="live-event-pill-row-text">
                                 <span class="live-event-pill-row-name">{{ shortcut.name }}</span>
                                 {% if word_key %}<span class="live-event-pill-row-role">{{ word_key|trans }}</span>{% endif %}
                             </span>
+                            <span class="live-event-pill-row-when" data-role="when" title="{{ _self.starts_at(shortcut.when, shortcut.zone) }}">{{ _self.words(shortcut.when) }}</span>
                             <i class="bi bi-chevron-right live-event-pill-row-go" aria-hidden="true"></i>
                         </a>
                     </li>
@@ -52,15 +74,19 @@
     {% else %}
         {% set shortcut = shortcuts|first %}
         {% set word_key = shortcut.role.wordKey() %}
+        {% set label = 'live_event_pill.one_label'|trans({'%event%': shortcut.name}) %}
+        {% set starts_at = _self.starts_at(shortcut.when, shortcut.zone)|trim %}
         <a class="live-event-pill-link" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}"
-           aria-label="{{ 'live_event_pill.one_label'|trans({'%event%': shortcut.name}) ~ (word_key ? ' – ' ~ word_key|trans) }}">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span class="live-event-pill-name">{{ shortcut.name }}</span>
+           data-live-event-pill-target="event" data-windows="{{ shortcut.windows|json_encode }}"
+           data-label="{{ label }}" data-role-word="{{ word_key ? word_key|trans }}"
+           aria-label="{{ label ~ ' – ' ~ _self.words(shortcut.when) ~ (starts_at ? ' (' ~ starts_at ~ ')') ~ (word_key ? ' – ' ~ word_key|trans) }}">
+            <span class="live-dot is-{{ shortcut.when.dot() }}" data-role="dot" aria-hidden="true"></span>
+            {# The time gives way first: it wraps onto a hidden second line before the name gets shorter than ~8 characters #}
+            <span class="live-event-pill-text" style="--live-event-name-ch: {{ shortcut.name|length }}ch" aria-hidden="true">
+                <span class="live-event-pill-name">{{ shortcut.name }}</span>
+                <span class="live-event-pill-when" data-role="when" title="{{ starts_at }}">{{ _self.words(shortcut.when) }}</span>
+            </span>
             {% if word_key %}<span class="live-event-pill-role" aria-hidden="true">{{ word_key|trans }}</span>{% endif %}
         </a>
     {% endif %}
-    <button type="button" class="live-event-pill-dismiss" data-action="live-event-pill#dismiss"
-            aria-label="{{ 'live_event_pill.dismiss'|trans }}" title="{{ 'live_event_pill.dismiss'|trans }}">
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-    </button>
 </div>

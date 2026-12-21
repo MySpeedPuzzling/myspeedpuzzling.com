@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetLiveEventCandidates;
 use SpeedPuzzling\Web\Results\LiveEventCandidate;
 use SpeedPuzzling\Web\Results\LiveEventShortcut;
 use SpeedPuzzling\Web\Value\LiveEventShortcutRole;
+use SpeedPuzzling\Web\Value\LiveEventWhen;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use Throwable;
 
 /**
  * "Your event is live" (docs/features/live-event-shortcut.md): the signed-in player's events of today, each with where
@@ -21,7 +25,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  * CACHE_SECONDS - an empty answer too, which is nearly everybody's. The cache holds the candidates around now, never
  * "today": the day is decided here on every call from the clock, so the pill comes at the event's midnight and goes at
  * the next one exactly. What the cache can hold back for up to CACHE_SECONDS: an event changed or deleted meanwhile, an
- * organiser added; joining or leaving an event forgets the player's entry at once (forget()).
+ * organiser added; a change of the player's own participant rows (joining, leaving, the organiser's sheet, an import, a
+ * join link, the venue's check-in) forgets their entry once it is committed (LiveEventShortcutChanges +
+ * ForgetLiveEventShortcutsMiddleware).
+ *
+ * Fail-open: the pill is a convenience on every page - a cache that cannot be reached or a row that cannot be read
+ * logs a warning and shows no pill, never an error page.
  *
  * No instance state: the cache is the pool's (worker mode safe).
  */
@@ -29,13 +38,14 @@ readonly final class LiveEventShortcuts
 {
     public const int CACHE_SECONDS = 180;
     // Bump when LiveEventCandidate changes shape: an entry of the old shape is then never read
-    private const string CACHE_KEY_PREFIX = 'live-events-v1-';
+    private const string CACHE_KEY_PREFIX = 'live-events-v2-';
 
     public function __construct(
         private GetLiveEventCandidates $getLiveEventCandidates,
         private ClockInterface $clock,
         #[Autowire(service: 'live_event_shortcuts_cache')]
         private CacheInterface $cache,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -52,14 +62,25 @@ readonly final class LiveEventShortcuts
         $now = $this->clock->now();
         $shortcuts = [];
 
-        foreach ($this->candidates($playerId) as $candidate) {
+        try {
+            $candidates = $this->candidates($playerId);
+        } catch (Throwable $exception) {
+            $this->logger->warning('"Your event is live" could not read the player\'s events - no pill shown', [
+                'exception' => $exception,
+                'player_id' => $playerId,
+            ]);
+
+            return [];
+        }
+
+        foreach ($candidates as $candidate) {
             $day = $candidate->days->dayOf($now);
 
             if ($day === null || self::isOnItsPage($candidate, $routeName, $routeParameters)) {
                 continue;
             }
 
-            $shortcut = self::shortcut($candidate, $day);
+            $shortcut = self::shortcut($candidate, $day, $now);
 
             if ($shortcut !== null) {
                 $shortcuts[] = $shortcut;
@@ -70,7 +91,7 @@ readonly final class LiveEventShortcuts
     }
 
     /**
-     * After the player joined or left an event: the next page asks again
+     * After the player's participant rows changed (committed): the next page asks again
      */
     public function forget(string $playerId): void
     {
@@ -92,7 +113,7 @@ readonly final class LiveEventShortcuts
         return $candidates;
     }
 
-    private static function shortcut(LiveEventCandidate $candidate, string $day): null|LiveEventShortcut
+    private static function shortcut(LiveEventCandidate $candidate, string $day, DateTimeImmutable $now): null|LiveEventShortcut
     {
         [$role, $route, $parameters] = match (true) {
             $candidate->isOrganiser && $candidate->isOnline => [LiveEventShortcutRole::OnlineOrganiser, 'online_links', ['competitionId' => $candidate->competitionId]],
@@ -106,6 +127,8 @@ readonly final class LiveEventShortcuts
             return null;
         }
 
+        $windows = LiveEventWhen::windowsOn($candidate->roundTimes, $now);
+
         return new LiveEventShortcut(
             competitionId: $candidate->competitionId,
             name: $candidate->reference->displayName(),
@@ -113,6 +136,9 @@ readonly final class LiveEventShortcuts
             route: $route,
             routeParameters: $parameters,
             day: $day,
+            windows: $windows,
+            when: LiveEventWhen::of($windows, $now->getTimestamp()),
+            zone: $candidate->roundTimes[0]->zone ?? 'UTC',
         );
     }
 
@@ -138,6 +164,13 @@ readonly final class LiveEventShortcuts
             if ($id !== null && (strtolower($id) === $candidate->competitionId || in_array(strtolower($id), $candidate->roundIds, true))) {
                 return true;
             }
+        }
+
+        // "Puzzles people bring" (event_collection, event_collection_add)
+        $collectionId = $value('collectionId');
+
+        if ($collectionId !== null && in_array(strtolower($collectionId), $candidate->eventCollectionIds, true)) {
+            return true;
         }
 
         $token = $value('token');

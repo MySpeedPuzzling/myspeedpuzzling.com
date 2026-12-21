@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PartnerListingRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Services\LiveEventShortcuts;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
@@ -34,7 +33,6 @@ readonly final class LeaveCompetitionHandler
         private PlayerRepository $playerRepository,
         private ParticipantLinks $participantLinks,
         private MessageBusInterface $messageBus,
-        private LiveEventShortcuts $liveEventShortcuts,
     ) {
     }
 
@@ -44,9 +42,6 @@ readonly final class LeaveCompetitionHandler
      */
     public function __invoke(LeaveCompetition $message): bool
     {
-        // "Your event is live" asks again on the next page (docs/features/live-event-shortcut.md)
-        $this->liveEventShortcuts->forget($message->playerId);
-
         if ($message->notMeParticipantId !== null) {
             return $this->notMe($message, $message->notMeParticipantId);
         }

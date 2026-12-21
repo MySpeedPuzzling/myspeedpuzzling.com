@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\LiveEventDays;
+use SpeedPuzzling\Web\Value\LiveEventRoundTime;
 
 /**
  * An event "Your event is live" may point the player to around now (GetLiveEventCandidates) - cached for minutes by
@@ -15,6 +16,8 @@ readonly final class LiveEventCandidate
 {
     /**
      * @param list<string> $roundIds lower-case, every round of the event
+     * @param list<string> $eventCollectionIds lower-case, "Puzzles people bring" of the event or its series
+     * @param list<LiveEventRoundTime> $roundTimes every round with a known day and start time - "in 6 h" / "Live"
      */
     public function __construct(
         public string $competitionId,
@@ -27,6 +30,8 @@ readonly final class LiveEventCandidate
         public null|string $venueSlug,
         public array $roundIds,
         public LiveEventDays $days,
+        public array $eventCollectionIds = [],
+        public array $roundTimes = [],
     ) {
     }
 }

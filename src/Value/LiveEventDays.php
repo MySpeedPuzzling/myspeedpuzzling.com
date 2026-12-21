@@ -17,7 +17,7 @@ use DateTimeImmutable;
  *   (else its series', else the assumed one). A declared span longer than OccurrenceDates::LONG_SPAN_DAYS is no event
  *   day at all: the events page calls it ongoing, never live, and a pill every day for months would be noise.
  *
- * Days are 'Y-m-d' strings - the dismissal remembers the day it was dismissed on.
+ * Days are 'Y-m-d' strings in the event's (or the round's) zone.
  */
 readonly final class LiveEventDays
 {

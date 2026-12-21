@@ -94,6 +94,9 @@ return App::config([
                         // Outside the transaction (and the locks) on purpose: the live bell publishes the counts of
                         // the players whose bell rows changed only after the outermost message committed
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\PublishNotificationCountsMiddleware',
+                        // Outside the transaction on purpose: "Your event is live" forgets the players whose participant
+                        // rows changed only after the outermost message committed
+                        'SpeedPuzzling\Web\Services\MessengerMiddleware\ForgetLiveEventShortcutsMiddleware',
                         // Outside doctrine_transaction on purpose: the per-key lock of a
                         // SerializedByLock message is released only after the commit.
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\LockUntilCommittedMiddleware',

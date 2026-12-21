@@ -8918,7 +8918,17 @@ live_event_pill:
     many_short: "1 événement|%count% événements"
     many_label: "Vos événements aujourd'hui : %count% – les afficher"
     one_label: "%event% a lieu aujourd'hui"
-    dismiss: "Masquer jusqu'au prochain jour de l'événement"
+    starts_at: "commence à %time%"
+    when:
+        starting: "commence"
+        in_minutes: "dans %minutes% min"
+        in_hours_minutes: "dans %hours% h %minutes% min"
+        in_hours: "dans %hours% h"
+        live: "En direct"
+        next_in_minutes: "suivante dans %minutes% min"
+        next_in_hours_minutes: "suivante dans %hours% h %minutes% min"
+        next_in_hours: "suivante dans %hours% h"
+        today: "Aujourd'hui"
     role:
         manage: "Gérer"
         compete: "Participer"

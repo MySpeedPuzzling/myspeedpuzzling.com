@@ -36,19 +36,8 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     line-height: 1;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
-    // Drawn hidden: live_event_pill_controller.js shows it (`is-ready`) unless it was put away for this event day - so a
-    // put-away pill never flashes. A Turbo visit shows it before the first paint (no transition); a full page load fades it in
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(8px);
-    transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
-
-    &.is-ready {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-        transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear 0s;
-    }
+    // There from the first paint (nothing to put away - it goes when the event day is over); back from `is-away` at once
+    transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear 0s;
 
     // The Android app's web view ends above the native tab bar but still reports the navigation bar under it
     // (SideInsets.kt) - the launcher keeps no room for it there either
@@ -74,7 +63,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 
     // Scrolling down: under the screen's edge with the launcher, back on the way up (live_event_pill_controller.js)
-    &.is-ready.is-away {
+    &.is-away {
         transform: translateY(calc(100% + var(--live-event-pill-offset) + var(--live-event-pill-safe-bottom) + 8px));
         opacity: 0;
         visibility: hidden;
@@ -92,6 +81,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 }
 
+// The one thing to tap: the whole pill (44 px high on phones, 48 px from 576 px - the launcher's heights)
 .live-event-pill-link {
     display: inline-flex;
     flex: 1 1 auto;
@@ -99,9 +89,9 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     gap: .5rem;
     min-width: 0;
     height: 100%;
-    padding: 0 .5rem 0 .875rem;
+    padding: 0 .875rem;
     border: 0;
-    border-radius: 999px 0 0 999px;
+    border-radius: 999px;
     background: none;
     color: inherit;
     font: inherit;
@@ -122,10 +112,63 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 }
 
+// The dot says the state (LiveEventWhen::dot()): pulsing red while live (the shared .live-dot), a still coral one before
+// a start, grey for the rest of the day
+.live-event-pill .live-dot,
+.live-event-pill-menu .live-dot {
+    &.is-upcoming {
+        --live-dot-color: #fe696a;
+
+        &::after {
+            animation: none;
+        }
+    }
+
+    &.is-today {
+        --live-dot-color: #9aa0ab;
+
+        &::after {
+            animation: none;
+        }
+    }
+}
+
+// Name + time on one line; when both do not fit with ~8 characters of the name, the time wraps onto a second line that
+// is cut off - the name keeps its room and the dot still tells the state
+.live-event-pill-text {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: .375rem;
+    min-width: 0;
+    height: 1.25em;
+    overflow: hidden;
+    line-height: 1.25;
+}
+
 .live-event-pill-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    // ~8 characters, or the whole name when it is shorter (its length from the template) - never a gap after it
+    .live-event-pill-text & {
+        flex: 1 1 0;
+        min-width: min(8ch, var(--live-event-name-ch, 8ch));
+    }
+}
+
+.live-event-pill-when {
+    flex: none;
+    color: #6c727f;
+    font-size: .8125rem;
+    font-weight: 400;
+
+    &::before {
+        content: "·";
+        margin-right: .375rem;
+    }
 }
 
 // "2 events" instead of "2 events today" (and no chevron) where the comparison launcher shares a phone's width - the
@@ -172,53 +215,6 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
 
     .show > & {
         transform: rotate(180deg);
-    }
-}
-
-// The quiet × at the pill's end, a hairline between it and the link - like the launcher's chevron, a finger's hit area
-.live-event-pill-dismiss {
-    position: relative;
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: 0 999px 999px 0;
-    background: none;
-    color: #6c727f;
-    font-size: .6875rem;
-    -webkit-tap-highlight-color: transparent;
-
-    &:hover {
-        color: #373f50;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $comparison-launcher-count-bg;
-        outline-offset: -2px;
-    }
-
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 25%;
-        bottom: 25%;
-        border-left: 1px solid #e3e6ec;
-    }
-
-    // At least 48 x 48 px to tap (Android's 48 dp), reaching no further into the link than its own padding
-    &::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: -6px;
-        width: 48px;
-        height: max(100%, 48px);
-        transform: translateY(-50%);
     }
 }
 
@@ -299,6 +295,14 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     line-height: 1.2;
 }
 
+// Each row's own time, on the right before the chevron
+.live-event-pill-row-when {
+    flex: none;
+    color: #6c727f;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
 .live-event-pill-row-go {
     flex: none;
     color: #9aa0ab;
@@ -353,7 +357,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 }
 
-// Room under the footer's last links, the launcher's (one rule for both when both show) - none once put away
-body:has(> .live-event-pill.is-ready) .footer-bar-inner {
+// Room under the footer's last links, the launcher's (one rule for both when both show)
+body:has(> .live-event-pill) .footer-bar-inner {
     padding-bottom: calc(1.125rem + #{$live-event-pill-height-sm + $live-event-pill-offset-sm + 8px} + env(safe-area-inset-bottom));
 }

@@ -1,0 +1,34 @@
+{
+    "_comment": "The pill's time rule (src/Value/LiveEventWhen.php + assets/live_event_when.js, docs/features/live-event-shortcut.md 'When it starts'). Windows are today's [start, end) pairs in seconds; expected = state, key, hours, minutes, nextStart. Read by LiveEventWhenTest (PHP) and live-event-pill-harness.mjs (JS).",
+    "one": [
+        {"name": "no start time known", "windows": [], "now": 0, "expect": ["unknown", "today", null, null, null]},
+        {"name": "6 h ahead", "windows": [[21600, 25200]], "now": 0, "expect": ["before", "in_hours", 6, null, 21600]},
+        {"name": "5 h 40 min rounds to 6 h", "windows": [[20400, 24000]], "now": 0, "expect": ["before", "in_hours", 6, null, 20400]},
+        {"name": "3 h 29 min rounds to 3 h", "windows": [[12540, 16140]], "now": 0, "expect": ["before", "in_hours", 3, null, 12540]},
+        {"name": "exactly 3 h", "windows": [[10800, 14400]], "now": 0, "expect": ["before", "in_hours", 3, null, 10800]},
+        {"name": "2 h 59 min stays exact", "windows": [[10740, 14340]], "now": 0, "expect": ["before", "in_hours_minutes", 2, 59, 10740]},
+        {"name": "2 h 30 min", "windows": [[9000, 12600]], "now": 0, "expect": ["before", "in_hours_minutes", 2, 30, 9000]},
+        {"name": "2 h 29 min 30 s rounds up to 2 h 30 min", "windows": [[8970, 12570]], "now": 0, "expect": ["before", "in_hours_minutes", 2, 30, 8970]},
+        {"name": "exactly 2 h", "windows": [[7200, 10800]], "now": 0, "expect": ["before", "in_hours", 2, null, 7200]},
+        {"name": "exactly 1 h", "windows": [[3600, 7200]], "now": 0, "expect": ["before", "in_hours", 1, null, 3600]},
+        {"name": "59 min 1 s rounds up to 1 h", "windows": [[3541, 7141]], "now": 0, "expect": ["before", "in_hours", 1, null, 3541]},
+        {"name": "25 min", "windows": [[1500, 5100]], "now": 0, "expect": ["before", "in_minutes", null, 25, 1500]},
+        {"name": "exactly 1 min", "windows": [[60, 3660]], "now": 0, "expect": ["before", "in_minutes", null, 1, 60]},
+        {"name": "59 s - starting", "windows": [[59, 3659]], "now": 0, "expect": ["before", "starting", null, null, 59]},
+        {"name": "the start second is live", "windows": [[1000, 4600]], "now": 1000, "expect": ["live", "live", null, null, null]},
+        {"name": "inside the window", "windows": [[0, 3600]], "now": 1800, "expect": ["live", "live", null, null, null]},
+        {"name": "the end second is over", "windows": [[0, 3600]], "now": 3600, "expect": ["after", "today", null, null, null]},
+        {"name": "between rounds", "windows": [[0, 3600], [6000, 9600]], "now": 3600, "expect": ["between", "next_in_minutes", null, 40, 6000]},
+        {"name": "between, 2 h 10 min", "windows": [[0, 3600], [11400, 15000]], "now": 3600, "expect": ["between", "next_in_hours_minutes", 2, 10, 11400]},
+        {"name": "between, under a minute", "windows": [[0, 3600], [3630, 7230]], "now": 3600, "expect": ["between", "starting", null, null, 3630]},
+        {"name": "overlapping rounds, the second still live", "windows": [[0, 3600], [1800, 7200]], "now": 5000, "expect": ["live", "live", null, null, null]},
+        {"name": "all rounds over", "windows": [[0, 3600], [6000, 9600]], "now": 9600, "expect": ["after", "today", null, null, null]}
+    ],
+    "many": [
+        {"name": "one live wins", "events": [[[21600, 25200]], [[0, 3600]]], "now": 100, "expect": ["live", "live", null, null, null]},
+        {"name": "the soonest start, in next words", "events": [[[21600, 25200]], [[1600, 5200]]], "now": 100, "expect": ["between", "next_in_minutes", null, 25, 1600]},
+        {"name": "between and before - the soonest", "events": [[[0, 3600], [6000, 9600]], [[10800, 14400]]], "now": 3600, "expect": ["between", "next_in_minutes", null, 40, 6000]},
+        {"name": "the soonest under a minute", "events": [[[130, 3730]], [[21600, 25200]]], "now": 100, "expect": ["between", "starting", null, null, 130]},
+        {"name": "nothing ahead, nothing live", "events": [[], [[0, 3600]]], "now": 7200, "expect": ["after", "today", null, null, null]}
+    ]
+}

@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\CompetitionReference;
 use SpeedPuzzling\Web\Results\LiveEventCandidate;
 use SpeedPuzzling\Web\Value\LiveEventDays;
+use SpeedPuzzling\Web\Value\LiveEventRoundTime;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -89,7 +90,22 @@ SELECT
         SELECT venue.slug FROM online_venue venue WHERE venue.organization_id = COALESCE(c.organization_id, cs.organization_id)
     ) AS venue_slug,
     (
-        SELECT json_agg(json_build_object('id', cr.id, 'starts_at', cr.starts_at, 'timezone', cr.timezone, 'day_known', cr.day_known))
+        -- "Puzzles people bring" of the event or of its whole series: a page of the event too. Two legs, one unique
+        -- index each (competition_id, series_id); a NULL series_id matches nothing
+        SELECT json_agg(collections.id)
+        FROM (
+            SELECT ec.id FROM event_collection ec WHERE ec.competition_id = c.id
+            UNION ALL
+            SELECT ec.id FROM event_collection ec WHERE ec.series_id = c.series_id
+        ) collections
+    ) AS event_collection_ids,
+    (
+        -- clock_start: a stopwatch counting down or running starts the round when it says, not when the schedule did
+        SELECT json_agg(json_build_object(
+            'id', cr.id, 'starts_at', cr.starts_at, 'timezone', cr.timezone, 'day_known', cr.day_known,
+            'start_time_known', cr.start_time_known, 'minutes_limit', cr.minutes_limit,
+            'clock_start', CASE WHEN cr.stopwatch_status IN ('scheduled', 'running') THEN cr.stopwatch_started_at END
+        ))
         FROM competition_round cr
         WHERE cr.competition_id = c.id
     ) AS rounds,
@@ -139,7 +155,7 @@ SQL;
 
         $utcNow = $now->setTimezone(new DateTimeZone('UTC'));
 
-        /** @var list<array{id: string, name: string, slug: null|string, series_name: null|string, series_slug: null|string, country_code: null|string, series_country_code: null|string, date_from: null|string, date_to: null|string, is_online: bool, organiser: bool, join_token: null|string, venue_slug: null|string, rounds: null|string, compete_token: null|string}> $rows */
+        /** @var list<array{id: string, name: string, slug: null|string, series_name: null|string, series_slug: null|string, country_code: null|string, series_country_code: null|string, date_from: null|string, date_to: null|string, is_online: bool, organiser: bool, join_token: null|string, venue_slug: null|string, event_collection_ids: null|string, rounds: null|string, compete_token: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'from' => $utcNow->modify('-' . self::WINDOW_DAYS . ' days')->format('Y-m-d H:i:s'),
@@ -152,14 +168,16 @@ SQL;
     }
 
     /**
-     * @param array{id: string, name: string, slug: null|string, series_name: null|string, series_slug: null|string, country_code: null|string, series_country_code: null|string, date_from: null|string, date_to: null|string, is_online: bool, organiser: bool, join_token: null|string, venue_slug: null|string, rounds: null|string, compete_token: null|string} $row
+     * @param array{id: string, name: string, slug: null|string, series_name: null|string, series_slug: null|string, country_code: null|string, series_country_code: null|string, date_from: null|string, date_to: null|string, is_online: bool, organiser: bool, join_token: null|string, venue_slug: null|string, event_collection_ids: null|string, rounds: null|string, compete_token: null|string} $row
      */
     private static function candidate(array $row): LiveEventCandidate
     {
-        /** @var list<array{id: string, starts_at: string, timezone: null|string, day_known: bool}> $rounds */
+        /** @var list<array{id: string, starts_at: string, timezone: null|string, day_known: bool, start_time_known: bool, minutes_limit: null|int, clock_start: null|string}> $rounds */
         $rounds = $row['rounds'] !== null ? json_decode($row['rounds'], true, flags: JSON_THROW_ON_ERROR) : [];
         $roundIds = [];
         $roundDays = [];
+        $roundTimes = [];
+        $utc = new DateTimeZone('UTC');
 
         foreach ($rounds as $round) {
             $roundIds[] = strtolower($round['id']);
@@ -170,8 +188,17 @@ SQL;
             }
 
             $zone = RoundTimezone::resolve($round['timezone'], $row['country_code'], $row['series_country_code']);
-            $startsAt = new DateTimeImmutable($round['starts_at'], new DateTimeZone('UTC'));
+            $startsAt = new DateTimeImmutable($round['starts_at'], $utc);
             $roundDays[] = ['zone' => $zone, 'day' => OccurrenceDates::localDay($startsAt, $zone)->format('Y-m-d')];
+
+            // "in 6 h" / "Live" only from a start somebody typed (start_time_known = false: noon of the day, no time)
+            if ($round['start_time_known'] === true) {
+                $roundTimes[] = new LiveEventRoundTime(
+                    startsAt: ($round['clock_start'] !== null ? new DateTimeImmutable($round['clock_start'], $utc) : $startsAt)->getTimestamp(),
+                    zone: $zone,
+                    minutesLimit: $round['minutes_limit'],
+                );
+            }
         }
 
         $days = $roundDays !== []
@@ -196,7 +223,22 @@ SQL;
             joinToken: $row['join_token'],
             venueSlug: $row['venue_slug'],
             roundIds: $roundIds,
+            eventCollectionIds: array_map(
+                strtolower(...),
+                $row['event_collection_ids'] !== null ? self::stringList($row['event_collection_ids']) : [],
+            ),
             days: $days,
+            roundTimes: $roundTimes,
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function stringList(string $json): array
+    {
+        $decoded = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return is_array($decoded) ? array_values(array_filter($decoded, is_string(...))) : [];
     }
 }

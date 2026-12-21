@@ -19,6 +19,7 @@ final class LiveEventShortcutsOwnPagesTest extends TestCase
 {
     private const string ID = '019b0000-0000-7000-8000-00000000aaaa';
     private const string ROUND = '019b0000-0000-7000-8000-00000000bbbb';
+    private const string COLLECTION = '019b0000-0000-7000-8000-00000000eeee';
 
     /**
      * @return iterable<string, array{bool, string, null|string, array<string, string>}>
@@ -44,6 +45,9 @@ final class LiveEventShortcutsOwnPagesTest extends TestCase
         yield 'another edition of the series' => [false, 'edition', 'edition_detail.en', ['seriesSlug' => 'lake-nights', 'editionSlug' => 'night-4']];
         yield 'the series page' => [false, 'edition', 'competition_series_detail.en', ['slug' => 'lake-nights']];
         yield 'an edition is not an event page of its slug' => [false, 'edition', 'event_detail.en', ['slug' => 'night-3']];
+        yield 'its "Puzzles people bring"' => [true, 'one', 'event_collection.en', ['collectionId' => self::COLLECTION]];
+        yield 'adding to it' => [true, 'one', 'event_collection_add.en', ['collectionId' => strtoupper(self::COLLECTION)]];
+        yield 'another event\'s puzzles' => [false, 'one', 'event_collection.en', ['collectionId' => '019b0000-0000-7000-8000-00000000dddd']];
         yield 'any other page' => [false, 'one', 'faq.en', []];
         yield 'no route (an error page)' => [false, 'one', null, []];
     }
@@ -68,6 +72,7 @@ final class LiveEventShortcutsOwnPagesTest extends TestCase
             venueSlug: 'lake-club',
             roundIds: [self::ROUND],
             days: LiveEventDays::ofRoundDays([]),
+            eventCollectionIds: [self::COLLECTION],
         );
 
         self::assertSame($expected, LiveEventShortcuts::isOnItsPage($candidate, $route, $parameters));

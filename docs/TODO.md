@@ -6,9 +6,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## "Your event is live" pill (`docs/features/live-event-shortcut.md`, 2026-12-21, #1135)
 - [ ] Walk it on devices: the real list tap, Esc on the web, system Back closing the list in the Android app, the iOS sheet, above both tab bars
-- [ ] A personal link confirmed (`JoinOnlineRound`) or an event edited reaches the pill only after its 3 minutes - forget the players' entries there too if it matters
-- [ ] The event's puzzles page (`/en/event-puzzles/{collectionId}`) still shows the event's own pill
-- [ ] After × the apps keep the small spacer under the page until the next page
+- [ ] An event edited (moved, published, rejected, rounds, a stopwatch started early or late, a new maintainer or team member) reaches the pill only after its 3 minutes - participant changes are forgotten after the commit; forget the event's people on those edits too if it matters
 
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
 - [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)

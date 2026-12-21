@@ -837,9 +837,9 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         const plain = (element) => {
             const copy = element.cloneNode(true);
             copy.querySelectorAll('img.loaded').forEach((img) => img.classList.remove('loaded'));
-            // `is-away`: the launcher slipped away while scrolling (comparison_launcher_controller.js) - not page data;
-            // `is-ready`: the live pill shown by its script (live_event_pill_controller.js)
-            copy.classList.remove('is-new', 'is-away', 'is-ready');
+            // `is-away`: the launcher or the live pill slipped away while scrolling (comparison_launcher_controller.js,
+            // live_event_pill_controller.js) - not page data
+            copy.classList.remove('is-new', 'is-away');
 
             return copy.outerHTML;
         };

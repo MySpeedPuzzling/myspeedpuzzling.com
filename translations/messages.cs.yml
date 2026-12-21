@@ -8926,7 +8926,17 @@ live_event_pill:
     many_short: "1 akce|%count% akce|%count% akcí"
     many_label: "Tvoje dnešní akce: %count% – zobrazit"
     one_label: "%event% je dnes"
-    dismiss: "Skrýt do dalšího dne akce"
+    starts_at: "začíná v %time%"
+    when:
+        starting: "právě začíná"
+        in_minutes: "za %minutes% min"
+        in_hours_minutes: "za %hours% h %minutes% min"
+        in_hours: "za %hours% h"
+        live: "Živě"
+        next_in_minutes: "další za %minutes% min"
+        next_in_hours_minutes: "další za %hours% h %minutes% min"
+        next_in_hours: "další za %hours% h"
+        today: "Dnes"
     role:
         manage: "Spravovat"
         compete: "Soutěžit"

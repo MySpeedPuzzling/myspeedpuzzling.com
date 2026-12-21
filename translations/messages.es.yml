@@ -8863,7 +8863,17 @@ live_event_pill:
     many_short: "1 evento|%count% eventos"
     many_label: "Tus eventos de hoy: %count% – mostrarlos"
     one_label: "%event% es hoy"
-    dismiss: "Ocultar hasta el próximo día del evento"
+    starts_at: "empieza a las %time%"
+    when:
+        starting: "empieza ya"
+        in_minutes: "en %minutes% min"
+        in_hours_minutes: "en %hours% h %minutes% min"
+        in_hours: "en %hours% h"
+        live: "En directo"
+        next_in_minutes: "siguiente en %minutes% min"
+        next_in_hours_minutes: "siguiente en %hours% h %minutes% min"
+        next_in_hours: "siguiente en %hours% h"
+        today: "Hoy"
     role:
         manage: "Gestionar"
         compete: "Competir"

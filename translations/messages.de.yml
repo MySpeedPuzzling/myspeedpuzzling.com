@@ -8860,7 +8860,17 @@ live_event_pill:
     many_short: "1 Veranstaltung|%count% Veranstaltungen"
     many_label: "Ihre Veranstaltungen heute: %count% – anzeigen"
     one_label: "%event% ist heute"
-    dismiss: "Bis zum nächsten Veranstaltungstag ausblenden"
+    starts_at: "beginnt um %time%"
+    when:
+        starting: "beginnt gleich"
+        in_minutes: "in %minutes% Min."
+        in_hours_minutes: "in %hours% Std. %minutes% Min."
+        in_hours: "in %hours% Std."
+        live: "Live"
+        next_in_minutes: "nächste in %minutes% Min."
+        next_in_hours_minutes: "nächste in %hours% Std. %minutes% Min."
+        next_in_hours: "nächste in %hours% Std."
+        today: "Heute"
     role:
         manage: "Verwalten"
         compete: "Mitmachen"

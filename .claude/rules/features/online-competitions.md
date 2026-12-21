@@ -90,7 +90,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   start, 6 h, or its countdown (writes the host's moment too). State `nextRound` / `earlierRounds`, only then; panels
   `next_round`, `earlier_rounds` (the link's own entries only); messages of both rounds; hosts see `staying`.
 - Simple-timer rounds (`camera_mode` none): control room and review get `camera=false` and show nothing of a camera; nor
-  does the links page's intro (`*.intro_simple` while no round of the event films; the control room has none).
+  does the links page's intro (`*.intro_simple` while no round of the event films).
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
   shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
   `state_catch_up.js`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".

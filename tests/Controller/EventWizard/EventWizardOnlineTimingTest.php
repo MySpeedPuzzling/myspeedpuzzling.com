@@ -325,7 +325,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         // The clean-up keeps its order and every step
         self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'clean up in this order: Results desk → "No result", then Reset the stopwatch, then remove your test entry');
         // "On the day": the round is started in its control room
-        self::assertSame('Control room', trim($crawler->filter('[data-get-ready-row="start_timer"] .mng-row-aside a')->getNode(0)?->firstChild?->textContent ?? ''));
+        self::assertStringStartsWith('Control room: ', trim($crawler->filter('[data-get-ready-row="start_timer"] .mng-row-aside a')->text()));
         self::assertStringContainsString('/en/online-rounds/' . $round . '/control', (string) $crawler->filter('[data-get-ready-row="start_timer"] a')->attr('href'));
         self::assertStringContainsString('/en/manage-round-stopwatch/' . $round, (string) $crawler->filter('[data-get-ready-row="online_test_run"] a')->attr('href'));
 

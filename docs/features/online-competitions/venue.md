@@ -778,9 +778,15 @@ hall behind one NAT is not the February case - people join from home).
 **The hosts' queue holds no flood** (`CheckInToVenueHandler::request()`, 2026-12-21 delta review): a guest's name waits
 once at an event (`VenueNameMatcher::areSame()` - folded, first and last swapped): the same browser (its wait cookie,
 `CheckInToVenue::$deviceWaitToken`) gets that request back, another browser is refused `name_waiting` and never gets the
-first one's secret (it would follow the host's yes to that person's personal link). A browser asking for another name
-withdraws its earlier request (one cookie, one answer). The event's queue holds at most max(50, 2 × the people going)
-waiting check-ins - beyond, `too_many`; checked before anything changes.
+first one's secret (it would follow the host's yes to that person's personal link). **A name is held 10 minutes**
+(`NAME_HELD_FOR_SECONDS`): a request of another browser waiting longer is withdrawn and the new one takes its place
+(that browser's waiting page goes back to the form at its next poll) - nobody squats a name of the list. From the page a
+waiting guest asks for another name by "Fix my name" ("Start over" signed in) on the waiting page, which withdraws the
+request: a form sent again from a waiting browser is a 303 to its waiting page, never a second request. A browser's
+secret sent with another name withdraws its earlier request all the same - a guard of the handler, one cookie, one
+answer. **The guests' queue** holds at most max(50, 2 × the people going) waiting guest check-ins, and one address (of
+IPv6 its /64) makes at most 5 new guest requests per 10 minutes (`online_venue_requests`) - beyond either, `too_many`;
+checked before anything changes. Signed-in players' requests are outside it: a script filling it keeps no account out.
 
 **Refusals.** Wrong passcode, closed venue and a wrong or old QR key = the one `door` 422 (at an open venue an old key
 with an empty passcode says "This QR code no longer opens the door" and drops the cookie, counted the same; while the

@@ -538,12 +538,62 @@ final class OnlineVenueDoorTest extends KernelTestCase
         $changed = $this->checkIn(name: 'Quinn Queuer', deviceWaitToken: $first->waitToken);
         self::assertSame('withdrawn', $this->statusOf($first->checkInId));
         self::assertSame('pending', $this->statusOf($changed->checkInId));
-        // A signed-in player waits in the same queue
-        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(playerId: PlayerFixture::PLAYER_WITH_STRIPE));
+        // A signed-in player can still ask when the guests' queue is full: a script filling it keeps no account out
+        $player = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertFalse($player->isIn());
+        self::assertSame('pending', $this->statusOf($player->checkInId));
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Rhea Late'), 'their request takes no guest\'s place');
 
         // A host answers one: there is room again
         $this->database->executeStatement("UPDATE online_check_in_request SET status = 'declined', decided_at = " . TestClock::SQL_NOW . " WHERE typed_name = 'Queued 1'");
         self::assertSame('pending', $this->statusOf($this->checkIn(name: 'Rhea Late')->checkInId));
+    }
+
+    public function testOneAddressDoesNotFillTheGuestsQueue(): void
+    {
+        // The limiter's store outlives the test (config/packages/test/rate_limiter.php): a network of this run only, its
+        // bucket left with the production limit's last few tokens
+        $network = sprintf('2001:db8:%x:%x', random_int(1, 0xFFFF), random_int(1, 0xFFFF));
+        $bucket = self::getContainer()->get('limiter.online_venue_requests')->create(OnlineVenueAttempts::addressOf($network . '::1'));
+        $bucket->consume($bucket->consume(0)->getRemainingTokens() - 2);
+
+        // Balanced: a name nobody has on the list is a host's request - two more from this /64, then no more
+        self::assertSame('pending', $this->statusOf($this->checkIn(name: 'Quinn Queue', clientIp: $network . '::1')->checkInId));
+        self::assertSame('pending', $this->statusOf($this->checkIn(name: 'Rhea Queue', clientIp: $network . ':0:dead:beef:2')->checkInId));
+        self::assertSame(VenueCheckInRefusal::TooMany, $this->refusal(name: 'Sky Queue', clientIp: $network . '::3'));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Sky Queue'"));
+
+        // The same browser asking again takes nothing: its own request back
+        $again = $this->checkIn(name: 'Quinn Queue', clientIp: $network . '::1', deviceWaitToken: $this->waitTokenOf('Quinn Queue'));
+        self::assertSame('pending', $this->statusOf($again->checkInId));
+        // A signed-in player from that address is not counted, nor is anybody from another address
+        self::assertSame('pending', $this->statusOf($this->checkIn(playerId: PlayerFixture::PLAYER_WITH_STRIPE, clientIp: $network . '::4')->checkInId));
+        self::assertSame('pending', $this->statusOf($this->checkIn(name: 'Sky Queue', clientIp: sprintf('2001:db8:%x::1', random_int(1, 0xFFFF)))->checkInId));
+    }
+
+    public function testANameNoHostTookUpIsNotHeldForever(): void
+    {
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::mostConvenient());
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+
+        // Somebody typed Nora's name first; within the time a name is held, another browser is refused
+        $first = $this->checkIn(name: 'Nora Notoken', passcode: '');
+        self::assertSame(VenueCheckInRefusal::NameWaiting, $this->refusal(name: 'Nora Notoken', passcode: ''));
+
+        // No host took it up for longer: the new request takes its place, never the first one's secret
+        $this->database->executeStatement(
+            'UPDATE online_check_in_request SET created_at = ' . TestClock::SQL_NOW . " - make_interval(secs => :held) WHERE id = :id",
+            ['held' => CheckInToVenueHandler::NAME_HELD_FOR_SECONDS, 'id' => $first->checkInId],
+        );
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+        $second = $this->checkIn(name: 'nora notoken', passcode: '');
+        self::assertNotSame($first->checkInId, $second->checkInId);
+        self::assertNotSame($first->waitToken, $second->waitToken);
+        self::assertSame('withdrawn', $this->statusOf($first->checkInId));
+        self::assertSame('pending', $this->statusOf($second->checkInId));
+        self::assertSame(1, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE competition_id = :c AND status = 'pending' AND lower(typed_name) = 'nora notoken'", ['c' => OnlineVenueScene::COMPETITION]));
+        // ...and holds the name in turn
+        self::assertSame(VenueCheckInRefusal::NameWaiting, $this->refusal(name: 'Nora Notoken', passcode: ''));
     }
 
     public function testTheHandlerReadsTheDoorAgainUnderTheLock(): void
@@ -696,6 +746,14 @@ final class OnlineVenueDoorTest extends KernelTestCase
         $via = $this->database->fetchOne('SELECT via FROM online_check_in_request WHERE id = :id', ['id' => $checkInId]);
 
         return is_string($via) ? $via : null;
+    }
+
+    private function waitTokenOf(string $typedName): string
+    {
+        $token = $this->database->fetchOne("SELECT wait_token FROM online_check_in_request WHERE typed_name = :name AND status = 'pending'", ['name' => $typedName]);
+        self::assertIsString($token);
+
+        return $token;
     }
 
     private function statusOf(string $checkInId): string

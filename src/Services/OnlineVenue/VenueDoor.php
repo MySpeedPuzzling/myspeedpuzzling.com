@@ -68,6 +68,7 @@ final readonly class VenueDoor
     public function ofEvent(Competition $competition, bool $fresh = false): null|VenueDoorPolicy
     {
         if ($fresh) {
+            // A dev/test guard only: assert() runs where zend.assertions = 1 - production skips it, the rule above stands
             assert($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() === [], 'VenueDoor::ofEvent(fresh) after a write in this transaction - the refresh would discard it');
             $this->competitionRepository->refresh($competition);
         }

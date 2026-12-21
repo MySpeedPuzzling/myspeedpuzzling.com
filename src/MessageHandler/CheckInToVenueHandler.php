@@ -91,14 +91,19 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    open by link are for pairs and teams takes a new person together with a partner - without a clear one they wait.
  * In = a personal link (given when missing), `checkedInAt` set (after any join - register() empties it) and the record
  * `admitted`. A request = the record `pending` with the waiting browser's secret. A guest's name waits once at the event
- * (the same browser gets its request back, another one `name_waiting`), a browser asking for another name withdraws its
- * earlier request, and the event's queue holds at most max(MIN_PENDING_CAP, 2 × the people going) - beyond, `too_many`.
+ * (the same browser gets its request back, another one `name_waiting` - after NAME_HELD_FOR_SECONDS it takes the old
+ * one's place), a browser asking for another name withdraws its earlier request (a guard: the page sends a waiting browser
+ * to its waiting page first), and the guests' queue holds at most max(MIN_PENDING_CAP, 2 × the people going) - beyond,
+ * or past the address's `online_venue_requests` limit, `too_many`. Signed-in players' requests are outside that queue.
  */
 #[AsMessageHandler]
 readonly final class CheckInToVenueHandler
 {
-    /** The fewest waiting check-ins an event's queue holds - a real evening of 150 people stays far below its 300 */
+    /** The fewest waiting guest check-ins an event's queue holds - a real evening of 150 people stays far below its 300 */
     public const int MIN_PENDING_CAP = 50;
+
+    /** How long a guest's waiting request holds its name against another browser's - after that a new one takes its place */
+    public const int NAME_HELD_FOR_SECONDS = 600;
 
     public function __construct(
         private OnlineVenueRepository $venueRepository,
@@ -124,6 +129,7 @@ readonly final class CheckInToVenueHandler
         private VenueDoor $door,
         private RateLimiterFactoryInterface $onlineJoinIpLimiter,
         private RateLimiterFactoryInterface $onlineJoinEventLimiter,
+        private RateLimiterFactoryInterface $onlineVenueRequestsLimiter,
     ) {
     }
 
@@ -483,15 +489,19 @@ readonly final class CheckInToVenueHandler
         null|string $replacedId = null,
     ): VenueCheckInOutcome {
         $competitionId = $competition->id->toString();
-        $replacing = null;
+        /** @var array<string, OnlineCheckInRequest> $going the guest requests this one takes the place of, by id */
+        $going = [];
 
         // A guest: one name waits once at the event, and one browser waits for one answer (its cookie holds one secret).
         // Without it an open door - where a typed name of the list is a host's decision - would let anybody fill the
         // hosts' queue with every name, and a host saying yes to many at once could let the wrong person in.
+        // A signed-in player's request is none of this: their account is who they are (findPendingOfPlayer() gives them
+        // theirs back), and the guests' queue never keeps them out.
         if ($player === null) {
             $device = $message->deviceWaitToken !== null ? $this->requestRepository->findByWaitToken($message->deviceWaitToken) : null;
+            $guests = $this->requestRepository->pendingGuestsOf($competitionId);
 
-            foreach ($this->requestRepository->pendingGuestsOf($competitionId) as $waiting) {
+            foreach ($guests as $waiting) {
                 if (VenueNameMatcher::areSame($waiting->typedName, $typedName) === false) {
                     continue;
                 }
@@ -504,25 +514,43 @@ readonly final class CheckInToVenueHandler
                     return new VenueCheckInOutcome($waiting->id->toString(), waitToken: $waiting->waitToken);
                 }
 
-                // Somebody else's: never their secret - it would follow the host's yes to that person's personal link
+                // Somebody else's, waiting a while: no host took it up, so a name of the list is never held by whoever
+                // typed it first - this request takes its place (that browser's waiting page goes back to the form)
+                if ($now->getTimestamp() - $waiting->createdAt->getTimestamp() >= self::NAME_HELD_FOR_SECONDS) {
+                    $going[$waiting->id->toString()] = $waiting;
+
+                    continue;
+                }
+
+                // Somebody else's, just asked: never their secret - it would follow the host's yes to that person's link
                 throw new VenueCheckInRefused(VenueCheckInRefusal::NameWaiting);
             }
 
+            // A guard of the handler: the web page never asks it - a browser that waits is sent to its waiting page first
+            // (303), where "Start over" withdraws its request before another name is typed. A direct caller of the message
+            // with a waiting browser's secret and another name still leaves one request per browser.
             if ($device !== null && $device->isPending() && $device->player === null && $device->competition->id->equals($competition->id)) {
-                $replacing = $device;
+                $going[$device->id->toString()] = $device;
+            }
+
+            // The guests' queue's ceiling - room for a whole evening's list twice over, never fewer than MIN_PENDING_CAP.
+            // Checked before anything changes: a refusal leaves every request as it was
+            $cap = max(self::MIN_PENDING_CAP, 2 * $this->participantRepository->countGoing($competitionId));
+
+            if (count($guests) - count($going) >= $cap) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
+            }
+
+            // ...and no address fills it: a few new guest requests per address (of IPv6 its /64) and window
+            if ($this->onlineVenueRequestsLimiter->create(OnlineVenueAttempts::addressOf($message->clientIp))->consume()->isAccepted() === false) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
             }
         }
 
-        // The queue's ceiling - room for a whole evening's list twice over, never fewer than MIN_PENDING_CAP. Checked before
-        // anything changes: a refusal leaves the browser's earlier request as it was
-        $cap = max(self::MIN_PENDING_CAP, 2 * $this->participantRepository->countGoing($competitionId));
-
-        if ($this->requestRepository->countPending($competitionId) - ($replacing !== null ? 1 : 0) >= $cap) {
-            throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
+        // Another name from a browser that already waits, an old request of this name from another one: this one now
+        foreach ($going as $earlier) {
+            $earlier->withdraw($now);
         }
-
-        // Another name from a browser that already waits: it waits for this one now
-        $replacing?->withdraw($now);
 
         $this->requestRepository->save(new OnlineCheckInRequest(
             id: Uuid::fromString($message->checkInId),

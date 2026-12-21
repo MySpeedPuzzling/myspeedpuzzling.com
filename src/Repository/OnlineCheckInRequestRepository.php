@@ -134,28 +134,6 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
-     * How many check-ins wait for a host's answer at the event - guests' and signed-in players' alike
-     */
-    public function countPending(string $competitionId): int
-    {
-        if (!Uuid::isValid($competitionId)) {
-            return 0;
-        }
-
-        $count = $this->entityManager->createQueryBuilder()
-            ->select('COUNT(request.id)')
-            ->from(OnlineCheckInRequest::class, 'request')
-            ->where('request.competition = :competitionId')
-            ->andWhere('request.status = :pending')
-            ->setParameter('competitionId', strtolower($competitionId))
-            ->setParameter('pending', VenueCheckInStatus::Pending)
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        return (int) $count;
-    }
-
-    /**
      * Somebody waits for a host's answer at the event
      */
     public function isAnybodyWaiting(string $competitionId): bool

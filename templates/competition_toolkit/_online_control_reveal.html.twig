@@ -2,8 +2,8 @@
     "Reveal the puzzles" in an online round's control room (docs/features/competitions-management/toolkit/
     A-round-formats.md §4.3) - only for a round with puzzles waiting for the stopwatch start. The first part of the start
     row, directly left of "Start in 10 s" (host quick wins, 2026-12-21): "Reveal <names> at GO", and while it is unticked
-    the amber "Test run: the puzzle stays secret" (CSS only, online_rounds.scss). UNTICKED on every load;
-    online_control_controller.js sends `reveal=1` + `reveal_hash` with "Start in 10 s" / "Start at" when ticked (after a
+    the amber "Test run: the puzzle stays secret" (CSS only, online_rounds.scss). UNTICKED on every load and after a
+    cancelled start (back unticked and usable - A-round-formats.md §4.3); online_control_controller.js sends `reveal=1` + `reveal_hash` with "Start in 10 s" / "Start at" when ticked (after a
     confirm - it says the puzzle can never be hidden again). The list lives in the page only - never in the control
     state or the public stopwatch topic.
     Variables: reveal (SecretRevealPreview::byStopwatchStart()), reveal_hash, status (the round's screen),
@@ -34,4 +34,7 @@
         {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
         <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
     </p>
+    {#- A start cancelled on another screen while this page shows a list confirmed for another stopwatch state (opened
+        during a countdown, a run): the tick stays off until a reload - never reloaded for the host (live video, mic) -#}
+    <p class="online-control-reveal-reload" data-online-control-reveal-reload role="status" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.reload'|trans({'%count%': count}) }}</p>
 </div>

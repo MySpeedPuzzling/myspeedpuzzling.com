@@ -1262,6 +1262,14 @@ $online-danger: #b92740;
     color: $online-muted;
 }
 
+// The tick kept off for its list: one line that says how to get it back (the page never reloads by itself)
+.online-control-reveal-reload {
+    margin: .25rem 0 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: shade-color($warning, 60%);
+}
+
 .online-control-start-at {
     .form-label {
         margin-bottom: .25rem;

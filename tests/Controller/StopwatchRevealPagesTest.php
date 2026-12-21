@@ -161,7 +161,8 @@ final class StopwatchRevealPagesTest extends WebTestCase
         self::assertNull(self::getContainer()->get(Connection::class)->fetchOne('SELECT stopwatch_status FROM competition_round WHERE id = :id', ['id' => self::ROUND]));
 
         // The confirmed list: scheduled, revealed at the countdown's end (hidden until then)
-        $this->post('/en/round-stopwatch/' . self::ROUND . '/schedule', ['_token' => 'csrf-token', 'countdown' => '10', 'reveal' => '1', 'reveal_hash' => $this->shownHash()], json: true);
+        $hash = $this->shownHash();
+        $this->post('/en/round-stopwatch/' . self::ROUND . '/schedule', ['_token' => 'csrf-token', 'countdown' => '10', 'reveal' => '1', 'reveal_hash' => $hash], json: true);
 
         self::assertResponseIsSuccessful();
         $answer = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -173,6 +174,15 @@ final class StopwatchRevealPagesTest extends WebTestCase
 
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
         self::assertStringContainsString(self::SECRET_NAME, $page->filter('[data-stopwatch-reveal-countdown]')->text());
+
+        // Cancelled: the reveal goes back, so the list the control room still shows is the list again - the tick it
+        // gives back (online_control_controller.js) starts with the same hash
+        $this->post('/en/round-stopwatch/' . self::ROUND . '/cancel', ['_token' => 'csrf-token'], json: true);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->revealAt($roundPuzzleId));
+        $this->post('/en/round-stopwatch/' . self::ROUND . '/schedule', ['_token' => 'csrf-token', 'countdown' => '10', 'reveal' => '1', 'reveal_hash' => $hash], json: true);
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($this->revealAt($roundPuzzleId));
     }
 
     /**

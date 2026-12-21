@@ -1,6 +1,6 @@
 /**
  * The lobby on the compete page (docs/features/online-competitions/venue-parts.md §2 "Get ready", "As built: screens"):
- * today's waiting screen plus "96 of 150 people are ready". The hosts' last message is the messages panel's (it draws it
+ * today's waiting screen plus "96 of 150 people are ready" ("Ready: 12 of 20 pairs" - the board's `unit`). The hosts' last message is the messages panel's (it draws it
  * on this screen - one reader of the messages), "Change my settings" the settings panel's, the stage part E's mount
  * element - nothing of them here.
  *
@@ -49,12 +49,23 @@ export function readyCount(answer) {
     return { ready, total: counts.total };
 }
 
+/**
+ * What the board's count counts (OnlineBoard `unit`): `people` in a solo round, `pairs` / `teams` in the others - the
+ * lobby says it ("Ready: 1 of 6 pairs", never people for pairs); an answer without one counts people
+ */
+export function readyUnit(answer) {
+    const unit = answer !== null && typeof answer === 'object' ? answer.unit : null;
+
+    return unit === 'pairs' || unit === 'teams' ? unit : 'people';
+}
+
 export function createLobbyPanel({ readerOptions = {} } = {}) {
     let element = null;
     let context = null;
     let reader = null;
     let line = null;
     let count = null;
+    let unit = 'people';
     let roundId = null;
     let tappedAt = null;
     let selfPending = false;
@@ -68,7 +79,16 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
         }
 
         const shown = shownCount(count, selfPending);
-        line.textContent = shown === null ? '' : context.tc('lobby_ready', shown.total, { ready: shown.ready });
+
+        if (shown === null) {
+            line.textContent = '';
+        } else if (unit === 'pairs') {
+            line.textContent = context.tc('lobby_ready_pairs', shown.total, { ready: shown.ready });
+        } else if (unit === 'teams') {
+            line.textContent = context.tc('lobby_ready_teams', shown.total, { ready: shown.ready });
+        } else {
+            line.textContent = context.tc('lobby_ready', shown.total, { ready: shown.ready });
+        }
     };
 
     return {
@@ -106,6 +126,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
                         }
 
                         count = next;
+                        unit = readyUnit(answer.data);
                         draw();
                     }
                 },
@@ -158,6 +179,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             context = null;
             line = null;
             count = null;
+            unit = 'people';
             roundId = null;
         },
     };

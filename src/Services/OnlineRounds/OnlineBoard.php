@@ -47,7 +47,8 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * participant ids (`ids`), so no name of a private or blocked player can slip into the shared answer.
  *
  * `counts` = every entry of the round, drawn or not: `total`, `ready` (before the start: "96 of 150 people are ready"),
- * `finished` (a time), `unfinished` (pieces), `puzzling` (the rest, while the round runs).
+ * `finished` (a time), `unfinished` (pieces), `puzzling` (the rest, while the round runs). `unit` = what an entry is:
+ * `people` (solo), `pairs`, `teams` - the lobby says "Ready: 1 of 6 pairs", never people for pairs.
  *
  * forget() runs after every write that moves the board (OnlineBoardSignal), before the pages are told: no answer worked out
  * before the commit is given after it (SharedAnswers).
@@ -59,13 +60,18 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *     status: string,
  *     review: bool,
  *     counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int},
+ *     unit: string,
  *     rows: list<OnlineBoardRow>,
  *     didNotStart: list<string>,
  * }
  */
 final readonly class OnlineBoard
 {
-    public const string KEY_PREFIX = 'online_board.v3.';
+    public const string KEY_PREFIX = 'online_board.v4.';
+    // What `counts` counts: one entry per person in a solo round, per pair / team in the others
+    public const string UNIT_PEOPLE = 'people';
+    public const string UNIT_PAIRS = 'pairs';
+    public const string UNIT_TEAMS = 'teams';
     public const string GENERATION_KEY_PREFIX = 'online_board_generation.';
     public const int TTL_SECONDS = 2;
 
@@ -223,6 +229,11 @@ final readonly class OnlineBoard
             'status' => $clock->status,
             'review' => $review,
             'counts' => $counts,
+            'unit' => match ($round['category']) {
+                'duo' => self::UNIT_PAIRS,
+                'team' => self::UNIT_TEAMS,
+                default => self::UNIT_PEOPLE,
+            },
             'rows' => [...array_map(static fn (int $index): array => [
                 'ids' => $rows[$index]['ids'],
                 'state' => $rows[$index]['state'],

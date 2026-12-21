@@ -123,8 +123,13 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertNotNull($this->joinToken($competitionId));
 
         // Review lists it; coming back it is a line with "Manage" - never switched off from here
-        $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        $review = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertSelectorTextContains('[data-event-wizard-review-extra="online_timing"]', 'Online timing on 1 round · Simple timer · join link on');
+        // Online timing alone makes Extras a step done - never "4 Extras later" in the steps (demo rehearsal r5-02)
+        $extras = $review->filter('[data-event-wizard-rail] .wz-step')->reduce(static fn (Crawler $step): bool => str_contains($step->text(), 'Extras'));
+        self::assertCount(1, $extras);
+        self::assertStringContainsString('is-done', (string) $extras->attr('class'));
+        self::assertCount(0, $extras->filter('.wz-step-later'));
         // "Online event" with its country's flag after it, like the public pages show it next to "Online" (the
         // country named for screen readers only)
         self::assertStringEndsWith('· Online event, Czechia', $this->reviewSummary($this->browser->getCrawler()));

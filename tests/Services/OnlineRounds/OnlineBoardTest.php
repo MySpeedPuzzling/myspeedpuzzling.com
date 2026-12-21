@@ -158,6 +158,20 @@ final class OnlineBoardTest extends KernelTestCase
         self::assertSame(['total' => 3, 'ready' => 1, 'finished' => 1, 'unfinished' => 1, 'puzzling' => 1], $board['counts']);
     }
 
+    /**
+     * A pair / team round has an entry per pair / team: the answer says so, so the lobby never says "1 of 6 people" for
+     * pairs (demo rehearsal 2026-12-21)
+     */
+    public function testAPairsRoundCountsItsPairsATeamsRoundItsTeams(): void
+    {
+        $connection = $this->entityManager()->getConnection();
+
+        foreach (['duo' => 'pairs', 'team' => 'teams'] as $category => $unit) {
+            $connection->executeStatement('UPDATE competition_round SET category = :category WHERE id = :id', ['category' => $category, 'id' => self::ROUND]);
+            self::assertSame($unit, $this->fresh()['unit'], $category);
+        }
+    }
+
     public function testTheAnswerHoldsParticipantIdsOnlyNeverANameOrAPlayer(): void
     {
         $this->mode(OnlineConfirmation::Automatic);
@@ -172,7 +186,9 @@ final class OnlineBoardTest extends KernelTestCase
             self::assertStringNotContainsStringIgnoringCase($never, $json);
         }
 
-        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'rows', 'didNotStart'], array_keys($board));
+        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'unit', 'rows', 'didNotStart'], array_keys($board));
+        // A solo round counts people (a pairs round its pairs - testAPairsRoundCountsItsPairs())
+        self::assertSame('people', $board['unit']);
 
         foreach ($board['rows'] as $row) {
             self::assertSame(['ids', 'state', 'place', 'seconds', 'pieces'], array_keys($row));
@@ -215,7 +231,7 @@ final class OnlineBoardTest extends KernelTestCase
     /**
      * @phpstan-impure
      *
-     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
+     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, unit: string, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
      */
     private function fresh(): array
     {

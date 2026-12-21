@@ -11553,6 +11553,8 @@ compete:
         mic_failed: "Mikrofon se na tomto zařízení nepodařilo zapnout."
     lobby:
         ready: "{1}%ready% z 1 člověka je připraven|[2,4]%ready% z %count% lidí je připraveno|[0,Inf[%ready% z %count% lidí je připraveno"
+        ready_pairs: "{1}Připraveno: %ready% z 1 dvojice|[2,4]Připraveno: %ready% z %count% dvojic|[0,Inf[Připraveno: %ready% z %count% dvojic"
+        ready_teams: "{1}Připraveno: %ready% z 1 týmu|[2,4]Připraveno: %ready% z %count% týmů|[0,Inf[Připraveno: %ready% z %count% týmů"
     practice:
         starts_in: "{1}%round% začíná za 1 minutu.|[2,4]%round% začíná za %count% minuty.|[0,Inf[%round% začíná za %count% minut."
         steps_label: "Krok %step% z %count%"
@@ -16597,6 +16599,7 @@ competition_toolkit:
             checkbox: "Odhalit %puzzles% při startu"
             checkbox_delayed: "Odhalit %puzzles% %minutes% min po startu"
             test_run: "[0,1]Zkušební start: puzzle zůstane tajné|]1,Inf[Zkušební start: puzzle zůstanou tajná"
+            reload: "[0,1]Pro odhalení puzzle při startu znovu načti stránku.|]1,Inf[Pro odhalení puzzlí při startu znovu načti stránku."
             help: "[0,1]Pro ostrý start zaškrtni - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt.|]1,Inf[Pro ostrý start zaškrtni - jakmile budou puzzle venku, už je nikdy nepůjde skrýt."
             help_delayed: "[0,1]Pro ostrý start zaškrtni - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstane skryté.|]1,Inf[Pro ostrý start zaškrtni - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstanou skrytá."
         scope:

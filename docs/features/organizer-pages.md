@@ -196,7 +196,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   goes (`event_deletion()`, `_delete_text.html.twig`); publishing names rounds without a puzzle (`publish_missing`).
 - **Overview** (`manage_competition`, `/en/manage-event/<id>`): the round to work on now (`LeagueNightsNow` over `EventRound`,
   the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
-  begun), then how it is set up. The wizard ends here.
+  begun), then how it is set up - an online event's without the Referees row while it has no referee, as on More
+  (demo rehearsal, 2026-12-21). The wizard ends here.
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
@@ -342,8 +343,10 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   time format and zone name and "146 of 150 phones reporting back have the start" and who not yet, while it runs
   "Review · 4" (outline; finished and not confirmed) and "End now" apart (red outline, asks in the page), once ended
   **Publish results** (solid, to the Results desk; "Results desk" once published) with Review an outline while no finish
-  waits for a review, else **Review · N** (solid) - `endedLeadsTo()`. "Reveal <puzzle> at GO" is the start row's first
-  part, directly left of Start in 10 s (amber "Test run" while unticked). Quiet ways under it: Messages (jumps to the box,
+  waits for a review, else **Review · N** (solid) - `endedLeadsTo()`; with live video "Hold to talk" turns outline then
+  (red outline, the same button - only the next step is solid, demo rehearsal 2026-12-21). "Reveal <puzzle> at GO" is the
+  start row's first part, directly left of Start in 10 s (amber "Test run" while unticked; away while a start is
+  scheduled, back unticked and usable after a cancel). Quiet ways under it: Messages (jumps to the box,
   which stands below the people), Stopwatch screen, Personal links
   (the links section of Online timing), "Message on the screens" (the toolkit's Live control, as before), and **Stage**
   (`online_stage` of the round's day, a new tab - the same hosts as the control room, with or without video). The ⋯ item to the

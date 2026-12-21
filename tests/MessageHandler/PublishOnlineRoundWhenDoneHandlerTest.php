@@ -72,6 +72,7 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
             'status' => 'ended',
             'review' => false,
             'counts' => ['total' => $total, 'ready' => 0, 'finished' => count($states) - $unfinished, 'unfinished' => $unfinished, 'puzzling' => $puzzling],
+            'unit' => 'people',
             'rows' => array_map(static fn (string $state): array => ['ids' => [], 'state' => $state, 'place' => null, 'seconds' => null, 'pieces' => null], $states),
             'didNotStart' => [],
         ];

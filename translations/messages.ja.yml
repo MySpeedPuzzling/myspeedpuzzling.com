@@ -11545,6 +11545,8 @@ compete:
         mic_failed: "この端末ではマイクを開けませんでした。"
     lobby:
         ready: "%count%人中%ready%人が準備完了"
+        ready_pairs: "%count%ペア中%ready%ペアが準備完了"
+        ready_teams: "%count%チーム中%ready%チームが準備完了"
     practice:
         starts_in: "%round%は%count%分後に始まります。"
         steps_label: "ステップ %step% / %count%"
@@ -16590,6 +16592,7 @@ competition_toolkit:
             checkbox: "開始時に%puzzles%を公開"
             checkbox_delayed: "開始%minutes%分後に%puzzles%を公開"
             test_run: "テスト実行：パズルは非公開のままです"
+            reload: "開始時にパズルを公開するには、ページを再読み込みしてください。"
             help: "本番の開始ではチェックを入れてください。一度公開すると、二度と非公開に戻せません。"
             help_delayed: "本番の開始ではチェックを入れてください。一度公開すると、二度と非公開に戻せません。それまでにストップウォッチを停止・一時停止・リセットすると、非公開のままです。"
         scope:

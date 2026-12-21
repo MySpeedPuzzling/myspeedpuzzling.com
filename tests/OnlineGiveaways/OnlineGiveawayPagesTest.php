@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The pages of giveaways (docs/features/online-competitions/venue-parts.md §6): the hosts' page only for the event's
@@ -55,6 +56,13 @@ final class OnlineGiveawayPagesTest extends WebTestCase
         // The stage stands beside the lounge's moderation there, under the same conditions
         self::assertSelectorExists('a[data-online-moderation-link]');
         self::assertSelectorExists('a[data-online-stage-link][href="/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/stage"]');
+        // No Referees row on its Overview's "How it is set up" either (demo rehearsal: "Referees: Nobody yet")
+        $overview = $browser->request('GET', '/en/manage-event/' . OnlineGiveawaysScene::COMPETITION);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $overview->filter('a[data-referees-link]'));
+        $setUp = $overview->filter('.mng-row--tool .mng-row-link')->each(static fn (Crawler $link): string => trim($link->text()));
+        self::assertContains('Rounds', $setUp);
+        self::assertNotContains('Referees', $setUp);
         $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control');
         self::assertSelectorExists('a[data-online-tool="giveaways"][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
 

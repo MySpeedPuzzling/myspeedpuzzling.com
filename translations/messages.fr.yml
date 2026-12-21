@@ -11549,6 +11549,8 @@ compete:
         mic_failed: "Le micro n'a pas pu être ouvert sur cet appareil."
     lobby:
         ready: "{0,1}%ready% personne sur %count% est prête|]1,Inf[%ready% personnes sur %count% sont prêtes"
+        ready_pairs: "{0,1}Duos prêts : %ready% sur %count%|]1,Inf[Duos prêts : %ready% sur %count%"
+        ready_teams: "{0,1}Équipes prêtes : %ready% sur %count%|]1,Inf[Équipes prêtes : %ready% sur %count%"
     practice:
         starts_in: "{0,1}%round% commence dans %count% minute.|]1,Inf[%round% commence dans %count% minutes."
         steps_label: "Étape %step% sur %count%"
@@ -16594,6 +16596,7 @@ competition_toolkit:
             checkbox: "Révéler %puzzles% au départ"
             checkbox_delayed: "Révéler %puzzles% %minutes% min après le départ"
             test_run: "[0,1]Essai : le puzzle reste secret|]1,Inf[Essai : les puzzles restent secrets"
+            reload: "[0,1]Rechargez la page pour révéler le puzzle au départ.|]1,Inf[Rechargez la page pour révéler les puzzles au départ."
             help: "[0,1]Cochez pour le vrai départ : une fois dévoilé, le puzzle ne pourra plus jamais être masqué.|]1,Inf[Cochez pour le vrai départ : une fois dévoilés, les puzzles ne pourront plus jamais être masqués."
             help_delayed: "[0,1]Cochez pour le vrai départ : une fois dévoilé, le puzzle ne pourra plus jamais être masqué. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, il reste masqué.|]1,Inf[Cochez pour le vrai départ : une fois dévoilés, les puzzles ne pourront plus jamais être masqués. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués."
         scope:

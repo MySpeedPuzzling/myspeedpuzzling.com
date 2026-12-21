@@ -11554,6 +11554,8 @@ compete:
         mic_failed: "Das Mikrofon konnte auf diesem Gerät nicht geöffnet werden."
     lobby:
         ready: "{1}%ready% von 1 Person ist bereit|[0,Inf[%ready% von %count% Personen sind bereit"
+        ready_pairs: "{1}Bereit: %ready% von 1 Paar|[0,Inf[Bereit: %ready% von %count% Paaren"
+        ready_teams: "{1}Bereit: %ready% von 1 Team|[0,Inf[Bereit: %ready% von %count% Teams"
     practice:
         starts_in: "{1}%round% beginnt in 1 Minute.|[0,Inf[%round% beginnt in %count% Minuten."
         steps_label: "Schritt %step% von %count%"
@@ -16598,6 +16600,7 @@ competition_toolkit:
             checkbox: "%puzzles% beim Start enthüllen"
             checkbox_delayed: "%puzzles% %minutes% Min. nach dem Start enthüllen"
             test_run: "[0,1]Testlauf: Das Puzzle bleibt geheim|]1,Inf[Testlauf: Die Puzzles bleiben geheim"
+            reload: "[0,1]Laden Sie die Seite neu, um das Puzzle beim Start zu enthüllen.|]1,Inf[Laden Sie die Seite neu, um die Puzzles beim Start zu enthüllen."
             help: "[0,1]Für den echten Start ankreuzen - einmal enthüllt, kann das Puzzle nie wieder verborgen werden.|]1,Inf[Für den echten Start ankreuzen - einmal enthüllt, können die Puzzles nie wieder verborgen werden."
             help_delayed: "[0,1]Für den echten Start ankreuzen - einmal enthüllt, kann das Puzzle nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleibt es verborgen.|]1,Inf[Für den echten Start ankreuzen - einmal enthüllt, können die Puzzles nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleiben sie verborgen."
         scope:

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -196,6 +197,28 @@ final class ResultsDeskControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-round-tool="seating"]'));
         self::assertCount(0, $crawler->filter('[data-seating-readiness]'));
         self::assertNotNull($crawler->filter('[data-results-desk-target="tableColumn"]')->attr('hidden'));
+        // Group A goes on to a later round of its category: "Qualified" keeps its own button
+        self::assertSame('false', $crawler->filter('[data-controller~="results-desk"]')->attr('data-results-desk-nothing-goes-on-value'));
+        self::assertCount(1, $crawler->filter('.results-desk-list-aside > details.mng-menu--button'));
+    }
+
+    /**
+     * Nobody goes on from an online round without advancement steps or a later round of its category: the desk keeps
+     * "Qualified" out of sight until somebody is marked (results_desk_controller.js showsQualified()) and its marking
+     * helpers move into ⋯ - as on a league night. In person, or with a later round, the desk is as ever.
+     */
+    public function testNobodyGoesOnFromALoneOnlineRound(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = '/en/manage-round-results/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+
+        $crawler = $this->browser->request('GET', $page);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('true', $crawler->filter('[data-controller~="results-desk"]')->attr('data-results-desk-nothing-goes-on-value'));
+        self::assertCount(0, $crawler->filter('.results-desk-list-aside > details.mng-menu--button'));
+        // The helpers are still there, in ⋯
+        self::assertNotSame('', trim($crawler->filter('.results-desk-list-aside .mng-menu-list')->last()->text()));
     }
 
     public function testAnAdminMayOpenAnyEventsDesk(): void

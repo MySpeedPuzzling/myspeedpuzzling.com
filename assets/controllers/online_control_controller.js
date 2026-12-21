@@ -7,7 +7,7 @@ import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
 import { paintStayingPeople } from '../online/staying_people.js';
-import { GROUP_DONE, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
+import { GROUP_DONE, endedLeadsTo, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -51,7 +51,7 @@ const HOLD_ORDER_MS = 3000;
  *   Drawing only - what is read and sent is the same with rows and with cards.
  */
 export default class extends Controller {
-    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount'];
+    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview'];
 
     static values = {
         urls: Object,
@@ -802,6 +802,18 @@ export default class extends Controller {
             }
 
             target.hidden = waiting === 0;
+        }
+
+        // After the end: "Publish results" is the solid button once nothing waits for a review, "Review" an outline
+        const publishFirst = endedLeadsTo(waiting) === 'publish';
+
+        if (this.hasEndedPublishTarget) {
+            this.endedPublishTarget.hidden = !publishFirst;
+        }
+
+        if (this.hasEndedReviewTarget) {
+            this.endedReviewTarget.classList.toggle('btn-primary', !publishFirst);
+            this.endedReviewTarget.classList.toggle('btn-outline-primary', publishFirst);
         }
     }
 

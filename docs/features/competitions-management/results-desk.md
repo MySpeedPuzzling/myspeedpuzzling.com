@@ -75,7 +75,10 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
 - **Qualified on a league night** (2026-12-16): the column, its filter option and "N qualified" are left out while nobody
   is marked in a round that is a night of a league (the round state's `leagueNight`, `RoundIsLeagueNight` - not a round
   an advancement step starts from); "Pre-select: Top N" stays and brings them back with the first mark. The header's title
-  says what the mark is for.
+  says what the mark is for. **The same for a round nobody goes on from** (2026-12-21, host quick wins): an online event
+  with no advancement steps and no other round of the round's category starting at or after it (`nothing_goes_on` in
+  `ResultsDeskController`, no statement more; value `nothingGoesOn` of `results_desk_controller.js`) - and in both cases
+  the "Qualified" button's helpers stand in the ⋯ menu instead.
 - **Swap two tables**: a table number held by another entry comes back refused (`table_number_taken`) with "Table 6 is
   Ben's · Swap them": the holder gets this entry's old number and both changes go in **one** request - the server
   checks the numbers after the whole set, so 5 ↔ 6 works (one at a time it never could).

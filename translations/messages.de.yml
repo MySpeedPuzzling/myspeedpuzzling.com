@@ -11870,7 +11870,6 @@ compete:
 online_rounds:
     messages:
         title: "Nachrichten"
-        intro: "Was Ihnen die Puzzler schicken, das Neueste oben. Nichts wird von selbst gespeichert: „Diese Zeit verwenden“ öffnet die Stelle, an der Sie sie speichern."
         empty: "Noch keine Nachrichten."
         open: "1 offen|%count% offen"
         claimed: "Rundenzeit %time%"
@@ -11882,7 +11881,7 @@ online_rounds:
         is_handled: "Erledigt"
         is_read: "Zeit geöffnet"
         send_title: "Nachricht an alle in der Runde"
-        send_help: "Erscheint oben auf dem Bildschirm jedes Puzzlers mit einem Ton, bis er OK tippt. Ohne Namen."
+        send_help: "Erscheint mit einem Ton auf jedem Handy, bis OK getippt wird. Ohne Namen."
         send_label: "Nachricht"
         send: "An alle senden"
         sent_title: "An alle gesendet"
@@ -12193,8 +12192,6 @@ online_rounds:
             solving_ahead: "Puzzelt noch im Voraus"
             done: "Fertig oder Teile gemeldet: %count%"
         title: "Kontrollraum"
-        intro: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist, wessen Kamera funktioniert und wer fertig ist."
-        intro_simple: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist und wer fertig ist."
         tools:
             review: "Prüfung"
             accuracy: "Genauigkeit"
@@ -12217,7 +12214,7 @@ online_rounds:
         pairs_to_confirm: "{1}1 Paar oder Team zu bestätigen|[0,Inf[%count% Paare oder Teams zu bestätigen"
         staying:
             line: "%count% Person schaut sich noch ihr Ergebnis von %round% an.|%count% Personen schauen sich noch ihre Ergebnisse von %round% an."
-            help: "Niemand fehlt: Ihre Seiten kommen 20 Minuten vor dem geplanten Start von selbst hierher, spätestens mit Ihrem Countdown."
+            help: "Niemand fehlt: Die Handys kommen 20 Min. vor dem Start von selbst hierher, spätestens mit Ihrem Countdown."
             help_no_start: "Niemand fehlt: Ihre Seiten kommen spätestens mit Ihrem Countdown hierher."
             button: "Alle in diese Runde holen"
             called: "Alle sind auf dem Weg in diese Runde."
@@ -12578,8 +12575,7 @@ online_rounds:
     console:
         names_loading: "Namen werden geladen…"
         title: "Video"
-        intro: "Alle Puzzle-Kameras der Runde, live. Klicken Sie auf eine Kamera – oder drücken Sie darauf die Eingabetaste –, um sie groß zu sehen. Schalten Sie das Mikrofon ein, um mit allen im Saal zu sprechen."
-        open_studio: "Studio"
+        intro: "Klicken Sie auf eine Kamera, um sie groß zu sehen."
         try_again: "Erneut versuchen"
         connection:
             connecting: "Verbindung wird hergestellt…"
@@ -12620,7 +12616,7 @@ online_rounds:
             latch: "Dauerhaft sprechen"
             latch_on: "Sprechen beenden"
             on_air: "Auf Sendung – der Saal hört Sie"
-            help: "Halten Sie den Button oder die Leertaste gedrückt, während Sie sprechen; „Dauerhaft sprechen“ für längere Durchsagen. Maßgeblich für die Zeit bleiben die Pieptöne der Handys – ein gesprochener Countdown kommt etwas verspätet an."
+            help: "Halten Sie beim Sprechen den Button oder die Leertaste gedrückt. Maßgeblich für die Zeit bleiben die Pieptöne der Handys – ein gesprochener Countdown kommt verspätet an."
             others: "%name% spricht zum Saal"
             error:
                 mic_denied: "Der Browser hat das Mikrofon nicht erlaubt. Erlauben Sie es neben der Adressleiste und versuchen Sie es dann erneut."
@@ -16598,6 +16594,12 @@ competition_toolkit:
         help: "[0,1]Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Das Puzzle wird beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und kann nie wieder verborgen werden.|]1,Inf[Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden."
         confirm: "{0}Stoppuhr starten und die Puzzles beim Start enthüllen? Einmal enthüllt, können sie nie wieder verborgen werden.|{1}Stoppuhr starten und das Puzzle beim Start enthüllen? Einmal enthüllt, kann es nie wieder verborgen werden.|]1,Inf[Stoppuhr starten und die %count% Puzzles beim Start enthüllen? Einmal enthüllt, können sie nie wieder verborgen werden."
         button_suffix: "{0}kein Puzzle enthüllen|{1}1 Puzzle enthüllen|]1,Inf[%count% Puzzles enthüllen"
+        control:
+            checkbox: "%puzzles% beim Start enthüllen"
+            checkbox_delayed: "%puzzles% %minutes% Min. nach dem Start enthüllen"
+            test_run: "[0,1]Testlauf: Das Puzzle bleibt geheim|]1,Inf[Testlauf: Die Puzzles bleiben geheim"
+            help: "[0,1]Für den echten Start ankreuzen - einmal enthüllt, kann das Puzzle nie wieder verborgen werden.|]1,Inf[Für den echten Start ankreuzen - einmal enthüllt, können die Puzzles nie wieder verborgen werden."
+            help_delayed: "[0,1]Für den echten Start ankreuzen - einmal enthüllt, kann das Puzzle nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleibt es verborgen.|]1,Inf[Für den echten Start ankreuzen - einmal enthüllt, können die Puzzles nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleiben sie verborgen."
         scope:
             everywhere: "überall auf MySpeedPuzzling"
             name_everywhere: "sein Name überall, sein Bild bei dieser Veranstaltung"
@@ -17820,6 +17822,7 @@ event_wizard:
         standings_help: "Zählt die Zeiten jedes Teilnehmers über die Runden zusammen – eine Gesamtwertung pro Kategorie."
         standings_set_up: "Gesamtwertungen sind eingerichtet"
         tables_note: "Tischnummern werden vergeben, sobald die Teilnehmer feststehen – die Checkliste „Vorbereitung“ erinnert dich daran."
+        more_options: "Weitere Optionen"
         table_names: "Tische wie im Hallenplan benennen"
         table_names_help: "Etwa A1, A2 … B1 statt 1, 2, 3 - Schiedsrichter tippen sie ein, Namensschilder drucken sie. Aus = einfache Nummern."
         table_names_preview: "%category%: %count% Namen, %first% … %last%"
@@ -18029,9 +18032,9 @@ event_wizard:
         venue_closed: "Das Einchecken ist noch geschlossen, kein Passwort lässt jemanden hinein. Nach dem Öffnen können die Leute ab %hours% Stunden vor der ersten Online-Runde einer veröffentlichten Veranstaltung einchecken."
         join_link: "Anmeldelink – teile ihn"
         online_test_run: "Mach einen Probelauf"
-        online_test_run_note: "Melde dich auf einem Handy über deinen eigenen Link an, starte die Runde „in 10 s“ und tippe auf „Fertig“. Dein Tipp wird zu einem echten Ergebnis – räume daher in dieser Reihenfolge auf: im Ergebnisbüro dein Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und deinen Testeintrag in der Teilnehmertabelle entfernen."
-        online_test_run_note_secret: "Melde dich auf einem Handy über deinen eigenen Link an und starte die Runde „in 10 s“ ohne angehaktes „Enthüllen“, damit das geheime Puzzle verborgen bleibt – dann tippe auf „Fertig“. Dein Tipp wird zu einem echten Ergebnis – räume daher in dieser Reihenfolge auf: im Ergebnisbüro dein Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und deinen Testeintrag in der Teilnehmertabelle entfernen."
-        start_timer: "Am Tag selbst: die Runde mit „Timer starten“ beginnen"
+        online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie „in 10 s“, tippen Sie auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann Ihren Testeintrag aus der Teilnehmertabelle entfernen."
+        online_test_run_note_secret: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie „in 10 s“ ohne angehaktes „Enthüllen“ (das Puzzle bleibt geheim), tippen Sie auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann Ihren Testeintrag aus der Teilnehmertabelle entfernen."
+        start_timer: "Am Tag selbst: die Runde im Kontrollraum starten"
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt dich zum nächsten Schritt."
         link:
@@ -24195,7 +24198,7 @@ online_venue:
         not_sent: "Das ist vielleicht nicht angekommen. Sehen Sie in der Liste nach und versuchen Sie es noch einmal."
         no_venue: "Der Veranstalter dieses Wettbewerbs hat keinen Online-Treffpunkt. Check-ins aus der Teilnehmertabelle erscheinen hier auch."
         waiting: "Warten auf Ihre Antwort (%count%)"
-        waiting_help: "Ein Name, der Sie braucht: mit einem Konto verbunden, schon verwendet, mehrmals auf der Liste, nur ähnlich, oder nicht auf der Liste, während der Wettbewerb niemand Neues aufnimmt."
+        waiting_help: "Prüfen Sie diese Namen, bevor sie spielen: mit einem Konto verbunden, schon verwendet, mehrmals auf der Liste, nur ähnlich oder nicht auf der Liste, während Sie niemand Neues aufnehmen."
         at_the_door: "Warten auf Ihre Antwort: an der Tür (%count%)"
         at_the_door_help: "Sie kommen erst hinein, wenn Sie antworten."
         waiting_none: "Niemand wartet."

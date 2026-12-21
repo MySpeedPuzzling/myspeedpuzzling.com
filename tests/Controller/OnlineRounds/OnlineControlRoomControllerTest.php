@@ -91,11 +91,85 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertSame('/-/time', $urls['time'] ?? null);
         self::assertCount(1, $crawler->filter('[data-online-control-target="endDialog"]'), '"End now" asks in the page');
 
-        // The intro names the camera only for a round that films the puzzle
-        self::assertStringContainsString('whose camera works', $crawler->filter('[data-online-control-intro]')->text());
-        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id = :id", ['id' => self::ROUND]);
-        $simple = $browser->request('GET', self::PAGE);
-        self::assertSame("Start the round here and watch everybody's phone: who is ready, who is online and who has finished.", $simple->filter('[data-online-control-intro]')->text());
+        // No intro under the title: "Start in 10 s" stands on the first screen (host quick wins, 2026-12-21)
+        self::assertCount(0, $crawler->filter('[data-online-control-intro]'));
+
+        // The quiet ways: the toolkit's "Message on the screens" as before, and the day's Stage by its own name - also
+        // without live video or a venue (the Stage page opens for the same hosts as this page)
+        $message = $crawler->filter('.online-control-ways [data-online-tool="message"]');
+        self::assertSame('Message on the screens', trim($message->text()));
+        self::assertStringStartsWith('/en/display-control/' . self::COMPETITION . '?return=', (string) $message->attr('href'));
+        $stage = $crawler->filter('.online-control-ways [data-online-tool="stage"]');
+        self::assertSame('/en/online-competitions/' . self::COMPETITION . '/stage?round=' . self::ROUND, $stage->attr('href'));
+        self::assertSame('Stage', trim($stage->text()));
+        $browser->request('GET', (string) $stage->attr('href'));
+        self::assertResponseIsSuccessful('The Stage link never leads to a page that refuses');
+    }
+
+    /**
+     * After the end: "Publish results" (the Results desk) stands first, ready to be the solid button - the page's script
+     * shows it once nothing waits for a review (control_rows.js endedLeadsTo()); until then Review is the solid one.
+     * Published already: the same place says "Results desk".
+     */
+    public function testAfterTheEndPublishResultsLeadsToTheResultsDesk(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+
+        $crawler = $browser->request('GET', self::PAGE);
+
+        self::assertResponseIsSuccessful();
+        $ways = $crawler->filter('[data-online-control-when="ended"] .online-control-ended-ways a');
+        self::assertSame(['publish-ended', 'review-ended'], $ways->each(static fn (Crawler $link): string => (string) $link->attr('data-online-tool')));
+        $publish = $ways->eq(0);
+        self::assertSame('/en/manage-round-results/' . self::ROUND, $publish->attr('href'));
+        self::assertSame('Publish results', trim($publish->text()));
+        self::assertSame('endedPublish', $publish->attr('data-online-control-target'));
+        // Drawn as before until the script counts the reviews: Review solid, Publish results hidden
+        self::assertNotNull($publish->attr('hidden'));
+        self::assertStringContainsString('btn-primary', (string) $ways->eq(1)->attr('class'));
+        self::assertSame('endedReview', $ways->eq(1)->attr('data-online-control-target'));
+
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = :at WHERE id = :id', ['at' => '2026-10-14 12:00:00', 'id' => self::ROUND]);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame('Results desk', trim($crawler->filter('[data-online-tool="publish-ended"]')->text()));
+    }
+
+    /**
+     * A secret puzzle revealed at the stopwatch start: the tick is the start row's first part, directly before
+     * "Start in 10 s", names the puzzle, says "test run" while unticked - and is never ticked by itself.
+     */
+    public function testTheRevealTickStandsBesideStartAndIsOffByDefault(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'stopwatch' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+
+        $crawler = $browser->request('GET', self::PAGE);
+
+        self::assertResponseIsSuccessful();
+        $actions = $crawler->filter('.online-control-actions')->children();
+        self::assertSame('online-control-reveal', $actions->eq(0)->attr('class'));
+        self::assertCount(1, $actions->eq(1)->filter('[data-action="online-control#startInTen"]'));
+        $tick = $crawler->filter('#online-control-reveal');
+        self::assertNull($tick->attr('checked'));
+        self::assertSame('revealCheckbox', $tick->attr('data-online-control-target'));
+        self::assertNotEmpty($tick->attr('data-reveal-hash'));
+        self::assertStringContainsString('can never be hidden again', (string) $tick->attr('data-reveal-confirm'));
+        $label = trim($crawler->filter('label[for="online-control-reveal"]')->text());
+        $name = trim($crawler->filter('label[for="online-control-reveal"] strong')->text());
+        self::assertNotSame('', $name);
+        self::assertSame('Reveal ' . $name . ' at GO', $label);
+        self::assertSame('Test run: the puzzle stays secret', trim($crawler->filter('.online-control-reveal-test')->text()));
+        self::assertStringContainsString('can never be hidden again', $crawler->filter('#online-control-reveal-help')->text());
     }
 
     public function testAnOrganiserWithoutCompetitionEditIsRefusedAndOneWithItOpensIt(): void

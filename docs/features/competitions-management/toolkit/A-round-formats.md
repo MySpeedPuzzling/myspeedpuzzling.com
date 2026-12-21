@@ -537,7 +537,9 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
     for good").
   - After a start without the tick, while rows stay hidden, a warning card with the round puzzles' "Reveal now" links.
 - **Online control room** (`templates/online_rounds/control.html.twig`, `online_control_controller.js`): the same
-  checkbox next to "Start in 10 s" / "Start at". The JSON body gains `reveal: true, revealHash`. A `409
+  checkbox next to "Start in 10 s" / "Start at" - since 2026-12-21 the start row's first part, directly left of "Start in
+  10 s", labelled "Reveal **<names>** at GO" with an amber "Test run: the puzzle stays secret" while unticked (still
+  unticked on every load; `_online_control_reveal.html.twig`, keys `competition_toolkit.reveal_stopwatch.control.*`). The JSON body gains `reveal: true, revealHash`. A `409
   reveal_changed_meanwhile` re-fetches the control state. The reveal list goes only into the page render and the
   organiser-only control state, **never into the public `/round-stopwatch/{roundId}` topic or `GetRoundStopwatchState`
   public JSON**.

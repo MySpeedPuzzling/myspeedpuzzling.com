@@ -11870,7 +11870,6 @@ compete:
 online_rounds:
     messages:
         title: "Mensajes"
-        intro: "Lo que te envían los puzzlers, lo más nuevo arriba. Nada se guarda solo: «Usar este tiempo» abre el lugar donde lo guardas."
         empty: "Aún no hay mensajes."
         open: "1 abierto|%count% abiertos"
         claimed: "tiempo de la ronda %time%"
@@ -11882,7 +11881,7 @@ online_rounds:
         is_handled: "Resuelto"
         is_read: "Tiempo abierto"
         send_title: "Mensaje para todos en la ronda"
-        send_help: "Aparece arriba en la pantalla de cada puzzler con un sonido, hasta que pulse OK. Sin nombres."
+        send_help: "Aparece en cada móvil con un sonido hasta que pulsen OK. Sin nombres."
         send_label: "Mensaje"
         send: "Enviar a todos"
         sent_title: "Enviado a todos"
@@ -12193,8 +12192,6 @@ online_rounds:
             solving_ahead: "Aún lo hace por adelantado"
             done: "Terminaron o indicaron sus piezas: %count%"
         title: "Sala de control"
-        intro: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea, a quién le funciona la cámara y quién ha terminado."
-        intro_simple: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea y quién ha terminado."
         tools:
             review: "Revisión"
             accuracy: "Precisión"
@@ -12217,7 +12214,7 @@ online_rounds:
         pairs_to_confirm: "{1}1 pareja o equipo por confirmar|[0,Inf[%count% parejas o equipos por confirmar"
         staying:
             line: "%count% persona sigue mirando su resultado de %round%.|%count% personas siguen mirando sus resultados de %round%."
-            help: "No falta nadie: sus páginas vienen aquí solas 20 minutos antes del inicio previsto o, como muy tarde, con tu cuenta atrás."
+            help: "No falta nadie: sus móviles vienen aquí solos 20 min antes del inicio o, como muy tarde, con tu cuenta atrás."
             help_no_start: "No falta nadie: sus páginas vienen aquí, como muy tarde, con tu cuenta atrás."
             button: "Traer a todos a esta ronda"
             called: "Todos vienen de camino a esta ronda."
@@ -12578,8 +12575,7 @@ online_rounds:
     console:
         names_loading: "Cargando los nombres…"
         title: "Vídeo"
-        intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
-        open_studio: "Estudio"
+        intro: "Haz clic en una cámara para verla en grande."
         try_again: "Reintentar"
         connection:
             connecting: "Conectando…"
@@ -12620,7 +12616,7 @@ online_rounds:
             latch: "Seguir hablando"
             latch_on: "Dejar de hablar"
             on_air: "En antena: los participantes te oyen"
-            help: "Mantén pulsado el botón o la barra espaciadora mientras hablas; «Seguir hablando» para anuncios más largos. Los pitidos de los móviles siguen marcando el tiempo: una cuenta atrás de viva voz llega con un poco de retraso."
+            help: "Mantén pulsado el botón o la barra espaciadora mientras hablas. Los pitidos de los móviles marcan el tiempo: una cuenta atrás de viva voz llega con retraso."
             others: "%name% está hablando a los participantes"
             error:
                 mic_denied: "El navegador no permitió el micrófono. Permítelo junto a la barra de direcciones e inténtalo de nuevo."
@@ -16601,6 +16597,12 @@ competition_toolkit:
         help: "[0,1]Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: el puzzle se revela al inicio (tras la cuenta atrás, si programas una) y nunca puede volver a ocultarse.|]1,Inf[Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan al inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse."
         confirm: "[0,1]¿Iniciar el cronómetro y revelar el puzzle al inicio? Una vez revelado, nunca puede volver a ocultarse.|]1,Inf[¿Iniciar el cronómetro y revelar los %count% puzzles al inicio? Una vez revelados, nunca pueden volver a ocultarse."
         button_suffix: "{0}no revelar ningún puzzle|{1}revelar 1 puzzle|]1,Inf[revelar %count% puzzles"
+        control:
+            checkbox: "Revelar %puzzles% al inicio"
+            checkbox_delayed: "Revelar %puzzles% %minutes% min después del inicio"
+            test_run: "[0,1]Prueba: el puzzle sigue en secreto|]1,Inf[Prueba: los puzzles siguen en secreto"
+            help: "[0,1]Márcalo para el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse.|]1,Inf[Márcalo para el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse."
+            help_delayed: "[0,1]Márcalo para el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto.|]1,Inf[Márcalo para el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos."
         scope:
             everywhere: "en todo MySpeedPuzzling"
             name_everywhere: "su nombre en todas partes, su imagen en este evento"
@@ -17823,6 +17825,7 @@ event_wizard:
         standings_help: "Suma los tiempos de cada participante en las rondas: una clasificación por categoría."
         standings_set_up: "La clasificación general está configurada"
         tables_note: "Los números de mesa se asignan cuando ya hay inscritos: la lista «Prepárate» te lo recuerda."
+        more_options: "Más opciones"
         table_names: "Nombrar las mesas como en el plano de la sala"
         table_names_help: "Como A1, A2 … B1 en lugar de 1, 2, 3: los árbitros los escriben y las placas con el nombre los imprimen. Desactivado = números normales."
         table_names_preview: "%category%: %count% nombres, %first% … %last%"
@@ -18032,9 +18035,9 @@ event_wizard:
         venue_closed: "La entrada sigue cerrada: ninguna contraseña deja entrar a nadie. Ábrela y la gente podrá entrar desde %hours% horas antes de la primera ronda en línea de un evento publicado."
         join_link: "Enlace de inscripción: compártelo"
         online_test_run: "Haz una prueba"
-        online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia la ronda «en 10 s» y toca «Terminado». Tu toque se convierte en un resultado real, así que limpia en este orden: en la Mesa de resultados pon tu resultado de prueba en «Sin resultado», después reinicia el cronómetro (una ronda con resultados no se puede reiniciar) y quita tu inscripción de prueba en la hoja de participantes."
-        online_test_run_note_secret: "Inscríbete con tu propio enlace en un móvil e inicia la ronda «en 10 s» sin marcar «Revelar», para que el puzzle secreto siga oculto; después toca «Terminado». Tu toque se convierte en un resultado real, así que limpia en este orden: en la Mesa de resultados pon tu resultado de prueba en «Sin resultado», después reinicia el cronómetro (una ronda con resultados no se puede reiniciar) y quita tu inscripción de prueba en la hoja de participantes."
-        start_timer: "El día de la competición: inicia la ronda con «Iniciar cronómetro»"
+        online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia «en 10 s», toca «Terminado». Será un resultado real; limpia en este orden: Mesa de resultados → «Sin resultado», después reinicia el cronómetro y luego quita tu inscripción de prueba de la hoja de participantes."
+        online_test_run_note_secret: "Inscríbete con tu propio enlace en un móvil, inicia «en 10 s» sin marcar «Revelar» (el puzzle sigue secreto), toca «Terminado». Será un resultado real; limpia en este orden: Mesa de resultados → «Sin resultado», después reinicia el cronómetro y luego quita tu inscripción de prueba de la hoja de participantes."
+        start_timer: "El día de la competición: inicia la ronda en la Sala de control"
         continue: "Seguir configurando"
         continue_text: "Este borrador aún no está terminado: el asistente te lleva al siguiente paso."
         link:
@@ -24198,7 +24201,7 @@ online_venue:
         not_sent: "Puede que no haya llegado. Mira la lista e inténtalo de nuevo."
         no_venue: "El organizador de esta competición no tiene sala en línea. Las entradas de la hoja de participantes también aparecen aquí."
         waiting: "Esperan tu respuesta (%count%)"
-        waiting_help: "Un nombre que te necesita: vinculado a una cuenta, ya usado, varias veces en la lista, solo parecido, o que no está en la lista cuando la competición no admite a nadie nuevo."
+        waiting_help: "Revisa estos nombres antes de que jueguen: vinculado a una cuenta, ya usado, varias veces en la lista, solo parecido, o fuera de la lista cuando no admites a nadie nuevo."
         at_the_door: "Esperan tu respuesta: en la puerta (%count%)"
         at_the_door_help: "No pueden entrar hasta que respondas."
         waiting_none: "Nadie espera."

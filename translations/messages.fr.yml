@@ -11865,7 +11865,6 @@ compete:
 online_rounds:
     messages:
         title: "Messages"
-        intro: "Ce que les puzzlers vous envoient, le plus récent en haut. Rien n'est enregistré tout seul : « Utiliser ce temps » ouvre l'endroit où vous l'enregistrez."
         empty: "Pas encore de messages."
         open: "1 ouvert|%count% ouverts"
         claimed: "temps de la manche %time%"
@@ -11877,7 +11876,7 @@ online_rounds:
         is_handled: "Traité"
         is_read: "Temps ouvert"
         send_title: "Message à tous dans la manche"
-        send_help: "S'affiche en haut de l'écran de chaque puzzler avec un son, jusqu'à ce qu'il touche OK. Sans noms."
+        send_help: "S'affiche sur chaque téléphone avec un son, jusqu'à ce qu'on touche OK. Sans noms."
         send_label: "Message"
         send: "Envoyer à tous"
         sent_title: "Envoyé à tous"
@@ -12188,8 +12187,6 @@ online_rounds:
             solving_ahead: "Encore en cours, à l'avance"
             done: "Ont terminé ou déclaré leurs pièces : %count%"
         title: "Salle de contrôle"
-        intro: "Lancez la manche ici et suivez le téléphone de chacun : qui est prêt, qui est en ligne, quelle caméra fonctionne et qui a terminé."
-        intro_simple: "Lancez la manche ici et suivez le téléphone de chacun : qui est prêt, qui est en ligne et qui a terminé."
         tools:
             review: "Vérification"
             accuracy: "Précision"
@@ -12212,7 +12209,7 @@ online_rounds:
         pairs_to_confirm: "{1}1 duo ou équipe à confirmer|[0,Inf[%count% duos ou équipes à confirmer"
         staying:
             line: "%count% personne regarde encore son résultat de %round%.|%count% personnes regardent encore leurs résultats de %round%."
-            help: "Personne ne manque : leurs pages arrivent ici d'elles-mêmes 20 minutes avant le départ prévu, au plus tard avec votre compte à rebours."
+            help: "Personne ne manque : leurs téléphones arrivent ici d'eux-mêmes 20 min avant le départ, au plus tard avec votre compte à rebours."
             help_no_start: "Personne ne manque : leurs pages arrivent ici au plus tard avec votre compte à rebours."
             button: "Amener tout le monde à cette manche"
             called: "Tout le monde est en route vers cette manche."
@@ -12573,8 +12570,7 @@ online_rounds:
     console:
         names_loading: "Chargement des noms…"
         title: "Vidéo"
-        intro: "Toutes les caméras de puzzle de la manche, en direct. Cliquez sur une caméra – ou appuyez sur Entrée quand elle est sélectionnée – pour l'afficher en grand. Activez le micro pour parler à tous les participants."
-        open_studio: "Studio"
+        intro: "Cliquez sur une caméra pour l'afficher en grand."
         try_again: "Réessayer"
         connection:
             connecting: "Connexion…"
@@ -12615,7 +12611,7 @@ online_rounds:
             latch: "Parler en continu"
             latch_on: "Arrêter de parler"
             on_air: "À l'antenne – les participants vous entendent"
-            help: "Gardez le doigt sur le bouton ou sur la touche Espace pendant que vous parlez ; « Parler en continu » pour les annonces plus longues. Les bips des téléphones restent la référence du temps – un compte à rebours à la voix arrive avec un léger retard."
+            help: "Gardez le doigt sur le bouton ou la touche Espace pendant que vous parlez. Les bips des téléphones font foi – un compte à rebours à la voix arrive en retard."
             others: "%name% parle aux participants"
             error:
                 mic_denied: "Le navigateur n'a pas autorisé le micro. Autorisez-le à côté de la barre d'adresse, puis réessayez."
@@ -16594,6 +16590,12 @@ competition_toolkit:
         help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."
         confirm: "[0,1]Démarrer le chronomètre et révéler le puzzle au départ ? Une fois dévoilé, il ne pourra plus jamais être masqué.|]1,Inf[Démarrer le chronomètre et révéler les %count% puzzles au départ ? Une fois dévoilés, ils ne pourront plus jamais être masqués."
         button_suffix: "{0}ne révéler aucun puzzle|{1}révéler 1 puzzle|]1,Inf[révéler %count% puzzles"
+        control:
+            checkbox: "Révéler %puzzles% au départ"
+            checkbox_delayed: "Révéler %puzzles% %minutes% min après le départ"
+            test_run: "[0,1]Essai : le puzzle reste secret|]1,Inf[Essai : les puzzles restent secrets"
+            help: "[0,1]Cochez pour le vrai départ : une fois dévoilé, le puzzle ne pourra plus jamais être masqué.|]1,Inf[Cochez pour le vrai départ : une fois dévoilés, les puzzles ne pourront plus jamais être masqués."
+            help_delayed: "[0,1]Cochez pour le vrai départ : une fois dévoilé, le puzzle ne pourra plus jamais être masqué. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, il reste masqué.|]1,Inf[Cochez pour le vrai départ : une fois dévoilés, les puzzles ne pourront plus jamais être masqués. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués."
         scope:
             everywhere: "partout sur MySpeedPuzzling"
             name_everywhere: "son nom partout, son image sur cet événement"
@@ -17816,6 +17818,7 @@ event_wizard:
         standings_help: "Additionne les temps de chaque concurrent sur les manches - un classement par catégorie."
         standings_set_up: "Le classement général est configuré"
         tables_note: "Les numéros de table s'attribuent une fois les participants inscrits - la liste « Préparatifs » vous le rappelle."
+        more_options: "Plus d'options"
         table_names: "Nommer les tables comme sur le plan de la salle"
         table_names_help: "Comme A1, A2 … B1 au lieu de 1, 2, 3 - les arbitres les saisissent, les chevalets les impriment. Désactivé = numéros simples."
         table_names_preview: "%category% : %count% noms, %first% … %last%"
@@ -18025,9 +18028,9 @@ event_wizard:
         venue_closed: "L'entrée est encore fermée : aucun mot de passe ne fait entrer personne. Ouvrez-la : les participants pourront entrer à partir de %hours% heures avant la première manche en ligne d'un événement publié."
         join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
-        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s » et appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
-        online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone et démarrez la manche « dans 10 s » sans cocher « Révéler », pour que le puzzle secret reste masqué, puis appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
-        start_timer: "Le jour J : lancez la manche avec « Lancer le chrono »"
+        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez « dans 10 s », appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
+        online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez « dans 10 s » sans cocher « Révéler » (le puzzle reste secret), appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
+        start_timer: "Le jour J : lancez la manche dans la Salle de contrôle"
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:
@@ -24191,7 +24194,7 @@ online_venue:
         not_sent: "Cela n'est peut-être pas passé. Regardez la liste et réessayez."
         no_venue: "L'organisateur de cette compétition n'a pas de salle en ligne. Les entrées de la feuille des participants s'affichent aussi ici."
         waiting: "En attente de votre réponse (%count%)"
-        waiting_help: "Un nom qui a besoin de vous : lié à un compte, déjà utilisé, plusieurs fois sur la liste, seulement ressemblant, ou absent de la liste alors que la compétition n'accepte plus personne."
+        waiting_help: "Avant qu'ils ne jouent : vérifiez ces noms - lié à un compte, déjà utilisé, plusieurs fois sur la liste, seulement ressemblant, ou absent de la liste alors que vous n'acceptez personne de nouveau."
         at_the_door: "En attente de votre réponse : à la porte (%count%)"
         at_the_door_help: "Ces personnes ne peuvent pas entrer sans votre réponse."
         waiting_none: "Personne n'attend."

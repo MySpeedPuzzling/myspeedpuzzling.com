@@ -5,8 +5,9 @@
     the event's frame (docs/features/organizer-pages.md "The online pages"): the round's head, then its clock - large,
     with its state, who is ready or finished and who is offline beside it, a thin bar of it stays at the top while the
     list scrolls - and the one thing to do now: before the start "Start in 10 s" (solid) or "Start at", counting down
-    "Cancel the start", while it runs "Review · N" (outline) and "End now" apart, asked first; once ended "Review"
-    (solid). Then the people. The list and every moving part are drawn by assets/controllers/online_control_controller.js
+    "Cancel the start", while it runs "Review · N" (outline) and "End now" apart, asked first; once ended "Publish
+    results" (solid, the Results desk) while no finish waits for a review, else "Review · N" (solid). Then the people (with video their cameras), then the messages box - "Messages" in the clock's links jumps
+    there. The list and every moving part are drawn by assets/controllers/online_control_controller.js
     from the state below and the polls of online_live (without live video a row per person - control_rows.js); the
     clock's actions are the round stopwatch's own routes, asked for JSON.
     With live video (video_console - stream VM, contract phase-1b.md) the page gains the console: the video value, the
@@ -59,7 +60,6 @@
     <div class="mng-section-head online-control-head">
         <div>
             <h2 class="mng-section-title" id="online-control-title">{{ page_title }}</h2>
-            <p class="mng-section-help" data-online-control-intro>{{ (online_round.cameraMode.value == 'none' ? 'online_rounds.control.intro_simple' : 'online_rounds.control.intro')|trans }}</p>
         </div>
     </div>
 
@@ -98,8 +98,9 @@
 
             <div class="alert alert-warning py-2" role="status" data-online-control-target="presence" {{ state.presenceAvailable ? 'hidden' }}>{{ 'online_rounds.control.presence_unavailable'|trans }}</div>
 
-            {# The actions the clock allows now - each wrapper takes `hidden` (the controller switches them by the screen) #}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: stopwatch_reveal, reveal_hash: stopwatch_reveal_hash, status: status}) }}
-            <div class="online-control-actions">
+            {# The actions the clock allows now - each wrapper takes `hidden` (the controller switches them by the screen);
+               "Reveal … at GO" stands first, directly left of "Start in 10 s" #}
+            <div class="online-control-actions">{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: stopwatch_reveal, reveal_hash: stopwatch_reveal_hash, status: status}) }}
                 <div data-online-control-when="waiting" {{ status != 'waiting' ? 'hidden' }}>
                     <button type="button" class="btn btn-primary" data-action="online-control#startInTen" data-online-control-target="actionButton">
                         <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}
@@ -126,10 +127,17 @@
                         <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
                     </a>
                 </div>
+                {# Once ended: "Publish results" (the Results desk - "Results desk" once they are out) solid while no finish
+                   waits for a review, "Review" then an outline; otherwise Review stays the solid one (control_rows.js endedLeadsTo()) #}
                 <div data-online-control-when="ended" {{ status != 'ended' ? 'hidden' }}>
-                    <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="review-ended">
-                        <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
-                    </a>
+                    <div class="online-control-ended-ways">
+                        <a href="{{ path('results_desk', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="publish-ended" data-online-control-target="endedPublish" hidden>
+                            <i class="bi bi-megaphone me-1" aria-hidden="true"></i>{{ (round.areResultsPublished ? 'results_desk.title' : 'results_desk.publish.button')|trans }}
+                        </a>
+                        <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="review-ended" data-online-control-target="endedReview">
+                            <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
+                        </a>
+                    </div>
                 </div>
                 <div class="online-control-end" data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
                     <button type="button" class="btn btn-outline-danger" data-action="online-control#askToEnd" data-online-control-target="actionButton">
@@ -143,12 +151,15 @@
             {# What a host reaches for while the round runs: the big clock for a screen, somebody's lost link, the hall's message #}
             <ul class="online-control-ways">{{ check_ins_waiting is not null ? include('online_rounds/_control_check_ins.html.twig', {competition_id: competition_id, count: check_ins_waiting}, with_context: false) }}
                 <li><a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="mng-quiet" data-online-tool="projector" target="_blank" rel="noopener"><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}</a></li>
+                <li><a href="#online-messages" class="mng-quiet" data-online-tool="messages"><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>{{ 'online_rounds.messages.title'|trans }}</a></li>
                 <li><a href="{{ path('online_links', {competitionId: competition_id}) }}#online-links-title" class="mng-quiet" data-online-tool="links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.list_title'|trans }}</a></li>
                 {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}
+                {# The day's Stage (venue-parts.md §3) - what every puzzler's page shows; opens beside the control room. The same
+                   hosts as here (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE) and a round with online timing is always one of its
+                   days, so it opens for whoever sees this link - with or without live video or a venue #}
+                <li><a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}" class="mng-quiet" data-online-tool="stage" target="_blank" rel="noopener"><i class="bi bi-easel me-1" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}</a></li>
             </ul>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}
-
-        {{ include('online_rounds/_messages.html.twig') }}
 
         <section class="online-control-people" aria-labelledby="online-control-people-title">
             <div class="online-control-people-head">
@@ -169,6 +180,9 @@
             <div class="online-control-grid" data-online-control-target="grid"></div>
             <p class="mng-section-help" data-online-control-target="empty" hidden></p>
         </section>
+
+        {# Below the cameras: watching them is the job during a round - the clock's row of links jumps here #}
+        {{ include('online_rounds/_messages.html.twig') }}
 
         {# "End now" - asked here, never with window.confirm #}
         <div class="modal fade" tabindex="-1" aria-labelledby="online-control-end-title" aria-hidden="true" data-online-control-target="endDialog">

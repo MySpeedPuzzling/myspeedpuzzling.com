@@ -32,7 +32,7 @@ import {
     lookLine,
     mainConfirmation,
 } from '../assets/online/review_logic.js';
-import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
+import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, endedLeadsTo, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
 import {
     agoParts,
     countsOf,
@@ -792,6 +792,9 @@ scenarios['control room: the number beside the clock and "Review · N"'] = () =>
     assert.equal(summaryOf(counts, 'running').offline, 0);
     assert.equal(waitingForReview([{ finished: true, confirmed: false }, { finished: true, confirmed: true }, { finished: false, confirmed: false }]), 1);
     assert.equal(waitingForReview(null), 0);
+    // After the end the solid button is "Publish results" once nothing waits for a review
+    assert.equal(endedLeadsTo(0), 'publish');
+    assert.equal(endedLeadsTo(1), 'review');
 };
 
 scenarios['control room: whoever solved the round in advance is nobody to wait for - no alarm, counted apart'] = () => {

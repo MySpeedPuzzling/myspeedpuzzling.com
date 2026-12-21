@@ -449,7 +449,8 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
   Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display), shows
   one test run only (`StopwatchTestRunTip` yields to `OnlineTestRunTip::applies()`, whose note names "Reveal" for a
-  secret puzzle) and adds `StartTimerTip` ("On the day: start the round with "Start timer"") - creation-wizard.md
+  secret puzzle) and adds `StartTimerTip` ("On the day: start the round in the Control room", linking the control room
+  since 2026-12-21) - creation-wizard.md
   "Get ready".
 - **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
   `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
@@ -613,9 +614,9 @@ Found while screenshotting the organiser's guide.
   start: N moments", with clock times; the unfinished panel's reported pieces and end photo ignore them. Taps before the
   start were already listed as `before_start` and never count. Tests: `OnlineEarlierRunsTest`,
   `OnlineReviewControllerTest::testTheMomentsOfARunBeforeAResetAreMarkedApart`, review harness.
-- **Camera words only with the camera.** The control room's intro (`online_rounds.control.intro_simple` for a
-  `camera_mode` none round) and the Online timing page's personal links intro (`online_rounds.links.intro_simple` unless
-  a round of the event films the puzzle).
+- **Camera words only with the camera.** The Online timing page's personal links intro (`online_rounds.links.intro_simple`
+  unless a round of the event films the puzzle). The control room has no intro since 2026-12-21 (host quick wins:
+  "Start in 10 s" on the first screen).
 - **Back = the breadcrumb's parent**: Online timing → the event, Online timing settings → Online timing
   (`OnlineTimingMenusTest::testBackGoesToTheBreadcrumbsParent`).
 - **"Start in 10 s" is green** (`btn-success`) on the Round Stopwatch as in the control room - every start button is.

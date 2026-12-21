@@ -200,7 +200,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
-  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`).
+  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`). An online
+  event's More starts with "On the day" (Online timing, Check-ins, Giveaways, Lounge moderation, Stage, the toolkit) and
+  has no Referees row while it has no referee (2026-12-21).
 - **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
   (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
   (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
@@ -339,9 +341,13 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   **Cancel the start** (large, solid dark, no question) with "Starts at 12:11:44 (Central European Time)" in the head's
   time format and zone name and "146 of 150 phones reporting back have the start" and who not yet, while it runs
   "Review · 4" (outline; finished and not confirmed) and "End now" apart (red outline, asks in the page), once ended
-  **Review** (solid). "Reveal the puzzles" stays beside the start. Quiet ways under it: Stopwatch screen, Personal links
-  (the links section of Online timing), and "Message on the screens" (Live control, only with the toolkit) - where a
-  message form can go later. Without live video a row per person (`assets/online/control_rows.js`): name, one word of
+  **Publish results** (solid, to the Results desk; "Results desk" once published) with Review an outline while no finish
+  waits for a review, else **Review · N** (solid) - `endedLeadsTo()`. "Reveal <puzzle> at GO" is the start row's first
+  part, directly left of Start in 10 s (amber "Test run" while unticked). Quiet ways under it: Messages (jumps to the box,
+  which stands below the people), Stopwatch screen, Personal links
+  (the links section of Online timing), "Message on the screens" (the toolkit's Live control, as before), and **Stage**
+  (`online_stage` of the round's day, a new tab - the same hosts as the control room, with or without video). The ⋯ item to the
+  same page with video is called "Stage" too (was "Studio"). Without live video a row per person (`assets/online/control_rows.js`): name, one word of
   state, a time; the chips on a tap; who needs help first and the most urgent first among them (offline, late, camera off
   ... then "Not started - time runs", then never opened - `urgencyOf()`), the finished folded behind one line ("Finished or sent their
   pieces: 9") in the whole list; nothing moves while a row is open or 3 s after a touch. With live video the console keeps

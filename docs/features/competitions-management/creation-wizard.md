@@ -91,6 +91,8 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   puzzles, the judges, the dates or the teams that are missing, and sharing the public page or publishing the draft. All of
   it is read from the data, the address can be opened again. The edit page still opens its checklist once after Publish.
   An online series with rounds has a button to "Online timing for all dates" beside "Manage" (venue-parts.md "As built: season").
+  With an online venue's check-in address (2026-12-21) its card stands right under the head, its Copy is the page's solid
+  button and the things follow in a card of their own, every one an outline ("Manage" too).
 - "Finish later" is offered from the moment there is a draft (not on a new event's Basics), also on Extras.
 - A day in the past is said on Basics ("Did the event already happen?" with the link to that path) and can be saved. "Add
   the next dates" starts today at the earliest, and a list whose answers changed since offers "Update the list of dates"
@@ -247,6 +249,12 @@ names the row), the event re-read from the database (`EntityManager::refresh`: t
 request's memory otherwise). The composite holds the event's participants lock and the referees' and displays' keys its
 nested messages take (`SerializedByLocks` - `LockUntilCommittedMiddleware` takes every key, sorted, until the commit).
 No Extras for a series - every feature belongs to a date.
+**An online event's Extras** (2026-12-21, host quick wins): Online timing first; Registration on MySpeedPuzzling and
+"Registration or results elsewhere" folded under "More options" (`data-event-wizard-more-options`, open while one is on
+or the step was refused; a field the browser refuses before sending - capacity 0, a bad link - opens it too, through
+`wizard_step_controller.js`'s `invalid` listener, so Continue never does nothing); the referees row stays in the form but is hidden while the event has no referee and it is
+off; no note about table numbers, and Review leaves out "Same table for a whole championship". Online timing still
+starts off (unchanged default). In person: as before.
 An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)
 or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `EnableOnlineRound` per round, the camera's
 settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
@@ -424,8 +432,8 @@ N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse reme
 
 **The list fits the event** (2026-12-12, organiser-guide screenshots): an online event (`GetReadyFacts::$isOnline` =
 `EventIsOnline` - an edition by its series) gets no judges suggestion (judges added anyway still show as done), no name
-tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round with "Start timer""
-(`StartTimerTip`, order 85, until the first online round's stopwatch is started or scheduled). **One test run**:
+tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round in the Control room"
+(`StartTimerTip`, order 85, its link the round's control room - since 2026-12-21, before the Round Stopwatch with "Start timer"; until the first online round's stopwatch is started or scheduled). **One test run**:
 `StopwatchTestRunTip` stays away while `OnlineTestRunTip::applies()`; the online tip's note then says to leave "Reveal"
 unticked when a round has a secret puzzle (`online_test_run_note_secret`). Page names as the UI says them: "Stopwatch
 screen" (the displays of kind `screen` - the wizard's Extras row, its Review line and the tip), "Reveal" quoted as the

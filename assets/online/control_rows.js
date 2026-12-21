@@ -184,6 +184,17 @@ export function waitingForReview(views) {
 }
 
 /**
+ * After the end, the clock card's solid button (organizer-pages.md rule 2): "Publish results" (the Results desk) once
+ * no finish waits for a review - a host whose results are final never passes the review page - else "Review · N"
+ *
+ * @param {number} waiting  waitingForReview()
+ * @returns {'publish'|'review'}
+ */
+export function endedLeadsTo(waiting) {
+    return waiting > 0 ? 'review' : 'publish';
+}
+
+/**
  * The one number beside the clock: before the start who is ready, from the start who has finished - of everybody
  * entered; and who is offline among those still to come (rowState()'s "offline": a phone that never opened the page
  * was never there, whoever finished or sent their pieces may close it, after the end nobody is chased). Whoever solved the

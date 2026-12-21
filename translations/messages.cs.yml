@@ -11869,7 +11869,6 @@ compete:
 online_rounds:
     messages:
         title: "Zprávy"
-        intro: "Co vám puzzleři posílají, nejnovější nahoře. Nic se neuloží samo: „Použít tento čas“ otevře místo, kde ho uložíte."
         empty: "Zatím žádné zprávy."
         open: "{1}1 otevřená|[2,4]%count% otevřené|[0,Inf[%count% otevřených"
         claimed: "čas kola %time%"
@@ -11881,7 +11880,7 @@ online_rounds:
         is_handled: "Vyřízeno"
         is_read: "Čas otevřen"
         send_title: "Zpráva všem v kole"
-        send_help: "Ukáže se nahoře na obrazovce každého puzzlera se zvukem, dokud neťukne na OK. Bez jmen."
+        send_help: "Vyskočí se zvukem na každém telefonu, dokud neťuknou na OK. Bez jmen."
         send_label: "Zpráva"
         send: "Poslat všem"
         sent_title: "Posláno všem"
@@ -12192,8 +12191,6 @@ online_rounds:
             solving_ahead: "Ještě skládá předem"
             done: "Dokončili nebo nahlásili dílky: %count%"
         title: "Velín"
-        intro: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online, komu funguje kamera a kdo už dokončil."
-        intro_simple: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online a kdo už dokončil."
         tools:
             review: "Kontrola"
             accuracy: "Přesnost"
@@ -12216,7 +12213,7 @@ online_rounds:
         pairs_to_confirm: "{1}1 dvojice nebo tým k potvrzení|{2,3,4}%count% dvojice nebo týmy k potvrzení|[0,Inf[%count% dvojic nebo týmů k potvrzení"
         staying:
             line: "{1}%count% člověk si ještě prohlíží svůj výsledek z kola %round%.|{2,3,4}%count% lidé si ještě prohlížejí své výsledky z kola %round%.|[0,Inf[%count% lidí si ještě prohlíží své výsledky z kola %round%."
-            help: "Nikdo nechybí: jejich stránka sem přejde sama 20 minut před plánovaným začátkem, nejpozději s tvým odpočtem."
+            help: "Nikdo nechybí: jejich telefony sem přejdou samy 20 min před začátkem, nejpozději s tvým odpočtem."
             help_no_start: "Nikdo nechybí: jejich stránka sem přejde nejpozději s tvým odpočtem."
             button: "Přivést všechny do tohoto kola"
             called: "Všichni jsou na cestě do tohoto kola."
@@ -12577,8 +12574,7 @@ online_rounds:
     console:
         names_loading: "Jména se načítají…"
         title: "Video"
-        intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
-        open_studio: "Studio"
+        intro: "Klikni na kameru a uvidíš ji ve velkém."
         try_again: "Zkusit znovu"
         connection:
             connecting: "Připojování…"
@@ -12619,7 +12615,7 @@ online_rounds:
             latch: "Mluvit bez držení"
             latch_on: "Přestat mluvit"
             on_air: "Ve vysílání - sál vás slyší"
-            help: "Během mluvení držte tlačítko nebo mezerník; pro delší hlášení je tu „Mluvit bez držení“. Časování dál určují pípnutí telefonů - hlasové odpočítávání dorazí s malým zpožděním."
+            help: "Při mluvení drž tlačítko nebo mezerník. Čas určují pípnutí telefonů – hlasové odpočítávání dorazí se zpožděním."
             others: "Do sálu mluví: %name%"
             error:
                 mic_denied: "Prohlížeč nepovolil mikrofon. Povolte ho vedle adresního řádku a zkuste to znovu."
@@ -16597,6 +16593,12 @@ competition_toolkit:
         help: "[0,1]Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt."
         confirm: "{0}Spustit stopky a při startu odhalit puzzle? Jakmile bude venku, už ho nikdy nepůjde skrýt.|{1}Spustit stopky a při startu odhalit puzzle? Jakmile bude venku, už ho nikdy nepůjde skrýt.|[2,4]Spustit stopky a při startu odhalit %count% puzzle? Jakmile budou venku, už je nikdy nepůjde skrýt.|[5,Inf[Spustit stopky a při startu odhalit %count% puzzlí? Jakmile budou venku, už je nikdy nepůjde skrýt."
         button_suffix: "{0}neodhalit žádné puzzle|{1}odhalit 1 puzzle|[2,4]odhalit %count% puzzle|[5,Inf[odhalit %count% puzzlí"
+        control:
+            checkbox: "Odhalit %puzzles% při startu"
+            checkbox_delayed: "Odhalit %puzzles% %minutes% min po startu"
+            test_run: "[0,1]Zkušební start: puzzle zůstane tajné|]1,Inf[Zkušební start: puzzle zůstanou tajná"
+            help: "[0,1]Pro ostrý start zaškrtni - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt.|]1,Inf[Pro ostrý start zaškrtni - jakmile budou puzzle venku, už je nikdy nepůjde skrýt."
+            help_delayed: "[0,1]Pro ostrý start zaškrtni - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstane skryté.|]1,Inf[Pro ostrý start zaškrtni - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstanou skrytá."
         scope:
             everywhere: "všude na MySpeedPuzzling"
             name_everywhere: "jeho název všude, obrázek na této události"
@@ -17819,6 +17821,7 @@ event_wizard:
         standings_help: "Sečte časy každého soutěžícího za všechna kola – jedno pořadí pro každou kategorii."
         standings_set_up: "Celkové pořadí je nastavené"
         tables_note: "Čísla stolů se přidělují, až budou lidé přihlášení – připomene ti to kontrolní seznam „Připravte se“."
+        more_options: "Další možnosti"
         table_names: "Pojmenovat stoly podle plánu sálu"
         table_names_help: "Např. A1, A2 … B1 místo 1, 2, 3 - rozhodčí je píší, jmenovky je tisknou. Vypnuto = obyčejná čísla."
         table_names_preview: "%category%: %count% názvů, %first% … %last%"
@@ -18028,9 +18031,9 @@ event_wizard:
         venue_closed: "Příchod je zatím zavřený, žádné heslo nikoho nepustí. Po otevření se lidé mohou hlásit nejdříve %hours% hodiny před prvním online kolem zveřejněné soutěže."
         join_link: "Odkaz pro přihlášení – sdílej ho"
         online_test_run: "Udělej zkušební běh"
-        online_test_run_note: "Přihlas se na telefonu přes vlastní odkaz, spusť kolo „za 10 s“ a klepni na Hotovo. Tvoje klepnutí se stane skutečným výsledkem, takže pak ukliď v tomto pořadí: ve Výsledkovém pultu nastav zkušební výsledek na „Bez výsledku“, potom resetuj stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeber v tabulce účastníků."
-        online_test_run_note_secret: "Přihlas se na telefonu přes vlastní odkaz a spusť kolo „za 10 s“ bez zaškrtnutého „Odhalit“, aby tajné puzzle zůstalo skryté – pak klepni na Hotovo. Tvoje klepnutí se stane skutečným výsledkem, takže pak ukliď v tomto pořadí: ve Výsledkovém pultu nastav zkušební výsledek na „Bez výsledku“, potom resetuj stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeber v tabulce účastníků."
-        start_timer: "V den soutěže: spusťte kolo tlačítkem „Spustit stopky“"
+        online_test_run_note: "Přihlas se na telefonu přes vlastní odkaz, spusť „za 10 s“, klepni na Hotovo. Vznikne skutečný výsledek – ukliď v tomto pořadí: Výsledkový pult → „Bez výsledku“, pak resetuj stopky, pak odeber svou zkušební přihlášku z tabulky účastníků."
+        online_test_run_note_secret: "Přihlas se na telefonu přes vlastní odkaz, spusť „za 10 s“ bez zaškrtnutého „Odhalit“ (puzzle zůstane tajné), klepni na Hotovo. Vznikne skutečný výsledek – ukliď v tomto pořadí: Výsledkový pult → „Bez výsledku“, pak resetuj stopky, pak odeber svou zkušební přihlášku z tabulky účastníků."
+        start_timer: "V den soutěže: spusť kolo ve Velínu"
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce tě vezme na další krok."
         link:
@@ -24195,7 +24198,7 @@ online_venue:
         not_sent: "Možná to neprošlo. Podívejte se na seznam a zkuste to znovu."
         no_venue: "Pořadatel této soutěže nemá online místo. Příchody z tabulky účastníků se tu ukazují také."
         waiting: "Čekají na vaši odpověď (%count%)"
-        waiting_help: "Jméno, které potřebuje vás: propojené s účtem, už použité, na seznamu víckrát, jen podobné, nebo chybí na seznamu a soutěž už nové lidi nebere."
+        waiting_help: "Zkontroluj tato jména, než budou soutěžit: propojené s účtem, už použité, na seznamu víckrát, jen podobné, nebo chybí na seznamu a nové lidi nebereš."
         at_the_door: "Čekají na vaši odpověď: u dveří (%count%)"
         at_the_door_help: "Bez vaší odpovědi se dovnitř nedostanou."
         waiting_none: "Nikdo nečeká."

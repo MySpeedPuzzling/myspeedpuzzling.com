@@ -51,10 +51,15 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $competitionId = $this->startDraft(online: false);
 
-        $this->browser->request('GET', $this->url($competitionId));
+        $extras = $this->browser->request('GET', $this->url($competitionId));
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-event-wizard-extra="online_timing"]');
         self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineTiming]"]');
+        // In person: the rows as ever, nothing folded, the referees row and the note about tables shown
+        self::assertSelectorNotExists('[data-event-wizard-more-options]');
+        self::assertNull($extras->filter('[data-event-wizard-extra="judges"]')->attr('hidden'));
+        self::assertSame('registration', $extras->filter('.wz-extras')->first()->children()->eq(0)->attr('data-event-wizard-extra'));
+        self::assertSelectorExists('[data-event-wizard-tables-note]');
 
         // Review's line: the place, then its flag after a comma
         $this->database()->executeStatement("UPDATE competition SET location_country_code = 'cz' WHERE id = :id", ['id' => $competitionId]);
@@ -86,6 +91,18 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertSelectorTextContains('[data-event-wizard-online-results]', 'recorded automatically');
         // Not a toolkit row
         self::assertCount(0, $crawler->filter('[data-event-wizard-toolkit-rows] ~ [data-event-wizard-extra="online_timing"]'));
+        // An online event: Online timing first, the registration rows folded under "More options" (closed while off),
+        // no referees row while it has none (its switch still in the form) and no note about tables
+        $rows = $crawler->filter('.wz-extras')->first()->children();
+        self::assertSame('online_timing', $rows->eq(0)->attr('data-event-wizard-extra'));
+        self::assertNotNull($crawler->filter('[data-event-wizard-extra="judges"]')->attr('hidden'));
+        self::assertCount(1, $crawler->filter('input[name="' . self::FORM . '[judges]"]'));
+        $more = $crawler->filter('[data-event-wizard-more-options]');
+        self::assertNull($more->attr('open'));
+        self::assertStringStartsWith('More options', trim($more->filter('summary')->text()));
+        self::assertCount(1, $more->filter('[data-event-wizard-extra="registration"]'));
+        self::assertCount(1, $more->filter('[data-event-wizard-extra="elsewhere"]'));
+        self::assertSelectorNotExists('[data-event-wizard-tables-note]');
 
         $this->submit($competitionId, []);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
@@ -304,7 +321,12 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertStringEndsWith('/join/' . $token, $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy-url]')->text());
         self::assertStringEndsWith('/join/' . $token, (string) $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy]')->attr('data-online-join-copy-url-value'));
         self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-get-ready-row="join_link"] a')->attr('href'));
-        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Join through your own link on a phone');
+        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Join with your own link on a phone');
+        // The clean-up keeps its order and every step
+        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'clean up in this order: Results desk → "No result", then Reset the stopwatch, then remove your test entry');
+        // "On the day": the round is started in its control room
+        self::assertStringStartsWith('Control room: ', trim($crawler->filter('[data-get-ready-row="start_timer"] .mng-row-aside a')->text()));
+        self::assertStringContainsString('/en/online-rounds/' . $round . '/control', (string) $crawler->filter('[data-get-ready-row="start_timer"] a')->attr('href'));
         self::assertStringContainsString('/en/manage-round-stopwatch/' . $round, (string) $crawler->filter('[data-get-ready-row="online_test_run"] a')->attr('href'));
 
         // Somebody joined: done, counted - and a participant who is not a joiner is not counted

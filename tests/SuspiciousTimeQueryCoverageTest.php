@@ -39,6 +39,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'MessageHandler/DeleteCompetitionSeriesHandler.php' => self::WRITE,
         'MessageHandler/DeletePlayerHandler.php' => self::WRITE,
         'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows; the feed leaves a suspicious result out when it is read.',
+        'MessageHandler/RecalculateFeedPlacesHandler.php' => self::WRITE . ' Recomputes the stored place of existing feed rows through FeedFactsCalculator, which leaves suspicious times out.',
         'Query/GetAccountDeletionSummary.php' => 'Counts what an account deletion removes - everything.',
         'Entity/WaitingEventLink.php' => self::WRITE,
         'Query/GetWaitingEventLinks.php' => self::WRITE . ' Waiting event links ("Link my results" before the event is approved) - no figure.',

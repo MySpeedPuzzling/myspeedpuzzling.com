@@ -16,17 +16,20 @@ use SpeedPuzzling\Web\Events\PuzzleSolved;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\PruneFeedEvents;
+use SpeedPuzzling\Web\Message\RecalculateFeedPlaces;
 use SpeedPuzzling\Web\Message\ReweighFeedEvents;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
 use SpeedPuzzling\Web\MessageHandler\PruneFeedEventsHandler;
 use SpeedPuzzling\Web\MessageHandler\QueueFeedEventWhenPuzzleSolved;
+use SpeedPuzzling\Web\MessageHandler\RecalculateFeedPlacesHandler;
 use SpeedPuzzling\Web\MessageHandler\RecordListingInFeedWhenListed;
 use SpeedPuzzling\Web\MessageHandler\RecordResultInFeedHandler;
 use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsInFeedWhenPublished;
 use SpeedPuzzling\Web\MessageHandler\RefreshResultInFeedHandler;
 use SpeedPuzzling\Web\MessageHandler\ReweighFeedEventsHandler;
+use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedFactsCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -48,6 +51,7 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  *   it away when the result no longer belongs (unfinished); imports and bulk backlogs queue nothing and get no row;
  * - a listing is news once per publish (one row per listing ever), a published round with results one row;
  * - the facts of a known history (rank, record - never on a tie -, personal best, own best, first try, weight);
+ * - the place is the puzzle page's (private players out, opted out of rankings in), and the stored ones follow the rule;
  * - the backfill is idempotent and writes the same facts as the live path;
  * - the prune keeps 90 days.
  */
@@ -314,6 +318,82 @@ final class HomeFeedWritersTest extends KernelTestCase
         self::assertFalse($tied->puzzleRecord, 'Equalling the record is no puzzle record.');
     }
 
+    public function testThePlaceIsThePuzzlePagesOne(): void
+    {
+        $container = self::getContainer();
+        [$puzzle, $timeId] = $this->puzzleWithAPrivateAndTwoOptedOutSolvers();
+        $me = PlayerFixture::PLAYER_REGULAR;
+        $calculator = $container->get(FeedFactsCalculator::class);
+
+        $facts = $calculator->calculate($timeId, $me)['facts'];
+        self::assertSame(1, $facts->rank, 'A faster private player is not on the puzzle page.');
+        self::assertSame(3, $facts->of, 'Players opted out of rankings are.');
+
+        $page = $container->get(GetRanking::class)->ofPuzzleForPlayer($puzzle, $me);
+        self::assertNotNull($page);
+        self::assertSame([$page->rank, $page->totalPlayers], [$facts->rank, $facts->of]);
+
+        // The private player's own card (only they and the people they allow see it) still has a place
+        $privateTime = $this->scalar('SELECT id FROM puzzle_solving_time WHERE puzzle_id = :puzzle AND player_id = :player', ['puzzle' => $puzzle, 'player' => PlayerFixture::PLAYER_PRIVATE]);
+        self::assertSame(1, $calculator->calculate($privateTime, PlayerFixture::PLAYER_PRIVATE)['facts']->rank);
+
+        // Opted out of rankings: counted for the others, no place on their own card
+        $optedOutTime = $this->scalar('SELECT id FROM puzzle_solving_time WHERE puzzle_id = :puzzle AND player_id = :player', ['puzzle' => $puzzle, 'player' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertNull($calculator->calculate($optedOutTime, PlayerFixture::PLAYER_ADMIN)['facts']->rank);
+    }
+
+    public function testAPairIsLeftOutOnlyWhenEveryMemberIsPrivate(): void
+    {
+        $container = self::getContainer();
+        $puzzle = $this->unsolvedPuzzle();
+        $private = PlayerFixture::PLAYER_PRIVATE;
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+
+        self::insertFeedTime($container, $private, $puzzle, 1000, 600, [$private, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $timeId = self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, $puzzle, 3000, 60, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE]);
+        $calculator = $container->get(FeedFactsCalculator::class);
+
+        $facts = $calculator->calculate($timeId, PlayerFixture::PLAYER_REGULAR)['facts'];
+        self::assertSame([1, 1], [$facts->rank, $facts->of], 'Nobody of the faster pair is public.');
+
+        // Each its own pair: without a puzzling team the tracker is the solver
+        self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_FAVORITES, $puzzle, 1100, 500, [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_ADMIN]);
+        $facts = $calculator->calculate($timeId, PlayerFixture::PLAYER_REGULAR)['facts'];
+        self::assertSame([2, 2], [$facts->rank, $facts->of], 'One public member shows the pair.');
+
+        $withGuest = self::insertFeedTime($container, $private, $puzzle, 1200, 400, [$private, PlayerFixture::PLAYER_ADMIN]);
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET team = jsonb_set(team::jsonb, '{puzzlers,1,player_id}', 'null'::jsonb)::json WHERE id = :id",
+            ['id' => $withGuest],
+        );
+        $facts = $calculator->calculate($timeId, PlayerFixture::PLAYER_REGULAR)['facts'];
+        self::assertSame([3, 3], [$facts->rank, $facts->of], 'A guest without a profile is not private.');
+    }
+
+    public function testTheStoredPlacesFollowTheRuleAndNothingElseChanges(): void
+    {
+        [, $timeId] = $this->puzzleWithAPrivateAndTwoOptedOutSolvers();
+        self::backfillHomeFeed(self::getContainer());
+
+        // As the old rule wrote it, with a fact that today's data would no longer give
+        $this->database->executeStatement(
+            "UPDATE feed_event SET facts = '{\"rank\": 2, \"of\": 12, \"first_try\": true, \"nth_of_brand\": 10}'::jsonb, weight = 2 WHERE solving_time_id = :id",
+            ['id' => $timeId],
+        );
+
+        $handler = self::getContainer()->get(RecalculateFeedPlacesHandler::class);
+        $day = substr($this->scalar('SELECT occurred_at::text FROM feed_event WHERE solving_time_id = :id', ['id' => $timeId]), 0, 10);
+        self::assertGreaterThanOrEqual(1, $handler(new RecalculateFeedPlaces($day))['changed']);
+
+        /** @var array{facts: string, weight: int} $row */
+        $row = $this->database->fetchAssociative('SELECT facts, weight FROM feed_event WHERE solving_time_id = :id', ['id' => $timeId]);
+        self::assertEquals(['rank' => 1, 'of' => 3, 'first_try' => true, 'nth_of_brand' => 10], json_decode($row['facts'], true));
+        self::assertSame(FeedWeight::CARD, (int) $row['weight'], 'First of three is no top 3 of ten.');
+
+        // Idempotent
+        self::assertSame(0, $handler(new RecalculateFeedPlaces($day))['changed']);
+    }
+
     public function testTheBackfillIsIdempotentAndMatchesTheLivePath(): void
     {
         $handler = self::getContainer()->get(BackfillFeedEventsHandler::class);
@@ -415,6 +495,31 @@ final class HomeFeedWritersTest extends KernelTestCase
 
         self::assertSame(1, $deleted);
         self::assertSame($before - 1, (int) $this->scalar('SELECT COUNT(*) FROM feed_event'));
+    }
+
+    /**
+     * A faster private player, two slower ones opted out of rankings, and PLAYER_REGULAR's time
+     *
+     * @return array{string, string} puzzle id, PLAYER_REGULAR's time id
+     */
+    private function puzzleWithAPrivateAndTwoOptedOutSolvers(): array
+    {
+        $container = self::getContainer();
+        $puzzle = $this->unsolvedPuzzle();
+        $this->database->executeStatement(
+            'UPDATE player SET ranking_opted_out = true WHERE id IN (:admin, :stripe)',
+            ['admin' => PlayerFixture::PLAYER_ADMIN, 'stripe' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        self::insertFeedTime($container, PlayerFixture::PLAYER_PRIVATE, $puzzle, 3000, 600);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzle, 3300, 500);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3400, 400);
+
+        return [$puzzle, self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, $puzzle, 3200, 60)];
+    }
+
+    private function unsolvedPuzzle(): string
+    {
+        return $this->scalar('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 1');
     }
 
     /**

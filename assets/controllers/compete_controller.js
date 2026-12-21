@@ -731,6 +731,11 @@ export default class extends Controller {
     }
 
     switchCamera() {
+        // A second tap while the other camera opens: nothing (camera.js switchFacing() ignores it too)
+        if (this.camera.status === 'opening') {
+            return;
+        }
+
         this.frameBuffer.cancelAll();
         this.camera.switchFacing();
     }
@@ -2389,6 +2394,8 @@ export default class extends Controller {
                 ok: this.camera.status === 'live',
                 facing: this.camera.facing,
                 pick: this.camera.pick,
+                // Which way the open camera looks as the browser says (null: it does not) - `facing` is what was asked
+                lens: settings.facingMode ?? null,
                 w: settings.width ?? null,
                 h: settings.height ?? null,
                 fps: settings.frameRate ?? null,

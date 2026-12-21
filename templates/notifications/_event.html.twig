@@ -258,6 +258,13 @@
             ? 'notifications.puzzling_team.renamed'|trans({'%player%': n.targetPlayerName, '%name%': n.teamName})
             : 'notifications.puzzling_team.name_removed'|trans({'%player%': n.targetPlayerName}),
     ) -%}
+{%- elseif n.isResultsSharedNotification -%}
+    {#- Many results at once became a pair's/team's with the reader on them (docs/features/my-data.md) - one row for all -#}
+    {%- set who = target_who|merge({icon: 'bi-people'}) -%}
+    {%- set text = m.sentence(
+        path('puzzling_team_detail', {teamId: n.teamId, return: path('notifications'), return_title: 'notifications.title'|trans}),
+        'notifications.puzzling_team.results_shared'|trans({'%player%': n.targetPlayerName}),
+    ) -%}
 {%- elseif n.isLendingNotification -%}
     {%- set who = target_who|merge({icon: 'bi-arrow-left-right'}) -%}
     {%- set words = {

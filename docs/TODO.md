@@ -8,7 +8,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
 - [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)
 - [ ] The data import calling the player back with these candidates
-- [ ] "Who solved these?" for many results at once, and "make it a pair" for a result saved as solo
+- [x] "Who solved these?" for many results at once (My data, 2026-12-21)
+- [ ] "Who solved these?": walk it on a phone and in both apps (ticks, bar above the tab bar, the picker)
+- [ ] Puzzle Tracker tags typed together (`#PairsSpeed#SpeedPuzzling`) are read as one tag - split them
 - [ ] Widening the teammates' duplicate detection to near copies (1-10 s apart)
 - [ ] Look at the entry card, the list and the preview on a phone and in both apps
 

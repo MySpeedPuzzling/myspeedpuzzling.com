@@ -243,18 +243,26 @@ readonly final class NotificationRepository
 
     public function hasUnreadTeamRenamedNotification(Player $player, PuzzlingTeam $team, Player $renamedBy): bool
     {
+        return $this->hasUnreadTeamNotification($player, $team, $renamedBy, NotificationType::PuzzlingTeamRenamed);
+    }
+
+    /**
+     * News about a pair/team by one of its members the player has not read yet
+     */
+    public function hasUnreadTeamNotification(Player $player, PuzzlingTeam $team, Player $actor, NotificationType $type): bool
+    {
         $count = $this->entityManager->createQueryBuilder()
             ->select('COUNT(n.id)')
             ->from(Notification::class, 'n')
             ->where('n.player = :player')
             ->andWhere('n.targetPuzzlingTeam = :team')
-            ->andWhere('n.actorPlayer = :renamedBy')
+            ->andWhere('n.actorPlayer = :actor')
             ->andWhere('n.type = :type')
             ->andWhere('n.readAt IS NULL')
             ->setParameter('player', $player->id)
             ->setParameter('team', $team->id)
-            ->setParameter('renamedBy', $renamedBy->id)
-            ->setParameter('type', NotificationType::PuzzlingTeamRenamed)
+            ->setParameter('actor', $actor->id)
+            ->setParameter('type', $type)
             ->getQuery()
             ->getSingleScalarResult();
 

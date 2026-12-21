@@ -1926,6 +1926,7 @@ competition_referees:
   "puzzling_team":
     "renamed": "%player% pojmenoval(a) vaši dvojici/tým „%name%“."
     "name_removed": "%player% odstranil(a) název vaší dvojice/týmu."
+    "results_shared": "%player% tě přidal(a) k výsledkům, které jste složili společně."
   "guest_claim":
     "requested": "%player% říká, že je „%guest%“ ve výsledcích, které jsi uložil(a). Potvrď prosím, jestli je to on(a)."
     "accepted": "%player% potvrdil(a), že jsi „%guest%“. Ty výsledky máš teď ve své historii."
@@ -8200,6 +8201,7 @@ favorite_puzzlers:
     "nobody": "Přidejte, s kým jste skládali, nebo přepněte na Solo."
 
 "pairs_and_teams":
+  "who_solved_entry": "Máš něco uložené jako sólo, ale někdo skládal s tebou? Změň toho víc najednou."
   "title": "Dvojice a týmy"
   "intro": "Všichni, se kterými jste skládali, jako dvojice a týmy, které jste vytvořili. Dvojice nebo tým je přesná skupina lidí - stejní lidé jsou vždy stejný tým."
   "tab_pairs": "Dvojice"
@@ -16309,6 +16311,33 @@ my_data:
         cell_hint: "Enter uloží, Esc zruší."
         in_sheet_only: "Na tomto výsledku jsou i další puzzleři - upravte ho po otevření řádku, aby dostali jen jedno oznámení."
         not_moved: "Puzzle se nepřesunulo: v původní sbírce už není, nebo ho cílová sbírka už obsahuje."
+    select:
+        button: "Vybrat"
+        one: "Vybrat výsledek puzzle %puzzle%"
+        hint: "Některé z nich jsi skládal(a) s někým? Označ je a řekni s kým, všechny najednou."
+        bar_label: "Vybrané výsledky"
+        all_title: "Vybrat všechny výsledky na této stránce"
+    who_solved:
+        button: "Kdo je složil?"
+        title: "Kdo složil tento výsledek?|Kdo složil tyto %count% výsledky?|Kdo složil těchto %count% výsledků?"
+        submit: "Uložit pro 1 výsledek|Uložit pro %count% výsledky|Uložit pro %count% výsledků"
+        alone: "Skládal(a) jsem sám/sama"
+        kept: "Časy, data, komentáře, fotky i tvoje vlastní pole zůstanou, jak jsou. Kdykoli to tady můžeš změnit zpátky."
+        not_changed: "Výsledky z akcí, nedokončené výsledky a výsledky, na kterých už je další hráč, zůstanou beze změny - ty otevři po jednom."
+        nothing_selected: "Není vybraný žádný výsledek. Zavři okno a nejdřív nějaké označ."
+        done: "1 výsledek změněn.|%count% výsledky změněny.|%count% výsledků změněno."
+        already_so: "U těchto výsledků to tak už je - nic se nezměnilo."
+        skipped_intro: "1 výsledek zůstal, jak byl: %puzzles%. Otevři ho a změň samostatně.|%count% výsledky zůstaly, jak byly: %puzzles%. Otevři je a změň po jednom.|%count% výsledků zůstalo, jak bylo: %puzzles%. Otevři je a změň po jednom."
+        skipped_more: "a 1 další|a %count% další|a %count% dalších"
+        skipped:
+            event: "z akce"
+            shared: "je na něm další hráč"
+            unfinished: "nedokončený"
+            first_try: "první pokus už je zapsaný"
+            needs_a_look: "je potřeba zkontrolovat čas"
+        problem:
+            nobody: "Vyber, s kým jsi je skládal(a) - nebo klepni na „Skládal(a) jsem sám/sama“."
+            not_possible: "Někoho z vybraných nelze k tvým výsledkům přidat. Nic se nezměnilo."
 unfinished_result:
     pieces: "%placed% / %total% dílků"
     ppm_title: "Dílků za minutu v časovém limitu"

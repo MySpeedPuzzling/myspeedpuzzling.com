@@ -695,6 +695,7 @@
   "puzzling_team":
     "renamed": "%player%さんがあなたのペア／チームに「%name%」という名前を付けました。"
     "name_removed": "%player%さんがあなたのペア／チームの名前を削除しました。"
+    "results_shared": "%player%さんが、一緒に解いた結果にあなたを追加しました。"
   "guest_claim":
     "requested": "%player%さんが、あなたが保存した結果の「%guest%」は自分だと言っています。本人か確認してください。"
     "accepted": "%player%さんが、あなたが「%guest%」だと確認しました。それらの結果はあなたの履歴に入りました。"
@@ -8124,6 +8125,7 @@ favorite_puzzlers:
     "nobody": "一緒に組んだ人を追加するか、ソロに切り替えてください。"
 
 "pairs_and_teams":
+  "who_solved_entry": "ソロで保存した結果の中に、誰かと一緒に解いたものがありますか？まとめて変更できます。"
   "title": "ペアとチーム"
   "intro": "一緒にパズルを解いた人たちを、組んだペアやチームごとにまとめています。ペアやチームはメンバーの顔ぶれそのもので、同じ顔ぶれなら常に同じチームです。"
   "tab_pairs": "ペア"
@@ -16302,6 +16304,33 @@ my_data:
         cell_hint: "Enter で保存、Esc でキャンセル。"
         in_sheet_only: "この結果にはほかのパズラーもいます。通知が一度で済むように、行を開いて編集してください。"
         not_moved: "パズルは移動されませんでした。元のコレクションにもうないか、移動先のコレクションにすでにあります。"
+    select:
+        button: "選択"
+        one: "%puzzle% の結果を選択"
+        hint: "誰かと一緒に解いた結果がありますか？選択して、まとめて相手を指定できます。"
+        bar_label: "選択した結果"
+        all_title: "このページの結果をすべて選択"
+    who_solved:
+        button: "誰が解きましたか？"
+        title: "この%count%件の結果は誰が解きましたか？"
+        submit: "%count%件の結果に保存"
+        alone: "一人で解きました"
+        kept: "タイム、日付、コメント、写真、自分の項目はそのまま残ります。いつでもここで元に戻せます。"
+        not_changed: "イベントの結果、未完成の結果、すでにほかのプレイヤーがいる結果は変更されません。1件ずつ開いて変更してください。"
+        nothing_selected: "結果が選択されていません。閉じて、先に選択してください。"
+        done: "%count%件の結果を変更しました。"
+        already_so: "これらの結果はすでにその内容です。変更はありません。"
+        skipped_intro: "%count%件の結果は変更されませんでした：%puzzles%。1件ずつ開いて変更してください。"
+        skipped_more: "ほか%count%件"
+        skipped:
+            event: "イベントの結果"
+            shared: "ほかのプレイヤーがいます"
+            unfinished: "未完成"
+            first_try: "ファーストトライは登録済み"
+            needs_a_look: "タイムの確認が必要"
+        problem:
+            nobody: "一緒に解いた人を選ぶか、「一人で解きました」をタップしてください。"
+            not_possible: "選んだ人の中に、あなたの結果に追加できない人がいます。変更はありません。"
 unfinished_result:
     pieces: "%placed% / %total% ピース"
     ppm_title: "制限時間内の1分あたりのピース数"

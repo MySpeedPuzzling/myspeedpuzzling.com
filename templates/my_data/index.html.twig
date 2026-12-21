@@ -18,7 +18,9 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-<div class="my-data" data-testid="my-data" data-tab="{{ tab }}">
+{% set selectable = tab == 'results' and page.rows is not empty %}
+<div class="my-data" data-testid="my-data" data-tab="{{ tab }}"
+    {%- if selectable %} data-controller="result-selection" data-result-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}" data-action="click->result-selection#rowClick keydown.esc@window->result-selection#escape turbo:submit-end@window->result-selection#submitted"{% endif %}>
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
         <h1 class="h3 mb-0"><i class="bi bi-table me-2" aria-hidden="true"></i>{{ 'my_data.title'|trans }}</h1>
         <a class="fs-sm" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'my_data.to_export'|trans }}</a>
@@ -48,8 +50,14 @@
             {% endif %}
         </p>
 
+        {% if selectable %}
+            <button type="button" class="btn btn-outline-secondary btn-sm my-data-tap d-lg-none" data-result-selection-target="start" data-action="result-selection#start" aria-pressed="false" data-testid="my-data-select">
+                <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'my_data.select.button'|trans }}
+            </button>
+        {% endif %}
         {{ include('my_data/_columns.html.twig') }}
     </div>
+    {% if selectable %}<p class="fs-sm text-muted mb-2" data-testid="my-data-select-hint"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'my_data.select.hint'|trans }}</p>{% endif %}
 
     {{ include('my_data/_own_counts.html.twig') }}
 

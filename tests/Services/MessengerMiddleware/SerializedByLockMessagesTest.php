@@ -101,6 +101,7 @@ use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\ChangeRoundTableNumbersUsage;
 use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
+use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
 use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
@@ -272,6 +273,14 @@ final class SerializedByLockMessagesTest extends TestCase
      * is only known after asking Stripe) - it stays mutually exclusive with these two only while
      * all three use the very same key.
      */
+    public function testOneChangeOfWhoSolvedManyResultsAtATimePerPlayer(): void
+    {
+        $key = (new ChangeWhoSolvedResults('018D0000-0000-0000-0000-00000000000A', ['one'], ['Sam']))->lockKey();
+
+        self::assertSame($key, (new ChangeWhoSolvedResults('018d0000-0000-0000-0000-00000000000a', ['two'], []))->lockKey());
+        self::assertNotSame($key, (new ChangeWhoSolvedResults('018d0000-0000-0000-0000-00000000000b', ['one'], ['Sam']))->lockKey());
+    }
+
     public function testMembershipMessagesLockTheSubscriptionUnderTheSameKey(): void
     {
         self::assertSame('stripe-subscription-sub_123', (new UpdateMembershipSubscription('sub_123'))->lockKey());

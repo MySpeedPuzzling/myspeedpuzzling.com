@@ -1892,6 +1892,7 @@ competition_referees:
   "puzzling_team":
     "renamed": "%player% puso a tu pareja/equipo el nombre «%name%»."
     "name_removed": "%player% quitó el nombre de tu pareja/equipo."
+    "results_shared": "%player% te ha añadido a resultados que hicisteis juntos."
   "guest_claim":
     "requested": "%player% dice que es “%guest%” en resultados que guardaste. Confirma, por favor, si es así."
     "accepted": "%player% confirmó que eres “%guest%”. Esos resultados ya están en tu historial."
@@ -8135,6 +8136,7 @@ favorite_puzzlers:
     "nobody": "Añade con quién hiciste el puzzle o cambia a Solo."
 
 "pairs_and_teams":
+  "who_solved_entry": "¿Guardaste algo como solo, pero alguien lo hizo contigo? Cambia muchos a la vez."
   "title": "Parejas y equipos"
   "intro": "Todas las personas con las que has armado puzzles, como las parejas y equipos que formaste. Una pareja o equipo es el grupo exacto de personas - las mismas personas son siempre el mismo equipo."
   "tab_pairs": "Parejas"
@@ -16313,6 +16315,33 @@ my_data:
         cell_hint: "Enter guarda, Esc cancela."
         in_sheet_only: "En este resultado hay más puzzleros - abre la fila para editarlo, así se les avisa una sola vez."
         not_moved: "El puzzle no se movió: ya no está en esa colección, o la otra colección ya lo tiene."
+    select:
+        button: "Seleccionar"
+        one: "Seleccionar el resultado de %puzzle%"
+        hint: "¿Hiciste algunos con alguien? Márcalos y di con quién, todos a la vez."
+        bar_label: "Resultados seleccionados"
+        all_title: "Seleccionar todos los resultados de esta página"
+    who_solved:
+        button: "¿Quién los hizo?"
+        title: "¿Quién hizo este resultado?|¿Quién hizo estos %count% resultados?"
+        submit: "Guardar para 1 resultado|Guardar para %count% resultados"
+        alone: "Los hice yo solo/a"
+        kept: "Los tiempos, las fechas, los comentarios, las fotos y tus propios campos se quedan como están. Puedes volver a cambiarlo aquí cuando quieras."
+        not_changed: "Los resultados de eventos, los no terminados y los que ya tienen a otro jugador se quedan como están - ábrelos uno por uno."
+        nothing_selected: "No hay resultados seleccionados. Cierra esto y marca alguno primero."
+        done: "1 resultado cambiado.|%count% resultados cambiados."
+        already_so: "Estos resultados ya lo dicen - no ha cambiado nada."
+        skipped_intro: "1 resultado se queda como estaba: %puzzles%. Ábrelo para cambiarlo por separado.|%count% resultados se quedan como estaban: %puzzles%. Ábrelos para cambiarlos uno por uno."
+        skipped_more: "y 1 más|y %count% más"
+        skipped:
+            event: "de un evento"
+            shared: "ya tiene a otro jugador"
+            unfinished: "no terminado"
+            first_try: "el primer intento ya está registrado"
+            needs_a_look: "hay que revisar el tiempo"
+        problem:
+            nobody: "Elige con quién los hiciste - o toca «Los hice yo solo/a»."
+            not_possible: "Una de las personas elegidas no se puede añadir a tus resultados. No ha cambiado nada."
 unfinished_result:
     pieces: "%placed% / %total% piezas"
     ppm_title: "Piezas por minuto dentro del límite de tiempo"

@@ -2,7 +2,8 @@
 
 Status: **stage 2a (the table) and 2b (editing one row) built** (2026-11-15). Part of the data import
 (`docs/features/data-import/README.md` "My data", `implementation-plan.md` "Stage 2"). Changes of many rows and
-deleting are 2c.
+deleting are 2c - of it, **who solved many results at once** is built (2026-12-21, "Many at once: who solved them").
+
 
 The spreadsheet a player used to keep, now on MySpeedPuzzling: their own results, the puzzles of their collections and
 their wish list in a table. Owner only, free for everybody, phone first.
@@ -15,6 +16,7 @@ their wish list in a table. Owner only, free for everybody, phone first.
 | `my_data_columns` | `POST /{_locale}/my-data/columns` | the column chooser - `ChangeMyDataColumnsController` → `ChangeMyDataColumns` |
 | `my_data_result_row` | `GET|POST /{_locale}/my-data/result/{timeId}` | the row sheet of one result - `MyDataResultRowController` ("Editing one row") |
 | `my_data_puzzle_row` | `GET|POST /{_locale}/my-data/puzzle/{itemId}` | **"Your copy"** - the sheet of one collection puzzle, also opened from the owner's collection pages (`?context=collection`) - `MyDataPuzzleRowController` ("Your copy" below) |
+| `my_data_who_solved` | `POST /{_locale}/my-data/results/who-solved` | who solved the ticked results - `ChangeWhoSolvedController` ("Many at once: who solved them") |
 | `my_data_cell` | `POST /{_locale}/my-data/cell/{result|puzzle}/{id}` | one cell saved in place, JSON - `MyDataCellController` ("Editing in place") |
 
 - Signed-in only (`IS_AUTHENTICATED_REMEMBERED`; a guest goes to the sign-in page). **No player id in the address at
@@ -410,9 +412,34 @@ Both are narrowed by the player's index first, then a top-N sort of that player'
 - `tests/MyDataEditScriptTest.php` + `tests/my-data-edit-harness.mjs` (2b): the cells' real controller in jsdom.
 - `CustomValuesPrivacyCanaryTest` opens the row sheets too (a partner gets their own inputs, anybody else a 404).
 
-## What 2c adds
+## Many at once: who solved them
 
-- **2c - many at once:** tick rows → set a field, move/copy to a collection, delete - a `data_change_batch` with its
+A player who recorded years of pairs as solo (a spreadsheet from another app, a partner added later) ticks the results
+and says once who solved them. Built 2026-12-21, owner only, free for everybody.
+
+- **Ticking** (`result_selection_controller.js`, `_selection_bar.html.twig`): a tick per result in the table; on a phone
+  the list gets its ticks after "Select". Only results the player may edit and that are not an event's have one. The
+  bar counts and opens the picker ("Who solved these?", `_who_solved_modal.html.twig`: the shared co-puzzler picker,
+  or "I solved them alone"). One page of the list at a time.
+- **The change** - `ChangeWhoSolvedResults` → `ChangeWhoSolvedResultsHandler`: each result goes through
+  `EditPuzzleSolvingTime` (`whoSolvedStored()`: everything but the people stays as stored), so the pair, badges,
+  XP and the checks are the edit form's. It is `HandledOutsideTransaction` (each result its own transaction, 50 take
+  about 2 s) and one at a time per player (`who-solved-results-…`).
+- **Skipped, never guessed** (`WhoSolvedSkip`): an event's or imported result, one already shared with another registered
+  player, an unfinished one, a first try somebody of the pair already has, one the edit form would ask about (a
+  duplicate, the pace). The answer names them with the reason; a result that already is so counts as nothing to do.
+- **Who may be added**: nobody blocked either way, nobody who opted out of being added (`ImportPartnerEligibility`).
+  The answer says only that somebody cannot be added, never who or why.
+- **One notice, not fifty**: a registered partner gets one `ResultsSharedWithYou` (`TellAboutSharedResults`), none while
+  one from the same player and pair is unread. A single changed result tells as any edit does.
+- **By hand**: `myspeedpuzzling:change-who-solved <playerId> <timeIds…> --with "Name"` (or `#CODE`) - the same message,
+  for a player who asked us.
+
+Tests: `ChangeWhoSolvedResultsHandlerTest`, `ChangeWhoSolvedControllerTest`, `ResultSelectionScriptTest`.
+
+## What 2c still adds
+
+- **The rest of 2c:** ticked rows → set another field, move/copy to a collection, delete - a `data_change_batch` with its
   log and Undo.
 - Later (stage 7 / 8): the Unlisted tab, entry points from the profile's results, collection pages and the user menu,
   "Download what I see".
@@ -426,8 +453,8 @@ Both are narrowed by the player's index first, then a top-N sort of that player'
 
 ## Left out of 2b
 
-- **Deleting a row and changes of many rows** - 2c.
-- **Who solved it, the puzzle, the photo, the event, "unboxed"** - the full edit form (linked from the sheet).
+- **Deleting a row and changes of many rows** - 2c (who solved many of them: built since).
+- **Who solved it (of one row), the puzzle, the photo, the event, "unboxed"** - the full edit form (linked from the sheet).
 - **Turning a result without a time into a timed one (and back)** - the edit form's mode switch.
 - **The phone's "one chosen column, Next goes down"** - it still waits for its prototype on real phones; a phone
   edits through the row sheet.

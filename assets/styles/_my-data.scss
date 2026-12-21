@@ -235,3 +235,46 @@
     opacity: .75;
     margin-left: .125rem;
 }
+
+// Ticking results (result_selection_controller.js): the table's boxes are always there, the phone's list shows its own
+// after "Select"
+.my-data {
+    .my-data-tick {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        min-height: 40px;
+        margin: 0;
+        cursor: pointer;
+
+        .form-check-input {
+            width: 1.2rem;
+            height: 1.2rem;
+            margin: 0;
+            cursor: pointer;
+        }
+    }
+
+    .my-data-list {
+        .my-data-tick {
+            display: none;
+            width: 44px;
+            min-height: 56px;
+        }
+
+        .my-data-item {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+    }
+
+    &.my-data-selecting .my-data-list .my-data-tick {
+        display: inline-flex;
+    }
+
+    .my-data-selected {
+        background: rgba($primary, .08);
+    }
+}

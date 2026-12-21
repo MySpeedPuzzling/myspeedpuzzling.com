@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\ParameterType;
+use SpeedPuzzling\Web\Value\DataImport\PuzzleTrackerPhoto;
+use SpeedPuzzling\Web\Value\DataImport\ImportRowPhoto;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -1195,5 +1198,81 @@ SQL, [
             ->setParameter('import', $import)
             ->getQuery()
             ->execute();
+    }
+
+    /**
+     * The rows of an import that link to a photo of the player's own and stand for a result of theirs that is there
+     * (docs/features/data-import/photos.md): `r`, `data_import`, `result`; the parameter is `importId`.
+     */
+    public static function sqlRowsWithPhotoAndResult(): string
+    {
+        $pattern = PuzzleTrackerPhoto::PATTERN;
+
+        return <<<SQL
+FROM data_import_row r
+JOIN data_import ON data_import.id = r.import_id
+JOIN puzzle_solving_time result ON result.id = COALESCE(r.solving_time_id, r.already_yours_solving_time_id) AND result.player_id = data_import.player_id
+WHERE r.import_id = :importId
+    AND r.parsed->>'pictureUrl' ~ '{$pattern}'
+SQL;
+    }
+
+    /**
+     * @return list<array{rowId: string, link: string, solvingTimeId: string, hasPhoto: bool}> never tried, in the file's order
+     */
+    public function photosToBring(string $importId, int $limit): array
+    {
+        $rows = self::sqlRowsWithPhotoAndResult();
+
+        /** @var list<array{row_id: string, link: string, solving_time_id: string, has_photo: bool}> $found */
+        $found = $this->entityManager->getConnection()->executeQuery(<<<SQL
+SELECT r.id AS row_id, r.parsed->>'pictureUrl' AS link, result.id AS solving_time_id, result.finished_puzzle_photo IS NOT NULL AS has_photo
+{$rows}
+    AND r.photo IS NULL
+ORDER BY r.id
+LIMIT :limit
+SQL, ['importId' => $importId, 'limit' => $limit], ['limit' => ParameterType::INTEGER])->fetchAllAssociative();
+
+        return array_map(static fn (array $row): array => [
+            'rowId' => $row['row_id'],
+            'link' => $row['link'],
+            'solvingTimeId' => $row['solving_time_id'],
+            'hasPhoto' => $row['has_photo'],
+        ], $found);
+    }
+
+    /**
+     * Everybody registered on the results the import brought a photo to.
+     *
+     * @return list<string>
+     */
+    public function peopleOfPhotosBrought(string $importId): array
+    {
+        $rows = self::sqlRowsWithPhotoAndResult();
+
+        /** @var list<string> $ids */
+        $ids = $this->entityManager->getConnection()->executeQuery(<<<SQL
+WITH brought AS (
+    SELECT result.player_id, result.team
+    {$rows}
+        AND r.photo = 'added'
+)
+SELECT player_id::text FROM brought
+UNION
+SELECT puzzler->>'player_id'
+FROM brought
+CROSS JOIN LATERAL jsonb_array_elements(COALESCE(brought.team::jsonb->'puzzlers', '[]')) puzzler
+WHERE puzzler->>'player_id' IS NOT NULL
+SQL, ['importId' => $importId])->fetchFirstColumn();
+
+        return $ids;
+    }
+
+    /**
+     * @return list<DataImportRow>
+     */
+    public function withFailedPhoto(DataImport $import): array
+    {
+        return array_values($this->entityManager->getRepository(DataImportRow::class)->findBy(['import' => $import, 'photo' => ImportRowPhoto::Failed]));
     }
 }

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\ReadWaitingImports;
 use SpeedPuzzling\Web\Message\RecordImportFetchFailed;
 use SpeedPuzzling\Web\Message\RecordImportReadFailed;
@@ -35,7 +36,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * - a read import one of whose sheets still waits for its mapping or its parse, with nothing written for the same
  *   quarter of an hour, gets that step queued again (RequestImportSetUp);
  * - a parsed import whose pairing with the catalogue did not come to rest for the same quarter of an hour gets it
- *   queued again, at most DataImportLimits::MAX_SET_UP_ATTEMPTS times (RequestImportPairing).
+ *   queued again, at most DataImportLimits::MAX_SET_UP_ATTEMPTS times (RequestImportPairing);
+ * - photos the player asked for that wait without any news get their work queued again (FetchImportPhotos).
  */
 #[AsMessageHandler]
 readonly final class ReadWaitingImportsHandler
@@ -123,6 +125,12 @@ readonly final class ReadWaitingImportsHandler
             $this->logger->warning('An import\'s Google sheet was being fetched without any news for a quarter of an hour - its message was lost or its worker died; the player can try again', [
                 'import_id' => $importId,
             ]);
+        }
+
+        // Photos the player asked for that wait although nothing moves (docs/features/data-import/photos.md)
+        foreach ($this->dataImportRepository->idsPhotosStandingSince($now->modify('-' . DataImportLimits::READING_STALLED_AFTER_SECONDS . ' seconds'), self::PER_RUN) as $importId) {
+            $this->messageBus->dispatch(new FetchImportPhotos($importId));
+            $queued++;
         }
 
         return ['queued' => $queued, 'failed' => $failed];

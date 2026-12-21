@@ -112,6 +112,8 @@
             </a>
         {% endif %}
 
+        {{ include('data_import/_photos_card.html.twig', {import_id: import.importId, photos: photos, csrf: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID'))}, with_context = false) }}
+
         {# ---- What is left, one line each - each with where one tap leads ---- #}
         <ul class="list-unstyled mb-2" data-testid="import-batch-links">
             {% if batch.stillAdded > 0 %}

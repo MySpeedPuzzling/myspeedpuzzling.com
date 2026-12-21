@@ -202,6 +202,16 @@ class DataImport
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     public null|array $standingAnswers = null;
 
+    /** The player asked for the photos the file links to (docs/features/data-import/photos.md) - for the rows added later too */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $photosAskedForAt = null;
+
+    /** The last photo that was tried - what the safety net reads: photos wait and nothing moves */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $photosAliveAt = null;
+
     /** The only questions an answer can stand for: the two one answer is right for (group-answers.md) */
     public const array STANDING_QUESTIONS = ['unusual_time', 'said_already_on_profile'];
 
@@ -748,5 +758,16 @@ class DataImport
 
         $this->fileKey = null;
         $this->fileRemovedAt = $now;
+    }
+
+    public function photosAskedFor(DateTimeImmutable $now): void
+    {
+        $this->photosAskedForAt = $now;
+        $this->photosAliveAt = $now;
+    }
+
+    public function photoTried(DateTimeImmutable $now): void
+    {
+        $this->photosAliveAt = $now;
     }
 }

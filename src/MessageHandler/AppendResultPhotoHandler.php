@@ -46,7 +46,7 @@ readonly final class AppendResultPhotoHandler
             $solvingTime->coverPhotoArranged($message->path, $metadata);
 
             // The photographer achievements count results with a cover, like ArrangeResultPhotosHandler
-            foreach ($solvingTime->memberPlayerIds() as $memberPlayerId) {
+            foreach ($message->achievementsLater ? [] : $solvingTime->memberPlayerIds() as $memberPlayerId) {
                 $this->commandBus->dispatch(new RecalculateBadgesForPlayer($memberPlayerId));
             }
 

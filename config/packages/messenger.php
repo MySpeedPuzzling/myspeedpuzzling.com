@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
@@ -304,6 +305,9 @@ return App::config([
                 // once), the job sending itself again - other players' imports take their turns in between
                 ProcessImportBatch::class => 'imports',
                 ProcessImportUndo::class => 'imports',
+                // The photos an import's file links to (docs/features/data-import/photos.md): a few a turn, the job sending
+                // itself again
+                FetchImportPhotos::class => 'imports',
                 // One answer for a whole group of an import's rows (docs/features/data-import/group-answers.md):
                 // chunks that queue themselves again; a small group is handled at once (TransportNamesStamp `sync`)
                 ProcessImportGroupAnswer::class => 'imports',

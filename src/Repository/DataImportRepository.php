@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\ParameterType;
+use SpeedPuzzling\Web\Value\DataImport\PuzzleTrackerPhoto;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
@@ -335,5 +337,38 @@ SQL, [
             ->getResult();
 
         return $imports;
+    }
+
+    /**
+     * Imports whose player asked for their photos, with photos of results that are there still to bring and nothing
+     * tried since: a turn was lost - or a puzzle was matched later and its result has just come.
+     *
+     * @return list<string>
+     */
+    public function idsPhotosStandingSince(DateTimeImmutable $since, int $limit): array
+    {
+        $pattern = PuzzleTrackerPhoto::PATTERN;
+
+        /** @var list<string> $ids */
+        $ids = $this->entityManager->getConnection()->executeQuery(<<<SQL
+SELECT data_import.id
+FROM data_import
+WHERE data_import.photos_asked_for_at IS NOT NULL
+    AND data_import.photos_alive_at < :since
+    AND data_import.discarded_at IS NULL
+    AND data_import.cells_wiped_at IS NULL
+    AND EXISTS (
+        SELECT 1
+        FROM data_import_row r
+        JOIN puzzle_solving_time result ON result.id = COALESCE(r.solving_time_id, r.already_yours_solving_time_id) AND result.player_id = data_import.player_id
+        WHERE r.import_id = data_import.id
+            AND r.photo IS NULL
+            AND r.parsed->>'pictureUrl' ~ '{$pattern}'
+    )
+ORDER BY data_import.photos_alive_at
+LIMIT :limit
+SQL, ['since' => $since->format('Y-m-d H:i:s'), 'limit' => $limit], ['limit' => ParameterType::INTEGER])->fetchFirstColumn();
+
+        return $ids;
     }
 }

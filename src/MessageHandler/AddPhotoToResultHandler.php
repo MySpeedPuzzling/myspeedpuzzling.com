@@ -87,6 +87,7 @@ readonly final class AddPhotoToResultHandler
                 playerId: $message->playerId,
                 path: $path,
                 metadata: $metadata?->toArray(),
+                achievementsLater: $message->achievementsLater,
             ))->last(HandledStamp::class)?->getResult() === true;
         } finally {
             if ($appended === false) {

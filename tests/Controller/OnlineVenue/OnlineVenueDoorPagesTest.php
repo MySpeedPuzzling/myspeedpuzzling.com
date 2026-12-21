@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\ChangeEventVenueDoor;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\RenewOnlineVenueDoorKey;
+use SpeedPuzzling\Web\MessageHandler\CheckInToVenueHandler;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
@@ -488,6 +489,36 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertNull($this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE));
         self::assertSame('1', $this->database->fetchOne($count));
         self::assertSame('0', $this->database->fetchOne("SELECT COUNT(*)::text FROM online_check_in_request WHERE typed_name = 'Newcomer Quinn'"));
+    }
+
+    public function testAWaitingGuestWhoseRequestEndedWithoutAnAnswerIsToldSo(): void
+    {
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));
+        self::assertResponseStatusCodeSame(303);
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+
+        // No host took it up for a while; another browser asks for the name and takes its place
+        $this->database->executeStatement(
+            'UPDATE online_check_in_request SET created_at = ' . TestClock::SQL_NOW . " - make_interval(secs => :held) WHERE typed_name = 'Quinn Newcomer'",
+            ['held' => CheckInToVenueHandler::NAME_HELD_FOR_SECONDS],
+        );
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('1', $this->database->fetchOne("SELECT COUNT(*)::text FROM online_check_in_request WHERE typed_name = 'Quinn Newcomer' AND status = 'withdrawn'"));
+
+        // The first browser: the form again, with a word on why - never a bare form
+        $this->browser->getCookieJar()->clear();
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-venue-state="waiting"]'));
+        self::assertStringContainsString('Your request ended before an organiser answered. Ask again below.', $crawler->filter('[data-venue-notice]')->text());
+        self::assertCount(1, $crawler->filter('input[name="name"]'));
+
+        // Said once: the used-up secret goes with that page
+        self::assertCount(0, $this->browser->request('GET', self::PAGE)->filter('[data-venue-notice]'));
     }
 
     public function testAGuestWaitingAtADoorNowForAccountsIsToldToSignIn(): void

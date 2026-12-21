@@ -24141,6 +24141,7 @@ online_venue:
     notice:
         not_let_in: "L'organisateur n'a pas pu vous faire entrer ainsi. Parlez-lui, ou connectez-vous et réessayez."
         account_now: "Cet événement demande maintenant un compte MySpeedPuzzling. Connectez-vous pour vous enregistrer."
+        request_ended: "Votre demande a pris fin avant la réponse d'un organisateur. Refaites-la ci-dessous."
     form:
         event: "Quelle compétition ?"
         finished: "terminée"

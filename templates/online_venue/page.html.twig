@@ -6,7 +6,7 @@
     "I'm playing instead of …" folded away, Turnstile for guests. Never a name of the list. A wrong passcode and a closed
     venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>, finished ones last),
     chosen_event (null = nothing preselected), earlier (the guest's participant at an earlier event, null), profile,
-    viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null),
+    viewer_name, values, errors (field => translation key), notice (a no, a taken-back check-in or a request that ended unanswered, null),
     replaced (VenueReplacement: a signed-in player whose every round at the event replaced_at went to somebody else, null), turnstile_site_key,
     page_url, login_url, csrf_token_id, form_key (the form's own secret - a second tap on the button is blocked by
     online_venue_form_controller.js and known by the server), teams and co_puzzlers (_teams_question.html.twig).

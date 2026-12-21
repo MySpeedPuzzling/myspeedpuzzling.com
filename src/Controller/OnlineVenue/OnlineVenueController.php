@@ -246,9 +246,14 @@ final class OnlineVenueController extends AbstractController
                 return self::private($response);
             }
 
-            // Answered - the secret is used up; only a no is said (a yes that no longer opens anything says nothing)
+            // Answered - the secret is used up; a no is said, and so is a request that ended with no host's answer (another
+            // browser's request of the name took its place after a while) - a yes that no longer opens anything says nothing
             $answered = true;
-            $notice = $waiting->status === VenueCheckInStatus::Declined ? 'online_venue.notice.not_let_in' : null;
+            $notice = match ($waiting->status) {
+                VenueCheckInStatus::Declined => 'online_venue.notice.not_let_in',
+                VenueCheckInStatus::Withdrawn => 'online_venue.notice.request_ended',
+                default => null,
+            };
         }
 
         $events = $this->getVenueEvents->ofOrganization($venue->organization->id->toString(), $this->clock->now());

@@ -24407,6 +24407,7 @@ online_venue:
     notice:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
         account_now: "This event now needs a MySpeedPuzzling account. Sign in to check in."
+        request_ended: "Your request ended before an organiser answered. Ask again below."
     form:
         event: "Which competition?"
         finished: "finished"

@@ -24145,6 +24145,7 @@ online_venue:
     notice:
         not_let_in: "Der Veranstalter konnte Sie so nicht hineinlassen. Sprechen Sie mit ihm, oder melden Sie sich an und versuchen Sie es noch einmal."
         account_now: "Für diese Veranstaltung ist jetzt ein MySpeedPuzzling-Konto nötig. Melden Sie sich an, um einzuchecken."
+        request_ended: "Ihre Anfrage wurde beendet, bevor die Veranstalter geantwortet haben. Fragen Sie unten erneut an."
     form:
         event: "Welcher Wettbewerb?"
         finished: "beendet"

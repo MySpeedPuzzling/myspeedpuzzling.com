@@ -24145,6 +24145,7 @@ online_venue:
     notice:
         not_let_in: "Pořadatel tě takhle pustit nemohl. Promluv si s ním, nebo se přihlas a zkus to znovu."
         account_now: "Tahle akce teď chce účet MySpeedPuzzling. Přihlas se a pustíme tě dál."
+        request_ended: "Tvoje žádost skončila dřív, než ti organizátor odpověděl. Požádej znovu níže."
     form:
         event: "Která soutěž?"
         finished: "skončila"

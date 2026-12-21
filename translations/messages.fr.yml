@@ -11570,6 +11570,7 @@ compete:
         open: "Mon résultat"
         title: "Votre résultat"
         close: "Fermer"
+        to_lounge: "Aller au salon"
         place_so_far: "%place%e place pour l'instant"
         place: "%place%e place"
         final: "Définitif"

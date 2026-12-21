@@ -719,7 +719,7 @@ const scenarios = {
 
         assert.equal(dialog().open, true, 'opens by itself at Done');
         const order = [...dialog().children].map((node) => node.className.split(' ').find((name) => name.startsWith('compete-window__')));
-        assert.deepEqual(order, ['compete-window__head', 'compete-window__top', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot')]);
+        assert.deepEqual(order, ['compete-window__head', 'compete-window__top', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot'), 'compete-window__foot']);
         assert.deepEqual([...dialog().querySelectorAll('.compete-window__slot > [data-compete-panel]')].map((node) => node.getAttribute('data-compete-panel')), ['profile', 'next_round', 'timelapse_video', 'board'], 'the result on the profile, what comes next after the round, the time-lapse, then the live results');
         assert.equal(text(dialog().querySelector('.compete-window__time')), '12:34');
         assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 3 so far');
@@ -889,6 +889,38 @@ const scenarios = {
         setResult({ seconds: 90, limitMs: null, undoLeftMs: 9_500, caption: 'undo', forPictures: false, pictures: false, decided: false });
         await timers.advance(250);
         assert.equal(dialog().open, true);
+        cleanup();
+    },
+
+    'result: Close is a ✕ named "Close"; "Go to the lounge" at the bottom only while the lounge shows, it closes and goes there': async () => {
+        const { panel, dialog, setResult, timers, cleanup } = resultWindow();
+        const lounge = mountElement('lounge');
+        const card = document.createElement('section');
+        card.className = 'compete-lounge';
+        card.hidden = true;
+        lounge.append(card);
+        let scrolled = 0;
+        card.scrollIntoView = () => scrolled++;
+
+        setResult({ seconds: 90, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        await timers.advance(250);
+        assert.equal(dialog().open, true);
+        const close = dialog().querySelector('.compete-window__close');
+        assert.equal(text(close), '✕');
+        assert.equal(close.getAttribute('aria-label'), 'Close');
+        const foot = dialog().querySelector('.compete-window__foot');
+        assert.equal(foot.hidden, true, 'a closed lounge: no way to it');
+
+        card.hidden = false;
+        await timers.advance(250);
+        assert.equal(foot.hidden, false);
+        const go = foot.querySelector('.compete-window__to-lounge');
+        assert.equal(text(go), 'Go to the lounge');
+        await timers.advance(OPEN_GUARD_MS);
+        go.click();
+        assert.equal(dialog().open, false, 'the window closes');
+        assert.equal(scrolled, 1, 'and the lounge comes into view');
         cleanup();
     },
 

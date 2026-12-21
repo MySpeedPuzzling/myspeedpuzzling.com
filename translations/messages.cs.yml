@@ -11574,6 +11574,7 @@ compete:
         open: "Můj výsledek"
         title: "Váš výsledek"
         close: "Zavřít"
+        to_lounge: "Do salonku"
         place_so_far: "Zatím %place%. místo"
         place: "%place%. místo"
         final: "Konečný"

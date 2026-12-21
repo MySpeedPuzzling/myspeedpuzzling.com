@@ -11575,6 +11575,7 @@ compete:
         open: "Mi resultado"
         title: "Tu resultado"
         close: "Cerrar"
+        to_lounge: "Ir a la sala"
         place_so_far: "Puesto %place% por ahora"
         place: "Puesto %place%"
         final: "Definitivo"

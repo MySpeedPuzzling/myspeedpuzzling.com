@@ -11575,6 +11575,7 @@ compete:
         open: "Mein Ergebnis"
         title: "Ihr Ergebnis"
         close: "Schließen"
+        to_lounge: "Zur Lounge"
         place_so_far: "Bisher Platz %place%"
         place: "Platz %place%"
         final: "Endgültig"

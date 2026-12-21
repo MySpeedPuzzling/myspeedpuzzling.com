@@ -36,6 +36,7 @@
 import { register } from './panels.js';
 import { boardShare, ownPlace } from './board_panel.js';
 import { clockText, UNDO_GUARD_MS } from './compete_flow.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 export const SCREENS = Object.freeze(['finished', 'after']);
 // The mount elements the window holds while it is open, in its order (templates/compete/_panels.html.twig)
@@ -162,8 +163,10 @@ export function createResultPanel({
         title.id = 'compete-window-title';
         title.tabIndex = -1;
         title.textContent = context.t('result_title');
+        // A ✕ in the corner (the word "Close" read as the main way on; the way on is the button at the bottom)
         const close = button('btn btn-link compete-window__close', () => closeWindow());
-        close.textContent = context.t('result_close');
+        close.textContent = '✕';
+        close.setAttribute('aria-label', context.t('result_close'));
         head.append(title, close);
 
         const result = make('section', 'compete-window__result');
@@ -189,8 +192,15 @@ export function createResultPanel({
             return [name, slot];
         }));
 
+        // The way on after a result: the lounge, while there is one to go to (2026-12-21)
+        const foot = make('div', 'compete-window__foot');
+        foot.hidden = true;
+        const toLounge = button('btn btn-primary btn-lg w-100 compete-window__to-lounge', () => goToLounge());
+        toLounge.textContent = context.t('result_to_lounge');
+        foot.append(toLounge);
+
         const top = make('div', 'compete-window__top');
-        dialog.append(head, top, result, ...slots.values());
+        dialog.append(head, top, result, ...slots.values(), foot);
 
         const nodes = [entry, backdrop, dialog];
         let guard = null;
@@ -207,7 +217,7 @@ export function createResultPanel({
 
         element.replaceChildren(...nodes);
 
-        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard };
+        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard, foot };
     };
 
     // ---- lending the board's and the time-lapse's own elements
@@ -388,6 +398,8 @@ export function createResultPanel({
         const guarded = (result.undoGuardLeftMs ?? 0) > 0;
         const mine = ownPlace(share.latest(), context.participantId ?? null);
         const { status, detail } = resultStatus(result);
+        const lounge = openLounge();
+        parts.foot.hidden = lounge === null;
         const key = JSON.stringify([result.seconds, result.limitMs ?? null, undoSeconds, guarded, status, detail, mine?.place ?? null, mine?.running ?? null]);
 
         if (key === drawn) {
@@ -411,6 +423,26 @@ export function createResultPanel({
         parts.headline.hidden = status !== 'final' && status !== 'waiting';
         parts.detail.textContent = detailText(detail);
         parts.detail.hidden = parts.detail.textContent === '';
+    };
+
+    // The lounge's card on the page, only while the lounge panel shows it (closed, not for this person = hidden there)
+    const openLounge = () => {
+        const scope = element.parentElement ?? element.ownerDocument;
+        const panel = scope?.querySelector?.('[data-compete-panel="lounge"]') ?? null;
+        const card = panel?.querySelector?.('.compete-lounge') ?? null;
+
+        return panel === null || panel.hidden === true || card === null || card.hidden === true ? null : card;
+    };
+
+    const goToLounge = () => {
+        const card = openLounge();
+        closeWindow();
+
+        try {
+            card?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' });
+        } catch (e) {
+            // Only where it shows
+        }
     };
 
     const detailText = (detail) => {

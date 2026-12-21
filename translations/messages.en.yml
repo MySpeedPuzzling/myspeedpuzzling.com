@@ -11821,6 +11821,7 @@ compete:
         open: "My result"
         title: "Your result"
         close: "Close"
+        to_lounge: "Go to the lounge"
         place_so_far: "Place %place% so far"
         place: "Place %place%"
         final: "Final"

@@ -3098,11 +3098,24 @@ html:has(.compete) body {
         }
     }
 
+    // A ✕ in the corner - a 44 px target
     &__close {
+        min-width: 2.75rem;
         min-height: 2.75rem;
-        color: var(--compete-info);
-        font-weight: 600;
+        padding: 0;
+        color: var(--compete-muted);
+        font-size: 1.25rem;
+        line-height: 1;
         text-decoration: none;
+    }
+
+    // The way on after the result, full width at the bottom (above the home indicator)
+    &__foot {
+        padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+
+        &[hidden] {
+            display: none;
+        }
     }
 
     &__result {

@@ -12,6 +12,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\DataImportNotFound;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
+use SpeedPuzzling\Web\Results\ImportRowsWithoutPeople;
 use SpeedPuzzling\Web\Results\ImportAddListRow;
 use SpeedPuzzling\Web\Results\ImportAddRow;
 use SpeedPuzzling\Web\Results\ImportAddSheetLine;
@@ -19,10 +20,12 @@ use SpeedPuzzling\Web\Results\ImportAddSummary;
 use SpeedPuzzling\Web\Services\DataImport\ImportSheetReadings;
 use SpeedPuzzling\Web\Services\DataImport\StoredCells;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
+use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
 use SpeedPuzzling\Web\Value\DataImportLimits;
-use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DataImportStatus;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
+use SpeedPuzzling\Web\Value\PuzzlingType;
 
 /**
  * What the "Add" screens of a spreadsheet import read (docs/features/data-import/adding-screens.md): what is ready
@@ -1187,20 +1190,19 @@ SQL, ['importId' => $importId, 'playerId' => $playerId, 'batchId' => $batchId])-
     }
 
     /**
-     * The rows of the import (of one "Add", or of all) that could not be added for one reason - the ids one answer
-     * for all of them is given to.
-     *
-     * @return list<string>
+     * Every row that waits with "the people do not fit" (of one "Add", or of the whole import), for one answer to all
+     * of them - and which of them name nobody, for "I will add the names later": a row whose names do not fit its
+     * kind is not among those, so its names are never written over. One statement.
      */
-    public function rowIdsNotAddedFor(string $importId, string $playerId, string $code, null|string $batchId, int $limit): array
+    public function rowsWithoutPeople(string $importId, string $playerId, null|string $batchId, int $limit): ImportRowsWithoutPeople
     {
         if (self::areIds($importId, $playerId) === false || ($batchId !== null && Uuid::isValid($batchId) === false)) {
-            return [];
+            return new ImportRowsWithoutPeople([], [], []);
         }
 
-        /** @var list<string> $ids */
-        $ids = $this->database->executeQuery(<<<SQL
-SELECT r.id
+        /** @var array<string, string> $unnamed row id => the kind of a row that names nobody, or an empty text */
+        $unnamed = $this->database->executeQuery(<<<SQL
+SELECT r.id, CASE WHEN COALESCE(r.parsed -> 'people', '[]'::jsonb) IN ('[]'::jsonb, 'null'::jsonb) THEN COALESCE(r.parsed ->> 'type', '') ELSE '' END
 FROM data_import_row r
 INNER JOIN data_import ON data_import.id = r.import_id
 INNER JOIN data_import_sheet sheet ON sheet.id = r.sheet_id
@@ -1212,9 +1214,13 @@ WHERE r.import_id = :importId
     AND (CAST(:batchId AS UUID) IS NULL OR r.batch_id = CAST(:batchId AS UUID))
 ORDER BY sheet.position, r.row_number, r.id
 LIMIT :limit
-SQL, ['importId' => $importId, 'playerId' => $playerId, 'code' => $code, 'batchId' => $batchId, 'limit' => $limit])->fetchFirstColumn();
+SQL, ['importId' => $importId, 'playerId' => $playerId, 'code' => ImportRowRefusal::PeopleDoNotFitType->value, 'batchId' => $batchId, 'limit' => $limit])->fetchAllKeyValue();
 
-        return $ids;
+        return new ImportRowsWithoutPeople(
+            rowIds: array_keys($unnamed),
+            unnamedPairRowIds: array_keys($unnamed, PuzzlingType::Duo->value, true),
+            unnamedTeamRowIds: array_keys($unnamed, PuzzlingType::Team->value, true),
+        );
     }
 
     /**

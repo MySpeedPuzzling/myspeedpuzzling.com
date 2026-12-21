@@ -21,7 +21,8 @@
  *   newest finish marked. LIVE_PUZZLES_PHONE puzzle cameras on a phone, LIVE_PUZZLES_COMPUTER from WIDE_QUERY on; the page's
  *   video receives exactly those, at the small layer, in the panel's own puzzle box. A board signal reads the stage (the
  *   wall: who finished leaves it) and the board again, paced like every signal; so does the round's clock changing
- *   (the round ended: nobody solves). No poll of its own.
+ *   (the round ended: nobody solves), and so does a time limit running out (one read END_READ_AFTER_MS after
+ *   `round.endsAtMs` - nothing in the state changes then). No poll of its own. A device that only films asks for none.
  * - Typed text (names) is set as textContent only. No DOM at import; reading and timers are injected
  *   (tests/online-stage-harness.mjs).
  */
@@ -37,6 +38,8 @@ export const URL_ATTRIBUTE = 'data-compete-stage-url';
 export const POLL_MS = 30_000;
 // Read this long after `changesAtMs`: the server's answer is kept 1 s
 export const CHANGE_READ_AFTER_MS = 1200;
+// Live: the wall is read this long after a time limit ended the round (the server's clock says ended by then)
+export const END_READ_AFTER_MS = 1000;
 // From here on the Live scene has room for LIVE_PUZZLES_COMPUTER puzzle cameras (the lounge's computer breakpoint)
 export const WIDE_QUERY = '(min-width: 768px)';
 
@@ -66,6 +69,21 @@ export function changeReadDelayMs(stage, serverNowMs) {
     }
 
     return Math.max(0, stage.changesAtMs - serverNowMs) + CHANGE_READ_AFTER_MS;
+}
+
+/**
+ * The moment a time limit ends the round by itself - nothing changes in the state then (the clock was not stopped), so
+ * the Live scene's wall would stay until the next read: null without a limit, once stopped, or long past
+ */
+export function roundEndsAtMs(state, serverNowMs) {
+    const round = state?.round ?? null;
+    const endsAtMs = round?.endsAtMs;
+
+    if (!Number.isFinite(endsAtMs) || Number.isFinite(round?.stoppedAtMs) || !Number.isFinite(serverNowMs) || endsAtMs + END_READ_AFTER_MS <= serverNowMs) {
+        return null;
+    }
+
+    return endsAtMs;
 }
 
 /**
@@ -104,6 +122,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let reader = null;
     let poll = null;
     let change = null;
+    // Live: one read at the moment a time limit ends the round (roundEndsAtMs()), for that moment only
+    let ending = null;
+    let endsAt = null;
     let refused = null;
     let access = null;
     let clock = null;
@@ -410,6 +431,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             refused = null;
             access = null;
             clock = null;
+            endsAt = null;
             wall = [];
             board = null;
             seenRows = null;
@@ -467,6 +489,27 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             }
 
             clock = nextClock;
+
+            // ... and a time limit ends it with no change in the state: one read just after that moment
+            const nextEnd = roundEndsAtMs(state, serverNow());
+
+            if (nextEnd !== endsAt) {
+                timers.clear(ending);
+                ending = null;
+                endsAt = nextEnd;
+                const now = serverNow();
+
+                if (nextEnd !== null && Number.isFinite(now)) {
+                    ending = timers.set(() => {
+                        ending = null;
+
+                        if (stage?.scene === 'live') {
+                            reader?.signal();
+                        }
+                    }, Math.max(0, nextEnd - now) + END_READ_AFTER_MS);
+                }
+            }
+
             draw();
         },
 
@@ -495,8 +538,11 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             reader = null;
             timers.clear(poll);
             timers.clear(change);
+            timers.clear(ending);
             poll = null;
             change = null;
+            ending = null;
+            endsAt = null;
             offPeople?.();
             offPeople = null;
 

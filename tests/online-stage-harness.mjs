@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
-import { CHANGE_READ_AFTER_MS, createStagePanel, POLL_MS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
 import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
@@ -737,6 +737,44 @@ const scenarios = {
         camera.panel.update({});
         assert.deepEqual(camera.video.last().puzzles, [], 'filming only again: none');
         camera.panel.unmount();
+    },
+
+    'the panel Live: a time limit running out reads the wall just after it (nothing in the state changes then), once': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const { panel, log, timers, video } = await mounted({
+            people: directory,
+            answers: [{ stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }] }, { stage: stage({ scene: 'live' }), wall: [] }],
+        });
+        assert.deepEqual(video.last().puzzles, ['p:b']);
+        // The harness's server clock: 1_000_000 + the fake timers' now - the limit ends in 10 s
+        const endsAtMs = 1_000_000 + timers.now() + 10_000;
+        const running = { round: { id: 'r1', stopwatchStatus: 'running', startedAtMs: endsAtMs - 3_600_000, endsAtMs } };
+        panel.update(running);
+        panel.update(running);
+        assert.equal(log.reads.length, 1);
+
+        await timers.advance(10_000 + END_READ_AFTER_MS - 1);
+        assert.equal(log.reads.length, 1, 'nothing before the end');
+        await timers.advance(1 + SPREAD_MS);
+        assert.equal(log.reads.length, 2, 'read once just after the limit');
+        assert.deepEqual(video.last().puzzles, [], 'the server says nobody solves: the wall goes');
+
+        // Once: the same state again sets nothing new, and nothing more reads before the usual poll
+        panel.update(running);
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2);
+        panel.unmount();
+
+        // The rule: no limit, a stopped clock or a limit long past - nothing to wait for
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: 5000 } }, 1000), 5000);
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: null } }, 1000), null);
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: 5000, stoppedAtMs: 3000 } }, 1000), null);
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: 5000 } }, 5000 + END_READ_AFTER_MS), null);
+        assert.equal(roundEndsAtMs(null, 1000), null);
     },
 
     'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {

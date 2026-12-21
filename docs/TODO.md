@@ -12,6 +12,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] The test event + its clean-up through the internal API (`seed.mjs`), a generator's bootstrap (`cloud/bootstrap.sh`)
 - [x] The runner's stage host on air (camera + a tone as the microphone) and lounge viewers with per-tile stats (§3.2, `--stage`, `--lounge`, 2026-12-21; walked locally with 2 tiles)
 - [ ] `--calibrate` for lounge viewers, if the dry run says the hand calibration (a fixed `--lounge` on one box) is not enough
+- [ ] The lounge's voices in the runner (§2.2: up to 12 open microphones in the lounge) - not built; Run B without it measures no lounge talk
 - [ ] Calibration + dry run 20 (29 Dec), Run B (5 Jan), Run A (6 Jan), clean-up (§5.6), yes/no into venue.md §2.5 (8 Jan)
 - [ ] Decide for 28 Feb: time-lapse on production (needs the `timelapse` worker on lily) and the 18:30 backup during the event
 

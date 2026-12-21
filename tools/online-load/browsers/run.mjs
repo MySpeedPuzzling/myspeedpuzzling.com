@@ -35,7 +35,8 @@
  * step's cameras' samples with the main layer ≥ 21.6 fps, pooled), --rejoin N
  * --rejoin-after 480 (drop and rejoin: N camera pages closed and opened again that many seconds after the start was
  * pressed, or after every browser is open), --stage N, --stage-audio input/tone.wav, --lounge N, --lounge-after 60,
- * --lounge-tab wall|everyone|speaker, --shots (local: a picture of every page at the end).
+ * --lounge-tab wall|everyone|speaker, --lounge-min-tiles 1 (Run B: 16), --shots (local: a picture of every page at
+ * the end).
  * Production: ALLOW_PRODUCTION=yes and the 05:00-07:00 Prague window for the whole run (lib/target.js).
  */
 
@@ -68,6 +69,8 @@ const { values: args } = parseArgs({
         lounge: { type: 'string', default: '0' },
         'lounge-after': { type: 'string', default: '60' },
         'lounge-tab': { type: 'string', default: 'wall' },
+        // The tiles a lounge viewer must show at once (Run B: 16, a full page)
+        'lounge-min-tiles': { type: 'string', default: '1' },
         'stage-audio': { type: 'string', default: join(DIR, 'input', 'tone.wav') },
         // A picture of every page at the end (out/<name>/end-*.png) - the local stack only (made-up data, no links)
         shots: { type: 'boolean', default: false },
@@ -119,6 +122,7 @@ const roster = JSON.parse(readFileSync(args.roster, 'utf8'));
 const counts = { cameras: whole('cameras'), seconds: whole('seconds'), hosts: whole('hosts'), spectators: whole('spectators'), stage: whole('stage'), lounge: whole('lounge') };
 const browsersAsked = Object.values(counts).reduce((a, b) => a + b, 0);
 const loungeAfterMs = whole('lounge-after') * 1000;
+const loungeMinTiles = whole('lounge-min-tiles', 1);
 const stageLogin = { email: process.env.STAGE_HOST_EMAIL || process.env.HOST_EMAIL, password: process.env.STAGE_HOST_PASSWORD || process.env.HOST_PASSWORD };
 const offset = whole('offset');
 const maxBrowsers = whole('max-browsers', 1);
@@ -587,6 +591,7 @@ async function loungeViewer(index) {
     const device = await openDevice('lounge', `Lounge ${index + 1}`);
     // Its link comes right after the cameras' (joinAsCamera reads offset + index)
     device.index = counts.cameras + index;
+    device.minTiles = loungeMinTiles;
     await joinAsCamera(device);
 
     return device;

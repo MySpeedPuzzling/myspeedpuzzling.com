@@ -248,7 +248,9 @@ EOF
     -v "$APP_DIR:/app" -v "$VENDOR_DIR:/app/vendor:ro" -v "$BUILD_DIR:/app/public/build:ro" \
     "$PHP_IMAGE" > /dev/null
 
-  docker run -d --name "$CONSUMER" --network "$NETWORK" \
+  # --no-healthcheck: the image's check asks Caddy's metrics (:2019), which a consumer does not run - it was always
+  # "unhealthy" while consuming fine
+  docker run -d --name "$CONSUMER" --network "$NETWORK" --no-healthcheck \
     "${ENV_FILES[@]}" --cpus 1 --memory 1g \
     -v "$APP_DIR:/app" -v "$VENDOR_DIR:/app/vendor:ro" -v "$BUILD_DIR:/app/public/build:ro" \
     -w /app --entrypoint php "$PHP_IMAGE" bin/console messenger:consume async --time-limit=7200 --memory-limit=256M > /dev/null

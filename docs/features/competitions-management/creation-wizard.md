@@ -10,7 +10,9 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 ## Principles
 - **The draft is the wizard's state.** The first save creates a real draft (`AddCompetition` / `AddCompetitionSeries`
   with `isDraft: true`); every later step writes through the existing messages. No wizard storage: the step to resume
-  is derived from the draft's data (`EventWizardSteps::of()` → `firstNotDone()`), `event_wizard_continue` /
+  is derived from the draft's data (`EventWizardSteps::of()` → `firstNotDone()`; Extras is done once any row it writes
+  is on - `GetEventWizardState` `extras_on`, online timing, standings and table names included since the demo
+  rehearsal of 2026-12-21, which showed "4 Extras later" after Online timing was switched on), `event_wizard_continue` /
   `event_wizard_series_continue` send a draft there ("Continue setting up" on the edit page, the draft banner, "You
   organize").
 - **Ask only what cannot be inferred** (smart forms): the round's start = the event's date + start time in the zone of

@@ -470,8 +470,15 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         $count = "SELECT COUNT(*)::text FROM online_check_in_request WHERE typed_name = 'Quinn Newcomer'";
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));
         self::assertResponseStatusCodeSame(303);
-        self::assertNotNull($this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE));
-        // (The same browser asking again gets its own request back - OnlineVenueDoorTest; its page shows the waiting screen.)
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+
+        // The same browser sends the form again (another tab, Back): to its waiting page by a GET, never a 200 to the POST
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));
+        self::assertResponseRedirects(self::PAGE, 303);
+        self::assertCount(1, $this->browser->followRedirect()->filter('[data-venue-state="waiting"]'));
+        self::assertSame('1', $this->database->fetchOne($count));
 
         // Another browser, the same name: refused at the name, no request, nothing of the first one's
         $this->browser->getCookieJar()->clear();

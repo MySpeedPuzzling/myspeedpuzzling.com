@@ -211,6 +211,12 @@ final class OnlineVenueController extends AbstractController
 
         if ($waiting !== null && $askedAsGuest === false) {
             if ($waiting->isPending()) {
+                // A form sent again from a browser that waits (another tab, Back, a resend) asks nothing new: it goes to
+                // the waiting page by a GET - a POST never answers 200 (Turbo would drop it), and nothing is dispatched
+                if ($request->isMethod('POST')) {
+                    return self::private($this->redirect($pageUrl, Response::HTTP_SEE_OTHER));
+                }
+
                 return self::private($this->render('online_venue/waiting.html.twig', [
                     'venue' => $venue,
                     'page_url' => $pageUrl,

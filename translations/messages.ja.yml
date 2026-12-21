@@ -11545,6 +11545,8 @@ compete:
         mic_failed: "この端末ではマイクを開けませんでした。"
     lobby:
         ready: "%count%人中%ready%人が準備完了"
+        ready_pairs: "%count%ペア中%ready%ペアが準備完了"
+        ready_teams: "%count%チーム中%ready%チームが準備完了"
     practice:
         starts_in: "%round%は%count%分後に始まります。"
         steps_label: "ステップ %step% / %count%"

@@ -637,7 +637,9 @@ controller, listed below.
 - **Beeps before the start**: the controller's countdown beeps (real and practice) play only when `startBeepsHere()`
   (the switch on and `soundsHere()`).
 - **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
-  answer's `counts` - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
+  answer's `counts`; a pairs / teams round counts its pairs / teams and says so - the answer's `unit` (`people` /
+  `pairs` / `teams` from the round's category) picks `compete.lobby.ready_pairs` / `ready_teams` ("1 of 6 pairs are
+  ready", demo rehearsal 2026-12-21; never "people" for pairs) - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
   `online.board`. Right after "I'm ready" on this page (`readyTappedAt()` in the panel context, set by the tap only)
   the own phone counts at once (+1, never over the total, `shownCount()`) until a read started `SELF_SETTLE_MS` (4 s)
   after the tap - asked for then, so the count is right within seconds, not 20 s. A reload, or the lobby again later,

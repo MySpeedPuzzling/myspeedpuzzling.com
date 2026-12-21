@@ -63,7 +63,7 @@ window.Storage.prototype.setItem = function setItem(key, value) {
 
 const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere } = await import('../assets/online/round_settings.js');
 const { createSettingsPanel, showsSettings } = await import('../assets/online/settings_panel.js');
-const { createLobbyPanel, readyCount, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
+const { createLobbyPanel, readyCount, readyUnit, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
 const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus, TOP_LINE } = await import('../assets/online/result_panel.js');
 const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
@@ -453,6 +453,27 @@ const scenarios = {
         await timers.advance(60_000);
         assert.equal(reads, 3, 'nothing read once the lobby is gone');
         element.remove();
+    },
+
+    'lobby: a pairs round counts pairs, a teams round teams - never "people" for them': async () => {
+        assert.equal(readyUnit({ unit: 'pairs' }), 'pairs');
+        assert.equal(readyUnit({ unit: 'teams' }), 'teams');
+        assert.equal(readyUnit({ unit: 'people' }), 'people');
+        assert.equal(readyUnit({ unit: 'nonsense' }), 'people');
+        assert.equal(readyUnit({}), 'people', 'an older answer without a unit');
+
+        for (const [unit, said] of [['pairs', '1 of 6 pairs are ready'], ['teams', '1 of 1 team is ready'], [undefined, '1 of 6 people are ready']]) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const total = unit === 'teams' ? 1 : 6;
+            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: 1 }, unit, rows: [] } }) } });
+            panel.mount(element, context);
+            await timers.advance(0);
+            assert.equal(text(element), said);
+            panel.unmount();
+            element.remove();
+        }
     },
 
     'lobby: a reload (ready before this page) shows the server\'s count at once - no +1, no extra read': async () => {
@@ -1361,18 +1382,20 @@ const scenarios = {
                 element.remove();
             }
 
-            // The lobby: one, a few, many
-            for (const [ready, total] of [[1, 1], [2, 3], [5, 5], [96, 150]]) {
-                const element = mountElement('lobby');
-                const timers = fakeTimers();
-                const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
-                const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready }, rows: [] } }) } });
-                panel.mount(element, context);
-                await timers.advance(0);
-                assert.match(text(element), new RegExp(String(total)), `${locale} lobby ${total}`);
-                check(`lobby ${ready}/${total}`, element);
-                panel.unmount();
-                element.remove();
+            // The lobby: one, a few, many - of people, pairs and teams
+            for (const unit of ['people', 'pairs', 'teams']) {
+                for (const [ready, total] of [[1, 1], [2, 3], [5, 5], [96, 150]]) {
+                    const element = mountElement('lobby');
+                    const timers = fakeTimers();
+                    const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+                    const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready }, unit, rows: [] } }) } });
+                    panel.mount(element, context);
+                    await timers.advance(0);
+                    assert.match(text(element), new RegExp(String(total)), `${locale} lobby ${total} ${unit}`);
+                    check(`lobby ${ready}/${total} ${unit}`, element);
+                    panel.unmount();
+                    element.remove();
+                }
             }
 
             // The practice through its steps, and its bar's "Round 1 starts in N minutes"

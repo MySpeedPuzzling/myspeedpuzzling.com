@@ -12782,6 +12782,7 @@ event_duplicate:
     add_again: "Přidáš znovu"
     again_people: "Lidi, puzzle a výsledky."
     again_rest: "Rozhodčí, fotky a odkaz na výsledky na jiném webu."
+    slides_come: "Snímky pódia, ve stejném pořadí a se stejnými značkami \"Ne před startem\"."
     online:
         comes: "Online časomíra, nastavená jako teď u každého kola."
         again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, referenční obrázek, losování o ceny a zprávy."

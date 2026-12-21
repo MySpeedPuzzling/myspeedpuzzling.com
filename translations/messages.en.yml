@@ -13030,6 +13030,7 @@ event_duplicate:
     add_again: "You add again"
     again_people: "The people, the puzzles and the results."
     again_rest: "The referees, the photos and the link to results on another website."
+    slides_come: "The slides of the stage, in the same order and with the same \"Not before the start\" marks."
     online:
         comes: "Online timing, set the way each round has it now."
         again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the reference image, the giveaways and the messages."

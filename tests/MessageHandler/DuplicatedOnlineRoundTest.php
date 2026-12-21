@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
@@ -134,6 +135,41 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame('none', $copies[0]['camera_mode']);
         self::assertSame('automatic', $copies[0]['confirmation']);
         self::assertFalse($copies[0]['advance_ever_allowed']);
+    }
+
+    /**
+     * The slide deck belongs to the event and comes along (venue-parts.md §3 "Showing something to everybody"): every
+     * slide in its order, held back as it was, its picture copied to the copy's own folder - never the same file, so
+     * either event deletes its deck without touching the other's. Nothing of the stage itself (what was on air) comes along
+     */
+    public function testTheSlideDeckComesAlongWithItsOwnFiles(): void
+    {
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $insert = 'INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (gen_uuid_v7(), :c, :p, :held, :path, :bytes, 1280, 720, :at)';
+
+        foreach ([[0, false, 'welcome'], [1, true, 'puzzle'], [2, false, 'gone']] as [$position, $held, $name]) {
+            $path = 'private/online-slides/' . self::COMPETITION . '/' . $name . '.jpg';
+            $this->database->executeStatement($insert, ['c' => self::COMPETITION, 'p' => $position, 'held' => $held ? 'true' : 'false', 'path' => $path, 'bytes' => 100 + $position, 'at' => '2026-10-01 10:00:00']);
+
+            if ($name !== 'gone') {
+                $filesystem->write($path, 'jpeg of ' . $name);
+            }
+        }
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2031-06-05'));
+
+        $slides = $this->database->fetchAllAssociative('SELECT * FROM online_slide WHERE competition_id = :c ORDER BY position', ['c' => $copyId]);
+        self::assertSame([[0, false, 100], [1, true, 101]], array_map(static fn (array $slide): array => [$slide['position'], $slide['not_before_start'], $slide['bytes']], $slides), 'a slide whose picture is gone stays behind');
+
+        foreach ($slides as $index => $slide) {
+            self::assertIsString($slide['path']);
+            self::assertStringStartsWith('private/online-slides/' . $copyId . '/', $slide['path']);
+            self::assertSame('jpeg of ' . ['welcome', 'puzzle'][$index], $filesystem->read($slide['path']));
+        }
+
+        self::assertSame(3, $this->database->fetchOne('SELECT COUNT(*) FROM online_slide WHERE competition_id = :c', ['c' => self::COMPETITION]), 'the first keeps its deck');
+        self::assertTrue($filesystem->fileExists('private/online-slides/' . self::COMPETITION . '/welcome.jpg'));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_stage WHERE competition_id = :c', ['c' => $copyId]));
     }
 
     private function duplicate(DateTimeImmutable $dateFrom): string

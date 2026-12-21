@@ -57,7 +57,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
 
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E" + "As built: E2", 2026-12-19/20)
-- [ ] Slides of an event without rounds and dates are never deleted: `GetExpiredOnlineSlides` finds no end for it, the privacy policy says 30 days after the event
+- [x] Slides of an event without rounds and dates are never deleted - since 2026-12-21 such an event ends when its stage was last touched (newest slide added, stage last changed), its deck goes 30 days later (`GetExpiredOnlineSlides`; the anchor is Jan's to confirm)
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move
   `PrivacyPolicyController::UPDATED_ON` in the same change, the privacy policy says more from then on (venue.md §7)
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
@@ -74,7 +74,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] "Use only this device" ends the old device's studio key (2026-12-21, `StudioGuestTakenOver`: any move of the entry to another device deletes the studio participant, the invitation stays for "Go back to the studio")
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
 - [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
-- [ ] "Duplicate" copies the slide deck
+- [x] "Duplicate" copies the slide deck (2026-12-21, `DuplicateCompetitionHandler::copySlides()`: own files, order and "Not before the start" kept, the stage itself not)
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
 - [ ] Failed photo uploads count towards an entry's evidence photo limit (`GetOnlineEntryUsage::media()` counts abandoned rows of the evidence, not of the time-lapse) - walk of #1069
 - [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult()); one taken back again is seen within 20 s (`deskPollMs()`)

@@ -12783,6 +12783,7 @@ event_duplicate:
     add_again: "Lo añades de nuevo"
     again_people: "Los participantes, los puzzles y los resultados."
     again_rest: "Los árbitros, las fotos y el enlace a resultados en otra web."
+    slides_come: "Las diapositivas del escenario, en el mismo orden y con las mismas marcas \"No antes del inicio\"."
     online:
         comes: "El cronometraje en línea, con los ajustes que tiene ahora cada ronda."
         again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda por adelantado, la emisión de YouTube, la imagen de referencia, los sorteos y los mensajes."

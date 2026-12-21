@@ -837,7 +837,14 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
   request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
   event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
-  (`GetStoredFileReferences` knows `online_slide`).
+  (`GetStoredFileReferences` knows `online_slide`). An event without a round and without a date ends when its stage was
+  last touched - the newest slide added, a stage last changed (2026-12-21; before, such a deck was kept for ever).
+  **"Duplicate" copies the deck** (`DuplicateCompetitionHandler::copySlides()`, 2026-12-21): every slide in its order with
+  its `not_before_start`, the picture copied to the copy's own folder (never the same file, so either event's retention
+  deletes its own); a slide whose picture is gone stays behind (a warning); nothing of `online_stage`. The duplicate page
+  says it in one line, only where there are slides (one COUNT). Tests: `DuplicatedOnlineRoundTest::
+  testTheSlideDeckComesAlongWithItsOwnFiles`, `OnlineStageHandlersTest::
+  testSlidesOfAnEventWithoutRoundsAndDatesGoThirtyDaysAfterTheStageWasLastTouched`.
 - **Presence** = telemetry in redis-state, never Postgres (`StagePresence` over `OnlinePresence`: one hash per event
   day, one field per host, written and its expiry renewed by one atomic call per beat - two hosts beating at once never
   overwrite each other, a long day never expires under the hosts): the stage page beats every 10 s with
@@ -1104,8 +1111,8 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   `joined`, so the device that holds the entry now goes back on air by its own tap ("Go back to the studio") - the
   participant is per person and room, so there is no taking one device's key alone. Test:
   `StudioGuestGoneTest::testAnotherDeviceTakingTheEntryEndsTheOldDevicesStudioKey`.
-- **Not built** (docs/TODO.md): "Duplicate" copying the slide deck and an end for slides of an event without rounds - and
-  side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides to R2.
+- **Not built** (docs/TODO.md): side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides
+  to R2.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

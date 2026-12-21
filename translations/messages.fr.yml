@@ -12778,6 +12778,7 @@ event_duplicate:
     add_again: "À ajouter de nouveau"
     again_people: "Les participants, les puzzles et les résultats."
     again_rest: "Les arbitres, les photos et le lien vers des résultats sur un autre site."
+    slides_come: "Les diapositives de la scène, dans le même ordre et avec les mêmes marques « Pas avant le départ »."
     online:
         comes: "Le chronométrage en ligne, réglé comme il l'est maintenant pour chaque manche."
         again: "Pour le chronométrage en ligne : les liens personnels, le lien d'inscription, les personnes autorisées à faire la manche à l'avance, le direct YouTube, l'image de référence, les tirages au sort et les messages."

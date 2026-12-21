@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\MessageHandler\RecordOnlineSlidesHandler;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -310,6 +311,26 @@ final class OnlineStageHandlersTest extends KernelTestCase
         $this->bus->dispatch(new PruneOnlineSlides());
         self::assertSame(0, $this->slideCount());
         self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_stage'));
+    }
+
+    /**
+     * An event without a round and without a date has no end of its own: its deck goes 30 days after it was last touched -
+     * the newest slide added, the stage last changed (docs/TODO.md: such slides were kept for ever)
+     */
+    public function testSlidesOfAnEventWithoutRoundsAndDatesGoThirtyDaysAfterTheStageWasLastTouched(): void
+    {
+        $undated = EventsPageFixture::COMPETITION_ENDLESS_RELAY;
+        $insert = "INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (gen_uuid_v7(), :c, :p, false, :path, 1, 16, 9, :at)";
+        $this->connection->executeStatement($insert, ['c' => $undated, 'p' => 0, 'path' => 'private/online-slides/undated/a.jpg', 'at' => '2026-09-01 10:00:00']);
+        $this->connection->executeStatement($insert, ['c' => $undated, 'p' => 1, 'path' => 'private/online-slides/undated/b.jpg', 'at' => '2026-09-20 10:00:00']);
+        $count = fn (): int => $this->int('SELECT COUNT(*) FROM online_slide WHERE competition_id = :c', ['c' => $undated]);
+
+        $this->bus->dispatch(new PruneOnlineSlides());
+        self::assertSame(2, $count(), 'the newest slide is 24 days old');
+
+        $this->connection->executeStatement("UPDATE online_slide SET added_at = added_at - INTERVAL '10 days' WHERE competition_id = :c", ['c' => $undated]);
+        $this->bus->dispatch(new PruneOnlineSlides());
+        self::assertSame(0, $count(), '34 days since the deck was last touched');
     }
 
     private function refusal(StageAct $act, int $version, null|StageScene $scene = null, null|string $slideId = null, string $player = self::HOST, bool $replace = false): null|StageRefusal

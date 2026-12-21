@@ -12783,6 +12783,7 @@ event_duplicate:
     add_again: "Das fügst du neu hinzu"
     again_people: "Teilnehmer, Puzzles und Ergebnisse."
     again_rest: "Schiedsrichter, Fotos und der Link zu Ergebnissen auf einer anderen Website."
+    slides_come: "Die Folien der Bühne, in derselben Reihenfolge und mit denselben Markierungen \"Nicht vor dem Start\"."
     online:
         comes: "Die Online-Zeitmessung, so eingestellt wie jetzt in jeder Runde."
         again: "Von der Online-Zeitmessung: persönliche Links, Anmeldelink, die Leute, die im Voraus puzzeln dürfen, YouTube-Stream, Referenzbild, Verlosungen und Nachrichten."

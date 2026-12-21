@@ -80,13 +80,14 @@ git -C "$BASE/msp" fetch -q --depth 1 origin "$REF"
 git -C "$BASE/msp" checkout -q --detach FETCH_HEAD
 [ "$(git -C "$BASE/msp" rev-parse HEAD)" = "$REF" ] || { echo "bootstrap.sh: checked out $(git -C "$BASE/msp" rev-parse HEAD), not $REF" >&2; exit 1; }
 
-# The third-party images by digest too (k6.sh and build-k6.sh read these)
-cat > /etc/profile.d/msp-load.sh <<'EOF'
+# The third-party images by digest too (multi-arch indexes, linux/amd64 inside - checked 2026-12-21) and the box's
+# own node: k6.sh, build-k6.sh and node.sh read this file themselves (a plain `ssh box cmd` reads no profile)
+cat > "$TOOLS/.box.env" <<'EOF'
 export K6_IMAGE=grafana/k6@sha256:2dd4756ec6e14e62778916e1eb850108e4b499304c02df56760fa0bdb0fba0b8
 export XK6_IMAGE=grafana/xk6@sha256:2bf2f319554253656a00fa9224bc7b40bc401e45b9f04041074d62e39561c084
 export NODE_SH_DIRECT=1
 EOF
-. /etc/profile.d/msp-load.sh
+. "$TOOLS/.box.env"
 
 cd "$TOOLS"
 npm ci --no-audit --no-fund --omit=dev

@@ -10,7 +10,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] `tools/online-load`: the venue's reads, the 3-s beats after a round, second devices, hosts, spectators, the clock-offset log, the target guard (§3.1, `evening.js`, 2026-12-21)
 - [x] The browser runner with a synthetic noisy 720p 30 fps clip and `--mute-audio` on every browser, `--calibrate`, drop and rejoin (§3.2, `browsers/run.mjs`, 2026-12-21)
 - [x] The test event + its clean-up through the internal API (`seed.mjs`), a generator's bootstrap (`cloud/bootstrap.sh`)
-- [ ] Before Run B (5 Jan): the runner's host on air (stage camera + microphone) and 16-tile lounge viewers (§3.2 "Not built yet")
+- [x] The runner's stage host on air (camera + a tone as the microphone) and lounge viewers with per-tile stats (§3.2, `--stage`, `--lounge`, 2026-12-21; walked locally with 2 tiles)
+- [ ] `--calibrate` for lounge viewers, if the dry run says the hand calibration (a fixed `--lounge` on one box) is not enough
 - [ ] Calibration + dry run 20 (29 Dec), Run B (5 Jan), Run A (6 Jan), clean-up (§5.6), yes/no into venue.md §2.5 (8 Jan)
 - [ ] Decide for 28 Feb: time-lapse on production (needs the `timelapse` worker on lily) and the 18:30 backup during the event
 

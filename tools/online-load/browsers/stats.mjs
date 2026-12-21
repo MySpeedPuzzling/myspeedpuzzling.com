@@ -12,13 +12,33 @@
 export const LAYER_MAX_FPS = { q: 20, h: 24, host: 30 };
 export const HEALTHY_SHARE = 0.9;
 /**
- * RealtimeKit's "meeting full" (1206) in a console line, an answer body or a signalling text frame - only in the shape
- * of an error code ("code": 1206, Error 1206, 1206 … full), never any number 1206 ("took 1206 ms")
+ * RealtimeKit's 1206 in a console line, an answer body or a signalling text frame. One code, two meanings (checked in
+ * the SDK chunk, 2026-12-21): Cloudflare's error list says 1206 = "Max participants limit reached", but the web SDK
+ * itself throws 1206 for "MANUAL subscription mode was not activated" (view modes). So:
+ *   'full'  - 1206 next to the words of a full meeting (max participants, limit reached, full, capacity): the verdict's 1206
+ *   'other' - 1206 in the shape of an error code ("code": 1206, Error 1206, code=1206) without those words: a hint
+ *             to read (`1206_other`), never the verdict - it may be the subscription one
+ *   'hint'  - any other number 1206 ("took 1206 ms"): counted as `1206_hint` only, to see if the shapes miss one
+ *   null    - none
  */
-export function isMeetingFull(text) {
+export function meeting1206(text) {
     const value = String(text ?? '');
 
-    return /(?:error|code|status)\D{0,5}1206\b/i.test(value) || /\b1206\b.{0,40}\b(?:full|capacity|limit)/i.test(value) || /\b(?:full|capacity|limit)\b.{0,40}\b1206\b/i.test(value);
+    if (!/\b1206\b/.test(value)) {
+        return null;
+    }
+
+    const fullWords = '(?:max(?:imum)?\\s+participants?|limit\\s+reached|meeting\\s+(?:is\\s+)?full|room\\s+(?:is\\s+)?full|capacity)';
+
+    if (new RegExp(`\\b1206\\b.{0,80}${fullWords}`, 'is').test(value) || new RegExp(`${fullWords}.{0,80}\\b1206\\b`, 'is').test(value)) {
+        return 'full';
+    }
+
+    return /(?:error|code|status)\D{0,5}1206\b/i.test(value) ? 'other' : 'hint';
+}
+
+export function isMeetingFull(text) {
+    return meeting1206(text) === 'full';
 }
 
 // The encoder and the bandwidth estimate ramp up after a join (~20 s locally, 2026-12-21)
@@ -66,17 +86,190 @@ export async function COLLECT() {
             if (s.type === 'outbound-rtp' && s.kind === 'video') {
                 rows.push({ t: 'out', rid: s.rid ?? null, fps: s.framesPerSecond ?? null, w: s.frameWidth ?? null, h: s.frameHeight ?? null, q: s.qualityLimitationReason ?? null, frames: s.framesEncoded ?? 0, bytes: s.bytesSent ?? 0, active: s.active !== false });
             } else if (s.type === 'inbound-rtp' && s.kind === 'video') {
-                rows.push({ t: 'in', fps: s.framesPerSecond ?? null, h: s.frameHeight ?? null, frames: s.framesDecoded ?? 0, lost: s.packetsLost ?? 0, received: s.packetsReceived ?? 0, freezes: s.freezeCount ?? 0 });
+                rows.push({ t: 'in', id: s.trackIdentifier ?? s.id ?? null, fps: s.framesPerSecond ?? null, h: s.frameHeight ?? null, frames: s.framesDecoded ?? 0, dropped: s.framesDropped ?? 0, lost: s.packetsLost ?? 0, received: s.packetsReceived ?? 0, freezes: s.freezeCount ?? 0, freezeS: s.totalFreezesDuration ?? 0 });
             } else if (s.type === 'media-source' && s.kind === 'video') {
                 // What the camera delivers to the encoder - tells a slow source from a starved encoder
                 rows.push({ t: 'src', fps: s.framesPerSecond ?? null, h: s.height ?? null });
             } else if (s.type === 'remote-inbound-rtp' && s.kind === 'video') {
                 rows.push({ t: 'rin', loss: s.fractionLost ?? null, rtt: s.roundTripTime ?? null });
+            } else if (s.type === 'outbound-rtp' && s.kind === 'audio') {
+                rows.push({ t: 'aout', bytes: s.bytesSent ?? 0 });
+            } else if (s.type === 'media-source' && s.kind === 'audio') {
+                // The microphone itself: a tone has energy, silence or a muted track none
+                rows.push({ t: 'asrc', level: s.audioLevel ?? null, energy: s.totalAudioEnergy ?? null });
+            } else if (s.type === 'inbound-rtp' && s.kind === 'audio') {
+                rows.push({ t: 'ain', bytes: s.bytesReceived ?? 0, energy: s.totalAudioEnergy ?? null });
             }
         });
     }
 
-    return { atMs: Date.now(), visible: document.visibilityState, rows };
+    // What the page shows: every <video> - the lounge's tiles, the stage's card - with the frames it really painted
+    const videos = [];
+
+    for (const element of document.querySelectorAll('video')) {
+        const quality = typeof element.getVideoPlaybackQuality === 'function' ? element.getVideoPlaybackQuality() : null;
+        const stream = element.srcObject;
+        const track = stream && typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks()[0] ?? null : null;
+        const box = element.getBoundingClientRect();
+        const area = element.classList.contains('compete-lounge__tile-video') ? 'tile' : element.closest('.compete-live-stage') ? 'stage' : 'other';
+        // Where it stands: the nearest container with a compete-/online- class (class names only, for the census)
+        let holder = element;
+        let where = null;
+
+        while (holder && where === null) {
+            where = [...(holder.classList ?? [])].find((name) => /^(compete|online)-/.test(name)) ?? null;
+            holder = holder.parentElement;
+        }
+
+        videos.push({ area, where, track: track ? track.id : null, w: element.videoWidth, h: element.videoHeight, ready: element.readyState, frames: quality ? quality.totalVideoFrames : null, dropped: quality ? quality.droppedVideoFrames : null, shown: box.width > 0 && box.height > 0 });
+    }
+
+    return { atMs: Date.now(), visible: document.visibilityState, rows, videos };
+}
+
+// A lounge tile is the small layer (320 × 180, ≤ 20 fps): healthy from 18 fps, the plan's "stays at 320 × 180" = 180 high
+export const TILE_MIN_HEIGHT = 180;
+export const TILE_HEALTHY_FPS = LAYER_MAX_FPS.q * HEALTHY_SHARE;
+// A tile's first seconds (subscribed, the decoder starting) are not judged
+export const TILE_WARM_UP_MS = 10000;
+
+/**
+ * The tiles a page painted, from its <video> elements (COLLECT `videos`): per tile (track id) its fps between two
+ * samples from the painted frames, its height. Only samples from `sinceMs` on (a lounge viewer: after its Finished tap)
+ */
+export function tilesOf(samples, { sinceMs = null, area = 'tile' } = {}) {
+    const last = {};
+    const firstSeen = {};
+    const fps = [];
+    const counts = [];
+    let heightSamples = 0;
+    let heightOk = 0;
+    let painted = 0;
+    let dropped = 0;
+
+    for (const sample of samples) {
+        if (sinceMs !== null && sample.atMs < sinceMs) {
+            continue;
+        }
+
+        const tiles = (sample.videos ?? []).filter((video) => video.area === area && video.track !== null);
+        counts.push(tiles.length);
+
+        for (const tile of tiles) {
+            firstSeen[tile.track] ??= sample.atMs;
+            const before = last[tile.track];
+            last[tile.track] = { atMs: sample.atMs, frames: tile.frames, dropped: tile.dropped };
+
+            if (sample.atMs - firstSeen[tile.track] < TILE_WARM_UP_MS) {
+                continue;
+            }
+
+            heightSamples += 1;
+
+            if (tile.h >= TILE_MIN_HEIGHT) {
+                heightOk += 1;
+            }
+
+            if (before && Number.isFinite(tile.frames) && Number.isFinite(before.frames) && sample.atMs > before.atMs && tile.frames >= before.frames) {
+                fps.push(((tile.frames - before.frames) * 1000) / (sample.atMs - before.atMs));
+                painted += tile.frames - before.frames;
+                dropped += Math.max(0, (tile.dropped ?? 0) - (before.dropped ?? 0));
+            }
+        }
+    }
+
+    return {
+        distinct: Object.keys(firstSeen).length,
+        shownMax: counts.length === 0 ? 0 : Math.max(...counts),
+        shownMedian: quantile(counts, 0.5),
+        fpsMedian: quantile(fps, 0.5),
+        fpsP5: quantile(fps, 0.05),
+        healthyShare: fps.length === 0 ? null : fps.filter((value) => value >= TILE_HEALTHY_FPS).length / fps.length,
+        heightOkShare: heightSamples === 0 ? null : heightOk / heightSamples,
+        droppedShare: painted + dropped === 0 ? null : dropped / (painted + dropped),
+        judgedSamples: fps.length,
+    };
+}
+
+export function videoCensus(samples) {
+    const most = {};
+
+    for (const sample of samples) {
+        const now = {};
+
+        for (const video of sample.videos ?? []) {
+            const key = `${video.area}${video.area === 'other' && video.where ? `(${video.where})` : ''}${video.track === null ? '' : '+track'}${video.h > 0 ? '+picture' : ''}`;
+            now[key] = (now[key] ?? 0) + 1;
+        }
+
+        for (const [key, n] of Object.entries(now)) {
+            most[key] = Math.max(most[key] ?? 0, n);
+        }
+    }
+
+    return most;
+}
+
+/**
+ * Sound and the stage's picture: the microphone's energy and bytes (a host on air), what reached this page
+ */
+export function audioOf(samples) {
+    let micEnergy = null;
+    let micEnergyFirst = null;
+    let sentBytes = 0;
+    let sentFirst = null;
+    let heardSamples = 0;
+    let lastIn = null;
+    let stageSamples = 0;
+    let stageFirst = null;
+    const lastStage = {};
+
+    for (const sample of samples) {
+        let inBytes = 0;
+
+        for (const row of sample.rows) {
+            if (row.t === 'asrc' && Number.isFinite(row.energy)) {
+                micEnergyFirst ??= row.energy;
+                micEnergy = Math.max(micEnergy ?? 0, row.energy);
+            } else if (row.t === 'aout') {
+                sentFirst ??= row.bytes;
+                sentBytes = Math.max(sentBytes, row.bytes);
+            } else if (row.t === 'ain') {
+                inBytes += row.bytes;
+            }
+        }
+
+        if (lastIn !== null && inBytes > lastIn) {
+            heardSamples += 1;
+        }
+
+        lastIn = inBytes;
+
+        // The stage card's picture moved since the last sample
+        let stageMoved = false;
+
+        for (const video of (sample.videos ?? []).filter((one) => one.area === 'stage' && one.track !== null)) {
+            const before = lastStage[video.track];
+            lastStage[video.track] = video.frames;
+
+            if (Number.isFinite(before) && Number.isFinite(video.frames) && video.frames > before) {
+                stageMoved = true;
+            }
+        }
+
+        if (stageMoved) {
+            stageSamples += 1;
+            stageFirst ??= sample.atMs;
+        }
+    }
+
+    return {
+        micEnergy: micEnergy === null ? null : micEnergy - (micEnergyFirst ?? 0),
+        sentKb: sentFirst === null ? null : Math.round((sentBytes - sentFirst) / 1024),
+        heardSamples,
+        stageSamples,
+        stageFirstAtMs: stageFirst,
+    };
 }
 
 export function quantile(values, q) {
@@ -97,7 +290,7 @@ export function quantile(values, q) {
  * The layer a sending stream is: q / h by its rid, else by its height (one layer only: h)
  */
 export function layerOf(row, role) {
-    if (role === 'host') {
+    if (role === 'host' || role === 'stage') {
         return 'host';
     }
 
@@ -115,9 +308,13 @@ export function layerOf(row, role) {
  * @param {{sinceMs?: number|null}} options sinceMs: judge the frame rates from then on only (a calibration step)
  */
 export function summarise(device, { sinceMs = null } = {}) {
-    // Only the cameras publish (the runner's host does not go on air yet); a spectator receives only what is on air
-    const sending = device.role === 'camera';
+    // Judged on what they send: the puzzle cameras and the stage host (its camera; device.capFps = what its clip can give,
+    // ≤ 30). A lounge viewer sends too (its camera in the lounge) but is judged on its tiles; a spectator receives only
+    // what is on air
+    const sending = device.role === 'camera' || device.role === 'stage';
     const needsVideo = device.role === 'host' || device.role === 'second';
+    // The stage host's camera may go out in layers: only its biggest counts in a sample
+    const biggestOnly = device.role === 'stage';
     const out = { q: [], h: [], host: [] };
     const kbps = { q: [], h: [], host: [] };
     const lastBytes = {};
@@ -143,8 +340,10 @@ export function summarise(device, { sinceMs = null } = {}) {
             failedSamples += 1;
         }
 
+        const biggest = biggestOnly ? sample.rows.filter((row) => row.t === 'out' && row.active && row.frames > 0).sort((a, b) => (b.h ?? 0) - (a.h ?? 0))[0] ?? null : null;
+
         for (const row of sample.rows) {
-            if (row.t === 'out' && row.active && row.frames > 0) {
+            if (row.t === 'out' && row.active && row.frames > 0 && (biggest === null || row === biggest)) {
                 const layer = layerOf(row, device.role);
                 sentNow = true;
 
@@ -194,9 +393,13 @@ export function summarise(device, { sinceMs = null } = {}) {
         }
     }
 
-    const mainLayer = device.role === 'host' ? 'host' : 'h';
+    const mainLayer = device.role === 'host' || device.role === 'stage' ? 'host' : 'h';
     const main = out[mainLayer];
-    const healthyFps = LAYER_MAX_FPS[mainLayer] * HEALTHY_SHARE;
+    // The stage host's camera can give at most its clip's rate (24 fps) - judged against that, not the 30 fps it may send
+    const capFps = Number.isFinite(device.capFps) ? Math.min(device.capFps, LAYER_MAX_FPS[mainLayer]) : LAYER_MAX_FPS[mainLayer];
+    const healthyFps = capFps * HEALTHY_SHARE;
+    const tiles = device.role === 'lounge' ? tilesOf(device.samples, { sinceMs: device.loungeAtMs ?? Infinity }) : null;
+    const audio = audioOf(device.samples);
     const healthyShare = main.length === 0 ? null : main.filter((fps) => fps >= healthyFps).length / main.length;
     const limited = Object.entries(limits).filter(([reason]) => reason !== 'none').reduce((sum, [, n]) => sum + n, 0);
     const limitedTotal = Object.values(limits).reduce((a, b) => a + b, 0);
@@ -220,17 +423,53 @@ export function summarise(device, { sinceMs = null } = {}) {
             cpuLimitedShare: limitedTotal === 0 ? null : (limits.cpu ?? 0) / limitedTotal,
             limitedShare: limitedTotal === 0 ? null : limited / limitedTotal,
         },
-        received: { fpsMedian: quantile(inFps, 0.5), lossP95: quantile(lossFractions, 0.95) },
+        received: { fpsMedian: quantile(inFps, 0.5), lossP95: quantile(lossFractions, 0.95), heardSamples: audio.heardSamples, stageSamples: audio.stageSamples },
+        audio: device.role === 'stage' ? { micEnergy: audio.micEnergy, sentKb: audio.sentKb, onAirAtMs: device.onAirAtMs ?? null } : null,
+        tiles,
+        // What the page had on screen at most: <video> elements by area (tile, stage, other), and of them with a picture
+        videoElements: videoCensus(device.samples),
         connectedShare: device.samples.length === 0 ? null : connectedSamples / device.samples.length,
         failedSamples,
         errors: device.errors.length,
         codes: device.codes,
-        verdict: verdictOf({ sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes: device.codes, connectedShare: device.samples.length === 0 ? null : connectedSamples / device.samples.length }),
+        verdict: verdictOf({ role: device.role, sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes: device.codes, connectedShare: device.samples.length === 0 ? null : connectedSamples / device.samples.length, tiles, audio, onAirAtMs: device.onAirAtMs ?? null, loungeAtMs: device.loungeAtMs ?? null }),
     };
 }
 
-function verdictOf({ sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes, connectedShare }) {
+function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, healthyShare, limits, codes, connectedShare, tiles = null, audio = null, onAirAtMs = null, loungeAtMs = null }) {
     const problems = [];
+
+    // The stage host: on air, its microphone (a tone) heard by the hall - bytes out and energy in the source
+    if (role === 'stage') {
+        if (onAirAtMs === null) {
+            problems.push('never went on air');
+        } else if (!(audio?.sentKb > 0)) {
+            problems.push('never sent sound');
+        } else if (!(audio?.micEnergy > 0)) {
+            problems.push('microphone silent (muted, or a silent file)');
+        }
+    }
+
+    // A lounge viewer: its tiles after the Finished tap (venue-parts.md §4 F2: the small layer, 16 a page on a computer)
+    if (role === 'lounge') {
+        if (loungeAtMs === null) {
+            problems.push('never got into the lounge');
+        } else if (!tiles || tiles.distinct === 0) {
+            problems.push('no lounge tile shown');
+        } else {
+            if (tiles.heightOkShare !== null && tiles.heightOkShare < 0.95) {
+                problems.push(`tiles at ≥ ${TILE_MIN_HEIGHT}p in ${Math.round(tiles.heightOkShare * 100)} % of samples`);
+            }
+
+            if (tiles.healthyShare !== null && tiles.healthyShare < 0.95) {
+                problems.push(`tiles ≥ ${TILE_HEALTHY_FPS} fps in ${Math.round(tiles.healthyShare * 100)} % of samples`);
+            }
+
+            if (tiles.judgedSamples === 0) {
+                problems.push('no tile painted long enough to judge');
+            }
+        }
+    }
 
     if (connectedShare !== null && connectedShare < 0.9) {
         problems.push(`connected in ${Math.round(connectedShare * 100)} % of samples`);

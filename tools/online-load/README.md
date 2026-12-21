@@ -22,7 +22,7 @@ are gitignored.
 | `lib/venue.js` | a phone's venue reads: lobby board every 20 s, the board's unspread read at GO, the board while running (`BOARD_RUNNING`, 3 s = the pushes' worst case), people 60 s, stage 30 s, messages 20 s, venue 60 s |
 | `lib/roles.js` | the second device's pairing (pairing code → `/pair` form → `#paired`), signing in once (the form + Origin), a control-room tab (`live.json` 2.5 s / 1 s in the countdown, people, messages), a spectator (page, 3 × `/-/time`, the round's state, `watch/token`, people, the GO checks) and its stream (`match=`) |
 | `seed.mjs` | the test event through the internal API's existing endpoints: `create` (draft "Online load test (made-up)", one round, online timing with results by review, N "Load Tester NNNN", `input/roster.json` + `input/links.csv`, mode 0600) and `cleanup` (prints the exact scope, deletes only with `--confirm`, refuses anything it did not seed) |
-| `browsers/run.mjs` | the video load in real headless Chromium (load-test.md §3.2, Run B): cameras through the compete page, second devices through `/pair`, hosts in the control room (host 1 presses "Start in 10 s"), spectators on the watch page; `getStats()` every 5 s (`browsers/stats.mjs`), 1206 / 429 / console errors; `out/<name>/report.json` + `report.html` (`browsers/report.mjs`); `--calibrate` (+5 cameras every 2 min until CPU > 75 %, fewer than `--min-healthy` 90 % of the cameras' samples at ≥ 21.6 fps, or a CPU limit), `--rejoin N --rejoin-after S` (drop and rejoin); `--duration` counts once every browser is open. **Every Chromium has `--mute-audio`** - not an option |
+| `browsers/run.mjs` | the video load in real headless Chromium (load-test.md §3.2, Run B): cameras through the compete page, second devices through `/pair`, hosts in the control room (host 1 presses "Start in 10 s"), spectators on the watch page, `--stage N` hosts on air on the stage page (camera = the clip, microphone = `input/tone.wav`; a public event only), `--lounge N` viewers on a computer window that tap Finished `--lounge-after` s after the start and watch the lounge (`--lounge-tab wall`, per-tile painted fps and height); `getStats()` every 5 s (`browsers/stats.mjs`), 1206 (only next to a full meeting's words; `1206_other` / `1206_hint` to read) / 429 / console errors, `--shots` (local: a picture of every page at the end); `out/<name>/report.json` + `report.html` (`browsers/report.mjs`); `--calibrate` (+5 cameras every 2 min until CPU > 75 %, fewer than `--min-healthy` 90 % of the cameras' samples at ≥ 21.6 fps, or a CPU limit), `--rejoin N --rejoin-after S` (drop and rejoin); `--duration` counts once every browser is open. **Every Chromium has `--mute-audio`** - not an option |
 | `make-clip.sh` | the fake camera: `input/clip.y4m` (1280×720, 30 fps, 5 s: a still, finely detailed table with a moving pattern in its middle - fills the main layer's ~900 kbit/s at 24 fps; frame-to-frame noise would drop it to 17 fps) and `input/silence.wav` |
 | `node.sh` | runs `seed.mjs` / `browsers/run.mjs` where the target is reachable: locally in a capped container on the stack's Docker network (the runner in the Playwright image), on a generator straight (`NODE_SH_DIRECT=1`) |
 | `cloud/bootstrap.sh`, `cloud/cloud-init.yaml` | a fresh Ubuntu 24.04 box made into a generator (Docker, Node, Chromium, ffmpeg, chrony, the repo at one commit SHA - `REF` must be one, cloud-init.yaml is a template with `__REF__` -, images by digest, k6 built, the clip and media made) - no cloud API, no secret |
@@ -171,12 +171,18 @@ NAME_PREFIX=olt BROWSERS_CPUS=4 BROWSERS_MEMORY=6g tools/online-load/node.sh bro
   --cameras 3 --seconds 1 --hosts 1 --spectators 1 --start-in 25 --duration 330
 SCRIPT=evening NAME_PREFIX=olt tools/online-load/k6.sh walk1k6 -e ROSTER=/input/roster.json -e N=10 -e OFFSET=3 \
   -e SECONDS=2 -e HOSTS=1 -e HOST_TABS=2 -e HOST_EMAIL="$HOST_EMAIL" -e SPECTATORS=1 -e DURATION=5m -e SPOOF_IPS=1
+# 4b. Run B's own pieces, on a fresh event (each Finished tap ends a camera's round): a stage host on air (camera +
+#     tone), a lounge viewer (the link after the 2 cameras') on the Puzzle wall, pictures of every page at the end
+NAME_PREFIX=olt tools/online-load/node.sh browsers/run.mjs --name walkb --cameras 2 --lounge 1 --stage 1 --hosts 1 \
+  --max-browsers 5 --start-in 40 --lounge-after 30 --duration 170 --shots
 # 5. clean up: the event (scope first), the stack, the database copy
 NAME_PREFIX=olt tools/online-load/node.sh seed.mjs cleanup            # then again with --confirm
 NAME_PREFIX=olt tools/online-load/local-stack.sh down
 docker exec speedpuzzlingcz-postgres-1 dropdb -U postgres sp_<slug>_test_load
 ```
 
+- **The stage of a draft** is its hosts' alone: no compete page shows it, so `--stage` measures its reach only on a
+  `--public` event (the sandbox and local walks); on a draft the report's `stageReached` says 0 of N.
 - **Spectators of a draft**: its watch page is for its editors only (`OnlineWatchGate`) - on production (draft event)
   k6 spectators run with `WATCH_SIGNED_IN=1` (the host's session); locally and on the sandbox `--public` makes the
   event public instead.

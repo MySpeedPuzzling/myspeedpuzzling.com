@@ -7,10 +7,12 @@
 # Usage: tools/online-load/node.sh seed.mjs create --participants 5
 #        tools/online-load/node.sh browsers/run.mjs --cameras 3 --hosts 1 --spectators 1
 # The environment the scripts read is passed by name (`docker -e NAME`: the value never on a command line): TARGET,
-# NAME_PREFIX, ALLOW_PRODUCTION, BASE_URL, the internal API tokens, HOST_EMAIL / HOST_PASSWORD.
+# NAME_PREFIX, ALLOW_PRODUCTION, BASE_URL, the internal API tokens, HOST_EMAIL / HOST_PASSWORD, STAGE_HOST_EMAIL / STAGE_HOST_PASSWORD.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+# A load generator's settings (cloud/bootstrap.sh: NODE_SH_DIRECT=1) - read here, a plain `ssh box cmd` reads no profile
+if [ -f "$DIR/.box.env" ]; then . "$DIR/.box.env"; fi
 SCRIPT="${1:-}"
 [ -n "$SCRIPT" ] || { echo "node.sh: which script? (seed.mjs, browsers/run.mjs)" >&2; exit 2; }
 shift
@@ -23,7 +25,7 @@ fi
 NAME_PREFIX="${NAME_PREFIX:-online-load}"
 NETWORK="${NETWORK:-speedpuzzlingcz_default}"
 PASS=()
-for name in TARGET NAME_PREFIX ALLOW_PRODUCTION BASE_URL INTERNAL_API_TOKEN SANDBOX_INTERNAL_API_TOKEN HOST_EMAIL HOST_PASSWORD; do
+for name in TARGET NAME_PREFIX ALLOW_PRODUCTION BASE_URL INTERNAL_API_TOKEN SANDBOX_INTERNAL_API_TOKEN HOST_EMAIL HOST_PASSWORD STAGE_HOST_EMAIL STAGE_HOST_PASSWORD; do
   [ -n "${!name:-}" ] && PASS+=(-e "$name")
 done
 

@@ -18030,9 +18030,9 @@ event_wizard:
         venue_closed: "Příchod je zatím zavřený, žádné heslo nikoho nepustí. Po otevření se lidé mohou hlásit nejdříve %hours% hodiny před prvním online kolem zveřejněné soutěže."
         join_link: "Odkaz pro přihlášení – sdílej ho"
         online_test_run: "Udělej zkušební běh"
-        online_test_run_note: "Přihlas se na telefonu přes vlastní odkaz, spusť kolo „za 10 s“ a klepni na Hotovo. Tvoje klepnutí se stane skutečným výsledkem, takže pak ukliď v tomto pořadí: ve Výsledkovém pultu nastav zkušební výsledek na „Bez výsledku“, potom resetuj stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeber v tabulce účastníků."
-        online_test_run_note_secret: "Přihlas se na telefonu přes vlastní odkaz a spusť kolo „za 10 s“ bez zaškrtnutého „Odhalit“, aby tajné puzzle zůstalo skryté – pak klepni na Hotovo. Tvoje klepnutí se stane skutečným výsledkem, takže pak ukliď v tomto pořadí: ve Výsledkovém pultu nastav zkušební výsledek na „Bez výsledku“, potom resetuj stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeber v tabulce účastníků."
-        start_timer: "V den soutěže: spusťte kolo tlačítkem „Spustit stopky“"
+        online_test_run_note: "Přihlas se na telefonu přes vlastní odkaz, spusť „za 10 s“, klepni na Hotovo. Vznikne skutečný výsledek – ukliď v tomto pořadí: Výsledkový pult → „Bez výsledku“, pak resetuj stopky, pak odeber svou zkušební přihlášku z tabulky účastníků."
+        online_test_run_note_secret: "Přihlas se na telefonu přes vlastní odkaz, spusť „za 10 s“ bez zaškrtnutého „Odhalit“ (puzzle zůstane tajné), klepni na Hotovo. Vznikne skutečný výsledek – ukliď v tomto pořadí: Výsledkový pult → „Bez výsledku“, pak resetuj stopky, pak odeber svou zkušební přihlášku z tabulky účastníků."
+        start_timer: "V den soutěže: spusť kolo ve Velínu"
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce tě vezme na další krok."
         link:

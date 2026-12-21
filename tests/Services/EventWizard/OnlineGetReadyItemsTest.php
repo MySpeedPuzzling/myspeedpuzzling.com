@@ -109,8 +109,10 @@ final class OnlineGetReadyItemsTest extends TestCase
         self::assertNotNull($row);
         self::assertSame('start_timer', $row->key);
         self::assertNull($row->done);
-        self::assertSame('manage_round_stopwatch', $row->route);
+        // To the control room, where the host starts and runs the round
+        self::assertSame('online_control_room', $row->route);
         self::assertSame(['roundId' => 'r1'], $row->routeParameters);
+        self::assertSame('online_rounds.control.title', $row->linkKey);
 
         foreach ([RoundStopwatchStatus::SCHEDULED, RoundStopwatchStatus::RUNNING, RoundStopwatchStatus::STOPPED] as $status) {
             self::assertNull($item->row(self::facts(token: null, rounds: [self::round('r1', online: true, stopwatch: $status)])), $status);

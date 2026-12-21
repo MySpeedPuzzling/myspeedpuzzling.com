@@ -18031,9 +18031,9 @@ event_wizard:
         venue_closed: "Das Einchecken ist noch geschlossen, kein Passwort lässt jemanden hinein. Nach dem Öffnen können die Leute ab %hours% Stunden vor der ersten Online-Runde einer veröffentlichten Veranstaltung einchecken."
         join_link: "Anmeldelink – teile ihn"
         online_test_run: "Mach einen Probelauf"
-        online_test_run_note: "Melde dich auf einem Handy über deinen eigenen Link an, starte die Runde „in 10 s“ und tippe auf „Fertig“. Dein Tipp wird zu einem echten Ergebnis – räume daher in dieser Reihenfolge auf: im Ergebnisbüro dein Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und deinen Testeintrag in der Teilnehmertabelle entfernen."
-        online_test_run_note_secret: "Melde dich auf einem Handy über deinen eigenen Link an und starte die Runde „in 10 s“ ohne angehaktes „Enthüllen“, damit das geheime Puzzle verborgen bleibt – dann tippe auf „Fertig“. Dein Tipp wird zu einem echten Ergebnis – räume daher in dieser Reihenfolge auf: im Ergebnisbüro dein Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und deinen Testeintrag in der Teilnehmertabelle entfernen."
-        start_timer: "Am Tag selbst: die Runde mit „Timer starten“ beginnen"
+        online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie „in 10 s“, tippen Sie auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann Ihren Testeintrag aus der Teilnehmertabelle entfernen."
+        online_test_run_note_secret: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie „in 10 s“ ohne angehaktes „Enthüllen“ (das Puzzle bleibt geheim), tippen Sie auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann Ihren Testeintrag aus der Teilnehmertabelle entfernen."
+        start_timer: "Am Tag selbst: die Runde im Kontrollraum starten"
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt dich zum nächsten Schritt."
         link:

@@ -304,7 +304,12 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertStringEndsWith('/join/' . $token, $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy-url]')->text());
         self::assertStringEndsWith('/join/' . $token, (string) $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy]')->attr('data-online-join-copy-url-value'));
         self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-get-ready-row="join_link"] a')->attr('href'));
-        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Join through your own link on a phone');
+        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Join with your own link on a phone');
+        // The clean-up keeps its order and every step
+        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'clean up in this order: Results desk → "No result", then Reset the stopwatch, then remove your test entry');
+        // "On the day": the round is started in its control room
+        self::assertSame('Control room', trim($crawler->filter('[data-get-ready-row="start_timer"] .mng-row-aside a')->getNode(0)?->firstChild?->textContent ?? ''));
+        self::assertStringContainsString('/en/online-rounds/' . $round . '/control', (string) $crawler->filter('[data-get-ready-row="start_timer"] a')->attr('href'));
         self::assertStringContainsString('/en/manage-round-stopwatch/' . $round, (string) $crawler->filter('[data-get-ready-row="online_test_run"] a')->attr('href'));
 
         // Somebody joined: done, counted - and a participant who is not a joiner is not counted

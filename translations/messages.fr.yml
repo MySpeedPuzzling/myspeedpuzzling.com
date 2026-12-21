@@ -18027,9 +18027,9 @@ event_wizard:
         venue_closed: "L'entrée est encore fermée : aucun mot de passe ne fait entrer personne. Ouvrez-la : les participants pourront entrer à partir de %hours% heures avant la première manche en ligne d'un événement publié."
         join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
-        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s » et appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
-        online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone et démarrez la manche « dans 10 s » sans cocher « Révéler », pour que le puzzle secret reste masqué, puis appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
-        start_timer: "Le jour J : lancez la manche avec « Lancer le chrono »"
+        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez « dans 10 s », appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
+        online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez « dans 10 s » sans cocher « Révéler » (le puzzle reste secret), appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
+        start_timer: "Le jour J : lancez la manche dans la Salle de contrôle"
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:

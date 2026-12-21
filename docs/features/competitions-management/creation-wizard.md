@@ -424,8 +424,8 @@ N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse reme
 
 **The list fits the event** (2026-12-12, organiser-guide screenshots): an online event (`GetReadyFacts::$isOnline` =
 `EventIsOnline` - an edition by its series) gets no judges suggestion (judges added anyway still show as done), no name
-tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round with "Start timer""
-(`StartTimerTip`, order 85, until the first online round's stopwatch is started or scheduled). **One test run**:
+tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round in the Control room"
+(`StartTimerTip`, order 85, its link the round's control room - since 2026-12-21, before the Round Stopwatch with "Start timer"; until the first online round's stopwatch is started or scheduled). **One test run**:
 `StopwatchTestRunTip` stays away while `OnlineTestRunTip::applies()`; the online tip's note then says to leave "Reveal"
 unticked when a round has a secret puzzle (`online_test_run_note_secret`). Page names as the UI says them: "Stopwatch
 screen" (the displays of kind `screen` - the wizard's Extras row, its Review line and the tip), "Reveal" quoted as the

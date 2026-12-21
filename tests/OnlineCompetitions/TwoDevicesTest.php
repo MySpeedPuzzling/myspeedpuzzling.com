@@ -514,6 +514,9 @@ final class TwoDevicesTest extends KernelTestCase
         $kept = $this->record(self::CAMERA, [self::readyByItself($startMs - 500, cameraOk: true)]);
         self::assertFalse($kept->activeDeviceChanged);
         self::assertSame(self::NOTEBOOK, $this->activeDevice(), 'mid-run nobody\'s place is taken, whatever the phone\'s clock says');
+        // ... and its next ready by itself, now in the run on its own clock too, is kept the same
+        $this->record(self::CAMERA, [self::readyByItself($startMs + 30_000, cameraOk: true)]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
 
         // The review: the camera phone only followed - its camera never filmed for the entry. The notebook competed
         // without one: `no_camera`, the result waits for a host (and no `takeover`: the server kept that ready)
@@ -527,7 +530,8 @@ final class TwoDevicesTest extends KernelTestCase
         ]);
         $codes = $this->reviewCodes();
         self::assertContains(OnlineReviewFlag::NO_CAMERA, $codes, 'a kept ready never counts as the one filming');
-        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $codes);
+        // The kept readies (one of them in the run on the phone's clock) are no device of the run: one device, no takeover
+        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $codes, 'a ready the server kept took nothing over');
         $this->autoConfirm();
         self::assertNotSame('confirmed', $this->reviewStatus());
     }

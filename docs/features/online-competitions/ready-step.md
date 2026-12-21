@@ -100,7 +100,8 @@ A ready by itself **never takes the entry from another device that holds it** - 
    on the unique entry and is sent again, then it is the second). Such a batch takes its `received_at_ms` once the lock
    is held, so the stamps follow the order the batches were decided in. The review replays the readies before the
    start in that order (`received_at_ms`, then the phone's clock) with the same rule
-   (`OnlineReviewAssessment::replayReadies()`), so a kept ready is no `takeover` - and `no_camera` (`filmedByNobody()`)
+   (`OnlineReviewAssessment::replayReadies()`), so a kept ready is no `takeover` - nor is a late phone's kept ready
+   sent after the start: `devicesOfTheRun()` leaves out every ready the replay kept - and `no_camera` (`filmedByNobody()`)
    leaves out every ready the replay says the server kept: a camera-on ready of a phone that only followed never hides
    that the one competing had no camera. Left open: two batches stamped in the same millisecond are replayed by the
    phone's clock, which may name the other one - at worst a `takeover` flag for a host to look at, never another

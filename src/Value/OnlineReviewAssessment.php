@@ -1255,7 +1255,8 @@ final readonly class OnlineReviewAssessment
 
     /**
      * The devices of the run: the one holding the entry at its start (the last `device.ready` before it) and every
-     * device that sent anything from the start on
+     * device that sent anything from the start on - but not a ready the server kept from the entry (a late phone's ready
+     * by itself mid-run took nothing over: it only follows, no `takeover`)
      *
      * @param list<OnlineReviewEventRow> $events by moment
      * @return list<string>
@@ -1264,8 +1265,13 @@ final readonly class OnlineReviewAssessment
     {
         $readies = [];
         $devices = [];
+        $refused = self::replayReadies(array_filter($events, static fn (array $event): bool => $event['type'] === OnlineEventType::DeviceReady->value), $startMs)['refused'];
 
-        foreach ($events as $event) {
+        foreach ($events as $index => $event) {
+            if (isset($refused[$index])) {
+                continue;
+            }
+
             if ($event['client_ms'] >= $startMs) {
                 $devices[$event['device_id']] = true;
             } elseif ($event['type'] === OnlineEventType::DeviceReady->value) {

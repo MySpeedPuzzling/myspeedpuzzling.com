@@ -24,10 +24,37 @@
                 <p data-wizard-done-status>{{ status_key|trans }}</p>
             </div>
         </div>
+        {#- With an online venue the check-in address is what the organiser hands out: its card stands right under this one
+            with Copy as the solid button, the things to do after it, every one an outline (host quick wins 2026-12-21) -#}
+        {%- set with_venue = venue|default(null) is not null -%}
+        {% if things is not empty and not with_venue %}{{ _self.things(things, name, true) }}{% endif %}
+    </section>
+
+    {% if with_venue %}
+        {# Where people check in, and from when: what the organiser sends them (online-competitions/venue.md §3) #}
+        <section class="mng-card wz-done mt-3" data-wizard-done-venue>
+            <h3 class="mng-row-title">{{ venue.labelKey|trans }}</h3>
+            <p class="mng-row-sub mb-0">{{ venue.noteKey|trans(venue.noteParameters) }}</p>
+            {{ include('event_wizard/_get_ready_copy.html.twig', {row: venue, solid: true}, with_context: false) }}
+            {% if venue.route is not null %}<p class="mt-2 mb-0"><a href="{{ path(venue.route, venue.routeParameters) }}">{{ (venue.done ? 'online_venue.settings.title' : venue.linkKey)|trans }}</a></p>{% endif %}
+        </section>
         {% if things is not empty %}
+            <section class="mng-card mng-card--list wz-done mt-3" data-wizard-done-after-venue>{{ _self.things(things, name, false) }}</section>
+        {% endif %}
+    {% endif %}
+
+    <div class="wz-actions">
+        <a class="btn {{ things is empty and not with_venue ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ manage_url }}" data-wizard-done-manage>{{ manage_key|trans }}</a>
+        {% if online_timing_url|default %}<a class="btn btn-outline-secondary" href="{{ online_timing_url }}" data-wizard-done-online-timing>{{ 'online_rounds.season.title'|trans }}</a>{% endif %}
+        {% if page_url is not null %}<a class="btn btn-outline-secondary" href="{{ page_url }}" data-wizard-done-open>{{ 'event_wizard.done.open_page'|trans }}</a>{% endif %}
+    </div>
+{% endblock %}
+
+{#- The one or two things still missing; `first_solid`: the first of them is the page's main button -#}
+{% macro things(things, name, first_solid) %}
             <ul class="wz-done-things">
                 {% for thing in things %}
-                    {%- set button_class = 'btn ' ~ (loop.first ? 'btn-primary' : 'btn-outline-primary') -%}
+                    {%- set button_class = 'btn ' ~ (first_solid and loop.first ? 'btn-primary' : 'btn-outline-primary') -%}
                     <li data-wizard-done-thing="{{ thing.key }}">
                         <span class="wz-icon" aria-hidden="true"><i class="bi {{ thing.icon }}"></i></span>
                         <div class="wz-done-what">
@@ -42,22 +69,4 @@
                     </li>
                 {% endfor %}
             </ul>
-        {% endif %}
-    </section>
-
-    {% if venue|default %}
-        {# Where people check in, and from when: what the organiser sends them (online-competitions/venue.md §3) #}
-        <section class="mng-card wz-done mt-3" data-wizard-done-venue>
-            <h3 class="mng-row-title">{{ venue.labelKey|trans }}</h3>
-            <p class="mng-row-sub mb-0">{{ venue.noteKey|trans(venue.noteParameters) }}</p>
-            {{ include('event_wizard/_get_ready_copy.html.twig', {row: venue}, with_context: false) }}
-            {% if venue.route is not null %}<p class="mt-2 mb-0"><a href="{{ path(venue.route, venue.routeParameters) }}">{{ (venue.done ? 'online_venue.settings.title' : venue.linkKey)|trans }}</a></p>{% endif %}
-        </section>
-    {% endif %}
-
-    <div class="wz-actions">
-        <a class="btn {{ things is empty ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ manage_url }}" data-wizard-done-manage>{{ manage_key|trans }}</a>
-        {% if online_timing_url|default %}<a class="btn btn-outline-secondary" href="{{ online_timing_url }}" data-wizard-done-online-timing>{{ 'online_rounds.season.title'|trans }}</a>{% endif %}
-        {% if page_url is not null %}<a class="btn btn-outline-secondary" href="{{ page_url }}" data-wizard-done-open>{{ 'event_wizard.done.open_page'|trans }}</a>{% endif %}
-    </div>
-{% endblock %}
+{% endmacro %}

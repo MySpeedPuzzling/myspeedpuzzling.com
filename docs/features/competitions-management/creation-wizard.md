@@ -91,6 +91,8 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   puzzles, the judges, the dates or the teams that are missing, and sharing the public page or publishing the draft. All of
   it is read from the data, the address can be opened again. The edit page still opens its checklist once after Publish.
   An online series with rounds has a button to "Online timing for all dates" beside "Manage" (venue-parts.md "As built: season").
+  With an online venue's check-in address (2026-12-21) its card stands right under the head, its Copy is the page's solid
+  button and the things follow in a card of their own, every one an outline ("Manage" too).
 - "Finish later" is offered from the moment there is a draft (not on a new event's Basics), also on Extras.
 - A day in the past is said on Basics ("Did the event already happen?" with the link to that path) and can be saved. "Add
   the next dates" starts today at the earliest, and a list whose answers changed since offers "Update the list of dates"

@@ -368,6 +368,12 @@ final class OnlineVenueHostPagesTest extends WebTestCase
                     self::assertSame($isTeam ? [OnlineVenueScene::PASSCODE] : [], $card->filter('[data-get-ready-passcode]')->extract(['data-online-join-copy-url-value']));
                     self::assertSame($isTeam, str_contains((string) $this->browser->getResponse()->getContent(), OnlineVenueScene::PASSCODE));
                     self::assertCount($isTeam ? 1 : 0, $card->filter('a[href^="' . $settings . '"]'));
+
+                    if ($page === $done) {
+                        // "All set": copying the check-in address is the page's one solid button, the rest outlines
+                        self::assertSame(['Copy'], $crawler->filter('main .btn-primary')->each(static fn (Crawler $button): string => trim($button->text())));
+                        self::assertCount(1, $card->filter('[data-get-ready-copy] button.btn-primary'));
+                    }
                 }
 
                 self::assertStringNotContainsString('Once the event is published', $crawler->text(), 'it is published');

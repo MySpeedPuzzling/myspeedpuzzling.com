@@ -65,8 +65,13 @@ test('calibration stops at CPU, at low fps and at a CPU limit', () => {
 
     assert.equal(calibrationStop({ cpuBusy: 0.5, cameras: [fine] }), null);
     assert.match(calibrationStop({ cpuBusy: 0.8, cameras: [fine] }), /CPU 80 %/);
-    assert.match(calibrationStop({ cpuBusy: 0.5, cameras: [summarise(camera(18))] }), /18.0 fps/);
-    assert.match(calibrationStop({ cpuBusy: 0.5, cameras: [summarise(camera(24, { q: 'cpu' }))] }), /cpu/);
+    assert.match(calibrationStop({ cpuBusy: 0.5, cameras: [summarise(camera(18))] }), /in only 0 %/);
+    assert.match(calibrationStop({ cpuBusy: 0.5, cameras: [summarise(camera(24, { q: 'cpu' }))] }), /cpu in 100 %/);
+    // One camera dipping for one sample while another joins does not stop the calibration
+    const dip = summarise(camera([24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 3, 24, 24, 24, 24, 24, 24, 24]));
+    assert.equal(calibrationStop({ cpuBusy: 0.5, cameras: [fine, dip] }), null);
+    // Only the step's own window counts
+    assert.equal(summarise(camera([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24]), { sinceMs: 1000 + 4000 + 10 * 5000 }).sent.healthyShare, 1);
 });
 
 test('CPU busy from /proc/stat', () => {

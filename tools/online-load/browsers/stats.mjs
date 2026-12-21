@@ -37,8 +37,46 @@ export function meeting1206(text) {
     return /(?:error|code|status)\D{0,5}1206\b/i.test(value) ? 'other' : 'hint';
 }
 
+/**
+ * Where the text was seen decides too: in an error (a console error, a page error, a refused key, a text frame of the
+ * signalling socket) any 1206 that is not a full meeting's is at least `other` - "Failed to join: 1206" could be one
+ */
+export function kind1206(text, { inError = false } = {}) {
+    const kind = meeting1206(text);
+
+    return kind === 'hint' && inError ? 'other' : kind;
+}
+
 export function isMeetingFull(text) {
     return meeting1206(text) === 'full';
+}
+
+/**
+ * Every 1206 of a run, of all kinds: `full` and `other` fail their device; `hint` (a console log line) and `ws`
+ * (bytes in a binary socket frame) do not, but doc §5.2 step 2's probe needs none of any kind - so the run's verdict
+ * names them
+ */
+export function codes1206Of(devices) {
+    const sum = (code) => devices.reduce((total, device) => total + (device.codes?.[code] ?? 0), 0);
+    const tally = { full: sum('1206'), other: sum('1206_other'), hint: sum('1206_hint'), ws: sum('ws_1206') };
+
+    return { ...tally, any: tally.full + tally.other + tally.hint + tally.ws };
+}
+
+export function runVerdict(summaries) {
+    const bad = summaries.filter((summary) => summary.verdict !== 'ok').length;
+    const devices = bad === 0 ? `ok - all ${summaries.length} devices` : `${bad} of ${summaries.length} devices with problems`;
+    const tally = codes1206Of(summaries);
+
+    if (tally.any === 0) {
+        return `${devices}; no 1206 of any kind`;
+    }
+
+    const parts = [['full', 'next to a full meeting\'s words'], ['other', 'of unknown meaning'], ['hint', 'in log lines'], ['ws', 'in binary socket frames']]
+        .filter(([key]) => tally[key] > 0)
+        .map(([key, words]) => `${tally[key]} ${words}`);
+
+    return `${devices}; 1206 seen: ${parts.join(', ')} - read the errors (step 2 needs none of any kind)`;
 }
 
 // The encoder and the bandwidth estimate ramp up after a join (~20 s locally, 2026-12-21)
@@ -137,11 +175,14 @@ export const TILE_WARM_UP_MS = 10000;
  * The tiles a page painted, from its <video> elements (COLLECT `videos`): per tile (track id) its fps between two
  * samples from the painted frames, its height. Only samples from `sinceMs` on (a lounge viewer: after its Finished tap)
  */
-export function tilesOf(samples, { sinceMs = null, area = 'tile' } = {}) {
+export function tilesOf(samples, { sinceMs = null, area = 'tile', minTiles = 1 } = {}) {
     const last = {};
     const firstSeen = {};
     const fps = [];
     const counts = [];
+    // Tiles at once, from the tap's first 10 s on (the tiles still arriving before that)
+    let countedSamples = 0;
+    let enoughSamples = 0;
     let heightSamples = 0;
     let heightOk = 0;
     let painted = 0;
@@ -154,6 +195,14 @@ export function tilesOf(samples, { sinceMs = null, area = 'tile' } = {}) {
 
         const tiles = (sample.videos ?? []).filter((video) => video.area === area && video.track !== null);
         counts.push(tiles.length);
+
+        if (sinceMs === null || sample.atMs - sinceMs >= TILE_WARM_UP_MS) {
+            countedSamples += 1;
+
+            if (tiles.length >= minTiles) {
+                enoughSamples += 1;
+            }
+        }
 
         for (const tile of tiles) {
             firstSeen[tile.track] ??= sample.atMs;
@@ -182,6 +231,9 @@ export function tilesOf(samples, { sinceMs = null, area = 'tile' } = {}) {
         distinct: Object.keys(firstSeen).length,
         shownMax: counts.length === 0 ? 0 : Math.max(...counts),
         shownMedian: quantile(counts, 0.5),
+        minTiles,
+        // The share of samples (after the first 10 s) with at least minTiles tiles at once - one full moment is not enough
+        enoughTilesShare: countedSamples === 0 ? null : enoughSamples / countedSamples,
         fpsMedian: quantile(fps, 0.5),
         fpsP5: quantile(fps, 0.05),
         healthyShare: fps.length === 0 ? null : fps.filter((value) => value >= TILE_HEALTHY_FPS).length / fps.length,
@@ -410,7 +462,7 @@ export function summarise(device, { sinceMs = null } = {}) {
     // The stage host's camera can give at most its clip's rate (24 fps) - judged against that, not the 30 fps it may send
     const capFps = Number.isFinite(device.capFps) ? Math.min(device.capFps, LAYER_MAX_FPS[mainLayer]) : LAYER_MAX_FPS[mainLayer];
     const healthyFps = capFps * HEALTHY_SHARE;
-    const tiles = device.role === 'lounge' ? tilesOf(device.samples, { sinceMs: device.loungeAtMs ?? Infinity }) : null;
+    const tiles = device.role === 'lounge' ? tilesOf(device.samples, { sinceMs: device.loungeAtMs ?? Infinity, minTiles: device.minTiles ?? 1 }) : null;
     const audio = audioOf(device.samples);
     const healthyShare = main.length === 0 ? null : main.filter((fps) => fps >= healthyFps).length / main.length;
     const limited = Object.entries(limits).filter(([reason]) => reason !== 'none').reduce((sum, [, n]) => sum + n, 0);
@@ -478,9 +530,12 @@ function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, hea
         } else if (!tiles || tiles.distinct === 0) {
             problems.push('no lounge tile shown');
         } else {
-            // Run B wants a full page: --lounge-min-tiles 16
+            // Run B wants a full page all the time: --lounge-min-tiles 16 in ≥ 95 % of the samples after the first 10 s
+            // (16 once and 4 afterwards is no full page)
             if (tiles.shownMax < minTiles) {
                 problems.push(`at most ${tiles.shownMax} tiles at once (expected ≥ ${minTiles})`);
+            } else if (tiles.enoughTilesShare !== null && tiles.enoughTilesShare < 0.95) {
+                problems.push(`≥ ${minTiles} tiles at once in only ${Math.round(tiles.enoughTilesShare * 100)} % of samples`);
             }
 
             if (tiles.heightOkShare !== null && tiles.heightOkShare < 0.95) {
@@ -513,6 +568,18 @@ function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, hea
 
     if ((codes?.['429'] ?? 0) > 0) {
         problems.push('429 from the video API');
+    }
+
+    // The key endpoints: a refusal (403 = banned / not allowed), a full studio or the video server out of reach (5xx)
+    // fails the device; their 409s and 422s are the pages' normal "not yet" (not the active device, not joined yet)
+    for (const [code, n] of Object.entries(codes ?? {})) {
+        if (code === '403' || /^5\d\d$/.test(code)) {
+            problems.push(`${code} from a key endpoint ×${n}`);
+        }
+    }
+
+    if ((codes?.studio_full ?? 0) > 0) {
+        problems.push(`studio full ×${codes.studio_full}`);
     }
 
     if (sending && firstSendMs === null) {

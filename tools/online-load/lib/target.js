@@ -101,8 +101,10 @@ const LOCAL_HOSTS = [
     /^\[::1\]$/,
     /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(localhost|test)$/,
     /^host\.docker\.internal$/,
-    // A Docker container name on the stack's network (dotless: `olt-web`)
-    /^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/,
+    // A Docker container name on the stack's network (dotless: `olt-web`). A letter first: a dotless number -
+    // `3405803777`, `0x7f000001`, `017700000001` - is an IPv4 address to fetch and Chromium (WHATWG: a last label of
+    // digits only or 0x + hex), which could be anybody's, production's too
+    /^[a-z][a-z0-9_-]*$/,
 ];
 
 /**
@@ -110,6 +112,21 @@ const LOCAL_HOSTS = [
  * no URL class, so this parses by hand.
  */
 export function hostOf(url) {
+    return partsOf(url).host;
+}
+
+/**
+ * Scheme, host and port as one string (`https://sandbox.myspeedpuzzling.com`, `http://olt-web:8080`), the scheme's
+ * default port left out - two addresses go to the same server exactly when these are equal
+ */
+export function originOf(url) {
+    const { scheme, host, port } = partsOf(url);
+    const defaultPort = scheme === 'https' ? '443' : '80';
+
+    return `${scheme}://${host}${port === null || port === defaultPort ? '' : `:${port}`}`;
+}
+
+function partsOf(url) {
     const match = String(url).match(/^(https?):\/\/([^/?#]*)(?:[/?#]|$)/i);
 
     if (!match) {
@@ -128,7 +145,7 @@ export function hostOf(url) {
         throw new Error(`Not an http(s) address: ${url}`);
     }
 
-    return hostPort[1].toLowerCase();
+    return { scheme: match[1].toLowerCase(), host: hostPort[1].toLowerCase(), port: hostPort[2] === undefined ? null : String(Number(hostPort[2])) };
 }
 
 export function isLocalHost(host) {

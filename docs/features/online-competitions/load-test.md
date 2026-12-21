@@ -271,16 +271,21 @@ Flags on **every** browser, no exception (in the code, not an option):
   cameras still solving; everyone: the lounge's cameras, i.e. the finished people's - Run B needs both, the wall early
   in the round, everyone once most have finished). Each tile's `<video>` is read: painted frames → fps, height,
   dropped frames; judged after its first 10 s on ≥ 180p and ≥ 18 fps (the small layer's 20 fps × 90 %) in ≥ 95 % of
-  samples, and on `--lounge-min-tiles` at once (Run B: 16 - a viewer with one tile would pass otherwise). Not built:
+  samples, and on `--lounge-min-tiles` at once in ≥ 95 % of the samples from 10 s after the tap (Run B: 16 - a viewer
+  with one tile, or with 16 once and 4 afterwards, would pass otherwise). Not built:
   the lounge's voices (§2.2's "12 voices": open microphones in the lounge); and `--calibrate` for viewers (it needs a fixed set of finished cameras to watch) - calibrate them by
   hand, a fixed `--lounge` on one box and the CPU off the report's timeline.
 - **Collected per page, every 5 s** (`browsers/stats.mjs`, a hook on `RTCPeerConnection`): `getStats()` - outgoing
   fps, frame height and `qualityLimitationReason` per layer, the camera's own fps (`media-source`), incoming fps,
   dropped frames and freezes, loss (`remote-inbound-rtp`), sound out / in and the microphone's energy, connection
   state; every `<video>` on the page (painted frames, height); the join time (navigation → ready); console errors;
-  **1206** wherever it shows (console, the key answers, WebSocket frames - counted only next to a full meeting's words,
-  §3.3); 4xx of the key endpoints. Drop and rejoin: `--rejoin N --rejoin-after S` closes N camera pages at S seconds
-  and opens them again. `--shots` (local only): a picture of every page at the end.
+  **1206** wherever it shows (console, page errors, the key answers, WebSocket frames - §3.3: next to a full meeting's
+  words `1206`, any other in an error or a text frame `1206_other`, both fail the device; in a log line `1206_hint`, in
+  a binary frame `ws_1206`, which fail no device but stand in the run's verdict); 4xx/5xx of the key endpoints (403,
+  5xx and "studio full" fail the device, their 409/422 are the pages' "not yet"). Drop and rejoin: `--rejoin N
+  --rejoin-after S` closes N camera pages at S seconds and opens them again. `--shots`: a picture of a page whose step
+  failed (local, sandbox) and locally of every page at the end; refused on production, no pictures without it. At
+  07:00 on production every browser closes at once; 20 s later the process exits whatever it is doing (exit code 3).
 - Plus the box itself: CPU every 5 s in the report's timeline (`/proc/stat`; in a capped container the cap's own use),
   so a slow box is never mistaken for slow video. The first 20 s of a camera's sending are its warm-up and are not
   judged. `--calibrate`: +`--step` cameras (5) every `--step-every` seconds (120, at least 60) until, over the step's
@@ -347,8 +352,10 @@ devices, or ~14 camera + 14 second devices. **The dry run measures the real numb
   ([error codes](https://developers.cloudflare.com/realtime/realtimekit/humans/core/error-codes/)). [measured 2026-12-21]
   The same number has a second meaning: the web SDK in our build throws 1206 for "MANUAL subscription mode was not
   activated" (Cloudflare's [view modes](https://developers.cloudflare.com/realtime/realtimekit/humans/core/view-modes/)
-  page says so too). The runner counts `1206` only next to a full meeting's words; any other error-shaped 1206 is
-  `1206_other` (read its line in the errors), any other number 1206 `1206_hint`. The only number found is an
+  page says so too). The runner counts `1206` only next to a full meeting's words; any other 1206 that is error-shaped
+  or seen in an error (console error, page error, a refused key, a text socket frame) is `1206_other` - it fails the
+  device too, read its line in the errors; a number 1206 in a log line is `1206_hint`, in a binary frame `ws_1206`, and
+  the run's verdict names those as well. The only number found is an
   unofficial "100 per session" in a third-party file. **Our hall is one meeting of ~305 peers, so this is the first question:**
   a support ticket to Cloudflare before any server is rented, plus a cheap probe in the dry run (110 idle browsers in one
   meeting).
@@ -541,16 +548,18 @@ bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --
 #    --duration counts once a box's browsers are all open (~4 s each), so both overlap for 5 min
 bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 360  # CCX63
 bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 560  # CPX62
-#    passes when all 110 stay connected and neither report has a 1206 of any kind. "1206" (next to a full meeting's
-#    words) = no-go for the one-hall design (§6) - stop here and tell Jan; "1206_other" (in the verdict too) = read its
-#    line in the report's errors first (the SDK's own 1206 = manual subscription, §3.3) and tell Jan either way
+#    passes when all 110 stay connected and both reports' verdicts end in "no 1206 of any kind". "1206" (next to a
+#    full meeting's words) = no-go for the one-hall design (§6) - stop here and tell Jan; any other kind ("of unknown
+#    meaning", "in log lines", "in binary socket frames") = read its lines in the report's errors first (the SDK's own
+#    1206 = manual subscription, §3.3) and tell Jan either way
 # 3. The dry run with 20 (HOST_EMAIL / HOST_PASSWORD exported in this shell): a stage host on air with camera + tone
 #    before the start, host 1 starts the round 60 s after the last device, 3 cameras drop and rejoin 4 min after the
 #    start, 2 lounge viewers (links 130-131, right after the cameras' 120-129) tap Finished 2 min after the start and
-#    watch the Puzzle wall - the 10 cameras still solving, so 10 tiles each; at the same time on the CPX62 the k6
-#    phones of the same round (links 140-159):
+#    watch the Puzzle wall - the 10 cameras still solving, so 10 tiles each, at least 7 in 95 % of the samples (the 3
+#    that drop and rejoin are gone for a while); at the same time on the CPX62 the k6 phones of the same round (links
+#    140-159):
 bash node.sh browsers/run.mjs --target sandbox --name dry20 --offset 120 --cameras 10 --seconds 10 --hosts 1 \
-  --spectators 5 --stage 1 --lounge 2 --lounge-after 120 --lounge-min-tiles 10 --max-browsers 29 --start-in 60 \
+  --spectators 5 --stage 1 --lounge 2 --lounge-after 120 --lounge-min-tiles 7 --max-browsers 29 --start-in 60 \
   --duration 660 --rejoin 3 --rejoin-after 240                                                          # CCX63
 #    the report's "stageReached" must say the picture and sound reached every camera and lounge page
 SCRIPT=evening bash k6.sh dry20-k6 -e TARGET=sandbox -e ROSTER=/input/roster.json -e OFFSET=140 -e N=20 \

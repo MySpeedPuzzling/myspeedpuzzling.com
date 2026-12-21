@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Logging;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Value\OnlinePairingCodeText;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -37,7 +38,10 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - on the online venue's routes (`online_venue*`, docs/features/online-competitions/venue.md §3) the secrets of its three
  *   cookies (OnlineVenueCookie): a guest's personal link, a waiting check-in's secret and "Send your time"'s sender key
  *   (venue-parts.md §5) - the venue's URLs carry none -
- *   and the one its check-in form posts (the same kind of secret, before the check-in is made).
+ *   and the one its check-in form posts (the same kind of secret, before the check-in is made); the door's QR key in its
+ *   cookie and in the address, and the remembered device's signed check-in (venue.md §3 "As built: the door");
+ * - every venue door key as a query parameter (`?k=` / `&k=` / a query string starting with `k=`, 22 characters), on any
+ *   address and without a request - the QR code's address is `/play/{slug}?k=<key>`.
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
  */
@@ -64,6 +68,12 @@ final readonly class OnlineTokenRedactor
     /** The gallery page's path in each language, `/g` the short link (and its card) - the Japanese one also percent-encoded */
     private const string GALLERY_SEGMENT = '(?:g|galerie|gallery|galeria|ギャラリー|%E3%82%AE%E3%83%A3%E3%83%A9%E3%83%AA%E3%83%BC)';
 
+    /**
+     * The online venue QR code's door key as a query parameter (VenueDoorKeys::QUERY_PARAMETER, `k`): `?k=`, `&k=`, a
+     * query string that starts with it (Sentry's `query_string`), also URL-encoded - a 22-character key only
+     */
+    private const string DOOR_KEY_PATTERN = '/(^|[?&]|%(?:25)?3F|%(?:25)?26)(k(?:=|%(?:25)?3D))([1-9A-HJ-NP-Za-km-z]{22})(?![1-9A-HJ-NP-Za-km-z])/i';
+
     /** A slash, JSON-escaped or URL-encoded - also encoded twice (a `return=` inside a `return=`) */
     private const string ACCOUNT_SLASH = '(?:\\\\?/|%(?:25)?2F)';
 
@@ -89,6 +99,10 @@ final readonly class OnlineTokenRedactor
 
         if (self::mayHoldAnAccountLinkPath($text)) {
             $text = (string) preg_replace(self::accountLinkPattern(), '$1' . self::REDACTED, $text);
+        }
+
+        if (self::mayHoldADoorKey($text)) {
+            $text = (string) preg_replace(self::DOOR_KEY_PATTERN, '$1$2' . self::REDACTED, $text);
         }
 
         if (self::mayHoldAGalleryPath($text)) {
@@ -165,6 +179,10 @@ final readonly class OnlineTokenRedactor
 
             if (self::mayHoldAnAccountLinkPath($value) && preg_match_all(self::accountLinkPattern(), $value, $accountMatches) !== false) {
                 $tokens = $accountMatches[2];
+            }
+
+            if (self::mayHoldADoorKey($value) && preg_match_all(self::DOOR_KEY_PATTERN, $value, $keyMatches) !== false) {
+                $tokens = [...$tokens, ...$keyMatches[3]];
             }
 
             if (self::mayHoldALinkPath($value) && preg_match_all(self::pattern(), $value, $matches) !== false) {
@@ -246,12 +264,26 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($route) && str_starts_with($route, 'online_venue')) {
-            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
+            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME, OnlineVenueCookie::KEY_NAME] as $name) {
                 $cookie = $request->cookies->get($name);
 
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
                     $tokens[] = $cookie;
                 }
+            }
+
+            // The venue QR code's door key in the address, before it goes into its cookie (venue.md §3 "As built: the door")
+            $doorKey = $request->query->get(VenueDoorKeys::QUERY_PARAMETER);
+
+            if (is_string($doorKey) && OnlineToken::looksValid($doorKey)) {
+                $tokens[] = $doorKey;
+            }
+
+            // A remembered device: `<check-in id>.<moment>.<signature>` - the whole value, then the signature alone
+            $known = $request->cookies->get(OnlineVenueCookie::KNOWN_NAME);
+
+            if (is_string($known) && substr_count($known, '.') === 2) {
+                $tokens = [...$tokens, $known, explode('.', $known)[2]];
             }
 
             // `<number>.<signature>` - the whole value first, then the number alone
@@ -314,6 +346,11 @@ final readonly class OnlineTokenRedactor
     /**
      * A cheap test before the gallery pattern: a `g` segment (with any slash) or one of the page's localised names
      */
+    private static function mayHoldADoorKey(string $text): bool
+    {
+        return stripos($text, 'k=') !== false || stripos($text, 'k%3D') !== false || stripos($text, 'k%253D') !== false;
+    }
+
     private static function mayHoldAGalleryPath(string $text): bool
     {
         return stripos($text, '/g/') !== false

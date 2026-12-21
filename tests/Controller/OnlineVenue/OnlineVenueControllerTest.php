@@ -53,6 +53,8 @@ final class OnlineVenueControllerTest extends WebTestCase
         $this->database = self::getContainer()->get(Connection::class);
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
         OnlineVenueScene::build($this->database, $this->messageBus);
+        // These pages as they were before the door's settings - the door itself: OnlineVenueDoorPagesTest
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
     }
 
     public function testTheAddressWithoutALanguageLeadsToThePageAndAnUnknownOneNowhere(): void

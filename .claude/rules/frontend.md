@@ -42,7 +42,8 @@ address to nobody. Two independent halves:
 - `{% set no_analytics = true %}` is for a page whose route does not tell; it also turns Turbo Drive off (galleries).
 - `PrivateAddressCanaryTest` asks about every new `{variable}` and `?parameter=` of a controller: a secret goes into
   `PrivateAddress`, anything else into the test's lists. `AnalyticsScriptTest` runs the real controller. Public on purpose:
-  `/play/{slug}`, `/@{code}`, `/puzzled/2026/{code}`.
+  `/play/{slug}`, `/@{code}`, `/puzzled/2026/{code}` - but the venue QR code's `?k=` is a secret (`QUERY_PARAMETERS`; the
+  page moves it into a cookie and redirects to the clean address at once, venue.md "As built: the door").
 
 ## Frontend Architecture
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`

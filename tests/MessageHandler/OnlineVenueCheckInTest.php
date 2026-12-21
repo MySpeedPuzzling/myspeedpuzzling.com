@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -225,12 +226,24 @@ final class OnlineVenueCheckInTest extends KernelTestCase
 
     public function testNobodyOnTheListJoinsByTheJoinLinksRulesOrWaitsForAHost(): void
     {
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
+
         // The join link is off: the round takes nobody by link - a host decides
         $waiting = $this->checkIn(name: 'Quinn Newcomer');
         self::assertFalse($waiting->isIn());
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Quinn Newcomer'"));
 
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+
+        // The Balanced door (the default): a name the list does not have waits for a host, join link or not
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::balanced());
+        $asked = $this->checkIn(name: 'Rowan Newcomer');
+        self::assertFalse($asked->isIn());
+        self::assertSame('pending', $this->statusOf($asked->checkInId));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Rowan Newcomer'"));
+        $this->database->executeStatement('DELETE FROM online_check_in_request');
+
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         $joined = $this->checkIn(name: 'Rowan Newcomer');
 
         self::assertTrue($joined->isIn());
@@ -283,6 +296,11 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM online_check_in_request WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
 
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        // The Balanced door: not on the list = a host decides, join link or not
+        self::assertFalse($this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN)->isIn());
+        $this->database->executeStatement('DELETE FROM online_check_in_request WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_ADMIN]);
+
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         $joined = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN);
         self::assertTrue($joined->isIn());
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->participant((string) $joined->participantId)['player_id']);
@@ -506,6 +524,7 @@ final class OnlineVenueCheckInTest extends KernelTestCase
 
     public function testARowTheCheckInMadeForAPlayerStaysTheirsWhenItIsTakenBack(): void
     {
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
         $joined = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN);
         self::assertTrue($joined->isIn());

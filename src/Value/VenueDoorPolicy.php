@@ -117,6 +117,34 @@ final readonly class VenueDoorPolicy
     }
 
     /**
+     * The door card's answer (templates/online_venue/_door_fields.html.twig): a preset is that preset, whatever the
+     * switches under "More options" say; Custom reads the switches - one a request does not know is Balanced's
+     *
+     * @param array<mixed> $form
+     */
+    public static function fromForm(array $form): self
+    {
+        $preset = is_string($form['preset'] ?? null) ? VenueDoorPreset::tryFrom($form['preset']) : null;
+        $policy = ($preset ?? VenueDoorPreset::Balanced)->policy();
+
+        if ($policy !== null) {
+            return $policy;
+        }
+
+        $balanced = self::balanced();
+        $who = is_string($form['who'] ?? null) ? VenueDoorWho::tryFrom($form['who']) : null;
+        $passcode = is_string($form['passcode'] ?? null) ? VenueDoorPasscode::tryFrom($form['passcode']) : null;
+
+        return new self(
+            $who ?? $balanced->who,
+            $passcode ?? $balanced->passcode,
+            ($form['qr'] ?? null) === '1',
+            ($form['remember'] ?? null) === '1' ? self::REMEMBER_DAYS : 0,
+            ($form['account'] ?? null) === '1',
+        );
+    }
+
+    /**
      * What a column holds - anything it does not know is Balanced's, so a damaged value never opens the door wider than
      * the default
      *

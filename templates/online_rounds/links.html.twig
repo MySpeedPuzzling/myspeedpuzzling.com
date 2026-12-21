@@ -73,6 +73,16 @@
                 </div>
                 <a href="{{ path('online_venue_attendance', {competitionId: competition_id}) }}" class="mng-quiet">{{ 'online_venue.links_card.open'|trans }}</a>
             </div>
+            {# Which door the venue keeps for this event (venue.md §3 "As built: the door"): its own, or the venue's #}
+            <div class="mng-row" data-online-venue-door-row>
+                <div class="mng-row-main mng-setting">
+                    <div class="mng-setting-name">{{ 'online_venue.door_settings.title'|trans }}</div>
+                    <div class="mng-setting-value">{{ include('online_venue/_door_in_use.html.twig', {venue: venue, competition: competition}, with_context: false) }}</div>
+                </div>
+                {% if is_granted('ORGANIZATION_EDIT', venue.organization.id.toString) %}
+                    <a href="{{ path('online_event_door', {competitionId: competition_id}) }}" class="mng-quiet" data-online-event-door-link>{{ 'online_venue.door_settings.change'|trans }}</a>
+                {% endif %}
+            </div>
         </div>
     {% endif %}
 

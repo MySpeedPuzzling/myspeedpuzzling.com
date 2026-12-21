@@ -25,8 +25,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *   one nobody here gave is no device, never a refusal - the next form gives a real one. The venue paths, 1 day.
  * - `msp_venue_key` (KEY_NAME) - the venue's door key a QR code brought (VenueDoorKeys): the address `/play/{slug}?k=…`
  *   puts it here and leads on to the address without it at once, so the key never stays in an address bar, a history,
- *   a Referer or the page's analytics. Checked only when the form is sent (a wrong one = a wrong passcode, counted the
- *   same), forgotten once used or refused. The venue paths only, KEY_LIFETIME_SECONDS.
+ *   a Referer or the page's analytics. The page asks the door whether it counts (no passcode field then); the sent form
+ *   decides (a wrong one = a wrong passcode, counted the same), forgotten once used or refused. The venue paths only, KEY_LIFETIME_SECONDS.
  * - `msp_venue_known` (KNOWN_NAME) - "remember this device" (VenueDoorPolicy::$rememberDays): `<check-in id>.<issued at>.
  *   <signature>`, signed by us with the venue's id. The door recognises the device across the venue's events while the
  *   check-in it names still let a guest in (no take-back), the days the door remembers have not passed since it was

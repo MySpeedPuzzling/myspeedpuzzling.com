@@ -1,0 +1,8 @@
+{#
+    One quiet line: which door the online venue keeps for this event (venue.md §3 "As built: the door") - the event's
+    own or the venue's, and its preset. Variables: venue (OnlineVenue), competition (Competition).
+#}
+{%- set door = venue.doorOf(competition) -%}
+<span data-venue-door-in-use="{{ door.preset.value }}">
+    {{- ((competition.onlineDoor is not null ? 'online_venue.door_settings.in_use_own' : 'online_venue.door_settings.in_use_venue')|trans({'%preset%': ('online_venue.door_settings.presets.' ~ door.preset.value ~ '.title')|trans})) -}}
+</span>

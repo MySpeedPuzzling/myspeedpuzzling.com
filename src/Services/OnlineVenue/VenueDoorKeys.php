@@ -31,6 +31,14 @@ final readonly class VenueDoorKeys
         return OnlineToken::fromBytes(substr($bytes, 0, 16));
     }
 
+    /**
+     * The venue's address ($address = its `/play/{slug}`) as its QR code carries it
+     */
+    public function addressWithKey(OnlineVenue $venue, string $address): string
+    {
+        return $address . '?' . self::QUERY_PARAMETER . '=' . $this->keyOf($venue);
+    }
+
     public function matches(OnlineVenue $venue, null|string $key): bool
     {
         return $key !== null && OnlineToken::looksValid($key) && hash_equals($this->keyOf($venue), $key);

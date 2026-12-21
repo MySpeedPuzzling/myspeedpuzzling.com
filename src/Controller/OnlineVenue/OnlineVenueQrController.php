@@ -8,8 +8,10 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueQrFile;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -25,6 +27,7 @@ final class OnlineVenueQrController extends AbstractController
     public function __construct(
         private readonly OnlineVenueRepository $venueRepository,
         private readonly OnlineVenueQrFile $qrFile,
+        private readonly VenueDoorKeys $doorKeys,
     ) {
     }
 
@@ -41,15 +44,22 @@ final class OnlineVenueQrController extends AbstractController
         requirements: ['organizationId' => FirstTryConflictsController::ID_REQUIREMENT, 'format' => 'png|svg'],
         methods: ['GET'],
     )]
-    public function __invoke(string $organizationId, string $format): Response
+    public function __invoke(Request $request, string $organizationId, string $format): Response
     {
         $this->denyAccessUnlessGranted(OrganizationEditVoter::ORGANIZATION_EDIT, $organizationId);
         $venue = $this->venueRepository->findOfOrganization($organizationId) ?? throw $this->createNotFoundException();
         $address = $this->generateUrl('online_venue_link', ['slug' => $venue->slug], UrlGeneratorInterface::ABSOLUTE_URL);
+        // ?door=1: the code that stands for the passcode, with the door key - only while the door lets it
+        $withKey = $request->query->getBoolean('door');
+
+        if ($withKey) {
+            $venue->door()->qrCounts() || throw $this->createNotFoundException();
+            $address = $this->doorKeys->addressWithKey($venue, $address);
+        }
 
         return new Response($format === 'png' ? $this->qrFile->png($address) : $this->qrFile->svg($address), headers: [
             'Content-Type' => $format === 'png' ? 'image/png' : 'image/svg+xml',
-            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, 'play-' . $venue->slug . '.' . $format),
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, 'play-' . $venue->slug . ($withKey ? '-door' : '') . '.' . $format),
             'Cache-Control' => 'private, no-store',
         ]);
     }

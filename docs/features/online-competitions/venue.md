@@ -728,6 +728,72 @@ keep that file within its budget; still true):
   `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
   others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
 
+### As built: the door (branch `venue-door`, 2026-12-21)
+
+Jan, 2026-12-21: prefer the MySpeedPuzzling account, no passcode for whoever has the QR code, is signed in or is
+remembered; configurable from the most secure to the most convenient, set by the organiser; **Balanced** is the default.
+
+**Policy.** `VenueDoorPolicy` (value object, jsonb `online_venue.door`; the event's own door: nullable jsonb
+`competition.online_door`, read through `OnlineVenue::doorOf($competition)`): `who` (`VenueDoorWho`: `list` / `list_and_asked`
+/ `anyone`), `passcode` (`VenueDoorPasscode`: `everyone` / `strangers` / `nobody`), `qr` (the QR code skips the passcode -
+only counts under `strangers`, `qrCounts()`), `remember_days` (0 or `REMEMBER_DAYS` 60), `account` (no guests).
+`VenueDoorPreset` (secure / balanced / convenient / custom) is derived from the switches, never stored. `fromArray()`
+falls back to Balanced field by field, so `'{}'` (the column's default, every venue from before) and a damaged value are
+Balanced. **Existing venues are Balanced**: a walk-in whose name the list has not waits for a host instead of joining by
+the join link (that is Most convenient's "anyone" now).
+
+| Preset | Who | Passcode | QR skips it | Remember | Account |
+|---|---|---|---|---|---|
+| Most secure | my list only | everyone | off | off | required |
+| Balanced | my list + people I let in | only people we don't recognise | on | 60 days | guests welcome |
+| Most convenient | anyone with the address | nobody | on | 60 days | guests welcome |
+
+**Recognised** (`VenueDoor::assess()` → `VenueDoorAssessment` with a `VenueDoorProof`, strongest first): a host of the
+event (ONLINE_ROUNDS_MANAGE - the page shows them a host card, `host.html.twig`, "Take part yourself" = `?form=1`); a
+signed-in player with a going, **proven** place (`isProvenToBeThePlayers()`, not taken back - a claim is nobody's proof);
+a remembered device; the venue's current QR key. Being recognised replaces the passcode **only**: the list, the name rules,
+substitutes, Turnstile and the limits stay. `opens()` = venue open and (no passcode asked or the right one).
+`CheckInToVenueHandler` decides under the event lock; the page asks the same door only to show or hide the passcode field
+(`passcode_events`), and `OnlineVenueAttempts::attemptDoor()` counts what the door counted as wrong.
+
+**Refusals.** Wrong passcode, closed venue and a wrong or old QR key = the one `door` 422 (an old key with an empty
+passcode says "This QR code no longer opens the door" and drops the cookie, counted the same). `AccountRequired` (a guest
+at an account-only door; also the host's yes to a guest - `VenueAnswerRefusal::AccountRequired` - "Send your time" -
+`UnofficialResultRefusal::AccountRequired` -, the guest welcome-back and new partners by name), `NotOnList` (only my
+list: a neutral line, no request). `list_and_asked` = a request; `anyone` + the join link + an open solo round = joins as
+before (`newPeopleLeft` is 0 at every other door).
+
+**The QR key** (`VenueDoorKeys`): HMAC(kernel secret, venue id + `online_venue.door_key_seed`), 16 bytes as a 22-character
+base58 token, compared with `hash_equals`, never stored, never the passcode. The seed changes with "Make a new QR code"
+(`RenewOnlineVenueDoorKey`), a new passcode and closing the venue - each kills every printed copy (a kernel secret
+rotation too). The address QR on the label stays keyless; the door QR is its own block on the settings page
+(`online_venue_qr?door=1`, only while `qrCounts()`). `/play/{slug}?k=…` and `/{locale}/play/{slug}?k=…` put the key into
+`msp_venue_key` (venue paths, 2 h) and answer 302 to the same address without it (other parameters kept, `no-store`,
+`Referrer-Policy: no-referrer`) - the key never stays in an address bar, a history or a Referer; `k` is a
+`PrivateAddress::QUERY_PARAMETERS` (no analytics) and `OnlineTokenRedactor` redacts `?k=` / `%3Fk%3D` anywhere and the
+cookie on venue routes (Sentry: `OnlineTokenSentryScrubber`). Used once = forgotten.
+
+**Remembered device** (`msp_venue_known` = `<check-in id>.<issued at>.<HMAC with the venue id>`, venue paths, 60 days,
+HttpOnly/Secure/Lax): set when a guest gets in while the door remembers. The handler judges it: signature, issued within
+the door's days, after `online_venue.devices_forgotten_at` ("Forget all devices", `ForgetOnlineVenueDevices`), the
+check-in it names still admitted or accepted (a take-back ends it) and still nobody's account. It recognises the device
+across the venue's events, but a new event still needs the list or the door's rules. A signed-in player is remembered by
+the account (`latestInOfPlayerAtVenue`), no cookie. "Not you?" forgets it with the other cookies.
+
+**Host side.** Settings card "Who gets in" (`_door_fields.html.twig` + `venue_door_controller.js`: preset radios, the
+switches under "More options", Custom when they match no preset), the door QR + "Make a new QR code", "Forget all devices"
+(`ChangeOnlineVenueDoor`, all in `ChangeOnlineVenueDoorHandler`). An event's own door: `online_event_door`
+(`/en/online-competitions/{competitionId}/door`, ORGANIZATION_EDIT, "Same as the venue" = null, `ChangeEventVenueDoor`),
+linked from the door row of the Online timing page's venue card. The attendance view says how each person got in
+(`online_check_in_request.via`: account / device / qr / passcode / open; "personal link" derived for who checked in by
+opening it; old rows nothing); the attendance and Online timing pages carry one quiet "door in use" line
+(`_door_in_use.html.twig`; not the control room, whose partial has neither venue nor event).
+
+**Invariants, every preset** (`OnlineVenueDoorTest` data provider): a typed name never opens a place linked to an
+account; a substitute always waits for a host; a closed venue lets nobody in (hosts neither); results reach a profile only
+through a proven account; guests keep Turnstile and the limits; no guest sees the list's names; watching makes nobody a
+participant. Pages: `OnlineVenueDoorPagesTest` (cookie flags and paths, the key off the address on both routes).
+
 ## 4. Two devices (C)
 
 Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second screen only shows.

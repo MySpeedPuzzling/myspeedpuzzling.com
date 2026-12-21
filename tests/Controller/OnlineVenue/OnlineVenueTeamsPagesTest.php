@@ -55,6 +55,8 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->database = self::getContainer()->get(Connection::class);
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
         OnlineVenueScene::build($this->database, $this->messageBus);
+        // These pages as they were before the door's settings - the door itself: OnlineVenueDoorPagesTest
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         // The answer is kept for seconds, also from one test to the next - the scenes' people are written by SQL, which tells nobody
         self::getContainer()->get(PartnersOfEvent::class)->forget(OnlineVenueScene::COMPETITION);
     }

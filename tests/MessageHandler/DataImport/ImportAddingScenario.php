@@ -300,7 +300,7 @@ trait ImportAddingScenario
     private function rowNow(string $rowId): array
     {
         $row = $this->pairingDatabase()->fetchAssociative(
-            'SELECT state, failure, solving_time_id, result_made, collection_item_id, wish_list_item_id, already_yours_how, already_yours_solving_time_id, batch_id, undo_id, made FROM data_import_row WHERE id = :id',
+            'SELECT state, failure, solving_time_id, result_made, collection_item_id, wish_list_item_id, already_yours_how, already_yours_solving_time_id, batch_id, undo_id, made, photo FROM data_import_row WHERE id = :id',
             ['id' => $rowId],
         );
         self::assertIsArray($row);

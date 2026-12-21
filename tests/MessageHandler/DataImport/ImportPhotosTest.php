@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\MessageHandler\DataImport;
+
+use SpeedPuzzling\Web\Entity\DataImport;
+use SpeedPuzzling\Web\Entity\DataImportSheet;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Exceptions\DataImportNotFound;
+use SpeedPuzzling\Web\Message\BringImportPhotos;
+use SpeedPuzzling\Web\Message\FetchImportPhotos;
+use SpeedPuzzling\Web\Message\ReadWaitingImports;
+use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
+use SpeedPuzzling\Web\MessageHandler\FetchImportPhotosHandler;
+use SpeedPuzzling\Web\Query\GetImportPhotos;
+use SpeedPuzzling\Web\Results\ImportPhotos;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses;
+use SpeedPuzzling\Web\Tests\TestDouble\ImportPhotoHttpMock;
+use SpeedPuzzling\Web\Value\DataImport\PuzzleTrackerPhoto;
+use SpeedPuzzling\Web\Value\DataImportUndoScope;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+
+/**
+ * The photos a Puzzle Tracker file links to (docs/features/data-import/photos.md): only when the player asks, only their own
+ * uploads, never on a result that has a photo, never twice.
+ */
+final class ImportPhotosTest extends KernelTestCase
+{
+    use ImportAddingScenario;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        ImportPhotoHttpMock::reset();
+        FixedHostAddresses::reset();
+    }
+
+    protected function tearDown(): void
+    {
+        ImportPhotoHttpMock::reset();
+        FixedHostAddresses::reset();
+        parent::tearDown();
+    }
+
+    public function testThePlayersOwnPhotosComeToTheirResultsOnceAskedFor(): void
+    {
+        [$player, $import, $sheet, $rows] = $this->importWithPhotos('photos', [
+            'own' => self::link('own'),
+            'port' => str_replace('.com/v0', '.com:443/v0', self::link('port')),
+            'catalogue' => 'https://storage.googleapis.com/puzzletracker-96482.appspot.com/puzzle-images/zq.jpg',
+            'none' => null,
+            'taken' => self::link('taken'),
+            'gone' => self::link('gone'),
+            'page' => self::link('page'),
+            'down' => self::link('down'),
+        ]);
+        $this->pairingDatabase()->update('puzzle_solving_time', ['finished_puzzle_photo' => 'players/mine.jpg'], ['id' => $this->rowNow($rows['taken'])['solving_time_id']]);
+        ImportPhotoHttpMock::answer('gone', 404);
+        ImportPhotoHttpMock::answer('page', '<!doctype html><title>No picture</title>');
+        // The client's exception quotes the address - nothing of it may get out
+        ImportPhotoHttpMock::answer('down', 0);
+
+        // Nothing by itself: five photos are offered, none was asked for
+        $this->fetchPhotos($import);
+        self::assertSame([], ImportPhotoHttpMock::urls());
+        self::assertEquals(new ImportPhotos(false, 5, 0, 0, 0), $this->photosOf($import, $player));
+        self::assertEquals(new ImportPhotos(false, 0, 0, 0, 0), $this->photosOf($import, PlayerFixture::PLAYER_ADMIN));
+
+        $async = $this->transport('async');
+        $async->reset();
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+
+        self::assertSame(
+            ['own' => 'added', 'port' => 'added', 'catalogue' => null, 'none' => null, 'taken' => 'has_photo', 'gone' => 'gone', 'page' => 'gone', 'down' => 'failed'],
+            array_map(fn (string $rowId): mixed => $this->rowNow($rowId)['photo'], $rows),
+        );
+        self::assertEquals(new ImportPhotos(true, 0, 2, 1, 2), $this->photosOf($import, $player));
+        self::assertCount(5, ImportPhotoHttpMock::urls(), 'a result that has a photo is not even asked for');
+
+        foreach (['own', 'port'] as $name) {
+            $resultId = $this->rowNow($rows[$name])['solving_time_id'];
+            self::assertIsString($resultId);
+            self::assertSame(
+                sprintf('players/%s/%s-%s.png', $player->id->toString(), $resultId, PuzzleTrackerPhoto::tryFrom(self::link($name))?->token()),
+                $this->coverOf($rows[$name]),
+            );
+        }
+
+        self::assertSame('players/mine.jpg', $this->coverOf($rows['taken']));
+        // The achievements once for the whole import, not once per photo
+        self::assertSame([$player->id->toString()], $this->badgesAskedFor($async));
+
+        // "Try again" takes up only what did not work
+        ImportPhotoHttpMock::reset();
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame([self::link('down')], ImportPhotoHttpMock::urls());
+        self::assertEquals(new ImportPhotos(true, 0, 3, 0, 2), $this->photosOf($import, $player));
+
+        // A photo the player removed does not come back
+        $this->pairingDatabase()->update('puzzle_solving_time', ['finished_puzzle_photo' => null], ['id' => $this->rowNow($rows['own'])['solving_time_id']]);
+        ImportPhotoHttpMock::reset();
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+        self::assertSame([], ImportPhotoHttpMock::urls());
+        self::assertNull($this->coverOf($rows['own']));
+
+        // Undo takes the result back with its photo; added again, the photo comes again
+        $this->undo($import, $player, DataImportUndoScope::Import);
+        self::assertNull($this->rowNow($rows['own'])['photo']);
+    }
+
+    public function testPhotosOfRowsAddedLaterComeByThemselves(): void
+    {
+        [$player, $import, $sheet] = $this->importWithPhotos('later', ['first' => self::link('first')]);
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+
+        $this->seedCataloguePuzzle('Zq later second', 500, $this->seedBrand('Zqlater2'));
+        $second = $this->resultRow($import, $sheet, 'Zq later second', 500, 'Zqlater2', '2024-02-02', 5000, ['pictureUrl' => self::link('second')]);
+        $this->pair($import);
+        $imports = $this->transport('imports');
+        $imports->reset();
+        $this->addAndWork($import, $player);
+
+        self::assertCount(1, array_filter($imports->getSent(), static fn ($envelope): bool => $envelope->getMessage() instanceof FetchImportPhotos));
+        $this->fetchPhotos($import);
+        self::assertSame('added', $this->rowNow($second)['photo']);
+    }
+
+    public function testALostTurnIsQueuedAgainAfterAQuarterOfAnHour(): void
+    {
+        [$player, $import] = $this->importWithPhotos('lost', ['first' => self::link('first')]);
+        $this->askForPhotos($import, $player);
+        $importId = $import->id->toString();
+
+        self::assertSame(0, $this->photoTurnsQueuedBySafetyNet($importId));
+        $this->pairingDatabase()->executeStatement("UPDATE data_import SET photos_alive_at = photos_alive_at - INTERVAL '20 minutes' WHERE id = :id", ['id' => $importId]);
+        self::assertSame(1, $this->photoTurnsQueuedBySafetyNet($importId));
+
+        $this->fetchPhotos($import);
+        $this->pairingDatabase()->executeStatement("UPDATE data_import SET photos_alive_at = photos_alive_at - INTERVAL '20 minutes' WHERE id = :id", ['id' => $importId]);
+        self::assertSame(0, $this->photoTurnsQueuedBySafetyNet($importId), 'nothing is left to bring');
+    }
+
+    public function testAnAddressInsideOurNetworkIsNeverAsked(): void
+    {
+        [$player, $import, , $rows] = $this->importWithPhotos('inside', ['first' => self::link('first')]);
+        FixedHostAddresses::resolve(PuzzleTrackerPhoto::HOST, [FixedHostAddresses::PUBLIC_ADDRESS, '10.0.0.5']);
+
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+
+        self::assertSame([], ImportPhotoHttpMock::urls());
+        self::assertSame('failed', $this->rowNow($rows['first'])['photo']);
+    }
+
+    public function testSomebodyElseCannotAskForThem(): void
+    {
+        [, $import] = $this->importWithPhotos('other', ['first' => self::link('first')]);
+
+        try {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new BringImportPhotos($import->id->toString(), PlayerFixture::PLAYER_ADMIN));
+            self::fail('Another player\'s import must not be found.');
+        } catch (DataImportNotFound) {
+            // A 404 on the page
+        }
+
+        $this->fetchPhotos($import);
+        self::assertSame([], ImportPhotoHttpMock::urls());
+    }
+
+    private static function link(string $name): string
+    {
+        return 'https://firebasestorage.googleapis.com/v0/b/puzzletracker-96482.appspot.com/o/user%2FzqMadeUpPlayer01%2Fimage%2F' . $name . '?alt=media&token=made-up-' . $name;
+    }
+
+    /**
+     * An import whose rows are on the profile already.
+     *
+     * @param array<string, null|string> $links
+     *
+     * @return array{Player, DataImport, DataImportSheet, array<string, string>}
+     */
+    private function importWithPhotos(string $suffix, array $links): array
+    {
+        $player = $this->seedPairingPlayer($suffix);
+        $brand = $this->seedBrand('Zq' . $suffix);
+        [$import, $sheet] = $this->importOf($player);
+        $rows = [];
+        $day = 0;
+
+        foreach ($links as $name => $link) {
+            $day++;
+            $this->seedCataloguePuzzle('Zq ' . $suffix . ' ' . $name, 500, $brand);
+            $rows[$name] = $this->resultRow($import, $sheet, 'Zq ' . $suffix . ' ' . $name, 500, 'Zq' . $suffix, sprintf('2024-01-%02d', $day), 5000 + $day * 60, $link === null ? [] : ['pictureUrl' => $link]);
+        }
+
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+
+        foreach ($rows as $rowId) {
+            self::assertNotNull($this->rowNow($rowId)['solving_time_id']);
+        }
+
+        return [$player, $import, $sheet, $rows];
+    }
+
+    private function askForPhotos(DataImport $import, Player $player): void
+    {
+        $this->pairingEntityManager()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new BringImportPhotos($import->id->toString(), $player->id->toString()));
+    }
+
+    /** The `imports` worker's turns */
+    private function fetchPhotos(DataImport $import): void
+    {
+        $imports = $this->transport('imports');
+
+        do {
+            $imports->reset();
+            $this->pairingEntityManager()->clear();
+            (self::getContainer()->get(FetchImportPhotosHandler::class))(new FetchImportPhotos($import->id->toString()));
+            $again = array_filter($imports->getSent(), static fn ($envelope): bool => $envelope->getMessage() instanceof FetchImportPhotos) !== [];
+        } while ($again);
+    }
+
+    private function photosOf(DataImport $import, Player|string $player): ImportPhotos
+    {
+        return self::getContainer()->get(GetImportPhotos::class)->ofImport($import->id->toString(), is_string($player) ? $player : $player->id->toString());
+    }
+
+    private function coverOf(string $rowId): mixed
+    {
+        return $this->pairingDatabase()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $this->rowNow($rowId)['solving_time_id']]);
+    }
+
+    private function photoTurnsQueuedBySafetyNet(string $importId): int
+    {
+        $imports = $this->transport('imports');
+        $imports->reset();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReadWaitingImports());
+
+        return count(array_filter($imports->getSent(), static function ($envelope) use ($importId): bool {
+            $message = $envelope->getMessage();
+
+            return $message instanceof FetchImportPhotos && $message->importId === $importId;
+        }));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function badgesAskedFor(InMemoryTransport $async): array
+    {
+        $players = [];
+
+        foreach ($async->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof RecalculateBadgesForPlayer) {
+                $players[] = $message->playerId;
+            }
+        }
+
+        return $players;
+    }
+
+    private function transport(string $name): InMemoryTransport
+    {
+        $transport = self::getContainer()->get('messenger.transport.' . $name);
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        return $transport;
+    }
+}

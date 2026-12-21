@@ -15622,6 +15622,17 @@ data_import:
         failed: "Algo falló por nuestra parte al leer el archivo. Tu archivo sigue aquí: inténtalo de nuevo, por favor."
         try_again: "Intentar de nuevo"
         upload_again: "Subir otro archivo"
+    photos:
+        title: "Tus fotos"
+        offer: "Tu archivo enlaza 1 foto de un resultado que aquí aún no tiene ninguna.|Tu archivo enlaza %number% fotos de resultados que aquí aún no tienen ninguna."
+        button: "Traer mis fotos"
+        working: "1 foto está todavía en camino.|%number% fotos están todavía en camino."
+        leave: "Puedes salir de esta página, el proceso sigue sin ti."
+        refresh: "Ver cómo va"
+        added: "1 foto está en su resultado.|%number% fotos están en sus resultados."
+        failed: "1 foto no se pudo traer.|%number% fotos no se pudieron traer."
+        again: "Intentar de nuevo"
+        private: "Se eliminan los datos de ubicación. Los demás solo ven una foto si en tus ajustes muestras tus fotos nuevas a los demás."
     finish:
         button: "He terminado con esta importación"
         finished_title: "Esta importación está terminada"

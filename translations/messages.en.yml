@@ -15869,6 +15869,17 @@ data_import:
         failed: "Something went wrong on our side while the file was read. Your file is still here - please try again."
         try_again: "Try again"
         upload_again: "Upload another file"
+    photos:
+        title: "Your photos"
+        offer: "Your file links to 1 photo of a result that has none here yet.|Your file links to %number% photos of results that have none here yet."
+        button: "Bring my photos"
+        working: "1 photo is still on its way.|%number% photos are still on their way."
+        leave: "You can leave this page, it goes on without you."
+        refresh: "See how far it is"
+        added: "1 photo is on its result.|%number% photos are on their results."
+        failed: "1 photo did not come through.|%number% photos did not come through."
+        again: "Try again"
+        private: "Location data is removed. Others see a photo only if your settings show your new photos to others."
     finish:
         button: "I'm done with this import"
         finished_title: "This import is finished"

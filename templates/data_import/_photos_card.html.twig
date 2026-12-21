@@ -1,8 +1,8 @@
 {#
     The photos the player's file links to (docs/features/data-import/photos.md): offered once their results are on the profile,
-    then how far it is. Variables: import_id, photos (Results\ImportPhotos), csrf.
+    then how far it is. Variables: import_id, photos (Results\ImportPhotos or null), csrf.
 #}
-{% if photos.hasAnything %}
+{% if photos is not null and photos.hasAnything %}
     <div class="card card-body shadow-sm p-3 mb-3" id="photos" data-testid="import-photos" data-to-bring="{{ photos.toBring }}" data-added="{{ photos.added }}" data-failed="{{ photos.failed }}" data-working="{{ photos.isWorking ? 'true' : 'false' }}">
         <p class="fw-semibold mb-1"><i class="bi bi-camera me-2" aria-hidden="true"></i>{{ 'data_import.photos.title'|trans }}</p>
         {% if photos.added > 0 %}

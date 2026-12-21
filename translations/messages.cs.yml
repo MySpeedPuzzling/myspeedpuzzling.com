@@ -15621,6 +15621,17 @@ data_import:
         failed: "Při načítání souboru se něco pokazilo na naší straně. Váš soubor tu stále je - zkuste to prosím znovu."
         try_again: "Zkusit znovu"
         upload_again: "Nahrát jiný soubor"
+    photos:
+        title: "Fotky"
+        offer: "V souboru je odkaz na 1 fotku výsledku, který tu zatím žádnou nemá.|V souboru jsou odkazy na %number% fotky výsledků, které tu zatím žádnou nemají.|V souboru jsou odkazy na %number% fotek výsledků, které tu zatím žádnou nemají."
+        button: "Přenést moje fotky"
+        working: "1 fotka je ještě na cestě.|%number% fotky jsou ještě na cestě.|%number% fotek je ještě na cestě."
+        leave: "Stránku můžete zavřít, přenos poběží dál."
+        refresh: "Podívat se, jak to jde"
+        added: "1 fotka je u svého výsledku.|%number% fotky jsou u svých výsledků.|%number% fotek je u svých výsledků."
+        failed: "1 fotku se nepodařilo přenést.|%number% fotky se nepodařilo přenést.|%number% fotek se nepodařilo přenést."
+        again: "Zkusit znovu"
+        private: "Údaje o poloze odstraníme. Ostatní fotku uvidí, jen když máte v nastavení zapnuté zobrazování nových fotek ostatním."
     finish:
         button: "S tímto importem jsem hotov"
         finished_title: "Tento import je dokončený"

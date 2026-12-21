@@ -110,7 +110,7 @@ final class ImportDetailController extends AbstractController
             'import_flow' => $flow,
             'add' => $add,
             // Offered once their results are there (docs/features/data-import/photos.md)
-            'photos' => $this->getImportPhotos->ofImport($importId, $player->playerId),
+            'photos' => $add->hasAdded() || $add->onProfileAlready() > 0 ? $this->getImportPhotos->ofImport($importId, $player->playerId) : null,
             // A finished import can be gone on with while its rows still hold what the spreadsheet said
             'can_go_on' => $add->wiped === false,
             'live' => $live,

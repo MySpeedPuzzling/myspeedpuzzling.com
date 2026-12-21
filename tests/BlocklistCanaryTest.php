@@ -522,7 +522,11 @@ final class BlocklistCanaryTest extends WebTestCase
         $venue = $read('venue');
         self::assertStringContainsString($nora, $venue, 'The blocker is not at the table before the block - no canary.');
         self::assertStringContainsString('Table of the blocker', $venue, 'The table has no name - no canary.');
-        self::assertStringContainsString('Table words of the blocker', $read('lounge?table=' . $tableId), 'The table\'s line is not read - no canary.');
+        $before = $read('lounge?table=' . $tableId);
+        self::assertStringContainsString('Table words of the blocker', $before, 'The table\'s line is not read - no canary.');
+        /** @var array{messages: list<array{id: string, seq: int}>, last: int} $beforeAnswer */
+        $beforeAnswer = json_decode($before, true, flags: JSON_THROW_ON_ERROR);
+        $shownLine = $beforeAnswer['messages'][0]['id'];
         // The hall's people list everybody of the round for the board (one way in the hall, `boardOnly`); a table mate
         // is met - a person the page may play
         $metAs = static function (string $people) use ($nora): string {
@@ -549,6 +553,10 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString('Table of the blocker', $venue, 'The blocker\'s table name reaches the blocked one.');
         self::assertStringNotContainsString('Table words of the blocker', $chat, 'The blocker\'s line at the table reaches the blocked one.');
         self::assertNotSame('met', $metAs($people), 'Who blocked the viewer is met at the table.');
+        // The page's paced read (`after`) takes back the line it already showed, as a deleted one
+        /** @var array{deleted: list<string>} $paced */
+        $paced = json_decode($read('lounge?table=' . $tableId . '&after=' . $beforeAnswer['last']), true, flags: JSON_THROW_ON_ERROR);
+        self::assertContains($shownLine, $paced['deleted'], 'The blocker\'s line already on the page stays there.');
 
         foreach (['venue' => $venue, 'lounge' => $chat] as $surface => $content) {
             self::assertStringNotContainsString(self::BLOCKER_NAME, $content, $surface);

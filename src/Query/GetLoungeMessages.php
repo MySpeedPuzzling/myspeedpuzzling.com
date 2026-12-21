@@ -21,7 +21,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   (`blocked` = their player ids, GetOnlinePeople::relationsOf()) - a page never gets their words. Without `after` the
  *   last HISTORY; with it the ones numbered after it (`scope_seq`, taken under the lounge's lock so it follows the
  *   commits), at most PAGE (`more`). Deleted messages never come.
- * - `deleted`: the ids among the last DELETED_WINDOW numbers that were taken back - a page drops them.
+ * - `deleted`: the ids among the last DELETED_WINDOW numbers that were taken back - a page drops them. At a table
+ *   (`since`) also the lines of a writer left out (`blocked`): a block made while both sat there takes back what the
+ *   page already showed of them.
  * - `last`: the newest number of the lounge (the cursor of a page that has seen everything).
  *
  * Three statements.
@@ -116,15 +118,27 @@ SQL,
         );
         $last = (int) $lastValue;
 
+        // A table's chat (F3, `since`): a block made while both sit there also takes back the lines the page already
+        // has of the other one - dropped like a deleted line, the same statement (the hall's own blocks: the page's
+        // own `hidden`, lounge_panel.js)
+        $hiddenWriter = $since === null ? '' : <<<SQL
+ OR EXISTS (
+    SELECT 1 FROM competition_participant writer
+    WHERE writer.id = message.participant_id AND writer.player_id IN (:blocked)
+)
+SQL;
         /** @var list<string> $deleted */
         $deleted = $this->database->fetchFirstColumn(
             <<<SQL
 SELECT message.id
 FROM online_message message
-WHERE message.scope = :scope AND message.channel = 'lounge' AND message.deleted_at IS NOT NULL
+WHERE message.scope = :scope AND message.channel = 'lounge' AND (message.deleted_at IS NOT NULL{$hiddenWriter})
     AND message.scope_seq > :from
 SQL,
-            ['scope' => $scope, 'from' => $last - self::DELETED_WINDOW],
+            $since === null
+                ? ['scope' => $scope, 'from' => $last - self::DELETED_WINDOW]
+                : ['scope' => $scope, 'from' => $last - self::DELETED_WINDOW, 'blocked' => $parameters['blocked']],
+            $since === null ? [] : $types,
         );
 
         return [

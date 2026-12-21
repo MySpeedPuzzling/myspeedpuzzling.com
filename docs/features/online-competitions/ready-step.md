@@ -105,7 +105,9 @@ ready screen (with the step an unready page is always on it, also while the roun
 lobby and the countdown - once a heartbeat said nobody else holds the entry; a phone that knows another one holds it
 films nothing (it follows). Without this, the camera would never open before the ready of a round without the step, and
 every pair's ready would come without it after the 4 s (`no_camera`). A ready device telling its roles again (the
-sound, a mode change, stale roles - `announceReady()`) opens its wanted camera first too, so the ready says it films.
+sound, a mode change, stale roles - `announceReady()`) opens its wanted camera first too, so the ready says it films;
+while "Switch camera" in the round is turning to the other camera (`cameraSwitched`) it waits for the switch and tells
+once, never opening a camera over it.
 
 Two phones ready by themselves at the same moment: neither made a claim, so the one the server did not keep believes the
 first heartbeat naming the other at once (`takeoverVerdict()` without a claim, no grace window) and gives way. Each page

@@ -637,6 +637,26 @@ const scenarios = {
                 late.controller.soundHere();
                 await pass(5_000);
                 assert.deepEqual(readies(late).at(-1), { auto: false, takeover: false, cameraOk: true });
+
+                // ... but while "Switch camera" in the round turns to the other camera, nothing opens a camera over it:
+                // the ready waits for the switch and tells once, with the camera on (as switchCameraInRound()'s finally)
+                const before = readies(late).length;
+                let switched = () => {};
+                late.controller.cameraSwitched = new Promise((resolve) => { switched = resolve; });
+                late.controller.cameraSwitching = true;
+                late.controller.camera.stop();
+                const openedBefore = camera.opened();
+                late.controller.soundHere();
+                await pass(3_000);
+                assert.equal(readies(late).length, before, 'no ready while the camera switches');
+                assert.equal(camera.opened(), openedBefore, 'no camera opened over the switch');
+                await late.controller.camera.open({ facing: 'user' });
+                late.controller.cameraSwitching = false;
+                late.controller.cameraSwitched = null;
+                switched();
+                await pass(3_000);
+                assert.equal(readies(late).length, before + 1, 'one ready after the switch');
+                assert.deepEqual(readies(late).at(-1), { auto: false, takeover: false, cameraOk: true });
                 await late.close();
             } finally {
                 camera.remove();

@@ -553,9 +553,6 @@ readonly final class DuplicateCompetitionHandler
     }
 
     /**
-     * @return null|string the picture's path under the copy's prefix, null when there is none or it could not be copied
-     */
-    /**
      * The stage's slide deck belongs to the event (venue-parts.md §3 "Showing something to everybody"): every slide in its
      * order and held back as it was, its picture copied to the copy's own folder (OnlineSlideFiles::DIRECTORY), so either
      * event's retention deletes its own files only. Nothing of the stage itself (online_stage: what was on air) comes
@@ -596,6 +593,9 @@ readonly final class DuplicateCompetitionHandler
         }
     }
 
+    /**
+     * @return null|string the picture's path under the copy's prefix, null when there is none or it could not be copied
+     */
     private function copyPicture(mixed $path, PageSectionOwner $sourceOwner, PageSectionOwner $copyOwner): null|string
     {
         if (is_string($path) === false || str_starts_with($path, $sourceOwner->uploadDirectory()) === false) {

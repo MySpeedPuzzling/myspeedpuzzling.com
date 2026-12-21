@@ -112,11 +112,11 @@ final class LiveEventWhenTest extends TestCase
     }
 
     /**
-     * @return array{one: list<array{name: string, windows: list<array{0: int, 1: int}>, now: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>, many: list<array{name: string, events: list<list<array{0: int, 1: int}>>, now: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>}
+     * @return array{one: list<array{name: string, windows: list<array{0: int, 1: int}>, at: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>, many: list<array{name: string, events: list<list<array{0: int, 1: int}>>, at: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>}
      */
     private static function cases(): array
     {
-        /** @var array{one: list<array{name: string, windows: list<array{0: int, 1: int}>, now: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>, many: list<array{name: string, events: list<list<array{0: int, 1: int}>>, now: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>} $cases */
+        /** @var array{one: list<array{name: string, windows: list<array{0: int, 1: int}>, at: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>, many: list<array{name: string, events: list<list<array{0: int, 1: int}>>, at: int, expect: array{0: string, 1: string, 2: null|int, 3: null|int, 4: null|int}}>} $cases */
         $cases = json_decode((string) file_get_contents(self::CASES), true, flags: JSON_THROW_ON_ERROR);
 
         return $cases;

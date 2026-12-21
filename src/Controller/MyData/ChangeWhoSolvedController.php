@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\MyData;
 
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
 use SpeedPuzzling\Web\Exceptions\PlayerCanNotBeAddedToResults;
 use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
@@ -118,7 +117,7 @@ final class ChangeWhoSolvedController extends AbstractController
         if ($outcome->changed() > 0) {
             $this->addFlash('success', $this->translator->trans('my_data.who_solved.done', ['%count%' => $outcome->changed()]));
         } elseif ($outcome->skipped === []) {
-            $this->addFlash('info', $this->translator->trans('my_data.who_solved.already_so'));
+            $this->addFlash('info', $this->translator->trans($outcome->alreadySo > 0 ? 'my_data.who_solved.already_so' : 'my_data.who_solved.gone'));
         }
 
         if ($outcome->skipped !== []) {
@@ -159,7 +158,7 @@ final class ChangeWhoSolvedController extends AbstractController
         $timeIds = [];
 
         foreach ($request->request->all('timeIds') as $timeId) {
-            if (is_string($timeId) && Uuid::isValid($timeId)) {
+            if (is_string($timeId) && preg_match('~^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$~i', $timeId) === 1) {
                 $timeIds[strtolower($timeId)] = true;
             }
         }

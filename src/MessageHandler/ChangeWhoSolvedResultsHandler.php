@@ -92,7 +92,7 @@ readonly final class ChangeWhoSolvedResultsHandler
                 $solvingTime->isImportedFromEvent(), $solvingTime->isAtEvent(), $solvingTime->competitionRound !== null => WhoSolvedSkip::Event,
                 $solvingTime->memberPlayerIds() !== [$player->id->toString()], $solvingTime->isTrackedBy($player) === false => WhoSolvedSkip::SharedWithPlayer,
                 $solvingTime->isUnfinished() => WhoSolvedSkip::Unfinished,
-                default => $this->question($player, $time, $message->groupPlayers),
+                default => $this->question($player, $time, $message->groupPlayers, $partnerIds !== []),
             };
 
             if ($reason !== null) {
@@ -146,7 +146,7 @@ readonly final class ChangeWhoSolvedResultsHandler
      *
      * @param list<string> $groupPlayers
      */
-    private function question(Player $player, SolvedPuzzleDetail $time, array $groupPlayers): null|WhoSolvedSkip
+    private function question(Player $player, SolvedPuzzleDetail $time, array $groupPlayers, bool $addsPlayer): null|WhoSolvedSkip
     {
         $playerId = $player->id->toString();
         $check = $this->firstTryFormCheck->forEditedResult($playerId, $time, $groupPlayers, null, $time->firstAttempt, $time->time);
@@ -156,6 +156,11 @@ readonly final class ChangeWhoSolvedResultsHandler
         }
 
         if ($check->firstTryBlocks(FirstTryResolution::None, false)) {
+            return WhoSolvedSkip::FirstTry;
+        }
+
+        // Only a warning in the form (somebody solved it on an earlier day, untagged) - here nobody would read it
+        if ($addsPlayer && $time->firstAttempt && $check->firstTry !== null && $check->firstTry->earlierLines !== []) {
             return WhoSolvedSkip::FirstTry;
         }
 

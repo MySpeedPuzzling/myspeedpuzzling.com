@@ -46,6 +46,7 @@ final class ResultSelectionScriptTest extends TestCase
 
         self::assertSame(self::state('abc'), $facts['all']);
         self::assertSame(self::state('abc'), $facts['modalOpen']);
+        self::assertSame(self::state('abc'), $facts['inACell']);
         self::assertSame(self::state('abc'), $facts['afterRefusal']);
         self::assertSame(self::state('', false), $facts['saved']);
         self::assertSame(self::state('', false), $facts['escaped']);

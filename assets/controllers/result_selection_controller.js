@@ -87,8 +87,13 @@ export default class extends Controller {
         this.update();
     }
 
-    escape() {
-        // Esc in an open modal closes the modal, not the selection
+    // Heard first (`:capture`): the modal closes itself on the same key, and then nothing says it was open
+    escape(event) {
+        // Esc in an open modal closes the modal, in a cell or a search box it leaves that - never the selection
+        if (event.target instanceof Element && event.target.closest('textarea, select, input:not([type="checkbox"])') !== null) {
+            return;
+        }
+
         if (this.selecting() && document.querySelector('.modal.show') === null) {
             this.clear();
         }

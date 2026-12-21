@@ -121,14 +121,17 @@ final class ChangeWhoSolvedResultsHandlerTest extends KernelTestCase
         // The partner has a first try of this puzzle already
         $firstTry = $this->addTime([], '02:45:00', PuzzleFixture::PUZZLE_1000_04, firstAttempt: true, finishedAt: '-10 days');
         $this->addTime([], '02:50:00', PuzzleFixture::PUZZLE_1000_04, firstAttempt: true, finishedAt: '-20 days', userId: PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID);
+        // The partner solved this one on an earlier day without saying it was the first try
+        $untagged = $this->addTime([], '02:45:00', PuzzleFixture::PUZZLE_3000, firstAttempt: true, finishedAt: '-10 days');
+        $this->addTime([], '05:50:00', PuzzleFixture::PUZZLE_3000, finishedAt: '-20 days', userId: PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID);
         // Somebody else's result, and one that is not there
         $stranger = PuzzleSolvingTimeFixture::TIME_12;
         $before = $this->stored($stranger);
 
-        $outcome = $this->change([$plain, $event, $firstTry, $stranger, Uuid::uuid7()->toString()], ['#' . $this->codeOf(self::PARTNER)]);
+        $outcome = $this->change([$plain, $event, $firstTry, $untagged, $stranger, Uuid::uuid7()->toString()], ['#' . $this->codeOf(self::PARTNER)]);
 
         self::assertSame([$plain], $outcome->changedTimeIds);
-        self::assertSame(['event', 'first_try'], self::reasons($outcome));
+        self::assertSame(['event', 'first_try', 'first_try'], self::reasons($outcome));
         self::assertSame(['duo', 'solo', 'solo'], [$this->type($plain), $this->type($event), $this->type($firstTry)]);
         self::assertSame($before, $this->stored($stranger));
     }

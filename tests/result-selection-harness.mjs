@@ -53,7 +53,7 @@ async function mount() {
     const ids = ['a', 'b', 'c'];
     document.body.innerHTML = `
         <div id="page" data-controller="result-selection" data-result-selection-count-text-value='{"message":"1 selected|%count% selected","locale":"en"}'
-             data-action="click->result-selection#rowClick keydown.esc@window->result-selection#escape turbo:submit-end@window->result-selection#submitted">
+             data-action="click->result-selection#rowClick keydown.esc@window->result-selection#escape:capture turbo:submit-end@window->result-selection#submitted">
             <button type="button" id="start" data-result-selection-target="start" data-action="result-selection#start">Select</button>
             <table><tbody>${ids.map((id) => `<tr data-row-select><th>${tick(id)}<a href="#t${id}">${id}</a></th></tr>`).join('')}</tbody></table>
             <ul>${ids.map((id) => `<li data-row-select>${tick(id)}<a href="#l${id}">${id}</a></li>`).join('')}</ul>
@@ -70,6 +70,7 @@ async function mount() {
 const $ = (selector) => document.querySelector(selector);
 const box = (place, id) => $(`${place} input[value="${id}"]`);
 const click = (element, options = {}) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, ...options }));
+const escape = (element) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 const ticked = (place) => [...document.querySelectorAll(`${place} input:checked`)].map((one) => one.value).join('');
 const state = () => ({
     table: ticked('tr'),
@@ -121,18 +122,22 @@ const scenarios = {
         click($('#all'));
         const all = state();
         document.body.insertAdjacentHTML('beforeend', '<div class="modal show" id="modal"></div>');
-        window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        // The modal's own listener sits on the document and is done with the key before it reaches the window
+        document.addEventListener('keydown', () => $('#modal').remove(), { once: true });
+        escape(document.body);
         const modalOpen = state();
-        $('#modal').remove();
+        document.body.insertAdjacentHTML('beforeend', '<input type="text" id="cell">');
+        escape($('#cell'));
+        const inACell = state();
         const refused = new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } });
         $('#save').dispatchEvent(refused);
         const afterRefusal = state();
         $('#save').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: true } }));
         const saved = state();
         click(box('tr', 'a'));
-        window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        escape(document.body);
 
-        return { all, modalOpen, afterRefusal, saved, escaped: state() };
+        return { all, modalOpen, inACell, afterRefusal, saved, escaped: state() };
     },
 };
 

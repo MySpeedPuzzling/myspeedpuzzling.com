@@ -28,7 +28,7 @@
 
 {# A result ticked for "Who solved these?" (result_selection_controller.js) - the box of the row and of the list's item #}
 {% macro tick(row) %}
-    <label class="my-data-tick"><input type="checkbox" class="form-check-input" value="{{ row.timeId }}" data-result-selection-target="checkbox" data-action="click->result-selection#toggle" autocomplete="off" aria-label="{{ 'my_data.select.one'|trans({'%puzzle%': row.puzzle.name}) }}"></label>
+    {% if row.isEditable %}<label class="my-data-tick"><input type="checkbox" class="form-check-input" value="{{ row.timeId }}" data-result-selection-target="checkbox" data-action="click->result-selection#toggle" autocomplete="off" aria-label="{{ 'my_data.select.one'|trans({'%puzzle%': row.puzzle.name}) }}"></label>{% else %}<span class="my-data-tick" aria-hidden="true"></span>{% endif %}
 {% endmacro %}
 
 {# "Anna, Hidden Puzzler" - a teammate hidden from this player is worded like on the profile, never named #}

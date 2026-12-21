@@ -419,14 +419,14 @@ and says once who solved them. Built 2026-12-21, owner only, free for everybody.
 
 - **Ticking** (`result_selection_controller.js`, `_selection_bar.html.twig`): a tick per result in the table; on a phone
   the list gets its ticks after "Select". Only results the player may edit and that are not an event's have one. The
-  bar counts and opens the picker ("Who solved these?", `_who_solved_modal.html.twig`: the shared co-puzzler picker,
+  bar (its button in a row of its own on a phone) counts and opens the picker ("Who solved these?", `_who_solved_modal.html.twig`: the shared co-puzzler picker,
   or "I solved them alone"). One page of the list at a time.
 - **The change** - `ChangeWhoSolvedResults` → `ChangeWhoSolvedResultsHandler`: each result goes through
   `EditPuzzleSolvingTime` (`whoSolvedStored()`: everything but the people stays as stored), so the pair, badges,
   XP and the checks are the edit form's. It is `HandledOutsideTransaction` (each result its own transaction, 50 take
   about 2 s) and one at a time per player (`who-solved-results-…`).
 - **Skipped, never guessed** (`WhoSolvedSkip`): an event's or imported result, one already shared with another registered
-  player, an unfinished one, a first try somebody of the pair already has, one the edit form would ask about (a
+  player, an unfinished one, a first try somebody of the pair already has (or the added player solved the puzzle earlier, untagged), one the edit form would ask about (a
   duplicate, the pace). The answer names them with the reason; a result that already is so counts as nothing to do.
 - **Who may be added**: nobody blocked either way, nobody who opted out of being added (`ImportPartnerEligibility`).
   The answer says only that somebody cannot be added, never who or why.

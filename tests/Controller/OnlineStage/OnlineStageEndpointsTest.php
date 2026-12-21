@@ -211,13 +211,14 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertIsArray($results);
         self::assertIsArray($results['board']);
 
-        // Off air with Live chosen: the preview shows nothing of the wall, as the phones get nothing (Jan's review, 12-21)
+        // Off air with Live chosen: the phones get nothing of the wall (ApiStageControllerTest), the hosts' preview keeps it -
+        // a host checks Live before going on air (review, 12-21)
         $this->post($browser, ['act' => 'off_air', 'version' => 2, 'day' => self::DAY]);
         self::assertResponseIsSuccessful();
         $offAir = $this->json($browser);
         self::assertSame('live', $offAir['scene'] ?? null, 'Live still chosen');
         self::assertFalse($offAir['live'] ?? null);
-        self::assertSame([], $offAir['wall'] ?? null, 'Off air: no puzzle camera in the preview');
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $offAir['wall'] ?? null, 'Off air: the preview still shows the hosts the puzzle cameras');
 
         $this->connection($browser)->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",

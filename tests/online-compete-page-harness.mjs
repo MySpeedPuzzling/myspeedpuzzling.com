@@ -383,9 +383,11 @@ const scenarios = {
             assert.equal(loadConsent(w.localStorage, ME), false);
             const form = w.document.createElement('form');
             form.setAttribute('data-action', 'submit->compete#giveConsent');
-            form.innerHTML = `${withBox ? '<input type="checkbox" data-compete-target="consentBox">' : ''}<button type="submit" data-compete-target="consentButton">I understand - continue</button>`;
+            // As the server sends it: disabled until the controller is there (an early tap would reload the page)
+            form.innerHTML = `${withBox ? '<input type="checkbox" data-compete-target="consentBox">' : ''}<button type="submit" data-compete-target="consentButton" disabled>I understand - continue</button>`;
             page.element.append(form);
             await settle();
+            assert.equal(form.querySelector('button').disabled, withBox, withBox ? 'the box still decides' : 'the controller is there: the button takes the tap');
             // What the form's submit calls (data-action="submit->compete#giveConsent")
             const submit = () => page.controller.giveConsent({ preventDefault() {} });
 

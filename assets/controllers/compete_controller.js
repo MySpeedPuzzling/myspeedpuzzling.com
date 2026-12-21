@@ -514,6 +514,13 @@ export default class extends Controller {
 
     // ---- actions
 
+    // The welcome's button comes disabled from the server: a tap before this controller is there would send the form
+    // as a plain GET (a reload, nothing recorded). Once it is connected it takes the tap - a box, where there is one,
+    // still decides
+    consentButtonTargetConnected(button) {
+        button.disabled = this.hasConsentBoxTarget && !this.consentBoxTarget.checked;
+    }
+
     consentChanged() {
         if (this.hasConsentBoxTarget && this.hasConsentButtonTarget) {
             this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;

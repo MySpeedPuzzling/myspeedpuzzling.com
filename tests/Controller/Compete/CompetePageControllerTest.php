@@ -121,7 +121,8 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertCount(0, $consent->filter('input[type="checkbox"]'), 'no box: the button itself confirms');
         $button = $consent->filter('button[type="submit"][data-compete-target="consentButton"]');
         self::assertSame('I understand - continue', trim($button->text()));
-        self::assertNull($button->attr('disabled'));
+        // Disabled until the page's script is there (an early tap would send the form as a plain GET, a reload)
+        self::assertNotNull($button->attr('disabled'));
         // The sentence for a team's phone holder waits hidden - the page may move to a pairs round without a reload
         $forTeams = $consent->filter('[data-compete-show="team"]');
         self::assertCount(1, $forTeams);

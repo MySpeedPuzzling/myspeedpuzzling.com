@@ -4,3 +4,5 @@
 /.go/
 /input/
 /out/
+/node_modules/
+/.box.env

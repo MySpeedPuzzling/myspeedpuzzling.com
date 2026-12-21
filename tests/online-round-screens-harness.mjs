@@ -916,7 +916,16 @@ const scenarios = {
         const foot = dialog().querySelector('.compete-window__foot');
         assert.equal(foot.hidden, true, 'a closed lounge: no way to it');
 
+        // Shown, but this person may not be in: taken out / banned (or still solving) - no way to it
         card.hidden = false;
+        card.setAttribute('data-lounge-out', 'taken_out');
+        await timers.advance(250);
+        assert.equal(foot.hidden, true, 'taken out or banned: no "Go to the lounge"');
+        card.setAttribute('data-lounge-out', 'still_solving');
+        await timers.advance(250);
+        assert.equal(foot.hidden, true, 'still solving (a partner\'s round): none either');
+
+        card.setAttribute('data-lounge-out', '');
         await timers.advance(250);
         assert.equal(foot.hidden, false);
         const go = foot.querySelector('.compete-window__to-lounge');

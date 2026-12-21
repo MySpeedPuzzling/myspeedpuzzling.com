@@ -1164,6 +1164,9 @@ export function createLoungePanel({
         // chat ends with it (the server refuses every line) - but a chat box open when it closed stays, with the lines
         // read and the calm line why there is no Send box, until the person closes it
         parts.card.hidden = lounge === null || (view.state === 'off' && view.reason === 'closed' && parts.box.open !== true);
+        // Why this person may not be in now (closed, taken_out = also a ban, still_solving), '' while the lounge lets them
+        // in - the result window's "Go to the lounge" reads it (result_panel.js openLounge())
+        parts.card.setAttribute('data-lounge-out', view.state === 'off' ? String(view.reason ?? 'off') : '');
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';

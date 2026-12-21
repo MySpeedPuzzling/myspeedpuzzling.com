@@ -428,13 +428,18 @@ export function createResultPanel({
         parts.detail.hidden = parts.detail.textContent === '';
     };
 
-    // The lounge's card on the page, only while the lounge panel shows it (closed, not for this person = hidden there)
+    // The lounge's card on the page, only while the lounge panel shows it and this person may be in it now: never for
+    // somebody taken out or banned, nor while it is closed (lounge_panel.js `data-lounge-out`)
     const openLounge = () => {
         const scope = element.parentElement ?? element.ownerDocument;
         const panel = scope?.querySelector?.('[data-compete-panel="lounge"]') ?? null;
         const card = panel?.querySelector?.('.compete-lounge') ?? null;
 
-        return panel === null || panel.hidden === true || card === null || card.hidden === true ? null : card;
+        if (panel === null || panel.hidden === true || card === null || card.hidden === true) {
+            return null;
+        }
+
+        return (card.getAttribute?.('data-lounge-out') ?? '') === '' ? card : null;
     };
 
     // Scrolled to once the window has closed (closed()): only then are the lent parts back above the lounge - the

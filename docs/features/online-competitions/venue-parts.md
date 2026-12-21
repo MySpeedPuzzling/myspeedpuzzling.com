@@ -669,8 +669,10 @@ controller, listed below.
   open while on `finished`). "My result" under the screen opens it again (finished and after). "Keep puzzling"
   and the pieces question at time-up are untouched: the window is not on `timeup`, and "Keep puzzling" is under it.
   Close is a ✕ in the corner (`aria-label` "Close", 2026-12-21); the way on is a full-width **"Go to the lounge"** at the
-  bottom, shown only while the lounge panel shows its card (not closed, the person may be there): it closes the window
-  and brings the lounge into view (same tap guard).
+  bottom, shown only while the lounge card is on the page and the person may be in it now - never while the lounge is
+  closed, never for somebody taken out or banned (or still solving): the lounge card's `data-lounge-out` (the venue
+  read's refusal, '' when none) is the one signal. It closes the window and, once the window has closed (the lent parts
+  back), brings the lounge into view (same tap guard).
 - **A host's message while the window is open** moves to the bottom of the screen (`compete.scss`,
   `:has(.compete-window[open])`) and the window keeps room under its content - Close and the time at the window's top
   stay free, the notice stays above the window.

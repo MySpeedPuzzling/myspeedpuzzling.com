@@ -775,8 +775,9 @@ const scenarios = {
         assert.equal(await second.switchFacing(), 'live');
         assert.deepEqual(stubborn.calls[5].video.facingMode, { ideal: 'environment' });
         assert.equal(stubborn.live().length, 1);
+    },
 
-        // Only `exact` refused for a moment: the front camera again, kept in memory only
+    async 'only `exact` refused for a moment (the phone still busy): the camera it had, said in memory only - the person\'s "back" stays remembered'() {
         const once = iosMediaDevices({ sticky: true, refuseCalls: [3] });
         const onceStore = storage();
         const third = new Camera({ mediaDevices: once, storage: onceStore, userAgent: IPHONE, wait: async () => {} });
@@ -786,7 +787,7 @@ const scenarios = {
         assert.equal(onceStore.getItem(STORAGE_FACING), FACING_BACK, 'a moment\'s refusal never changes the remembered choice');
     },
 
-    async 'a double tap on Switch camera: one camera, no error; a camera stopped mid-switch asks for nothing more'() {
+    async 'a double tap on Switch camera: one camera, no error'() {
         const media = iosMediaDevices({ sticky: true });
         const camera = new Camera({ mediaDevices: media, storage: storage(), userAgent: IPHONE, wait: async () => {} });
         await camera.open();
@@ -799,8 +800,9 @@ const scenarios = {
         assert.equal(camera.facing, FACING_BACK);
         assert.equal(media.mostCameras, 1);
         assert.equal(media.live().length, 1);
+    },
 
-        // Turned off (the screen changed) while `exact` was being refused: no more asks, no camera left on
+    async 'a camera turned off while `exact` is being refused (the screen changed) asks for nothing more'() {
         let stopper = null;
         const stopping = iosMediaDevices({ sticky: true, refuseCalls: [3], onCall: (n) => n === 3 && stopper.stop() });
         stopper = new Camera({ mediaDevices: stopping, storage: storage(), userAgent: IPHONE, wait: async () => {} });

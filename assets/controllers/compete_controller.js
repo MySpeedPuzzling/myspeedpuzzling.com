@@ -44,6 +44,8 @@ import {
     connectionStatus,
     clockText,
     countdownText,
+    lobbyCountdownText,
+    plannedStartText,
     deviceIdFrom,
     fill,
     finishCaption,
@@ -512,14 +514,24 @@ export default class extends Controller {
 
     // ---- actions
 
+    // The welcome's button comes disabled from the server: a tap before this controller is there would send the form
+    // as a plain GET (a reload, nothing recorded). Once it is connected it takes the tap - a box, where there is one,
+    // still decides
+    consentButtonTargetConnected(button) {
+        button.disabled = this.hasConsentBoxTarget && !this.consentBoxTarget.checked;
+    }
+
     consentChanged() {
-        this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;
+        if (this.hasConsentBoxTarget && this.hasConsentButtonTarget) {
+            this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;
+        }
     }
 
     giveConsent(event) {
         event?.preventDefault();
 
-        if (!this.consentBoxTarget.checked) {
+        // The welcome's button is the confirmation itself since 2026-12-21 (no box); a page with the box still asks it
+        if (this.hasConsentBoxTarget && !this.consentBoxTarget.checked) {
             return;
         }
 
@@ -3097,6 +3109,17 @@ export default class extends Controller {
         this.setField('waitingLine', Number.isFinite(view.countdownMs) && view.countdownMs > 0
             ? this.t('starts_in', { time: countdownText(view.countdownMs) })
             : this.t('waiting'));
+        // The lobby (waiting screen): the time to the start is the big number, its words under it - text only
+        const lobbyStartsIn = Number.isFinite(view.countdownMs) && view.countdownMs > 0;
+        this.setShown('lobbyCountdown', lobbyStartsIn);
+        this.setField('lobbyCountdown', lobbyStartsIn ? lobbyCountdownText(view.countdownMs) : '');
+        this.setField('lobbyLine', this.t(lobbyStartsIn ? 'until_start' : 'waiting_host'));
+        // No start scheduled yet: the round's planned time as a small line, in the viewer's own zone (_your_round.html.twig)
+        for (const planned of this.element.querySelectorAll('[data-compete-planned-at]')) {
+            const at = plannedStartText(Number(planned.dataset.competePlannedAt), serverNow, document.documentElement.lang || undefined);
+            planned.textContent = at === '' ? '' : this.t('planned_start', { time: at });
+            planned.hidden = lobbyStartsIn || at === '';
+        }
         this.setField('startsIn', startsInText(view.countdownMs, this.t('starts_in_seconds')));
         this.setField('countdown', digit === 0 ? this.t('go') : String(digit));
         this.setField('timeLimit', Number.isFinite(round?.minutesLimit) ? this.tc('time_limit', round.minutesLimit) : '');

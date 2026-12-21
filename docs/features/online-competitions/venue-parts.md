@@ -124,7 +124,8 @@ review time (days) counts against the dates.
   the web; in the apps the profile opens over the page only after the round, before that the link is not shown). From a
   camera or chat also Report and "Hide this person" (part F). A guest's card has the name and the flag only.
 - **The get-ready page** has the switch "Add my result to my profile", on, with the sentence that the photo goes along
-  (`result_to_profile` of the privacy branch). A guest sees instead: "Sign in and your result goes to your profile."
+  (`result_to_profile` of the privacy branch). A guest sees nothing of it there (since 2026-12-21: the sentence on five
+  screens repeated what the welcome screen's "Sign in to keep this result on your profile" already says).
 - **The window after Done** says what happened: "On your profile" with a link, or "On your profile from 1 March, 18:00 - the
   puzzle is secret until then", or "Waits for the organiser". The same switch is there, so it can still be turned off.
 
@@ -529,7 +530,11 @@ message to the hosts.
   after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
   once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
   A row whose ids are not all in `people` is not drawn, the places stay. A failed read keeps the rows and says "No
-  connection - your time is saved". The panel context gained `people()` and `streamLive()`.
+  connection - your time is saved". The panel context gained `people()` and `streamLive()`. While the host's stage
+  shows its Results or Live scene (both draw the same results) the board folds to its title and line ("Live results ·
+  2 finished") by CSS alone (`compete.scss`, `:has(.compete-live-stage[data-scene="results"])` / `[data-scene="live"]`,
+  2026-12-21): rows and the Hide button go, the switch and the reads stay, the window after Done keeps its list. The
+  speaking pill over the person's own camera gives way to the stage's caption in every scene.
 - **The "Live results" switch**: "Get ready" is not built, so it sits on the board itself (Hide / Show live results),
   kept in `localStorage` `msp:compete:live-results`, default on; off = only the switch, no reads, no names.
 - **Publishing by itself**: `online_round.publishes_itself` (default false; `EnableOnlineRound` turns it on when the
@@ -612,7 +617,7 @@ controller, listed below.
   the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
   `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
-  (open) and `waiting` (folded behind "Change my settings"; the device stays ready, so it never drops out of the ready
+  and `waiting`, both folded behind "Change my settings" (Get ready folded too since 2026-12-21, puzzler quick wins; the device stays ready, so it never drops out of the ready
   count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
   (part B; no fake switch).
 - **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
@@ -664,6 +669,11 @@ controller, listed below.
   window instead of leaving the round. A result that comes a frame after the screen still opens it (it keeps wanting to
   open while on `finished`). "My result" under the screen opens it again (finished and after). "Keep puzzling"
   and the pieces question at time-up are untouched: the window is not on `timeup`, and "Keep puzzling" is under it.
+  Close is a ✕ in the corner (`aria-label` "Close", 2026-12-21); the way on is a full-width **"Go to the lounge"** at the
+  bottom, shown only while the lounge card is on the page and the person may be in it now - never while the lounge is
+  closed, never for somebody taken out or banned (or still solving): the lounge card's `data-lounge-out` (the venue
+  read's refusal, '' when none) is the one signal. It closes the window and, once the window has closed (the lent parts
+  back), brings the lounge into view (same tap guard).
 - **A host's message while the window is open** moves to the bottom of the screen (`compete.scss`,
   `:has(.compete-window[open])`) and the window keeps room under its content - Close and the time at the window's top
   stay free, the notice stays above the window.
@@ -1061,7 +1071,9 @@ until they turn it or switch it off; the page says so in one line the first time
 The rule is venue.md's: freely until 12 microphones are open, then raise a hand.
 
 - "Microphone" asks the server (`AskToSpeak`). Under a lock per event day it counts open voices: fewer than 12 and hands
-  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line".
+  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line". The page says
+  "8 of 12 microphones open" only from 8 open on (`VOICES_COUNTED_FROM`, 2026-12-21), and the button is outlined with a
+  mic-off icon while off (solid while on) - the solid red one read as "danger".
 - The voice is open only when the server says so. A page that unmutes without it is heard by nobody, because nobody
   subscribes to it. The button shows the truth: "Waiting for the host".
 - Turning the microphone off frees the place. A page gone for a minute (heartbeat) frees it too. The first hand in line is
@@ -1758,7 +1770,9 @@ seen on the same page; a signed-in player also gets a notification.
   action), the venue's stateless CSRF id. 303 to `?sent=1`, a refusal = 422. The browser keeps `msp_unofficial` (venue
   paths, 60 days, redacted like the venue's cookies); "What you sent" lists this browser's / account's rows of the
   organisation's public events with their status and "Change" while not accepted. The venue's pages link it
-  (`_send_time_link.html.twig` in `_head`) only while a round takes one. Native: a form route (no pull-to-refresh).
+  (`_send_time_link.html.twig` in `_head`) only while a round takes one - the check-in form as a small grey link under
+  the form (`send_link_below` / `send_link_quiet`, 2026-12-21: the coloured link above the form read as the way in).
+  Native: a form route (no pull-to-refresh).
 - **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
   results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
   statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:

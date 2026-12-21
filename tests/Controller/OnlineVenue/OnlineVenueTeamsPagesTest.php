@@ -253,11 +253,18 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $page = $this->browser->followRedirect();
         self::assertSame([OnlineVenueScene::SOLO, null], array_slice($this->stateOf('Arthur Anonymous'), 0, 2));
 
-        foreach (['not_entered' => 'Pairs, ', 'welcome' => 'You are in Pairs, ', 'waiting' => 'You are in Pairs, '] as $screen => $text) {
+        foreach (['not_entered' => 'Pairs, ', 'welcome' => 'You are in Pairs, ', 'waiting' => 'You are in Pairs'] as $screen => $text) {
             $line = $page->filter('[data-compete-screen="' . $screen . '"] [data-compete-only-round="' . $pairs . '"][hidden]');
             self::assertCount(1, $line, $screen);
             self::assertStringStartsWith($text, trim($line->text()));
         }
+
+        // The waiting screen names the round only: its countdown says when, no second start time under it
+        self::assertSame('You are in Pairs', trim($page->filter('[data-compete-screen="waiting"] [data-compete-only-round="' . $pairs . '"]')->text()));
+        // ... and its planned moment for the browser, which writes it in the viewer's own zone while no start is scheduled
+        $planned = $page->filter('[data-compete-screen="waiting"] [data-compete-only-round="' . $pairs . '"] [data-compete-planned-at][hidden]');
+        self::assertCount(1, $planned);
+        self::assertMatchesRegularExpression('/^\d{13}$/', (string) $planned->attr('data-compete-planned-at'));
 
         // Another round runs meanwhile: theirs is still the one that waits
         OnlineVenueScene::start($this->database, OnlineVenueScene::SOLO);

@@ -20,6 +20,8 @@ import {
     connectionStatus,
     clockText,
     countdownText,
+    lobbyCountdownText,
+    plannedStartText,
     currentFinish,
     deviceIdFrom,
     DEVICE_KEY,
@@ -615,6 +617,19 @@ const scenarios = {
         assert.equal(countdownText(29_001), '00:30');
         assert.equal(countdownText(2 * 3_600_000 + 13 * MINUTE + 4_200), '02:13:05');
         assert.equal(countdownText(0), '00:00');
+
+        // The lobby's big number: read like a clock, without the leading zero
+        assert.equal(lobbyCountdownText(4 * MINUTE + 18_200), '4:19');
+        assert.equal(lobbyCountdownText(30_000), '0:30');
+        assert.equal(lobbyCountdownText(12 * MINUTE), '12:00');
+        assert.equal(lobbyCountdownText(2 * 3_600_000 + 13 * MINUTE + 4_200), '2:13:05');
+
+        // No start scheduled yet: the planned moment in the viewer's own zone, its day only when not today there
+        const at = Date.UTC(2026, 11, 20, 23, 25);
+        assert.equal(plannedStartText(at, at - 2 * 3_600_000, 'en-GB', 'America/Toronto'), '18:25');
+        assert.equal(plannedStartText(at, at - 2 * 3_600_000, 'en-GB', 'Europe/Prague'), 'Mon 21 Dec, 0:25', 'past midnight there: the day says so');
+        assert.equal(plannedStartText(0, at), '');
+        assert.equal(plannedStartText(Number.NaN, at), '');
     },
 
     async 'what the device remembers: consent per participant, the set-up per round, taps and pieces per run, nothing breaks on a broken storage'() {

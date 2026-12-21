@@ -8,8 +8,11 @@
     <li>{{ 'compete.page.consent_finish'|trans }}</li>
 </ul>
 <p>{{ 'compete.page.consent_who'|trans }}</p>
-{# D8: the person holding the phone agrees for everyone at the table #}
+{# D8: the person holding the phone agrees for everyone at the table - the welcome screen shows it outside its fold,
+   right above the button (team_line: false here) #}
+{% if team_line ?? true %}
 <p class="fw-medium" data-compete-show="team"{% if state.team is null %} hidden{% endif %}>{{ 'compete.page.consent_team'|trans }}</p>
+{% endif %}
 <p>{{ 'compete.page.consent_video'|trans }}</p>
 {# The official result goes to the profile with the camera's photo (venue-parts.md §1) - its switch is the profile panel's #}
 <p>{{ 'compete.page.consent_result_photo'|trans }}</p>

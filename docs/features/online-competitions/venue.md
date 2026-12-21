@@ -927,8 +927,8 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     finish or pieces, the old tap is the suggestion again - a person decides.
   - Two devices: a finish of the other device made before the moment they went on from is never recorded by itself.
 - **The puzzler's page says nothing final before the server did** (`finishCaption()`): after the undo window "Your time is
-  saved, checking the pictures" (on both devices of a camera round - the round's camera, not the device's; without a camera
-  "Your time is saved", pieces "Your result is saved"), "recorded" only once
+  saved" (camera round or not - "checking the pictures" made people worry, 2026-12-21; the camera round's caption keeps its
+  own key `online_devices.saved.pictures`), pieces "Your result is saved", "recorded" only once
   the state says confirmed - or `entry.decidedByPerson`, below -, "waits for the organiser" as soon as that
   is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
   minutes every 30 s (`confirmationPollMs()`).

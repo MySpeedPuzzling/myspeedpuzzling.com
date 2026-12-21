@@ -1863,6 +1863,37 @@ export function countdownText(ms) {
 }
 
 /**
+ * The lobby's big number (the time to a start, "4:19" / "2:13:05" / "0:30"): countdownText() without its leading zero -
+ * read like a clock, not like a stopwatch's 00:00.
+ */
+export function lobbyCountdownText(ms) {
+    return countdownText(ms).replace(/^0(?=\d)/, '');
+}
+
+/**
+ * The lobby's small "Planned start: 18:25" while no start is scheduled: the round's planned moment in the viewer's own
+ * zone (the browser's), its day too when that is not today there ("Sun 18:25"); '' for no or an unreadable moment.
+ * `timeZone` only for tests - the page leaves it to the browser.
+ */
+export function plannedStartText(atMs, nowMs, locale = undefined, timeZone = undefined) {
+    if (!Number.isFinite(atMs) || atMs <= 0) {
+        return '';
+    }
+
+    try {
+        const day = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+        const sameDay = Number.isFinite(nowMs) && day(atMs) === day(nowMs);
+        const options = sameDay
+            ? { timeZone, hour: 'numeric', minute: '2-digit' }
+            : { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+
+        return new Intl.DateTimeFormat(locale, options).format(new Date(atMs));
+    } catch (e) {
+        return '';
+    }
+}
+
+/**
  * The time left in the banner "The round is about to start." (the last COUNTDOWN_MS) - `seconds` is the text with
  * %seconds%; '' without a start
  */

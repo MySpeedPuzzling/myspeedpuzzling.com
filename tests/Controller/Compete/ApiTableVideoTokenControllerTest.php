@@ -117,6 +117,39 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
         self::assertCount(1, $queued, 'the room\'s removal is queued');
     }
 
+    /**
+     * A queued removal is made later: who sits at that table again by then (sat down anew, let in) keeps their place in
+     * its room - the worker takes out only who does not sit there now
+     */
+    public function testTheWorkerLeavesInWhoSitsAtTheTableAgain(): void
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $this->tableId));
+        $this->ask();
+        self::assertResponseIsSuccessful();
+        $queued = new \SpeedPuzzling\Web\Message\RemoveFromLoungeTables(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, [$this->tableId => [OnlineRoundsFixture::PARTICIPANT_CONNECTED]]);
+        $deletes = static fn (int $from): int => count(array_filter(
+            array_slice(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests(), $from),
+            static fn (array $request): bool => $request['method'] === 'DELETE',
+        ));
+        $handler = self::getContainer()->get(\SpeedPuzzling\Web\MessageHandler\RemoveFromLoungeTablesHandler::class);
+
+        // Queued when she left; she sat down again before the worker came to it
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $bus->dispatch(new JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $this->tableId));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $before = count(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests());
+        $handler($queued);
+        self::assertSame(0, $deletes($before), 'who sits at the table again is taken out of its room');
+
+        // Not sitting there any more: the same removal takes her out
+        $this->connection()->executeStatement('DELETE FROM online_table_seat WHERE table_id = :table AND participant_id = :participant', ['table' => $this->tableId, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $before = count(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests());
+        $handler($queued);
+        self::assertGreaterThan(0, $deletes($before), 'who left is not taken out - no test otherwise');
+    }
+
     public function testATidyInAVenueReadOnlyQueuesTheRoomRemovals(): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $this->tableId));

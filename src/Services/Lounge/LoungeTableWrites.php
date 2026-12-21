@@ -126,7 +126,8 @@ final readonly class LoungeTableWrites
     }
 
     /**
-     * Does somebody sitting here block this person, or is blocked by them (F3: at a table a block counts both ways, so the
+     * Does somebody of these seats (a join: sitting or knocking - the venue hides the table over either; a let-in: sitting)
+     * block this person, or is blocked by them (F3: at a table a block counts both ways, so the
      * two never sit together)? A join or knock is answered as at a closed table (`table_gone`: such a table is not
      * listed to them), a let-in as a knock that went - never anything that tells a block apart, nor who it is
      *

@@ -57,9 +57,10 @@ readonly final class JoinOnlineTableHandler
             }
         }
 
-        // Somebody sitting there is blocked either way (a knock too): the table is not listed to them (LoungeVenue), so it
-        // answers as a closed one would - nothing tells a block apart from a table that just closed
-        if ($this->writes->closedByABlock($open['seats'], $participant)) {
+        // Somebody sitting or knocking there is blocked either way: the table is not listed to them (LoungeVenue hides it
+        // over a seat and over a knock alike), so it answers as a closed one would - nothing tells a block apart from a
+        // table that just closed
+        if ($this->writes->closedByABlock([...$open['seats'], ...$open['knocks']], $participant)) {
             throw new LoungeRefused('table_gone');
         }
 

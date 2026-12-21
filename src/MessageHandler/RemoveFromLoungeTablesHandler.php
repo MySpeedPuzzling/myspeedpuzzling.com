@@ -40,9 +40,25 @@ readonly final class RemoveFromLoungeTablesHandler
         }
 
         $removals = [];
+        // Queued, so made later: whoever sits at that table again by then (sat down anew, let in - takeAgain()) keeps
+        // their place in its room - only who is not sitting there now is taken out
+        $sittingNow = [];
+
+        foreach ($this->onlineTableRepository->seatsOf(array_map(strval(...), array_keys($message->participantsByTable))) as $seat) {
+            if ($seat->participant !== null && $seat->isSitting()) {
+                $sittingNow[strtolower($seat->table->id->toString())][strtolower($seat->participant->id->toString())] = true;
+            }
+        }
 
         foreach ($message->participantsByTable as $tableId => $participantIds) {
-            $removals[] = new RemoveFromLiveVideo(competitionId: $message->competitionId, participantIds: $participantIds, scope: LiveVideoScope::table((string) $tableId)->value);
+            $gone = array_values(array_filter(
+                $participantIds,
+                static fn (string $participantId): bool => !isset($sittingNow[strtolower((string) $tableId)][strtolower($participantId)]),
+            ));
+
+            if ($gone !== []) {
+                $removals[] = new RemoveFromLiveVideo(competitionId: $message->competitionId, participantIds: $gone, scope: LiveVideoScope::table((string) $tableId)->value);
+            }
         }
 
         foreach ($message->hostsByTable as $tableId => $identities) {

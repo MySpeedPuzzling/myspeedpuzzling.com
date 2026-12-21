@@ -1638,7 +1638,10 @@ and signals the venue. Solving again (an undo or "Keep puzzling" in the events P
 too: the solve's request never waits on RealtimeKit, and the read rule already leaves a solver out. After a person's
 own act in the lounge (a host's Leave or Close, somebody leaving or moving) the same message runs at once (`sync`): an
 old key must not keep hearing the table once its pages no longer show that person. A failed deletion is retried either
-way (`RetryLiveVideoRemoval` on `async`). A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
+way (`RetryLiveVideoRemoval` on `async`). The worker of a queued removal leaves in the room whoever sits at that table
+again by then. A live-video ban (`BanFromLiveVideo`) takes the person off every table and knock through
+`LeaveOnlineTable` per lounge day (its `LoungeLock` - seats are written under it only; a table left empty closes or
+counts down as on any leave).
 
 **No flooding** (2026-12-21): only tables somebody sits at count toward the 25 (`LoungeTables::countingTowardsTheCap()`,
 the open write and `tablesOpenable` alike) - an empty table waiting its 2 minutes holds none; a table its opener leaves
@@ -1675,8 +1678,11 @@ asked again after the key was made; `not_at_table` 409), the table's chat = `GET
 scope `table:{id}`, only for who sits there; signal `online.table` `{table}`). **A newcomer reads only what was written
 since they sat down** (Jan, 2026-12-21: like walking up to a table in a room) - `LoungeTables::seatedSince()` (the seat's
 `since`: sat down, let in, or taken anew after leaving) bounds the read (`GetLoungeMessages::forViewer($since)`), so
-neither earlier lines nor those of somebody who left before are theirs. Hosts on the moderation page keep the whole
-table's chat (moderation).
+neither earlier lines nor those of somebody who left before are theirs. **The cut is by whole seconds, inclusive**
+(`received_at >= since`, both `timestamp(0)`): a line written in the same second just before somebody sits down is
+theirs too - on purpose, the cheap side (the line was said as they walked up); an exact cut would need a sequence
+number on the seat (`scope_seq` at sitting down), a column and migration of its own, not worth it for one second. Hosts
+on the moderation page keep the whole table's chat (moderation).
 
 **Voices at a table are not `*`** (the design said so): the room's default is `h:*` (the hosts) until the page's first
 read tells whom of the table this viewer hears and sees (`me.table.voices` / `cameras`), so somebody who blocked another

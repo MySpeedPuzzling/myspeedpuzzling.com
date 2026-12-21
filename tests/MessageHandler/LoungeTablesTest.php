@@ -192,6 +192,24 @@ final class LoungeTablesTest extends KernelTestCase
     }
 
     /**
+     * The venue hides a table from whoever is blocked either way by somebody knocking there, as by somebody sitting there:
+     * joining or knocking there answers as at a closed table, the same as for a seat
+     */
+    public function testATableWithABlockedKnockerAnswersAsClosed(): void
+    {
+        $blocker = $this->participant('Blocker', PlayerFixture::PLAYER_WITH_FAVORITES);
+        $other = $this->participant('Other', PlayerFixture::PLAYER_REGULAR);
+        $table = $this->open(self::OLIVIA, 'Knock please', knockFirst: true);
+        self::assertSame(OnlineTableSeatStatus::Knocking, $this->join($blocker, $table)->status);
+        $this->connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => PlayerFixture::PLAYER_WITH_FAVORITES, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        $this->assertRefused('table_gone', fn () => $this->join($other, $table));
+    }
+
+    /**
      * One person cannot hold the 25 tables by opening and leaving: a table its opener left within a minute, with nobody
      * else there, closes at once; an empty table waiting its 2 minutes holds none of the 25 (only tables somebody sits at
      * count). A host closes one table at once (logged) - it is gone for whoever wants to sit down.
@@ -400,6 +418,9 @@ final class LoungeTablesTest extends KernelTestCase
         $this->dispatch(new BanFromLiveVideo(Uuid::uuid7()->toString(), self::COMPETITION, self::OLIVIA, self::HOST, null));
 
         self::assertSame(0, $this->rows('online_table_seat'));
+        // Through LeaveOnlineTable (the lounge's lock - seats are written under it only): a table its opener leaves within
+        // a minute, nobody else there, closes at once - a bare seat delete would leave it open and empty
+        self::assertNotNull($this->connection->fetchOne('SELECT closed_at FROM online_table WHERE id = :id', ['id' => $table]), 'the ban took the seat without the leave');
         // The ban's controller signals the venue (LoungeSignal::venueChanged()): the shared answer is built again
         $this->entityManager->clear();
         $this->venueService()->forget($this->scope);

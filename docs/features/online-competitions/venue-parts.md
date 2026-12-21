@@ -1062,7 +1062,9 @@ until they turn it or switch it off; the page says so in one line the first time
 The rule is venue.md's: freely until 12 microphones are open, then raise a hand.
 
 - "Microphone" asks the server (`AskToSpeak`). Under a lock per event day it counts open voices: fewer than 12 and hands
-  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line".
+  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line". The page says
+  "8 of 12 microphones open" only from 8 open on (`VOICES_COUNTED_FROM`, 2026-12-21), and the button is outlined with a
+  mic-off icon while off (solid while on) - the solid red one read as "danger".
 - The voice is open only when the server says so. A page that unmutes without it is heard by nobody, because nobody
   subscribes to it. The button shows the truth: "Waiting for the host".
 - Turning the microphone off frees the place. A page gone for a minute (heartbeat) frees it too. The first hand in line is

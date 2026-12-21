@@ -65,6 +65,8 @@ const VOICES_TRUSTED_LONGER_MS = 6000;
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered', ...SETTING_UP]);
 // F2: the views of the cameras, the tiles of one page, how often the cameras of the room are looked at again
 export const TABS = Object.freeze(['speaker', 'everyone', 'wall']);
+// "8 of 12 microphones open" is said from this many on - below it nobody needs the count (2026-12-21)
+export const VOICES_COUNTED_FROM = 8;
 export const PAGE_TILES_WIDE = 16;
 export const PAGE_TILES_NARROW = 4;
 export const WIDE_QUERY = '(min-width: 768px)';
@@ -505,7 +507,8 @@ export function createLoungePanel({
         line.setAttribute('role', 'status');
 
         const voice = make('div', 'compete-lounge__voice');
-        const mic = make('button', 'btn btn-primary btn-sm compete-lounge__mic');
+        // Outlined like the other controls (a solid red Microphone read as "danger / do this now"), solid only while on
+        const mic = make('button', 'btn btn-outline-primary btn-sm compete-lounge__mic');
         mic.type = 'button';
         mic.addEventListener('click', () => micPressed());
         const hand = make('button', 'btn btn-outline-secondary btn-sm compete-lounge__hand');
@@ -1142,7 +1145,8 @@ export function createLoungePanel({
             line = context.tc('lounge_in_line', view.place);
         } else if (view.state === 'forced') {
             line = context.t('lounge_hands_only');
-        } else {
+        } else if (lounge.voices.length >= VOICES_COUNTED_FROM) {
+            // "0 of 12 microphones open" meant nothing to anybody while it was low - said only once it matters
             line = context.tc('lounge_voices', lounge.voices.length, { max: lounge.maxVoices });
         }
 
@@ -1152,8 +1156,15 @@ export function createLoungePanel({
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
-        parts.mic.textContent = view.state === 'speaking' ? context.t('lounge_mic_stop') : context.t('lounge_mic');
-        parts.mic.setAttribute('aria-pressed', view.state === 'speaking' ? 'true' : 'false');
+        const micOn = view.state === 'speaking';
+        const micIcon = element.ownerDocument.createElement('i');
+        micIcon.className = `bi ${micOn ? 'bi-mic-fill' : 'bi-mic-mute'} me-1`;
+        micIcon.setAttribute('aria-hidden', 'true');
+        const micWords = element.ownerDocument.createElement('span');
+        micWords.textContent = micOn ? context.t('lounge_mic_stop') : context.t('lounge_mic');
+        parts.mic.replaceChildren(micIcon, micWords);
+        parts.mic.className = `btn ${micOn ? 'btn-primary' : 'btn-outline-primary'} btn-sm compete-lounge__mic`;
+        parts.mic.setAttribute('aria-pressed', micOn ? 'true' : 'false');
         parts.mic.disabled = busy || down;
         parts.mic.hidden = view.state === 'forced' || view.state === 'in_line';
         parts.hand.textContent = view.state === 'in_line' ? context.t('lounge_hand_down') : context.t('lounge_hand');

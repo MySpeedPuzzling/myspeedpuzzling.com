@@ -27,6 +27,7 @@ import {
     tileSources,
     TILES_REFRESH_MS,
     voiceView,
+    VOICES_COUNTED_FROM,
 } from '../assets/online/lounge_panel.js';
 import { createLoungeTalkPanel, talkAudible } from '../assets/online/lounge_talk_panel.js';
 import { SETTINGS } from '../assets/online/round_settings.js';
@@ -466,6 +467,28 @@ const scenarios = {
         panel.unmount();
     },
 
+    'the microphones count only from 8 open; Microphone is outlined with a mic-off icon, solid only while on': async () => {
+        const few = await mounted({ venues: [venue({ voices: [ID(1), ID(2)] })] });
+        assert.equal(few.element.find(byClass('compete-lounge__line')).textContent, '', 'two open: nobody needs the count');
+        const mic = few.element.find(byClass('compete-lounge__mic'));
+        assert.ok(mic.className.split(' ').includes('btn-outline-primary'), mic.className);
+        assert.ok(!mic.className.split(' ').includes('btn-primary'), 'never a solid "danger" button while off');
+        assert.ok(mic.find(byClass('bi-mic-mute')), 'the mic-off icon');
+        assert.equal(mic.textContent, 'lounge_mic');
+        few.panel.unmount();
+
+        const many = await mounted({ venues: [venue({ voices: Array.from({ length: VOICES_COUNTED_FROM }, (_, index) => ID(index + 1)) })] });
+        assert.equal(many.element.find(byClass('compete-lounge__line')).textContent, `lounge_voices:${VOICES_COUNTED_FROM}`);
+        many.panel.unmount();
+
+        const talking = await mounted({ venues: [venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] })] });
+        const on = talking.element.find(byClass('compete-lounge__mic'));
+        assert.ok(on.className.split(' ').includes('btn-primary'), 'solid while the microphone is on');
+        assert.ok(on.find(byClass('bi-mic-fill')));
+        assert.equal(on.textContent, 'lounge_mic_stop');
+        talking.panel.unmount();
+    },
+
     'the microphone opens only while the server lists it, and a host\'s mute closes it at the next read': async () => {
         const { panel, element, video, timers } = await mounted({
             venues: [venue({ voice: true, heard: ['h:*', 'p:' + ME] }), venue({ voice: false, heard: ['h:*'] })],
@@ -546,14 +569,15 @@ const scenarios = {
         };
         const texts = panelTexts(own, () => ({}), { fill, choose: chooseTranslation });
         const chat = { messages: [{ id: 'm1', from: ID(1), host: false, account: true, text: 'Hi', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
-        const setup = setUpPanel({ venues: [venue({ voices: [ID(1)] }), venue({ hand: 2, handsForced: true })], chats: [chat], blockToken: 'tok' });
+        const eight = Array.from({ length: 8 }, (_, index) => ID(index + 1));
+        const setup = setUpPanel({ venues: [venue({ voices: eight }), venue({ hand: 2, handsForced: true })], chats: [chat], blockToken: 'tok' });
         setup.context.t = texts.t;
         setup.context.tc = texts.tc;
         setup.panel.mount(setup.element, setup.context);
         setup.panel.update({}, { screen: 'finished' });
         await setup.timers.advance(0);
         const { panel, element, timers } = setup;
-        assert.equal(element.find(byClass('compete-lounge__line')).textContent, '1 of 12 microphones open');
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, '8 of 12 microphones open');
 
         panel.received({ type: 'online.venue', roundId: 'r1' });
         await timers.advance(MIN_BETWEEN_READS_MS);

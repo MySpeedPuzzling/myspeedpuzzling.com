@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
-use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Value\DataImport\PuzzleTrackerPhoto;
 use SpeedPuzzling\Web\Value\DataImport\ImportRowPhoto;
 use DateTimeImmutable;

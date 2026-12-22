@@ -27,6 +27,11 @@ final readonly class SandboxPlannedResult
     ) {
     }
 
+    public function withSeconds(int $seconds): self
+    {
+        return clone($this, ['seconds' => $seconds]);
+    }
+
     /**
      * The time as the add-time form sends it: "H:MM:SS"
      */

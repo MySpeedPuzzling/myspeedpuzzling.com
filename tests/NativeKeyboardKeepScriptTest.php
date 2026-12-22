@@ -124,6 +124,19 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertMatchesRegularExpression('/\n    \.multiscan-sheet \{[^}]*translateY\(-100%\)/', $rules, 'the scanner\'s own sheets sit on the keyboard (no Bootstrap modal)');
     }
 
+    /**
+     * The tray bar's pickers open upwards; docked on the keyboard their list reaches the camera, whose layers (video 20,
+     * overlay 30, buttons 40) stacked above the bar (9) until the card got a stacking context of its own
+     */
+    public function testTheTrayBarsListsOpenOverTheCamera(): void
+    {
+        $styles = file_get_contents(__DIR__ . '/../assets/styles/_multiscan.scss');
+        self::assertIsString($styles);
+
+        self::assertMatchesRegularExpression('/\n\.multiscan-scanner \{[^}]*isolation: isolate;/', $styles, 'the camera card keeps its layers under the tray bar');
+        self::assertMatchesRegularExpression('/\n\.multiscan-action-bar \{[^}]*z-index: 9;/', $styles, 'the bar itself still stacks with the page');
+    }
+
     public function testAndroidIsLeftToItsShell(): void
     {
         $facts = $this->scenario('composer', keep: false);

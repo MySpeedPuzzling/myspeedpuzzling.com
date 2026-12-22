@@ -15666,6 +15666,7 @@ data_import:
         again: "Intentar de nuevo"
         private: "Las fotos siguen siendo privadas. Si compartes un resultado con otro jugador, también verá su foto. Se eliminan los datos de ubicación."
         gone: "1 foto no se puede traer: ya no está en Puzzle Tracker o es demasiado grande.|%number% fotos no se pueden traer: ya no están en Puzzle Tracker o son demasiado grandes."
+        for_match: "1 foto está esperando: su puzzle está guardado solo para ti. Se podrá traer cuando lo emparejes con uno de nuestra base de datos.|%number% fotos están esperando: sus puzzles están guardados solo para ti. Se podrán traer cuando los emparejes con los de nuestra base de datos."
     finish:
         button: "He terminado con esta importación"
         finished_title: "Esta importación está terminada"

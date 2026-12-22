@@ -222,6 +222,8 @@ final class ImportPhotosTest extends KernelTestCase
         $this->askForPhotos($import, $player);
         $this->fetchPhotos($import);
         self::assertSame([], ImportPhotoHttpMock::urls());
+        // Said, not hidden: they wait for their puzzles
+        self::assertEquals(new ImportPhotos(false, 0, 0, 0, 0, 2), $this->photosOf($import, $player));
 
         $brand = $this->seedBrand('Zqunlp');
         $puzzles = ['Zq Unl Solved' => $this->seedCataloguePuzzle('Zq Unl Solved', 500, $brand), 'Zq Unl Owned' => $this->seedCataloguePuzzle('Zq Unl Owned', 500, $brand)];
@@ -236,6 +238,29 @@ final class ImportPhotosTest extends KernelTestCase
         $this->fetchPhotos($import);
         self::assertSame(['added', 'added'], [$this->rowNow($solved)['photo'], $this->rowNow($owned)['photo']]);
         self::assertSame(1, $this->pairingCount('SELECT COUNT(*) FROM copy_photo JOIN collection_item item ON item.id = copy_photo.collection_item_id WHERE item.puzzle_id = :id', ['id' => $puzzles['Zq Unl Owned']]));
+    }
+
+    /**
+     * Added before the sheet was read as Puzzle Tracker's export: such a row is never parsed again, its link is in the cell only.
+     */
+    public function testARowAddedBeforeItsLinkWasReadGetsItsPhotoFromTheCell(): void
+    {
+        [$player, $import, , $rows] = $this->importWithPhotos('cell', ['own' => null, 'catalogue' => null, 'read' => 'https://storage.googleapis.com/puzzletracker-96482.appspot.com/puzzle-images/zq.jpg']);
+
+        foreach (['own' => self::link('own'), 'catalogue' => 'https://storage.googleapis.com/puzzletracker-96482.appspot.com/puzzle-images/zq.jpg', 'read' => self::link('not-this')] as $name => $link) {
+            $this->pairingDatabase()->update('data_import_row', ['cells' => json_encode(['2' => ['k' => 'text', 'v' => 'Zq'], '8' => ['k' => 'text', 'v' => $link]], JSON_THROW_ON_ERROR)], ['id' => $rows[$name]]);
+        }
+
+        $before = $this->rowNow($rows['own']);
+        self::assertEquals(new ImportPhotos(false, 1, 0, 0, 0), $this->photosOf($import, $player));
+
+        $this->askForPhotos($import, $player);
+        $this->fetchPhotos($import);
+
+        self::assertSame([self::link('own')], ImportPhotoHttpMock::urls());
+        self::assertNotNull($this->coverOf($rows['own']));
+        // Nothing else of the row moves: its keys and what it made are what "never twice" and Undo stand on
+        self::assertSame([...$before, 'photo' => 'added'], $this->rowNow($rows['own']));
     }
 
     public function testAPuzzleThePlayerOnlyOwnsGetsItAsAPhotoOfTheirCopy(): void

@@ -15665,6 +15665,7 @@ data_import:
         again: "Zkusit znovu"
         private: "Fotky zůstávají soukromé. Pokud je výsledek společný s dalším hráčem, uvidí jeho fotku také. Údaje o poloze odstraníme."
         gone: "1 fotku nelze přenést: v Puzzle Trackeru už není, nebo je příliš velká.|%number% fotky nelze přenést: v Puzzle Trackeru už nejsou, nebo jsou příliš velké.|%number% fotek nelze přenést: v Puzzle Trackeru už nejsou, nebo jsou příliš velké."
+        for_match: "1 fotka čeká: její puzzle máte uložené jen pro sebe. Přenést půjde, až je spárujete s puzzlemi v naší databázi.|%number% fotky čekají: jejich puzzle máte uložené jen pro sebe. Přenést půjdou, až je spárujete s puzzlemi v naší databázi.|%number% fotek čeká: jejich puzzle máte uložené jen pro sebe. Přenést půjdou, až je spárujete s puzzlemi v naší databázi."
     finish:
         button: "S tímto importem jsem hotov"
         finished_title: "Tento import je dokončený"

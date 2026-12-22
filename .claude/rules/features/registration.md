@@ -5,6 +5,9 @@ paths:
   - "templates/**/*_event_registration*"
   - "templates/**/*competition_registration*"
   - "templates/round_registrations.html.twig"
+  - "templates/guest_registration/**"
+  - "templates/emails/guest_registration*"
+  - "src/**/EventSpot*.php"
   - "templates/registrations_by_round.html.twig"
   - "assets/participants_sheet/registration_actions.js"
   - "assets/controllers/round_choice_controller.js"
@@ -37,3 +40,15 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   wait, makes the person going, brings their division and an earlier payment along.
 - A noted payment is never lost silently: switching the choice on/off carries it (`takeOverFromEvent()` / `handBackToEvent()`),
   deleting a round names whose payment goes, "their own paid registration" is `GetOwnPaidRegistration` everywhere.
+
+## "Allow registration without an account" (`competition.registration_without_account`, off by default)
+
+- A request lives in `guest_registration`, outside `competition_participant`: nothing of the event reads it before the e-mailed
+  link is confirmed (24 hours). `ConfirmGuestRegistration` makes a `self_joined` participant without a player.
+- **The answer to the form is the same for every address** - new, registered, over a limit of people, suppressed. Never add a
+  text, a status or a flash that depends on what the address has here; it is said only by e-mail to that address.
+- Before the confirmation an e-mail never repeats what was typed (`GuestRegistrationMailer`). The site writes to
+  `guest_registration.email` only, never to `competition_participant.email` (the organiser may change that one).
+- Opening the link changes nothing; its page is private like a claim link (headers, `PrivateAddress`, `OnlineTokenRedactor`).
+- Connecting to an account: only the claim link, or the organiser. A verified account address is an offer, a name is a request.
+- `myspeedpuzzling:prune-guest-registrations` (hourly) deletes what nobody confirmed; the switch is not for use without it.

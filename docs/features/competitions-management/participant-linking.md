@@ -143,6 +143,10 @@ who is linked.
 
 ## §2 Decisions
 
+**A registration without an account** ([registration.md](registration.md) "Without an account") is a `self_joined` row without
+a player. It gets its claim link at the confirmation, for the person's own page and their verified account; a pick of its name
+(D2 *claim*) is always a request, also under the `open` policy.
+
 Defaults marked **(default)**. "Untouched event" = an organiser who changes nothing.
 
 | # | Decision | Why |

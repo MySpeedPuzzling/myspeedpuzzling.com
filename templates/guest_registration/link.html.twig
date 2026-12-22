@@ -39,9 +39,8 @@
                             <p>{{ 'guest_registration.link.pending'|trans }}</p>
                             {% if choice %}
                                 <ul class="list-unstyled rr-card-list small mb-3">
-                                    {% for id in view.roundIds %}
-                                        {% set round = choice.rounds[id]|default(null) %}
-                                        {% if round %}
+                                    {% for round in choice.rounds %}
+                                        {% if round.id in view.roundIds %}
                                             <li>
                                                 <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
                                                 {% if not round.isOffered %}

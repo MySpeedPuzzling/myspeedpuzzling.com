@@ -178,6 +178,17 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-online-evening-target="list"] > [data-evening-round]'));
         self::assertSame($draftId, $crawler->filter('input[name="' . self::FORM . '[draftId]"]')->attr('value'));
 
+        // A brand without its puzzle, and a new puzzle without its pieces: the row's mistakes too, never a round without one
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [
+            ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => '', 'piecesCount' => ''],
+            ['category' => 'solo', 'startTime' => '20:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => 'A puzzle nobody has', 'piecesCount' => ''],
+        ]));
+        self::assertResponseStatusCodeSame(422);
+        $rows = $this->browser->getCrawler()->filter('[data-online-evening-target="list"] > [data-evening-round]');
+        self::assertStringContainsString('Choose a puzzle.', $rows->eq(0)->text());
+        self::assertStringContainsString('Enter how many pieces it has.', $rows->eq(1)->text());
+        self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM competition WHERE id = :id', ['id' => $draftId]));
+
         $fields = $this->fields($draftId, [
             ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
         ], day: TestClock::now()->modify('-3 days')->format('d.m.Y'));
@@ -247,6 +258,9 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertSame(OrganizationFixture::SERIES_RIVERBEND_VIRTUAL, $event['series_id']);
         self::assertNotNull($event['online_join_token']);
         self::assertSame(2, $this->rowCount("SELECT COUNT(*) FROM online_round o JOIN competition_round cr ON cr.id = o.round_id JOIN competition_round_puzzle crp ON crp.round_id = cr.id AND crp.reveal_mode = 'stopwatch' WHERE cr.competition_id = :id", ['id' => $draftId]));
+        // With the server's live video (the test environment has it): the camera's evening gets video, people do not see
+        // each other - the venue's proposal
+        self::assertSame(2, $this->rowCount("SELECT COUNT(*) FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id AND o.camera_mode = 'required' AND o.confirmation = 'automatic' AND o.video_enabled AND NOT o.participants_see_each_other", ['id' => $draftId]));
 
         // The next evening opens with these rounds, at these times, in this zone
         $crawler = $this->browser->request('GET', self::URL);

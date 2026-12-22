@@ -493,7 +493,8 @@ For an organisation with an online venue a whole online evening is one page (`ev
 - **Refusals come back on the page (422):** a day or a start already past (the row's start field), a puzzle twice, a
   changed automatic reveal, a hidden or public-named puzzle, an organisation no longer managed, a series that refuses.
 - **"All set"** of every wizard event with online timing now has "Online timing" (`online_links`) beside Manage.
-- Times after midnight (00:30) are the same day, before the evening's 19:00 - the start-time hint's night alert says so.
+- A start after midnight (00:30) is on the evening's day, before its 19:00, never the next day. The page only shows the
+  start-time hint's usual night alert ("Starting at 0:30 in the early hours? …"); no special rule for evenings.
 
 ## Click counts (browser-walked, from "Add event" to published)
 S1 one round, one puzzle: 5 (was 8-10) · S2 12 monthly dates with a round each: 6 (was ~77) · S3 groups → semis → final:

@@ -17,11 +17,13 @@
         <p class="small text-muted mb-3">{{ 'organization_collection.lend.lead'|trans({'%organization%': organization_name}) }}</p>
         {% if holder is not null %}
             <p class="alert alert-warning small py-2 px-3 mb-3" data-testid="organization-collection-out">
-                {{ holder.is(player_id) ? 'organization_collection.lend.you_have_it'|trans : 'organization_collection.lend.out'|trans({'%name%': holder.name}) }}
-                {{ 'organization_collection.lend.out_hands_over'|trans }}
+                {{ holder.is(player_id) ? 'organization_collection.lend.you_have_it'|trans : (holder.name is null ? 'organization_collection.refused.lent_out'|trans : 'organization_collection.lend.out'|trans({'%name%': holder.name})) }}
+                {% if holder.mayHandOver %}{{ 'organization_collection.lend.out_hands_over'|trans }}{% endif %}
             </p>
         {% endif %}
 
+        {# Lent out of another collection of the organization: not a librarian's to hand on (O23) #}
+        {% if holder is null or holder.mayHandOver %}
         {{ form_start(form, {
             action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}),
             attr: {'data-turbo-frame': '_top'}
@@ -62,5 +64,6 @@
             {% endif %}
         </div>
         {{ form_end(form) }}
+        {% endif %}
     </div>
 </turbo-frame>

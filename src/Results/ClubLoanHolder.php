@@ -11,9 +11,12 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class ClubLoanHolder
 {
     public function __construct(
-        /** Null: somebody without an account */
+        /** Null: somebody without an account, or not told */
         public null|string $playerId,
-        public string $name,
+        /** Null: a librarian is not told - the loan is of another collection, or the borrower is private to them (O23) */
+        public null|string $name,
+        /** "Lend to player" hands the puzzle on - of a librarian only for the loans of their own collections */
+        public bool $mayHandOver = true,
     ) {
     }
 

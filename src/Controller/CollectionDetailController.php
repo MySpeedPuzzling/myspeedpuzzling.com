@@ -150,7 +150,8 @@ final class CollectionDetailController extends AbstractController
         $looksAfter = $isTeam || ($organizationId !== null && $this->isGranted(CollectionVoter::LOOK_AFTER, $collection));
         $puzzleStatuses = match (true) {
             $organizationId === null => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            $looksAfter => $this->getOrganizationCollectionLoans->teamStatuses($organizationId),
+            $isTeam => $this->getOrganizationCollectionLoans->teamStatuses($organizationId),
+            $looksAfter && $loggedPlayerProfile !== null => $this->getOrganizationCollectionLoans->librarianStatuses($organizationId, $loggedPlayerProfile->playerId),
             default => GetOrganizationCollectionLoans::noStatuses(),
         };
 

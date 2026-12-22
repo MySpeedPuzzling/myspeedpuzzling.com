@@ -10753,6 +10753,7 @@ shared_collection:
     you_can_add: "Vous pouvez ajouter"
     not_allowed: "Vous ne pouvez plus modifier cette collection."
     only_owner_removes: "Seul(e) %name% peut retirer ce puzzle."
+    only_team_removes: "Seule l'équipe de %organization% peut retirer ce puzzle."
     remove: "Retirer de cette collection"
     remove_label: "Retirer « %name% » de cette collection"
     remove_confirm: "Retirer « %name% » de cette collection ?"
@@ -24723,6 +24724,7 @@ organization_collection:
         not_on_shelf: "Ce puzzle n'est pas dans les collections de l'organisation."
         loans_can_not_go_back: "La personne qui la garde a aussi prêté elle-même un puzzle de cette collection – enregistrez d'abord ce retour."
         lent_out_already: "%name% a ce puzzle en ce moment. Enregistrez d'abord son retour, puis empruntez-le."
+        lent_out: "Ce puzzle est prêté en ce moment."
     flash:
         attach: "La collection appartient maintenant à l'organisation."
         detach: "La collection redevient celle de la personne qui la garde."

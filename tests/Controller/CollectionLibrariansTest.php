@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Librarians of an organization's collection (docs/features/collections/organization-collections.md O23): everything a
@@ -37,6 +38,18 @@ final class CollectionLibrariansTest extends WebTestCase
     private const string PUZZLE = PuzzleFixture::PUZZLE_1000_04;
     private const string NEW_PUZZLE = PuzzleFixture::PUZZLE_3000;
 
+    /** In the order tryEverything() tries them */
+    private const array ONLY_THE_TEAM = [
+        'change who can see it' => false,
+        'choose people' => false,
+        'choose librarians' => false,
+        'remove a librarian' => false,
+        'answer a borrow request' => false,
+        'hand over' => false,
+        'detach' => false,
+        'delete' => false,
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,6 +59,10 @@ final class CollectionLibrariansTest extends WebTestCase
             "UPDATE collection SET organization_id = :org, visibility = 'private' WHERE id IN (:a, :b)",
             ['org' => self::ORGANIZATION, 'a' => self::COLLECTION, 'b' => self::OTHER_COLLECTION],
         );
+        // Each shows their own main collection to somebody: a page of theirs with a real token of the sharing routes
+        foreach ([self::LIBRARIAN, self::OTHER, self::HOLDER] as $playerId) {
+            $this->database()->insert('collection_viewer', ['id' => Uuid::uuid7()->toString(), 'owner_id' => $playerId, 'viewer_id' => self::TEAM, 'level' => 'see', 'added_at' => TestClock::sqlParameter()]);
+        }
     }
 
     public function testALibrarianDoesEverythingInTheirCollection(): void
@@ -61,6 +78,12 @@ final class CollectionLibrariansTest extends WebTestCase
         self::assertCount(1, $library->filter('a[href="/en/collection/' . self::COLLECTION . '"]'));
         self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $library->text());
         self::assertStringNotContainsString(self::OTHER_COLLECTION, $library->html());
+
+        // Chosen to see it as well: listed once
+        $this->database()->update('collection', ['visibility' => 'shared'], ['id' => self::COLLECTION]);
+        $this->database()->insert('collection_viewer', ['id' => Uuid::uuid7()->toString(), 'owner_id' => self::HOLDER, 'collection_id' => self::COLLECTION, 'viewer_id' => self::LIBRARIAN, 'level' => 'see', 'added_at' => TestClock::sqlParameter()]);
+        self::assertCount(1, $browser->request('GET', '/en/puzzle-library/' . self::LIBRARIAN)->filter('main a[href="/en/collection/' . self::COLLECTION . '"]'));
+        $this->database()->update('collection', ['visibility' => 'private'], ['id' => self::COLLECTION]);
 
         // The page: a librarian's tools, no way to the organization's settings of the collection
         $page = $browser->request('GET', '/en/collection/' . self::COLLECTION);
@@ -81,13 +104,32 @@ final class CollectionLibrariansTest extends WebTestCase
             'lend' => true,
             'return' => true,
             'edit' => true,
-            'choose librarians' => false,
-            'remove a librarian' => false,
-            'detach' => false,
             'API add' => true,
             'API remove' => true,
+            ...self::ONLY_THE_TEAM,
         ], $this->tryEverything($browser, self::LIBRARIAN, $this->tokens($browser, self::COLLECTION), $loanId));
-        self::assertSame('private', $this->database()->fetchOne('SELECT visibility FROM collection WHERE id = :id', ['id' => self::COLLECTION]), 'A librarian changed who can see the collection.');
+
+        // At home again: they are the first to lend it - and may take it home themselves
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Numbat Borrower', '');
+        self::assertSame(['Numbat Borrower'], $this->database()->fetchFirstColumn('SELECT current_holder_name FROM lent_puzzle WHERE organization_id = :id', ['id' => self::ORGANIZATION]));
+        $browser->submit($this->card($browser, self::PUZZLE)->filter('[data-testid="organization-collection-return"]')->form());
+        $browser->submit($browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE)->filter('[data-testid="organization-collection-borrow-myself"]')->form());
+        self::assertSame([self::LIBRARIAN], $this->database()->fetchFirstColumn('SELECT current_holder_player_id FROM lent_puzzle WHERE organization_id = :id', ['id' => self::ORGANIZATION]));
+    }
+
+    /**
+     * The control of every "refused" here: the same requests by the holder, who is on the team, do change something
+     */
+    public function testTheTeamDoesAllOfIt(): void
+    {
+        $browser = $this->browser();
+        $loanId = $this->lentOut();
+        TestingLogin::asPlayer($browser, self::HOLDER);
+
+        self::assertSame(
+            array_fill_keys(['add', 'remove', 'lend', 'return', 'edit', 'API add', 'API remove', ...array_keys(self::ONLY_THE_TEAM)], true),
+            $this->tryEverything($browser, self::HOLDER, $this->tokens($browser, self::COLLECTION, '/en/collection/' . self::COLLECTION . '/organization'), $loanId),
+        );
     }
 
     public function testALibrarianOfAnotherCollectionAndAFormerOneAreRefusedEverywhere(): void
@@ -96,7 +138,7 @@ final class CollectionLibrariansTest extends WebTestCase
         $this->makeLibrarian(self::OTHER, self::OTHER_COLLECTION);
         $formerId = $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
         $loanId = $this->lentOut();
-        $nothing = array_fill_keys(['add', 'remove', 'lend', 'return', 'edit', 'choose librarians', 'remove a librarian', 'detach', 'API add', 'API remove'], false);
+        $nothing = array_fill_keys(['add', 'remove', 'lend', 'return', 'edit', 'API add', 'API remove', ...array_keys(self::ONLY_THE_TEAM)], false);
 
         TestingLogin::asPlayer($browser, self::OTHER);
         $tokens = $this->tokens($browser, self::OTHER_COLLECTION);
@@ -153,9 +195,192 @@ final class CollectionLibrariansTest extends WebTestCase
     }
 
     /**
+     * A loan is the organization's and names only the puzzle. A librarian acts on it, and reads who has it, only when the
+     * puzzle can have gone out of nothing but their collections
+     */
+    public function testALoanOfAnotherCollectionIsOnlyLentOut(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $loanId = $this->lentOut(self::NEW_PUZZLE);
+        $this->put(self::NEW_PUZZLE, self::OTHER_COLLECTION, '-3 days');
+        $this->remove(self::NEW_PUZZLE);
+
+        // They put it on their own list while the other collection's is out: its loan does not come along
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+        $tokens = $this->tokens($browser, self::COLLECTION);
+        $browser->request('POST', '/en/collection/' . self::COLLECTION . '/add-puzzles', ['_token' => $tokens['shared'], 'puzzleId' => self::NEW_PUZZLE]);
+        self::assertTrue($this->holds(self::NEW_PUZZLE));
+        $this->assertOnlyLentOut($browser, $loanId, $tokens);
+
+        // In both all along: nobody can tell whose box went out
+        $this->remove(self::NEW_PUZZLE);
+        $this->put(self::NEW_PUZZLE, self::COLLECTION, '-3 days');
+        $this->assertOnlyLentOut($browser, $loanId, $tokens);
+
+        // The other collection got one after this one went out: still their loan
+        $this->remove(self::NEW_PUZZLE, self::OTHER_COLLECTION);
+        $this->put(self::NEW_PUZZLE, self::OTHER_COLLECTION, '+1 minute');
+        self::assertStringContainsString('Lent to Wombat Borrower', $this->card($browser)->text());
+
+        // And whoever looks after both collections has every loan of theirs
+        $this->database()->update('collection_item', ['added_at' => TestClock::now()->modify('-3 days')->format('Y-m-d H:i:s')], ['collection_id' => self::OTHER_COLLECTION, 'puzzle_id' => self::NEW_PUZZLE]);
+        self::assertStringNotContainsString('Wombat Borrower', $this->card($browser)->text());
+        $this->makeLibrarian(self::LIBRARIAN, self::OTHER_COLLECTION);
+        self::assertStringContainsString('Lent to Wombat Borrower', $this->card($browser)->text());
+        $browser->submit($this->card($browser)->filter('form[action*="/returned/"]')->form());
+        self::assertFalse($this->isOut($loanId));
+    }
+
+    /**
+     * A borrower private to the librarian, or with a block between the two, has no name there - the return is recorded all
+     * the same. The team lent it: it reads the name.
+     */
+    public function testABorrowerPrivateToALibrarianIsNotNamed(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $loanId = $this->lentOut();
+        $this->database()->update('lent_puzzle', ['current_holder_name' => null, 'current_holder_player_id' => PlayerFixture::PLAYER_PRIVATE], ['id' => $loanId]);
+
+        TestingLogin::asPlayer($browser, self::TEAM);
+        self::assertStringContainsString('Lent to Jane Smith', $this->card($browser, self::PUZZLE)->text());
+
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+        $window = '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE;
+
+        foreach ([$this->card($browser, self::PUZZLE), $browser->request('GET', $window)->filter('turbo-frame#modal-frame')] as $shown) {
+            self::assertStringContainsStringIgnoringCase('lent out', $shown->text());
+            self::assertStringNotContainsString('Jane Smith', $shown->html());
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $shown->html());
+        }
+
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, '#player1', '');
+        self::assertStringNotContainsString('Jane Smith', $browser->followRedirect()->filter('main')->text());
+        self::assertTrue($this->isOut($loanId));
+
+        // A public one they have a block with
+        $this->database()->update('lent_puzzle', ['current_holder_player_id' => self::OTHER], ['id' => $loanId]);
+        self::assertStringContainsString('Lent to ', $this->card($browser, self::PUZZLE)->text());
+        $this->database()->insert('user_block', ['id' => Uuid::uuid7()->toString(), 'blocker_id' => self::OTHER, 'blocked_id' => self::LIBRARIAN, 'blocked_at' => TestClock::sqlParameter(), 'source' => 'self']);
+        $card = $this->card($browser, self::PUZZLE);
+        self::assertStringNotContainsString('Lent to ', $card->text());
+        $browser->submit($card->filter('[data-testid="organization-collection-return"]')->form());
+        self::assertFalse($this->isOut($loanId));
+    }
+
+    /**
+     * The holder's own field on a puzzle keeps it on the list - said in the organization's name to everybody outside its team
+     */
+    public function testARefusedRemovalNamesTheOrganizationNotTheHolder(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $this->database()->update('collection_item', ['custom_values' => '{"' . Uuid::uuid7()->toString() . '": "Shelf 3"}'], ['collection_id' => self::COLLECTION, 'puzzle_id' => self::PUZZLE]);
+
+        foreach ([self::LIBRARIAN => 'Only the team of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' can remove', self::TEAM => 'Only ' . PlayerFixture::PLAYER_WITH_STRIPE_NAME . ' can remove'] as $who => $says) {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $who);
+            $browser->submit($this->card($browser, self::PUZZLE)->filter('form[action$="/remove"]')->form());
+            $text = $browser->followRedirect()->filter('main')->text();
+            self::assertStringContainsString($says, $text);
+            self::assertTrue($this->holds(self::PUZZLE));
+        }
+    }
+
+    /**
+     * API v1 answers an add with the item: the "solves" of it are its owner's - of an organization's collection nobody's
+     */
+    public function testTheApiTellsNobodyTheHoldersSolves(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+
+        // The control: on their own collection the owner reads their own solves
+        foreach ([self::LIBRARIAN => false, self::TEAM => false, self::HOLDER => true] as $who => $readsSolves) {
+            $this->remove(self::NEW_PUZZLE);
+
+            // Added, and once more: a puzzle on the list already is answered the same way
+            foreach (['added', 'on it already'] as $time) {
+                $browser->request(
+                    'POST',
+                    '/api/v1/me/collections/' . self::COLLECTION . '/items',
+                    server: ['HTTP_AUTHORIZATION' => 'Token ' . PatTestHelper::createToken($browser, $who), 'CONTENT_TYPE' => 'application/json'],
+                    content: json_encode(['puzzle_id' => self::NEW_PUZZLE], JSON_THROW_ON_ERROR),
+                );
+                self::assertResponseIsSuccessful();
+                $item = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+                self::assertIsArray($item);
+                self::assertSame(self::NEW_PUZZLE, $item['puzzle_id']);
+                self::assertSame($readsSolves, isset($item['solves']), "{$who}, {$time}");
+            }
+        }
+    }
+
+    /**
+     * @param array{organization: string, shared: string, edit: string, sharing: string} $tokens
+     */
+    private function assertOnlyLentOut(KernelBrowser $browser, string $loanId, array $tokens): void
+    {
+        $card = $this->card($browser);
+        self::assertStringContainsStringIgnoringCase('lent out', $card->text());
+        self::assertStringNotContainsString('Wombat Borrower', $card->text());
+        self::assertCount(0, $card->filter('[data-testid="organization-collection-return"], [data-testid="organization-collection-lend"]'));
+
+        // The window of a page that is out of date: no name, nothing to send
+        $window = $browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::NEW_PUZZLE)->filter('turbo-frame#modal-frame');
+        self::assertCount(1, $window->filter('[data-testid="organization-collection-out"]'));
+        self::assertStringNotContainsString('Wombat Borrower', $window->text());
+        self::assertCount(0, $window->filter('form'));
+
+        foreach (['Quokka Borrower', '#player1'] as $borrower) {
+            $this->lend($browser, self::COLLECTION, self::NEW_PUZZLE, $borrower, $tokens['edit']);
+            self::assertStringNotContainsString('Wombat Borrower', $browser->followRedirect()->filter('main')->text());
+        }
+
+        $browser->request('POST', '/en/collection/' . self::COLLECTION . '/returned/' . $loanId, ['_token' => $tokens['organization']]);
+        self::assertSame('Wombat Borrower', $this->database()->fetchOne('SELECT current_holder_name FROM lent_puzzle WHERE id = :id', ['id' => $loanId]));
+    }
+
+    /**
+     * The puzzle's card on the collection page
+     */
+    private function card(KernelBrowser $browser, string $puzzleId = self::NEW_PUZZLE): Crawler
+    {
+        $card = $browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('[data-puzzle-id="' . $puzzleId . '"]');
+        self::assertGreaterThan(0, $card->count(), 'The puzzle has no card on the page.');
+
+        return $card->first();
+    }
+
+    /**
+     * "Lend to player" from the window while it offers it, else what a page that was open before would send
+     */
+    private function lend(KernelBrowser $browser, string $collectionId, string $puzzleId, string $borrower, string $token): void
+    {
+        $url = '/en/collection/' . $collectionId . '/lend/' . $puzzleId;
+        $form = $browser->request('GET', $url)->filter('form[name="lend_puzzle_form"]');
+
+        if ($form->count() > 0) {
+            // What is typed becomes an option in the browser only
+            $fields = $form->form();
+            $fields->disableValidation();
+            $browser->submit($fields, ['lend_puzzle_form[borrowerCode]' => $borrower]);
+        } else {
+            $browser->request('POST', $url, ['lend_puzzle_form' => ['_token' => $token, 'borrowerCode' => $borrower]]);
+        }
+    }
+
+    private function isOut(string $loanId): bool
+    {
+        return $this->database()->fetchOne('SELECT 1 FROM lent_puzzle WHERE id = :id', ['id' => $loanId]) !== false;
+    }
+
+    /**
      * Each write route of the collection once, by a signed-in player holding real tokens: did it change anything?
      *
-     * @param array{organization: string, shared: string, edit: string} $tokens
+     * @param array{organization: string, shared: string, edit: string, sharing: string} $tokens
      * @return array<string, bool>
      */
     private function tryEverything(KernelBrowser $browser, string $actorId, array $tokens, string $loanId): array
@@ -173,14 +398,9 @@ final class CollectionLibrariansTest extends WebTestCase
         $post('/en/shared-collection/' . self::COLLECTION . '/remove', ['_token' => $tokens['shared'], 'puzzleId' => self::NEW_PUZZLE]);
         $done['remove'] = $this->holds(self::NEW_PUZZLE) === false;
 
-        // Lent out already: the club hands it on
-        $lend = $browser->request('GET', $collection . '/lend/' . self::PUZZLE)->filter('[data-testid="organization-collection-borrow-myself"]');
-        if ($lend->count() > 0) {
-            $browser->submit($lend->form());
-        } else {
-            $post($collection . '/lend/' . self::PUZZLE, ['borrow_myself' => '1', 'lend_puzzle_form' => ['_token' => $tokens['edit']]]);
-        }
-        $done['lend'] = $this->database()->fetchOne('SELECT current_holder_player_id FROM lent_puzzle WHERE id = :id', ['id' => $loanId]) === $actorId;
+        // Lent out already: "Lend to player" hands it on
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Quokka Borrower', $tokens['edit']);
+        $done['lend'] = $this->database()->fetchOne('SELECT current_holder_name FROM lent_puzzle WHERE id = :id', ['id' => $loanId]) === 'Quokka Borrower';
 
         // The loan's id under a collection they do look after must not help
         foreach ([self::COLLECTION, self::OTHER_COLLECTION] as $under) {
@@ -192,17 +412,6 @@ final class CollectionLibrariansTest extends WebTestCase
         // An extra field (who can see it) refuses the whole form; without it the rest is saved
         $post('/en/edit-collection/' . self::COLLECTION, ['collection_form' => ['_token' => $tokens['edit'], 'name' => 'Renamed by ' . $actorId, 'type' => 'owned']]);
         $done['edit'] = $this->database()->fetchOne('SELECT name FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === 'Renamed by ' . $actorId;
-
-        $librarians = $this->librarians();
-        $post($collection . '/librarians/add', ['share_collection_form' => ['_token' => $tokens['edit'], 'players' => PlayerFixture::PLAYER_PRIVATE]]);
-        $done['choose librarians'] = $this->librarians() !== $librarians;
-        $someone = $this->makeLibrarian(PlayerFixture::PLAYER_PRIVATE, self::COLLECTION);
-        $post($collection . '/librarians/' . PlayerFixture::PLAYER_PRIVATE . '/remove', ['_token' => $tokens['organization']]);
-        $done['remove a librarian'] = in_array(PlayerFixture::PLAYER_PRIVATE, $this->librarians(), true) === false;
-        $this->database()->delete('collection_librarian', ['id' => $someone]);
-
-        $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'detach']);
-        $done['detach'] = $this->database()->fetchOne('SELECT organization_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === null;
 
         // API v1
         $this->remove(self::NEW_PUZZLE);
@@ -217,15 +426,50 @@ final class CollectionLibrariansTest extends WebTestCase
         $browser->request('DELETE', $items . '/' . $itemId, server: $server);
         $done['API remove'] = $this->holds(self::NEW_PUZZLE) === false;
 
+        // Below: the team's alone
+        $done['change who can see it'] = $this->database()->fetchOne('SELECT visibility FROM collection WHERE id = :id', ['id' => self::COLLECTION]) !== 'private';
+
+        $post('/en/who-can-see-collection/' . self::COLLECTION . '/' . PlayerFixture::PLAYER_PRIVATE . '/add', ['_token' => $tokens['sharing']]);
+        $done['choose people'] = $this->database()->delete('collection_viewer', ['collection_id' => self::COLLECTION, 'viewer_id' => PlayerFixture::PLAYER_PRIVATE]) > 0;
+
+        $librarians = $this->librarians();
+        $post($collection . '/librarians/add', ['share_collection_form' => ['_token' => $tokens['edit'], 'players' => PlayerFixture::PLAYER_PRIVATE]]);
+        $done['choose librarians'] = $this->librarians() !== $librarians;
+        $this->database()->delete('collection_librarian', ['collection_id' => self::COLLECTION, 'player_id' => PlayerFixture::PLAYER_PRIVATE]);
+        $someone = $this->makeLibrarian(PlayerFixture::PLAYER_PRIVATE, self::COLLECTION);
+        $post($collection . '/librarians/' . PlayerFixture::PLAYER_PRIVATE . '/remove', ['_token' => $tokens['organization']]);
+        $done['remove a librarian'] = in_array(PlayerFixture::PLAYER_PRIVATE, $this->librarians(), true) === false;
+        $this->database()->delete('collection_librarian', ['id' => $someone]);
+
+        // Somebody asks the club for a puzzle of this collection: the page is closed to a librarian, and so is the answer
+        [$request, $item] = $this->askedForPuzzle();
+        $token = $browser->request('GET', '/en/borrow-requests/' . $request)->filter('main input[name="_token"]');
+        $post('/en/borrow-requests/' . $request, ['_token' => $token->count() > 0 ? (string) $token->first()->attr('value') : 'none', 'answers' => [$item => 'declined']]);
+        $done['answer a borrow request'] = $this->database()->fetchOne('SELECT status FROM borrow_request_item WHERE id = :id', ['id' => $item]) !== 'waiting';
+        $this->database()->delete('borrow_request', ['id' => $request]);
+
+        $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'hand_over', 'newHolderId' => self::TEAM]);
+        $done['hand over'] = $this->database()->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === self::TEAM;
+        $this->database()->update('collection', ['player_id' => self::HOLDER], ['id' => self::COLLECTION]);
+        $this->database()->update('collection_item', ['player_id' => self::HOLDER], ['collection_id' => self::COLLECTION]);
+
+        $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'detach']);
+        $done['detach'] = $this->database()->fetchOne('SELECT organization_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === null;
+
+        // An organization's collection is nobody's to delete - the holder may once it is theirs again
+        $post('/en/delete-collection/' . self::COLLECTION, []);
+        $done['delete'] = $this->database()->fetchOne('SELECT 1 FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === false;
+
         return $done;
     }
 
     /**
      * Real tokens, read from the pages of a collection the player looks after right now
      *
-     * @return array{organization: string, shared: string, edit: string}
+     * @param null|string $teamPage the organization's page of the collection - a librarian has their "stop" button instead
+     * @return array{organization: string, shared: string, edit: string, sharing: string}
      */
-    private function tokens(KernelBrowser $browser, string $collectionId): array
+    private function tokens(KernelBrowser $browser, string $collectionId, null|string $teamPage = null): array
     {
         $read = static function (string $url, string $selector) use ($browser): string {
             $token = $browser->request('GET', $url)->filter($selector);
@@ -235,9 +479,12 @@ final class CollectionLibrariansTest extends WebTestCase
         };
 
         return [
-            'organization' => $read('/en/collection/' . $collectionId, 'form[data-testid="organization-collection-librarian"] input[name="_token"]'),
+            'organization' => $teamPage !== null
+                ? $read($teamPage, 'main form[action="' . $teamPage . '"] input[name="_token"]')
+                : $read('/en/collection/' . $collectionId, 'form[data-testid="organization-collection-librarian"] input[name="_token"]'),
             'shared' => $read('/en/collection/' . $collectionId . '/add-puzzles?q=Puzzle', 'form input[name="_token"][value]'),
             'edit' => $read('/en/edit-collection/' . $collectionId, 'input[name="collection_form[_token]"]'),
+            'sharing' => $read('/en/who-can-see-collection/main', 'main form input[name="_token"]'),
         ];
     }
 
@@ -248,12 +495,24 @@ final class CollectionLibrariansTest extends WebTestCase
         return $browser->getResponse()->isSuccessful();
     }
 
-    private function lentOut(): string
+    /**
+     * @return array{string, string} the request and its one puzzle
+     */
+    private function askedForPuzzle(): array
+    {
+        [$request, $item] = [Uuid::uuid7()->toString(), Uuid::uuid7()->toString()];
+        $this->database()->insert('borrow_request', ['id' => $request, 'send_id' => Uuid::uuid7()->toString(), 'asker_id' => PlayerFixture::PLAYER_PRIVATE, 'organization_id' => self::ORGANIZATION, 'created_at' => TestClock::sqlParameter(), 'expires_at' => TestClock::now()->modify('+30 days')->format('Y-m-d H:i:s')]);
+        $this->database()->insert('borrow_request_item', ['id' => $item, 'request_id' => $request, 'asker_id' => PlayerFixture::PLAYER_PRIVATE, 'organization_id' => self::ORGANIZATION, 'puzzle_id' => self::PUZZLE, 'status' => 'waiting']);
+
+        return [$request, $item];
+    }
+
+    private function lentOut(string $puzzleId = self::PUZZLE): string
     {
         $id = Uuid::uuid7()->toString();
         $this->database()->insert('lent_puzzle', [
             'id' => $id,
-            'puzzle_id' => self::PUZZLE,
+            'puzzle_id' => $puzzleId,
             'organization_id' => self::ORGANIZATION,
             'current_holder_name' => 'Wombat Borrower',
             'lent_at' => TestClock::sqlParameter(),
@@ -286,16 +545,23 @@ final class CollectionLibrariansTest extends WebTestCase
         return $this->database()->fetchOne('SELECT 1 FROM collection_item WHERE collection_id = :id AND puzzle_id = :puzzle', ['id' => self::COLLECTION, 'puzzle' => $puzzleId]) !== false;
     }
 
-    private function put(string $puzzleId): void
+    private function put(string $puzzleId, string $collectionId = self::COLLECTION, string $when = 'now'): void
     {
-        if ($this->holds($puzzleId) === false) {
-            $this->database()->insert('collection_item', ['id' => Uuid::uuid7()->toString(), 'collection_id' => self::COLLECTION, 'player_id' => self::HOLDER, 'puzzle_id' => $puzzleId, 'added_at' => TestClock::sqlParameter(), 'copies' => 1]);
+        if ($collectionId !== self::COLLECTION || $this->holds($puzzleId) === false) {
+            $this->database()->insert('collection_item', [
+                'id' => Uuid::uuid7()->toString(),
+                'collection_id' => $collectionId,
+                'player_id' => $collectionId === self::COLLECTION ? self::HOLDER : self::TEAM,
+                'puzzle_id' => $puzzleId,
+                'added_at' => TestClock::now()->modify($when)->format('Y-m-d H:i:s'),
+                'copies' => 1,
+            ]);
         }
     }
 
-    private function remove(string $puzzleId): void
+    private function remove(string $puzzleId, string $collectionId = self::COLLECTION): void
     {
-        $this->database()->delete('collection_item', ['collection_id' => self::COLLECTION, 'puzzle_id' => $puzzleId]);
+        $this->database()->delete('collection_item', ['collection_id' => $collectionId, 'puzzle_id' => $puzzleId]);
     }
 
     private function browser(): KernelBrowser

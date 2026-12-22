@@ -42,15 +42,15 @@ readonly final class AddCollectionLibrarianHandler
     public function __invoke(AddCollectionLibrarian $message): void
     {
         $collection = $this->collectionRepository->get($message->collectionId);
+        // Detaching takes the same lock: no librarian is left on a collection that leaves the organization
+        $this->idLock->lockUntilCommit(Uuid::fromString($message->collectionId));
+        $this->collectionRepository->refresh($collection);
         $organizationId = $collection->organization?->id->toString();
 
         // The team alone chooses - a librarian does not
         if ($organizationId === null || $this->collectionAccess->isTeamNow($organizationId, $message->actingPlayerId) === false) {
             throw new CollectionNotFound();
         }
-
-        // Detaching takes the same lock: no librarian is left on a collection that leaves the organization
-        $this->idLock->lockUntilCommit(Uuid::fromString($message->collectionId));
 
         $librarian = $this->playerRepository->get($message->librarianId);
 

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionLibrarian;
+use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
 
 readonly final class CollectionLibrarianRepository
@@ -30,6 +31,24 @@ readonly final class CollectionLibrarianRepository
     public function findByCollection(Collection $collection): array
     {
         return $this->entityManager->getRepository(CollectionLibrarian::class)->findBy(['collection' => $collection]);
+    }
+
+    /**
+     * @return list<CollectionLibrarian> of every collection of the organization
+     */
+    public function findByOrganization(Organization $organization): array
+    {
+        /** @var list<CollectionLibrarian> $librarians */
+        $librarians = $this->entityManager->createQueryBuilder()
+            ->select('librarian')
+            ->from(CollectionLibrarian::class, 'librarian')
+            ->join('librarian.collection', 'collection')
+            ->where('collection.organization = :organization')
+            ->setParameter('organization', $organization->id->toString())
+            ->getQuery()
+            ->getResult();
+
+        return $librarians;
     }
 
     public function save(CollectionLibrarian $librarian): void

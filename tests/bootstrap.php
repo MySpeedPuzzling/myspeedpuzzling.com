@@ -561,7 +561,7 @@ function createCustomIndexes(): void
     // At most one photo wall per player (docs/features/galleries.md §2.2, Version20261207180810)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_gallery_one_photo_wall ON gallery (owner_id) WHERE source = 'photo_wall'");
 
-    foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a'] as $notCreated) {
+    foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a', 'idx_1b9f4c16514956fd'] as $notCreated) {
         $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $notCreated));
     }
 

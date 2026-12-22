@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\ClubLoanHolder;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -20,6 +21,7 @@ readonly final class GetOrganizationCollectionLoans
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -173,18 +175,38 @@ SQL,
     }
 
     /**
-     * Is this puzzle in a collection of the organization the player is a librarian of? They record its return (O23).
+     * Is this loan of a collection the player is a librarian of? They record its return and hand it on (O23) - never a
+     * loan of another collection of the organization.
      */
-    public function isInCollectionOfLibrarian(string $organizationId, string $puzzleId, string $playerId): bool
+    public function isLoanOfLibrarian(string $loanId, string $playerId): bool
     {
-        return $this->database->executeQuery(<<<SQL
-SELECT EXISTS (
-    SELECT 1 FROM collection_librarian
-    JOIN collection c ON c.id = collection_librarian.collection_id
-    JOIN collection_item ci ON ci.collection_id = c.id
-    WHERE collection_librarian.player_id = :playerId AND c.organization_id = :organizationId AND ci.puzzle_id = :puzzleId
-)
-SQL, ['organizationId' => $organizationId, 'puzzleId' => $puzzleId, 'playerId' => $playerId])->fetchOne() === true;
+        $isTheirs = self::sqlIsLoanOfLibrarian('lp', ':playerId');
+
+        return $this->database->executeQuery(
+            "SELECT EXISTS (SELECT 1 FROM lent_puzzle lp WHERE lp.id = :loanId AND {$isTheirs})",
+            ['loanId' => $loanId, 'playerId' => $playerId],
+        )->fetchOne() === true;
+    }
+
+    /**
+     * THE rule whose loan it is (O23). A loan is kept per organization and puzzle, it does not say from which collection
+     * the box went out - but when it began, only the collections that held the puzzle then could have lent it. It is
+     * the librarian's when they look after one of those and there was no other: a puzzle in somebody else's collection
+     * too is undecided, so it stays the team's. A puzzle added while it is out never brings its loan along.
+     */
+    private static function sqlIsLoanOfLibrarian(string $loan, string $playerId): string
+    {
+        $librarian = "EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = shelf.id AND collection_librarian.player_id = {$playerId})";
+        $lentFrom = static fn (string $whose): string => <<<SQL
+EXISTS (
+            SELECT 1 FROM collection_item ci
+            JOIN collection shelf ON shelf.id = ci.collection_id
+            WHERE shelf.organization_id = {$loan}.organization_id AND ci.puzzle_id = {$loan}.puzzle_id
+                AND ci.added_at <= {$loan}.lent_at AND {$whose}
+        )
+SQL;
+
+        return '(' . $lentFrom($librarian) . ' AND NOT ' . $lentFrom('NOT ' . $librarian) . ')';
     }
 
     /**
@@ -206,13 +228,19 @@ SQL, ['organizationId' => $organizationId, 'puzzleId' => $puzzleId, 'playerId' =
 
     /**
      * Who has a puzzle of this collection the organization has lent out - null: it is at home, or not in the collection.
-     * For whoever may lend it, like teamStatuses().
+     * For whoever may lend it, like teamStatuses() / librarianStatuses(): `$librarianId` = asked by a librarian.
      */
-    public function whoHas(string $organizationId, string $collectionId, string $puzzleId): null|ClubLoanHolder
+    public function whoHas(string $organizationId, string $collectionId, string $puzzleId, null|string $librarianId): null|ClubLoanHolder
     {
-        /** @var array{player_id: null|string, name: null|string, code: null|string}|false $row */
+        [$isTheirs, $isMasked] = $this->shownTo($librarianId);
+
+        /** @var array{is_theirs: bool, player_id: null|string, name: null|string, code: null|string}|false $row */
         $row = $this->database->executeQuery(<<<SQL
-SELECT holder.id AS player_id, COALESCE(holder.name, lp.current_holder_name) AS name, holder.code
+SELECT
+    {$isTheirs} AS is_theirs,
+    CASE WHEN {$isTheirs} AND NOT {$isMasked} THEN holder.id END AS player_id,
+    CASE WHEN {$isTheirs} AND NOT {$isMasked} THEN COALESCE(holder.name, lp.current_holder_name) END AS name,
+    CASE WHEN {$isTheirs} AND NOT {$isMasked} THEN holder.code END AS code
 FROM lent_puzzle lp
 LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
 WHERE lp.organization_id = :organizationId
@@ -226,7 +254,8 @@ SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puz
 
         return new ClubLoanHolder(
             playerId: $row['player_id'],
-            name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : ($row['name'] ?? ''),
+            name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : $row['name'],
+            mayHandOver: $row['is_theirs'],
         );
     }
 
@@ -236,10 +265,27 @@ SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puz
      */
     public function teamStatuses(string $organizationId): UserPuzzleStatuses
     {
-        /** @var list<array{id: string, puzzle_id: string, holder_name: null|string, holder_code: null|string}> $rows */
+        return $this->statuses($organizationId, null);
+    }
+
+    /**
+     * The same for a librarian (O23): every puzzle that is out is "Lent out", who has it and the Return button only of
+     * the loans of their collections. A borrower private to them, or with a block between the two, stays unnamed.
+     */
+    public function librarianStatuses(string $organizationId, string $librarianId): UserPuzzleStatuses
+    {
+        return $this->statuses($organizationId, $librarianId);
+    }
+
+    private function statuses(string $organizationId, null|string $librarianId): UserPuzzleStatuses
+    {
+        [$isTheirs, $isMasked] = $this->shownTo($librarianId);
+
+        /** @var list<array{id: string, puzzle_id: string, is_theirs: bool, is_masked: bool, holder_name: null|string, holder_code: null|string}> $rows */
         $rows = $this->database->executeQuery(
             <<<SQL
-SELECT lp.id, lp.puzzle_id, COALESCE(holder.name, lp.current_holder_name) AS holder_name, holder.code AS holder_code
+SELECT lp.id, lp.puzzle_id, {$isTheirs} AS is_theirs, {$isMasked} AS is_masked,
+    COALESCE(holder.name, lp.current_holder_name) AS holder_name, holder.code AS holder_code
 FROM lent_puzzle lp
 LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
 WHERE lp.organization_id = :organizationId
@@ -253,10 +299,18 @@ SQL,
 
         foreach ($rows as $row) {
             $lent[] = $row['puzzle_id'];
+
+            if ($row['is_theirs'] === false) {
+                continue;
+            }
+
             $lentPuzzleIds[$row['puzzle_id']] = $row['id'];
-            $lentToNames[$row['puzzle_id']] = $row['holder_code'] !== null
-                ? PlayerDisplayName::of($row['holder_name'], $row['holder_code'])
-                : ($row['holder_name'] ?? '');
+
+            if ($row['is_masked'] === false) {
+                $lentToNames[$row['puzzle_id']] = $row['holder_code'] !== null
+                    ? PlayerDisplayName::of($row['holder_name'], $row['holder_code'])
+                    : ($row['holder_name'] ?? '');
+            }
         }
 
         return new UserPuzzleStatuses(
@@ -270,6 +324,29 @@ SQL,
             lentPuzzleIds: $lentPuzzleIds,
             lentToNames: $lentToNames,
         );
+    }
+
+    /**
+     * Of a loan `lp` with its borrower `holder`: is it theirs to act on, and does the borrower stay unnamed? The team
+     * (null) acts on every loan and names everybody - whom the club lent to is its own history.
+     *
+     * @return array{string, string}
+     */
+    private function shownTo(null|string $librarianId): array
+    {
+        if ($librarianId === null) {
+            return ['true', 'false'];
+        }
+
+        $viewer = EventCollectionSql::viewer($librarianId);
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('holder');
+        $isBlocked = EventCollectionSql::isBlocked($viewer, 'holder.id');
+
+        return [
+            self::sqlIsLoanOfLibrarian('lp', $viewer),
+            // Somebody without an account has no row: nothing to hide. Themselves they always see
+            "COALESCE(holder.id <> {$viewer} AND ({$isPrivate} OR {$isBlocked}), false)",
+        ];
     }
 
     /**

@@ -10680,6 +10680,7 @@ shared_collection:
     you_can_add: "Du kannst hinzufügen"
     not_allowed: "Du kannst diese Sammlung nicht mehr ändern."
     only_owner_removes: "Nur %name% kann dieses Puzzle entfernen."
+    only_team_removes: "Nur das Team von %organization% kann dieses Puzzle entfernen."
     remove: "Aus dieser Sammlung entfernen"
     remove_label: "„%name%“ aus dieser Sammlung entfernen"
     remove_confirm: "„%name%“ aus dieser Sammlung entfernen?"
@@ -24727,6 +24728,7 @@ organization_collection:
         not_on_shelf: "Dieses Puzzle ist in keiner Sammlung der Organisation."
         loans_can_not_go_back: "Die Person, die sie führt, hat ein Puzzle dieser Sammlung auch selbst verliehen – trage zuerst diese Rückgabe ein."
         lent_out_already: "%name% hat dieses Puzzle gerade. Trage zuerst die Rückgabe ein, dann leih es dir aus."
+        lent_out: "Dieses Puzzle ist gerade verliehen."
     flash:
         attach: "Die Sammlung gehört jetzt zur Organisation."
         detach: "Die Sammlung gehört wieder der Person, die sie führt."

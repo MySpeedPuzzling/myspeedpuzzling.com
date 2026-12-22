@@ -18,7 +18,9 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Results\LookedAfterCollection;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\SharedCollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionOrder;
@@ -123,6 +125,15 @@ final class PuzzleLibraryController extends AbstractController
             }
         }
 
+        // The organizations' collections they look after (docs/features/collections/organization-collections.md O23) - chosen for
+        // one of them as well, it is listed once
+        $lookedAfter = $isOwnProfile ? $this->getCollectionLibrarians->lookedAfterBy($player->playerId) : [];
+        $lookedAfterIds = array_map(static fn (LookedAfterCollection $collection): string => $collection->collectionId, $lookedAfter);
+        $sharedWithMe = array_values(array_filter(
+            $sharedWithMe,
+            static fn (SharedCollectionOverview $shared): bool => in_array($shared->collectionId, $lookedAfterIds, true) === false,
+        ));
+
         return $this->render('puzzle_library.html.twig', [
             'lists' => $this->workingLists($player, $isOwnProfile),
             'collections' => $collections,
@@ -130,8 +141,7 @@ final class PuzzleLibraryController extends AbstractController
             'isOwnProfile' => $isOwnProfile,
             'shared_with_counts' => $sharedWithCounts,
             'shared_with_me' => $sharedWithMe,
-            // The organizations' collections they look after (docs/features/collections/organization-collections.md O23)
-            'looked_after' => $isOwnProfile ? $this->getCollectionLibrarians->lookedAfterBy($player->playerId) : [],
+            'looked_after' => $lookedAfter,
         ]);
     }
 

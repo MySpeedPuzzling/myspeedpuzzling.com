@@ -49,10 +49,10 @@ readonly final class ReturnLentPuzzleHandler
         $isOwner = $lentPuzzle->ownerPlayer !== null
             && $lentPuzzle->ownerPlayer->id->equals($actingPlayer->id);
 
-        // A club's loan: any member of the organization's team records the return, and a librarian of a collection the puzzle
-        // is in (organization-collections.md O7, O23)
+        // A club's loan: any member of the organization's team records the return, and a librarian that of a loan of
+        // their collection (organization-collections.md O7, O23)
         $isTheClub = $lentPuzzle->organization !== null
-            && $this->recordsForTheClub($lentPuzzle->organization->id->toString(), $lentPuzzle->puzzle->id->toString(), $actingPlayer->id->toString());
+            && $this->recordsForTheClub($lentPuzzle->organization->id->toString(), $lentPuzzle->id->toString(), $actingPlayer->id->toString());
 
         if (!$isCurrentHolder && !$isOwner && !$isTheClub) {
             throw new LentPuzzleNotFound();
@@ -93,9 +93,9 @@ readonly final class ReturnLentPuzzleHandler
         $this->lentPuzzleRepository->delete($lentPuzzle);
     }
 
-    private function recordsForTheClub(string $organizationId, string $puzzleId, string $playerId): bool
+    private function recordsForTheClub(string $organizationId, string $loanId, string $playerId): bool
     {
         return $this->collectionAccess->isTeamNow($organizationId, $playerId)
-            || $this->getOrganizationCollectionLoans->isInCollectionOfLibrarian($organizationId, $puzzleId, $playerId);
+            || $this->getOrganizationCollectionLoans->isLoanOfLibrarian($loanId, $playerId);
     }
 }

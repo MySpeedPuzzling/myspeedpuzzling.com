@@ -10671,6 +10671,7 @@ shared_collection:
     you_can_add: "追加できます"
     not_allowed: "このコレクションはもう変更できません。"
     only_owner_removes: "このパズルを削除できるのは%name%だけです。"
+    only_team_removes: "このパズルを削除できるのは%organization%のチームだけです。"
     remove: "このコレクションから削除"
     remove_label: "「%name%」をこのコレクションから削除"
     remove_confirm: "「%name%」をこのコレクションから削除しますか？"
@@ -24691,6 +24692,7 @@ organization_collection:
         not_on_shelf: "そのパズルは団体のコレクションにありません。"
         loans_can_not_go_back: "管理者がこのコレクションのパズルを個人でも貸し出しています。先にその返却を記録してください。"
         lent_out_already: "このパズルは今 %name% が持っています。先に返却を記録してから借りてください。"
+        lent_out: "このパズルは現在貸出中です。"
     flash:
         attach: "コレクションは団体のものになりました。"
         detach: "コレクションは管理者自身のものに戻りました。"

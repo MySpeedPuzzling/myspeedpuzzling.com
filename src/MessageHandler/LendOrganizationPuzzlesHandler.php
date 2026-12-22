@@ -55,7 +55,7 @@ readonly final class LendOrganizationPuzzlesHandler
     /**
      * @throws CollectionNotFound not on the team and not a librarian of the collection (any more)
      * @throws OrganizationCollectionNotPossible a puzzle is in none of the organization's collections, or the acting player
-     *         would borrow one that is lent out
+     *         would borrow one that is lent out, or a librarian hand on a loan of another collection
      * @throws PlayerNotFound
      * @throws PuzzleNotFound
      * @throws PuzzleNotRevealedYet
@@ -87,6 +87,11 @@ readonly final class LendOrganizationPuzzlesHandler
             $puzzle = $this->puzzleRepository->get($puzzleId);
             $this->secretPuzzleAccess->assertPuzzleWritableBy($puzzle, $message->actingPlayerId);
             $loan = $this->lentPuzzleRepository->findByOrganizationAndPuzzle($organization, $puzzle);
+
+            // Out of another collection of the organization: not the librarian's to hand on (O23)
+            if ($loan !== null && $onlyCollectionId !== null && $this->getOrganizationCollectionLoans->isLoanOfLibrarian($loan->id->toString(), $message->actingPlayerId) === false) {
+                throw OrganizationCollectionNotPossible::lentOut();
+            }
 
             // "Borrow it myself" from a page that is out of date: whoever has the puzzle would lose it without a word
             if ($loan !== null && $borrower?->id->equals($actingPlayerId) === true) {

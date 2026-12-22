@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
+use SpeedPuzzling\Web\Services\OrganizationCollections\CollectionLibrarians;
 use SpeedPuzzling\Web\Value\CollectionType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -32,6 +33,7 @@ readonly final class AttachCollectionToOrganizationHandler
         private LentPuzzleRepository $lentPuzzleRepository,
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         private CollectionAccess $collectionAccess,
+        private CollectionLibrarians $collectionLibrarians,
         private IdLock $idLock,
     ) {
     }
@@ -51,6 +53,7 @@ readonly final class AttachCollectionToOrganizationHandler
 
         // Nobody adds or removes while its puzzles change hands
         $this->idLock->lockUntilCommit(Uuid::fromString($message->collectionId));
+        $this->collectionRepository->refresh($collection);
 
         if ($collection->organization !== null) {
             throw OrganizationCollectionNotPossible::alreadyAttached();
@@ -76,6 +79,9 @@ readonly final class AttachCollectionToOrganizationHandler
         foreach ($loans as $loanId) {
             $this->lentPuzzleRepository->get($loanId)->becomeTheOrganizations($organization);
         }
+
+        // Whoever looked after it before did so for another organization, or for this one's earlier decision (O23)
+        $this->collectionLibrarians->dropAllOf($collection);
 
         $collection->attachTo($organization);
     }

@@ -10757,6 +10757,7 @@ shared_collection:
     you_can_add: "Můžeš přidávat"
     not_allowed: "Tuhle sbírku už měnit nemůžeš."
     only_owner_removes: "Tohle puzzle může odebrat jen %name%."
+    only_team_removes: "Tohle puzzle může odebrat jen tým organizace %organization%."
     remove: "Odebrat z této sbírky"
     remove_label: "Odebrat „%name%“ z této sbírky"
     remove_confirm: "Odebrat „%name%“ z této sbírky?"
@@ -24727,6 +24728,7 @@ organization_collection:
         not_on_shelf: "Tohle puzzle v kolekcích organizace není."
         loans_can_not_go_back: "Držitel půjčil puzzle z téhle kolekce i sám – nejdřív zapiš jeho vrácení."
         lent_out_already: "Tohle puzzle má právě %name%. Nejdřív zapiš jeho vrácení, pak si je půjč."
+        lent_out: "Tohle puzzle je právě půjčené."
     flash:
         attach: "Kolekce teď patří organizaci."
         detach: "Kolekce je zase vlastní kolekcí svého držitele."

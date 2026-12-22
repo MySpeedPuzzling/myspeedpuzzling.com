@@ -52,6 +52,14 @@ final class OrganizationCollectionNotPossible extends UnprocessableEntityHttpExc
         return new self('lent_out_already');
     }
 
+    /**
+     * A librarian lends what the organization has lent out of another collection (O23) - said without who has it
+     */
+    public static function lentOut(): self
+    {
+        return new self('lent_out');
+    }
+
     public static function loansCanNotGoBack(): self
     {
         return new self('loans_can_not_go_back');

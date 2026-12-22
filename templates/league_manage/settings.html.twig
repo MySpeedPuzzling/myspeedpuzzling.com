@@ -113,8 +113,8 @@
     {{ form_end(form) }}
 
     <section class="mng-section" id="managed-by" data-league-managers>
-        {{ include('organizer/_section_head.html.twig', {title: 'league_manage.managers.title'|trans, help: 'league_manage.managers.help'|trans}, with_context: false) }}
-        <div class="mng-card mng-card--list">{{ include('league_manage/_managed_by.html.twig', {teams: home_teams}, with_context: false) }}</div>
+        {{ include('organizer/_section_head.html.twig', {title: 'league_manage.managers.title'|trans, help: 'league_manage.managers.help'|trans({'%home%': league.series is not null ? league.series.name : league.organization.name})}, with_context: false) }}
+        <div class="mng-card mng-card--list">{{ include('league_manage/_managed_by.html.twig', {teams: home_teams, league_id: league_id, league_name: league_name}, with_context: false) }}</div>
     </section>
 
     {% if is_granted('LEAGUE_DELETE', league_id) %}

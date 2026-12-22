@@ -19809,10 +19809,10 @@ league_manage:
         logo_none: "Kein Logo"
     managers:
         title: "Wer diese Liga verwaltet"
-        help: "Alle aus dem Team, zu dem sie gehört, können sie verwalten."
+        help: "Die Veranstalter von „%home%“ können sie verwalten."
         line: "{0}Verwaltet von %names%|[1,Inf[Verwaltet von %names% und %count% weiteren"
-        team_of: "Das Team von „%home%“"
-        change_team: "Team ändern"
+        team_of: "Veranstalter von „%home%“"
+        change_team: "Veranstalter ändern"
         nobody: "Noch niemand"
     rules:
         family:
@@ -19936,7 +19936,10 @@ league_manage:
         short_name_help: "Bis zu 12 Zeichen. Tabellen zeigen es neben einer Woche, die in dieser Division gespielt wurde."
         at_events:
             title: "Divisionen bei deinen Events"
-            help: "Die Divisionen eines Events bestimmen dessen eigene Ranglisten und werden beim Event eingestellt."
+            help: "Freiwillig und unabhängig von den Divisionen der Liga oben. Nur für ein Event, das eigene Divisionen werten soll."
+            help_from_event: "Die Liga übernimmt die Division jeder Person von hier, deshalb braucht jedes Event seine Divisionen."
+            none: "Keine – für die Liga nicht nötig"
+            none_yet: "Noch keine – die Liga braucht sie"
         moving:
             title: "Wechsel zwischen Divisionen"
             help: "Ob ein Spieler die ganze Saison in einer Division bleibt oder an jedem Abend in der Division spielt, in der er angemeldet ist."
@@ -21177,7 +21180,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Nicht mehr änderbar, sobald die Abende angelegt sind."
         home: "Wo gehört sie hin?"
-        home_help: "Die Seite deines Clubs oder deiner Organisation zeigt die Liga. Noch keine? Wir legen eine Seite nur für diese Liga an."
+        home_help: "Die Seite deines Clubs oder deiner Organisation zeigt die Liga. Ihre Veranstalter können die Liga auch verwalten. Noch keine? Wir legen eine Seite nur für diese Liga an."
         home_new: "Eine eigene Seite (neu)"
         home_not_managed: "Dort kannst du keine Liga hinzufügen - wähle einen anderen Ort oder eine eigene Seite."
         home_is: "Gehört zu %name%"
@@ -21189,9 +21192,8 @@ league_wizard:
             duo: "Zwei Personen puzzeln zusammen."
             team: "Drei oder mehr, jeden Abend dasselbe Team."
         home_new_help: "Wir legen eine Seite nur für diese Liga an."
-        home_managed_by_team: "Alle aus dem Team dort können die Liga verwalten."
-        home_new_managed: "Nur du kannst die Liga verwalten, bis du Leute ins Team der Seite aufnimmst."
-        home_new_managed_under: "Sie gehört zu „%name%“ – alle aus diesem Team können die Liga verwalten."
+        home_new_managed: "Am Anfang verwaltest nur du sie."
+        home_new_managed_under: "Die Veranstalter von „%name%“ können sie auch verwalten."
         home_kind_series: "Regelmäßige Events"
         home_kind_organization: "Organisation"
         home_rest: "Alle anderen Seiten (%count%)"

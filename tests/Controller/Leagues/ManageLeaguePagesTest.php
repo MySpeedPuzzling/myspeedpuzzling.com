@@ -1042,7 +1042,16 @@ SQL,
         $regular = $this->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         self::assertSame([$organiser, $regular], $codes($crawler, 'series'));
         self::assertCount(0, $crawler->filter('[data-league-managed-by="organization"]'));
-        self::assertStringEndsWith('/en/edit-series/' . LeagueFixture::SERIES_BROOKFIELD . '#series-team', (string) $crawler->filter('[data-league-managed-by-change]')->attr('href'));
+        $change = $crawler->filter('[data-league-managed-by-change]');
+        self::assertStringStartsWith('/en/edit-series/' . LeagueFixture::SERIES_BROOKFIELD . '?return=', (string) $change->attr('href'));
+        self::assertStringEndsWith('#series-team', (string) $change->attr('href'));
+        self::assertSame('Change organisers: ' . LeagueFixture::SERIES_BROOKFIELD_NAME, $change->text());
+
+        // The way back, by the button and after the save
+        $form = $this->browser->click($change->link());
+        self::assertSame(self::PAIRS . '/settings#managed-by', $form->filter('.web-back a')->attr('href'));
+        $this->browser->submit($form->filter('form.mng-form')->form());
+        self::assertResponseRedirects(self::PAIRS . '/settings#managed-by');
 
         $line = $this->browser->request('GET', self::PAIRS)->filter('[data-league-managed-by-line]');
         self::assertStringStartsWith('Managed by ', $line->text());
@@ -1075,6 +1084,16 @@ SQL,
         $links = static fn (Crawler $page): array => $page->filter('[data-league-event-own-divisions]')->each(static fn (Crawler $link): string => (string) $link->attr('data-league-event-own-divisions'));
         $crawler = $this->browser->request('GET', self::PAIRS . '/divisions');
         self::assertEqualsCanonicalizing([LeagueFixture::VENUE_A, LeagueFixture::VENUE_B], $links($crawler));
+        self::assertStringContainsString('None - not needed for the league', $crawler->filter('[data-league-events-divisions]')->text());
+
+        // A league that takes its divisions from the events needs them
+        $rules = $this->database->fetchOne('SELECT rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsString($rules);
+        $this->database->executeStatement("UPDATE league SET rules = (rules::jsonb || '{\"divisionsFrom\": \"event\"}'::jsonb)::json WHERE id = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $needed = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-events-divisions]')->text();
+        self::assertStringContainsString('each event needs its divisions', $needed);
+        self::assertStringNotContainsString('not needed', $needed);
+        $this->database->executeStatement('UPDATE league SET rules = :rules WHERE id = :id', ['rules' => $rules, 'id' => LeagueFixture::LEAGUE_PAIRS]);
 
         $this->browser->click($crawler->filter('[data-league-event-own-divisions]')->first()->link());
         self::assertResponseIsSuccessful();

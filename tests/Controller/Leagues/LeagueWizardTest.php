@@ -827,10 +827,10 @@ SQL, ['player' => self::ORGANISER]);
     }
 
     /**
-     * Whose team manages the league follows from where it belongs: the only organization of a player is chosen, a page of
-     * its own stays a choice, and each choice says who can manage the league - as the save then makes it.
+     * Who manages the league follows from where it belongs: the only organization of a player is chosen, a page of its
+     * own stays a choice and says who manages it then - as the save makes it.
      */
-    public function testTheOnlyOrganizationIsChosenAndEveryChoiceSaysWhoManagesTheLeague(): void
+    public function testTheOnlyOrganizationIsChosenAndTheQuestionSaysWhoManagesTheLeague(): void
     {
         $chosen = static fn (Crawler $page): null|string => $page->filter('[data-league-wizard-home] input[checked]')->attr('value');
         $managed = static fn (Crawler $page): string => $page->filter('[data-league-wizard-home] .mng-option:has(input[value="new"]) [data-league-wizard-managed]')->text();
@@ -840,8 +840,9 @@ SQL, ['player' => self::ORGANISER]);
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertSame($riverbend, $chosen($crawler));
-        self::assertSame('Everybody in its team can manage the league.', $crawler->filter('.mng-option:has(input[value="' . $riverbend . '"]) [data-league-wizard-managed]')->text());
-        self::assertStringContainsString('Only you can manage the league', $managed($crawler));
+        self::assertStringContainsString('Its organisers can manage the league too.', $crawler->filter('[data-league-wizard-home] .wz-q-help')->text());
+        self::assertCount(1, $crawler->filter('[data-league-wizard-managed]'));
+        self::assertSame('Only you manage it at first.', $managed($crawler));
 
         // A page of its own: a series outside the organization, exactly as the line says
         $this->post('/en/league-wizard', $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), ['name' => 'Lone Heron League', 'category' => RoundCategory::Solo->value, 'home' => 'new']));
@@ -851,7 +852,7 @@ SQL, ['player' => self::ORGANISER]);
         // Opened from the organization, a new page is made under it
         $url = '/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND;
         $crawler = $this->browser->request('GET', $url);
-        self::assertStringContainsString('so everybody in that team can manage the league', $managed($crawler));
+        self::assertStringEndsWith('can manage it too.', $managed($crawler));
         $this->post($url, $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), ['name' => 'Grey Heron League', 'category' => RoundCategory::Solo->value, 'home' => 'new']));
         self::assertResponseStatusCodeSame(303);
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM league l JOIN competition_series cs ON cs.id = l.series_id WHERE l.name = 'Grey Heron League' AND cs.organization_id = '" . OrganizationFixture::ORGANIZATION_RIVERBEND . "'"));

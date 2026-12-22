@@ -289,7 +289,8 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 **Who manages it is said on the league's own pages** (2026-12-22, organiser pages only - a team is not public): the
 overview ends with "Managed by …" (five names, then how many more) and the settings have "Who manages this league" - one
 row per team that may edit it (`GetLeagueHomeTeams`: the series' team, and its organization's; or the organization's), the
-creator first, with "Change the team" for who may (`COMPETITION_SERIES_EDIT` / `ORGANIZATION_EDIT`). Admins are not listed. A person
+creator first, with "Change organisers" for who may (`COMPETITION_SERIES_EDIT` / `ORGANIZATION_EDIT`) and the way back. In a league
+"team" is who plays: the people of the home are its **organisers** in every text. Admins are not listed. A person
 with a private profile is named to whom they allowed and to themselves, else shown as `#CODE`; a blocked one stays in the
 list (rights must be seen to be taken away).
 
@@ -393,7 +394,8 @@ An organiser gets to her league from where she already looks for her things (202
   there keeps the way back;
 - an **event's divisions** are one click from its More page ("Divisions", with how many it has) and from the league's
   Divisions page ("Divisions at your events": every event of the league's nights that the viewer edits - another
-  organiser's event is not named), both with the way back (2026-12-22).
+  organiser's event is not named), both with the way back (2026-12-22). The league's page says they are optional - or
+  needed, when it takes its divisions from the events (`divisionsFrom`).
 Tests: `LeagueWayBackLinksTest`, `LiveEntryShellScriptsTest`.
 
 ## A night whose day is not known yet (2026-12)

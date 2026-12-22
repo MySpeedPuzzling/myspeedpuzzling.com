@@ -19808,10 +19808,10 @@ league_manage:
         logo_none: "Bez loga"
     managers:
         title: "Kdo spravuje tuto ligu"
-        help: "Spravovat ji může každý z týmu, pod který patří."
+        help: "Spravovat ji mohou pořadatelé „%home%“."
         line: "{0}Spravuje %names%|[1,Inf[Spravuje %names% a další (%count%)"
-        team_of: "Tým „%home%“"
-        change_team: "Změnit tým"
+        team_of: "Pořadatelé „%home%“"
+        change_team: "Změnit pořadatele"
         nobody: "Zatím nikdo"
     rules:
         family:
@@ -19935,7 +19935,10 @@ league_manage:
         short_name_help: "Nejvýš 12 znaků. Tabulky ji ukážou u týdne odehraného v této divizi."
         at_events:
             title: "Divize na tvých akcích"
-            help: "Divize akce určují její vlastní pořadí a nastavují se u akce."
+            help: "Nepovinné a oddělené od divizí ligy výše. Jen pro akci, která má mít pořadí ve vlastních divizích."
+            help_from_event: "Liga bere divizi každého hráče odsud, takže každá akce potřebuje své divize."
+            none: "Žádné – pro ligu nejsou potřeba"
+            none_yet: "Zatím žádné – liga je potřebuje"
         moving:
             title: "Přestupy mezi divizemi"
             help: "Jestli hráč zůstává celou sezónu v jedné divizi, nebo hraje v divizi, do které je ten večer přihlášený."
@@ -21176,7 +21179,7 @@ league_wizard:
             team: "Týmy"
         category_locked: "Po vytvoření večerů už nejde změnit."
         home: "Kam liga patří?"
-        home_help: "Ligu ukáže stránka tvého klubu nebo organizace. Zatím žádnou nemáš? Založíme stránku jen pro tuhle ligu."
+        home_help: "Ligu ukáže stránka tvého klubu nebo organizace. Spravovat ji mohou i její pořadatelé. Zatím žádnou nemáš? Založíme stránku jen pro tuhle ligu."
         home_new: "Vlastní stránka (nová)"
         home_not_managed: "Sem ligu přidat nemůžeš - vyber jiné místo nebo vlastní stránku."
         home_is: "Patří pod %name%"
@@ -21188,9 +21191,8 @@ league_wizard:
             duo: "Dva hráči skládají spolu."
             team: "Tři a víc, každý večer stejný tým."
         home_new_help: "Založíme stránku jen pro tuhle ligu."
-        home_managed_by_team: "Ligu může spravovat každý z jejího týmu."
-        home_new_managed: "Ligu můžeš spravovat jen ty, dokud do týmu stránky někoho nepřidáš."
-        home_new_managed_under: "Bude patřit pod „%name%“, takže ligu může spravovat každý z toho týmu."
+        home_new_managed: "Zpočátku ji spravuješ jen ty."
+        home_new_managed_under: "Spravovat ji mohou i pořadatelé „%name%“."
         home_kind_series: "Pravidelné akce"
         home_kind_organization: "Organizace"
         home_rest: "Všechny ostatní stránky (%count%)"

@@ -20066,10 +20066,10 @@ league_manage:
         logo_none: "No logo"
     managers:
         title: "Who manages this league"
-        help: "Everybody in the team it belongs to can manage it."
+        help: "The organisers of %home% can manage it."
         line: "{0}Managed by %names%|[1,Inf[Managed by %names% and %count% more"
-        team_of: "The team of %home%"
-        change_team: "Change the team"
+        team_of: "Organisers of %home%"
+        change_team: "Change organisers"
         nobody: "Nobody yet"
     rules:
         family:
@@ -20193,7 +20193,10 @@ league_manage:
         short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
         at_events:
             title: "Divisions at your events"
-            help: "An event's divisions decide its own rankings and are set on the event."
+            help: "Optional, and separate from the league's divisions above. Only for an event that should rank its own divisions."
+            help_from_event: "The league takes every player's division from here, so each event needs its divisions."
+            none: "None - not needed for the league"
+            none_yet: "None yet - the league needs them"
         moving:
             title: "Moving between divisions"
             help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
@@ -21434,7 +21437,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Fixed once the nights are set up."
         home: "Where does it belong?"
-        home_help: "Your club or organisation page shows the league. Nothing there yet? We start a page just for this league."
+        home_help: "Your club or organisation page shows the league. Its organisers can manage the league too. Nothing there yet? We start a page just for this league."
         home_new: "A page of its own (new)"
         home_not_managed: "You cannot add a league there - pick another place or a page of its own."
         home_is: "Belongs to %name%"
@@ -21446,9 +21449,8 @@ league_wizard:
             duo: "Two players solve together."
             team: "Three or more, the same team every night."
         home_new_help: "We start a page just for this league."
-        home_managed_by_team: "Everybody in its team can manage the league."
-        home_new_managed: "Only you can manage the league, until you add people to its team."
-        home_new_managed_under: "It belongs to %name%, so everybody in that team can manage the league."
+        home_new_managed: "Only you manage it at first."
+        home_new_managed_under: "The organisers of %name% can manage it too."
         home_kind_series: "Regular events"
         home_kind_organization: "Organisation"
         home_rest: "All other pages (%count%)"

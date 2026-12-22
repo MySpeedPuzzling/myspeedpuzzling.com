@@ -56,13 +56,13 @@
                 </div>
                 <div class="wz-q-body" role="radiogroup" aria-labelledby="league-wizard-home" data-controller="wizard-fold" data-action="change->wizard-fold#picked">
                     <div class="wz-choices wz-choices--names">
-                        {#- Each choice says whose team then manages the league; the player's organizations first -#}
+                        {#- The player's organizations first. Who then manages the league is said once, in the help above - only a new page has nobody else -#}
                         {% for home in homes|filter(home => home.value in first_homes and home.kind != 'series') %}
-                            {{ _self.home_card(views[home.value], home.name, _self.home(home), 'league_wizard.basics.home_managed_by_team'|trans) }}
+                            {{ _self.home_card(views[home.value], home.name, _self.home(home)) }}
                         {% endfor %}
                         {{ _self.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans, under ? 'league_wizard.basics.home_new_managed_under'|trans({'%name%': under.name}) : 'league_wizard.basics.home_new_managed'|trans) }}
                         {% for home in homes|filter(home => home.value in first_homes and home.kind == 'series') %}
-                            {{ _self.home_card(views[home.value], home.name, _self.home(home), 'league_wizard.basics.home_managed_by_team'|trans) }}
+                            {{ _self.home_card(views[home.value], home.name, _self.home(home)) }}
                         {% endfor %}
                     </div>
                     {#- The rest of a long list, found by typing - the same field, so one answer and no script needed. The closed
@@ -194,7 +194,7 @@
     {{ form_end(form) }}
 {% endblock %}
 
-{% macro home_card(choice, title, text, managed) %}
+{% macro home_card(choice, title, text, managed = null) %}
     {%- set view = choice.vars -%}
     <div class="mng-option">
         <label class="mng-option-label" for="{{ view.id }}">
@@ -202,7 +202,7 @@
             <span>
                 <span class="mng-option-title">{{ title }}</span>
                 <span class="mng-option-text">{{ text }}</span>
-                <span class="mng-option-text" data-league-wizard-managed>{{ managed }}</span>
+                {% if managed %}<span class="mng-option-text" data-league-wizard-managed>{{ managed }}</span>{% endif %}
             </span>
         </label>
     </div>

@@ -36,6 +36,7 @@ final readonly class NativePathConfiguration
         'password_reset_sent',
         'password_reset',
         'set_password_after_sign_in_link',
+        'two_factor_challenge',
     ];
 
     /**

@@ -1,0 +1,35 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{# Settings → Sign-in and security → Two-factor sign-in (TwoFactorSettingsController) #}
+
+{% set settings_page = 'security' %}
+
+{% block settings_title %}{{ 'two_factor.title'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <div style="max-width: 28rem">
+        <p>{{ (required ? 'two_factor.set_up.lead_admin' : 'two_factor.set_up.lead')|trans }}</p>
+        <p class="mb-2">{{ 'two_factor.set_up.scan'|trans }}</p>
+        <div class="mb-3" style="width: 220px; max-width: 100%">{{ qr|raw }}</div>
+        {# A phone cannot scan its own screen #}
+        <p class="fs-sm text-muted mb-2">{{ 'two_factor.set_up.key'|trans }} <span class="font-monospace text-body">{{ secret }}</span></p>
+        <div class="mb-3" data-controller="copy-link" data-copy-link-url-value="{{ secret|replace({' ': ''}) }}" data-copy-link-copied-value="{{ 'two_factor.set_up.copied'|trans }}">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-link-target="button" data-action="copy-link#copy"><span>{{ 'two_factor.set_up.copy'|trans }}</span></button>
+            <input class="form-control form-control-sm mt-2" type="text" value="{{ secret|replace({' ': ''}) }}" aria-label="{{ 'two_factor.set_up.key'|trans }}" readonly hidden data-copy-link-target="field">
+        </div>
+
+        {# keyboard-keep: the iOS app holds the field and its button above the keyboard (native_keyboard_keep.js) #}
+        <form class="keyboard-keep" method="post" action="{{ app.request.requestUri }}" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            {% if asks_password %}
+                <label class="form-label" for="two-factor-password">{{ 'two_factor.set_up.password'|trans }}</label>
+                <input class="form-control{{ password_error ? ' is-invalid' }}" type="password" id="two-factor-password" name="current_password" autocomplete="current-password" required{% if password_error %} aria-invalid="true" aria-describedby="two-factor-password-error"{% endif %}>
+                {% if password_error %}<div class="invalid-feedback d-block" id="two-factor-password-error">{{ password_error|trans }}</div>{% endif %}
+            {% endif %}
+            <label class="form-label mt-3" for="two-factor-code">{{ 'two_factor.set_up.code'|trans }}</label>
+            <input class="form-control{{ code_error ? ' is-invalid' }}" type="text" id="two-factor-code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="7" required{% if code_error %} aria-invalid="true" aria-describedby="two-factor-code-error"{% endif %}>
+            {% if code_error %}<div class="invalid-feedback d-block" id="two-factor-code-error">{{ code_error|trans }}</div>{% endif %}
+            <button type="submit" class="btn btn-primary w-100 mt-3">{{ 'two_factor.set_up.submit'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

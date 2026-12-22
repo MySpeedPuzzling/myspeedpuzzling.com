@@ -705,3 +705,23 @@ competition_join_invite:
     button: "Přijmout nebo odmítnout"
     why: "Když přijmete, místo se propojí s vaším profilem a výsledek bude váš. Dokud neodpovíte, nic se nestane."
     opt_out: "Tento e-mail dostáváte, protože máte zapnutá e-mailová upozornění. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Vypnout tyto e-maily</a>"
+
+two_factor_on:
+    subject: "Dvoufázové přihlášení je zapnuté"
+    preheader: "Nová zařízení se zeptají na kód z aplikace. Nebylo to od tebe? Tady je, co dělat."
+    title: "Dvoufázové přihlášení je zapnuté"
+    content: |
+        <p>U tvého účtu MySpeedPuzzling <strong>%email%</strong> bylo právě zapnuto dvoufázové přihlášení (%changedAt%). Nová zařízení se zeptají i na kód z tvé ověřovací aplikace.</p>
+        <p>Pokud to bylo od tebe nebo na tvou žádost, nemusíš nic dalšího dělat.</p>
+    not_you_title: "Nebylo to od tebe?"
+    not_you: |
+        <p>Pak se k tvému účtu může přihlásit někdo jiný. <a href="%resetPasswordUrl%">Změň si heslo</a> a napiš nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    button: "Otevřít přihlášení a zabezpečení"
+
+two_factor_off:
+    subject: "Dvoufázové přihlášení je vypnuté"
+    preheader: "Tvůj účet už se na kód neptá. Nebylo to od tebe? Tady je, co dělat."
+    title: "Dvoufázové přihlášení je vypnuté"
+    content: |
+        <p>U tvého účtu MySpeedPuzzling <strong>%email%</strong> bylo právě vypnuto dvoufázové přihlášení (%changedAt%). Přihlášení už se na kód neptá.</p>
+        <p>Pokud to bylo od tebe nebo na tvou žádost, nemusíš nic dalšího dělat.</p>

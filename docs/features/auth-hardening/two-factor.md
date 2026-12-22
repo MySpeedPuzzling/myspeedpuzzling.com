@@ -1,0 +1,53 @@
+# Two-factor sign-in (2026-12-22)
+
+Optional for every player, required for admins. No bundle: RFC 6238 is thirty lines (`Totp`, checked against the RFC's own
+test vectors). Built for the admin pages first (#1158), offered to everybody the same day - hence the table
+`admin_two_factor`, the audit types `admin_two_factor_*` and the key name in `TwoFactorCrypto`, all kept on purpose.
+
+## How it works
+
+- **Settings → Sign-in and security → Two-factor sign-in** (`settings_two_factor`): QR code or key, the current password
+  (when the account has one), the first code, then ten backup codes shown once. Later: new backup codes, or off - each with
+  a code. An admin cannot be without it: "off" is "another app", set up at the next step.
+- **After signing in on a new device** (`/two-factor`, `two_factor_challenge`): a code of the app or a backup code, whichever
+  way they signed in - password, e-mailed code or link, social, remember-me. Once per device every 30 days, counted from
+  the code, not prolonged. The device it was turned on with is trusted at once.
+- **Admins** without it are sent to set it up before anything under `/admin` opens - by path, so new admin pages are covered
+  by themselves. Outside `/admin` they are asked to set up nothing. Community moderators are not asked.
+- **The gate is the session, not the login form** (`TwoFactorSubscriber`, right after the firewall). Until the code is given
+  the visitor is a guest: `RetrieveLoggedUserProfile` answers null (`TwoFactorPending`) and every page leads to the code,
+  except it, signing out, contact, FAQ, terms and privacy. A fetch or poll gets 403, a frame leaves for the whole page.
+- **An open form is never lost to the 30 days**: what is not a GET is accepted one day longer (`TwoFactorCookie`), the code
+  is asked on the next page.
+- In the apps the code is one of the sign-in pages: a sheet (`NativePathConfiguration::MODAL_ROUTES`), no release needed.
+
+## Rules
+
+- A code works once (`lastUsedStep`), checked on a locked row; one step (30 s) around now is accepted.
+- 10 tries an hour per account, shared by the sign-in and the settings (`CheckTwoFactorCode`); the last one logs a warning.
+- The secret is encrypted and the backup codes are keyed hashes, with keys made of `APP_SECRET`: a database backup is not
+  enough. **After changing `APP_SECRET` everybody who has it needs the reset command.**
+- `msp_2fa_<row id>` is signed for the row and HttpOnly: turning it off and on again forgets every device, two accounts on
+  one device keep theirs. It opens nothing without the session.
+- The owner gets an e-mail when it is turned on or off (`NotifyWhenTwoFactorChanged`), an admin's change is a Sentry mail too.
+- Set-up never replaces a working one.
+- The store reviewers' shared accounts (`StoreReviewAccount`) are not offered it: one reviewer would lock the others out.
+
+## Lost phone
+
+- Backup codes first. Without them the player writes to support **from the e-mail address of the account**; after checking it
+  is really them, an admin turns it off at `/admin/two-factor` (menu "Lost two-factor"). The player gets an e-mail.
+- An admin's cannot be turned off there: `php bin/console myspeedpuzzling:two-factor:reset <email>`.
+
+## What it does not cover
+
+- API tokens (PAT, OAuth2) and the Android widget's token: made by somebody already signed in, they have firewalls of
+  their own.
+- An account without a password has nothing to be asked for when turning it on: whoever holds its open session could turn it
+  on. The owner's e-mail and support are the answer.
+- What an admin may do outside `/admin` needs the code only on a new device.
+
+## Operations
+
+- `TWO_FACTOR_ENABLED`: 1 in `.env`, so production and the sandbox have it without any configuration; 0 in `.env.dev` and
+  `.env.test`. Setting it to 0 in the compose file is the emergency switch.

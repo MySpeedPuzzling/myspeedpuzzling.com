@@ -3219,6 +3219,7 @@ competition_referees:
         <li>La sécurité de nos utilisateurs est notre priorité – serveurs et bases de données sont protégés contre l'accès non autorisé, les fuites de données et autres cybermenaces.</li>
         <li>Toutes les communications avec le site web sont chiffrées (HTTPS), et seules les personnes qui exploitent la plateforme ont accès à la base de données.</li>
         <li>Nous respectons toutes les mesures de sécurité standard et travaillons continuellement à améliorer notre sécurité.</li>
+        <li>La <strong>connexion en deux étapes</strong> est facultative : si vous l'activez, nous conservons la clé partagée avec votre application d'authentification (chiffrée), vos codes de secours (uniquement sous forme de hash), la date d'activation et la fenêtre de temps du dernier code utilisé. Ces données sont supprimées lorsque vous la désactivez ou supprimez votre compte. Vous choisissez l'application ; nous ne lui envoyons rien.</li>
     </ul>
     <h2>8. Connexion avec Google, Microsoft, Apple et Facebook (Meta)</h2>
     <p>Au lieu d'utiliser un mot de passe, vous pouvez vous connecter avec votre compte Google, Microsoft, Apple ou Facebook. Si vous utilisez Instagram, vous pouvez vous connecter via le compte Facebook qui y est associé dans l'Espace Comptes de Meta. Ces modes de connexion sont entièrement facultatifs : vous pouvez toujours vous connecter avec votre adresse e-mail et votre mot de passe, ou avec un lien de connexion envoyé par e-mail.</p>
@@ -3261,7 +3262,7 @@ competition_referees:
         <li>Apple (Apple Distribution International Limited) : <a href="https://www.apple.com/fr/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Journal de sécurité des connexions</h2>
-    <p>Pour protéger votre compte, nous enregistrons les événements liés à sa sécurité : connexions réussies et échouées, déconnexions, demandes de liens de connexion ou de réinitialisation du mot de passe, changements de mot de passe et d'adresse e-mail, inscription, association et dissociation de Google, Microsoft, Apple ou Facebook, ainsi que les demandes de suppression du compte.</p>
+    <p>Pour protéger votre compte, nous enregistrons les événements liés à sa sécurité : connexions réussies et échouées, déconnexions, demandes de liens de connexion ou de réinitialisation du mot de passe, changements de mot de passe et d'adresse e-mail, inscription, association et dissociation de Google, Microsoft, Apple ou Facebook, ainsi que les demandes de suppression du compte. Le journal enregistre aussi l'activation et la désactivation de la connexion en deux étapes et si un code saisi était correct – jamais le code lui-même.</p>
     <ul>
         <li>Chaque entrée contient le type d'événement, sa date et son heure, le mode de connexion utilisé, l'adresse e-mail concernée, l'adresse IP et l'identification de votre navigateur et de votre appareil (le « user agent »).</li>
         <li>Nous l'utilisons pour détecter les accès non autorisés aux comptes et enquêter à leur sujet, ainsi que pour vous montrer votre propre historique – vous pouvez le consulter à tout moment sur la page <strong>Activité récente du compte</strong>, dans les réglages.</li>
@@ -3308,6 +3309,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
+        <li><strong>Cookie de la connexion en deux étapes</strong> (<code>msp_2fa_…</code>) : si vous utilisez la connexion en deux étapes, votre navigateur retient pendant 30 jours que vous avez saisi le code sur cet appareil (il est supprimé après 31 jours).</li>
         <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
         <li><strong>Cookie de compétition en ligne :</strong> si vous rejoignez sans compte une compétition en ligne par son lien, votre navigateur mémorise votre lien personnel pendant 60 jours, afin que la page puisse vous le montrer à nouveau.</li>
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
@@ -7633,10 +7635,10 @@ account_activity:
         account_deletion_requested: "Suppression du compte demandée"
         sign_in_code_used: "Connexion avec un code reçu par e-mail"
         sign_in_code_failed: "Code de connexion erroné saisi"
-        admin_two_factor_enabled: "Double authentification administrateur activée"
-        admin_two_factor_passed: "Code de double authentification administrateur accepté"
-        admin_two_factor_failed: "Code de double authentification administrateur erroné saisi"
-        admin_two_factor_reset: "Double authentification administrateur réinitialisée"
+        admin_two_factor_enabled: "Connexion en deux étapes activée"
+        admin_two_factor_passed: "Code de connexion en deux étapes accepté"
+        admin_two_factor_failed: "Code de connexion en deux étapes erroné saisi"
+        admin_two_factor_reset: "Connexion en deux étapes désactivée"
 
 account_deletion:
     store_notice:
@@ -25831,3 +25833,42 @@ online_advance:
             other_account: "Cette personne a un compte, et qui demande n'y est pas connecté. Demandez-lui de se connecter d'abord."
             not_in_round: "Cette personne n'est pas dans la manche. Les paires et les équipes se composent dans la feuille des participants."
             name_taken: "Quelqu'un de ce nom est déjà à l'événement. Choisissez cette personne, ou demandez un nom plus long."
+
+two_factor:
+    title: "Connexion en deux étapes"
+    row_help: "Un code de votre téléphone sur chaque nouvel appareil"
+    on: "Activée"
+    off: "Désactivée"
+    code: "Code de l'application ou code de secours"
+    turned_off: "La connexion en deux étapes est désactivée."
+    error:
+        empty: "Saisissez le code."
+        wrong: "Ce code ne fonctionne pas. Saisissez le plus récent affiché par votre application."
+        too_many: "Trop d'essais. Attendez une heure et réessayez."
+    challenge:
+        title: "Saisissez votre code"
+        lead: "La connexion en deux étapes est activée. Ouvrez votre application d'authentification et saisissez le code à 6 chiffres. Il ne sera plus demandé sur cet appareil pendant 30 jours."
+        submit: "Continuer"
+        no_phone: "Pas de téléphone sous la main ? Utilisez un de vos codes de secours. Pas de codes non plus ? Écrivez-nous depuis l'adresse e-mail de votre compte."
+        contact: "Nous écrire"
+        log_out: "Se déconnecter"
+    set_up:
+        lead: "Après la connexion sur un nouvel appareil, vous saisissez aussi un code d'une application de votre téléphone. Votre mot de passe seul ne suffit plus pour entrer."
+        lead_admin: "Votre compte peut ouvrir les pages d'administration : il lui faut une deuxième étape, un code d'une application de votre téléphone."
+        scan: "Scannez ceci avec une application d'authentification (Google Authenticator, 1Password, Mots de passe d'Apple…) :"
+        key: "Vous êtes sur ce téléphone ? Copiez la clé dans l'application :"
+        copy: "Copier la clé"
+        copied: "Copiée"
+        password: "Votre mot de passe actuel"
+        code: "Code à 6 chiffres de l'application"
+        submit: "Activer"
+    manage:
+        save_codes: "Enregistrez maintenant ces codes de secours"
+        codes_help: "Chacun fonctionne une fois si vous perdez votre téléphone. Ils ne seront plus affichés."
+        saved: "C'est enregistré, continuer"
+        on_since: "Activée depuis le %date%."
+        codes_left: "Codes de secours restants : %count%."
+        code: "Saisissez un code pour modifier quelque chose"
+        new_codes: "Créer de nouveaux codes de secours"
+        turn_off: "Désactiver"
+        another_app: "Configurer une autre application d'authentification"

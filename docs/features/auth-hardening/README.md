@@ -63,6 +63,7 @@ patient IP (5 a minute = 7,200 a day). `PasswordGuessGuard` counts **wrong passw
 - New passwords: `NotCommonPassword`, a short fixed list plus one character repeated. No strength estimator, no breach
   lookup (decision of 2026-07-30 stands).
 - Open: `docs/TODO.md` "Password guessing".
+
 The admin pages also ask for a second factor: [`admin-two-factor.md`](admin-two-factor.md).
 
 ## Workstream A — Auth audit trail

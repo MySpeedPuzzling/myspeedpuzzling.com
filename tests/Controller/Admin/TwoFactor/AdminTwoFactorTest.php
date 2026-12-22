@@ -126,6 +126,18 @@ final class AdminTwoFactorTest extends WebTestCase
         $attempts->reset();
     }
 
+    public function testOnlyAFrameRequestLoadsTheWholePageAgain(): void
+    {
+        $browser = $this->adminBrowser();
+
+        // Turbo fetches a page with this tag twice: the error of a wrong code would be gone
+        $browser->request('GET', '/admin/two-factor/setup');
+        self::assertSelectorNotExists('meta[name="turbo-visit-control"]');
+
+        $browser->request('GET', '/admin/two-factor/setup', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertSelectorExists('meta[name="turbo-visit-control"][content="reload"]');
+    }
+
     public function testNobodyElseIsAsked(): void
     {
         $browser = self::createClient();

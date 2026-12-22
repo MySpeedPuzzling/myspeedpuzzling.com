@@ -54,9 +54,11 @@ would commit immediately, and lending sends a notification that cannot be unsent
   tray and answers a repeat with a pulse on the existing row and a short note; the server also
   refuses a different EAN resolving to a puzzle already there. The scanner ignores a code for
   ~2.5 s after accepting it.
-- **Ambiguous EAN**: if exactly one candidate is already in the player's library / lent / borrowed
-  lists, it is picked silently. Otherwise the row shows a chooser (image + pieces) and is excluded
-  from actions until chosen.
+- **A box with several puzzles comes in whole** (2026-12-23): one entry, everything ticked, a tap leaves out what is missing.
+  Design and rules: [`../multi-box/README.md`](../multi-box/README.md) "As built: part 3".
+- **Ambiguous EAN**: the row shows a chooser (image + pieces, whole boxes first, "In your library" beside what the player
+  has) and is excluded from actions until chosen. Until 2026-12-23 the one already in the library was picked silently; the
+  others may be in the same box, so it asks now.
 - **A code several puzzles share (a multipack) can be scanned once per puzzle** (2026-10-04). A repeat scan of it
   is no duplicate while one of its puzzles is not in the tray: one left = added straight away, several = a new
   chooser offering only those. It is a duplicate once all of them are in, or while a row of the code still asks.

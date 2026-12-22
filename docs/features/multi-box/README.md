@@ -102,3 +102,32 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
 - A new puzzle "4 of 4" next to "1 of 4" of the same brand reads "Different numbers - one box?" and offers "Same box", also
   without a shared barcode.
 - Tests: `PuzzleBoxSuggestionHandlersTest`, `PuzzleBoxDrafterTest`, `PuzzleBoxPagesTest`.
+
+## As built: part 3, scanning and adding (2026-12-23)
+
+**What a scanned barcode means** is decided in one place, `GetScannedBarcodeMeaning` (at most two statements):
+
+| The barcode | Add form | Multiscan |
+|---|---|---|
+| One confirmed box | "Which puzzle from the box is it?", pictures or numbers | the whole box, everything ticked |
+| Separate boxes (a moderator said so) | the chooser as before | "Which one do you have?" |
+| Both, or two boxes | each box and each single puzzle is a choice | the same |
+| Nobody answered yet | the chooser as before | the chooser, plus "They are all in my box" |
+| A puzzle's own barcode | that puzzle | that puzzle |
+
+- **Multiscan**: a box is one row per puzzle with the same `boxId`, shown as one entry (`MultiscanEntry`). An unticked puzzle
+  stays as `left_out`, so the camera reading the code again never puts it back; its own barcode ticks it. A puzzle
+  scanned alone before moves into its box. A full tray takes a box whole or not at all, a box is *done* (and makes room)
+  when nothing ticked in it is left to do. "All of them as one picture" is never added. "Not this one?" is about the whole
+  box. A box taken apart meanwhile leaves its ticked puzzles as ordinary rows.
+- **A shared code is never picked silently any more**, not even when the player has one of its puzzles: the others may be in the
+  same box. The one they have is first and marked "In your library".
+- "They are all in my box" adds all and sends `SuggestPuzzleBox`; the tray neither waits for the answer nor fails with it.
+- **Add form**: one line, "It comes in the box ...", only for a new puzzle whose barcode is on another one or whose name says "4 x
+  500" (`AddFormSameBox`, `ScannedBoxesForForm`). It is saved after the result and never blocks it. After saving, "More from this
+  box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
+- A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
+- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress), linked from the strip; the puzzle search
+  finds a box by its name.
+- Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,
+  `SearchPuzzleByEanControllerTest`.

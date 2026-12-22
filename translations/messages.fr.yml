@@ -1310,6 +1310,20 @@ competition_referees:
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
+  "page":
+    "native_title": "Boîte"
+    "meta_title": "%name% : les puzzles de la boîte"
+    "meta_description": "%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
+    "pieces_each": "%count% pièces chacun"
+    "progress": "%solved% sur %count% terminés"
+  "add_form":
+    "in_box": "Il est dans la boîte %box%"
+    "with_puzzle": "Il est dans la même boîte que %puzzle%"
+    "with_others": "Il est dans une boîte avec d'autres puzzles"
+  "next":
+    "title": "D'autres puzzles dans cette boîte ?"
+    "text": "La marque, le nombre de pièces et le code-barres sont déjà remplis. Il manque le nom, la photo et le temps."
+    "button": "Ajouter le puzzle suivant"
   "same_box":
     "tab": "Même boîte"
     "question": "Qu'y a-t-il d'autre dans la boîte ?"
@@ -2559,6 +2573,7 @@ competition_referees:
   "shared_code":
     "not_this": "Pas celui-ci ?"
     "several": "%count% puzzles portent ce code-barres. Lequel avez-vous ?"
+    "which_of_box": "Quel puzzle de la boîte est-ce ?"
     "none": "Aucun, chercher par nom"
     "show_all": "Afficher les %count%"
     "also_on": "Ce code-barres est déjà sur un autre puzzle. Est-ce le vôtre ?"
@@ -8580,9 +8595,14 @@ multiscan:
         none_of_these: "Aucun de ceux-ci : trouver le bon puzzle"
         remove: "Retirer"
         ambiguous: "%count% puzzles partagent le code %ean% - lequel est-ce ?"
+        which_one: "Lequel as-tu ?"
+        all_in_my_box: "Ils sont tous dans ma boîte"
         unknown: "Puzzle inconnu"
         resolve: "Identifier"
         pick_source: "Dans plusieurs collections : laquelle quitte-t-il ?"
+    box:
+        all: "{1}%count% puzzle|]1,Inf[Les %count% puzzles"
+        some: "%ticked% sur %count% puzzles"
     action:
         label: "Que faire des puzzles scannés"
         add_to_library: "Ajouter à la bibliothèque"

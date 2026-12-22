@@ -992,6 +992,20 @@
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Todos como una sola imagen"
   "solved": "Resuelto"
+  "page":
+    "native_title": "Caja"
+    "meta_title": "%name%: puzzles de la caja"
+    "meta_description": "%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
+    "pieces_each": "%count% piezas cada uno"
+    "progress": "%solved% de %count% resueltos"
+  "add_form":
+    "in_box": "Viene en la caja %box%"
+    "with_puzzle": "Viene en la misma caja que %puzzle%"
+    "with_others": "Viene en una caja con otros puzzles"
+  "next":
+    "title": "¿Hay más en esta caja?"
+    "text": "La marca, las piezas y el código de barras ya están puestos. Solo faltan el nombre, la foto y tu tiempo."
+    "button": "Añadir el siguiente puzzle"
   "same_box":
     "tab": "Misma caja"
     "question": "¿Qué más hay en la caja?"
@@ -2531,6 +2545,7 @@ badges:
   "shared_code":
     "not_this": "¿No es este?"
     "several": "%count% puzzles tienen este código de barras. ¿Cuál tienes?"
+    "which_of_box": "¿Qué puzzle de la caja es?"
     "none": "Ninguno de estos, buscar por nombre"
     "show_all": "Mostrar los %count%"
     "also_on": "Este código de barras ya está en otro puzzle. ¿Es el tuyo?"
@@ -8523,9 +8538,14 @@ multiscan:
         none_of_these: "Ninguno de estos: buscar el puzzle correcto"
         remove: "Quitar"
         ambiguous: "%count% puzzles comparten el código %ean% - ¿cuál es?"
+        which_one: "¿Cuál tienes?"
+        all_in_my_box: "Están todos en mi caja"
         unknown: "Puzzle desconocido"
         resolve: "Resolver"
         pick_source: "Está en varias colecciones: ¿de cuál sale?"
+    box:
+        all: "{1}%count% puzzle|]1,Inf[Los %count% puzzles"
+        some: "%ticked% de %count% puzzles"
     action:
         label: "Qué hacer con los puzzles escaneados"
         add_to_library: "Añadir a la biblioteca"

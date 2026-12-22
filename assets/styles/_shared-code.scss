@@ -56,9 +56,10 @@
     min-height: 52px;
     padding: .5rem 0;
     border: 0;
-    border-bottom: 1px solid var(--cz-border-color, #e3e9ef);
+    border-bottom: 1px solid rgba(#373f50, .14);
     background: none;
-    color: inherit;
+    // Its own color: a list inside the yellow "not found" message must not take that text's
+    color: var(--cz-heading-color, #373f50);
     text-align: start;
 
     &:hover,
@@ -87,7 +88,7 @@
   &__list {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--cz-border-color, #e3e9ef);
+    border-top: 1px solid rgba(#373f50, .14);
   }
 
   &__puzzle {

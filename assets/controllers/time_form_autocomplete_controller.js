@@ -1785,7 +1785,7 @@ export default class extends Controller {
         suggestions.forEach((suggestion) => {
             const row = document.createElement('button');
             row.type = 'button';
-            row.className = 'shared-code__row small';
+            row.className = 'shared-code__row';
             row.dataset.puzzleId = suggestion.id;
 
             const image = document.createElement('img');

@@ -133,3 +133,173 @@
     margin-left: auto;
   }
 }
+
+// Puzzles to tick: the "Same box" tab and the moderators' box pages (puzzle-report/_same_box_tile.html.twig)
+.same-box-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+
+  > .text-muted {
+    grid-column: 1 / -1;
+  }
+}
+
+.same-box-tile {
+  min-width: 0;
+
+  > label {
+    display: block;
+    cursor: pointer;
+  }
+
+  input:checked + .same-box-picture {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px $primary;
+  }
+
+  input:focus-visible + .same-box-picture {
+    outline: 2px solid $gray-800;
+    outline-offset: 5px;
+  }
+
+  input:checked + .same-box-picture .same-box-tick {
+    opacity: 1;
+  }
+}
+
+.same-box-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 5.5rem;
+  border-radius: .625rem;
+  background: $gray-200 center / cover no-repeat;
+  color: $gray-600;
+  font-size: 1.5rem;
+}
+
+.same-box-tick {
+  position: absolute;
+  top: .375rem;
+  right: .375rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: $primary;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0;
+}
+
+.same-box-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: .5rem;
+  color: $gray-800;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.same-box-facts {
+  display: block;
+  color: $gray-700;
+  font-size: $font-size-xs;
+}
+
+.same-box-fields {
+  display: grid;
+  gap: .375rem;
+  margin-top: .375rem;
+}
+
+.same-box-known {
+  display: flex;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding: .75rem;
+  border-radius: .75rem;
+  background: $gray-100;
+  color: $gray-800;
+}
+
+.same-box-loading {
+  height: 12rem;
+  border-radius: .75rem;
+  background: $gray-100;
+}
+
+// "Is it the same picture?" - two boxes with one barcode, as big as the screen lets them
+.same-picture {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  margin-bottom: 1rem;
+
+  img {
+    width: 100%;
+    height: clamp(9rem, 40vw, 15rem);
+    border-radius: .75rem;
+    background: $gray-100;
+    object-fit: contain;
+  }
+}
+
+// The moderators' "Boxes" (templates/admin/puzzle_boxes.html.twig, puzzle_box_card.html.twig)
+.puzzle-box-row {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1.75rem 1.75rem;
+  gap: .1875rem;
+
+  > span {
+    height: 1.75rem;
+    border-radius: .25rem;
+    background: $gray-200 center / cover no-repeat;
+  }
+}
+
+.puzzle-box-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: .25rem .625rem;
+    border-radius: 1rem;
+    background: tint-color($success, 85%);
+    color: shade-color($success, 60%);
+    font-size: $font-size-sm;
+  }
+
+  > .is-against {
+    background: tint-color($warning, 80%);
+    color: shade-color($warning, 60%);
+  }
+}
+
+.puzzle-box-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.5rem;
+
+  @include media-breakpoint-down(sm) {
+    flex-direction: column;
+  }
+}

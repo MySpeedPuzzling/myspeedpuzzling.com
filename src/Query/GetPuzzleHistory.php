@@ -191,6 +191,7 @@ LEFT JOIN LATERAL (
 ) audit ON TRUE
 WHERE d.puzzle_id = :puzzleId
    OR (d.action IN ('merge_request_approved', 'merge_request_reverted') AND (d.details::jsonb -> 'mergedPuzzleIds') @> :puzzleIdJson::jsonb)
+   OR (d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate') AND (d.details::jsonb -> 'puzzleIds') @> :puzzleIdJson::jsonb)
 -- Whole seconds only: decisions of one second keep their order by the time-ordered id
 ORDER BY d.decided_at DESC, d.id DESC
 SQL;
@@ -210,6 +211,7 @@ SQL;
                 ...$otherPuzzleIds,
                 ...self::stringList($details['mergedPuzzleIds'] ?? null),
                 ...self::stringList($details['reportedDuplicatePuzzleIds'] ?? null),
+                ...self::stringList($details['puzzleIds'] ?? null),
             ];
         }
 
@@ -366,6 +368,26 @@ SQL;
                     puzzles: array_map(
                         static fn (string $id): PuzzleHistoryPuzzle => new PuzzleHistoryPuzzle($id, $restoredHere ? self::string($row['puzzle_name']) : ($names[$id] ?? null)),
                         $others,
+                    ),
+                    decisionId: $decisionId,
+                );
+
+            case 'box_confirmed':
+            case 'box_edited':
+            case 'box_split':
+            case 'box_deleted':
+            case 'boxes_separate':
+                return new PuzzleHistoryEntry(
+                    kind: PuzzleHistoryEntryKind::from((string) self::string($row['action'])),
+                    at: $at,
+                    byId: $byId,
+                    byName: $byName,
+                    byCode: $byCode,
+                    viaInternalApi: $viaInternalApi,
+                    note: $note,
+                    puzzles: array_map(
+                        static fn (string $id): PuzzleHistoryPuzzle => new PuzzleHistoryPuzzle($id, $names[$id] ?? null),
+                        array_values(array_diff(self::stringList($details['puzzleIds'] ?? null), [strtolower($puzzleId)])),
                     ),
                     decisionId: $decisionId,
                 );

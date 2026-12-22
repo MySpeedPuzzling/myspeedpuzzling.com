@@ -55,6 +55,77 @@ SQL, ['puzzleIds' => $puzzleIds, 'count' => count($puzzleIds)], ['puzzleIds' => 
     }
 
     /**
+     * Which of the others a moderator already told apart from the puzzle: in one box with it, or in a separate one.
+     *
+     * @param list<string> $otherIds
+     * @return list<string>
+     */
+    public function toldApartFrom(string $puzzleId, array $otherIds): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(<<<SQL
+SELECT other.puzzle_id
+FROM puzzle_box_item mine
+JOIN puzzle_box_item other ON other.puzzle_box_id = mine.puzzle_box_id
+WHERE mine.puzzle_id = :puzzleId AND other.puzzle_id IN (:otherIds)
+UNION
+SELECT other.puzzle_id
+FROM puzzle_box_separation_item mine
+JOIN puzzle_box_separation_item other ON other.separation_id = mine.separation_id
+WHERE mine.puzzle_id = :puzzleId AND other.puzzle_id IN (:otherIds)
+SQL, ['puzzleId' => $puzzleId, 'otherIds' => $otherIds], ['otherIds' => ArrayParameterType::STRING]);
+
+        return array_values(array_diff($ids, [$puzzleId]));
+    }
+
+    /**
+     * SQL that is true when a moderator told two puzzles apart. The arguments are ours, never input.
+     */
+    public static function sqlToldApart(string $puzzleA, string $puzzleB): string
+    {
+        return <<<SQL
+(EXISTS (
+    SELECT 1 FROM puzzle_box_item box_a JOIN puzzle_box_item box_b ON box_b.puzzle_box_id = box_a.puzzle_box_id
+    WHERE box_a.puzzle_id = {$puzzleA} AND box_b.puzzle_id = {$puzzleB}
+) OR EXISTS (
+    SELECT 1 FROM puzzle_box_separation_item apart_a JOIN puzzle_box_separation_item apart_b ON apart_b.separation_id = apart_a.separation_id
+    WHERE apart_a.puzzle_id = {$puzzleA} AND apart_b.puzzle_id = {$puzzleB}
+))
+SQL;
+    }
+
+    /**
+     * Boxes a barcode belongs to, by the barcode - printed on the box, or on its puzzles.
+     *
+     * @param list<string> $eans
+     * @return array<string, array{boxId: string, name: string}>
+     */
+    public function boxesWithBarcodes(array $eans): array
+    {
+        $boxes = [];
+
+        foreach ($eans as $ean) {
+            $row = $this->database->fetchAssociative(<<<SQL
+SELECT box.id, box.name
+FROM puzzle_box box
+WHERE :ean = ANY(string_to_array(replace(COALESCE(box.ean, ''), ' ', ''), ','))
+    OR EXISTS (
+        SELECT 1 FROM puzzle_box_item item JOIN puzzle ON puzzle.id = item.puzzle_id
+        WHERE item.puzzle_box_id = box.id AND :ean = ANY(string_to_array(replace(COALESCE(puzzle.ean, ''), ' ', ''), ','))
+    )
+ORDER BY box.confirmed_at
+LIMIT 1
+SQL, ['ean' => $ean]);
+
+            if ($row !== false && is_string($row['id']) && is_string($row['name'])) {
+                $boxes[$ean] = ['boxId' => $row['id'], 'name' => $row['name']];
+            }
+        }
+
+        return $boxes;
+    }
+
+    /**
      * The puzzles of every card a moderator answered - the nightly job never asks about them again, also when some were
      * left out of the box.
      *

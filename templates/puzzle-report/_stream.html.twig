@@ -16,6 +16,13 @@
 
 {{ include('_toast_stream.html.twig', {message: message}) }}
 
+{# The "Same box" form on the full page, where no modal closes #}
+{% if same_box_sent|default(false) %}
+    <turbo-stream action="update" target="same-box">
+        <template><p class="text-center text-muted my-4"><i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i>{{ message }}</p></template>
+    </turbo-stream>
+{% endif %}
+
 {% if mark_improvement_row|default(false) %}
     {% set marked_needs = [] %}
     {% if proposed_ean|default(false) %}{% set marked_needs = marked_needs|merge(['ean']) %}{% endif %}

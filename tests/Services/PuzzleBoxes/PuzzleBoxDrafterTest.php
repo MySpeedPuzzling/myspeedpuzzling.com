@@ -61,4 +61,13 @@ final class PuzzleBoxDrafterTest extends TestCase
             'The Christmas Show', 2, ['The Christmas Show', 'The Christmas Show 16'],
         ];
     }
+
+    public function testTwoNumbersOfOneBoxAreNeverTheSamePuzzle(): void
+    {
+        self::assertTrue(PuzzleBoxDrafter::numberedApart('Advent Day 7', 'Advent Day 8'));
+        self::assertTrue(PuzzleBoxDrafter::numberedApart('Happy Days 1 of 4', 'Happy Days 2 of 4'));
+        self::assertFalse(PuzzleBoxDrafter::numberedApart('Advent Day 7', 'Advent calendar - Door 7'));
+        self::assertFalse(PuzzleBoxDrafter::numberedApart('Advent Day 7', 'Advent'));
+        self::assertFalse(PuzzleBoxDrafter::numberedApart('Happy Days', 'Happy Days No. 6'));
+    }
 }

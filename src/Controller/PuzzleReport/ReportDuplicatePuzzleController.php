@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 
+use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\FormData\ReportDuplicatePuzzleFormData;
@@ -39,6 +42,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly GetPuzzleRecord $getPuzzleRecord,
         private readonly PuzzleChoicesBuilder $puzzleChoicesBuilder,
+        private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
     ) {
     }
 
@@ -84,7 +88,15 @@ final class ReportDuplicatePuzzleController extends AbstractController
             // Parse URLs to extract puzzle IDs and filter out self-duplicates
             $duplicateIds = $this->parseDuplicatePuzzleIds($formData, $puzzleId);
 
-            if ($duplicateIds === []) {
+            // One barcode on two puzzles is a duplicate as often as a box with several inside - only the pictures tell
+            $sameBarcode = $request->request->has('same_picture') ? [] : $this->othersWithTheSameBarcode($puzzle, $duplicateIds);
+
+            if ($request->request->get('same_picture') === 'no') {
+                $activeTab = 'same-box';
+                $sameBoxPicked = $duplicateIds;
+            } elseif ($sameBarcode !== []) {
+                $askSamePicture = $sameBarcode;
+            } elseif ($duplicateIds === []) {
                 $reportForm->addError(new FormError($this->translator->trans('puzzle_report.flash.no_valid_duplicates')));
             } else {
                 try {
@@ -112,7 +124,10 @@ final class ReportDuplicatePuzzleController extends AbstractController
             'propose_form' => $this->createForm(ProposePuzzleChangesFormType::class, ProposePuzzleChangesFormData::forPuzzle($record, $puzzle)),
             'report_form' => $reportForm,
             'puzzle_id' => $puzzleId,
-            'active_tab' => 'report',
+            'active_tab' => $activeTab ?? 'report',
+            'same_box_picked' => $sameBoxPicked ?? [],
+            'ask_same_picture' => $askSamePicture ?? [],
+            'same_picture_box' => isset($askSamePicture) ? $this->getPuzzleBoxAnswers->boxOfAll([$puzzle->puzzleId, ...array_keys($askSamePicture)]) : null,
             'locks' => $locks,
             'selected_duplicate_option' => $this->selectedDuplicateOption($reportForm->getData(), $request->getLocale()),
         ];
@@ -123,6 +138,21 @@ final class ReportDuplicatePuzzleController extends AbstractController
         }
 
         return $this->render('puzzle-report/propose_changes.html.twig', $templateParams, $response);
+    }
+
+    /**
+     * @param list<string> $duplicateIds
+     * @return array<string, PuzzleOverview>
+     */
+    private function othersWithTheSameBarcode(PuzzleOverview $puzzle, array $duplicateIds): array
+    {
+        $eans = EanList::fromStored($puzzle->puzzleEan)->codes();
+        $visible = array_values(array_diff($duplicateIds, $this->secretPuzzleAccess->hiddenFromViewerAmong($duplicateIds)));
+
+        return array_filter(
+            $this->getPuzzleOverview->byIds($visible),
+            static fn (PuzzleOverview $other): bool => array_intersect($eans, EanList::fromStored($other->puzzleEan)->codes()) !== [],
+        );
     }
 
     /**

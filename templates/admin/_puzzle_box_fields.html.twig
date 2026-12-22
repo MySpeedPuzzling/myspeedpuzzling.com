@@ -1,0 +1,27 @@
+{# Name, count and puzzles of a box - the card and the box editor. Needs `editor` (PuzzleBoxEditor) #}
+<div class="row g-2 mb-3">
+    <div class="col">
+        <label class="form-label small mb-1" for="box-name">Name on the box</label>
+        <input type="text" class="form-control" id="box-name" name="name" value="{{ editor.name }}" maxlength="255" required>
+    </div>
+    <div class="col-4 col-sm-3">
+        <label class="form-label small mb-1" for="box-count">Puzzles inside</label>
+        <input type="number" class="form-control" id="box-count" name="puzzles_count" value="{{ editor.puzzlesCount }}" min="2" max="200" inputmode="numeric">
+    </div>
+</div>
+<p class="small text-muted mb-2">Tap a picture to leave it out. The numbers put them in order.</p>
+<ul class="same-box-tiles" data-same-box-target="list">
+    {% for place in editor.places %}
+        {% if editor.puzzles[place.puzzleId] is defined %}
+            {{ include('puzzle-report/_same_box_tile.html.twig', {
+                puzzle: editor.puzzles[place.puzzleId],
+                checked: place.puzzleId not in editor.leftOut,
+                labels: true,
+                label: place.label,
+                whole: place.wholeAsOne,
+                may_be_whole: editor.mayBeWhole(place.puzzleId),
+            }, with_context = false) }}
+        {% endif %}
+    {% endfor %}
+</ul>
+{{ include('puzzle-report/_same_box_search.html.twig') }}

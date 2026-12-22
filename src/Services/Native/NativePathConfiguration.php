@@ -253,6 +253,7 @@ final readonly class NativePathConfiguration
         'pass_puzzle',
         // The catalogue and the community
         'puzzle_suggest_change',
+        'puzzle_same_box',
         'unlisted_puzzle_add_to_catalogue',
         'artist_claim',
         'artist_page_request',

@@ -1321,6 +1321,26 @@ competition_referees:
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
+  "same_box":
+    "tab": "Stejná krabice"
+    "question": "Co dalšího je v krabici?"
+    "missing": "Je v téhle krabici ještě jiné puzzle?"
+    "same_barcode": "Tyhle mají stejný čárový kód. Klepni na ty, které byly ve tvé krabici."
+    "find": "Najdi ostatní puzzle podle názvu, nebo naskenuj jejich čárový kód."
+    "search": "Jiné puzzle nebo čárový kód"
+    "submit": "Odeslat"
+    "sent": "Díky! Moderátor puzzle propojí."
+    "pick_one": "Klepni aspoň na jedno další puzzle z krabice."
+    "not_available": "Některé z těchto puzzlí není dostupné. Vyber prosím znovu."
+    "known_box": "Tyhle puzzle už jsou propojené jako krabice %name%."
+    "known_separate": "Moderátor už je zkontroloval: každé se prodává ve vlastní krabici."
+    "nothing_found": "Žádné puzzle nenalezeno"
+    "comes_with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "same_picture":
+    "question": "Je to stejný obrázek?"
+    "known_box": "Obě jsou v krabici %name% jako různá puzzle."
+    "yes": "Ano, stejné puzzle dvakrát"
+    "no": "Ne, různá puzzle"
 
 "puzzle_detail":
   "details": "Podrobnosti"

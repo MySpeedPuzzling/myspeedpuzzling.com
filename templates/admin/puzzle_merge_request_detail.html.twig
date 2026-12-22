@@ -130,6 +130,13 @@
                 </div>
             {% endif %}
 
+            {% if shared_box|default(null) is not null %}
+                <div class="alert alert-warning text-break" data-role="shared-box">
+                    <strong>These are different puzzles from one box, "{{ shared_box }}".</strong>
+                    Merge them only if a moderator linked them by mistake.
+                </div>
+            {% endif %}
+
             {% if pending and form is null and not locked %}
                 {# Fewer than two puzzles left - closed as already done by the daily check, or rejected here meanwhile #}
                 <div class="alert alert-warning text-break" data-role="nothing-to-merge">
@@ -460,6 +467,12 @@
                                 <i class="bi bi-x-lg me-1"></i> Reject
                             </button>
 
+                            {% if shared_box|default(null) is null %}
+                                <button type="submit" class="btn btn-outline-secondary" form="link-one-box" data-role="same-box">
+                                    <i class="bi bi-box-seam me-1" aria-hidden="true"></i> Same box, different puzzles
+                                </button>
+                            {% endif %}
+
                             {% if can_escalate %}
                                 {{ escalation_ui.button('notSureModal', 'ms-sm-auto') }}
                             {% endif %}
@@ -473,6 +486,16 @@
 
 {% if can_escalate %}
     {{ escalation_ui.modal('notSureModal', path('admin_escalate_merge_request', {subjectId: request.id}), request.id, app.request.query.get('return') ? app.request.requestUri : null) }}
+{% endif %}
+
+{# "Same box, different puzzles": the puzzles' card - its answer closes this request with a friendly note #}
+{% if pending and not locked and puzzles|length > 1 %}
+    <form id="link-one-box" method="post" action="{{ path('admin_link_puzzles_of_one_box') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-link') }}">
+        <input type="hidden" name="return" value="{{ app.request.query.get('return')|default(path('admin_puzzle_merge_requests')) }}">
+        <input type="hidden" name="merge_request" value="{{ request.id }}">
+        {% for puzzle in puzzles %}<input type="hidden" name="puzzles[]" value="{{ puzzle.puzzleId }}">{% endfor %}
+    </form>
 {% endif %}
 
 {# Reject Modal #}

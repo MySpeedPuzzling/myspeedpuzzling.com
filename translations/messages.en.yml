@@ -1766,6 +1766,26 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    same_box:
+        tab: "Same box"
+        question: "What else is in the box?"
+        missing: "Is another puzzle in this box?"
+        same_barcode: "These have the same barcode. Tap the ones that were in your box."
+        find: "Search for the other puzzles by name, or scan their barcode."
+        search: "Another puzzle or barcode"
+        submit: "Send"
+        sent: "Thank you! A moderator will link the puzzles."
+        pick_one: "Tap at least one other puzzle from the box."
+        not_available: "One of these puzzles is not available. Please pick again."
+        known_box: "These puzzles are already linked as the box %name%."
+        known_separate: "A moderator already checked these: each comes in its own box."
+        nothing_found: "No puzzle found"
+        comes_with_others: "It comes in one box with other puzzles"
+    same_picture:
+        question: "Is it the same picture?"
+        known_box: "Both are in the box %name%, as different puzzles."
+        yes: "Yes, the same puzzle twice"
+        no: "No, different puzzles"
 
 puzzle_detail:
     details: "Details"

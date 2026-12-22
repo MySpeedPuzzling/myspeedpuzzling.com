@@ -47,6 +47,16 @@ final class PuzzleBoxDrafter
     }
 
     /**
+     * "Day 7" and "Day 8", "1 of 4" and "2 of 4" - two puzzles of a box, whatever else they share.
+     */
+    public static function numberedApart(string $nameA, string $nameB): bool
+    {
+        $labels = self::labels([new PuzzleToBox('a', $nameA, 0), new PuzzleToBox('b', $nameB, 0)]);
+
+        return count($labels) === 2 && self::numberIn($labels['a']) !== self::numberIn($labels['b']);
+    }
+
+    /**
      * @param list<PuzzleToBox> $puzzles
      * @return array<string, string> By puzzle id
      */

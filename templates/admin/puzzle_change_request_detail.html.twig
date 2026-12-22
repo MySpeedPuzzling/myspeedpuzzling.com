@@ -125,6 +125,12 @@
                     ean_applies: request.hasEanChange(),
                 } only %}
 
+                {% for ean, box in boxes_of_ean|default({}) %}
+                    <div class="alert alert-info small text-break" data-role="box-barcode">
+                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i>The barcode {{ ean }} belongs to a box with several puzzles, <a href="{{ path('admin_puzzle_box_edit', {boxId: box.boxId, return: app.request.requestUri, return_title: 'Change request'}) }}">{{ box.name }}</a>. If this puzzle is one of them, approve the barcode and add the puzzle to the box.
+                    </div>
+                {% endfor %}
+
                 {{ include('admin/_puzzle_change_request_review.html.twig', {locked: locked, can_escalate: can_escalate}) }}
             {% else %}
                 {{ include('admin/_puzzle_change_request_outcome.html.twig') }}

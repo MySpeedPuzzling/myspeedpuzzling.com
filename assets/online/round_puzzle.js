@@ -19,6 +19,8 @@
  * (the organiser reveals it - no moment yet).
  */
 
+import { dateLocale, visitorTime } from '../events_index.js';
+
 function text(value) {
     return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
@@ -124,6 +126,60 @@ export function puzzleCardLines(card, { t, time, startedAtMs = null }) {
         placeholder: secret || card.pictureHeld,
         imageUrl: secret ? null : card.imageUrl,
     };
+}
+
+/**
+ * A reveal's moment as a card says it ("Revealed at 17:34") - in the viewer's own zone, the page's language, English
+ * as the site writes it: 24 hours (en-GB, EventsPageDates::dateLocale() - the planned start above it reads the same).
+ * `roundZone`: the zone the page names for the round (the watch page's "Planned start … Central European Time") - when
+ * the viewer's own clock reads otherwise at that moment, the line names the viewer's zone the way an event's "your time"
+ * does ("20:21 (Eastern Time)", events_index.js visitorTime()); the same wall clock = the time alone. `inZone`: the
+ * locale's way of writing it (`compete.puzzle.time_in_zone`, ja with full-width brackets) - a string, or zoneWords()
+ * with the next / previous day's ("04:00 next day (Japan Time)": the viewer's calendar day is another than the round's,
+ * events_index.js visitorTime() `dayShift`). `viewerZone`: for tests, else this device's.
+ */
+export function revealClock(atMs, locale = undefined, roundZone = null, viewerZone = null, inZone = '%time% (%zone%)') {
+    const written = dateLocale(locale);
+    let text;
+
+    try {
+        // Two-digit hours like every time of the site ("06:22", events_index.js formatTime(), EventsPageDates::time())
+        text = new Intl.DateTimeFormat(written, { hour: '2-digit', minute: '2-digit', ...(viewerZone ? { timeZone: viewerZone } : {}) }).format(new Date(atMs));
+    } catch (e) {
+        return '';
+    }
+
+    if (!roundZone) {
+        return text;
+    }
+
+    let zone = viewerZone;
+
+    try {
+        zone ??= Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch (e) {
+        return text;
+    }
+
+    const own = visitorTime(new Date(atMs).toISOString(), roundZone, written, zone);
+
+    if (own === null) {
+        return text;
+    }
+
+    // Another calendar day for the viewer than the round's: said, as an event's "your time" does ("04:00 next day")
+    const words = typeof inZone === 'string' || inZone === null ? { same: inZone } : inZone;
+    const pattern = (own.dayShift > 0 ? words.nextDay : (own.dayShift < 0 ? words.previousDay : null)) || words.same || '%time% (%zone%)';
+
+    return String(pattern).replace('%time%', text).replace('%zone%', own.zone);
+}
+
+/**
+ * The words revealClock() names a viewer's zone with, from a page's texts (`puzzle_time_in_zone*`,
+ * `compete.puzzle.time_in_zone*`): the same day, the next day, the previous day
+ */
+export function zoneWords(texts) {
+    return { same: texts?.puzzle_time_in_zone, nextDay: texts?.puzzle_time_in_zone_next_day, previousDay: texts?.puzzle_time_in_zone_previous_day };
 }
 
 /**

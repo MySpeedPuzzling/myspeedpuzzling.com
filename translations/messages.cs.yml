@@ -11837,6 +11837,9 @@ compete:
         picture_at: "Obrázek se odhalí v %time%"
         picture_later: "Obrázek odhalí pořadatel"
         pieces: "%count% dílků"
+        time_in_zone: "%time% (%zone%)"
+        time_in_zone_next_day: "%time% následující den (%zone%)"
+        time_in_zone_previous_day: "%time% předchozí den (%zone%)"
     finish:
         button: "Hotovo"
         button_hint: "Klepněte ve chvíli, kdy je puzzle složené."

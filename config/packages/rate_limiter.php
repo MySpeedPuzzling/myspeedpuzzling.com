@@ -720,5 +720,18 @@ return App::config([
                 '$keyPrefix' => 'online_rate_limit:',
             ],
         ],
+        // The round's puzzle, for the same page (OnlineWatchPuzzleController): read at load, on a reveal's push and at its
+        // moment - a few reads per page around a reveal; the same room for a club behind one address as the people
+        'online_rate_limiter.online_watch_puzzle_ip' => [
+            'class' => \SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory::class,
+            'autowire' => true,
+            'arguments' => [
+                '$redis' => service('online_rate_limiter.redis'),
+                '$id' => 'online_watch_puzzle_ip',
+                '$limit' => 2_000,
+                '$intervalSeconds' => 60,
+                '$keyPrefix' => 'online_rate_limit:',
+            ],
+        ],
     ],
 ]);

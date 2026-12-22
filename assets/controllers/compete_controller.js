@@ -20,7 +20,7 @@ import {
     sameTopics,
     waitsForStart,
 } from '../online/round_state.js';
-import { paintPuzzleCard, puzzleCard, puzzleCardLines } from '../online/round_puzzle.js';
+import { paintPuzzleCard, puzzleCard, puzzleCardLines, revealClock } from '../online/round_puzzle.js';
 import { StateCatchUp } from '../online/state_catch_up.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
@@ -3932,11 +3932,7 @@ export default class extends Controller {
     }
 
     revealTime(atMs) {
-        try {
-            return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(atMs));
-        } catch (e) {
-            return '';
-        }
+        return revealClock(atMs, document.documentElement.lang);
     }
 
     setField(name, text) {

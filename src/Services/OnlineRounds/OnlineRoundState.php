@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
-use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -29,7 +28,6 @@ use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\OnlineWaitsForHost;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * The state a participant's page lives on (`GET /api/compete/{token}/state`, docs/features/online-competitions/
@@ -240,8 +238,9 @@ readonly final class OnlineRoundState
             'name' => $round->name,
             'minutesLimit' => $clock->minutesLimit,
             'piecesTotal' => self::piecesTotal($round, $asOf),
-            'puzzle' => $puzzle->puzzle,
-            'puzzleReveal' => self::puzzleReveal($round, $puzzle, $clock),
+            // The one wire shape of the round's puzzle - the public watch page's too
+            'puzzle' => OnlineRoundPuzzleWire::puzzle($puzzle),
+            'puzzleReveal' => OnlineRoundPuzzleWire::reveal($round, $puzzle, $clock->startedAtMs),
             'status' => $clock->status,
             'startedAtMs' => $clock->startedAtMs,
             'stoppedAtMs' => $clock->stoppedAtMs,
@@ -449,34 +448,6 @@ readonly final class OnlineRoundState
             'everyoneHasLink' => $members !== [] && array_filter($members, static fn (array $member): bool => $member['hasLink'] === false) === [],
             // Not everybody, but this link is not the only one either: a member who checked in at the venue has their own
             ...($links > 1 && $links < count($members) ? ['severalLinks' => true] : []),
-        ];
-    }
-
-    /**
-     * @return null|array{held: string, atMs: null|int, atGo: bool, pieces: null|int}
-     */
-    private static function puzzleReveal(CompetitionRound $round, OnlineRoundPuzzleNow $puzzle, RoundClock $clock): null|array
-    {
-        if ($puzzle->heldBack === null) {
-            return null;
-        }
-
-        // The round's one row (OnlineRoundPuzzle saw exactly one): how the organiser reveals it - no secret in that
-        $roundPuzzle = $round->roundPuzzles->first();
-        $atStopwatchStart = $roundPuzzle !== false
-            && $roundPuzzle->hideUntilRoundStarts
-            && $roundPuzzle->revealMode === RoundPuzzleReveal::Stopwatch;
-
-        $atMs = $puzzle->revealsAtMs;
-
-        return [
-            'held' => $puzzle->heldBack,
-            'atMs' => $atMs,
-            // At the start: a moment that is the start, or a stopwatch reveal before any start - a start without "Reveal the
-            // puzzles" reveals nothing, so a stopwatch reveal without a moment once started waits for the organiser
-            'atGo' => $atMs !== null ? $atMs === $clock->startedAtMs : $atStopwatchStart && $clock->startedAtMs === null,
-            // Hidden entirely: its piece count, the one thing of it a page shows ("Secret puzzle · 500 pieces")
-            'pieces' => $puzzle->hiddenPieces,
         ];
     }
 

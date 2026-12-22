@@ -350,7 +350,8 @@ final class EditTimeControllerTest extends WebTestCase
         $this->assertResponseRedirects();
         $saved = $this->whoSolved($database);
         self::assertSame('duo', $saved['puzzling_type']);
-        self::assertStringContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $saved['team']);
+        self::assertIsString($saved['team']);
+        self::assertStringContainsString(PlayerFixture::PLAYER_PRIVATE, $saved['team']);
     }
 
     /**

@@ -66,6 +66,11 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
             }
         }
 
+        if ($message->withoutAccount !== null) {
+            // Off: nobody new - whoever confirmed their registration keeps it, and its link
+            $competition->changeRegistrationWithoutAccount($message->withoutAccount);
+        }
+
         if ($wasByRound && $competition->takesRegistrationsByRound() === false) {
             // Nobody waits for a round any more where nobody chooses one - the places people got stay theirs
             foreach ($this->roundRegistrationRepository->waitingOfCompetition($message->competitionId) as $registration) {

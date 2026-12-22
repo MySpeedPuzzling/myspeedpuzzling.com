@@ -302,7 +302,7 @@ final readonly class OnlineTokenRedactor
             }
         }
 
-        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'online_join') || str_starts_with($route, 'online_advance') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
+        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'guest_registration_link') || str_starts_with($route, 'online_join') || str_starts_with($route, 'online_advance') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
             return $tokens;
         }
 
@@ -332,6 +332,7 @@ final readonly class OnlineTokenRedactor
             || stripos($text, 'soutezit') !== false
             || stripos($text, 'claim') !== false
             || stripos($text, 'join') !== false
+            || stripos($text, 'registra') !== false
             || stripos($text, 'solve-ahead') !== false
             || stripos($text, 'resit-predem') !== false
             || stripos($text, 'pripojit') !== false;
@@ -396,6 +397,6 @@ final readonly class OnlineTokenRedactor
         $character = self::TOKEN_CHARACTER;
         $locale = '(?:cs|de|en|es|fr|ja)';
 
-        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|' . $slash . 'resit-predem(?:' . $slash . 'cekani)?|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join|solve-ahead(?:' . $slash . 'wait)?))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
+        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|' . $slash . 'registrace|' . $slash . 'resit-predem(?:' . $slash . 'cekani)?|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join|registration|solve-ahead(?:' . $slash . 'wait)?))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
     }
 }

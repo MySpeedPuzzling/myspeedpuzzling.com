@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{# After the form of a registration without an account: the same for every address (GuestRegistrationController).
+   Variables: competition, competition_url, email (as typed). #}
+
+{% set hide_comparison_launcher = true %}
+{% set title = 'guest_registration.sent.title'|trans %}
+
+{% block title %}{{ title }} · {{ competition.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm my-4" data-guest-registration-sent>
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-1">{{ competition.name }}</p>
+                    <h1 class="h4 mb-3">{{ title }}</h1>
+                    <p>{{ 'guest_registration.sent.text'|trans }} <strong class="text-break">{{ email }}</strong></p>
+                    <p class="gr-next"><i class="bi bi-clock" aria-hidden="true"></i><span>{{ 'guest_registration.sent.not_yet'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</span></p>
+                    <p class="small text-muted">{{ 'guest_registration.sent.nothing_came'|trans }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ competition_url }}" class="btn btn-outline-secondary">{{ 'guest_registration.back_to_event'|trans }}</a>
+                        <a href="{{ path('guest_registration', {competitionId: competition.id}) }}" class="btn btn-link">{{ 'guest_registration.sent.another'|trans }}</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

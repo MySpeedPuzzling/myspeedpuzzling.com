@@ -3255,7 +3255,7 @@ badges:
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irland) – Zahlungen für die Mitgliedschaft,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – Fehlerberichte,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics) – Besucherstatistiken der Website,</li>
-        <li><strong>Cloudflare, Inc.</strong> (USA) – schnelle Auslieferung von Bildern (img.myspeedpuzzling.com) und die Prüfung, dass eine Newsletter-Anmeldung auf der Website oder ein ohne Konto gesendetes Formular eines Online-Wettbewerbs (Anmeldung, Einchecken, nachträglich geschickte Zeit[[timelapse]], Anfrage zum Puzzeln im Voraus[[/timelapse]]) von einem Menschen und nicht von einem Bot kommt (Turnstile), und bei Online-Wettbewerben das Live-Video (Cloudflare RealtimeKit, das es nur weiterleitet, nicht aufzeichnet und statt Ihres Namens eine Zufallsnummer erhält)[[cloudflare_storage]] und die Speicherung der Fotos[[timelapse]] und Zeitraffer[[/timelapse]] von Online-Runden (Cloudflare R2, in der EU)[[/cloudflare_storage]], siehe Abschnitte 15 und 22,</li>
+        <li><strong>Cloudflare, Inc.</strong> (USA) – schnelle Auslieferung von Bildern (img.myspeedpuzzling.com) und die Prüfung, dass eine Newsletter-Anmeldung auf der Website, eine Anmeldung zu einer Veranstaltung ohne Konto oder ein ohne Konto gesendetes Formular eines Online-Wettbewerbs (Anmeldung, Einchecken, nachträglich geschickte Zeit[[timelapse]], Anfrage zum Puzzeln im Voraus[[/timelapse]]) von einem Menschen und nicht von einem Bot kommt (Turnstile), und bei Online-Wettbewerben das Live-Video (Cloudflare RealtimeKit, das es nur weiterleitet, nicht aufzeichnet und statt Ihres Namens eine Zufallsnummer erhält)[[cloudflare_storage]] und die Speicherung der Fotos[[timelapse]] und Zeitraffer[[/timelapse]] von Online-Runden (Cloudflare R2, in der EU)[[/cloudflare_storage]], siehe Abschnitte 15 und 22,</li>
         <li><strong>Apple</strong> (Apple Push Notification service) – Zustellung von Push-Benachrichtigungen an die iPhone-App (Abschnitt 19),</li>
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – Zustellung von Push-Benachrichtigungen an die Android-App (Abschnitt 19) und der Benachrichtigungen von Google Play über darin gekaufte Abos,</li>
         <li><strong>jsDelivr</strong> (ein öffentliches Netzwerk für Open-Source-Code) – nur wenn unsere eigene Kopie nicht geladen werden kann, lädt der Barcode-Scanner seine Code-Bibliothek von dort, und Online-Wettbewerbe laden die Dateien für die Handzeichen-Erkennung von dort und von Google; Ihr Gerät verbindet sich dann direkt mit ihnen, und sie sehen seine IP-Adresse.</li>
@@ -3327,6 +3327,7 @@ badges:
     <p>Jeder angemeldete Spieler kann auf MySpeedPuzzling eine Veranstaltung anlegen. Die <strong>Veranstalter</strong> – der Spieler, der sie angelegt hat, die Mitveranstalter, die er hinzugefügt hat, und das Team ihrer Organisation – führen sie hier: Sie entscheiden, wer teilnimmt, legen ihre Runden und Regeln fest und tragen die Ergebnisse ein oder bestätigen sie.</p>
     <ul>
         <li><strong>Teilnehmer:</strong> Sie können sich einer Veranstaltung selbst anschließen, oder die Veranstalter fügen Sie hinzu – auch wenn Sie kein Konto bei uns haben, zum Beispiel aus ihrer Liste der Anmeldungen. Sie tragen Ihren Namen und Ihr Land ein, die Runden, Paare oder Teams, in denen Sie sind, Ihren Tisch und den Stand Ihrer Anmeldung (angemeldet, auf der Warteliste, bezahlt – laut Bestätigung des Veranstalters, vor Ort eingecheckt). Startgebühren verarbeiten wir nie.</li>
+        <li><strong>Anmeldung ohne Konto:</strong> Wo die Veranstalter es erlauben, können Sie sich mit Ihrem Namen und einer E-Mail-Adresse zu einer Veranstaltung anmelden (Ihr Land nur, wenn Sie möchten). Wir schicken einen Link an diese Adresse; angemeldet sind Sie erst, wenn Sie darüber bestätigen. Eine Anfrage, die niemand innerhalb von 24 Stunden bestätigt, wird gelöscht. Wir verwenden die Adresse für Nachrichten zu dieser Anmeldung – den Link, Ihren Platz oder die Warteliste, die Bestätigung Ihrer Zahlung durch den Veranstalter – und für nichts anderes. Nur die Veranstalter sehen sie. Wer den Link hat, kann die Anmeldung ansehen, ändern und stornieren oder mit einem Konto verbinden. Stornieren Sie, löschen wir die Adresse sofort, sonst 60 Tage nach dem letzten Tag der Veranstaltung (Kopien der gesendeten E-Mails bewahren wir 90 Tage auf, Abschnitt 23).</li>
         <li><strong>Öffentlich:</strong> Sobald die Veranstaltung veröffentlicht ist, werden ihre Teilnehmer (Name, Land und Runden) und die offiziellen Ergebnisse ihrer Runden auf ihren Seiten angezeigt; die Veranstalter können sie auch auf Bildschirmen vor Ort und in Einblendungen ihrer eigenen Übertragung zeigen. Die öffentlichen Analyseseiten der Veranstaltung, gedacht für Kommentatoren, können außerdem die Statistiken, die Wertung und die vorhergesagten Zeiten eines Teilnehmers zeigen – nie bei einem privaten Profil, und keine vorhergesagten Zeiten, wenn Sie diese in Ihren Einstellungen ausgeschaltet haben.</li>
         <li><strong>Ligen:</strong> Ein Veranstalter kann Veranstaltungen zu einer Liga verbinden. Sobald sie veröffentlicht ist, zeigt ihre Seite allen die Teams, ihre Mitglieder und die Tabelle, und dieselbe Tabelle kann auch auf anderen Websites angezeigt werden.</li>
         <li><strong>Nur die Veranstalter sehen:</strong> ihre private Notiz zu einem Teilnehmer und eine E-Mail-Adresse, die sie für einen Teilnehmer eintragen. Diese Adresse verwenden wir nur, um die Person einzuladen, den Eintrag mit einem Konto auf MySpeedPuzzling zu verbinden – höchstens einmal am Tag, mit einem Link, mit dem sie weitere Einladungen zu dieser Veranstaltung ablehnen kann – und löschen sie automatisch 60 Tage nach dem letzten Tag der Veranstaltung (Kopien der gesendeten Einladungen bewahren wir 90 Tage auf, Abschnitt 23). Wenn Sie darum bitten, mit einem Eintrag verbunden zu werden, sehen die Veranstalter Ihren öffentlichen Namen und Ihren Spielercode, auch wenn Ihr Profil privat ist.</li>
@@ -5825,6 +5826,73 @@ qr_code:
     "change": "Ändern"
     "leave": "Verlassen"
     "im_going": "Ich bin dabei!"
+guest_registration:
+    settings:
+        title: "Ohne Konto"
+        switch: "Anmeldung ohne Konto erlauben"
+        help: "Die Leute geben Namen und E-Mail an und bestätigen über den Link, den wir ihnen schicken. Bis dahin haben sie keinen Platz. Du siehst ihre E-Mail in der Teilnehmertabelle, sonst niemand."
+    card:
+        no_account: "Kein Konto?"
+        register: "Ohne Konto anmelden"
+        yours: "Du hast dich hier ohne dein Konto als %name% angemeldet."
+    connect:
+        title: "Mit meinem Profil verbinden"
+        text: "Mit einem Konto bei MySpeedPuzzling siehst du dieses Event und deine Ergebnisse in deinem Profil. Melde dich an oder erstelle ein Konto - es passiert nichts, bevor du bestätigst."
+        button: "Mit meinem Profil verbinden"
+    back_to_event: "Zurück zum Event"
+    form:
+        title: "Anmeldung ohne Konto"
+        have_account: "Hast du ein Konto?"
+        sign_in: "Einloggen und damit anmelden"
+        event_full: "Das Event ist voll, du kommst also auf die Warteliste. Wenn die Organisation dir einen Platz gibt, schreiben wir dir eine E-Mail."
+        name: "Dein Name"
+        name_why: "Steht in der Teilnehmerliste des Events."
+        email: "Deine E-Mail"
+        email_why: "Wir schicken dir einen Link zum Bestätigen. Nur die Organisation sieht die Adresse."
+        country: "Land"
+        country_none: "Nicht ausgewählt"
+        what_next: "Du bist noch nicht angemeldet: Dein Platz zählt erst, wenn du über den Link in unserer E-Mail bestätigst. Der Link gilt %hours% Stunden."
+        submit: "Link zuschicken"
+        privacy: "So gehen wir mit deinen Daten um:"
+        privacy_link: "Datenschutzerklärung"
+        too_many: "Zu viele Versuche. Wir schicken höchstens 5 Links am Tag an eine Adresse - bitte versuche es später noch einmal."
+        expired: "Das Formular ist abgelaufen - bitte versuche es noch einmal."
+    sent:
+        title: "Schau in deine E-Mails"
+        text: "Wir haben eine E-Mail geschickt an"
+        not_yet: "Du hast noch keinen Platz. Öffne den Link in der E-Mail und bestätige innerhalb von %hours% Stunden - die Plätze gehen an die, die zuerst bestätigen."
+        nothing_came: "Nichts angekommen? Schau in den Spam-Ordner und prüfe die Adresse oben."
+        another: "Noch einmal oder an eine andere Adresse schicken"
+    link:
+        title: "Deine Anmeldung"
+        not_valid: "Dieser Link ist nicht gültig. Wenn du nicht rechtzeitig bestätigt oder die Anmeldung storniert hast, melde dich bitte auf der Seite des Events neu an."
+        too_many: "Zu viele Aufrufe in kurzer Zeit. Bitte warte eine Minute und versuche es noch einmal."
+        pending: "Noch ein Schritt: Bestätige, dass du teilnehmen möchtest. Dein Platz zählt ab diesem Moment."
+        confirm: "Anmeldung bestätigen"
+        not_me: "Warst du das nicht?"
+        forget: "Diese Anfrage löschen"
+        round_gone: "Nicht mehr im Angebot"
+        expired: "Es wurde nicht innerhalb von %hours% Stunden bestätigt, also ist niemand angemeldet."
+        again: "Neu anmelden"
+        removed: "Die Organisation hat diese Anmeldung entfernt. Frag bitte nach, wenn du das nicht erwartet hast."
+        connected: "Diese Anmeldung ist mit einem Konto bei MySpeedPuzzling verbunden. Logge dich ein und verwalte sie auf der Seite des Events."
+        keep: "Bewahre den Link zu dieser Seite auf: Damit kannst du deine Anmeldung ansehen, ändern oder stornieren. Wer ihn hat, kann das auch."
+        compete: "Meine Wettkampfseite öffnen"
+        change_person: "Namen oder Land ändern"
+        cancel_forgets: "Wir löschen deine E-Mail-Adresse, und dieser Link funktioniert nicht mehr."
+    flash:
+        forgotten: "Die Anfrage und die E-Mail-Adresse sind gelöscht."
+        cancelled: "Deine Anmeldung ist storniert und deine E-Mail-Adresse gelöscht."
+        saved: "Gespeichert."
+    refusal:
+        not_offered: "Die Organisation nimmt im Moment keine Anmeldungen ohne Konto an."
+        name_invalid: "Bitte gib deinen Namen an - ohne Web- oder E-Mail-Adresse, höchstens 100 Zeichen."
+        email_invalid: "Bitte prüfe die E-Mail-Adresse."
+        expired: "Der Link ist abgelaufen. Bitte melde dich neu an."
+        not_yours: "Diese Anmeldung lässt sich über diesen Link nicht mehr ändern."
+        ask_organiser: "Die Organisation verwaltet diese Anmeldung jetzt. Schreib ihr bitte, wenn du sie ändern oder stornieren möchtest."
+        paid: "Sie ist schon bezahlt. Bitte bestätige, dass du sie aufgibst."
+
 round_registration:
     category:
         duo: "Paare"

@@ -32,6 +32,8 @@ readonly final class ChangeCompetitionRegistrationSettings implements Serialized
         public null|string $paymentInstructions,
         // "People choose their rounds" (registration.md "Per round") - null = left as it is (the event wizard asks nothing)
         public null|RoundChoiceSettings $roundChoice = null,
+        // "Allow registration without an account" (registration.md "Without an account") - null = left as it is
+        public null|bool $withoutAccount = null,
     ) {
     }
 

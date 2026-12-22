@@ -9,15 +9,7 @@
         <p class="small mb-2" data-round-choice-state="none">{{ 'round_registration.card.no_round_yet'|trans }}</p>
     {% else %}
         <p class="small fw-semibold mb-1">{{ 'round_registration.card.your_rounds'|trans }}</p>
-        <ul class="list-unstyled small mb-2 rr-card-list" data-round-choice-state="chosen">
-            {% for mine in choice.mine %}
-                {% set round = choice.rounds[mine.roundId] %}
-                <li data-my-round="{{ mine.status.value }}">
-                    <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
-                    <span class="mng-pill mng-pill--{{ mine.isWaiting ? 'warn' : 'ok' }}">{{ mine.isWaiting ? 'round_registration.state.waiting'|trans({'%position%': mine.waitlistPosition}) : (mine.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans }}</span>
-                </li>
-            {% endfor %}
-        </ul>
+        {{ include('_registration_my_rounds.html.twig', {choice: choice}, with_context: false) }}
         {% if choice.owes and registration.paymentInstructions %}
             <div class="border rounded p-2 small mb-2" data-registration-payment-instructions>
                 <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>

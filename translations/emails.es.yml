@@ -164,11 +164,31 @@ moderator_invitation:
     button: "Leer la guía y decidir"
     no_pressure: "Ser moderador es voluntario y puedes dejarlo cuando quieras. Si ahora no es para ti, puedes rechazar la invitación al final de la guía."
 
+guest_registration:
+    confirm:
+        subject: "Confirma tu inscripción en %event%"
+        preheader: "Un clic y tu plaza cuenta."
+        title: "Confirma tu inscripción"
+        content: "<p>Alguien, esperamos que tú, ha pedido inscribirse en <strong>%event%</strong> con esta dirección de correo.</p>"
+        rounds: "Las rondas elegidas:"
+        button: "Confirmar mi inscripción"
+        until_then: "Todavía no tienes plaza: cuenta desde el momento en que confirmes. El enlace funciona durante %hours% horas; después te permite cambiar o cancelar la inscripción."
+        not_you: "¿No has sido tú? Ignora este correo: no hay ninguna inscripción y borramos la dirección en un día aproximadamente."
+    already:
+        subject: "Ya tienes una inscripción en %event%"
+        preheader: "Tu enlace para ver, cambiar o cancelar la inscripción."
+        title: "Ya tienes una inscripción"
+        content: "<p>Alguien, esperamos que tú, ha pedido de nuevo inscribirse en <strong>%event%</strong>. Ya tienes una inscripción, así que nada ha cambiado.</p>"
+        button: "Ver o cambiar mi inscripción"
+        not_you: "¿No has sido tú? Entonces no tienes que hacer nada."
+    privacy: "Cómo tratamos tus datos: <a href=\"%privacyUrl%\">nuestra política de privacidad</a>."
+
 competition_registration:
     entry_fee: "Cuota de inscripción (fijada por el organizador):"
     payment_instructions: "Cómo pagar: instrucciones del organizador:"
     no_payment_processing: "MySpeedPuzzling no procesa pagos. Pagas directamente al organizador, como él lo describe; pregúntale cualquier duda sobre la cuota."
     event_page_button: "Abrir la página del evento"
+    your_registration_button: "Ver o cambiar mi inscripción"
     rounds:
         preheader: "Tus rondas en %competitionName%."
         chosen: "<p>Esto es lo que tienes ahora en <strong>%competitionName%</strong>:</p>"

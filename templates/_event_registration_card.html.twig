@@ -119,5 +119,20 @@
                 </a>
             {% endif %}
         {% endif %}
+
+        {% if registration.withoutAccount and not registration.isRegistered %}
+            {% if app.user is null %}
+                {% if registration.isOpen and (registration.choice is null or registration.choice.offeredCount > 0) %}
+                    <p class="small text-muted mt-2 mb-0">{{ 'guest_registration.card.no_account'|trans }} <a href="{{ path('guest_registration', {competitionId: competition_id}) }}" data-guest-registration>{{ 'guest_registration.card.register'|trans }}</a></p>
+                {% endif %}
+            {% else %}
+                {% for own in registration.ownGuestRegistrations %}
+                    <div class="border rounded p-2 small mt-2" data-own-guest-registration>
+                        <p class="mb-2">{{ 'guest_registration.card.yours'|trans({'%name%': own.name}) }}</p>
+                        <a href="{{ path('participant_claim', {token: own.claimToken}) }}" class="btn btn-sm btn-primary">{{ 'guest_registration.connect.button'|trans }}</a>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endif %}
     </div>
 </div>

@@ -48,6 +48,14 @@ readonly final class EraseParticipantEmailsHandler
             return 0;
         }
 
+        // The registrations without an account go with them (registration.md "Without an account"): the address and its
+        // personal link - the participant stays with the event's results. In bulk for the reason below.
+        $this->database->executeStatement(
+            'DELETE FROM guest_registration WHERE competition_id IN (:ids)',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
         // A genuine bulk operation (CLAUDE.md exception): every address of every participant of the ended events, rows
         // not loaded one by one. Only the column nothing but the organisers' tools reads, so no participants lock - like
         // account deletion, it spans many events in one statement.

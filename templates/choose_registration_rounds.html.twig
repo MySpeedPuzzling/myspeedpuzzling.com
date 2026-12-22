@@ -6,11 +6,6 @@
 
 {% set hide_comparison_launcher = true %}
 {% set title = (registration.isRegistered ? 'round_registration.page.title_change' : 'round_registration.page.title')|trans %}
-{% set months = choice.months %}
-{% set places = choice.places %}
-{% set divisions = choice.divisions %}
-{% set asks_division = divisions is not empty and competition.registrationDivisionQuestion.value != 'off' %}
-{% set division_required = competition.registrationDivisionQuestion.value == 'required' %}
 {% set event_full = registration.isFull and (not registration.isRegistered or registration.isWaitlisted) %}
 
 {% block title %}{{ title }} · {{ competition.name }}{% endblock %}
@@ -49,51 +44,14 @@
               data-round-choice-save-value="{{ 'round_registration.page.save'|trans }}">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
 
-            {% if places %}
-                <div class="rr-chips" role="group" aria-label="{{ 'round_registration.page.place'|trans }}" hidden data-round-choice-target="chips">
-                    <button type="button" class="rr-chip is-on" data-action="round-choice#place" data-place="" aria-pressed="true">{{ 'round_registration.page.all_places'|trans }}</button>
-                    {% for place in places %}<button type="button" class="rr-chip" data-action="round-choice#place" data-place="{{ place }}" aria-pressed="false">{{ place }}</button>{% endfor %}
-                </div>
-            {% endif %}
-
-            {% for month, rounds in months %}
-                {% set chosen = rounds|filter(round => round.id in ticked)|length %}
-                <details class="rr-month"{{ loop.index <= 2 or chosen > 0 or months|length <= 3 ? ' open' }} data-round-choice-target="month">
-                    <summary><span class="rr-month-name">{{ rounds[0].localStart|events_date('MMMMy') }}</span><span class="rr-month-count" data-round-choice-target="monthCount">{{ 'round_registration.page.rounds'|trans({'%count%': rounds|length}) }}</span></summary>
-                    <div class="rr-list">
-                        {% for round in rounds %}
-                            {{ include('_registration_round_row.html.twig', {
-                                round: round,
-                                mine: choice.mine[round.id]|default(null),
-                                ticked: round.id in ticked,
-                                may_add: registration.isOpen,
-                                event_full: event_full,
-                                show_place: true,
-                            }, with_context: false) }}
-                        {% endfor %}
-                    </div>
-                </details>
-            {% endfor %}
-
-            {% if asks_division and registration.isOpen %}
-                <div class="rr-division">
-                    <label class="form-label" for="round-division">{{ 'round_registration.page.division'|trans }}{% if not division_required %} <span class="text-muted fw-normal">({{ 'round_registration.page.optional'|trans }})</span>{% endif %}</label>
-                    <select class="form-select" name="division" id="round-division" data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
-                        <option value="">{{ 'round_registration.page.division_empty'|trans }}</option>
-                        {% for division in divisions %}<option value="{{ division.id }}"{{ division.id == division_id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
-                    </select>
-                    <div class="form-text">{{ 'round_registration.page.division_help'|trans }}</div>
-                </div>
-            {% endif %}
-
-            {% if choice.hasPaid %}
-                <div class="alert alert-warning py-2 mt-3" data-round-choice-target="paid">
-                    <div class="form-check mb-0">
-                        <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid">
-                        <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid'|trans }}</label>
-                    </div>
-                </div>
-            {% endif %}
+            {{ include('_registration_rounds_choice.html.twig', {
+                choice: choice,
+                registration_open: registration.isOpen,
+                event_full: event_full,
+                division_question: competition.registrationDivisionQuestion.value,
+                ticked: ticked,
+                division_id: division_id,
+            }, with_context: false) }}
 
             <div class="rr-bar">
                 <span class="rr-bar-text">

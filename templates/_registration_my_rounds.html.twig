@@ -1,0 +1,11 @@
+{# What somebody has in each round they chose (RoundChoice::$mine) - the event's card and the page of a registration without
+   an account. Variable: choice. #}
+<ul class="list-unstyled small mb-2 rr-card-list" data-round-choice-state="chosen">
+    {% for mine in choice.mine %}
+        {% set round = choice.rounds[mine.roundId] %}
+        <li data-my-round="{{ mine.status.value }}">
+            <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
+            <span class="mng-pill mng-pill--{{ mine.isWaiting ? 'warn' : 'ok' }}">{{ mine.isWaiting ? 'round_registration.state.waiting'|trans({'%position%': mine.waitlistPosition}) : (mine.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans }}</span>
+        </li>
+    {% endfor %}
+</ul>

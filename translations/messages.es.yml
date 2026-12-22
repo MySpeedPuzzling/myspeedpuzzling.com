@@ -3265,7 +3265,7 @@ badges:
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irlanda): pagos de la membresía,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (EE. UU.): informes de errores,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics): estadísticas de tráfico del sitio web,</li>
-        <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com) y la comprobación de que una suscripción al boletín en el sitio web o un formulario de una competición online enviado sin cuenta (inscripción, entrada al evento, envío de un tiempo después[[timelapse]], petición para resolver por adelantado[[/timelapse]]) viene de una persona y no un bot (Turnstile), y en las competiciones online el vídeo en directo (Cloudflare RealtimeKit, que solo lo transmite, no lo graba y recibe un número aleatorio en lugar de tu nombre)[[cloudflare_storage]] y el almacenamiento de las fotos[[timelapse]] y los time-lapses[[/timelapse]] de las rondas online (Cloudflare R2, en la UE)[[/cloudflare_storage]]; consulta las secciones 15 y 22,</li>
+        <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com) y la comprobación de que una suscripción al boletín en el sitio web, una inscripción en un evento sin cuenta o un formulario de una competición online enviado sin cuenta (inscripción, entrada al evento, envío de un tiempo después[[timelapse]], petición para resolver por adelantado[[/timelapse]]) viene de una persona y no un bot (Turnstile), y en las competiciones online el vídeo en directo (Cloudflare RealtimeKit, que solo lo transmite, no lo graba y recibe un número aleatorio en lugar de tu nombre)[[cloudflare_storage]] y el almacenamiento de las fotos[[timelapse]] y los time-lapses[[/timelapse]] de las rondas online (Cloudflare R2, en la UE)[[/cloudflare_storage]]; consulta las secciones 15 y 22,</li>
         <li><strong>Apple</strong> (Apple Push Notification service): entrega de notificaciones push a la app para iPhone (sección 19),</li>
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub): entrega de notificaciones push a la app para Android (sección 19) y de las notificaciones de Google Play sobre las suscripciones compradas en ella,</li>
         <li><strong>jsDelivr</strong> (una red pública para código abierto): solo cuando no se puede cargar nuestra propia copia, el lector de códigos de barras descarga de ella su biblioteca de código, y las competiciones online descargan de ella y de Google los archivos para detectar la mano levantada; tu dispositivo se conecta entonces directamente a ellos y ven su dirección IP.</li>
@@ -3337,6 +3337,7 @@ badges:
     <p>Cualquier persona con sesión iniciada puede añadir un evento a MySpeedPuzzling. Lo gestionan aquí sus <strong>organizadores</strong> – el jugador que lo creó, los coorganizadores que añadió y el equipo de su organización –: deciden quién participa, fijan sus rondas y reglas, e introducen o confirman los resultados.</p>
     <ul>
         <li><strong>Participantes:</strong> puedes apuntarte tú a un evento, o te añaden los organizadores – también si no tienes cuenta con nosotros, por ejemplo desde su lista de inscripciones. Introducen tu nombre y tu país, las rondas, parejas o equipos en los que estás, tu mesa y el estado de tu inscripción (inscrito, en lista de espera, pagado según lo confirme el organizador, registrado a la llegada). Nunca tramitamos cuotas de inscripción.</li>
+        <li><strong>Inscripción sin cuenta:</strong> si los organizadores lo permiten, puedes inscribirte en un evento con tu nombre y una dirección de correo (tu país, solo si quieres). Enviamos un enlace a esa dirección y la inscripción solo vale cuando la confirmas con él; una solicitud que nadie confirma en 24 horas se borra. Usamos la dirección para los mensajes sobre esta inscripción – el enlace, tu plaza o la lista de espera, la confirmación de tu pago por el organizador – y para nada más. Solo la ven los organizadores. Quien tenga el enlace puede ver, cambiar y cancelar la inscripción, o conectarla a una cuenta. Si la cancelas, borramos la dirección de inmediato; si no, 60 días después del último día del evento (las copias de los correos enviados se guardan 90 días, sección 23).</li>
         <li><strong>Público:</strong> una vez publicado el evento, sus participantes (nombre, país y rondas) y los resultados oficiales de sus rondas se muestran en las páginas del evento, y los organizadores pueden mostrarlos también en pantallas en el lugar y en los gráficos de su propia retransmisión. Las páginas públicas de análisis del evento, pensadas para los comentaristas, pueden mostrar además las estadísticas, la puntuación y los tiempos previstos de un participante – nunca de un perfil privado, y sin tiempos previstos si los has desactivado en tu configuración.</li>
         <li><strong>Ligas:</strong> un organizador puede unir eventos en una liga. Una vez publicada, su página muestra a todos los equipos, sus miembros y la clasificación, y la misma tabla se puede mostrar en otros sitios web.</li>
         <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y la borramos automáticamente 60 días después del último día del evento (las copias de las invitaciones enviadas se conservan 90 días, sección 23). Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
@@ -5826,6 +5827,73 @@ fair_use_policy:
     "change": "Cambiar"
     "leave": "Abandonar"
     "im_going": "¡Voy!"
+guest_registration:
+    settings:
+        title: "Sin cuenta"
+        switch: "Permitir la inscripción sin cuenta"
+        help: "La gente da su nombre y su correo y confirma con el enlace que le enviamos. Hasta entonces no tiene plaza. Tú ves su correo en la hoja de participantes; nadie más lo ve."
+    card:
+        no_account: "¿No tienes cuenta?"
+        register: "Inscríbete sin ella"
+        yours: "Te inscribiste aquí sin tu cuenta, como %name%."
+    connect:
+        title: "Conectar con mi perfil"
+        text: "Con una cuenta en MySpeedPuzzling ves este evento y tus resultados en tu perfil. Inicia sesión o crea una cuenta: no pasa nada hasta que lo confirmes."
+        button: "Conectar con mi perfil"
+    back_to_event: "Volver al evento"
+    form:
+        title: "Inscripción sin cuenta"
+        have_account: "¿Tienes cuenta?"
+        sign_in: "Inicia sesión e inscríbete con ella"
+        event_full: "El evento está lleno, así que estarás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
+        name: "Tu nombre"
+        name_why: "Aparece en la lista de participantes del evento."
+        email: "Tu correo"
+        email_why: "Te enviamos un enlace para confirmar. Solo la organización ve la dirección."
+        country: "País"
+        country_none: "Sin elegir"
+        what_next: "Todavía no estás en la lista: tu plaza cuenta cuando confirmes con el enlace de nuestro correo. El enlace funciona durante %hours% horas."
+        submit: "Enviarme el enlace"
+        privacy: "Cómo tratamos tus datos:"
+        privacy_link: "política de privacidad"
+        too_many: "Demasiados intentos. Enviamos como máximo 5 enlaces al día a una dirección; inténtalo más tarde."
+        expired: "El formulario ha caducado; inténtalo de nuevo."
+    sent:
+        title: "Revisa tu correo"
+        text: "Hemos enviado un correo a"
+        not_yet: "Todavía no tienes plaza. Abre el enlace del correo y confirma en %hours% horas: las plazas son para quien confirma primero."
+        nothing_came: "¿No ha llegado nada? Mira en la carpeta de spam y comprueba la dirección de arriba."
+        another: "Enviar otra vez o a otra dirección"
+    link:
+        title: "Tu inscripción"
+        not_valid: "Este enlace no es válido. Si no confirmaste a tiempo o cancelaste la inscripción, inscríbete de nuevo en la página del evento."
+        too_many: "Demasiadas visitas en poco tiempo. Espera un minuto e inténtalo de nuevo."
+        pending: "Un paso más: confirma que quieres participar. Tu plaza cuenta desde ese momento."
+        confirm: "Confirmar mi inscripción"
+        not_me: "¿No has sido tú?"
+        forget: "Borrar esta solicitud"
+        round_gone: "Ya no se ofrece"
+        expired: "No se confirmó en %hours% horas, así que no hay ninguna inscripción."
+        again: "Inscribirme de nuevo"
+        removed: "La organización ha quitado esta inscripción. Pregúntale si no lo esperabas."
+        connected: "Esta inscripción está conectada a una cuenta de MySpeedPuzzling. Inicia sesión y gestiónala en la página del evento."
+        keep: "Guarda el enlace a esta página: con él puedes ver, cambiar o cancelar tu inscripción. Quien lo tenga puede hacer lo mismo."
+        compete: "Abrir mi página de competición"
+        change_person: "Cambiar mi nombre o país"
+        cancel_forgets: "Borramos tu dirección de correo y este enlace deja de funcionar."
+    flash:
+        forgotten: "La solicitud y la dirección de correo se han borrado."
+        cancelled: "Tu inscripción está cancelada y tu dirección de correo, borrada."
+        saved: "Guardado."
+    refusal:
+        not_offered: "La organización no acepta inscripciones sin cuenta en este momento."
+        name_invalid: "Escribe tu nombre, sin direcciones web ni de correo y con 100 caracteres como máximo."
+        email_invalid: "Comprueba la dirección de correo."
+        expired: "El enlace ha caducado. Inscríbete de nuevo."
+        not_yours: "Esta inscripción ya no se puede cambiar con este enlace."
+        ask_organiser: "Ahora la organización gestiona esta inscripción. Para cambiarla o cancelarla, escríbele."
+        paid: "Ya está pagada. Confirma que renuncias a ella."
+
 round_registration:
     category:
         duo: "Parejas"

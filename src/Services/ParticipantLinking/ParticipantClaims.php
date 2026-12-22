@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\LinkRequestKind;
@@ -33,7 +34,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * removed / another event's participant → not_available; linked to this player → already_yours; a refused pair or the
  * player's 3 refusals here → ask_organiser; the player's own paid registration would go without their yes →
  * release_not_confirmed; linked to another player → a dispute request; policy `open` → the player's other rows let go of
- * (CompetitionSelfJoin's rules) and linked (`claim`); policy `approval` → a request (released at approval, R1).
+ * (CompetitionSelfJoin's rules) and linked (`claim`); policy `approval`, or a row registered without an account → a request (released at approval, R1).
  */
 readonly final class ParticipantClaims
 {
@@ -46,6 +47,7 @@ readonly final class ParticipantClaims
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
         private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
+        private GuestRegistrationRepository $guestRegistrationRepository,
     ) {
     }
 
@@ -84,7 +86,11 @@ readonly final class ParticipantClaims
             return ClaimOutcome::DisputeSent;
         }
 
-        if ($competition->participantClaimPolicy() === ParticipantClaimPolicy::Approval) {
+        // Somebody confirmed this registration by e-mail (registration.md "Without an account"): a name alone never takes it
+        // over, whatever the policy - its own link connects it at once (ClaimParticipantByToken)
+        $isGuests = $this->guestRegistrationRepository->findOfParticipant($participant->id->toString()) !== null;
+
+        if ($isGuests || $competition->participantClaimPolicy() === ParticipantClaimPolicy::Approval) {
             $this->participantLinks->request($participant, $player, LinkRequestKind::Claim, $releasesOwnRegistration, $now);
 
             return ClaimOutcome::Requested;

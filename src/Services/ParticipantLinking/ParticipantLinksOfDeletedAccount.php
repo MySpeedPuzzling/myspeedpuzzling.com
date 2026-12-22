@@ -59,6 +59,12 @@ SQL,
             ['p' => $playerId, 'action' => ParticipantLinkAction::AccountDeleted->value, 'now' => $now],
         );
 
+        // A registration the person made without an account before connecting it: its address and link go with the account
+        $conn->executeStatement(
+            'DELETE FROM guest_registration WHERE participant_id IN (SELECT id FROM competition_participant WHERE player_id = :p)',
+            ['p' => $playerId],
+        );
+
         $holdsOfficialData = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 
         /** @var list<string> $erasedIds */

@@ -74,6 +74,20 @@
             {% endif %}
 
             <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'guest_registration.settings.title'|trans}, with_context: false) }}
+                <div class="mng-card mng-form-card" id="registration-without-account">
+                    <label class="mng-switch-line">
+                        {{ form_widget(form.withoutAccount, {label: false, attr: {class: 'mng-switch-input', role: 'switch', 'aria-describedby': 'registration-without-account-help'}}) }}
+                        <span>
+                            <span class="mng-option-title">{{ 'guest_registration.settings.switch'|trans }}</span>
+                            <span class="mng-option-text" id="registration-without-account-help">{{ 'guest_registration.settings.help'|trans }}</span>
+                        </span>
+                    </label>
+                    {% do form.withoutAccount.setRendered %}
+                </div>
+            </section>
+
+            <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.dates'|trans}, with_context: false) }}
                 <div class="mng-card mng-form-card" id="registration-dates">
                     <div class="mng-fields">

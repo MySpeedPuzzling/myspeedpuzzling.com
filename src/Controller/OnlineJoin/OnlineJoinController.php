@@ -236,7 +236,7 @@ final class OnlineJoinController extends AbstractController
             'known' => $profile === null ? $known : null,
             'joined_rounds' => $joinedRoundIds,
             'co_puzzlers' => $profile !== null && $chosen->round->category !== RoundCategory::Solo ? $this->coPuzzlers->offeredTo($profile->playerId) : [],
-            'countries' => self::countryChoices($request->getLocale()),
+            'countries' => CountryCode::choices($request->getLocale()),
             'values' => $values + [
                 'country' => $profile->country ?? self::countryFromLanguage($request),
                 'name' => $known->name ?? '',
@@ -516,22 +516,6 @@ final class OnlineJoinController extends AbstractController
     private static function partnerSlots(OnlineRound $onlineRound): OnlineJoinPartnerSlots
     {
         return OnlineJoinPartnerSlots::of($onlineRound->round);
-    }
-
-    /**
-     * @return array<string, string> code => name in the page's language, by name
-     */
-    private static function countryChoices(string $locale): array
-    {
-        $choices = [];
-
-        foreach (CountryCode::cases() as $country) {
-            $choices[$country->name] = $country->localizedName($locale);
-        }
-
-        asort($choices, SORT_LOCALE_STRING);
-
-        return $choices;
     }
 
     /**

@@ -164,11 +164,31 @@ moderator_invitation:
     button: "Leitfaden lesen und entscheiden"
     no_pressure: "Moderator zu sein ist freiwillig, und du kannst jederzeit aufhören. Wenn es gerade nicht passt, kannst du die Einladung am Ende des Leitfadens ablehnen."
 
+guest_registration:
+    confirm:
+        subject: "Bestätige deine Anmeldung für %event%"
+        preheader: "Ein Klick, und dein Platz zählt."
+        title: "Bestätige deine Anmeldung"
+        content: "<p>Jemand - hoffentlich du - möchte sich mit dieser E-Mail-Adresse für <strong>%event%</strong> anmelden.</p>"
+        rounds: "Die gewählten Runden:"
+        button: "Anmeldung bestätigen"
+        until_then: "Du hast noch keinen Platz: Er zählt ab dem Moment, in dem du bestätigst. Der Link gilt %hours% Stunden; später kannst du damit die Anmeldung ändern oder stornieren."
+        not_you: "Warst du das nicht? Ignoriere diese E-Mail - niemand ist angemeldet, und wir löschen die Adresse innerhalb von etwa einem Tag."
+    already:
+        subject: "Du bist schon für %event% angemeldet"
+        preheader: "Dein Link, um die Anmeldung anzusehen, zu ändern oder zu stornieren."
+        title: "Du bist schon angemeldet"
+        content: "<p>Jemand - hoffentlich du - wollte sich noch einmal für <strong>%event%</strong> anmelden. Du bist schon angemeldet, es hat sich also nichts geändert.</p>"
+        button: "Anmeldung ansehen oder ändern"
+        not_you: "Warst du das nicht? Dann musst du nichts tun."
+    privacy: "So gehen wir mit deinen Daten um: <a href=\"%privacyUrl%\">unsere Datenschutzerklärung</a>."
+
 competition_registration:
     entry_fee: "Startgebühr (vom Veranstalter festgelegt):"
     payment_instructions: "So bezahlst du – Hinweise des Veranstalters:"
     no_payment_processing: "MySpeedPuzzling wickelt keine Zahlungen ab. Du zahlst direkt an den Veranstalter, so wie er es beschreibt – bitte frage ihn bei allen Fragen zur Gebühr."
     event_page_button: "Veranstaltungsseite öffnen"
+    your_registration_button: "Anmeldung ansehen oder ändern"
     rounds:
         preheader: "Deine Runden bei %competitionName%."
         chosen: "<p>Das hast du jetzt bei <strong>%competitionName%</strong>:</p>"

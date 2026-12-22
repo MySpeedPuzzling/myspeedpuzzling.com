@@ -31,7 +31,11 @@ export default class extends Controller {
         ].filter(Boolean);
 
         this.summaryTarget.textContent = words.length > 0 ? words.join(' · ') : this.hint;
-        this.submitTarget.disabled = words.length === 0;
+
+        // The form without an account has more to fill in, and its button waits for the bot check
+        if (this.hasSubmitTarget) {
+            this.submitTarget.disabled = words.length === 0;
+        }
 
         if (this.hasDivisionTarget) {
             this.divisionTarget.required = this.divisionTarget.dataset.required === 'true' && added > 0;

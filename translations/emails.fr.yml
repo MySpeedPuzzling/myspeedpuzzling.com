@@ -164,11 +164,31 @@ moderator_invitation:
     button: "Lire le guide et décider"
     no_pressure: "Être modérateur est bénévole et vous pouvez arrêter à tout moment. Si ce n'est pas le bon moment, vous pouvez refuser l'invitation à la fin du guide."
 
+guest_registration:
+    confirm:
+        subject: "Confirme ton inscription à %event%"
+        preheader: "Un clic et ta place compte."
+        title: "Confirme ton inscription"
+        content: "<p>Quelqu'un - toi, nous l'espérons - a demandé à s'inscrire à <strong>%event%</strong> avec cette adresse e-mail.</p>"
+        rounds: "Les manches choisies :"
+        button: "Confirmer mon inscription"
+        until_then: "Tu n'as pas encore de place : elle compte à partir du moment où tu confirmes. Le lien fonctionne pendant %hours% heures ; ensuite, il te permet de modifier ou d'annuler l'inscription."
+        not_you: "Ce n'était pas toi ? Ignore cet e-mail - personne n'est inscrit, et nous supprimons l'adresse en un jour environ."
+    already:
+        subject: "Tu as déjà une inscription à %event%"
+        preheader: "Ton lien pour voir, modifier ou annuler ton inscription."
+        title: "Tu as déjà une inscription"
+        content: "<p>Quelqu'un - toi, nous l'espérons - a de nouveau demandé à s'inscrire à <strong>%event%</strong>. Tu as déjà une inscription, rien n'a donc changé.</p>"
+        button: "Voir ou modifier mon inscription"
+        not_you: "Ce n'était pas toi ? Alors tu n'as rien à faire."
+    privacy: "Comment nous traitons tes données : <a href=\"%privacyUrl%\">notre politique de confidentialité</a>."
+
 competition_registration:
     entry_fee: "Droit d'inscription (fixé par l'organisateur) :"
     payment_instructions: "Comment payer - instructions de l'organisateur :"
     no_payment_processing: "MySpeedPuzzling ne traite pas les paiements. Vous payez directement l'organisateur, selon ses indications - adressez-vous à lui pour toute question concernant le droit d'inscription."
     event_page_button: "Ouvrir la page de l'événement"
+    your_registration_button: "Voir ou modifier mon inscription"
     rounds:
         preheader: "Vos manches à %competitionName%."
         chosen: "<p>Voici ce que vous avez maintenant à <strong>%competitionName%</strong> :</p>"

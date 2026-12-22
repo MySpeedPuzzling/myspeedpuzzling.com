@@ -117,9 +117,18 @@ class EmailSuppression
             || $this->isInEffect($now);
     }
 
-    public static function invitationComplaint(UuidInterface $id, string $email, DateTimeImmutable $at): self
+    /**
+     * The person marked a mail they had not asked for as spam - a claim invitation, or the link of a registration somebody
+     * made with their address (registration.md "Without an account"). A bounce is none: that mail is still tried.
+     */
+    public function saidNoToUnaskedMail(): bool
     {
-        $suppression = new self($id, self::canonicalize($email), $at, null, null, 'participant_claim_invitation', EmailSuppressionSource::InvitationComplaint);
+        return $this->invitationsComplainedAt !== null || $this->blocksAllMail();
+    }
+
+    public static function invitationComplaint(UuidInterface $id, string $email, DateTimeImmutable $at, string $emailType = 'participant_claim_invitation'): self
+    {
+        $suppression = new self($id, self::canonicalize($email), $at, null, null, $emailType, EmailSuppressionSource::InvitationComplaint);
         $suppression->invitationsComplainedAt = $at;
 
         return $suppression;

@@ -313,3 +313,50 @@
         margin-left: auto;
     }
 }
+
+// Registering without an account (templates/guest_registration/): the form, and the folds of the personal page
+.gr-page {
+    max-width: 44rem;
+}
+
+.gr-account {
+    margin-bottom: 1rem;
+}
+
+.gr-next {
+    display: flex;
+    gap: .5rem;
+    margin: 1rem 0;
+
+    > i {
+        color: var(--bs-primary);
+    }
+}
+
+.gr-submit {
+    @media (max-width: 575.98px) {
+        width: 100%;
+    }
+}
+
+.gr-fold {
+    background: #fff;
+    border-radius: .75rem;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .08);
+    margin-bottom: .75rem;
+    padding: 0 1rem;
+
+    > summary {
+        @include rr-fold-mark;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        font-weight: 600;
+        padding: .875rem 0;
+    }
+
+    &[open] {
+        padding-bottom: 1rem;
+    }
+}

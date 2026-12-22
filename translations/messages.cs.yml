@@ -3329,7 +3329,7 @@ recap_progress:
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irsko) – platby za členství,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – hlášení chyb,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics) – statistiky návštěvnosti webu,</li>
-        <li><strong>Cloudflare, Inc.</strong> (USA) – rychlé doručování obrázků (img.myspeedpuzzling.com) a ověření, že přihlášku k newsletteru na webu nebo formulář online soutěže bez účtu (přihlášení, příchod na akci, dodatečně poslaný čas[[timelapse]], žádost o skládání předem[[/timelapse]]) posílá člověk, a ne robot (Turnstile), a v online soutěžích živé video (Cloudflare RealtimeKit, který ho jen předává, nenahrává a místo vašeho jména dostává náhodné číslo)[[cloudflare_storage]] a ukládání fotek[[timelapse]] a časosběrů[[/timelapse]] z online kol (Cloudflare R2, v EU)[[/cloudflare_storage]], viz body 15 a 22,</li>
+        <li><strong>Cloudflare, Inc.</strong> (USA) – rychlé doručování obrázků (img.myspeedpuzzling.com) a ověření, že přihlášku k newsletteru na webu, registraci na akci bez účtu nebo formulář online soutěže bez účtu (přihlášení, příchod na akci, dodatečně poslaný čas[[timelapse]], žádost o skládání předem[[/timelapse]]) posílá člověk, a ne robot (Turnstile), a v online soutěžích živé video (Cloudflare RealtimeKit, který ho jen předává, nenahrává a místo vašeho jména dostává náhodné číslo)[[cloudflare_storage]] a ukládání fotek[[timelapse]] a časosběrů[[/timelapse]] z online kol (Cloudflare R2, v EU)[[/cloudflare_storage]], viz body 15 a 22,</li>
         <li><strong>Apple</strong> (Apple Push Notification service) – doručování push notifikací do aplikace pro iPhone (bod 19),</li>
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – doručování push notifikací do aplikace pro Android (bod 19) a oznámení Google Play o předplatném v ní zakoupeném,</li>
         <li><strong>jsDelivr</strong> (veřejná síť pro open-source kód) – jen když se nepodaří načíst naši vlastní kopii, stáhne si z ní čtečka čárových kódů svou knihovnu, a online soutěže z ní a od Googlu stahují soubory pro rozpoznání zvednuté ruky; vaše zařízení se k nim pak připojuje přímo a ony vidí jeho IP adresu.</li>
@@ -3401,6 +3401,7 @@ recap_progress:
     <p>Akci může na MySpeedPuzzling přidat kdokoli přihlášený. Akci tu vedou její <strong>organizátoři</strong> – hráč, který ji založil, spoluorganizátoři, které přidal, a tým její organizace: rozhodují, kdo se jí účastní, nastavují její kola a pravidla a zadávají nebo potvrzují výsledky.</p>
     <ul>
         <li><strong>Účastníci:</strong> k akci se můžete přihlásit sami, nebo vás přidají organizátoři – i když u nás účet nemáte, například ze svého seznamu přihlášek. Zadávají vaše jméno a zemi, kola, dvojice nebo týmy, ve kterých jste, váš stůl a stav vaší registrace (registrován, na čekací listině, zaplaceno – podle potvrzení organizátora, odbaven na místě). Startovné nikdy nezpracováváme.</li>
+        <li><strong>Registrace bez účtu:</strong> pokud to organizátoři dovolí, můžete se na akci zaregistrovat jménem a e-mailovou adresou (zemi zadáte jen, pokud chcete). Na tuto adresu pošleme odkaz a zaregistrováni jste, až když ho potvrdíte; žádost, kterou nikdo do 24 hodin nepotvrdí, smažeme. Adresu používáme pro zprávy o této registraci – odkaz, vaše místo nebo čekací listina, potvrzení platby organizátorem – a k ničemu jinému. Vidí ji jen organizátoři. Kdo má odkaz, může registraci vidět, změnit a zrušit, nebo ji propojit s účtem. Když registraci zrušíte, adresu smažeme hned, jinak 60 dní po posledním dni akce (kopie odeslaných e-mailů uchováváme 90 dní, oddíl 23).</li>
         <li><strong>Veřejné:</strong> jakmile je akce zveřejněná, zobrazují se na jejích stránkách její účastníci (jméno, země a kola) a oficiální výsledky jejích kol; organizátoři je mohou ukazovat i na obrazovkách na místě a v grafice svého vlastního přenosu. Veřejné analytické stránky akce, určené pro komentátory, mohou ukazovat také statistiky, hodnocení a předpokládané časy účastníka – nikdy u soukromého profilu a předpokládané časy ne, pokud jste si je v nastavení vypnuli.</li>
         <li><strong>Ligy:</strong> organizátor může akce spojit do ligy. Jakmile je zveřejněná, její stránka ukazuje všem týmy, jejich členy a pořadí a stejná tabulka se může zobrazovat i na jiných webech.</li>
         <li><strong>Jen organizátoři vidí:</strong> svou soukromou poznámku k účastníkovi a e-mailovou adresu, kterou k účastníkovi zadají. Tu používáme jen k tomu, abychom dotyčného pozvali k propojení záznamu s účtem na MySpeedPuzzling – nejvýše jednou denně, s odkazem, kterým další pozvánky k této akci odmítne – a 60 dní po posledním dni akce ji automaticky smažeme (kopie odeslaných pozvánek uchováváme 90 dní, bod 23). Když požádáte o propojení se záznamem, organizátoři uvidí vaše veřejné jméno a hráčský kód, i když máte soukromý profil.</li>
@@ -5891,6 +5892,73 @@ qr_code:
     "change": "Změnit"
     "leave": "Odhlásit se"
     "im_going": "Jdu na to!"
+guest_registration:
+    settings:
+        title: "Bez účtu"
+        switch: "Povolit registraci bez účtu"
+        help: "Lidé zadají jméno a e-mail a registraci potvrdí odkazem, který jim pošleme. Do té doby nemají žádné místo. Jejich e-mail vidíš v tabulce účastníků, nikdo jiný ho nevidí."
+    card:
+        no_account: "Nemáš účet?"
+        register: "Zaregistruj se bez něj"
+        yours: "Tady je registrace bez tvého účtu na jméno %name%."
+    connect:
+        title: "Propojit s mým profilem"
+        text: "S účtem na MySpeedPuzzling uvidíš tuto událost i své výsledky na svém profilu. Přihlas se nebo si vytvoř účet - dokud to nepotvrdíš, nic se nestane."
+        button: "Propojit s mým profilem"
+    back_to_event: "Zpět na událost"
+    form:
+        title: "Registrace bez účtu"
+        have_account: "Máš účet?"
+        sign_in: "Přihlas se a zaregistruj se s ním"
+        event_full: "Událost je plná, takže budeš na čekací listině. Když ti organizátor dá místo, napíšeme ti e-mail."
+        name: "Tvoje jméno"
+        name_why: "Zobrazí se v seznamu účastníků události."
+        email: "Tvůj e-mail"
+        email_why: "Pošleme ti odkaz k potvrzení. Adresu vidí jen organizátor."
+        country: "Země"
+        country_none: "Nevybráno"
+        what_next: "Ještě nemáš registraci: místo platí, až ji potvrdíš odkazem v našem e-mailu. Odkaz funguje %hours% hodin."
+        submit: "Poslat mi odkaz"
+        privacy: "Jak zacházíme s tvými údaji:"
+        privacy_link: "zásady ochrany osobních údajů"
+        too_many: "Příliš mnoho pokusů. Na jednu adresu posíláme nejvýš 5 odkazů denně - zkus to prosím později."
+        expired: "Platnost formuláře vypršela - zkus to prosím znovu."
+    sent:
+        title: "Podívej se do e-mailu"
+        text: "Poslali jsme e-mail na adresu"
+        not_yet: "Zatím nemáš žádné místo. Otevři odkaz v e-mailu a potvrď ho do %hours% hodin - místa dostává ten, kdo potvrdí dřív."
+        nothing_came: "Nic nepřišlo? Podívej se do spamu a zkontroluj adresu výše."
+        another: "Poslat znovu nebo na jinou adresu"
+    link:
+        title: "Tvoje registrace"
+        not_valid: "Tento odkaz neplatí. Pokud registrace nebyla včas potvrzená nebo je zrušená, zaregistruj se prosím znovu na stránce události."
+        too_many: "Příliš mnoho návštěv za krátkou dobu. Počkej prosím minutu a zkus to znovu."
+        pending: "Ještě jeden krok: potvrď, že se chceš zúčastnit. Místo platí od této chvíle."
+        confirm: "Potvrdit registraci"
+        not_me: "Tohle nejsi ty?"
+        forget: "Smazat tuto žádost"
+        round_gone: "Už není v nabídce"
+        expired: "Potvrzení do %hours% hodin nepřišlo, takže nikdo není zaregistrovaný."
+        again: "Zaregistrovat se znovu"
+        removed: "Organizátor tuto registraci odebral. Pokud to nečekáš, zeptej se ho prosím."
+        connected: "Tato registrace je propojená s účtem na MySpeedPuzzling. Přihlas se a spravuj ji na stránce události."
+        keep: "Odkaz na tuto stránku si nech: můžeš tu registraci vidět, změnit nebo zrušit. Kdo ho má, může totéž."
+        compete: "Otevřít moji soutěžní stránku"
+        change_person: "Změnit jméno nebo zemi"
+        cancel_forgets: "Tvoji e-mailovou adresu smažeme a tento odkaz přestane fungovat."
+    flash:
+        forgotten: "Žádost i e-mailová adresa jsou smazané."
+        cancelled: "Tvoje registrace je zrušená a e-mailová adresa smazaná."
+        saved: "Uloženo."
+    refusal:
+        not_offered: "Organizátor teď registrace bez účtu nepřijímá."
+        name_invalid: "Napiš prosím své jméno - bez webové nebo e-mailové adresy, nejvýš 100 znaků."
+        email_invalid: "Zkontroluj prosím e-mailovou adresu."
+        expired: "Platnost odkazu vypršela. Zaregistruj se prosím znovu."
+        not_yours: "Tuto registraci už tímto odkazem nejde změnit."
+        ask_organiser: "Tuto registraci teď spravuje organizátor. Pokud ji chceš změnit nebo zrušit, napiš mu prosím."
+        paid: "Už je zaplacená. Potvrď prosím, že se jí vzdáváš."
+
 round_registration:
     category:
         duo: "Dvojice"

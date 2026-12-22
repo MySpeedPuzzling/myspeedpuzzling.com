@@ -80,6 +80,14 @@ class Competition implements EntityWithEvents
     public RegistrationDivisionQuestion $registrationDivisionQuestion = RegistrationDivisionQuestion::Off;
 
     /**
+     * "Allow registration without an account" (registration.md "Without an account") - read only while registration is
+     * managed: takesGuestRegistrations()
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationWithoutAccount = false;
+
+    /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
      * are the behaviour before the toolkit; changeCompetitorPageSettings() / competitorPageSettings().
      */
@@ -501,6 +509,16 @@ class Competition implements EntityWithEvents
     public function takesRegistrationsByRound(): bool
     {
         return $this->registrationManaged && $this->registrationByRound;
+    }
+
+    public function changeRegistrationWithoutAccount(bool $withoutAccount): void
+    {
+        $this->registrationWithoutAccount = $withoutAccount;
+    }
+
+    public function takesGuestRegistrations(): bool
+    {
+        return $this->registrationManaged && $this->registrationWithoutAccount;
     }
 
     /**

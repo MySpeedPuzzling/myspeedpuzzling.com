@@ -41,7 +41,7 @@
                         <p class="fw-semibold mb-1">
                             {{ check_in.typedName }}
                             {% if check_in.signedIn %}<span class="mng-pill mng-pill--info">{{ 'online_venue.attendance.signed_in'|trans }}</span>{% endif %}
-                            {% if without_list and check_in.candidates is empty and not check_in.isSubstitution %}<span class="mng-pill" data-venue-not-on-list>{{ 'online_venue.attendance.not_on_list'|trans }}</span>{% endif %}
+                            {% if without_list and check_in.candidates is empty and not check_in.isSubstitution %}<span class="mng-pill" data-venue-new-name>{{ 'online_venue.attendance.new_name'|trans }}</span>{% endif %}
                             {% if check_in.runningRound is not null %}<span class="mng-pill mng-pill--danger" data-venue-round-runs>{{ 'online_venue.attendance.teams.started'|trans({'%round%': check_in.runningRound}) }}</span>{% endif %}
                         </p>
                         {% if check_in.isSubstitution %}

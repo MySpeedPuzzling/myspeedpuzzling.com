@@ -12100,6 +12100,8 @@ online_rounds:
             not_entered: "{1}1 člověk, který jde, zatím není v tomto kole|[2,4]%count% lidé, kteří jdou, zatím nejsou v tomto kole|[0,Inf[%count% lidí, kteří jdou, zatím není v tomto kole"
             gap: "{1}1 člověk, který dokončil kolo %earlier%, není v kole %round%|[2,4]%count% lidé, kteří dokončili kolo %earlier%, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dokončili kolo %earlier%, není v kole %round%"
             gap_several: "{1}1 člověk, který dnes dokončil dřívější kolo, není v kole %round%|[2,4]%count% lidé, kteří dnes dokončili dřívější kola, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dnes dokončili dřívější kola, není v kole %round%"
+            gap_of_them: "{1}1 z nich dokončil kolo %earlier%|[2,4]%count% z nich dokončili kolo %earlier%|[0,Inf[%count% z nich dokončilo kolo %earlier%"
+            gap_of_them_several: "{1}1 z nich dnes dokončil dřívější kolo|[2,4]%count% z nich dnes dokončili dřívější kola|[0,Inf[%count% z nich dnes dokončilo dřívější kola"
             gap_add: "Přidej je"
             nobody:
                 solo: "V tomto kole zatím nikdo není"
@@ -24257,7 +24259,7 @@ online_venue:
         door_none: "U dveří nikdo není."
         arrived: "Přišli (%count%)"
         newcomers: "Nejsou na vašem seznamu (%count%)"
-        not_on_list: "Není na tvém seznamu"
+        new_name: "Nové jméno"
         waiting_help_open: "Zkontroluj tato jména, než budou soutěžit: někdo tady má stejné nebo podobné jméno, nebo odkaz teď nové lidi nebere."
         account_name_open: "Tohle jméno patří někomu, kdo má účet na MySpeedPuzzling. Pokud je to on, ať se přihlásí: pak mu stačí heslo. 'Pustit jako nového' přidá druhého člověka s tímhle jménem."
         alike_open: "Lidí se jménem %name% je tady víc (%count%) a nic je od sebe neodlišuje. Zeptej se na něco, co ví jen ten pravý."

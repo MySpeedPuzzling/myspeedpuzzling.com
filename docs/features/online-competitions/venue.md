@@ -735,7 +735,7 @@ guest, a player who joined through it, a venue walk-in) has **no list**: the hos
 `OnlineVenueAttendanceController` from the rows it already loads (`without_list`, no statement more); one person on
 the organiser's list and every list word is back.
 - Who walked in is **Arrived** - the "Not on your list (N)" group is left out (it would hold everybody).
-- A waiting new name gets the quiet pill **"Not on your list"** (`online_venue.attendance.not_on_list`) when nothing of
+- A waiting new name gets the quiet pill **"New name"** (`online_venue.attendance.new_name`) when nothing of
   the event matches it (no candidate, not a substitution) - the round takes nobody new any more, so a host decides.
 - "I'm playing instead of …" with no such name: **"Nobody can take over: your event has no list…"** (`instead_no_list`)
   in place of "Nobody on the list has that name".
@@ -745,7 +745,7 @@ the organiser's list and every list word is back.
 - Kept: "Missing" = going and not checked in at the venue, as with a list - somebody who joined by the link at home has
   not arrived until they check in. "Name on the list" (the told-apart name of a second person of one name) and "the list
   has just changed" speak of the page's own list.
-- Nobody going yet with the join link on is no list too (the first waiting name is "Not on your list").
+- Nobody going yet with the join link on is no list too (the first waiting name is a "New name").
 - Pinned by `OnlineVenueHostPagesTest::testAnEventWithAnOpenLinkAndNoListUsesNoListWords` (page and `?part=list`) and
   `testAnOpenLinkWithNobodyGoingYetUsesNoListWords`.
 
@@ -755,9 +755,11 @@ The Online timing page says of the **next** round (`OnlineTimingRounds` `$next`,
 earlier round of the same event day and has no entry in it: "3 people who finished Solo 1 are not in Pairs 1 · Add them"
 (several earlier rounds contributing: "… finished earlier rounds today …"). "Add them" opens the participants sheet on
 the round's tab (`participants_sheet` `tab`) - "Copy people to other rounds" stays within one category, so it cannot
-copy Solo → Pairs, and nothing is preselected. The line comes first in the round's row; "Nobody is in this round yet"
-stays below it, and "N people going are not entered" only when it counts more people than the gap (without a gap,
-as before).
+copy Solo → Pairs, and nothing is preselected. The whole line is the link (44 px touch target like the lines beside it).
+When "N people going are not entered" counts more people than the gap, it comes first and the gap is a part of them:
+"2 of them finished Solo 1 · Add them" (`gap_of_them` / `gap_of_them_several`) - never two counts that read like a sum.
+Otherwise the gap's own sentence stands first, above "Nobody is in this round yet" when the round is empty (without a
+gap, the row is as before).
 - **Who counts** (`GetFinishersMissingFromRounds::ofRounds()`, one statement for every next round, none until a round of
   the day has started or has results): going people (`CompetitionParticipantGoing`) with an official result (time or
   pieces; `COALESCE` of the team's and the entry's, did-not-start is none) or a standing Finished tap (tap ≥ the run's
@@ -765,10 +767,12 @@ as before).
   round's zone), matched **by person**: a pair's Finished on its captain's row counts for every member, and a person in
   the next round on any pair/team is in.
 - `OnlineRoundGap` (`count`, `fromRound` = the one earlier round's name, null = several), plural texts
-  `online_rounds.links.rounds.gap` / `gap_several` / `gap_add` (`OnlinePluralMessagesTest`).
+  `online_rounds.links.rounds.gap` / `gap_several` / `gap_of_them` / `gap_of_them_several` / `gap_add`
+  (`OnlinePluralMessagesTest`).
 - Pinned by `OnlineTimingRoundsTest::testWhoFinishedAnEarlierRoundOfTheDayAndIsNotInTheNextOne` (pairs, the captain,
   undo, DNS, another day, a started round, the statement) and `OnlineLinksControllerTest` (the line, its link, and
-  beside it: empty round → both, more not entered → both, the same people → the gap alone).
+  beside it: empty round → gap + "nobody", more not entered → "not entered" + "N of them…", the same people → the gap
+  alone).
 
 ## 4. Two devices (C)
 

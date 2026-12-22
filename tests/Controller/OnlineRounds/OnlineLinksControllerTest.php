@@ -147,7 +147,10 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         self::assertSame('2', $row->filter('[data-online-round-gap]')->attr('data-online-round-gap'));
         self::assertSame('2 people who finished Online Round are not in Pairs 1 · Add them', trim($row->filter('[data-online-round-gap]')->text()));
-        parse_str((string) parse_url((string) $row->filter('[data-online-round-gap-add]')->attr('href'), PHP_URL_QUERY), $query);
+        // One whole-line link, like the lines beside it
+        self::assertSame(trim($row->filter('[data-online-round-gap]')->text()), trim($row->filter('[data-online-round-gap] > a[data-online-round-gap-add]')->text()));
+        $gapHref = $row->filter('[data-online-round-gap-add]')->attr('href');
+        parse_str((string) parse_url((string) $gapHref, PHP_URL_QUERY), $query);
         self::assertSame($pairs, $query['tab'] ?? null);
         // The earlier round says nothing of it
         self::assertCount(0, $crawler->filter('[data-online-round="' . $first . '"] [data-online-round-gap]'));
@@ -168,9 +171,12 @@ final class OnlineLinksControllerTest extends WebTestCase
         };
         $enter(OnlineRoundsFixture::PARTICIPANT_CONNECTED, '018d0050-0000-0000-0000-0000000007a3');
         $row = $browser->request('GET', self::LINKS)->filter('[data-online-round="' . $pairs . '"]');
-        self::assertSame(['gap', 'not-entered'], $lines($row));
+        // "Not entered" first, the gap as a part of them - never two counts that read like three people
+        self::assertSame(['not-entered', 'gap'], $lines($row));
+        self::assertSame('2 people going are not entered in this round yet', $row->filter('[data-online-round-not-entered]')->text());
+        self::assertSame('1 of them finished Online Round · Add them', $row->filter('[data-online-round-gap]')->text());
         self::assertSame('1', $row->filter('[data-online-round-gap]')->attr('data-online-round-gap'));
-        self::assertSame('2', $row->filter('[data-online-round-not-entered]')->attr('data-online-round-not-entered'));
+        self::assertSame($gapHref, $row->filter('[data-online-round-gap-add]')->attr('href'));
 
         // Nora too: everybody not entered finished the solo round, so the gap says it all
         $enter(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, '018d0050-0000-0000-0000-0000000007a4');

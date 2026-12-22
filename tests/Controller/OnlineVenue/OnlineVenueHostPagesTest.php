@@ -460,7 +460,7 @@ final class OnlineVenueHostPagesTest extends WebTestCase
 
     /**
      * An open link and nobody on the organiser's list (venue.md §3 "As built: an event without a list"): who walked in has
-     * arrived, "Not on your list" is said of a waiting new name only, and a substitute finds nobody to take over from
+     * arrived, a waiting name nothing matches is a "New name", and a substitute finds nobody to take over from
      */
     public function testAnEventWithAnOpenLinkAndNoListUsesNoListWords(): void
     {
@@ -490,15 +490,15 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-group="arrived"] [data-venue-person="' . strtolower($zoe) . '"]'));
         self::assertCount(0, $crawler->filter('[data-venue-group="newcomers"]'));
         self::assertStringContainsString('somebody here has the same or a similar name', $crawler->filter('#venue-waiting')->text());
-        self::assertSame('Not on your list', $crawler->filter('[data-venue-waiting="' . $late . '"] [data-venue-not-on-list]')->text());
-        self::assertCount(0, $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-not-on-list]'));
+        self::assertSame('New name', $crawler->filter('[data-venue-waiting="' . $late . '"] [data-venue-new-name]')->text());
+        self::assertCount(0, $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-new-name]'));
         self::assertStringStartsWith('Nobody can take over: your event has no list', $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-instead-unknown]')->text());
         // The same in the live refresh
         $list = $this->browser->request('GET', $attendance . '?part=list');
         self::assertCount(1, $list->filter('[data-venue-group="arrived"] [data-venue-person="' . strtolower($zoe) . '"]'));
         self::assertCount(0, $list->filter('[data-venue-group="newcomers"]'));
         // No other word of a list the event does not have
-        $words = str_replace('Not on your list', '', $crawler->filter('main')->text() . ' ' . $list->text());
+        $words = $crawler->filter('main')->text() . ' ' . $list->text();
         foreach (['your list', 'on the list', 'to the list'] as $listWord) {
             self::assertStringNotContainsStringIgnoringCase($listWord, $words);
         }
@@ -507,12 +507,12 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         OnlineVenueScene::addParticipant($this->database, 'Lena Listed');
         $crawler = $this->browser->request('GET', $attendance);
         self::assertCount(1, $crawler->filter('[data-venue-group="newcomers"] [data-venue-person="' . strtolower($zoe) . '"]'));
-        self::assertCount(0, $crawler->filter('[data-venue-not-on-list]'));
+        self::assertCount(0, $crawler->filter('[data-venue-new-name]'));
         self::assertStringStartsWith('Nobody on the list has that name', $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-instead-unknown]')->text());
     }
 
     /**
-     * Nobody going yet and the join link on: no list either - the first person waiting is "Not on your list" of no list
+     * Nobody going yet and the join link on: no list either - the first person waiting is a "New name"
      */
     public function testAnOpenLinkWithNobodyGoingYetUsesNoListWords(): void
     {
@@ -526,7 +526,7 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
         self::assertResponseIsSuccessful();
-        self::assertSame('Not on your list', $crawler->filter('[data-venue-waiting="' . $early . '"] [data-venue-not-on-list]')->text());
+        self::assertSame('New name', $crawler->filter('[data-venue-waiting="' . $early . '"] [data-venue-new-name]')->text());
         self::assertCount(0, $crawler->filter('[data-venue-group="newcomers"], [data-venue-person]'));
         self::assertStringContainsString('somebody here has the same or a similar name', $crawler->filter('#venue-waiting')->text());
     }

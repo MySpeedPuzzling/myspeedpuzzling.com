@@ -12101,6 +12101,8 @@ online_rounds:
             not_entered: "{1}1 persona que va aún no está en esta ronda|[0,Inf[%count% personas que van aún no están en esta ronda"
             gap: "{1}1 persona que terminó %earlier% no está en %round%|[0,Inf[%count% personas que terminaron %earlier% no están en %round%"
             gap_several: "{1}1 persona que terminó hoy una ronda anterior no está en %round%|[0,Inf[%count% personas que terminaron hoy rondas anteriores no están en %round%"
+            gap_of_them: "{1}1 de ellas terminó %earlier%|[0,Inf[%count% de ellas terminaron %earlier%"
+            gap_of_them_several: "{1}1 de ellas terminó hoy una ronda anterior|[0,Inf[%count% de ellas terminaron hoy rondas anteriores"
             gap_add: "Añadirlas"
             nobody:
                 solo: "Aún no hay nadie en esta ronda"
@@ -24260,7 +24262,7 @@ online_venue:
         door_none: "No hay nadie en la puerta."
         arrived: "Han llegado (%count%)"
         newcomers: "No están en tu lista (%count%)"
-        not_on_list: "No está en tu lista"
+        new_name: "Nombre nuevo"
         waiting_help_open: "Revisa estos nombres antes de que jueguen: alguien aquí tiene el mismo nombre o uno parecido, o el enlace no admite a nadie nuevo ahora mismo."
         account_name_open: "Este nombre es de alguien con cuenta de MySpeedPuzzling. Si es esa persona, pídele que inicie sesión: entonces le basta la contraseña. 'Dejar entrar como persona nueva' añade una segunda persona con ese nombre."
         alike_open: "Aquí hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."

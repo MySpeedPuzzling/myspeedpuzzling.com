@@ -12347,6 +12347,8 @@ online_rounds:
             not_entered: "{1}1 person going is not entered in this round yet|[0,Inf[%count% people going are not entered in this round yet"
             gap: "{1}1 person who finished %earlier% is not in %round%|[0,Inf[%count% people who finished %earlier% are not in %round%"
             gap_several: "{1}1 person who finished an earlier round today is not in %round%|[0,Inf[%count% people who finished earlier rounds today are not in %round%"
+            gap_of_them: "{1}1 of them finished %earlier%|[0,Inf[%count% of them finished %earlier%"
+            gap_of_them_several: "{1}1 of them finished an earlier round today|[0,Inf[%count% of them finished earlier rounds today"
             gap_add: "Add them"
             nobody:
                 solo: "Nobody is in this round yet"
@@ -24520,7 +24522,7 @@ online_venue:
         arrived: "Arrived (%count%)"
         newcomers: "Not on your list (%count%)"
         # An open link and nobody on the organiser's list: no list words (venue.md §3 "As built: an event without a list")
-        not_on_list: "Not on your list"
+        new_name: "New name"
         waiting_help_open: "Check these names before they play: somebody here has the same or a similar name, or the link takes nobody new right now."
         account_name_open: "This name belongs to somebody with a MySpeedPuzzling account. If it is them, ask them to sign in: the passcode then lets them in. 'Let in as a new person' adds a second person of that name."
         alike_open: "%count% people called %name% are here, and nothing tells them apart. Ask for something only they know."

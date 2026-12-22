@@ -12092,6 +12092,8 @@ online_rounds:
             not_entered: "[0,Inf[参加予定の%count%人がまだこのラウンドに入っていません"
             gap: "[0,Inf[%earlier%を終えた%count%人が%round%に入っていません"
             gap_several: "[0,Inf[今日の前のラウンドを終えた%count%人が%round%に入っていません"
+            gap_of_them: "[0,Inf[そのうち%count%人が%earlier%を終えています"
+            gap_of_them_several: "[0,Inf[そのうち%count%人が今日の前のラウンドを終えています"
             gap_add: "追加する"
             nobody:
                 solo: "このラウンドにはまだ誰もいません"
@@ -24221,7 +24223,7 @@ online_venue:
         door_none: "入場を待っている人はいません。"
         arrived: "来た人(%count%)"
         newcomers: "リストにいない人(%count%)"
-        not_on_list: "リストにいない人"
+        new_name: "新しい名前"
         waiting_help_open: "参加する前に、これらの名前を確認してください: 同じ名前や似た名前の人がすでにいる、または今はリンクから新しい参加者を受け付けていない。"
         account_name_open: "この名前はMySpeedPuzzlingのアカウントを持つ人のものです。ご本人なら、ログインするよう伝えてください。合言葉だけで入場できます。「新しい人として入場させる」を選ぶと、同じ名前の2人目が追加されます。"
         alike_open: "%name%さんという名前の人が%count%人いて、見分ける情報がありません。ご本人しか知らないことを聞いてください。"

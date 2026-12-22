@@ -17,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * docs/features/result-photos.md "Hide from my profile": a member of a pair/team hides a result another player added
@@ -28,6 +29,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class ProfileHiddenResultPhotosTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
+
     private const string RESULT = PuzzleSolvingTimeFixture::TIME_12;
     private const string JOHN = PlayerFixture::PLAYER_REGULAR;
     private const string MICHAEL = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -158,6 +161,38 @@ final class ProfileHiddenResultPhotosTest extends WebTestCase
         self::assertSame(1, $this->onThePhotoLink(self::MICHAEL));
     }
 
+    /**
+     * The profile draws a pair/team result's photo a second time, on its row in "Solved puzzles"
+     */
+    public function testSolvedPuzzlesLeaveItOutToo(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        $everybody = [null, self::ADMIN, self::MICHAEL, self::JOHN];
+        $peopleOfTheResult = [self::MICHAEL, self::JOHN];
+
+        foreach (['duo', 'team'] as $category) {
+            if ($category === 'team') {
+                $this->connection()->executeStatement(
+                    "UPDATE puzzle_solving_time SET puzzling_type = 'team', team = jsonb_insert(team::jsonb, '{puzzlers,2}', '{\"player_id\": null, \"player_name\": \"Guest\"}')::json WHERE id = :id",
+                    ['id' => self::RESULT],
+                );
+            }
+
+            self::assertSame($everybody, $this->whoSeesItInSolvedPuzzles($browser, self::MICHAEL, $category, $everybody), $category . ': shown');
+
+            $this->hide(self::MICHAEL);
+            self::assertSame($peopleOfTheResult, $this->whoSeesItInSolvedPuzzles($browser, self::MICHAEL, $category, $everybody), $category . ': hidden with the eye');
+            self::assertSame($everybody, $this->whoSeesItInSolvedPuzzles($browser, self::JOHN, $category, $everybody), $category . ': the profile of the one who added it');
+            $this->connection()->executeStatement('DELETE FROM profile_hidden_result_photos');
+
+            $this->connection()->executeStatement('UPDATE player SET show_partners_photos_on_profile = false WHERE id IN (:michael, :john)', ['michael' => self::MICHAEL, 'john' => self::JOHN]);
+            self::assertSame($peopleOfTheResult, $this->whoSeesItInSolvedPuzzles($browser, self::MICHAEL, $category, $everybody), $category . ': the setting off');
+            self::assertSame($everybody, $this->whoSeesItInSolvedPuzzles($browser, self::JOHN, $category, $everybody), $category . ': what John added himself is no partner\'s photo');
+            $this->connection()->executeStatement('UPDATE player SET show_partners_photos_on_profile = true');
+        }
+    }
+
     public function testOnlyAPartnerWhoDidNotAddItMayHideIt(): void
     {
         $browser = $this->browser();
@@ -199,6 +234,28 @@ final class ProfileHiddenResultPhotosTest extends WebTestCase
         }
 
         self::assertSame(1, $this->hiddenRows());
+    }
+
+    /**
+     * @param list<null|string> $viewers null = a guest
+     * @return list<null|string> those of them who get the photo on the result's row
+     */
+    private function whoSeesItInSolvedPuzzles(KernelBrowser $browser, string $profileId, string $category, array $viewers): array
+    {
+        return array_values(array_filter($viewers, function (null|string $viewer) use ($browser, $profileId, $category): bool {
+            $browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => $profileId, 'category' => $category === 'team' ? 'group' : $category], $browser);
+            $component->setRouteLocale('en');
+            $html = $component->render()->toString();
+            self::assertStringContainsString('id="solved-' . $category . '-', $html);
+
+            return str_contains($html, 'john-cover');
+        }));
     }
 
     private function switchPartnersPhotos(KernelBrowser $browser, bool $from, bool $to): void

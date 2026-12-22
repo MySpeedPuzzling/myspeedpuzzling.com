@@ -66,7 +66,9 @@ readonly final class GetPuzzleBoxForEditing
         }
 
         $box = $this->box($boxId);
-        $places = [...$box->places, ...array_values(array_filter($draft->places, static fn (PuzzleBoxPlace $place): bool => isset($box->puzzles[$place->puzzleId]) === false))];
+        $new = array_filter($draft->places, static fn (PuzzleBoxPlace $place): bool => isset($box->puzzles[$place->puzzleId]) === false);
+        // The same day twice stands side by side, so a puzzle the catalogue has twice is seen
+        $places = PuzzleBoxPlace::inNumberOrder([...$box->places, ...array_values($new)]);
         $inside = count(array_filter($places, static fn (PuzzleBoxPlace $place): bool => $place->wholeAsOne === false));
 
         return new PuzzleBoxEditor($boxId, $box->name, max($box->puzzlesCount, $inside), $places, [...$box->puzzles, ...$puzzles], $box->ean);

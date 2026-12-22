@@ -33,24 +33,10 @@ readonly final class SubmittedPuzzleBox
             $places[] = new PuzzleBoxPlace($puzzleId, is_string($label) ? $label : null, isset($wholes[$puzzleId]));
         }
 
-        $numbers = [];
-
-        foreach ($places as $place) {
-            $numbers[$place->puzzleId] = match (true) {
-                $place->wholeAsOne => PHP_INT_MAX,
-                preg_match('/\d+/', $place->label ?? '', $match) === 1 => (int) $match[0],
-                default => null,
-            };
-        }
-
-        if (in_array(null, $numbers, true) === false) {
-            usort($places, static fn (PuzzleBoxPlace $a, PuzzleBoxPlace $b): int => $numbers[$a->puzzleId] <=> $numbers[$b->puzzleId]);
-        }
-
         return new self(
             trim($request->request->getString('name')),
             $request->request->getInt('puzzles_count') ?: null,
-            $places,
+            PuzzleBoxPlace::inNumberOrder($places),
         );
     }
 

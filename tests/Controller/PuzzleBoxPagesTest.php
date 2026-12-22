@@ -238,7 +238,8 @@ final class PuzzleBoxPagesTest extends WebTestCase
 
         // The names say so before anybody answered
         $this->database->executeStatement("UPDATE puzzle SET name = CASE id WHEN :a THEN 'Advent Day 7' ELSE 'Advent Day 8' END WHERE id IN (:a, :b)", ['a' => self::A, 'b' => self::B]);
-        self::assertTrue($candidate()->toldApart);
+        self::assertSame('possible', $candidate()->likelihood());
+        self::assertTrue($candidate()->numberedApart && $candidate()->mayBeOneBox());
 
         $this->database->executeStatement("UPDATE puzzle SET name = 'Advent' WHERE id IN (:a, :b)", ['a' => self::A, 'b' => self::B]);
         self::assertSame('likely', $candidate()->likelihood());

@@ -90,4 +90,15 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   puzzle", nor "Same EAN exists", nor a catalogue signal. Names with different numbers ("Day 7", "Day 8") are told apart
   before anybody answers; two "Day 7" are not.
 - A puzzle's history shows every box decision about it.
+- **An answer is only about what the moderator saw**: the forms send every puzzle they showed; one that came meanwhile (on the
+  card or in the box), or a box made meanwhile, shows the card again instead (`PuzzleBoxChangedMeanwhile`).
+- **A merge request is closed only when the answer covers all of its puzzles** (`MergeRequestAnsweredByBox`, in the same
+  transaction). "The same puzzle twice" goes to a waiting request that names the puzzles before it makes a new one.
+- A moderator may ask again about what was answered - the way to correct a wrong "Separate boxes". A player may not, also after
+  the box was undone; the catalogue's moderators decide that.
+- "Not sure" holds in the box editor too: two puzzles of a card that is with the team never come into one box.
+- A box with a puzzle a competition keeps secret by now waits for the reveal, for moderators as well.
+- One day the catalogue has twice counts once (`PuzzleBoxPlace::countInside()`), and stands side by side on the card.
+- A new puzzle "4 of 4" next to "1 of 4" of the same brand reads "Different numbers - one box?" and offers "Same box", also
+  without a shared barcode.
 - Tests: `PuzzleBoxSuggestionHandlersTest`, `PuzzleBoxDrafterTest`, `PuzzleBoxPagesTest`.

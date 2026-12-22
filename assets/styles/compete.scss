@@ -433,6 +433,40 @@ html:has(.compete) body {
     transform: scaleX(-1);
 }
 
+// Switch camera on the round's screens: small and quiet on the picture's corner - the clock and Finished stand outside
+// the picture, the host's voice pill in its middle
+.compete-camera-switch {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(17, 21, 29, 0.55);
+    color: #fff;
+    font-size: 1.25rem;
+    line-height: 1;
+
+    &:active {
+        background: rgba(17, 21, 29, 0.8);
+    }
+
+    // Switching: stays where it is, quieter
+    &:disabled {
+        opacity: 0.6;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
 .compete-frame-guide {
     position: absolute;
     inset: 7%;

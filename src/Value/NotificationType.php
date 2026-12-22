@@ -40,6 +40,9 @@ enum NotificationType: string
 
     // A pair/team the player belongs to was named or renamed by another member
     case PuzzlingTeamRenamed = 'PuzzlingTeamRenamed';
+    // Another player put the player on many of their results at once - one per pair/team, whatever the number of results
+    // (docs/features/my-data.md "Many at once: who solved them")
+    case ResultsSharedWithYou = 'ResultsSharedWithYou';
 
     // "This guest of mine is you" - asked, and agreed to (GuestLinkRequest)
     case GuestLinkRequested = 'GuestLinkRequested';

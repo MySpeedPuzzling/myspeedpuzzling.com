@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\ProfileCardFacts;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -117,6 +118,7 @@ readonly final class GetProfileCardFacts
     private function readNumbers(string $playerId): array
     {
         // The median is the precomputed one (the partner finder's); the count only has to pass the threshold
+        $is500 = PiecesRange::sqlWithinClasses('puzzle.pieces_count', [500]);
         $query = <<<SQL
 SELECT
     stats.solved_total,
@@ -125,7 +127,7 @@ SELECT
         SELECT COUNT(*) FROM (
             SELECT 1
             FROM puzzle_solving_time t
-            INNER JOIN puzzle ON puzzle.id = t.puzzle_id AND puzzle.pieces_count = 500
+            INNER JOIN puzzle ON puzzle.id = t.puzzle_id AND {$is500}
             WHERE t.player_id = :playerId
                 AND t.puzzling_type = 'solo'
                 AND t.suspicious = false

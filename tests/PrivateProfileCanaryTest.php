@@ -703,6 +703,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
             'choose people, pairs' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser']],
             'choose people, team' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=team&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser']],
             'choose people in the apps' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []', 'HTTP_TURBO_FRAME' => 'line-up-chooser']],
+            'insights, set up a team' => ['/en/insights/pairs-and-teams/people', ['HTTP_TURBO_FRAME' => 'insights-line-up-people']],
+            'insights, a team with her code' => ['/en/insights/pairs-and-teams/people?with[]=PLAYER2', ['HTTP_TURBO_FRAME' => 'insights-line-up-result']],
             'estimates for' => ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for']],
             'list with the pair stored' => ['/en/wish-list/' . $viewer, []],
         ];

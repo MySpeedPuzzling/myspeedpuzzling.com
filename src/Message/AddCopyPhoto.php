@@ -22,6 +22,8 @@ readonly final class AddCopyPhoto
         public UploadedFile $photo,
         // What the browser read from the photo before it shrank it (docs/features/upload-image-metadata.md)
         public null|UploadedImageMetadata $browserMetadata = null,
+        // Never beside a photo that is there already (the photos of an import) - refused as when the item is full
+        public bool $onlyWithoutPhoto = false,
     ) {
     }
 }

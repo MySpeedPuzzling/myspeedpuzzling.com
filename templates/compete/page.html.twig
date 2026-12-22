@@ -118,6 +118,11 @@
             <div class="compete-camera" data-compete-target="cameraBox" hidden>
                 <video class="compete-video" data-compete-target="video" playsinline muted autoplay disablepictureinpicture></video>
                 <div class="compete-frame-guide" aria-hidden="true"><span>{{ 'compete.checklist.frame_guide'|trans }}</span></div>
+                {# Switch camera on the round's screens (waiting, running; Get ready has its own in the camera row): on the
+                   picture's corner, never over the clock or Finished - compete_controller.js switchCameraInRound() #}
+                <button type="button" class="compete-camera-switch" data-compete-show="cameraSwitchInRound" data-action="compete#switchCameraInRound" title="{{ 'compete.checklist.camera_switch'|trans }}" hidden>
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">{{ 'compete.checklist.camera_switch'|trans }}</span>
+                </button>
                 {%~ if video is not null %}
                 <p class="compete-voice" data-compete-show="videoSpeaking" role="status" hidden><i class="bi bi-mic-fill me-1" aria-hidden="true"></i><span data-compete-field="videoSpeaking"></span></p>
                 {%~ endif %}

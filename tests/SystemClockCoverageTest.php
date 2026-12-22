@@ -60,6 +60,7 @@ final class SystemClockCoverageTest extends TestCase
         'Services/RestingRedis.php' => [['hrtime('], self::DURATION],
         'EventSubscriber/ApiUsageSubscriber.php' => [['hrtime('], self::DURATION],
         'MessageHandler/EvaluateGroupPredictionsHandler.php' => [['microtime('], self::DURATION],
+        'MessageHandler/FetchImportPhotosHandler.php' => [['hrtime('], self::DURATION],
         'MessageHandler/ProcessImportBatchHandler.php' => [['hrtime('], self::DURATION],
         'MessageHandler/ProcessImportUndoHandler.php' => [['hrtime('], self::DURATION],
         'MessageHandler/ProcessUnlistedPairingHandler.php' => [['hrtime('], self::DURATION],

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\SolveTimeDistribution;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 
 /**
@@ -65,9 +65,13 @@ readonly final class GetSolveTimeDistribution
             ? 'AND pst.puzzlers_count = :puzzlersCount'
             : '';
 
+        // A bucket is the piece-count class, like the pieces pages: 504 pieces count as 500 (PiecesRange::CLASSES)
+        $piecesClass = PiecesRange::sqlClassOf('p.pieces_count');
+        $withinClasses = PiecesRange::sqlWithinClasses('p.pieces_count', $piecesCounts);
+
         $query = <<<SQL
 SELECT
-    p.pieces_count,
+    {$piecesClass} AS pieces_count,
     COUNT(*) AS solves_count,
     COUNT(DISTINCT {$solversExpression}) AS players_count,
     percentile_cont(0.5) WITHIN GROUP (ORDER BY pst.seconds_to_solve) AS median_seconds,
@@ -88,14 +92,13 @@ WHERE pst.puzzling_type = :puzzlingType
   AND pst.unboxed = false
   AND pst.seconds_to_solve IS NOT NULL
   AND pst.seconds_to_solve > p.pieces_count * 0.6
-  AND p.pieces_count IN (:piecesCounts)
-GROUP BY p.pieces_count
-ORDER BY p.pieces_count
+  AND {$withinClasses}
+GROUP BY 1
+ORDER BY 1
 SQL;
 
         $parameters = [
             'puzzlingType' => $puzzlingType->value,
-            'piecesCounts' => $piecesCounts,
         ];
 
         if ($puzzlersCount !== null) {
@@ -103,9 +106,7 @@ SQL;
         }
 
         $data = $this->database
-            ->executeQuery($query, $parameters, [
-                'piecesCounts' => ArrayParameterType::INTEGER,
-            ])
+            ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
         $distributions = [];

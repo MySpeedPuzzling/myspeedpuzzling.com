@@ -26,6 +26,11 @@
     {%- if '\n' not in value %} data-edit="{{ type }}" data-value="{{ value }}" tabindex="0" data-action="dblclick->my-data-edit#open keydown->my-data-edit#key"{% endif -%}
 {% endmacro %}
 
+{# A result ticked for "Who solved these?" (result_selection_controller.js) - the box of the row and of the list's item #}
+{% macro tick(row) %}
+    {% if row.isEditable %}<label class="my-data-tick"><input type="checkbox" class="form-check-input" value="{{ row.timeId }}" data-result-selection-target="checkbox" data-action="click->result-selection#toggle" autocomplete="off" aria-label="{{ 'my_data.select.one'|trans({'%puzzle%': row.puzzle.name}) }}"></label>{% else %}<span class="my-data-tick" aria-hidden="true"></span>{% endif %}
+{% endmacro %}
+
 {# "Anna, Hidden Puzzler" - a teammate hidden from this player is worded like on the profile, never named #}
 {% set hidden_name = 'secret_puzzler_name'|trans %}
 
@@ -68,8 +73,10 @@
                 {% set date = row.finishedAt ?? row.trackedAt %}
                 {% set precision = row.finishedAt is not null ? row.datePrecision : null %}
                 {% set row_url = path('my_data_result_row', {timeId: row.timeId, return: here}) %}
-                <tr data-testid="my-data-row" data-row-id="{{ row.timeId }}" data-row-url="{{ row_url }}" data-cell-url="{{ path('my_data_cell', {kind: 'result', id: row.timeId}) }}">
+                <tr data-testid="my-data-row" data-row-select data-row-id="{{ row.timeId }}" data-row-url="{{ row_url }}" data-cell-url="{{ path('my_data_cell', {kind: 'result', id: row.timeId}) }}">
                     <th scope="row" class="my-data-puzzle">
+                        <div class="d-flex align-items-center gap-1">
+                        {{ _self.tick(row) }}
                         <a href="{{ row_url }}" data-turbo-frame="modal-frame" rel="nofollow" class="d-flex align-items-center gap-2 text-reset" data-testid="my-data-open-row">
                             {{ lazy_puzzle_image(row.imagePath, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (row.puzzle.brandName ?? '') ~ ' ' ~ row.puzzle.name}), loop.index, 40, 'rounded-1 flex-shrink-0') }}
                             <span class="d-block" style="min-width: 0;">
@@ -78,6 +85,7 @@
                                 {%- if row.waitingEventName is not null %}<span class="d-block fs-xs text-muted fw-normal" data-testid="my-data-waiting-link"><i class="ci-time me-1" aria-hidden="true"></i>{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': row.waitingEventName}) }}</span>{% endif -%}
                             </span>
                         </a>
+                        </div>
                     </th>
                     {% for column, shown in columns %}
                         {% if shown %}
@@ -123,7 +131,8 @@
     {% for row in page.rows %}
         {% set date = row.finishedAt ?? row.trackedAt %}
         {% set precision = row.finishedAt is not null ? row.datePrecision : null %}
-        <li>
+        <li class="d-flex align-items-center" data-row-select>
+            {{ _self.tick(row) }}
             <a href="{{ path('my_data_result_row', {timeId: row.timeId, return: here}) }}" rel="nofollow" class="my-data-item text-reset" data-testid="my-data-item" data-row-id="{{ row.timeId }}">
                 {{ lazy_puzzle_image(row.imagePath, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (row.puzzle.brandName ?? '') ~ ' ' ~ row.puzzle.name}), loop.index, 48, 'rounded-1 flex-shrink-0') }}
                 <span class="my-data-item-main">
@@ -152,3 +161,5 @@
         </li>
     {% endfor %}
 </ul>
+
+{{ include('my_data/_selection_bar.html.twig', {here: here}, with_context = false) }}

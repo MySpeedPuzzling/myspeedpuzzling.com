@@ -1,0 +1,29 @@
+{#
+    The floating bar while results are ticked (result_selection_controller.js) - the look of the collection pages' bar
+    (_puzzle_selection_bar.html.twig). Its button posts the ticked ids into the modal frame, never in the address.
+    Expects `here` (this page of the table, in its state).
+#}
+<form method="post" action="{{ path('my_data_who_solved') }}" class="collection-selection-bar shadow-lg" hidden
+      data-result-selection-target="bar"
+      data-turbo-frame="modal-frame"
+      data-testid="my-data-selection-bar"
+      aria-label="{{ 'my_data.select.bar_label'|trans }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataResultRowController::CSRF_TOKEN_ID')) }}">
+    <input type="hidden" name="return" value="{{ here }}">
+    <div data-result-selection-target="inputs"></div>
+
+    <div class="collection-selection-bar-inner">
+        <button type="button" class="btn btn-sm btn-link text-body p-1" data-action="result-selection#clear"
+                title="{{ 'collection_selection.clear'|trans }}" aria-label="{{ 'collection_selection.clear'|trans }}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <span class="fw-semibold text-nowrap" data-result-selection-target="count" aria-live="polite"></span>
+        <button type="button" class="btn btn-sm btn-link px-1 text-nowrap" data-action="result-selection#selectAll"
+                title="{{ 'my_data.select.all_title'|trans }}">{{ 'collection_selection.select_all'|trans }}</button>
+        <div class="collection-selection-actions">
+            <button type="submit" class="btn btn-sm btn-primary text-nowrap" data-testid="my-data-who-solved">
+                <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'my_data.who_solved.button'|trans }}
+            </button>
+        </div>
+    </div>
+</form>

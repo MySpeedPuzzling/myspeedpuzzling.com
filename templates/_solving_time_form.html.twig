@@ -250,7 +250,7 @@
                                             data-action="click->time-form-autocomplete#openScanner">
                                         <i class="bi-upc-scan me-2" aria-hidden="true"></i>{{ 'scan.puzzle_ean_barcode'|trans }}
                                     </button>
-                                    <button type="button" class="btn btn-outline-primary btn-sm shadow" data-testid="type-barcode"
+                                    <button type="button" class="btn btn-outline-primary btn-sm shadow barcode-entry__type" data-testid="type-barcode"
                                             data-action="click->typed-barcode#open">
                                         <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_it'|trans }}
                                     </button>
@@ -263,8 +263,9 @@
                                                aria-describedby="typed-barcode-hint"
                                                data-typed-barcode-target="input"
                                                data-action="input->typed-barcode#type change->typed-barcode#keepInside keydown->typed-barcode#key">
-                                        <button type="button" class="btn btn-primary" data-testid="find-barcode"
-                                                data-action="click->typed-barcode#find">{{ 'scan.typed.find'|trans }}</button>
+                                        <button type="button" class="btn btn-primary barcode-entry__find" data-testid="find-barcode"
+                                                aria-label="{{ 'scan.typed.find'|trans }}"
+                                                data-action="click->typed-barcode#find"><i class="bi-search" aria-hidden="true"></i><span>{{ 'scan.typed.find'|trans }}</span></button>
                                         <button type="button" class="btn btn-outline-secondary"
                                                 aria-label="{{ 'scan.puzzle_ean_barcode'|trans }}"
                                                 title="{{ 'scan.puzzle_ean_barcode'|trans }}"

@@ -729,6 +729,15 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-confirm]'), 'No pair to confirm - no canary');
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
+
+        // The door (venue.md §3 "As built: the door"): the event's own door page, and the venue page of a host
+        $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/door');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online event door');
+
+        $crawler = $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertCount(1, $crawler->filter('[data-venue-state="host"]'), 'A host does not get the host card - no canary');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue host card');
     }
 
     /**

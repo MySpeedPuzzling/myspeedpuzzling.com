@@ -706,7 +706,8 @@ final class BlocklistCanaryTest extends WebTestCase
         // The venue's check-in offers the same co-puzzlers (venue-parts.md §9)
         OnlineVenueScene::build($database, $bus);
         $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 hours' WHERE id = :id", ['id' => $pairsRound]);
-        $venue = '/en/play/' . OnlineVenueScene::SLUG;
+        // Both are hosts of the venue: their "Take part yourself" form (a host's card comes first)
+        $venue = '/en/play/' . OnlineVenueScene::SLUG . '?form=1';
         foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
             TestingLogin::asPlayer($browser, $viewer);
             self::assertCount(1, $browser->request('GET', $venue)->filter('option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');

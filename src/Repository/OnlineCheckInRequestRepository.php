@@ -53,6 +53,42 @@ readonly final class OnlineCheckInRequestRepository
         return $this->entityManager->getRepository(OnlineCheckInRequest::class)->findOneBy(['waitToken' => $waitToken]);
     }
 
+    public function find(string $requestId): null|OnlineCheckInRequest
+    {
+        return Uuid::isValid($requestId) ? $this->entityManager->find(OnlineCheckInRequest::class, strtolower($requestId)) : null;
+    }
+
+    /**
+     * The player's latest check-in at the venue that let them in (admitted or accepted, at any of its events) - what the
+     * door remembers of an account (VenueDoor). Null once a host took the latest one back: that ends the memory.
+     */
+    public function latestInOfPlayerAtVenue(string $venueId, string $playerId): null|OnlineCheckInRequest
+    {
+        if (!Uuid::isValid($venueId) || !Uuid::isValid($playerId)) {
+            return null;
+        }
+
+        /** @var list<OnlineCheckInRequest> $latest */
+        $latest = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.venue = :venueId')
+            ->andWhere('request.player = :playerId')
+            ->andWhere('request.status IN (:in)')
+            ->setParameter('venueId', strtolower($venueId))
+            ->setParameter('playerId', strtolower($playerId))
+            ->setParameter('in', [VenueCheckInStatus::Admitted->value, VenueCheckInStatus::Accepted->value, VenueCheckInStatus::TakenBack->value])
+            ->orderBy('request.decidedAt', 'DESC')
+            ->addOrderBy('request.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getResult();
+
+        $request = $latest[0] ?? null;
+
+        return $request !== null && $request->status !== VenueCheckInStatus::TakenBack ? $request : null;
+    }
+
     /**
      * The signed-in player's request still waiting at the event - asking twice makes no second one
      */
@@ -67,6 +103,34 @@ readonly final class OnlineCheckInRequestRepository
             'player' => strtolower($playerId),
             'status' => VenueCheckInStatus::Pending,
         ]);
+    }
+
+    /**
+     * The guests' check-ins still waiting at the event (signed-in players' are findPendingOfPlayer()), oldest first - at most
+     * CheckInToVenueHandler's cap of them, so loading them is cheap
+     *
+     * @return list<OnlineCheckInRequest>
+     */
+    public function pendingGuestsOf(string $competitionId): array
+    {
+        if (!Uuid::isValid($competitionId)) {
+            return [];
+        }
+
+        /** @var list<OnlineCheckInRequest> $requests */
+        $requests = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.competition = :competitionId')
+            ->andWhere('request.status = :pending')
+            ->andWhere('request.player IS NULL')
+            ->setParameter('competitionId', strtolower($competitionId))
+            ->setParameter('pending', VenueCheckInStatus::Pending)
+            ->orderBy('request.createdAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $requests;
     }
 
     /**

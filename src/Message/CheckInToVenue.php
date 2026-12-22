@@ -19,6 +19,12 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * $teams: the partners they named for the event's pair and team rounds (venue-parts.md §9; none = as without them).
  * $newPeopleLeft: how many people nobody has on the list its names may still bring in (OnlineVenueAttempts::roomForNewPeople()) -
  * beyond it a host decides, nobody is refused.
+ * The door (venue.md §3 "As built: the door", VenueDoor): $doorKey = the venue's QR code key the browser brought,
+ * $rememberedCheckInId / $rememberedSince = the remembered device's cookie (its signature checked by the caller), $host =
+ * the signed-in player hosts the event (ONLINE_ROUNDS_MANAGE). The handler decides with them under the lock.
+ * $clientIp: the visitor's address, for the join link's own limits when the door makes a new participant (anyone).
+ * $deviceWaitToken: the secret of the check-in this browser already waits with (OnlineVenueCookie::readWait()) - one
+ * browser waits for one answer at a time, and only it gets back the request of the same name (CheckInToVenueHandler).
  * Serialised with every other participant write of the event. The handler answers VenueCheckInOutcome.
  */
 readonly final class CheckInToVenue implements SerializedByLock
@@ -40,6 +46,12 @@ readonly final class CheckInToVenue implements SerializedByLock
         public bool $repeatOnly = false,
         public array $teams = [],
         public int $newPeopleLeft = VenueTeamPlanner::MAX_NEW_PEOPLE,
+        public null|string $doorKey = null,
+        public bool $host = false,
+        public null|string $rememberedCheckInId = null,
+        public null|int $rememberedSince = null,
+        public null|string $clientIp = null,
+        public null|string $deviceWaitToken = null,
     ) {
     }
 

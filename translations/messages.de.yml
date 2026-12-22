@@ -24348,8 +24348,21 @@ online_venue:
         not_let_in: "Der Veranstalter konnte Sie so nicht hineinlassen. Sprechen Sie mit ihm, oder melden Sie sich an und versuchen Sie es noch einmal."
         account_now: "Für diese Veranstaltung ist jetzt ein MySpeedPuzzling-Konto nötig. Melden Sie sich an, um einzuchecken."
         request_ended: "Ihre Anfrage wurde beendet, bevor die Veranstalter geantwortet haben. Fragen Sie unten erneut an."
+    choose:
+        title: "Für welchen Wettbewerb sind Sie hier?"
+    more:
+        summary: "Weitere Optionen"
+        other_event: "Anderer Wettbewerb"
+    partner_step:
+        next: "Weiter"
+        later: "Ich sage es dem Veranstalter später"
+    match:
+        title: "Sind Sie das?"
+        help: "Der Host hat diesen Namen auf der Liste."
+        help_several: "Der Host hat diese Namen auf der Liste."
+        yes: "Ja, ich bin %name%"
+        new: "Keiner davon, ich bin neu"
     form:
-        event: "Welcher Wettbewerb?"
         finished: "beendet"
         earlier: "Ihre Wettbewerbsseite: %event%"
         passcode: "Passwort"
@@ -24364,9 +24377,8 @@ online_venue:
         teams:
             question_pair: "Mit wem bilden Sie ein Paar?"
             question_team: "Wer ist in Ihrem Team?"
-            later: "Das weiß ich noch nicht"
-            help_pair: "Die andere Person kann sich auch auf dem eigenen Gerät anmelden. Ein Paar, das der Veranstalter gebildet hat, bleibt. Hat jemand anderes Sie angegeben, entscheidet der Veranstalter."
-            help_team: "Die anderen im Team können sich auch auf ihren eigenen Geräten anmelden. Ein Team, das der Veranstalter gebildet hat, bleibt. Hat jemand anderes Sie angegeben, entscheidet der Veranstalter."
+            help_pair: "Die andere Person kann auch am eigenen Handy einchecken."
+            help_team: "Die anderen im Team können auch an ihren eigenen Handys einchecken."
             same_pair: "Dasselbe Paar wie in %round%"
             same_team: "Dasselbe Team wie in %round%"
         submit: "Einchecken"
@@ -24379,7 +24391,7 @@ online_venue:
         expired: "Die Seite war zu lange offen. Bitte versuchen Sie es noch einmal."
         name_missing: "Schreiben Sie Ihren Namen."
         name_too_long: "Dieser Name ist zu lang."
-        partner_missing: "Schreiben Sie, wer mit Ihnen spielt, oder kreuzen Sie „Das weiß ich noch nicht“ an."
+        partner_missing: "Schreiben Sie, wer mit Ihnen spielt, oder tippen Sie auf „Ich sage es dem Veranstalter später“."
         partner_is_you: "Das ist Ihr eigener Name. Schreiben Sie, wer mit Ihnen spielt."
         partner_twice: "Dieser Name steht zweimal da."
         partner_name_too_long: "Dieser Name ist zu lang."
@@ -24397,6 +24409,7 @@ online_venue:
         account_required: "Dieser Wettbewerb ist für MySpeedPuzzling-Konten. Melden Sie sich an, um einzuchecken."
         sign_in_button: "Mit MySpeedPuzzling anmelden"
         or_guest: "Oder als Gast einchecken"
+        guest_button: "Als Gast einchecken"
         by_qr: "Sie kommen über den QR-Code des Veranstalters, also brauchen Sie kein Passwort."
         welcome_back: "Willkommen zurück, %name%"
         not_you: "Nicht %name%?"
@@ -24418,7 +24431,7 @@ online_venue:
                 help: "Nur Personen auf Ihrer Liste, mit einem MySpeedPuzzling-Konto. Alle geben das Passwort ein."
             balanced:
                 title: "Ausgewogen"
-                help: "Ihre Liste und andere, sobald Sie sie hereinlassen. Nur wen wir nicht erkennen, gibt das Passwort ein: angemeldete Spieler auf Ihrer Liste, der QR-Code des Treffpunkts und für %days% Tage gemerkte Geräte überspringen es."
+                help: "Ihre Liste und andere, sobald Sie sie hereinlassen - angemeldete Spieler wählen ihren Namen oder machen sofort mit. Nur wen wir nicht erkennen, gibt das Passwort ein: angemeldete Spieler auf Ihrer Liste, der QR-Code des Treffpunkts und für %days% Tage gemerkte Geräte überspringen es."
             convenient:
                 title: "Am bequemsten"
                 help: "Jeder mit der Adresse, nach den Regeln des Beitrittslinks. Niemand gibt ein Passwort ein. Gäste willkommen."
@@ -24432,6 +24445,11 @@ online_venue:
             list_and_asked: "Meine Liste und Personen, die ich hereinlasse"
             anyone: "Jeder mit der Adresse"
             help: "Jemand Neues kommt sofort nur über den Beitrittslink des Wettbewerbs und eine zum Beitritt offene Einzelrunde hinein. Sonst wartet die Person auf Sie."
+        signed_in:
+            label: "Angemeldete, die nicht auf meiner Liste stehen"
+            pick: "Sie wählen ihren Namen oder machen sofort mit"
+            wait: "Sie warten auf mich"
+            help: "Sie wählen einen freien Namen Ihrer Liste, der zu ihrem Profilnamen passt, oder machen neu mit. Ein Wettbewerb mit Anmeldung (zum Beispiel ein bezahlter) wartet immer auf Sie, ebenso einer, dessen Beitrittslink gerade niemanden aufnimmt."
         passcode:
             label: "Wer das Passwort eingibt"
             everyone: "Alle"
@@ -24638,6 +24656,7 @@ online_venue:
             passcode: "Passwort"
             open: "offene Tür"
             personal_link: "persönlicher Link"
+            picked_name: "eigenen Namen gewählt"
     links_card:
         title: "Online-Treffpunkt"
         line: "Die Leute checken unter %address% ein."

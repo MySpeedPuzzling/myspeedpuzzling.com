@@ -34,4 +34,7 @@ enum VenueCheckInRefusal: string
     // A guest's request under a name another browser already waits with at the event: one request per name, and never the
     // other browser's - it would follow the host's yes to that person's personal link
     case NameWaiting = 'name_waiting';
+    // A signed-in player linked to nobody whose profile name matches free names of the list, at a door whose signed-in
+    // people pick or join (VenueDoorSignedIn::PickOrJoin): "Is this you?" first - nothing is decided before their answer
+    case WhichOneIsYou = 'which_one';
 }

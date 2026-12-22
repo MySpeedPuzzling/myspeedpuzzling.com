@@ -24344,8 +24344,21 @@ online_venue:
         not_let_in: "L'organisateur n'a pas pu vous faire entrer ainsi. Parlez-lui, ou connectez-vous et réessayez."
         account_now: "Cet événement demande maintenant un compte MySpeedPuzzling. Connectez-vous pour vous enregistrer."
         request_ended: "Votre demande a pris fin avant la réponse d'un organisateur. Refaites-la ci-dessous."
+    choose:
+        title: "Pour quelle compétition êtes-vous là ?"
+    more:
+        summary: "Autres options"
+        other_event: "Une autre compétition"
+    partner_step:
+        next: "Suivant"
+        later: "Je le dirai à l'organisateur plus tard"
+    match:
+        title: "Est-ce vous ?"
+        help: "L'hôte a ce nom sur sa liste."
+        help_several: "L'hôte a ces noms sur sa liste."
+        yes: "Oui, je suis %name%"
+        new: "Aucun, c'est ma première fois"
     form:
-        event: "Quelle compétition ?"
         finished: "terminée"
         earlier: "Votre page de compétition : %event%"
         passcode: "Mot de passe"
@@ -24360,9 +24373,8 @@ online_venue:
         teams:
             question_pair: "Avec qui jouez-vous en duo ?"
             question_team: "Qui est dans votre équipe ?"
-            later: "Je ne sais pas encore"
-            help_pair: "L'autre personne peut aussi s'enregistrer sur son propre appareil. Un duo formé par l'organisateur ne change pas. Si quelqu'un d'autre vous a nommé, l'organisateur décide."
-            help_team: "Les autres peuvent aussi s'enregistrer sur leurs propres appareils. Une équipe formée par l'organisateur ne change pas. Si quelqu'un d'autre vous a nommé, l'organisateur décide."
+            help_pair: "L'autre personne peut aussi s'enregistrer sur son propre téléphone."
+            help_team: "Les autres peuvent aussi s'enregistrer sur leurs propres téléphones."
             same_pair: "Même duo que dans %round%"
             same_team: "Même équipe que dans %round%"
         submit: "Entrer"
@@ -24375,7 +24387,7 @@ online_venue:
         expired: "La page est restée ouverte trop longtemps. Veuillez réessayer."
         name_missing: "Écrivez votre nom."
         name_too_long: "Ce nom est trop long."
-        partner_missing: "Écrivez avec qui vous jouez, ou cochez « Je ne sais pas encore »."
+        partner_missing: "Écrivez avec qui vous jouez, ou touchez « Je le dirai à l'organisateur plus tard »."
         partner_is_you: "C'est votre propre nom. Écrivez avec qui vous jouez."
         partner_twice: "Vous avez écrit ce nom deux fois."
         partner_name_too_long: "Ce nom est trop long."
@@ -24393,6 +24405,7 @@ online_venue:
         account_required: "Cette compétition est réservée aux comptes MySpeedPuzzling. Connectez-vous pour vous enregistrer."
         sign_in_button: "Se connecter avec MySpeedPuzzling"
         or_guest: "Ou entrez comme invité"
+        guest_button: "Entrer comme invité"
         by_qr: "Vous venez par le QR code de l'organisateur : pas besoin de mot de passe."
         welcome_back: "Bon retour, %name%"
         not_you: "Vous n'êtes pas %name% ?"
@@ -24414,7 +24427,7 @@ online_venue:
                 help: "Seulement les personnes de votre liste, avec un compte MySpeedPuzzling. Tout le monde saisit le mot de passe."
             balanced:
                 title: "Équilibrée"
-                help: "Votre liste, et d'autres dès que vous les laissez entrer. Seuls ceux que nous ne reconnaissons pas saisissent le mot de passe : les joueurs connectés de votre liste, le QR code de la salle et les appareils mémorisés %days% jours s'en passent."
+                help: "Votre liste, et d'autres dès que vous les laissez entrer ; les joueurs connectés choisissent leur nom ou entrent tout de suite. Seuls ceux que nous ne reconnaissons pas saisissent le mot de passe : les joueurs connectés de votre liste, le QR code de la salle et les appareils mémorisés %days% jours s'en passent."
             convenient:
                 title: "La plus pratique"
                 help: "Toute personne ayant l'adresse, selon les règles du lien d'inscription. Personne ne saisit de mot de passe. Invités bienvenus."
@@ -24428,6 +24441,11 @@ online_venue:
             list_and_asked: "Ma liste, et les personnes que je laisse entrer"
             anyone: "Toute personne ayant l'adresse"
             help: "Une nouvelle personne entre tout de suite seulement par le lien d'inscription de la compétition et une manche individuelle ouverte à l'inscription. Sinon, elle vous attend."
+        signed_in:
+            label: "Personnes connectées absentes de ma liste"
+            pick: "Elles choisissent leur nom ou entrent tout de suite"
+            wait: "Elles m'attendent"
+            help: "Elles choisissent un nom libre de votre liste qui correspond au nom de leur profil, ou entrent comme nouvelles. Une compétition avec inscription (payante, par exemple) vous attend toujours, tout comme une compétition dont le lien d'inscription n'accepte personne en ce moment."
         passcode:
             label: "Qui saisit le mot de passe"
             everyone: "Tout le monde"
@@ -24634,6 +24652,7 @@ online_venue:
             passcode: "mot de passe"
             open: "porte ouverte"
             personal_link: "lien personnel"
+            picked_name: "a choisi son nom"
     links_card:
         title: "Salle en ligne"
         line: "Les gens entrent sur %address%."

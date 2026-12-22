@@ -61,11 +61,18 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::getContainer()->get(PartnersOfEvent::class)->forget(OnlineVenueScene::COMPETITION);
     }
 
-    public function testEachPairAndTeamRoundIsAFoldedQuestionAndThePairIsOnTheCompetitionPage(): void
+    /**
+     * venue.md "As built: A1": the questions are the check-in's own step after the name - "Who is your partner?", one
+     * question a round, and one big "I'll tell the organiser later" for all of them. One form, two screens: without a
+     * script both stand one under the other and either button checks in.
+     */
+    public function testPairAndTeamRoundsAreTheirOwnStepAfterTheNameAndThePairIsOnTheCompetitionPage(): void
     {
-        // Individual rounds only: the form is what it was
+        // Individual rounds only: the form is what it was - one step, its button checks in
         $crawler = $this->browser->request('GET', self::PAGE);
-        self::assertCount(0, $crawler->filter('[data-venue-teams]'));
+        self::assertCount(0, $crawler->filter('[data-venue-teams], [data-venue-partner-step]'));
+        self::assertSame('submit', $crawler->filter('[data-venue-submit]')->attr('type'));
+        self::assertSame('Check in', trim($crawler->filter('[data-venue-submit] [data-online-venue-form-target="label"]')->text()));
         self::assertNull($this->browser->getCookieJar()->get(OnlineVenueCookie::DEVICE_NAME, self::PAGE), 'Nothing is counted there');
         // ... and so is the competition page: nobody asks whom they play with
         $this->startCountingQueries($this->browser);
@@ -81,9 +88,27 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
-        self::assertSame([$pairs, $teams, $open], $crawler->filter('details[data-venue-team]')->extract(['data-venue-team']));
-        self::assertCount(0, $crawler->filter('details[data-venue-team][open]'), 'Folded');
-        self::assertCount(3, $crawler->filter('.online-venue-later'), 'An opened question can be answered with "I don\'t know yet"');
+        // Step one: the name and a "Next" that only the script shows (without it, both steps stand and the step's buttons submit)
+        $next = $crawler->filter('[data-venue-step="check-in"] [data-venue-submit]');
+        self::assertSame('button', $next->attr('type'));
+        self::assertSame('online-venue-form#next', $next->attr('data-action'));
+        self::assertNotNull($next->attr('hidden'));
+        self::assertSame('Next', trim($next->filter('[data-online-venue-form-target="label"]')->text()));
+        // Step two: a question a round, never folded, then "Check in" and the one big "I'll tell the organiser later"
+        $step = $crawler->filter('form[data-venue-form] [data-venue-partner-step]');
+        self::assertCount(1, $step);
+        self::assertNull($step->attr('data-venue-partner-error'));
+        self::assertSame([$pairs, $teams, $open], $step->filter('section[data-venue-team]')->extract(['data-venue-team']));
+        self::assertCount(0, $crawler->filter('details[data-venue-team], .online-venue-later'), 'No folds, no box a round');
+        self::assertSame('Who is your partner?', trim($step->filter('[data-venue-team="' . $pairs . '"] .online-venue-team-question strong')->text()));
+        // The round's name once when the kind says the same ("Pairs", never "Pairs · Pairs"); one help line
+        self::assertSame(['Pairs', 'Teams · Teams of 4', 'Open teams · Teams'], $step->filter('[data-venue-team-round]')->each(static fn (Crawler $round): string => trim($round->text())));
+        self::assertSame('Your partner can also check in on their own phone.', trim($step->filter('[data-venue-team="' . $pairs . '"] .online-join-why')->last()->text()));
+        self::assertSame('submit', $step->filter('[data-venue-partner-submit]')->attr('type'));
+        $later = $step->filter('button[data-venue-later-all]');
+        self::assertSame(['submit', 'teams_later', '1'], [$later->attr('type'), $later->attr('name'), $later->attr('value')]);
+        self::assertNotNull($later->attr('formnovalidate'));
+        self::assertSame("I'll tell the organiser later", trim($later->filter('[data-venue-busy-label]')->text()));
         self::assertCount(0, $crawler->filter('[data-online-venue-form-target="same"]'), 'A pair, four and an open team: no two of one size');
         self::assertCount(1, $crawler->filter('[data-venue-team="' . $pairs . '"] [data-online-join-target="partner"]'));
         self::assertCount(3, $crawler->filter('[data-venue-team="' . $teams . '"] [data-online-join-target="partner"]:not([hidden])'));
@@ -96,7 +121,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         // What is wrong stands at its field, and what was typed stays
         $crawler = $this->checkIn('Arthur Anonymous', [$teams => ['members' => [['name' => 'Wren Newcomer'], ['name' => ''], ['name' => 'wren newcomer']], 'name' => 'Corners']]);
         self::assertResponseStatusCodeSame(422);
-        $question = $crawler->filter('details[data-venue-team="' . $teams . '"][open]');
+        // ... and the page opens on the partner step (the script reads the mark)
+        self::assertCount(1, $crawler->filter('[data-venue-partner-step][data-venue-partner-error]'));
+        $question = $crawler->filter('section[data-venue-team="' . $teams . '"]');
         self::assertCount(1, $question);
         self::assertSame('You typed this name twice.', $question->filter('#venue-partner-' . $teams . '-2-error')->text());
         self::assertSame(['Wren Newcomer', '', 'wren newcomer', 'Corners'], $question->filter('input[type="text"]')->extract(['value']));
@@ -115,18 +142,30 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->database->executeStatement("UPDATE competition_round SET category = 'duo', starts_at = starts_at + INTERVAL '2 hours 45 minutes' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);
 
         $crawler = $this->browser->request('GET', self::PAGE);
-        self::assertCount(2, $crawler->filter('details[data-venue-team][open]'));
-        self::assertCount(2, $crawler->filter('.online-venue-later input'));
+        self::assertCount(2, $crawler->filter('[data-venue-partner-step] section[data-venue-team]'));
+        self::assertCount(1, $crawler->filter('[data-venue-partner-step] [data-venue-later-all]'));
 
         // Asked of everybody, whoever is on the list
         foreach (['Arthur Anonymous', 'Quinn Newcomer'] as $name) {
             $crawler = $this->checkIn($name, [$pairs => ['members' => [['name' => ' ']], 'name' => '']]);
             self::assertResponseStatusCodeSame(422);
-            self::assertStringContainsString("I don't know yet", $crawler->filter('#venue-partner-' . $pairs . '-0-error')->text());
+            self::assertStringContainsString("I'll tell the organiser later", $crawler->filter('#venue-partner-' . $pairs . '-0-error')->text());
         }
 
-        $this->checkIn('Arthur Anonymous', [$pairs => ['members' => [['name' => '']], 'name' => '', 'later' => '1']]);
+        // "I'll tell the organiser later": every round later at once, whatever was typed meanwhile - in, without a partner
+        $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+            'name' => 'Arthur Anonymous',
+            'teams' => [$pairs => ['members' => [['name' => 'Half Typed']], 'name' => '']],
+            'teams_later' => '1',
+        ]);
         self::assertResponseRedirects('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, 303);
+        self::assertSame([], $this->database->fetchFirstColumn("SELECT id FROM competition_participant WHERE name = 'Half Typed'"));
+        $states = array_column($this->partnersOn($this->browser->followRedirect()), 'state');
+        self::assertNotContains('with', $states, 'Nobody named as the partner');
     }
 
     /**

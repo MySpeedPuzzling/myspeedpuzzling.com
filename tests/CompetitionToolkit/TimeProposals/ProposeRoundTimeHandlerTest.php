@@ -138,9 +138,11 @@ final class ProposeRoundTimeHandlerTest extends KernelTestCase
             self::db()->executeStatement('DELETE FROM competition_time_proposal');
         }
 
-        // A claim from a name stays refused
-        self::db()->executeStatement("UPDATE competition_participant SET connected_via = 'claim' WHERE id = :id", ['id' => OfficialResultsFixture::PARTICIPANT_EVA]);
-        self::assertSame('linked_after_start', self::propose(self::UNNAMED_PAIR, PlayerFixture::PLAYER_PRIVATE, roundId: OfficialResultsFixture::ROUND_PAIRS)->reason);
+        // A claim from a name stays refused - and so does the online venue's "Is this you?" (a profile name picked it)
+        foreach (['claim', 'venue_match'] as $method) {
+            self::db()->executeStatement('UPDATE competition_participant SET connected_via = :via WHERE id = :id', ['via' => $method, 'id' => OfficialResultsFixture::PARTICIPANT_EVA]);
+            self::assertSame('linked_after_start', self::propose(self::UNNAMED_PAIR, PlayerFixture::PLAYER_PRIVATE, roundId: OfficialResultsFixture::ROUND_PAIRS)->reason, $method);
+        }
     }
 
     public function testALinkMadeAfterTheRoundsStartIsRefused(): void

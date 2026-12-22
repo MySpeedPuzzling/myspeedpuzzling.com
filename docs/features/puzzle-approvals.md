@@ -89,6 +89,14 @@ record form (`PuzzleRecordFormType` + `PuzzleRecordFormData`; partials `admin/_p
 `image-editor` itself) / `_note`),
 shared with the direct edit below.
 
+**Turning the picture** (a player's ask, 2026-12-22): a sideways picture needs no new photo. "Suggest a change" shows
+the current picture with ⟲ ⟳ (`picture_turn_controller.js`, hidden field `pictureTurn` = 90 / 180 / 270, `PictureTurn`);
+the handler turns the stored picture itself (`ImageOptimizer::turned()`, same format and quality) and files it as the
+proposed image like an uploaded one - locked, reviewed and approved the same way. A new photo goes before a turn; the
+record version refuses a turn of a picture replaced meanwhile. Every photo drop area (this form, the add form, the
+admin's) also has a Rotate button on a newly chosen photo (`file_drop_area_controller.js`, `assets/photo_turn.js` - no
+modal, so it works inside one), and so has the box photo in multiscan.
+
 - **Prefilled**: the proposed value where the player proposed a change, the puzzle as it is now everywhere else
   (`PuzzleRecordFormData::fromChangeRequest()`). "Current" is the live puzzle; when it changed since the proposal,
   the value at the time is shown too.

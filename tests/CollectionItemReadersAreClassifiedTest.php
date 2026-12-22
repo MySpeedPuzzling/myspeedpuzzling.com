@@ -116,7 +116,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetWhoAddedPuzzles.php' => [1, 'A name per item id for a list the caller already has - a finished item adds nothing to it.'],
         'Query/GetYourCopy.php' => [1, 'One item of the owner\'s.'],
         'Query/SearchPuzzle.php' => [1, 'The main collection, where nothing is finished.'],
-        'Repository/DataImportRowRepository.php' => [2, 'The main collection, where nothing is finished.'],
+        'Repository/DataImportRowRepository.php' => [3, 'The main collection, where nothing is finished.'],
     ];
 
     /** @var null|array<string, string> the tests read the same files - scanned once */

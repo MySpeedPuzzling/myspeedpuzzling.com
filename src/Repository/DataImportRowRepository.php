@@ -1202,7 +1202,7 @@ SQL, [
     /**
      * The rows of an import that link to a photo of the player's own and have a place for it (docs/features/data-import/
      * photos.md): the result the row stands for, or - of a row that is no result - the puzzle in the player's collection.
-     * `r`, `data_import`, `result`, `item`, and `photo_there.now`; the parameter is `importId`.
+     * `r`, `data_import`, `result`, `item`, `photo.link` and `photo_there.now`; the parameter is `importId`.
      *
      * Of a waiting row the named result is only a hint of the pairing - the same day and time, maybe of another puzzle: it
      * counts when it is the very puzzle, or came from an earlier import (as `known` in GetImportAddScreen: "on your
@@ -1210,6 +1210,18 @@ SQL, [
      * change it. An owned puzzle that was unlisted and is matched now is found by the item its matching made.
      */
     public static function sqlRowsWithPhoto(): string
+    {
+        return self::sqlRowsLinkingToPhoto() . "\n    AND (result.id IS NOT NULL OR item.id IS NOT NULL)";
+    }
+
+    /**
+     * The same rows and those without a place for the photo - `photo_waits.for_match`: the row's puzzle is kept as unlisted
+     * and not matched yet (a result that stayed unlisted after the match, e.g. without a day, is nothing to match).
+     *
+     * The link is what the row was read as (`parsed`), else the cell itself: a row that was added before its sheet was read
+     * as Puzzle Tracker's export is never parsed again (canBeParsed()), so its link is in `cells` only.
+     */
+    public static function sqlRowsLinkingToPhoto(): string
     {
         $pattern = PuzzleTrackerPhoto::PATTERN;
 
@@ -1220,19 +1232,41 @@ LEFT JOIN puzzle_solving_time result ON result.id = COALESCE(r.solving_time_id, 
     AND result.player_id = data_import.player_id
     AND result.created_via IS DISTINCT FROM 'event_import'
 LEFT JOIN data_import_puzzle import_puzzle ON import_puzzle.id = r.import_puzzle_id
-LEFT JOIN collection_item item ON r.solving_time_id IS NULL
+LEFT JOIN LATERAL (
+    -- Two lookups by an index: with an OR / CASE every row would be held against the player's whole collection
+    SELECT owned.id
+    FROM collection_item owned
+    WHERE r.made->'unlisted' IS NULL
+        AND owned.puzzle_id = import_puzzle.puzzle_id
+        AND owned.player_id = data_import.player_id
+        AND owned.collection_id IS NULL
+    UNION ALL
+    SELECT owned.id
+    FROM unlisted_ownership kept
+    JOIN collection_item owned ON owned.id = kept.converted_item_id
+    WHERE r.made->'unlisted' IS NOT NULL
+        AND kept.import_row_id = r.id
+        AND kept.kind = 'owned'
+        AND owned.player_id = data_import.player_id
+        AND owned.collection_id IS NULL
+) item ON r.solving_time_id IS NULL
     AND r.already_yours_solving_time_id IS NULL
     AND r.state IN ('added', 'already_yours')
-    AND item.player_id = data_import.player_id
-    AND item.collection_id IS NULL
-    AND CASE
-        WHEN r.made->'unlisted' IS NULL THEN item.puzzle_id = import_puzzle.puzzle_id
-        ELSE item.id IN (SELECT kept.converted_item_id FROM unlisted_ownership kept WHERE kept.import_row_id = r.id AND kept.kind = 'owned')
-    END
 CROSS JOIN LATERAL (SELECT CASE
     WHEN result.id IS NOT NULL THEN result.finished_puzzle_photo IS NOT NULL
     ELSE EXISTS (SELECT 1 FROM copy_photo WHERE copy_photo.collection_item_id = item.id)
 END AS now) photo_there
+CROSS JOIN LATERAL (SELECT COALESCE(r.parsed->>'pictureUrl', (
+    SELECT cell.value->>'v'
+    FROM jsonb_each(CASE WHEN jsonb_typeof(r.cells) = 'object' THEN r.cells ELSE '{}' END) cell
+    WHERE cell.value->>'v' ~ '{$pattern}'
+    ORDER BY cell.key
+    LIMIT 1
+)) AS link) photo
+CROSS JOIN LATERAL (SELECT result.id IS NULL AND item.id IS NULL AND r.state = 'added' AND (
+    EXISTS (SELECT 1 FROM unlisted_result kept JOIN unlisted_puzzle ON unlisted_puzzle.id = kept.unlisted_puzzle_id WHERE kept.import_row_id = r.id AND kept.converted_at IS NULL AND unlisted_puzzle.paired_puzzle_id IS NULL)
+    OR EXISTS (SELECT 1 FROM unlisted_ownership kept JOIN unlisted_puzzle ON unlisted_puzzle.id = kept.unlisted_puzzle_id WHERE kept.import_row_id = r.id AND kept.kind = 'owned' AND kept.converted_at IS NULL AND unlisted_puzzle.paired_puzzle_id IS NULL)
+) AS for_match) photo_waits
 WHERE r.import_id = :importId
     AND (
         r.state IN ('added', 'already_yours')
@@ -1242,8 +1276,7 @@ WHERE r.import_id = :importId
             AND (r.already_yours_how = 'earlier_import' OR result.puzzle_id = import_puzzle.puzzle_id)
         )
     )
-    AND r.parsed->>'pictureUrl' ~ '{$pattern}'
-    AND (result.id IS NOT NULL OR item.id IS NOT NULL)
+    AND photo.link ~ '{$pattern}'
 SQL;
     }
 
@@ -1258,7 +1291,7 @@ SQL;
 
         /** @var false|array{row_id: string, link: string, solving_time_id: null|string, collection_item_id: null|string, has_photo: bool} $row */
         $row = $this->entityManager->getConnection()->executeQuery(<<<SQL
-SELECT r.id AS row_id, r.parsed->>'pictureUrl' AS link, result.id AS solving_time_id, item.id AS collection_item_id, photo_there.now AS has_photo
+SELECT r.id AS row_id, photo.link, result.id AS solving_time_id, item.id AS collection_item_id, photo_there.now AS has_photo
 {$rows}
     AND r.photo IS NULL
 ORDER BY r.id

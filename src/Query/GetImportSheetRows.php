@@ -133,13 +133,15 @@ SQL, ['importId' => $importId, 'settingUp' => DataImportStatus::SettingUp->value
      * of cells (the row that crosses the bound is the page's last; a page always holds a row while one is left):
      * a row may hold megabytes, and five hundred of them must never be in memory at once.
      *
-     * @return list<array{id: string, number: int, cells: array<int, array<string, mixed>>, answers: array<mixed>}>
+     * `settled`: something was made of the row (DataImportRow::canBeParsed() says no) - a parse leaves it as it is.
+     *
+     * @return list<array{id: string, number: int, cells: array<int, array<string, mixed>>, answers: array<mixed>, settled: bool}>
      */
     public function page(string $sheetId, int $afterRowNumber, int $limit, null|int $throughRow = null, int $maxBytes = DataImportLimits::BYTES_PER_BATCH): array
     {
-        /** @var list<array{id: string, row_number: int, cells: null|string, answers: null|string}> $rows */
+        /** @var list<array{id: string, row_number: int, cells: null|string, answers: null|string, settled: bool}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
-SELECT sized.id, sized.row_number, stored.cells, stored.answers
+SELECT sized.id, sized.row_number, stored.cells, stored.answers, stored.state NOT IN ('waiting', 'left_out') AS settled
 FROM (
     SELECT next.id, next.row_number, COALESCE(SUM(next.bytes) OVER (ORDER BY next.row_number ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS bytes_before
     FROM (
@@ -162,7 +164,7 @@ SQL, ['sheetId' => $sheetId, 'after' => $afterRowNumber, 'through' => $throughRo
             $cells = self::json($row['cells']) ?? [];
 
             // What the player said about the row itself (AnswerImportRows) is read with it: every parse honours it
-            return ['id' => $row['id'], 'number' => $row['row_number'], 'cells' => $cells, 'answers' => self::json($row['answers']) ?? []];
+            return ['id' => $row['id'], 'number' => $row['row_number'], 'cells' => $cells, 'answers' => self::json($row['answers']) ?? [], 'settled' => $row['settled']];
         }, $rows);
     }
 

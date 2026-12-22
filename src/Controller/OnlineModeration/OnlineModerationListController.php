@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\Lounge\LoungeModerationView;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,7 @@ final class OnlineModerationListController extends AbstractController
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
         private readonly LoungeModerationView $loungeModerationView,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -54,6 +56,7 @@ final class OnlineModerationListController extends AbstractController
                 $competitionId,
                 OnlineModerationController::query($request, 'day'),
                 OnlineModerationController::query($request, 'round'),
+                $this->retrieveLoggedUserProfile->getProfile()?->playerId,
             ),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');

@@ -158,6 +158,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
              VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
         );
+        // Her table (F3): she opened it and wrote there, the viewer sat down with her (no other round calls the tables back)
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $tableId = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Her table', false));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage(\Ramsey\Uuid\Uuid::uuid7()->toString(), OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, null, 'Hello from her table', $tableId));
         self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
@@ -166,7 +173,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $surfaces = [];
 
-        foreach (['lounge', 'venue'] as $endpoint) {
+        foreach (['lounge', 'venue', 'lounge?table=' . $tableId] as $endpoint) {
             $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
             self::assertResponseIsSuccessful($endpoint);
             $surfaces[$endpoint] = (string) $browser->getResponse()->getContent();
@@ -175,12 +182,15 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString('Hello from the lounge', $surfaces['lounge'], 'Her line is not read - no canary.');
         self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $surfaces['venue'], 'Her microphone is not listed - no canary.');
         self::assertStringContainsString('"cameras":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"', $surfaces['venue'], 'Her camera is not listed - no canary.');
+        self::assertStringContainsString('Hello from her table', $surfaces['lounge?table=' . $tableId], 'Her line at the table is not read - no canary.');
+        self::assertStringContainsString('"seats":["' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $surfaces['venue'], 'Her seat is not listed - no canary.');
 
         TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
         $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation');
         self::assertResponseIsSuccessful();
         $surfaces['moderation'] = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('Arthur Anonymous', $surfaces['moderation'], 'She is not listed for the hosts - no canary.');
+        self::assertStringContainsString('data-moderation-table="' . $tableId . '"', $surfaces['moderation'], 'Her table is not listed for the hosts - no canary.');
 
         foreach ($surfaces as $surface => $content) {
             self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);

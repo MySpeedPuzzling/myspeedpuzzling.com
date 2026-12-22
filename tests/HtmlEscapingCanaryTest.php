@@ -613,6 +613,36 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * A lounge table (F3, venue-parts.md §4 "Tables") on the hosts' moderation lists: its name and a line of its chat are a
+     * puzzler's text (on the puzzler's phone lounge_tables.js sets both with textContent - tests/online-lounge-panel-harness.mjs)
+     */
+    public function testALoungeTableOnTheModerationPage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $tableId = Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'T ' . self::PAYLOAD, false));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage(Uuid::uuid7()->toString(), OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, null, 'Rude at the table ' . self::PAYLOAD, $tableId));
+        // The host visits it: the table's chat is shown on the lists
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\VisitOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, $tableId, PlayerFixture::PLAYER_ADMIN));
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation/list');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('data-moderation-visiting="' . $tableId . '"', $content, 'The visit is not shown - no canary.');
+        self::assertStringContainsString('Rude at the table ', $content, 'The table\'s line is not listed - no canary.');
+        self::assertStringContainsString('T ' . self::ESCAPED, $content, 'The table\'s name is not listed - no canary.');
+        $this->assertEscaped($content, 'moderation lists with a table');
+    }
+
+    /**
      * The join link's pages (join-link.md §3.4): the event's and the round's names on the form, the joiner's and their
      * partner's and team's names on "You're in"
      */

@@ -7,10 +7,12 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Message\HideLoungeCamera;
+use SpeedPuzzling\Web\Message\LeaveOnlineTable;
 use SpeedPuzzling\Web\Message\StopSpeaking;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * A Done that stands, an undo or "Keep puzzling" moved the board: who may be in the lounge changed (venue-parts.md §4
@@ -25,6 +27,7 @@ final readonly class LoungeSolvingAgain
         private LoungeSignal $loungeSignal,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private MessageBusInterface $messageBus,
+        private LoungeRemoval $loungeRemoval,
         private LoggerInterface $logger,
     ) {
     }
@@ -40,9 +43,25 @@ final readonly class LoungeSolvingAgain
 
             if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, fresh: true)) {
                 // Of a pair or team every member is: one took the Done back for all
+                $leftTables = [];
+
                 foreach ($this->solversOf($access) as $participantId) {
                     $this->messageBus->dispatch(new StopSpeaking($access->competition->id->toString(), $day->scope, $participantId));
+
+                    // Off their table too (F3) - and out of its video room: nobody solving is heard or seen there
+                    $left = $this->messageBus->dispatch(new LeaveOnlineTable($access->competition->id->toString(), $day->scope, $participantId))
+                        ->last(HandledStamp::class)?->getResult();
+
+                    foreach (is_array($left) ? $left : [] as $tableId) {
+                        if (is_string($tableId)) {
+                            $leftTables[$tableId][] = $participantId;
+                        }
+                    }
                 }
+
+                // Queued: this runs inside the solve's own events POST, which never waits on RealtimeKit - the read rule
+                // already leaves somebody solving out of every table's voices and key
+                $this->loungeRemoval->fromTables($access->competition->id->toString(), $leftTables, queued: true);
 
                 // Their lounge camera too (F2): solving again, the round's own camera goes on by the round's rules
                 $this->messageBus->dispatch(new HideLoungeCamera(

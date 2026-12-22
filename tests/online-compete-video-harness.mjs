@@ -349,8 +349,8 @@ function fakeRooms({ failFirst = 0 } = {}) {
 
 function tokenServer(answers = {}) {
     const requests = [];
-    const requestToken = async (room, role) => {
-        requests.push({ room, role });
+    const requestToken = async (room, role, tableId = null) => {
+        requests.push(tableId === null ? { room, role } : { room, role, tableId });
         const answer = answers[room];
 
         if (typeof answer === 'function') {
@@ -1570,6 +1570,59 @@ const scenarios = {
         const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
         const from = source.indexOf('    cameOnline() {');
         assert.match(source.slice(from, source.indexOf('\n    }\n', from)), /this\.videoPage\?\.networkIsBack\(\);/);
+    },
+
+    async 'F3: a lounge table is a room of its own - the same role moves there with the table\'s key, back to the hall after; a refused table key is never asked again, and the round\'s camera always wins'() {
+        let refuseTable = false;
+        const { video, rooms, server, timers } = runtime({
+            answers: {
+                table: () => (refuseTable ? { kind: 'client', data: { error: 'not_at_table' } } : { kind: 'ok', data: { provider: 'realtimekit', token: 'table-key' } }),
+            },
+        });
+        const refused = [];
+        // Between two rounds: in the hall, the round's camera not going out
+        video.apply({ ...HALL_CAMERA, publish: false, camera: new FakeTrack() });
+        await settle();
+        assert.deepEqual(server.requests, [{ room: 'hall', role: 'camera' }]);
+
+        // Sat down at Table t-1: the hall is left, the table's room joined with the same role
+        video.lounge({ voices: ['h:*'], hear: true, table: 't-1', onTableRefused: (table, code) => refused.push([table, code]) });
+        await settle();
+        assert.deepEqual(server.requests.at(-1), { room: 'table', role: 'camera', tableId: 't-1' });
+        assert.equal(rooms.sessions.length, 2);
+        assert.equal(rooms.sessions[0].left, true, 'the hall\'s session left');
+        assert.equal(video.loungeStatus().roundCamera, false);
+
+        // The page's plan again (every state change): the same table, no new key
+        video.apply({ ...HALL_CAMERA, publish: false });
+        await settle();
+        assert.equal(server.requests.length, 2, 'no flapping between the hall and the table');
+
+        // "Get ready": the round's camera goes out - in the hall, never into a table room, while it lasts
+        video.apply({ ...HALL_CAMERA, publish: true });
+        await settle();
+        assert.deepEqual(server.requests.at(-1), { room: 'hall', role: 'camera' });
+        assert.equal(video.loungeStatus().roundCamera, true, 'the panel is told: the table is a chat meanwhile');
+        video.lounge({ voices: ['h:*'], hear: true, table: 't-1' });
+        await settle();
+        assert.equal(server.requests.filter((request) => request.room === 'table').length, 1, 'no table key while the round\'s camera goes out');
+        video.apply({ ...HALL_CAMERA, publish: false });
+        await settle();
+        assert.deepEqual(server.requests.at(-1), { room: 'table', role: 'camera', tableId: 't-1' }, 'back at the table after');
+
+        // Up from the table: the hall again
+        video.lounge({ voices: ['h:*'], hear: true });
+        await settle();
+        assert.deepEqual(server.requests.at(-1), { room: 'hall', role: 'camera' });
+
+        // The seat is gone by the time the key is asked: refused, told once, never asked again
+        refuseTable = true;
+        video.lounge({ voices: ['h:*'], hear: true, table: 't-2', onTableRefused: (table, code) => refused.push([table, code]) });
+        await settle();
+        await timers.advance(60_000);
+        await settle();
+        assert.deepEqual(refused, [['t-2', 'not_at_table']]);
+        assert.equal(server.requests.filter((request) => request.tableId === 't-2').length, 1, 'no retry of a table key');
     },
 
     async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {

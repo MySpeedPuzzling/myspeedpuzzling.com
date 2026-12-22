@@ -32,7 +32,8 @@ export class RoomLink {
     /**
      * @param {object} options
      * @param {string} options.tokenUrl          online_video_token
-     * @param {'hall'|'studio'} options.room
+     * @param {'hall'|'studio'|'table'} options.room
+     * @param {string|null} [options.tableId]  a lounge table a host visits (F3, room `table`)
      * @param {boolean} [options.call]           the control room: this microphone is a call, always heard (host_voices.js)
      * @param {string} options.csrfToken         the stateless CSRF token of the organiser's JSON endpoints
      * @param {object} [options.joinOptions]     more of joinRoom()'s options (connectOptions, …)
@@ -42,9 +43,10 @@ export class RoomLink {
      *        unreachable | unavailable | sign_in | forbidden
      * @param {function(object): Promise<object>} [options.join]  joinRoom - replaced in tests
      */
-    constructor({ tokenUrl, room, call = false, csrfToken, joinOptions = {}, onSession, onLost, onStatus, join = joinRoom }) {
+    constructor({ tokenUrl, room, tableId = null, call = false, csrfToken, joinOptions = {}, onSession, onLost, onStatus, join = joinRoom }) {
         this.tokenUrl = tokenUrl;
         this.room = room;
+        this.tableId = tableId;
         this.call = call;
         this.csrfToken = csrfToken;
         this.joinOptions = joinOptions;
@@ -98,7 +100,7 @@ export class RoomLink {
         this.timer = null;
         this.setStatus(this.connectingStatus());
 
-        const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room, ...(this.call ? { call: true } : {}) }, csrfToken: this.csrfToken });
+        const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room, ...(this.tableId !== null ? { tableId: this.tableId } : {}), ...(this.call ? { call: true } : {}) }, csrfToken: this.csrfToken });
 
         if (this.closed) {
             this.connecting = false;

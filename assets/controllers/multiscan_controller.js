@@ -440,6 +440,41 @@ export default class extends Controller {
         const metadata = prepared !== file ? read : null;
         input.value = '';
 
+        this.keepPhoto(box, ean, prepared, metadata);
+    }
+
+    /** A sideways photo turned by a quarter: kept and uploaded like one taken again */
+    async turnPhoto(event) {
+        const button = event.currentTarget;
+        const box = button.closest('.multiscan-photo');
+        const ean = box ? box.getAttribute('data-multiscan-photo-for') : '';
+        const photo = ean ? this.photos.get(ean) : null;
+
+        if (!photo || this.creating) {
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            const { turnedPhoto } = await import('../photo_turn.js');
+            // Read before the turn: the canvas drops the EXIF
+            const metadata = photo.metadata || await readPhotoMetadata(photo.file);
+            const turned = await turnedPhoto(photo.file);
+
+            // Taken again, saved or gone meanwhile
+            if (this.photos.get(ean) === photo && !this.creating) {
+                this.keepPhoto(box, ean, turned, metadata);
+            }
+        } catch (error) {
+            // It stays as it is
+            console.warn('The photo could not be turned', error);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    keepPhoto(box, ean, prepared, metadata) {
         const previousToken = this.photos.get(ean)?.upload?.token || null;
         this.forgetPhoto(ean);
 

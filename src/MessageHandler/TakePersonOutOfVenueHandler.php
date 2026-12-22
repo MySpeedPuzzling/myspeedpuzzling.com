@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Repository\OnlineRaisedHandRepository;
+use SpeedPuzzling\Web\Repository\OnlineTableRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeLog;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
@@ -35,6 +36,7 @@ readonly final class TakePersonOutOfVenueHandler
         private LiveVideoVoiceRepository $liveVideoVoiceRepository,
         private OnlineRaisedHandRepository $onlineRaisedHandRepository,
         private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
+        private OnlineTableRepository $onlineTableRepository,
         private LiveVideoBanRepository $liveVideoBanRepository,
         private PlayerRepository $playerRepository,
         private LoungeLog $loungeLog,
@@ -64,6 +66,11 @@ readonly final class TakePersonOutOfVenueHandler
             if ($camera->isShown()) {
                 $this->onlineLoungeCameraRepository->delete($camera);
             }
+        }
+
+        // Off every table and knock of theirs (F3) - the caller takes them out of every video room of the event, tables too
+        foreach ($this->onlineTableRepository->seatsOfParticipants($competitionId, $ids) as $seat) {
+            $this->onlineTableRepository->deleteSeat($seat);
         }
 
         if ($message->forRestOfEvent) {

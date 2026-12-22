@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -508,6 +509,26 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-group="newcomers"] [data-venue-person="' . strtolower($zoe) . '"]'));
         self::assertCount(0, $crawler->filter('[data-venue-not-on-list]'));
         self::assertStringStartsWith('Nobody on the list has that name', $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-instead-unknown]')->text());
+    }
+
+    /**
+     * Nobody going yet and the join link on: no list either - the first person waiting is "Not on your list" of no list
+     */
+    public function testAnOpenLinkWithNobodyGoingYetUsesNoListWords(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $this->messageBus->dispatch(new ChangeOnlineRoundJoining(OnlineVenueScene::COMPETITION, OnlineVenueScene::SOLO, false, OnlineJoinCloses::AtStart));
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        $early = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($early, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Ada Early', null, OnlineToken::generate()));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Not on your list', $crawler->filter('[data-venue-waiting="' . $early . '"] [data-venue-not-on-list]')->text());
+        self::assertCount(0, $crawler->filter('[data-venue-group="newcomers"], [data-venue-person]'));
+        self::assertStringContainsString('somebody here has the same or a similar name', $crawler->filter('#venue-waiting')->text());
     }
 
     /**

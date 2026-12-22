@@ -197,6 +197,8 @@ final class OnlineTimingRoundsTest extends KernelTestCase
             );
         }
         self::assertSame([1, 'Online Round'], $gapOf());
+        // "Not entered" counts the same one person: the page shows the gap line alone (OnlineLinksControllerTest)
+        self::assertSame(1, $this->rounds($both)[1]->notEntered);
 
         // Did not start is no finish
         $this->sql('UPDATE competition_participant_round SET result_seconds = NULL, result_did_not_start = true WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);

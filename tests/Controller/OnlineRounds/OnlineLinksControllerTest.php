@@ -118,8 +118,8 @@ final class OnlineLinksControllerTest extends WebTestCase
     }
 
     /**
-     * B4 "no silent gaps": the next round says who finished the earlier one today and is not in it - a count, the way to
-     * its tab of the participants sheet, and it stands alone (no "not entered" beside it)
+     * B4 "no silent gaps": the next round says who finished the earlier one today and is not in it - a count and the way to
+     * its tab of the participants sheet, first; "Nobody is in" stays, "not entered" only when it counts more people
      */
     public function testTheNextRoundSaysWhoFinishedTheEarlierOneAndIsNotInIt(): void
     {
@@ -149,10 +149,33 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertSame('2 people who finished Online Round are not in Pairs 1 · Add them', trim($row->filter('[data-online-round-gap]')->text()));
         parse_str((string) parse_url((string) $row->filter('[data-online-round-gap-add]')->attr('href'), PHP_URL_QUERY), $query);
         self::assertSame($pairs, $query['tab'] ?? null);
-        // One line: the gap, not also "N people going are not entered"
-        self::assertCount(0, $row->filter('[data-online-round-not-entered], [data-online-round-empty]'));
         // The earlier round says nothing of it
         self::assertCount(0, $crawler->filter('[data-online-round="' . $first . '"] [data-online-round-gap]'));
+        $lines = static fn (Crawler $row): array => $row->filter('[data-online-round-gap], [data-online-round-empty], [data-online-round-not-entered]')
+            ->each(static fn (Crawler $line): string => $line->attr('data-online-round-gap') !== null ? 'gap' : ($line->attr('data-online-round-empty') !== null ? 'empty' : 'not-entered'));
+
+        // Nobody is in the round yet: that is said too, after the gap
+        self::assertSame(['gap', 'empty'], $lines($row));
+
+        // Olivia is in: Arthur finished the solo round, Nora is going and in no round - the gap and the "not entered" line
+        // One pair, Olivia first and her partner later
+        $connection->executeStatement("INSERT INTO competition_team (id, round_id) VALUES ('018d0050-0000-0000-0000-0000000007a5', :round)", ['round' => $pairs]);
+        $enter = static function (string $participant, string $id) use ($connection, $pairs): void {
+            $connection->executeStatement(
+                "INSERT INTO competition_participant_round (id, participant_id, round_id, team_id, result_did_not_start) VALUES (:id, :participant, :round, '018d0050-0000-0000-0000-0000000007a5', false)",
+                ['id' => $id, 'participant' => $participant, 'round' => $pairs],
+            );
+        };
+        $enter(OnlineRoundsFixture::PARTICIPANT_CONNECTED, '018d0050-0000-0000-0000-0000000007a3');
+        $row = $browser->request('GET', self::LINKS)->filter('[data-online-round="' . $pairs . '"]');
+        self::assertSame(['gap', 'not-entered'], $lines($row));
+        self::assertSame('1', $row->filter('[data-online-round-gap]')->attr('data-online-round-gap'));
+        self::assertSame('2', $row->filter('[data-online-round-not-entered]')->attr('data-online-round-not-entered'));
+
+        // Nora too: everybody not entered finished the solo round, so the gap says it all
+        $enter(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, '018d0050-0000-0000-0000-0000000007a4');
+        $row = $browser->request('GET', self::LINKS)->filter('[data-online-round="' . $pairs . '"]');
+        self::assertSame(['gap'], $lines($row));
     }
 
     /**

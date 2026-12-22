@@ -745,7 +745,9 @@ the organiser's list and every list word is back.
 - Kept: "Missing" = going and not checked in at the venue, as with a list - somebody who joined by the link at home has
   not arrived until they check in. "Name on the list" (the told-apart name of a second person of one name) and "the list
   has just changed" speak of the page's own list.
-- Pinned by `OnlineVenueHostPagesTest::testAnEventWithAnOpenLinkAndNoListUsesNoListWords` (page and `?part=list`).
+- Nobody going yet with the join link on is no list too (the first waiting name is "Not on your list").
+- Pinned by `OnlineVenueHostPagesTest::testAnEventWithAnOpenLinkAndNoListUsesNoListWords` (page and `?part=list`) and
+  `testAnOpenLinkWithNobodyGoingYetUsesNoListWords`.
 
 ### As built: no silent gaps between rounds (B4, 2026-12-22)
 
@@ -753,7 +755,9 @@ The Online timing page says of the **next** round (`OnlineTimingRounds` `$next`,
 earlier round of the same event day and has no entry in it: "3 people who finished Solo 1 are not in Pairs 1 · Add them"
 (several earlier rounds contributing: "… finished earlier rounds today …"). "Add them" opens the participants sheet on
 the round's tab (`participants_sheet` `tab`) - "Copy people to other rounds" stays within one category, so it cannot
-copy Solo → Pairs, and nothing is preselected. The line replaces the round's "not entered" / "nobody is in" line.
+copy Solo → Pairs, and nothing is preselected. The line comes first in the round's row; "Nobody is in this round yet"
+stays below it, and "N people going are not entered" only when it counts more people than the gap (without a gap,
+as before).
 - **Who counts** (`GetFinishersMissingFromRounds::ofRounds()`, one statement for every next round, none until a round of
   the day has started or has results): going people (`CompetitionParticipantGoing`) with an official result (time or
   pieces; `COALESCE` of the team's and the entry's, did-not-start is none) or a standing Finished tap (tap ≥ the run's
@@ -763,7 +767,8 @@ copy Solo → Pairs, and nothing is preselected. The line replaces the round's "
 - `OnlineRoundGap` (`count`, `fromRound` = the one earlier round's name, null = several), plural texts
   `online_rounds.links.rounds.gap` / `gap_several` / `gap_add` (`OnlinePluralMessagesTest`).
 - Pinned by `OnlineTimingRoundsTest::testWhoFinishedAnEarlierRoundOfTheDayAndIsNotInTheNextOne` (pairs, the captain,
-  undo, DNS, another day, a started round, the statement) and `OnlineLinksControllerTest` (the line and its link).
+  undo, DNS, another day, a started round, the statement) and `OnlineLinksControllerTest` (the line, its link, and
+beside it: empty round → both, more not entered → both, the same people → the gap alone).
 
 ## 4. Two devices (C)
 

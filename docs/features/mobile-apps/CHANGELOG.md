@@ -25,6 +25,9 @@ request moves its item from here to the version's lines below when it merges; a 
   in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
   the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to
   every installed version already *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §7
+- **The next release, whichever it is:** the bundled path configuration knows the page asking for the two-factor code after
+  signing in - in the sign-in sheet, no pull to refresh. The server's rules bring it to every installed version already
+  *(both)* - [two-factor.md](../auth-hardening/two-factor.md)
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 

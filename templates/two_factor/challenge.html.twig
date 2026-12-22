@@ -12,8 +12,9 @@
     <h1 class="h3">{{ 'two_factor.challenge.title'|trans }}</h1>
     <p>{{ 'two_factor.challenge.lead'|trans }}</p>
 
-    {# keyboard-keep: the iOS app holds the field and its button above the keyboard (native_keyboard_keep.js) #}
-    <form class="keyboard-keep" method="post" action="{{ app.request.requestUri }}" novalidate>
+    {# keyboard-keep: the iOS app holds the field and its button above the keyboard (native_keyboard_keep.js).
+       replace: no Back from the page asked for to this one (the apps put a Back button on Home otherwise) #}
+    <form class="keyboard-keep" data-turbo-action="replace" method="post" action="{{ app.request.requestUri }}" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
         <label class="form-label" for="two-factor-code">{{ 'two_factor.code'|trans }}</label>
         <input class="form-control{{ failure ? ' is-invalid' }}" type="text" id="two-factor-code" name="code" autocomplete="one-time-code" maxlength="20" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required{% if failure %} aria-invalid="true" aria-describedby="two-factor-code-error"{% endif %}>

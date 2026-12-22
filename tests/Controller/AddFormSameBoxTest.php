@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -74,6 +75,31 @@ final class AddFormSameBoxTest extends WebTestCase
 
         self::assertCount(1, $this->suggested());
         self::assertContains($new, $this->suggested()[0]);
+    }
+
+    public function testABarcodeOfSeparateBoxesSuggestsNobodyAgain(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->known(PuzzleFixture::PUZZLE_500_01);
+        $this->known(PuzzleFixture::PUZZLE_500_02);
+        $database = self::getContainer()->get(Connection::class);
+        $id = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzle_box_separation (id, decided_at, decided_by_id) VALUES (:id, now(), :id)', ['id' => $id]);
+
+        foreach ([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02] as $puzzleId) {
+            $database->executeStatement('INSERT INTO puzzle_box_separation_item (id, separation_id, puzzle_id) VALUES (:id, :separation, :puzzle)', ['id' => Uuid::uuid7()->toString(), 'separation' => $id, 'puzzle' => $puzzleId]);
+        }
+
+        // "2 of 4" in the name shows the line; which of the separate boxes it is, the code does not say
+        $new = $this->add($browser, '/en/puzzle-add', 'Cats 2 of 4', ['same_box' => '1']);
+        self::assertSame([], $this->suggested());
+        self::assertCount(1, $browser->followRedirect()->filter('[data-testid="box-add-next"]'), 'the next one of the box can still follow');
+
+        // A puzzle with several codes: one may be its own, so none is filled in for the next
+        $database->executeStatement("UPDATE puzzle SET ean = :eans WHERE id = :id", ['eans' => self::EAN . ', 5900511505054', 'id' => $new]);
+        $form = $browser->request('GET', '/en/puzzle-add?box_with=' . $new);
+        self::assertSame('', (string) $form->filter('[name="puzzle_add_form[puzzleEans][0]"]')->attr('value'));
     }
 
     public function testNothingIsSuggestedUnasked(): void

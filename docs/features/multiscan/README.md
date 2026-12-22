@@ -53,7 +53,7 @@ would commit immediately, and lending sends a notification that cannot be unsent
 - **Duplicates never enter the tray** and never cost a request: the browser knows the codes in the
   tray and answers a repeat with a pulse on the existing row and a short note; the server also
   refuses a different EAN resolving to a puzzle already there. The scanner ignores a code for
-  ~2.5 s after accepting it.
+  ~2.5 s after accepting it, and as long as it stays in the picture (`ContinuousReads`, 2026-12-23).
 - **A box with several puzzles comes in whole** (2026-12-23): one entry, everything ticked, a tap leaves out what is missing.
   Design and rules: [`../multi-box/README.md`](../multi-box/README.md) "As built: part 3".
 - **Ambiguous EAN**: the row shows a chooser (image + pieces, whole boxes first, "In your library" beside what the player

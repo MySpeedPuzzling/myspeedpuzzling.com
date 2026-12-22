@@ -363,14 +363,17 @@ readonly final class PuzzleTextSearch
 
     /**
      * The puzzle comes in a box whose name contains the query (docs/features/multi-box/README.md) - "Happy Days No6" finds
-     * its four puzzles, whatever they are named. The same shape, tier and secrecy as artistTest().
+     * its four puzzles, whatever they are named. The same shape and tier as artistTest(). Said only of what the box page
+     * shows: approved puzzles without a secret, and at least two of them.
      */
     private static function boxTest(string $alias): string
     {
         return "({$alias}.id = ANY(ARRAY(SELECT pts_item.puzzle_id FROM puzzle_box pts_box"
             . ' INNER JOIN puzzle_box_item pts_item ON pts_item.puzzle_box_id = pts_box.id'
-            . ' WHERE pts_box.name_key LIKE :ptsArtistContains))'
-            . ' AND ' . self::codesPublic($alias) . ')';
+            . ' WHERE pts_box.name_key LIKE :ptsArtistContains'
+            . ' AND (SELECT count(*) FROM puzzle_box_item pts_other INNER JOIN puzzle pts_other_puzzle ON pts_other_puzzle.id = pts_other.puzzle_id'
+            . ' WHERE pts_other.puzzle_box_id = pts_box.id AND pts_other_puzzle.approved = true AND ' . self::codesPublic('pts_other_puzzle') . ') > 1))'
+            . " AND {$alias}.approved = true AND " . self::codesPublic($alias) . ')';
     }
 
     /**

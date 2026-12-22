@@ -242,8 +242,11 @@ final class PuzzleAddController extends AbstractController
             $data->brand = $boxPuzzleBefore->manufacturerId;
             $data->puzzlePiecesCount = $boxPuzzleBefore->piecesCount;
 
-            if ($boxPuzzleBefore->puzzleEan !== null && $data->puzzleEans === []) {
-                $data->puzzleEans = [$boxPuzzleBefore->puzzleEan];
+            $eansBefore = EanList::fromStored($boxPuzzleBefore->puzzleEan)->codes();
+
+            // Several codes: one of them may be that puzzle's own
+            if (count($eansBefore) === 1 && $data->puzzleEans === []) {
+                $data->puzzleEans = $eansBefore;
             }
         }
 
@@ -775,13 +778,13 @@ final class PuzzleAddController extends AbstractController
                 // (docs/features/artists/README.md "P3"); every mode adds a new puzzle the same way
                 $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
 
-                // "It comes in one box with …" - a suggestion for the moderators, a step that never throws either
-                $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
-
-                // Photos 2-5 of the result (docs/features/result-photos.md) - the very last step, one that never throws
+                // Photos 2-5 of the result (docs/features/result-photos.md) - after the result is safe, a step that never throws
                 if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
                     $this->resultPhotosForm->saveSubmitted($request, $timeId->toString(), $userProfile->playerId, newResult: true);
                 }
+
+                // "It comes in one box with …" - a suggestion for the moderators, a step that never throws, after everything of the result
+                $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
                 // Only a note on the request: written after the response is sent, never in the way of the result
                 if ($mode !== PuzzleAddMode::Collection) {
@@ -809,12 +812,13 @@ final class PuzzleAddController extends AbstractController
 
                     // ...and the new puzzle's artists, unless the first save stored them already
                     $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
-                    $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
                     // ...and its other photos, unless the first save stored them already (nothing is stored twice)
                     if ($mode !== PuzzleAddMode::Collection) {
                         $this->resultPhotosForm->saveSubmitted($request, $refusal->timeId, $userProfile->playerId, newResult: true);
                     }
+
+                    $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
                     return $resendAnswer;
                 }

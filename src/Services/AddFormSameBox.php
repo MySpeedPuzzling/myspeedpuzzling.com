@@ -109,7 +109,7 @@ readonly final class AddFormSameBox
             }
 
             $this->remember($request, $newPuzzleId);
-            $others = array_values(array_diff($this->othersInTheBox($request, $eans), [$newPuzzleId]));
+            $others = array_values(array_diff($this->othersInTheBox($request, $eans, $newPuzzleId), [$newPuzzleId]));
 
             // "2 of 4" with nothing else of the box in the catalogue yet: the next puzzle brings the pair
             if ($others === []) {
@@ -148,7 +148,7 @@ readonly final class AddFormSameBox
      * @param list<string> $eans
      * @return list<string>
      */
-    private function othersInTheBox(Request $request, array $eans): array
+    private function othersInTheBox(Request $request, array $eans, string $newPuzzleId): array
     {
         $before = $this->puzzleBefore($request);
 
@@ -157,12 +157,21 @@ readonly final class AddFormSameBox
         }
 
         foreach ($eans as $ean) {
-            $puzzles = $this->findPuzzlesByScannedEan->byEan($ean)->puzzles;
-            $boxes = $this->getScannedBarcodeMeaning->of($ean, $puzzles)->boxes;
+            // The new puzzle carries the code by now - the question is what was said about the others
+            $puzzles = array_values(array_filter(
+                $this->findPuzzlesByScannedEan->byEan($ean)->puzzles,
+                static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleId !== $newPuzzleId,
+            ));
+            $meaning = $this->getScannedBarcodeMeaning->of($ean, $puzzles);
 
             // The box the line named, also when the code is on a puzzle outside it as well
-            if (count($boxes) === 1) {
-                return $boxes[0]->puzzleIds();
+            if (count($meaning->boxes) === 1) {
+                return $meaning->boxes[0]->puzzleIds();
+            }
+
+            // Separate boxes, or two of them: the code does not say which one, and nobody is asked again
+            if ($meaning->toldApart || $meaning->boxes !== []) {
+                continue;
             }
 
             if ($puzzles !== []) {

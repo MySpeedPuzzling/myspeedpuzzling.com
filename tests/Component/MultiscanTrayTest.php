@@ -565,7 +565,7 @@ final class MultiscanTrayTest extends WebTestCase
         $html = $tray->render()->toString();
 
         self::assertStringContainsString('data-multiscan-notice="linked"', $html);
-        self::assertSame([['key' => $key, 'ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000, 'state' => 'resolved', 'candidateIds' => [], 'boxId' => null, 'boxIds' => [], 'undecided' => false]], self::rows($tray));
+        self::assertSame([['key' => $key, 'ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000, 'state' => 'resolved', 'candidateIds' => [], 'boxId' => null, 'boxIds' => [], 'undecided' => false, 'foundIds' => []]], self::rows($tray));
         self::assertStringContainsString('data-multiscan-sheet-open="0"', $html);
 
         /** @var Connection $database */

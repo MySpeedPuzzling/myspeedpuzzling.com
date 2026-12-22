@@ -833,7 +833,9 @@ export default class extends Controller {
             const allRows = this.component.getData('rows') || [];
             const rows = allRows.map((row) => ({ ean: row.ean, puzzleId: row.puzzleId, done: doneKeys.includes(row.key),
                 // A scanned box: which one, and whether this puzzle was unticked in it
-                ...(row.boxId ? { box: row.boxId, leftOut: row.state === 'left_out' } : {}) }));
+                ...(row.boxId ? { box: row.boxId, leftOut: row.state === 'left_out' } : {}),
+                // What the code can still bring in - without what was taken out
+                ...(row.puzzleId ? { offers: [...(row.candidateIds || []), ...(row.boxIds || [])] } : {}) }));
 
             // The older per-tab copy is never read again once this one is written
             const legacy = this.legacyStorage();

@@ -66,6 +66,7 @@ use SpeedPuzzling\Web\Query\GetScannedBarcodeMeaning;
 use SpeedPuzzling\Web\Results\MultiscanEntry;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\ScannedBarcodeMeaning;
+use SpeedPuzzling\Web\Results\ScannedEanLookup;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use SpeedPuzzling\Web\Services\Barcode\EanScanMissRecorder;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
@@ -107,7 +108,11 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  *     boxId: null|string,
  *     boxIds: list<string>,
  *     undecided: bool,
+ *     foundIds: list<string>,
  * }
+ *
+ * What the code of a row can mean besides the row's own puzzle or box; foundIds = the scan's puzzles inside those boxes
+ * @phpstan-type Offer array{candidateIds: list<string>, boxIds: list<string>, undecided: bool, foundIds: list<string>}
  */
 #[AsLiveComponent]
 final class MultiscanTray
@@ -482,11 +487,11 @@ final class MultiscanTray
     #[PostHydrate]
     public function keyLegacyRows(): void
     {
-        /** @var list<array{key?: string, ean: string, puzzleId: null|string, state: string, candidateIds: list<string>, boxId?: null|string, boxIds?: list<string>, undecided?: bool}> $rows */
+        /** @var list<array{key?: string, ean: string, puzzleId: null|string, state: string, candidateIds: list<string>, boxId?: null|string, boxIds?: list<string>, undecided?: bool, foundIds?: list<string>}> $rows */
         $rows = $this->rows;
 
         $this->rows = array_map(
-            static fn (array $row): array => ['key' => $row['key'] ?? $row['ean']] + $row + ['boxId' => null, 'boxIds' => [], 'undecided' => false],
+            static fn (array $row): array => ['key' => $row['key'] ?? $row['ean']] + $row + ['boxId' => null, 'boxIds' => [], 'undecided' => false, 'foundIds' => []],
             $rows,
         );
     }
@@ -585,19 +590,18 @@ final class MultiscanTray
             return;
         }
 
-        // A full tray takes another row only in place of one an Apply took - dropped once the scan surely adds a row
-        if (count($this->rows) >= self::MAX_ROWS && $this->finishedEntries() === []) {
-            $this->notify('full', $code->digits, null);
-            return;
-        }
+        $lookup = $this->getMultiscanCandidates->lookup($code);
+        $meaning = $this->meaningOf($code, $lookup);
 
-        $candidates = $this->getMultiscanCandidates->forEan($code);
-        $meaning = $this->meaningOf($code, $candidates);
+        if ($lookup->puzzles === [] && $meaning->boxes === []) {
+            // A full tray takes another row only in place of one an Apply took
+            if (!$this->makeRoomFor(1)) {
+                $this->notify('full', $code->digits, null);
+                return;
+            }
 
-        if ($candidates === [] && $meaning->boxes === []) {
             // A missed scan (docs/features/barcode-scanner/scan-misses.md)
             $this->eanScanMissRecorder->record($code->digits, ScanSurface::Multiscan);
-            $this->makeRoomFor(1);
             $key = $this->newRowKey();
             $this->rows[] = self::row($key, $code->digits, 'unknown');
             $this->notify('unknown', $code->digits, null, $key);
@@ -606,11 +610,17 @@ final class MultiscanTray
         }
 
         // Each box is one thing to have, and so is each puzzle in none of them. Scanned again, the code offers what
-        // the tray does not hold yet - a duplicate only once everything is in
-        $boxes = array_values(array_filter($meaning->boxes, fn (PuzzleBoxView $box): bool => !$this->hasBox($box->boxId)));
+        // the tray does not hold yet and the player did not take out - a duplicate only once nothing is left
+        $offer = $this->offerOf($meaning);
+
+        if ($inTray !== []) {
+            $offer = self::narrowed($offer, array_merge(...array_column($inTray, 'candidateIds'), ...array_column($inTray, 'boxIds')));
+        }
+
+        $boxes = array_values(array_filter($meaning->boxes, fn (PuzzleBoxView $box): bool => !$this->hasBox($box->boxId) && ($inTray === [] || in_array($box->boxId, $offer['boxIds'], true))));
         $singles = $inTray === []
             ? $meaning->singles
-            : array_values(array_filter($meaning->singles, fn (PuzzleOverview $c): bool => !$this->hasPuzzle($c->puzzleId)));
+            : array_values(array_filter($meaning->singles, fn (PuzzleOverview $c): bool => !$this->hasPuzzle($c->puzzleId) && in_array($c->puzzleId, $offer['candidateIds'], true)));
 
         if ($boxes === [] && $singles === []) {
             $first = $inTray[0]['key'] ?? $this->keyOfBox($meaning->boxes[0]->boxId ?? '');
@@ -618,9 +628,8 @@ final class MultiscanTray
             return;
         }
 
-        $offer = $this->offerOf($meaning);
-
-        if (count($boxes) + count($singles) === 1) {
+        // A whole box never joins by itself a puzzle picked from the same code before
+        if (count($boxes) + count($singles) === 1 && ($boxes === [] || $inTray === [])) {
             if ($boxes !== []) {
                 $this->addBox($code, $boxes[0], $offer);
             } else {
@@ -630,8 +639,12 @@ final class MultiscanTray
             return;
         }
 
+        if (!$this->makeRoomFor(1)) {
+            $this->notify('full', $code->digits, null);
+            return;
+        }
+
         // Never picked silently, not even the one already in the library: the others may be in the same box
-        $this->makeRoomFor(1);
         $key = $this->newRowKey();
         $this->rows[] = self::chooser($key, $code->digits, $offer);
         $this->notify('ambiguous', $code->digits, null, $key);
@@ -664,7 +677,7 @@ final class MultiscanTray
             return;
         }
 
-        $this->addBox($code, $box, ['candidateIds' => $chosen['candidateIds'], 'boxIds' => $chosen['boxIds'], 'undecided' => false], replaces: $row);
+        $this->addBox($code, $box, ['candidateIds' => $chosen['candidateIds'], 'boxIds' => $chosen['boxIds'], 'undecided' => false, 'foundIds' => $chosen['foundIds']], replaces: $row);
     }
 
     /**
@@ -689,6 +702,10 @@ final class MultiscanTray
             return;
         }
 
+        // One that waits unticked in another box is ticked there
+        $unticked = array_values(array_filter(array_map($this->untickedRowOf(...), $offered)));
+        $offered = array_values(array_filter($offered, fn (string $puzzleId): bool => $this->untickedRowOf($puzzleId) === null));
+
         if (!$this->makeRoomFor(count($offered) - 1, [$row])) {
             $this->notify('full', $asked['ean'], null);
             return;
@@ -701,6 +718,10 @@ final class MultiscanTray
         }
 
         $this->replaceEntry($row, $new);
+
+        foreach ($unticked as $key) {
+            $this->tickRow($key);
+        }
         $told = true;
 
         try {
@@ -714,7 +735,7 @@ final class MultiscanTray
             $told = false;
         }
 
-        $this->notify($told ? 'suggested' : 'found', $asked['ean'], null, $row);
+        $this->notify($told ? 'suggested' : 'found', $asked['ean'], null, $new !== [] || $unticked === [] ? $row : $this->entryKey($unticked[0]));
     }
 
     /**
@@ -730,10 +751,32 @@ final class MultiscanTray
             return;
         }
 
-        $rows = $this->rows;
-        $rows[$index]['state'] = $rows[$index]['state'] === 'left_out' ? 'resolved' : 'left_out';
-        $this->rows = $rows;
-        $this->doneKeys = array_values(array_diff($this->doneKeys, [$row]));
+        $this->tickRow($row, $this->rows[$index]['state'] === 'left_out');
+    }
+
+    private function tickRow(string $key, bool $ticked = true): void
+    {
+        $this->rows = array_map(
+            static fn (array $row): array => $row['key'] === $key ? array_replace($row, ['state' => $ticked ? 'resolved' : 'left_out']) : $row,
+            $this->rows,
+        );
+        $this->hydratedRows = null;
+        $this->doneKeys = array_values(array_diff($this->doneKeys, [$key]));
+    }
+
+    /**
+     * The row where the puzzle waits unticked in its box. Whoever adds the puzzle in another way ticks it there - it is
+     * never in the tray twice.
+     */
+    private function untickedRowOf(string $puzzleId): null|string
+    {
+        foreach ($this->rows as $row) {
+            if ($row['puzzleId'] === $puzzleId && $row['state'] === 'left_out') {
+                return $row['key'];
+            }
+        }
+
+        return null;
     }
 
     #[LiveAction]
@@ -750,7 +793,7 @@ final class MultiscanTray
 
         $ean = $this->rows[$index]['ean'];
 
-        if ($this->hasPuzzle($puzzleId, $row)) {
+        if ($this->holdsPuzzle($puzzleId, $row)) {
             // Taken by another row meanwhile: this row goes when it has nothing else to offer
             if ($this->offeredCandidateIds($this->rows[$index]) === [] && $this->rows[$index]['boxIds'] === []) {
                 $this->remove($row);
@@ -760,8 +803,7 @@ final class MultiscanTray
             return;
         }
 
-        $this->resolveRowTo($row, $puzzleId);
-        $this->notify('chosen', $ean, null, $row);
+        $this->notify('chosen', $ean, null, $this->resolveRowTo($row, $puzzleId));
     }
 
     #[LiveAction]
@@ -787,11 +829,12 @@ final class MultiscanTray
 
         // A resolved row (or box) goes back to the chooser when the code means several things that no other row
         // holds (its own pick stays among them)
-        $candidates = $code !== null ? $this->getMultiscanCandidates->forEan($code) : [];
-        $meaning = $code !== null ? $this->meaningOf($code, $candidates) : new ScannedBarcodeMeaning([], []);
+        $lookup = $code !== null ? $this->getMultiscanCandidates->lookup($code) : new ScannedEanLookup([]);
+        $candidates = $lookup->puzzles;
+        $meaning = $code !== null ? $this->meaningOf($code, $lookup) : new ScannedBarcodeMeaning([], []);
         $own = $this->rows[$index];
         $entry = $this->entryKeys($row);
-        $singles = array_filter($meaning->singles, fn (PuzzleOverview $c): bool => !$this->hasPuzzle($c->puzzleId, ...$entry));
+        $singles = array_filter($meaning->singles, fn (PuzzleOverview $c): bool => !$this->holdsPuzzle($c->puzzleId, ...$entry));
         $boxes = array_filter($meaning->boxes, fn (PuzzleBoxView $box): bool => $box->boxId === $own['boxId'] || !$this->hasBox($box->boxId));
         $otherBoxes = array_filter($boxes, static fn (PuzzleBoxView $box): bool => $box->boxId !== $own['boxId']);
 
@@ -847,12 +890,36 @@ final class MultiscanTray
 
         $sheetRow = $this->resolvingRowKey();
         $entry = $this->entryKeys($row);
-        $this->rows = array_values(array_filter($this->rows, static fn (array $r): bool => !in_array($r['key'], $entry, true)));
+        $takenOut = array_filter($this->rows, static fn (array $r): bool => in_array($r['key'], $entry, true));
+        $this->replaceEntry($row, []);
         $this->doneKeys = array_values(array_diff($this->doneKeys, $entry));
+        $this->offerNoMore($takenOut);
 
         if (in_array($sheetRow, $entry, true)) {
             $this->closeResolveSheet();
         }
+    }
+
+    /**
+     * Taken out is "not in my box": the next read of the code never brings it back while other rows of it are there
+     * ("Not this one?" on those still offers everything).
+     *
+     * @param array<TrayRow> $takenOut
+     */
+    private function offerNoMore(array $takenOut): void
+    {
+        $codes = array_column($takenOut, 'ean');
+        $gone = [];
+
+        foreach ($takenOut as $row) {
+            array_push($gone, ...array_filter([$row['puzzleId'], $row['boxId']]), ...($row['state'] === 'ambiguous' ? [...$row['candidateIds'], ...$row['boxIds']] : []));
+        }
+
+        $this->rows = array_map(static fn (array $row): array => !in_array($row['ean'], $codes, true) || $row['state'] === 'ambiguous' ? $row : array_replace($row, [
+            'candidateIds' => array_values(array_diff($row['candidateIds'], $gone)),
+            'boxIds' => array_values(array_diff($row['boxIds'], $gone)),
+        ]), $this->rows);
+        $this->hydratedRows = null;
     }
 
     #[LiveAction]
@@ -921,7 +988,7 @@ final class MultiscanTray
             return;
         }
 
-        /** @var array<string, list<PuzzleOverview>> $candidatesByCode */
+        /** @var array<string, ScannedEanLookup> $candidatesByCode */
         $candidatesByCode = [];
         $ownPicks = $this->restorablePicksOutsideCandidates($data['rows'], $candidatesByCode, $profile->playerId);
         $savedBoxes = $this->restorableBoxes($data['rows']);
@@ -944,7 +1011,13 @@ final class MultiscanTray
                 continue;
             }
 
-            $candidates = $candidatesByCode[$code->digits] ??= $this->getMultiscanCandidates->forEan($code);
+            // Unticked in a box that is no more: the same as when a box is taken apart (letGoOfDissolvedBoxes())
+            if (($saved['leftOut'] ?? false) === true && (!is_string($saved['box'] ?? null) || !isset($savedBoxes[$saved['box']]))) {
+                continue;
+            }
+
+            $lookup = $candidatesByCode[$code->digits] ??= $this->getMultiscanCandidates->lookup($code);
+            $candidates = $lookup->puzzles;
             $candidateIds = array_map(static fn (PuzzleOverview $c): string => $c->puzzleId, $candidates);
             $savedId = is_string($saved['puzzleId'] ?? null) ? $saved['puzzleId'] : null;
             $savedPick = $savedId !== null && in_array($savedId, $candidateIds, true) && !$this->hasPuzzle($savedId)
@@ -954,8 +1027,10 @@ final class MultiscanTray
             $savedBox = is_string($saved['box'] ?? null) ? ($savedBoxes[$saved['box']] ?? null) : null;
             // One candidate that was picked needs no asking what else the code means
             $offer = $savedPick !== null && count($candidates) === 1 && $savedBox === null
-                ? ['candidateIds' => [], 'boxIds' => [], 'undecided' => false]
-                : $this->offerOf($meaningByCode[$code->digits] ??= $this->meaningOf($code, $candidates));
+                ? ['candidateIds' => [], 'boxIds' => [], 'undecided' => false, 'foundIds' => []]
+                : $this->offerOf($meaningByCode[$code->digits] ??= $this->meaningOf($code, $lookup));
+            // What was taken out before the reload stays out (offerNoMore())
+            $left = is_array($saved['offers'] ?? null) ? self::narrowed($offer, array_filter($saved['offers'], is_string(...))) : $offer;
 
             if ($savedBox !== null && $savedId !== null && $savedBox->numberOf($savedId) !== null && !$this->hasPuzzle($savedId)) {
                 $this->rows[] = self::row(
@@ -963,8 +1038,8 @@ final class MultiscanTray
                     $code->digits,
                     ($saved['leftOut'] ?? false) === true ? 'left_out' : 'resolved',
                     $savedId,
-                    $offer['candidateIds'],
-                    array_values(array_diff($offer['boxIds'], [$savedBox->boxId])),
+                    $left['candidateIds'],
+                    array_values(array_diff($left['boxIds'], [$savedBox->boxId])),
                     $savedBox->boxId,
                 );
             } elseif ($savedPick === null && $savedId !== null && isset($ownPicks[$savedId]) && !$this->hasPuzzle($savedId)) {
@@ -976,12 +1051,12 @@ final class MultiscanTray
                     continue;
                 }
 
-                $this->rows[] = self::row($key, $code->digits, 'resolved', $savedPick, $offer['candidateIds'], $offer['boxIds']);
+                $this->rows[] = self::row($key, $code->digits, 'resolved', $savedPick, $left['candidateIds'], $left['boxIds']);
             } else {
                 $pickedId = $savedPick ?? (count($candidates) === 1 && $offer['boxIds'] === [] ? $candidates[0]->puzzleId : null);
 
                 $this->rows[] = match (true) {
-                    $pickedId !== null => self::row($key, $code->digits, 'resolved', $pickedId, $offer['candidateIds'], $offer['boxIds']),
+                    $pickedId !== null => self::row($key, $code->digits, 'resolved', $pickedId, $left['candidateIds'], $left['boxIds']),
                     $candidates === [] && $offer['boxIds'] === [] => self::row($key, $code->digits, 'unknown'),
                     default => self::chooser($key, $code->digits, $offer),
                 };
@@ -1077,12 +1152,12 @@ final class MultiscanTray
                 continue;
             }
 
-            $meaning = $this->meaningOf($code, $this->getMultiscanCandidates->forEan($code));
+            $meaning = $this->meaningOf($code, $this->getMultiscanCandidates->lookup($code));
             $puzzle = $meaning->thePuzzle();
             $box = $meaning->theBox();
             $found = false;
 
-            if ($puzzle !== null && !$this->hasPuzzle($puzzle->puzzleId)) {
+            if ($puzzle !== null && !$this->holdsPuzzle($puzzle->puzzleId)) {
                 $this->resolveRowTo($row['key'], $puzzle->puzzleId);
                 $found = true;
             } elseif ($box !== null && !$this->hasBox($box->boxId)) {
@@ -1358,7 +1433,7 @@ final class MultiscanTray
         $key = $this->resolvingRowKey() ?? $this->newRowKey();
         $shared = $this->rejectedIds !== [];
 
-        if ($this->hasPuzzle($puzzleId, ...$this->entryKeys($key))) {
+        if ($this->holdsPuzzle($puzzleId, ...$this->entryKeys($key))) {
             $this->remove($key);
             $this->notify('duplicate', $ean, null);
             return;
@@ -1379,8 +1454,7 @@ final class MultiscanTray
             return;
         }
 
-        $this->resolveRowTo($key, $puzzleId, keepCandidates: !$shared);
-        $this->notify('linked', $ean, null, $key);
+        $this->notify('linked', $ean, null, $this->resolveRowTo($key, $puzzleId, keepCandidates: !$shared));
         $this->closeResolveSheet();
     }
 
@@ -1431,8 +1505,7 @@ final class MultiscanTray
         if ($existingRecord !== null) {
             // A retry after the answer got lost on the way: this player created it already - just use it
             if ($existingRecord->addedById === $profile->playerId) {
-                $this->resolveRowTo($key, $puzzleId->toString());
-                $this->notify('created', $ean->digits, $name, $key);
+                $this->notify('created', $ean->digits, $name, $this->resolveRowTo($key, $puzzleId->toString()));
                 $this->closeResolveSheet();
                 return;
             }
@@ -2294,17 +2367,17 @@ final class MultiscanTray
     }
 
     /**
-     * @param array{candidateIds: list<string>, boxIds: list<string>, undecided: bool} $offer what the code means besides
+     * @param Offer $offer what the code means besides
      */
     private function addResolvedRow(Ean $code, string $puzzleId, string $puzzleName, array $offer): void
     {
-        foreach ($this->rows as $row) {
-            if ($row['puzzleId'] === $puzzleId && $row['state'] === 'left_out') {
-                // Unticked in its box, and now its own barcode is in hand
-                $this->tick($row['key']);
-                $this->notify('found', $code->digits, $puzzleName, $this->entryKey($row['key']));
-                return;
-            }
+        $unticked = $this->untickedRowOf($puzzleId);
+
+        if ($unticked !== null) {
+            // Unticked in its box, and now its own barcode is in hand
+            $this->tickRow($unticked);
+            $this->notify('found', $code->digits, $puzzleName, $this->entryKey($unticked));
+            return;
         }
 
         if ($this->hasPuzzle($puzzleId)) {
@@ -2312,17 +2385,21 @@ final class MultiscanTray
             return;
         }
 
-        $this->makeRoomFor(1);
+        if (!$this->makeRoomFor(1)) {
+            $this->notify('full', $code->digits, null);
+            return;
+        }
+
         $key = $this->newRowKey();
         $this->rows[] = self::row($key, $code->digits, 'resolved', $puzzleId, $offer['candidateIds'], $offer['boxIds']);
         $this->notify('found', $code->digits, $puzzleName, $key);
     }
 
     /**
-     * The whole box comes in ticked. A puzzle of it scanned before by its own barcode moves into it; one that another
-     * box in the tray holds stays there.
+     * The whole box comes in ticked. A puzzle of it scanned before by its own barcode moves into it, and so does one that
+     * waits unticked in another box; one ticked in another box stays there (until that box goes - handOver()).
      *
-     * @param array{candidateIds: list<string>, boxIds: list<string>, undecided: bool} $offer what the code means besides
+     * @param Offer $offer what the code means besides
      * @param null|string $replaces the row (a chooser, an unknown code) it comes in place of
      */
     private function addBox(Ean $code, PuzzleBoxView $box, array $offer, null|string $replaces = null): bool
@@ -2336,26 +2413,29 @@ final class MultiscanTray
                 continue;
             }
 
-            if ($row['boxId'] !== null) {
-                $inAnotherBox[] = $row['puzzleId'];
+            if ($row['boxId'] !== null && $row['state'] !== 'left_out') {
+                $inAnotherBox[$row['key']] = $row['puzzleId'];
             } else {
                 $scannedBefore[$row['puzzleId']] = $row['key'];
             }
         }
 
-        $puzzleIds = array_values(array_diff($inBox, $inAnotherBox));
-
-        if ($puzzleIds === []) {
+        if (array_diff($inBox, $inAnotherBox) === []) {
             $this->notify('duplicate', $code->digits, $box->name);
             return false;
         }
 
         $going = [...array_values($scannedBefore), ...($replaces !== null ? [$replaces] : [])];
+        // The other box may be the one that makes room: its puzzle then comes in with this box
+        $staying = array_diff_key($inAnotherBox, array_flip(array_merge(...$this->finishedEntries())));
 
-        if (!$this->makeRoomFor(count($puzzleIds) - count($going), $going)) {
+        if (!$this->makeRoomFor(count($inBox) - count($staying) - count($going), $going)) {
             $this->notify('full', $code->digits, null);
             return false;
         }
+
+        $inAnotherBox = array_intersect_key($inAnotherBox, array_flip(array_column($this->rows, 'key')));
+        $puzzleIds = array_values(array_diff($inBox, $inAnotherBox));
 
         $otherBoxes = array_values(array_diff($offer['boxIds'], [$box->boxId]));
         $new = array_map(
@@ -2388,13 +2468,23 @@ final class MultiscanTray
     }
 
     /**
-     * Resolves the row (or appends one, when it is gone meanwhile); a row of a shared code keeps its candidates.
-     */
-    /**
+     * Resolves the row (or appends one, when it is gone meanwhile); a row of a shared code keeps its candidates. A puzzle
+     * that waits unticked in its box is ticked there instead.
+     *
      * @param bool $keepCandidates false = the puzzle came from "Not this puzzle?": the code's puzzles are not this box
+     * @return string the row to show: the one that holds the puzzle now
      */
-    private function resolveRowTo(string $key, string $puzzleId, bool $keepCandidates = true): void
+    private function resolveRowTo(string $key, string $puzzleId, bool $keepCandidates = true): string
     {
+        $unticked = $this->untickedRowOf($puzzleId);
+
+        if ($unticked !== null && !in_array($unticked, $this->entryKeys($key), true)) {
+            $this->replaceEntry($key, []);
+            $this->tickRow($unticked);
+
+            return $this->entryKey($unticked);
+        }
+
         $index = $this->rowIndex($key);
         $ean = $index !== null ? $this->rows[$index]['ean'] : (string) $this->resolvingEan;
         $candidateIds = $index !== null && $keepCandidates ? $this->rows[$index]['candidateIds'] : [];
@@ -2402,6 +2492,8 @@ final class MultiscanTray
         $boxIds = $index !== null && $keepCandidates ? $this->rows[$index]['boxIds'] : [];
 
         $this->replaceRow($key, self::row($key, $ean, 'resolved', $puzzleId, $candidateIds, $boxIds));
+
+        return $key;
     }
 
     /**
@@ -2430,6 +2522,7 @@ final class MultiscanTray
     private function replaceEntry(string $key, array $replacements): void
     {
         $entry = $this->entryKeys($key);
+        $leaving = array_filter($this->rows, static fn (array $row): bool => in_array($row['key'], $entry, true));
         $rows = [];
         $placed = false;
 
@@ -2444,6 +2537,38 @@ final class MultiscanTray
 
         $this->rows = $placed ? $rows : [...$rows, ...$replacements];
         $this->hydratedRows = null;
+        $this->handOver($leaving);
+    }
+
+    /**
+     * A puzzle that comes in two boxes of the tray is shown once, in the first of them: when that one goes, the other
+     * gets it - never a box that is half there.
+     *
+     * @param array<TrayRow> $leaving
+     */
+    private function handOver(array $leaving): void
+    {
+        if (array_filter(array_column($leaving, 'boxId')) === [] || array_filter(array_column($this->rows, 'boxId')) === []) {
+            return;
+        }
+
+        foreach ($leaving as $row) {
+            if ($row['boxId'] === null || $row['puzzleId'] === null || $this->hasPuzzle($row['puzzleId'])) {
+                continue;
+            }
+
+            foreach ($this->boxes() as $box) {
+                $last = array_find_key(array_reverse($this->rows, true), static fn (array $r): bool => $r['boxId'] === $box->boxId);
+
+                if ($last !== null && $box->boxId !== $row['boxId'] && in_array($row['puzzleId'], $box->puzzleIds(), true)) {
+                    $rows = $this->rows;
+                    array_splice($rows, $last + 1, 0, [array_replace($rows[$last], ['key' => $this->newRowKey(), 'puzzleId' => $row['puzzleId'], 'state' => $row['state']])]);
+                    $this->rows = $rows;
+                    $this->hydratedRows = null;
+                    break;
+                }
+            }
+        }
     }
 
     /**
@@ -2559,6 +2684,15 @@ final class MultiscanTray
             assert($index !== null);
             $row = $this->rows[$index];
 
+            // It lives on in a puzzle that waits unticked in its box
+            $unticked = $survivorId !== null && $row['state'] === 'resolved' ? $this->untickedRowOf($survivorId) : null;
+
+            if ($unticked !== null) {
+                $this->rows = array_values(array_filter($this->rows, static fn (array $r): bool => $r['key'] !== $key));
+                $this->tickRow($unticked);
+                continue;
+            }
+
             // In a box only its own puzzle changes; one deleted is simply no longer in the box
             if ($row['boxId'] !== null && $survivorId !== null && !$this->hasPuzzle($survivorId, $key)) {
                 $rows = $this->rows;
@@ -2653,7 +2787,7 @@ final class MultiscanTray
      * $candidatesByCode for the restore) and asks about the picks outside them in two statements, whatever their number.
      *
      * @param array<mixed> $savedRows
-     * @param array<string, list<PuzzleOverview>> $candidatesByCode
+     * @param array<string, ScannedEanLookup> $candidatesByCode
      * @return array<string, true>
      */
     private function restorablePicksOutsideCandidates(array $savedRows, array &$candidatesByCode, string $playerId): array
@@ -2677,7 +2811,7 @@ final class MultiscanTray
             }
 
             $looked++;
-            $candidates = $candidatesByCode[$code->digits] ??= $this->getMultiscanCandidates->forEan($code);
+            $candidates = ($candidatesByCode[$code->digits] ??= $this->getMultiscanCandidates->lookup($code))->puzzles;
             $savedId = $saved['puzzleId'] ?? null;
 
             if (!is_string($savedId) || !Uuid::isValid($savedId)) {
@@ -2728,6 +2862,14 @@ final class MultiscanTray
         }
 
         $codeIds = array_map(static fn (PuzzleOverview $c): string => $c->puzzleId, $this->getMultiscanCandidates->forEan($code));
+
+        // The code may be printed on a box whose puzzles do not carry it in the catalogue
+        foreach ($this->rowsOf($code) as $row) {
+            foreach (array_intersect_key($this->boxes(), array_flip([...$row['boxIds'], ...($row['boxId'] !== null ? [$row['boxId']] : [])])) as $box) {
+                $codeIds = [...$codeIds, ...$box->puzzleIds()];
+            }
+        }
+
         $rejected = array_values(array_intersect($rejected, $codeIds));
         $rowPuzzleId = is_string($sheet['rowPuzzleId'] ?? null) ? $sheet['rowPuzzleId'] : null;
 
@@ -2834,9 +2976,10 @@ final class MultiscanTray
     /**
      * @param list<string> $candidateIds
      * @param list<string> $boxIds
+     * @param list<string> $foundIds
      * @return TrayRow
      */
-    private static function row(string $key, string $ean, string $state, null|string $puzzleId = null, array $candidateIds = [], array $boxIds = [], null|string $boxId = null, bool $undecided = false): array
+    private static function row(string $key, string $ean, string $state, null|string $puzzleId = null, array $candidateIds = [], array $boxIds = [], null|string $boxId = null, bool $undecided = false, array $foundIds = []): array
     {
         return [
             'key' => $key,
@@ -2847,45 +2990,58 @@ final class MultiscanTray
             'boxId' => $boxId,
             'boxIds' => $boxIds,
             'undecided' => $undecided,
+            'foundIds' => $foundIds,
         ];
     }
 
     /**
-     * @param array{candidateIds: list<string>, boxIds: list<string>, undecided: bool} $offer
+     * @param Offer $offer
      * @return TrayRow
      */
     private static function chooser(string $key, string $ean, array $offer): array
     {
-        return self::row($key, $ean, 'ambiguous', candidateIds: $offer['candidateIds'], boxIds: $offer['boxIds'], undecided: $offer['undecided']);
+        return self::row($key, $ean, 'ambiguous', candidateIds: $offer['candidateIds'], boxIds: $offer['boxIds'], undecided: $offer['undecided'], foundIds: $offer['foundIds']);
     }
 
     /**
      * What a row of the code can be instead - nothing for a code that means one thing.
      *
-     * @return array{candidateIds: list<string>, boxIds: list<string>, undecided: bool}
+     * @return Offer
      */
     private function offerOf(ScannedBarcodeMeaning $meaning): array
     {
         $isOneThing = count($meaning->boxes) + count($meaning->singles) === 1;
+        $foundIds = $isOneThing ? [] : array_merge(...array_map(static fn (PuzzleBoxView $box): array => $box->puzzleIds(), $meaning->boxes));
 
         return [
             'candidateIds' => $isOneThing ? [] : array_map(static fn (PuzzleOverview $c): string => $c->puzzleId, $meaning->singles),
             'boxIds' => array_map(static fn (PuzzleBoxView $box): string => $box->boxId, $isOneThing && $meaning->singles !== [] ? [] : $meaning->boxes),
             'undecided' => $meaning->isUndecided(),
+            'foundIds' => $foundIds,
         ];
     }
 
     /**
-     * @param list<PuzzleOverview> $candidates
+     * @param Offer $offer
+     * @param array<string> $left puzzles and boxes
+     * @return Offer
      */
-    private function meaningOf(Ean $code, array $candidates): ScannedBarcodeMeaning
+    private static function narrowed(array $offer, array $left): array
     {
-        $meaning = $this->getScannedBarcodeMeaning->of($code->digits, $candidates);
+        return array_replace($offer, [
+            'candidateIds' => array_values(array_intersect($offer['candidateIds'], $left)),
+            'boxIds' => array_values(array_intersect($offer['boxIds'], $left)),
+        ]);
+    }
+
+    private function meaningOf(Ean $code, ScannedEanLookup $lookup): ScannedBarcodeMeaning
+    {
+        $meaning = $this->getScannedBarcodeMeaning->of($lookup->correctedEan ?? $code->digits, $lookup->puzzles);
 
         // A box of which only "all as one picture" may be shown is that puzzle
         foreach ($meaning->boxes as $box) {
             if ($box->puzzles === []) {
-                return new ScannedBarcodeMeaning([], $candidates, $meaning->toldApart);
+                return new ScannedBarcodeMeaning([], $lookup->puzzles, $meaning->toldApart);
             }
         }
 
@@ -2909,6 +3065,11 @@ final class MultiscanTray
 
             if ($row['boxId'] !== null && $row['puzzleId'] !== null) {
                 $puzzleIds[$row['puzzleId']] = true;
+            }
+
+            // Not approved yet, but the scan found it - like the scan of the box alone
+            foreach ($row['foundIds'] as $foundId) {
+                $puzzleIds[$foundId] = true;
             }
         }
 
@@ -3019,7 +3180,7 @@ final class MultiscanTray
     }
 
     /**
-     * What an ambiguous row offers: the code's puzzles that no other row holds
+     * What an ambiguous row offers: the code's puzzles that no other row holds (one unticked in its box is held by none)
      *
      * @param TrayRow $row
      * @return list<string>
@@ -3028,7 +3189,7 @@ final class MultiscanTray
     {
         return array_values(array_filter(
             $row['candidateIds'],
-            fn (string $candidateId): bool => !$this->hasPuzzle($candidateId, $row['key']),
+            fn (string $candidateId): bool => !$this->holdsPuzzle($candidateId, $row['key']),
         ));
     }
 
@@ -3086,6 +3247,15 @@ final class MultiscanTray
         return $record === null || $record->addedById === $playerId;
     }
 
+    /** Ticked, or a row of its own */
+    private function holdsPuzzle(string $puzzleId, string ...$exceptRows): bool
+    {
+        $unticked = $this->untickedRowOf($puzzleId);
+
+        return $this->hasPuzzle($puzzleId, ...$exceptRows, ...($unticked !== null ? [$unticked] : []));
+    }
+
+    /** In the tray in any way - also unticked in its box */
     private function hasPuzzle(string $puzzleId, string ...$exceptRows): bool
     {
         foreach ($this->rows as $row) {

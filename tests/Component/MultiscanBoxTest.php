@@ -35,6 +35,10 @@ final class MultiscanBoxTest extends WebTestCase
     private const string OWN = PuzzleFixture::PUZZLE_6000;
     private const string CODE = PuzzleFixture::EAN_SHARED_4000_5000;
     private const string OWN_CODE = PuzzleFixture::EAN_PUZZLE_6000;
+    // EanParityMisread: what a phone sometimes reads instead of CODE
+    private const string CODE_MISREAD = '0045570999996';
+    private const string OTHER_CODE = '4005556174904';
+    private const string UNKNOWN_CODE = '5012345678900';
 
     private KernelBrowser $client;
     private Connection $database;
@@ -209,13 +213,7 @@ final class MultiscanBoxTest extends WebTestCase
     public function testAFullTrayTakesABoxWholeOrNotAtAll(): void
     {
         $this->box([self::A, self::B, self::C]);
-        $rows = [];
-
-        for ($i = 0; $i < MultiscanTray::MAX_ROWS - 2; $i++) {
-            $rows[] = ['key' => 'r' . $i, 'ean' => '400555677' . $i, 'puzzleId' => null, 'state' => 'unknown', 'candidateIds' => [], 'boxId' => null, 'boxIds' => [], 'undecided' => false];
-        }
-
-        $tray = $this->tray(['rows' => $rows]);
+        $tray = $this->tray(['rows' => self::unknownRows(MultiscanTray::MAX_ROWS - 2)]);
         $tray->call('scan', ['ean' => self::CODE]);
         self::assertStringContainsString('data-multiscan-notice="full"', $tray->render()->toString());
         self::assertCount(MultiscanTray::MAX_ROWS - 2, self::rows($tray));
@@ -234,12 +232,157 @@ final class MultiscanBoxTest extends WebTestCase
         self::assertSame([self::OWN => 'resolved'], self::states($tray));
     }
 
+    public function testAPuzzleOfTwoBoxesIsNeverLostAndNoBoxStaysHalf(): void
+    {
+        $first = $this->box([self::A, self::B]);
+        $second = $this->box([self::A, self::C], self::OTHER_CODE);
+        $tray = $this->tray();
+        $scanBoth = static function () use ($tray): void {
+            $tray->call('scan', ['ean' => self::CODE]);
+            $tray->call('scan', ['ean' => self::OTHER_CODE]);
+        };
+
+        // Ticked in the first box: shown there, and the second one gets it when the first goes
+        $scanBoth();
+        self::assertSame([self::A => $first, self::B => $first, self::C => $second], self::boxesOf($tray));
+        $tray->call('remove', ['row' => self::keyOf($tray, self::B)]);
+        self::assertSame([self::C => $second, self::A => $second], self::boxesOf($tray));
+        self::assertStringContainsString('All 2 puzzles', $tray->render()->toString());
+
+        // Unticked in the first box: it is in the second one
+        $tray->call('remove', ['row' => self::keyOf($tray, self::C)]);
+        $tray->call('scan', ['ean' => self::CODE]);
+        $tray->call('tick', ['row' => self::keyOf($tray, self::A)]);
+        $tray->call('scan', ['ean' => self::OTHER_CODE]);
+        self::assertSame([self::B => $first, self::A => $second, self::C => $second], self::boxesOf($tray));
+        self::assertSame(['resolved', 'resolved', 'resolved'], array_values(self::states($tray)));
+    }
+
+    public function testWhatWasTakenOutStaysOutAndABoxNeverJoinsByItself(): void
+    {
+        $tray = $this->tray();
+        $tray->call('scan', ['ean' => self::CODE]);
+        $tray->call('allInMyBox', ['row' => self::rows($tray)[0]['key']]);
+        $tray->call('remove', ['row' => self::keyOf($tray, self::B)]);
+        self::assertStringContainsString('data-multiscan-open-eans=""', $tray->render()->toString());
+        $tray->call('scan', ['ean' => self::CODE]);
+        self::assertSame([self::A => 'resolved'], self::states($tray));
+
+        // Also after a reload
+        $saved = ['rows' => [['ean' => self::CODE, 'puzzleId' => self::A, 'done' => false, 'offers' => self::rows($tray)[0]['candidateIds']]]];
+        $tray = $this->tray();
+        $tray->call('restore', ['state' => (string) json_encode($saved)]);
+        $tray->call('scan', ['ean' => self::CODE]);
+        self::assertSame([self::A => 'resolved'], self::states($tray));
+        // ... and "Not this one?" is the way back to it
+        $tray->call('reopen', ['row' => self::rows($tray)[0]['key']]);
+        self::assertCount(2, self::rows($tray)[0]['candidateIds']);
+
+        $this->print(self::CODE, self::OWN);
+        $boxId = $this->box([self::A, self::B]);
+        $tray = $this->tray();
+        $tray->call('scan', ['ean' => self::CODE]);
+        $tray->call('choose', ['row' => self::rows($tray)[0]['key'], 'puzzleId' => self::OWN]);
+        $tray->call('scan', ['ean' => self::CODE]);
+        self::assertSame(['resolved', 'ambiguous'], array_column(self::rows($tray), 'state'), 'the whole box asks first');
+        $tray->call('remove', ['row' => self::rows($tray)[1]['key']]);
+        $tray->call('scan', ['ean' => self::CODE]);
+        self::assertSame([self::OWN => 'resolved'], self::states($tray), 'no is no: ' . $boxId);
+    }
+
+    public function testAnUntickedPuzzleFoundInAnotherWayIsTickedInItsBox(): void
+    {
+        $this->box([self::A, self::B, self::OWN]);
+        $tray = $this->tray();
+        $tray->call('scan', ['ean' => self::CODE]);
+        $tray->call('tick', ['row' => self::keyOf($tray, self::OWN)]);
+        $tray->call('scan', ['ean' => self::UNKNOWN_CODE]);
+        $tray->call('link', ['puzzleId' => self::OWN]);
+        self::assertSame([self::A => 'resolved', self::B => 'resolved', self::OWN => 'resolved'], self::states($tray));
+        self::assertCount(3, self::rows($tray), 'the unknown code is that puzzle');
+        self::assertStringContainsString('data-multiscan-notice="linked"', $tray->render()->toString());
+
+        // The same with a tray that is full
+        $rows = self::rows($tray);
+        $rows = array_map(static fn (array $row): array => $row['puzzleId'] === self::OWN ? array_replace($row, ['state' => 'left_out']) : $row, $rows);
+        $tray = $this->tray(['rows' => [...$rows, ...self::unknownRows(MultiscanTray::MAX_ROWS - 3)]]);
+        $tray->call('scan', ['ean' => self::OWN_CODE]);
+        self::assertSame('resolved', self::states($tray)[self::OWN]);
+        $tray->call('scan', ['ean' => self::UNKNOWN_CODE]);
+        self::assertCount(MultiscanTray::MAX_ROWS, self::rows($tray));
+    }
+
+    public function testAMisreadCodeStillMeansTheWholeBox(): void
+    {
+        // Only one puzzle of the box carries the code in the catalogue
+        $this->box([self::A, self::C]);
+        $this->database->executeStatement("UPDATE puzzle SET ean = NULL, search_codes = '' WHERE id = :id", ['id' => self::B]);
+        $tray = $this->tray();
+        $tray->call('scan', ['ean' => self::CODE_MISREAD]);
+        self::assertSame([self::A => 'resolved', self::C => 'resolved'], self::states($tray));
+    }
+
+    public function testAChooserOffersTheWholeBoxAlsoWithAPuzzleWaitingForApproval(): void
+    {
+        $this->print(self::CODE, self::OWN);
+        $boxId = $this->box([self::A, self::B]);
+        $this->database->executeStatement('UPDATE puzzle SET approved = false WHERE id = :id', ['id' => self::B]);
+        $tray = $this->tray();
+        $tray->call('scan', ['ean' => self::CODE]);
+        self::assertStringContainsString('2 puzzles in this box', $tray->render()->toString());
+        $tray->call('chooseBox', ['row' => self::rows($tray)[0]['key'], 'boxId' => $boxId]);
+        self::assertSame([self::A => 'resolved', self::B => 'resolved'], self::states($tray));
+    }
+
+    public function testATrayRestoredAfterItsBoxWasTakenApartKeepsWhatWasUntickedOut(): void
+    {
+        $tray = $this->tray();
+        $gone = Uuid::uuid7()->toString();
+        $tray->call('restore', ['state' => (string) json_encode(['rows' => [
+            ['ean' => self::CODE, 'puzzleId' => self::A, 'done' => false, 'box' => $gone, 'leftOut' => false],
+            ['ean' => self::CODE, 'puzzleId' => self::B, 'done' => false, 'box' => $gone, 'leftOut' => true],
+        ]])]);
+        self::assertSame([self::A => 'resolved'], self::states($tray));
+    }
+
+    public function testAHalfFilledNewPuzzleComesBackWhenOnlyTheBoxCarriesTheCode(): void
+    {
+        $boxId = $this->box([self::C, self::OWN], self::OTHER_CODE);
+        $tray = $this->tray();
+        $tray->call('restore', ['state' => (string) json_encode([
+            'rows' => [
+                ['ean' => self::OTHER_CODE, 'puzzleId' => self::C, 'done' => false, 'box' => $boxId, 'leftOut' => false],
+                ['ean' => self::OTHER_CODE, 'puzzleId' => self::OWN, 'done' => false, 'box' => $boxId, 'leftOut' => false],
+            ],
+            'sheet' => ['ean' => self::OTHER_CODE, 'rejected' => [self::C, self::OWN], 'rowPuzzleId' => self::C, 'quickAddOpen' => true, 'name' => 'Third one'],
+        ])]);
+        self::assertSame('Third one', self::component($tray)->newName);
+        self::assertSame([self::C, self::OWN], self::component($tray)->rejectedIds);
+    }
+
+    /**
+     * @return list<TrayRow>
+     */
+    private static function unknownRows(int $count): array
+    {
+        return array_map(static fn (int $i): array => ['key' => 'r' . $i, 'ean' => '400555677' . $i, 'puzzleId' => null, 'state' => 'unknown', 'candidateIds' => [], 'boxId' => null, 'boxIds' => [], 'undecided' => false, 'foundIds' => []], range(0, $count - 1));
+    }
+
+    /**
+     * @phpstan-impure
+     * @return array<string, null|string>
+     */
+    private static function boxesOf(TestLiveComponent $tray): array
+    {
+        return array_column(self::rows($tray), 'boxId', 'puzzleId');
+    }
+
     /**
      * @param list<string|PuzzleBoxPlace> $puzzles
      */
-    private function box(array $puzzles): string
+    private function box(array $puzzles, string $code = self::CODE): string
     {
-        return PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), $puzzles, eans: [self::CODE]);
+        return PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), $puzzles, eans: [$code]);
     }
 
     private function print(string $ean, string $puzzleId): void

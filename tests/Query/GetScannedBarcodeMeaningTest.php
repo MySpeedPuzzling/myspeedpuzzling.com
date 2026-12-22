@@ -132,9 +132,11 @@ final class GetScannedBarcodeMeaningTest extends KernelTestCase
         self::assertEqualsCanonicalizing([self::A, self::B], $found('zimni pohoda'));
         self::assertSame(2, $search->countByUserInput(null, 'zimni pohoda', PiecesRange::any(), null));
 
-        // Its box would give a secret picture away
-        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2199-01-01' WHERE id = :id", ['id' => self::B]);
-        self::assertSame([self::A], $found('zimni pohoda'));
+        // Not approved yet, or secret: the box has one puzzle to show, so it is no box to anybody
+        $this->database->executeStatement('UPDATE puzzle SET approved = false WHERE id = :id', ['id' => self::B]);
+        self::assertSame([], $found('zimni pohoda'));
+        $this->database->executeStatement("UPDATE puzzle SET approved = true, hide_image_until = '2199-01-01' WHERE id = :id", ['id' => self::B]);
+        self::assertSame([], $found('zimni pohoda'));
     }
 
     private function scan(string $ean = self::EAN): ScannedBarcodeMeaning

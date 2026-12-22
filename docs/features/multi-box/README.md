@@ -120,6 +120,12 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   scanned alone before moves into its box. A full tray takes a box whole or not at all, a box is *done* (and makes room)
   when nothing ticked in it is left to do. "All of them as one picture" is never added. "Not this one?" is about the whole
   box. A box taken apart meanwhile leaves its ticked puzzles as ordinary rows.
+- **A puzzle of two boxes** in the tray is shown once: ticked in the first box it stays there and the second gets it when the
+  first goes (`handOver()`); unticked in the first it comes in with the second. A puzzle that waits unticked is ticked in its
+  box whatever way it is found (own barcode, link, choice) - never a second row (`untickedRowOf()`).
+- **Taken out = not in my box**: while other rows of the code are there, the next read never brings it back, also after a
+  reload; "Not this one?" is the way back. A whole box never joins a puzzle picked from the same code without asking.
+- **A box held in front of the camera is scanned once** (`ContinuousReads`): the code counts again after 1.5 s out of the picture.
 - **A shared code is never picked silently any more**, not even when the player has one of its puzzles: the others may be in the
   same box. The one they have is first and marked "In your library".
 - "They are all in my box" adds all and sends `SuggestPuzzleBox`; the tray neither waits for the answer nor fails with it.
@@ -128,6 +134,7 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
 - A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
 - **The box page** `/en/box/{id}` (every puzzle, the player's times and progress), linked from the strip; the puzzle search
-  finds a box by its name.
+  finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.
+- A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.
 - Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,
   `SearchPuzzleByEanControllerTest`.

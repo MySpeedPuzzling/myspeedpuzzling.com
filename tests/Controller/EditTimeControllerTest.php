@@ -357,6 +357,54 @@ final class EditTimeControllerTest extends WebTestCase
         ));
     }
 
+    /**
+     * Every way the co-puzzlers of a result can be edited, each step on the result the one before it left
+     */
+    public function testCoPuzzlersAreKeptAddedSwappedAndRemovedAsTheFormSaysThem(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $steps = [
+            'pair, nothing changed' => [null, 'duo', 2],
+            'one added: a team' => [['Anna', 'Ben'], 'team', 3],
+            'team, nothing changed' => [null, 'team', 3],
+            'one removed: a pair' => [['Ben'], 'duo', 2],
+            'swapped for somebody else' => [['Clara'], 'duo', 2],
+            'the last one removed: solo' => [[], 'solo', 1],
+            'solo, nothing changed' => [null, 'solo', 1],
+            'one added to a solo: a pair' => [['Anna'], 'duo', 2],
+            'two at once: a team' => [['Anna', 'Ben', 'Clara'], 'team', 4],
+            'all removed at once: solo' => [[], 'solo', 1],
+        ];
+
+        foreach ($steps as $step => [$people, $type, $count]) {
+            $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+            $this->assertResponseIsSuccessful($step);
+            $shown = $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): string => (string) $input->attr('value'));
+            $sent = $people ?? $shown;
+
+            // As a browser sends it: nobody = the key is not there at all
+            $browser->request('POST', self::PAIR_EDIT_URL, [
+                'edit_puzzle_solving_time_form' => $this->pairSubmission($crawler),
+                ...($sent === [] ? [] : ['group_players' => $sent]),
+            ]);
+
+            $this->assertResponseRedirects(message: $step);
+            $saved = $this->whoSolved($database);
+            self::assertSame([$type, $count], [$saved['puzzling_type'], $saved['puzzlers_count']], $step);
+
+            $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+            self::assertEqualsCanonicalizing(
+                $sent,
+                $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): string => (string) $input->attr('value')),
+                $step,
+            );
+        }
+    }
+
     public function testPairSavedWithItsPartnerStaysAPair(): void
     {
         $browser = self::createClient();

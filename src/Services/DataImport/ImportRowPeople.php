@@ -117,6 +117,45 @@ readonly final class ImportRowPeople
     }
 
     /**
+     * The people an unlisted result keeps - guests, every one of them (docs/features/data-import/people.md) - without
+     * whoever the importing player said is themself, and the kind that goes with who is left. Only their own answer
+     * counts: a code of theirs in the file stays the name it is, so nothing becomes solo on an assumption.
+     *
+     * @param array<mixed> $people as the file writes them, or as the unlisted result kept them
+     *
+     * @return array{people: list<string>, type: PuzzlingType}
+     */
+    public function guestsWithoutMe(DataImportRow $row, array $people, PuzzlingType $type): array
+    {
+        $texts = [];
+
+        foreach ($people as $person) {
+            $text = is_string($person) ? ImportPersonText::of($person) : null;
+
+            if ($text !== null) {
+                $texts[$text->key] ??= $person;
+            }
+        }
+
+        $guests = $texts;
+
+        foreach ($this->personRepository->ofImportByKeys($row->import, array_map(strval(...), array_keys($texts))) as $key => $person) {
+            if ($person->choice === ImportPersonChoice::Me && $person->decidedHow === ImportPersonDecidedHow::Player) {
+                unset($guests[$key]);
+            }
+        }
+
+        if (count($guests) === count($texts)) {
+            return ['people' => ImportRowAdder::people($people), 'type' => $type];
+        }
+
+        return [
+            'people' => ImportRowAdder::people(array_values($guests)),
+            'type' => self::typeWithout($type, count($texts), count($guests)),
+        ];
+    }
+
+    /**
      * Solo, pair or team once "me" is left out of the people: a file that writes "Jan & Ana" for a pair of the
      * importing Jan names two people, and its kind was counted from them (ImportRowParser) - it is a pair, not a
      * team. Only a kind that was the count of the named people moves with them; a kind a column said stays.

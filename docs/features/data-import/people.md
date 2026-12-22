@@ -179,7 +179,11 @@ and linked, never a second result; a partner's pair/team result of that day and 
 on refuses the row with `somebody_elses_result` (the existing question).
 
 Unlisted puzzles keep guests (`ImportRowAdder::people()`, used by `UnlistedRowWriter` / `UnlistedPairer`): an
-unlisted result is private, and its pairing writes what it kept.
+unlisted result is private, and its pairing writes what it kept. **"That is me" counts there too**
+(`ImportRowPeople::guestsWithoutMe()`, since 2026-12-22): the importing player is left out and the kind moves with it,
+when the row is added and again when the puzzle is paired - so results kept before the answer counted come out right.
+Until then "MC" answered as "me" became a pair with a guest "MC" as soon as the puzzle was paired. Only the player's own
+answer does it; their code in the file stays a name.
 
 ### After the Add
 

@@ -53,9 +53,9 @@ patient IP (5 a minute = 7,200 a day). `PasswordGuessGuard` counts **wrong passw
   their address. Without a passed check the password is not looked at (`LoginCheckRequired`), and that attempt is not
   counted as a wrong password. The e-mailed sign-in code and social sign-in are not affected.
 - An unknown address behaves the same, so the check never tells whether an account exists.
-- Cloudflare's siteverify not answering lets the password through (the per-minute limits still hold). The widget not
+- Cloudflare's siteverify not answering (no connection, 5xx - never a 4xx, which a visitor's token could cause) lets the password through (the per-minute limits still hold). The widget not
   loading keeps the button disabled; the page then points to the sign-in code.
-- One `warning` (= Sentry issue) per counter and window when it runs out.
+- One `warning` (= Sentry issue) per counter and window when it runs out, at most 5 an hour for the whole site.
 - The store review accounts (`StoreReviewAccount`) are neither counted nor asked: Google Play's test robot types hundreds
   of wrong passwords a day into them, and a reviewer must not meet the check for it. Their passwords are random.
 - Change password / Change email: 10 wrong current passwords an hour per account, shared by both pages

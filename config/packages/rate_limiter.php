@@ -140,6 +140,12 @@ return App::config([
                 'limit' => 300,
                 'interval' => '1 day',
             ],
+            // The warnings (= Sentry events) about it, for the whole site: a run over made-up addresses must not flood Sentry
+            'login_wrong_warning' => [
+                'policy' => 'fixed_window',
+                'limit' => 5,
+                'interval' => '1 hour',
+            ],
             // Wrong current passwords on Change password / Change email, per account: whoever sits at a signed-in browser
             // must not guess their way to taking the account over. Only that person is stopped, so it may refuse
             'current_password_wrong' => [

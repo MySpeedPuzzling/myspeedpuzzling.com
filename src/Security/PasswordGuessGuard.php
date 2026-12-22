@@ -27,6 +27,7 @@ final readonly class PasswordGuessGuard
         private RateLimiterFactoryInterface $loginWrongAccountDayLimiter,
         private RateLimiterFactoryInterface $loginWrongIpHourLimiter,
         private RateLimiterFactoryInterface $loginWrongIpDayLimiter,
+        private RateLimiterFactoryInterface $loginWrongWarningLimiter,
         private LoggerInterface $logger,
     ) {
     }
@@ -57,9 +58,9 @@ final readonly class PasswordGuessGuard
         foreach ($this->counters($email, $clientIp) as $name => $counter) {
             $limit = $counter->consume();
 
-            // Exactly once per window: the attempt that used it up. Goes to Sentry, so no address and no IP - who it was
+            // At most once per window: the attempt that used it up. Goes to Sentry, so no address and no IP - who it was
             // about is in auth_audit_log
-            if ($limit->isAccepted() && $limit->getRemainingTokens() === 0) {
+            if ($limit->isAccepted() && $limit->getRemainingTokens() === 0 && $this->loginWrongWarningLimiter->create('site')->consume()->isAccepted()) {
                 $this->logger->warning('Many wrong passwords - the login form now asks for the Turnstile check.', [
                     'counter' => $name,
                 ]);

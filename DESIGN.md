@@ -111,8 +111,8 @@ your bar), and a small icon that leads a row or a button. Never on table heads, 
 - `success`, `info`, `warning`, `danger` only say a state: an icon or a tint with dark words. Never orange words on orange.
 - A colour that means nothing (another tile colour per list) goes.
 
-**The Own Colour Rule** (in the lab). Colour and character come from the puzzle: its picture may sit on a pale tint of its own
-main colour (`puzzle_image_analysis`, `colors`), always equally light, never as text and never as a control.
+**The White Rule.** Cards stay white. No tints taken from puzzle pictures (Jan, 2026-12-22: "i do not like so many different
+colors"). What deserves attention gets one soft glow, the same everywhere.
 
 ## Typography
 
@@ -151,8 +151,9 @@ Four corners: `control` (buttons, fields, tiles, pictures), `card`, `sheet`, `pi
 
 ## Components
 
-**The Big Moment Rule** (in the lab). A list of equals is dull. What is worth a look (a record, a personal best, a photo) gets the
+**The Big Moment Rule.** A list of equals is dull. What is worth a look (a record, a personal best, a photo) gets the
 big picture; everything else stays one compact line. The order stays newest first.
+A fastest time is a big moment only from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on. The viewer's own time is on the card.
 
 **The Result Line Rule.** Our signature: the picture left in its own proportions (56-64 px), the name,
 one `meta` line of facts, the time right in `ink`. Pills stand under the name, at most three. The whole line opens; other

@@ -8858,6 +8858,26 @@ digest_emails:
         done: "設定しました。新着メッセージに関するメールは今後お送りしません。メッセージはこれまでどおりMySpeedPuzzlingに届きます。"
         settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "今日のイベント %count%件"
+    many_short: "%count%件"
+    many_label: "今日のあなたのイベント：%count%件 – 表示する"
+    one_label: "%event%は今日開催"
+    starts_at: "%time%開始"
+    when:
+        starting: "まもなく開始"
+        in_minutes: "%minutes%分後"
+        in_hours_minutes: "%hours%時間%minutes%分後"
+        in_hours: "%hours%時間後"
+        live: "開催中"
+        next_in_minutes: "次は%minutes%分後"
+        next_in_hours_minutes: "次は%hours%時間%minutes%分後"
+        next_in_hours: "次は%hours%時間後"
+        today: "今日"
+    role:
+        manage: "管理"
+        compete: "参加する"
 comparison_entry:
     add: "比較に追加"
     remove: "比較から外す"

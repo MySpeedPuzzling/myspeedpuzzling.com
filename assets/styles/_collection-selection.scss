@@ -39,7 +39,8 @@
 }
 
 // The comparison launcher would sit under the bar - it steps aside while selecting
-body:has(.collection-selecting) .comparison-launcher {
+body:has(.collection-selecting) .comparison-launcher,
+body:has(.collection-selecting) .live-event-pill {
     display: none;
 }
 
@@ -132,6 +133,7 @@ body:has(.collection-selecting) .comparison-launcher {
     }
 }
 
-body:has(.listing-selecting) .comparison-launcher {
+body:has(.listing-selecting) .comparison-launcher,
+body:has(.listing-selecting) .live-event-pill {
     display: none;
 }

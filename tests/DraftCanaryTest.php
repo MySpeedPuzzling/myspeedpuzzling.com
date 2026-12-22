@@ -591,6 +591,33 @@ final class DraftCanaryTest extends WebTestCase
         ));
     }
 
+    /**
+     * "Your event is live" (docs/features/live-event-shortcut.md): a draft running today is its team's pill only - never
+     * a participant's who may not edit it
+     */
+    public function testTheLiveEventPillNamesADraftOnlyToItsTeam(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE competition_round SET starts_at = TIMESTAMP '2026-10-14 17:00:00', timezone = 'Europe/Prague' WHERE id = :id",
+            ['id' => OrganizationFixture::ROUND_DRAFT_NIGHT],
+        );
+        $connection->executeStatement(
+            "INSERT INTO competition_participant (id, name, competition_id, player_id, connected_at, source) VALUES (:id, 'Pat', :competition, :player, " . TestClock::SQL_NOW . ", 'self_joined')",
+            ['id' => Uuid::uuid7()->toString(), 'competition' => OrganizationFixture::COMPETITION_DRAFT_NIGHT, 'player' => PlayerFixture::PLAYER_PRIVATE],
+        );
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        self::assertStringNotContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, $this->surface($browser, '/en/faq', 'body > .live-event-pill'));
+
+        // Its creator: the manage page of the draft
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $pill = $this->surface($browser, '/en/faq', 'body > .live-event-pill');
+        self::assertStringContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, $pill);
+        self::assertStringContainsString('/en/manage-event/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT, $pill);
+    }
+
     public function testNobodyCanFollowADraftAndTheFlashNamesNone(): void
     {
         $browser = self::createClient();

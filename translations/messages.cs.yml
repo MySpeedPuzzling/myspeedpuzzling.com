@@ -8933,6 +8933,26 @@ digest_emails:
         done: "Hotovo – e-maily o nových zprávách už ti posílat nebudeme. Zprávy ti na MySpeedPuzzling budou chodit dál jako obvykle."
         settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "1 akce dnes|%count% akce dnes|%count% akcí dnes"
+    many_short: "1 akce|%count% akce|%count% akcí"
+    many_label: "Tvoje dnešní akce: %count% – zobrazit"
+    one_label: "%event% je dnes"
+    starts_at: "začíná v %time%"
+    when:
+        starting: "právě začíná"
+        in_minutes: "za %minutes% min"
+        in_hours_minutes: "za %hours% h %minutes% min"
+        in_hours: "za %hours% h"
+        live: "Živě"
+        next_in_minutes: "další za %minutes% min"
+        next_in_hours_minutes: "další za %hours% h %minutes% min"
+        next_in_hours: "další za %hours% h"
+        today: "Dnes"
+    role:
+        manage: "Spravovat"
+        compete: "Soutěžit"
 comparison_entry:
     add: "Přidat do porovnání"
     remove: "Odebrat z porovnání"

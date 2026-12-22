@@ -40,6 +40,7 @@ final class NativeBackLinkTest extends KernelTestCase
         'league/_preview_banner.html.twig' => 'ends the preview of a draft, beside Publish',
 
         // What to do next once this page is done (the only way on, or an inline text link)
+        'guest_registration/link.html.twig' => 'opened from an e-mail: the way on to the event, nothing is above it',
         'account_deleted_other_account.html.twig' => 'after a deletion there is nothing to go back to',
         'account_deleted.html.twig' => 'after a deletion there is nothing to go back to',
         'admin/puzzle_approval_detail.html.twig' => 'inside the "already approved" sentence',

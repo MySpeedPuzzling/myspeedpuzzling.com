@@ -24,6 +24,9 @@ request moves its item from here to the version's lines below when it merges; a 
 - **The next release, whichever it is:** the bundled path configuration knows "Choose your rounds" of an event's
   registration - no pull to refresh over ticked rounds. The server's rules bring it to every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "Per round"
+- **The next release, whichever it is:** the bundled path configuration knows the form and the personal link of a registration
+  without an account - no pull to refresh over what was typed. The server's rules bring it to every installed version *(both)* -
+  [registration.md](../competitions-management/registration.md) "Without an account"
 - **The next version after 1.3.0 (its builds are sent):** the referral program in the apps - "Know someone who sent you
   here?" on the paywall, the Referral Program page and its menu item, the supporters on the profile. The pages come from the
   server and appear from version 1.3.1 on (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; if the next number is another

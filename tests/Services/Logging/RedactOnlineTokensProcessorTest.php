@@ -52,6 +52,29 @@ final class RedactOnlineTokensProcessorTest extends TestCase
     }
 
     /**
+     * The personal link of a registration without an account (competitions-management/registration.md), in both spellings
+     */
+    public function testARegistrationLinkKeepsNoTokenInAnyLanguage(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/registrace/' . self::TOKEN);
+        $request->attributes->set('_route', 'guest_registration_link');
+        $request->attributes->set('token', self::TOKEN);
+        $requestStack->push($request);
+
+        $record = (new RedactOnlineTokensProcessor(new OnlineTokenRedactor($requestStack)))(new LogRecord(
+            datetime: TestClock::now(),
+            channel: 'request',
+            level: Level::Info,
+            message: 'Matched route "guest_registration_link".',
+            context: ['route_parameters' => ['token' => self::TOKEN]],
+            extra: ['url' => '/registrace/' . self::TOKEN, 'referrer' => 'https://example.com/ja/registration/' . self::TOKEN],
+        ));
+
+        self::assertStringNotContainsString(self::TOKEN, (string) json_encode($record->toArray()));
+    }
+
+    /**
      * The claim page's request (participant-linking.md §6.5, R4) - its route is one of `participant_claim*`
      */
     public function testTheRoutersRecordOfAClaimLinksRequest(): void

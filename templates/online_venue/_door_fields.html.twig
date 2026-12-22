@@ -1,0 +1,74 @@
+{#
+    The door's switches (venue.md §3 "As built: the door"), for the venue's door card and an event's own door: a preset
+    first - Most secure, Balanced, Most convenient, from the strictest -, the five switches under "More options". Changing a
+    switch makes it Custom, picking a preset sets them (venue_door_controller.js); without a script the server reads the
+    preset, and the switches only for Custom (VenueDoorPolicy::fromForm()). Variables: door (VenueDoorPolicy shown),
+    presets (list<VenueDoorPreset>), remember_days, id_prefix, venue_choice (optional: an event's "Same as the venue"
+    option, checked while the event has no door of its own: venue_chosen).
+#}
+{% set chosen = (venue_chosen ?? false) ? 'venue' : door.preset.value %}
+<div data-controller="venue-door" data-venue-door-presets-value="{{ presets|map(p => {key: p.value, door: p.policy.toArray})|json_encode|e('html_attr') }}" data-venue-door>
+    <fieldset class="mb-3">
+        <legend class="form-label fs-base">{{ 'online_venue.door_settings.preset'|trans }}</legend>
+        {% if venue_choice ?? false %}
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="door[preset]" id="{{ id_prefix }}-venue" value="venue" data-action="venue-door#choose" data-venue-door-target="preset"{% if chosen == 'venue' %} checked{% endif %}>
+                <label class="form-check-label" for="{{ id_prefix }}-venue">
+                    <span class="fw-semibold">{{ 'online_venue.door_settings.same_as_venue'|trans }}</span>
+                    <span class="small text-muted d-block">{{ 'online_venue.door_settings.same_as_venue_help'|trans({'%preset%': ('online_venue.door_settings.presets.' ~ venue_door.preset.value ~ '.title')|trans}) }}</span>
+                </label>
+            </div>
+        {% endif %}
+        {% for preset in presets|merge([constant('SpeedPuzzling\\Web\\Value\\VenueDoorPreset::Custom')]) %}
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="door[preset]" id="{{ id_prefix }}-{{ preset.value }}" value="{{ preset.value }}" data-action="venue-door#choose" data-venue-door-target="preset"{% if chosen == preset.value %} checked{% endif %} data-venue-door-preset="{{ preset.value }}">
+                <label class="form-check-label" for="{{ id_prefix }}-{{ preset.value }}">
+                    <span class="fw-semibold">{{ ('online_venue.door_settings.presets.' ~ preset.value ~ '.title')|trans }}</span>
+                    {% if preset.value == 'balanced' %}<span class="badge text-bg-light border ms-1">{{ 'online_venue.door_settings.recommended'|trans }}</span>{% endif %}
+                    <span class="small text-muted d-block">{{ ('online_venue.door_settings.presets.' ~ preset.value ~ '.help')|trans({'%days%': remember_days}) }}</span>
+                </label>
+            </div>
+        {% endfor %}
+    </fieldset>
+
+    <details class="mb-3" data-venue-door-more{% if chosen == 'custom' %} open{% endif %}>
+        <summary>{{ 'online_venue.door_settings.more'|trans }}</summary>
+        <div class="pt-3">
+            <fieldset class="mb-3">
+                <legend class="form-label fs-base">{{ 'online_venue.door_settings.who.label'|trans }}</legend>
+                {% for who in ['list', 'list_and_asked', 'anyone'] %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="door[who]" id="{{ id_prefix }}-who-{{ who }}" value="{{ who }}" data-action="venue-door#changed" data-venue-door-field="who"{% if door.who.value == who %} checked{% endif %}>
+                        <label class="form-check-label" for="{{ id_prefix }}-who-{{ who }}">{{ ('online_venue.door_settings.who.' ~ who)|trans }}</label>
+                    </div>
+                {% endfor %}
+                <p class="small text-muted mt-1 mb-0">{{ 'online_venue.door_settings.who.help'|trans }}</p>
+            </fieldset>
+            <fieldset class="mb-3">
+                <legend class="form-label fs-base">{{ 'online_venue.door_settings.passcode.label'|trans }}</legend>
+                {% for passcode in ['everyone', 'strangers', 'nobody'] %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="door[passcode]" id="{{ id_prefix }}-passcode-{{ passcode }}" value="{{ passcode }}" data-action="venue-door#changed" data-venue-door-field="passcode"{% if door.passcode.value == passcode %} checked{% endif %}>
+                        <label class="form-check-label" for="{{ id_prefix }}-passcode-{{ passcode }}">{{ ('online_venue.door_settings.passcode.' ~ passcode)|trans }}</label>
+                    </div>
+                {% endfor %}
+                <p class="small text-muted mt-1 mb-0">{{ 'online_venue.door_settings.passcode.help'|trans }}</p>
+            </fieldset>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" name="door[qr]" id="{{ id_prefix }}-qr" value="1" data-action="venue-door#changed" data-venue-door-field="qr"{% if door.qrSkipsPasscode %} checked{% endif %}>
+                <label class="form-check-label" for="{{ id_prefix }}-qr">{{ 'online_venue.door_settings.qr'|trans }}</label>
+                <p class="small text-muted mb-0">{{ 'online_venue.door_settings.qr_help'|trans }}</p>
+            </div>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" name="door[remember]" id="{{ id_prefix }}-remember" value="1" data-action="venue-door#changed" data-venue-door-field="remember"{% if door.remembers %} checked{% endif %}>
+                <label class="form-check-label" for="{{ id_prefix }}-remember">{{ 'online_venue.door_settings.remember'|trans({'%days%': remember_days}) }}</label>
+                <p class="small text-muted mb-0">{{ 'online_venue.door_settings.remember_help'|trans }}</p>
+            </div>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" name="door[account]" id="{{ id_prefix }}-account" value="1" data-action="venue-door#changed" data-venue-door-field="account"{% if door.accountRequired %} checked{% endif %}>
+                <label class="form-check-label" for="{{ id_prefix }}-account">{{ 'online_venue.door_settings.account'|trans }}</label>
+                <p class="small text-muted mb-0">{{ 'online_venue.door_settings.account_help'|trans }}</p>
+            </div>
+        </div>
+    </details>
+</div>

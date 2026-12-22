@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 
 /**
  * An edition records SeriesEditionsChanged whenever a change can move its series' picks between editions - created,
@@ -118,6 +119,16 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $onlineJoinTokenCreatedAt = null;
+
+    /**
+     * The online venue's door for this event (VenueDoorPolicy::toArray(), docs/features/online-competitions/venue.md §3
+     * "As built: the door") - null = the venue's own. Read through onlineDoor().
+     *
+     * @var null|array<string, mixed>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(name: 'online_door', type: Types::JSONB, nullable: true)]
+    public null|array $onlineDoorSettings = null;
 
     /**
      * @param Collection<int, Player> $maintainers
@@ -519,6 +530,19 @@ class Competition implements EntityWithEvents
     {
         $this->onlineJoinToken = null;
         $this->onlineJoinTokenCreatedAt = null;
+    }
+
+    public function onlineDoor(): null|VenueDoorPolicy
+    {
+        return $this->onlineDoorSettings !== null ? VenueDoorPolicy::fromArray($this->onlineDoorSettings) : null;
+    }
+
+    /**
+     * The event's own venue door - null = the venue's again
+     */
+    public function changeOnlineDoor(null|VenueDoorPolicy $door): void
+    {
+        $this->onlineDoorSettings = $door?->toArray();
     }
 
     public function changeParticipantNames(null|ParticipantNamesShown $shown, ParticipantNameOrder $order): void

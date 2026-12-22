@@ -114,6 +114,9 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   rules) / Decline leaves the name. Declined and unanswered invites change nothing.
 - **Results to profiles:** unchanged - after publishing, linked members get the existing notification with
   "Add to my profile" pre-filled as a pair/team time.
+- **The venue's door rules the link** (Jan, 2026-12-21; only events of an organisation with an online venue): accounts
+  only = a guest is asked to sign in (`account_required`), only my list = nobody joins by it (`list_only`), Balanced and
+  Most convenient = as above. `JoinOnlineRoundHandler` decides under the lock; venue.md §3 "As built: the door".
 
 ### 3.5 The puzzle at GO
 - `OnlineRoundState` adds `puzzle {name, brand, pieces, imageUrl}|null`, filled **only** when `RoundPuzzlesVisibleNow`

@@ -64,6 +64,14 @@ return App::config([
                 'limit' => 300,
                 'interval' => '10 minutes',
             ],
+            // New guest requests for a host's answer per address (CheckInToVenueHandler::request()): a family or a few friends
+            // at one connection ask, a script does not fill the hosts' queue - a guest is in at once by the passcode, a QR
+            // code or a link, so asking a host is the exception. Beyond it `too_many`; signed-in players are not counted
+            'online_venue_requests' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '10 minutes',
+            ],
             // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning. A fixed window
             // runs out once; a sliding one hands attempts back one by one, so a long guessing run would warn for each
             'online_venue_venue' => [

@@ -1011,6 +1011,10 @@ every modal and sheet on the site and in the apps and unify:
   the camera at once, other pages' image inputs: copy photos, event photos, multiscan) - result-photos.md
   "Camera on Android"
 
+## Multiscan quick-add (`docs/features/multiscan/README.md`)
+
+- [ ] "Add puzzle" tapped while a field's own update is still on its way answers "Take a photo of the box first" although the photo is there (found 2026-12-22, a slow connection and a photo that was not uploaded in the background; the next tap works). `component.files('photo', …)` goes with the request already waiting - wait for it before attaching the file
+
 ## Borrowing from a favorite's collection (`docs/features/wishlist-availability.md`, 2026-12-22)
 
 - [ ] Several puzzles in one ask from the collection page (today one card = one request, one e-mail to the owner and one of the asker's 10 sends an hour; the wishlist's selection bar already sends several at once)

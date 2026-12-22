@@ -98,7 +98,7 @@ export default class extends Controller {
                 tools.append(editBtn);
             }
 
-            const turnLabel = document.body.dataset.photoTurnLabel || 'Rotate';
+            const turnLabel = area.dataset.photoTurnLabel || 'Rotate';
             const turnBtn = document.createElement('button');
             turnBtn.type = 'button';
             turnBtn.className = 'btn btn-sm btn-outline-secondary';

@@ -181,6 +181,14 @@
 }
 
 // Compact scanner card: floating controls over the camera (or the corner of the input row)
+// The camera card keeps its layers to itself: the video (20), the read overlay (30), the flash (35), the pill and the
+// buttons (40) stack inside the card, and the card sits under the fixed tray bar (9). Without it they stacked with the
+// page and painted over the bar's "from" list - docked above the iPhone keyboard the list opens up into the camera
+// (a player, 2026-12-22; docs/features/mobile-apps/keyboard.md "The from list behind the camera")
+.multiscan-scanner {
+    isolation: isolate;
+}
+
 .multiscan-scanner-controls {
     position: absolute;
     top: 8px;

@@ -394,3 +394,24 @@ replayed opening animation. Not walked in the app itself.
 `assets/styles`) that are sheets - the insights line-up sheet, the Home feed sheet, the recap sheet - and the selection
 bars hold no text fields. Not checked: boxes placed with `inset`, `<dialog>` elements (the participants sheet's person
 editor stays open from 12-19).
+
+### The from list behind the camera (2026-12-22, follow-up)
+
+The same player, the same day, after the fix above (video, iPhone app): the not-found sheet works, but the tray bar's
+"from" picker now opens its list into the camera. Docked on the keyboard (12-19), the bar sits high on the screen and its
+list opens upwards over the camera card. The camera's layers carry their own `z-index` (`app.scss`: video 20, read
+overlay 30; `_multiscan.scss`: flash 35, buttons 40), and the viewfinder makes no stacking context, so they stacked with
+the page above the fixed bar (9) and its list: only the options below the camera could be read. Before the dock the bar
+stayed at the screen's bottom and the list seldom reached the camera.
+
+**Fix:** `.multiscan-scanner { isolation: isolate; }` (`_multiscan.scss`). The camera card keeps its layers in their
+order among themselves and sits under the bar as a whole, on the web too, where a page scrolled under the fixed bar no
+longer shows the camera over it. Test: `NativeKeyboardKeepScriptTest::testTheTrayBarsListsOpenOverTheCamera` (the rule;
+jsdom has no layout). Checked in headless Chrome on a static copy of the card and the bar with its list open over the
+camera (`elementFromPoint` on every option): main's CSS - the first five options under the video, the sixth under the
+zoom pill, as in the video; with the rule - none. Stacking is plain CSS, the same in WebKit; not walked in the app.
+
+Every other camera (`_barcode_scanner_viewfinder.html.twig`: the add form, the scanner panel, the site and global
+search, the puzzle search, the improvement list, adding to an event or shared collection) has the same layers in the
+page's stacking. Not checked whether one of those pages has a fixed bar or list that can meet the camera; none was
+reported.

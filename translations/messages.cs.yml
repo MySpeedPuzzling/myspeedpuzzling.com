@@ -4459,6 +4459,8 @@ recap_progress:
     "brand_help": "Není v seznamu, nebo je napsaná s chybou? Napište správný název značky a přidejte ji."
     "brand_placeholder": "Hledat značku..."
     "current_image": "Aktuální obrázek"
+    "turn_help": "Je na boku? Otočte ho tady, nová fotka není potřeba."
+    "turned": "Otočeno. Odesláním změn to navrhnete."
     "duplicate_url": "URL duplikovaného puzzle"
     "duplicate_url_help": "Vložte URL duplikovaného puzzle."
     "duplicate_url_placeholder": "https://www.myspeedpuzzling.com/puzzle/..."

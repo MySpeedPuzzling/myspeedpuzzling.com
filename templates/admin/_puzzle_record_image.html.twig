@@ -51,7 +51,7 @@
         {% endif %}
 
         <div class="col-12 {{ form.image is defined ? '' : 'col-sm-6' }}">
-            <div class="file-drop-area rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" data-drop-text="{{ 'forms.drop_file'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+            <div class="file-drop-area rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" data-drop-text="{{ 'forms.drop_file'|trans }}" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
                 {# data-role stays put - file_drop_area_controller rewrites this element's class for its preview #}
                 <div class="file-drop-icon" data-role="drop-icon">
                     {% if kept_photo is not null %}

@@ -4881,6 +4881,8 @@ puzzle_report:
         photo_example_ok: "OK"
         photo_example_perfect: "Perfect"
         current_image: "Current Image"
+        turn_help: "Is it sideways? Turn it here, no new photo needed."
+        turned: "Turned. Submit your changes to suggest it."
         submit_changes: "Submit Changes"
         submit_duplicate: "Report as Duplicate"
         duplicate_url: "Duplicate Puzzle URL"

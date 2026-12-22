@@ -116,14 +116,15 @@ final class OrganizationCollectionLendController extends AbstractController
             } catch (PlayerNotFound) {
                 $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
             } catch (OrganizationCollectionNotPossible $refusal) {
-                $holder = $refusal->reason === OrganizationCollectionNotPossible::lentOutAlready()->reason
+                $isOut = $refusal->reason === OrganizationCollectionNotPossible::lentOutAlready()->reason;
+                $holder = $isOut
                     ? $this->getOrganizationCollectionLoans->whoHas($organization->id->toString(), $collection->id->toString(), $puzzle->puzzleId, $librarianId)
                     : null;
                 $this->addFlash('warning', match (true) {
-                    $holder === null => $this->translator->trans('organization_collection.refused.' . $refusal->reason),
-                    $holder->is($player->playerId) => $this->translator->trans('organization_collection.lend.you_have_it'),
-                    // Private to the librarian who asks (O23)
-                    $holder->name === null => $this->translator->trans('organization_collection.refused.lent_out'),
+                    $isOut === false => $this->translator->trans('organization_collection.refused.' . $refusal->reason),
+                    $holder?->is($player->playerId) === true => $this->translator->trans('organization_collection.lend.you_have_it'),
+                    // Private to the librarian who asks (O23), or returned this very moment
+                    $holder?->name === null => $this->translator->trans('organization_collection.refused.lent_out'),
                     default => $this->translator->trans('organization_collection.refused.lent_out_already', ['%name%' => $holder->name]),
                 });
             }

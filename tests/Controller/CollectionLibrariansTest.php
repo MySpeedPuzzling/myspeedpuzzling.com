@@ -441,12 +441,15 @@ final class CollectionLibrariansTest extends WebTestCase
         $done['remove a librarian'] = in_array(PlayerFixture::PLAYER_PRIVATE, $this->librarians(), true) === false;
         $this->database()->delete('collection_librarian', ['id' => $someone]);
 
-        // Somebody asks the club for a puzzle of this collection: the page is closed to a librarian, and so is the answer
-        [$request, $item] = $this->askedForPuzzle();
-        $token = $browser->request('GET', '/en/borrow-requests/' . $request)->filter('main input[name="_token"]');
-        $post('/en/borrow-requests/' . $request, ['_token' => $token->count() > 0 ? (string) $token->first()->attr('value') : 'none', 'answers' => [$item => 'declined']]);
+        // Somebody asks the club for a puzzle of this collection. The token is real, from an ask of the player's own
+        [$ownRequest] = $this->askedForPuzzle($actorId);
+        [$request, $item] = $this->askedForPuzzle(PlayerFixture::PLAYER_PRIVATE);
+        $token = $browser->request('GET', '/en/borrow-requests/' . $ownRequest)->filter('main input[name="_token"]');
+        self::assertGreaterThan(0, $token->count(), 'No token on the page of their own ask.');
+        $post('/en/borrow-requests/' . $request, ['_token' => (string) $token->first()->attr('value'), 'answers' => [$item => 'declined']]);
         $done['answer a borrow request'] = $this->database()->fetchOne('SELECT status FROM borrow_request_item WHERE id = :id', ['id' => $item]) !== 'waiting';
         $this->database()->delete('borrow_request', ['id' => $request]);
+        $this->database()->delete('borrow_request', ['id' => $ownRequest]);
 
         $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'hand_over', 'newHolderId' => self::TEAM]);
         $done['hand over'] = $this->database()->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === self::TEAM;
@@ -498,11 +501,11 @@ final class CollectionLibrariansTest extends WebTestCase
     /**
      * @return array{string, string} the request and its one puzzle
      */
-    private function askedForPuzzle(): array
+    private function askedForPuzzle(string $askerId): array
     {
         [$request, $item] = [Uuid::uuid7()->toString(), Uuid::uuid7()->toString()];
-        $this->database()->insert('borrow_request', ['id' => $request, 'send_id' => Uuid::uuid7()->toString(), 'asker_id' => PlayerFixture::PLAYER_PRIVATE, 'organization_id' => self::ORGANIZATION, 'created_at' => TestClock::sqlParameter(), 'expires_at' => TestClock::now()->modify('+30 days')->format('Y-m-d H:i:s')]);
-        $this->database()->insert('borrow_request_item', ['id' => $item, 'request_id' => $request, 'asker_id' => PlayerFixture::PLAYER_PRIVATE, 'organization_id' => self::ORGANIZATION, 'puzzle_id' => self::PUZZLE, 'status' => 'waiting']);
+        $this->database()->insert('borrow_request', ['id' => $request, 'send_id' => Uuid::uuid7()->toString(), 'asker_id' => $askerId, 'organization_id' => self::ORGANIZATION, 'created_at' => TestClock::sqlParameter(), 'expires_at' => TestClock::now()->modify('+30 days')->format('Y-m-d H:i:s')]);
+        $this->database()->insert('borrow_request_item', ['id' => $item, 'request_id' => $request, 'asker_id' => $askerId, 'organization_id' => self::ORGANIZATION, 'puzzle_id' => self::PUZZLE, 'status' => 'waiting']);
 
         return [$request, $item];
     }

@@ -1,0 +1,57 @@
+{# The box a puzzle comes in together with others (docs/features/multi-box/README.md): the puzzle on the page is marked, a
+   tap on another one shows it. `replace`: Back leads to where the player came from, not through the whole box. The
+   pictures are backgrounds on purpose - the page's own picture stays the only candidate for search engines.
+
+   box: PuzzleBoxView, puzzle_id, puzzle_statuses: UserPuzzleStatuses, return, return_title #}
+{# A box of numbers marks the day itself - "5 of 23" over a marked 6 (a day nobody added yet) would only confuse, and neither would "1 of 1" say anything #}
+{% set number = box.showsPictures and box.count > 1 ? box.numberOf(puzzle_id) : null %}
+<nav class="puzzle-box" aria-label="{{ box.name }}: {{ 'puzzle_box.title'|trans({'%count%': box.count}) }}">
+    <div class="puzzle-box-head">
+        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        <span class="puzzle-box-name">{{ box.name }}</span>
+        <span class="puzzle-box-count">
+            {%- if number is not null -%}
+                {{ 'puzzle_box.position'|trans({'%number%': number, '%count%': box.count}) }}
+            {%- else -%}
+                {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}
+            {%- endif -%}
+        </span>
+    </div>
+    <ul class="puzzle-box-puzzles {{ box.showsPictures ? 'puzzle-box-pictures' : 'puzzle-box-numbers' }}"{% if box.showsPictures %} style="--puzzle-box-columns: {{ box.columns }}"{% endif %}>
+        {% for item in box.puzzles %}
+            {% set is_current = item.puzzleId == puzzle_id %}
+            {% set is_solved = puzzle_statuses.isSolved(item.puzzleId) %}
+            {% set has_picture = box.showsPictures and item.puzzleImage is not null %}
+            <li>
+                <a class="puzzle-box-tile{{ is_solved ? ' is-solved' }}"
+                   href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: return, return_title: return_title}) }}"
+                   data-turbo-action="replace"
+                   {% if is_current %}aria-current="page"{% endif %}
+                   title="{{ item.label is not null ? item.label ~ ' · ' ~ item.puzzleName : item.puzzleName }}"
+                   {% if has_picture %}style="background-image: url('{{ item.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %}
+                >
+                    <span class="{{ has_picture ? 'visually-hidden' }}" {% if not has_picture %}aria-hidden="true"{% endif %}>{{ has_picture ? (item.label is not null ? item.label ~ ', ' ~ item.puzzleName : item.puzzleName) : item.tileText }}</span>
+                    {% if not has_picture %}<span class="visually-hidden">{{ item.label is not null ? item.label ~ ', ' ~ item.puzzleName : item.puzzleName }}</span>{% endif %}
+                    {% if is_solved %}
+                        <i class="bi bi-check puzzle-box-solved" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ 'puzzle_box.solved'|trans }}</span>
+                    {% endif %}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+    {% for item in box.wholes %}
+        <a class="puzzle-box-whole"
+           href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: return, return_title: return_title}) }}"
+           data-turbo-action="replace"
+           {% if item.puzzleId == puzzle_id %}aria-current="page"{% endif %}
+        >
+            <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+            <span>{{ 'puzzle_box.whole_as_one'|trans }}</span>
+            {% if puzzle_statuses.isSolved(item.puzzleId) %}
+                <i class="bi bi-check puzzle-box-solved" aria-hidden="true"></i>
+                <span class="visually-hidden">{{ 'puzzle_box.solved'|trans }}</span>
+            {% endif %}
+        </a>
+    {% endfor %}
+</nav>

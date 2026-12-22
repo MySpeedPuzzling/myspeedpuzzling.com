@@ -28,6 +28,16 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertNull($facts['roomAfterKeyboard'], 'the spacer goes with the keyboard');
     }
 
+    public function testAMarkedFormComesUpWithItsButton(): void
+    {
+        $facts = $this->scenario('code');
+
+        // The admin pages' second factor: the field 574-618 and its button 634-678 were both under the keyboard
+        self::assertSame([], $facts['scrollsWithoutKeyboard']);
+        self::assertSame([324], $facts['scrolls'], 'the button ends 8 px above the 362 px that are left');
+        self::assertSame(313, $facts['room'], 'the page ends with the form: room to scroll into');
+    }
+
     public function testAPostedCommentPushingTheComposerDownIsFollowed(): void
     {
         $facts = $this->scenario('posted');

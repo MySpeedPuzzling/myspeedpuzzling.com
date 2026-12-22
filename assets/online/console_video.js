@@ -17,6 +17,9 @@
  *   "Thank you" (`online_studio_end`); the states come from those answers and from the studio's JSON (`online_studio`),
  *   read often while an invitation is open, rarely otherwise, and at once when a participant's camera leaves or comes
  *   back to the hall (their phone moves to the studio) - console_invites.js.
+ * - While the call is open (isCallOpen()) the host never drops it by a click (venue-parts.md §3 "As built: the host
+ *   stays on air"): the call bar at the bottom (the microphone open / muted = the latch, Cmd/Ctrl+D; a red Leave that
+ *   hangs up), the tools' links in a new tab on the web, every other way off the page asks first (OnAirGuard).
  *
  * Nothing here touches the control room's own work: a media server that fails leaves the clock, the polls and the grid
  * as they are.
@@ -25,14 +28,24 @@
 import { SOURCE_MICROPHONE } from './live_session.js';
 import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { hostPerson, speakingHosts } from './host_voices.js';
-import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
+import { formatOnAir, INITIAL_TALK, isCallOpen, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
+import { OnAirGuard } from './on_air_guard.js';
+import { askInDialog } from './leave_question.js';
+import { callShortcut, shortcutLabel } from './call_keys.js';
 import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { isMobileDevice } from './mobile_device.js';
+import { keepRoomForBar } from './bar_room.js';
+import { constraintFor, storedDevices } from './call_devices.js';
+import { CallDevicesUi } from './call_devices_ui.js';
+import { deviceStorage } from './round_settings.js';
 
 // How long a refused invitation's message stays on its tile
 const INVITE_ERROR_MS = 8000;
+// Somebody else on the call spoke this recently: the host talking into the resting microphone may be answering them
+export const OTHERS_SPOKE_MS = 10000;
 
 const STATE_CHIP = {
     invited: 'warn',
@@ -92,6 +105,11 @@ export class ConsoleVideo {
         this.mic = null;
         this.micApplying = false;
         this.onAirSince = null;
+        // The host shut the latch themselves (⌘D, Mic, "Stop talking") - Meet's "You're muted" from then on, until on
+        // air again; in push-to-talk's rest only "Hold Space to talk", once, when they seem to answer somebody
+        this.shutByHost = false;
+        this.othersSpeaking = false;
+        this.othersSpokeAt = null;
 
         this.invites = new Map();
         this.busyInvites = new Set();
@@ -113,11 +131,57 @@ export class ConsoleVideo {
             onAirTime: part('onAirTime'),
             talkError: part('talkError'),
             othersTalking: part('othersTalking'),
+            bar: part('bar'),
+            barMic: part('barMic'),
+            barLeave: part('barLeave'),
+            barQuality: part('barQuality'),
+            barMicDevices: part('barMicDevices'),
+            barHint: part('barHint'),
+            barNotice: part('barNotice'),
+            leaveDialog: part('leaveDialog'),
         };
+        this.quality = 'unknown';
 
         this.buildSpotlight();
         this.buildPager();
         this.bindTalk();
+
+        // The call never drops by a click (on_air_guard.js): the tools open in a new tab on the web, the rest asks
+        this.guard = new OnAirGuard({
+            isOnAir: () => isCallOpen(this.talk),
+            ask: () => askInDialog(this.panel.leaveDialog, { title: this.t('video_guard_title'), body: this.t('video_guard_body') }),
+            onLeave: () => this.dropMicrophone(),
+            // The apps' own Back (bridge `leave-guard`, control.html.twig - only where the shell has it)
+            nativeGuard: this.element.hasAttribute('data-native-leave-guard-held-value') ? this.element : null,
+            newTabLinks: '[data-online-tool][href]',
+        });
+        this.offs.push(() => this.guard.stop());
+        // Room under the page's end for the fixed bar, its real height (bar_room.js)
+        this.offs.push(keepRoomForBar(this.panel.bar));
+        // The microphone this browser chose last time, and the bar's ▾ (call_devices_ui.js: microphones + speakers,
+        // the level on Mic, "You're muted") - the page's own navigator, never the SDK's
+        this.chosenMicrophone = storedDevices(deviceStorage()).microphone;
+
+        if (this.panel.bar && this.panel.barMicDevices) {
+            this.devices = new CallDevicesUi({
+                bar: this.panel.bar,
+                chevrons: { microphone: this.panel.barMicDevices },
+                micIcon: this.panel.barMic?.querySelector('.online-stage-bar__icon') ?? null,
+                hint: this.panel.barHint,
+                notice: this.panel.barNotice,
+                root: this.element,
+                track: (kind) => (kind === 'microphone' ? this.mic?.track ?? null : null),
+                use: (kind, id, options) => this.useMicrophone(id, options),
+                muted: () => !isOnAir(this.talk),
+                hintable: () => this.hintKind(),
+                keyLabel: () => shortcutLabel('D'),
+                phone: isMobileDevice(),
+                // The control room plays no voices (talk only): nothing a speaker choice could change
+                speaker: false,
+                storage: deviceStorage(),
+            });
+            this.offs.push(() => this.devices.stop());
+        }
 
         this.link = new RoomLink({
             tokenUrl: this.urls.token,
@@ -151,8 +215,19 @@ export class ConsoleVideo {
         this.listen(document, 'keydown', (event) => this.keyDown(event));
         this.listen(document, 'keyup', (event) => this.keyUp(event));
         this.listen(document, 'visibilitychange', () => {
+            // Ended while hidden (unplugged behind another tab): moved now, or the call's microphone goes
+            if (document.visibilityState === 'visible' && this.mic !== null && this.mic.track.readyState === 'ended') {
+                this.microphoneEnded(this.mic.track);
+            }
+
             if (document.visibilityState !== 'visible') {
                 this.dispatchTalk({ type: 'release_all' });
+
+                // A phone in a pocket never keeps the call's microphone open (the bar shows it muted when back); a
+                // computer behind another tab keeps talking, as in Meet
+                if (this.talk.latched && isMobileDevice()) {
+                    this.dispatchTalk({ type: 'latch' });
+                }
             }
         });
         this.listen(window, 'blur', () => this.dispatchTalk({ type: 'release_all' }));
@@ -195,6 +270,7 @@ export class ConsoleVideo {
     joined(session) {
         this.session = session;
         this.roomOffs.push(session.onParticipants((list) => this.roomChanged(list)));
+        this.watchQuality(session.room ?? null);
         this.renderTalk();
         this.render();
     }
@@ -768,6 +844,14 @@ export class ConsoleVideo {
     }
 
     keyDown(event) {
+        // Cmd/Ctrl+D: the call's microphone open or muted (Meet's key; the latch) - never while typing
+        if (callShortcut(event) === 'microphone' && this.talk.mic === 'ready') {
+            event.preventDefault();
+            this.latchByHost();
+
+            return;
+        }
+
         if (spaceTalks(event) && this.talk.mic === 'ready') {
             // Never a page scroll, a click on the focused button or a radio's toggle - only talking
             event.preventDefault();
@@ -814,7 +898,9 @@ export class ConsoleVideo {
         const { micEnable, hold, latch } = this.panel;
 
         this.listen(micEnable, 'click', () => this.enableMicrophone());
-        this.listen(latch, 'click', () => this.dispatchTalk({ type: 'latch' }));
+        this.listen(latch, 'click', () => this.latchByHost());
+        this.listen(this.panel.barMic, 'click', () => this.latchByHost());
+        this.listen(this.panel.barLeave, 'click', () => this.hangUp());
         this.listen(hold, 'pointerdown', (event) => {
             if (event.button !== 0) {
                 return;
@@ -850,10 +936,20 @@ export class ConsoleVideo {
         let track = null;
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-                video: false,
-            });
+            // The microphone this browser chose, exactly (Chrome leaves an `ideal` id aside); gone = the default
+            const ask = (exact) => navigator.mediaDevices.getUserMedia({ audio: constraintFor('microphone', this.chosenMicrophone, { exact }), video: false });
+            let stream;
+
+            try {
+                stream = await ask(this.chosenMicrophone !== null);
+            } catch (e) {
+                if (this.chosenMicrophone === null || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(e?.name)) {
+                    throw e;
+                }
+
+                stream = await ask(false);
+            }
+
             track = stream.getAudioTracks()[0] ?? null;
 
             if (track === null) {
@@ -881,11 +977,7 @@ export class ConsoleVideo {
             }
 
             this.mic = { track, publication };
-            track.addEventListener('ended', () => {
-                // Unplugged, or taken away by the browser
-                this.dropMicrophone();
-                this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
-            });
+            this.watchMicrophone(track);
             this.dispatchTalk({ type: 'enabled' });
         } catch (e) {
             track?.stop();
@@ -900,6 +992,119 @@ export class ConsoleVideo {
 
             this.dispatchTalk({ type: 'failed', reason });
         }
+    }
+
+    /**
+     * Unplugged, or taken away by the browser: on a page in front the call moves to the system's default and says so
+     * (call_devices_ui.js recover()); nothing to move to = the call's microphone is gone, as before (hidden: decided
+     * once the page is in front again)
+     */
+    watchMicrophone(track) {
+        track.addEventListener('ended', () => this.microphoneEnded(track));
+    }
+
+    /**
+     * The call's microphone ended. Hidden: kept (ended - nobody hears it) until the page is in front again, then the
+     * same move (visibilitychange in start()) - an unplug behind another tab is never left without a try
+     */
+    async microphoneEnded(track) {
+        if (this.mic?.track !== track || globalThis.document?.visibilityState === 'hidden') {
+            return;
+        }
+
+        const moved = (await this.devices?.recover('microphone')) === true;
+
+        if (!moved && this.mic?.track === track) {
+            this.dropMicrophone();
+            this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
+        }
+    }
+
+    /**
+     * Another microphone without leaving the call (the bar's ▾): the new track takes the old one's place in the room
+     * (the session's replaceTrack() - muted stays muted), the old one stopped after. `exact`: picked by the host
+     */
+    async useMicrophone(id, { exact = true } = {}) {
+        const before = this.chosenMicrophone;
+        this.chosenMicrophone = typeof id === 'string' && id !== '' ? id : null;
+        const old = this.mic;
+
+        if (old === null || this.session === null) {
+            return { ok: true };
+        }
+
+        let track = null;
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: constraintFor('microphone', this.chosenMicrophone, { exact }), video: false });
+            track = stream.getAudioTracks()[0] ?? null;
+        } catch (e) {
+            this.chosenMicrophone = before;
+
+            return { ok: false, error: 'mic_failed' };
+        }
+
+        if (track === null || this.mic !== old || this.closed || this.session === null) {
+            track?.stop();
+
+            return { ok: false, error: null };
+        }
+
+        // Heard only while on air - the same as the old one
+        track.enabled = isOnAir(this.talk);
+        const session = this.session;
+        // Dropped, the page or the session gone meanwhile: the room may hold the new track now - it goes
+        const gone = () => this.mic !== old || this.closed || this.session !== session;
+        const letGo = () => {
+            session.unpublish(track).catch(() => {});
+            track.stop();
+
+            return { ok: false, error: null };
+        };
+        let publication;
+
+        try {
+            publication = await session.replaceTrack(old.track, track);
+        } catch (e) {
+            // The session forgot the old one already (realtimekit_session.js replaceTrack()): out of the room, the new
+            // one published from nothing - silent first, as enableMicrophone() does; applyMicrophone() opens it on air
+            await session.unpublish(old.track).catch(() => {});
+
+            if (gone()) {
+                return letGo();
+            }
+
+            try {
+                track.enabled = false;
+                publication = await session.publish(track, { source: SOURCE_MICROPHONE });
+                await publication.mute();
+            } catch (again) {
+                session.unpublish(track).catch(() => {});
+                track.stop();
+
+                // Nothing reaches the room: the call's microphone is gone, as when its device ends - the panel says so
+                if (gone()) {
+                    return { ok: false, error: null };
+                }
+
+                this.dropMicrophone();
+                this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
+
+                return { ok: false, error: 'microphone_lost' };
+            }
+        }
+
+        if (gone()) {
+            return letGo();
+        }
+
+        this.mic = { track, publication };
+        this.watchMicrophone(track);
+        old.track.stop();
+        this.applyMicrophone();
+        this.renderBar();
+
+        return { ok: true };
     }
 
     dropMicrophone() {
@@ -919,6 +1124,42 @@ export class ConsoleVideo {
         }
     }
 
+    /** The bar's red Leave: the call ends at once - asked first only while the hall hears the host */
+    async hangUp() {
+        if (isOnAir(this.talk) && !(await askInDialog(this.panel.leaveDialog, { title: this.t('video_leave_title'), body: this.t('video_leave_body'), danger: true }))) {
+            return;
+        }
+
+        this.dropMicrophone();
+    }
+
+    /** The latch by the host's own hand (never the phone's pocket rule): shut now = "You're muted" applies */
+    latchByHost() {
+        const latched = this.talk.latched;
+        this.dispatchTalk({ type: 'latch' });
+        this.shutByHost = this.talk.mic === 'ready' && latched && !this.talk.latched;
+        this.devices?.refresh();
+    }
+
+    /**
+     * Which hint talking into the silent microphone gets (call_devices_ui.js): after the host shut the latch, Meet's
+     * "You're muted - press ⌘D"; at push-to-talk's rest nothing - only "Hold Space to talk" (once, call_devices_ui.js)
+     * when somebody else on the call spoke in the last 10 s. A phone has its Hold button in sight: never that one
+     */
+    hintKind() {
+        if (this.talk.mic !== 'ready' || isOnAir(this.talk)) {
+            return false;
+        }
+
+        if (this.shutByHost) {
+            return 'muted';
+        }
+
+        const recently = this.othersSpeaking || (this.othersSpokeAt !== null && Date.now() - this.othersSpokeAt <= OTHERS_SPOKE_MS);
+
+        return recently && !isMobileDevice() ? 'hold' : false;
+    }
+
     dispatchTalk(event) {
         const before = this.talk;
         this.talk = talkReducer(this.talk, event);
@@ -927,9 +1168,79 @@ export class ConsoleVideo {
             return;
         }
 
+        if (isOnAir(this.talk) || this.talk.mic !== 'ready') {
+            this.shutByHost = false;
+        }
+
         this.countOnAir();
         this.applyMicrophone();
         this.renderTalk();
+    }
+
+    /** The connection's real quality (connection_quality.js through the room facade), calm in the call bar */
+    watchQuality(room) {
+        if (room === null || typeof room.on !== 'function') {
+            return;
+        }
+
+        const onQuality = (quality, participant) => {
+            if (participant === undefined || participant === null || participant === room.localParticipant || participant.identity === room.localParticipant?.identity) {
+                this.quality = typeof quality === 'string' ? quality : 'unknown';
+                this.renderBar();
+            }
+        };
+        room.on('connectionQualityChanged', onQuality);
+        this.roomOffs.push(() => room.off?.('connectionQualityChanged', onQuality));
+        this.quality = room.localParticipant?.connectionQuality ?? 'unknown';
+        this.renderBar();
+    }
+
+    /** The call bar: shown while the call is open; the microphone = the latch (open = everybody hears the host) */
+    renderBar() {
+        const { bar, barMic, barLeave, barQuality } = this.panel ?? {};
+
+        if (!bar) {
+            return;
+        }
+
+        const open = this.talk.mic === 'ready';
+        bar.hidden = !open;
+        this.guard?.sync();
+        this.devices?.refresh();
+
+        if (!open) {
+            return;
+        }
+
+        const muted = !this.talk.latched;
+        const draw = (button, { off, label, tip, key = null }) => {
+            if (!button) {
+                return;
+            }
+
+            button.classList.toggle('is-off', off);
+            button.title = key === null ? this.t(tip) : `${this.t(tip)} (${shortcutLabel(key)})`;
+            button.setAttribute('aria-label', `${this.t(label)}. ${this.t(tip)}`);
+            const text = button.querySelector('.online-stage-bar__label');
+
+            if (text !== null && text.textContent !== this.t(label)) {
+                text.textContent = this.t(label);
+            }
+        };
+        draw(barMic, { off: muted, label: muted ? 'video_bar_unmute' : 'video_bar_mute', tip: muted ? 'video_bar_tip_unmute' : 'video_bar_tip_mute', key: 'D' });
+        draw(barLeave, { off: false, label: 'video_bar_leave', tip: 'video_bar_tip_leave' });
+
+        if (barQuality) {
+            const kind = this.quality === 'excellent' ? 'good' : this.quality;
+            const shown = ['good', 'poor', 'lost'].includes(kind);
+            barQuality.hidden = !shown;
+            barQuality.dataset.quality = shown ? kind : '';
+            const text = shown ? this.t(`video_bar_quality_${kind}`) : '';
+
+            if (barQuality.textContent !== text) {
+                barQuality.textContent = text;
+            }
+        }
     }
 
     /** The time on air = the time they were heard */
@@ -1037,6 +1348,7 @@ export class ConsoleVideo {
         }
 
         this.renderOnAirTime();
+        this.renderBar();
     }
 
     renderOnAirTime() {
@@ -1052,15 +1364,21 @@ export class ConsoleVideo {
     }
 
     renderOthersTalking() {
+        // A stage page's microphone is open only while it is on air; this host's own is no other
+        const me = hostPerson(this.session?.identity);
+        const names = speakingHosts(this.moderators.filter((entry) => hostPerson(entry.identity) !== me), true);
+
+        // Speaking now, or until a moment ago (hintKind())
+        if (names.length > 0 || this.othersSpeaking) {
+            this.othersSpokeAt = Date.now();
+        }
+
+        this.othersSpeaking = names.length > 0;
         const box = this.panel?.othersTalking;
 
         if (!box) {
             return;
         }
-
-        // A stage page's microphone is open only while it is on air; this host's own is no other
-        const me = hostPerson(this.session?.identity);
-        const names = speakingHosts(this.moderators.filter((entry) => hostPerson(entry.identity) !== me), true);
         const text = names.length === 0 ? '' : this.t('video_talk_others', { name: names.join(', ') });
 
         box.hidden = text === '';

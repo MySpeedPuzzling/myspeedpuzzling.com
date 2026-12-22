@@ -160,6 +160,7 @@ export function createCompeteApi({
         return answer;
     }
 
+    // `keepalive`: the request outlives the page going to the background or away (puzzler_away.js's away beat)
     function json(name, url, body, options) {
         return call(name, url, {
             method: 'POST',
@@ -168,6 +169,7 @@ export function createCompeteApi({
             credentials: 'omit',
             cache: 'no-store',
             redirect: 'manual',
+            ...(options?.keepalive === true ? { keepalive: true } : {}),
         }, options);
     }
 
@@ -182,9 +184,9 @@ export function createCompeteApi({
             });
         },
 
-        // `timeoutMs`: given up sooner before a start (round_state.js HEARTBEAT_TIMEOUT_MS)
-        heartbeat(body, { timeoutMs: limitMs } = {}) {
-            return json('heartbeat', urls.heartbeat, body, { timeoutMs: limitMs });
+        // `timeoutMs`: given up sooner before a start (round_state.js HEARTBEAT_TIMEOUT_MS); `keepalive`: the away beat
+        heartbeat(body, { timeoutMs: limitMs, keepalive = false } = {}) {
+            return json('heartbeat', urls.heartbeat, body, { timeoutMs: limitMs, keepalive });
         },
 
         events(body) {

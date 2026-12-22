@@ -64,7 +64,7 @@ final class OnlineTeamPuzzleAtGoTest extends WebTestCase
         foreach ($team['members'] as $member) {
             $round = $this->round($member['token']);
             self::assertNull($round['puzzle']);
-            self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => true], $round['puzzleReveal']);
+            self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => true, 'pieces' => 500], $round['puzzleReveal'], 'its piece count only');
 
             foreach ([self::api($member['token'], 'state'), '/en/compete/' . $member['token']] as $url) {
                 $this->browser->request('GET', $url);

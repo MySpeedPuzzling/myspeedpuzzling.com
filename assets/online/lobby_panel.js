@@ -1,8 +1,17 @@
 /**
- * The lobby on the compete page (docs/features/online-competitions/venue-parts.md §2 "Get ready", "As built: screens"):
- * today's waiting screen plus "96 of 150 people are ready" ("Ready: 12 of 20 pairs" - the board's `unit`). The hosts' last message is the messages panel's (it draws it
- * on this screen - one reader of the messages), "Change my settings" the settings panel's, the stage part E's mount
- * element - nothing of them here.
+ * The lobby on the compete page (docs/features/online-competitions/venue-parts.md §2 "Get ready", "As built: the lobby",
+ * 2026-12-21): the waiting screen's "4:19 until the start · 96 of 150 people are ready" ("Ready: 12 of 20 pairs" - the
+ * board's `unit`) and its one card "Keep this page open. You'll hear 3 beeps, then GO.". The hosts' last message is the
+ * messages panel's (one reader of the messages), "Change my settings" the options panel's - nothing of them here.
+ *
+ * - **Where it draws**: the count line goes into the caption's slot (`[data-compete-lobby-count]`, after the page's
+ *   "until the start"), this panel's own element into the screen's slot under it (`[data-compete-lobby-slot]`), and the
+ *   stage's element (part E, stage_panel.js) into the lobby's top (`[data-compete-lobby-top-slot]`, page.html.twig) - all
+ *   lent while the lobby is on the screen, each place kept by a marker and given back on unmount; without a slot (a test
+ *   page) each stays where it is. Moving the stage's element keeps its videos playing (one task).
+ * - **The count** only while the round asks for "I'm ready"; a round without the step says who has joined (ready-step.md).
+ * - **"You'll hear 3 beeps, then GO."** only while Beeps are on (round_settings.js - followed at once when the switch
+ *   changes in the sheet) on the device that has the sound (context.device().sound).
  *
  * - **What it reads**: `GET /api/compete/{token}/board` (the live board's answer - before the start it holds `counts
  *   {ready, total}`; the same cached answer for the whole round, compete_api.js board()). A device getting ready sends
@@ -15,8 +24,22 @@
 
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
+import { deviceStorage, settingOn, watchSettings } from './round_settings.js';
 
 export const BOARD_MESSAGE = 'online.board';
+// The places the lobby lends into (templates/compete/_screens_round.html.twig, page.html.twig)
+export const COUNT_SLOT = '[data-compete-lobby-count]';
+export const CARD_SLOT = '[data-compete-lobby-slot]';
+export const TOP_SLOT = '[data-compete-lobby-top-slot]';
+export const STAGE = '[data-compete-panel="stage"]';
+
+/**
+ * Whether the card says "You'll hear 3 beeps, then GO.": Beeps on (round_settings.js) and this device has the sound -
+ * the countdown's own rule (startBeepsHere()), with a device not known yet counted as having it
+ */
+export function saysBeeps(storage, device) {
+    return settingOn(storage, 'startBeeps') && device?.sound !== false;
+}
 // This device just said it is ready ("I'm ready" tapped on this page - context.readyTappedAt()): a read started this
 // long after the tap holds it (the ready event's way + the board answer's 2 s cache) - until then the lobby counts it
 // itself, and asks again then. A page that was ready before (a reload) counts nothing itself: the server has it
@@ -66,11 +89,15 @@ export function readyUnit(answer) {
     return unit === 'pairs' || unit === 'teams' ? unit : 'people';
 }
 
-export function createLobbyPanel({ readerOptions = {} } = {}) {
+export function createLobbyPanel({ readerOptions = {}, storage = deviceStorage() } = {}) {
     let element = null;
     let context = null;
     let reader = null;
     let line = null;
+    let beeps = null;
+    let stopWatching = null;
+    // Lent nodes: [node, marker]
+    let lent = [];
     let count = null;
     let unit = 'people';
     let roundId = null;
@@ -79,14 +106,67 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
     let tappedAt = null;
     let selfPending = false;
     let settleTimer = null;
+    let lendStage = () => {};
     const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
     const now = readerOptions.now ?? (() => Date.now());
+
+    // deviceLook() decides (context.device()) - the stage panel's own rule
+    const filmsOnly = () => {
+        try {
+            return context?.device?.()?.look === 'camera';
+        } catch (e) {
+            return false;
+        }
+    };
+
+    const lend = (node, slot) => {
+        if (node === null || slot === null || node.parentNode === slot || node.contains(slot)) {
+            return;
+        }
+
+        const marker = node.ownerDocument.createComment('compete-lobby');
+        node.parentNode?.insertBefore(marker, node);
+        slot.append(node);
+        lent.push([node, marker]);
+    };
+
+    const giveBack = () => {
+        for (const [node, marker] of lent.reverse()) {
+            if (marker.parentNode !== null) {
+                marker.parentNode.insertBefore(node, marker);
+                marker.remove();
+            }
+        }
+
+        lent = [];
+    };
+
+    const drawBeeps = () => {
+        if (beeps === null) {
+            return;
+        }
+
+        let device = null;
+
+        try {
+            device = typeof context?.device === 'function' ? context.device() : null;
+        } catch (e) {
+            device = null;
+        }
+
+        const on = saysBeeps(storage, device);
+
+        if (beeps.hidden === on) {
+            beeps.hidden = !on;
+        }
+    };
 
     const draw = () => {
         if (line === null) {
             return;
         }
 
+        line.hidden = count === null;
         const shown = shownCount(count, selfPending, !asksReady);
 
         if (shown === null) {
@@ -120,11 +200,43 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             const doc = element.ownerDocument;
             const box = doc.createElement('section');
             box.className = 'compete-lobby';
-            line = doc.createElement('p');
+            line = doc.createElement('span');
             line.className = 'compete-lobby__ready';
             line.setAttribute('role', 'status');
-            box.append(line);
+            line.hidden = true;
+            const card = doc.createElement('p');
+            card.className = 'compete-lobby__card';
+            const keep = doc.createElement('span');
+            keep.className = 'compete-lobby__keep';
+            keep.textContent = context.t('lobby_keep_open');
+            beeps = doc.createElement('span');
+            beeps.className = 'compete-lobby__beeps';
+            beeps.textContent = context.t('lobby_beeps');
+            card.append(keep, ' ', beeps);
+            box.append(line, card);
             element.replaceChildren(box);
+            drawBeeps();
+            stopWatching = watchSettings((name) => {
+                if (name === 'startBeeps') {
+                    drawBeeps();
+                }
+            });
+
+            // Into the screen's places (none on a page without them): the count after "until the start", the card under
+            // it, the stage on the lobby's top
+            const root = element.closest?.('.compete') ?? doc;
+            lend(line, root.querySelector(COUNT_SLOT));
+            lend(element, root.querySelector(CARD_SLOT));
+
+            // A device that only films (propped over the mat, nobody watching it) gets no stage - as the stage panel
+            // itself never shows there: no sound, no video data, the battery kept for the camera. A device that stops
+            // only filming mid-lobby gets it in update() (one that starts to: the stage panel hides itself, CSS the top)
+            lendStage = () => {
+                if (!filmsOnly()) {
+                    lend(root.querySelector(STAGE), root.querySelector(TOP_SLOT));
+                }
+            };
+            lendStage();
             const tapped = typeof context.readyTappedAt === 'function' ? context.readyTappedAt() : null;
             tappedAt = Number.isFinite(tapped) && now() - tapped < SELF_SETTLE_MS ? tapped : null;
             selfPending = tappedAt !== null;
@@ -165,6 +277,9 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
         },
 
         update(state) {
+            // The device's sound may have moved to the other device of a pairing, its filming too
+            drawBeeps();
+            lendStage();
             const nextRoundId = typeof state?.round?.id === 'string' ? state.round.id.toLowerCase() : null;
             const nextAsksReady = state?.round?.settings?.asksReady !== false;
 
@@ -197,12 +312,19 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             settleTimer = null;
             reader?.stop();
             reader = null;
+            stopWatching?.();
+            stopWatching = null;
             selfPending = false;
             tappedAt = null;
+            // Home first (the stage goes on drawing on the screens after the lobby), then the own drawing goes
+            lendStage = () => {};
+            giveBack();
+            line?.remove();
             element?.replaceChildren();
             element = null;
             context = null;
             line = null;
+            beeps = null;
             count = null;
             unit = 'people';
             roundId = null;

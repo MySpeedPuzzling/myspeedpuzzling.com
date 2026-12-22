@@ -454,6 +454,17 @@
                 {{ include('puzzle/_detail_actions_menu.html.twig') }}
             </div>
 
+            {# The other puzzles of its box, one tap away (docs/features/multi-box/README.md) #}
+            {% for box in puzzle_boxes %}
+                {{ include('puzzle/_box_strip.html.twig', {
+                    box: box,
+                    puzzle_id: puzzle.puzzleId,
+                    puzzle_statuses: puzzle_statuses,
+                    return: app.request.query.get('return'),
+                    return_title: app.request.query.get('return_title'),
+                }, with_context = false) }}
+            {% endfor %}
+
             {# Signed-in players: what this puzzle misses in the database (docs/features/puzzles-needing-improvement.md) #}
             {% if improvement_hint|default(null) is not null and not improvement_hint.isEmpty() %}
                 {% set improvement_parts = [] %}

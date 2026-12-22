@@ -42,6 +42,22 @@ final class OnlineRoundPuzzleNowTest extends TestCase
         );
     }
 
+    /**
+     * "Secret puzzle · 500 pieces": the piece count a held name shows is in the hash (another count = phones fetch), and
+     * nothing else of the puzzle could be
+     */
+    public function testAHeldNameHashesItsPieceCountOnly(): void
+    {
+        $held = static fn (null|int $pieces): string => new OnlineRoundPuzzleNow(puzzle: null, heldBack: OnlineRoundPuzzleNow::HELD_NAME, revealsAtMs: null, hiddenPieces: $pieces)->stateHash(self::CLOCK);
+
+        self::assertSame(
+            substr(sha1(json_encode([self::CLOCK, 'puzzle', 'name', ['pieces', 500]], JSON_THROW_ON_ERROR)), 0, 12),
+            $held(500),
+        );
+        self::assertNotSame($held(500), $held(1000), 'another count, another hash');
+        self::assertNotSame($held(500), $held(null), 'a count known or not');
+    }
+
     private static function shown(string $name, int $pieces, null|string $imageUrl): OnlineRoundPuzzleNow
     {
         return new OnlineRoundPuzzleNow(

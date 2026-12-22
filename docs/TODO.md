@@ -4,6 +4,26 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
+- [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
+- [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it
+- [ ] Visits the shells start (tab bar, push taps) cannot be asked about: a shell signal, or stay with the 25 s + "Go back on air"
+- [ ] Once in the walk a camera taken again after the "Go back on air" tap reached nobody (live track, no frames, also after the phone's reload) - not seen in 3 repeats of the same order (the host's frames always went out); watch the sender's statistics when it happens again
+- [ ] After a host comes back from a fall-back, the phones see them only with their next stage read (once 8+ s in the walk) - a read at once on that signal?
+- [ ] The control room's call microphone is muted, never stopped, while unlatched (the orange dot stays); "Lounge sound" is not kept across a reload
+- [x] PR 2: device pickers, the microphone meter, "You're muted", mirror (§3 "As built: choose camera and microphone")
+- [ ] The co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
+- [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
+
+## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
+- [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
+  the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
+- [ ] Real iPhone, silent switch on: the 3 beeps, GO and time's up heard (`audioSession` `playback` from 2 s before the
+  first beep / for the alarm only), the host's voice silent; the puzzler's own music keeps playing outside those seconds;
+  no tone cut by the category switch
+- [ ] Android Chrome: the microphone silent or live in the background; the Android app's tab switch (no
+  visibilitychange - a hidden signal from the shell, native-chrome.md)
+
 ## "Your event is live" pill (`docs/features/live-event-shortcut.md`, 2026-12-21, #1135)
 - [ ] Walk it on devices: the real list tap, Esc on the web, system Back closing the list in the Android app, the iOS sheet, above both tab bars
 - [ ] An event edited (moved, published, rejected, rounds, a stopwatch started early or late, a new maintainer or team member) reaches the pill only after its 3 minutes - participant changes are forgotten after the commit; forget the event's people on those edits too if it matters
@@ -1891,8 +1911,12 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Decide the two separate concepts (they can meet in one box): multipack (one box, several puzzles sharing name/EAN/brand code) and Wasgij (the image is
-      not the puzzle, solution picture = spoiler) - open questions in the doc
+- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - part 1 (boxes exist, strip on the puzzle page)
+      is done; left: linking + moderators, scanning + adding, collections, box photos
+- [ ] Part 2 of boxes: a puzzle's history shows box decisions (`details.puzzleIds`, `GetPuzzleHistory`), before moderators get the page
+- [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
+- [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
+- [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
 - [ ] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
 - [ ] **"Revert merge"** on an approved merge request - **admins only, never moderators** (own access rule above the
       moderators' `^/admin/puzzle(s/|-((change|merge)-requests…` rule): recreate the deleted puzzles with their ids,
@@ -2543,7 +2567,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Insights → Pairs and teams: the latest line-ups first, 5 pairs and 5 teams and the rest under "Show 10 more", find
       someone / set up a team, the comparison with the solo paces behind a switch that is off. Tell Allison once it is
       live (MSP #753, follow-up F393).
-- [ ] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
+- [x] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
       scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
       F397).
 

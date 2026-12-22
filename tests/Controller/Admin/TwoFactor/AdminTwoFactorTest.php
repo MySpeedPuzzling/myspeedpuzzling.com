@@ -42,6 +42,8 @@ final class AdminTwoFactorTest extends WebTestCase
         self::assertResponseRedirects('/admin/two-factor/setup?return=/admin/vouchers?page%3D1');
         $crawler = $browser->followRedirect();
         $secret = $this->secretOn($crawler);
+        self::assertSame($secret, $crawler->filter('[data-controller="copy-link"]')->attr('data-copy-link-url-value'));
+        self::assertCount(1, $crawler->filter('form.keyboard-keep #two-factor-code'), 'The iOS app keeps it above the keyboard');
 
         $this->submitCode($browser, $crawler, 'Turn on', '000000');
         self::assertResponseStatusCodeSame(422);
@@ -65,6 +67,7 @@ final class AdminTwoFactorTest extends WebTestCase
         $browser->request('GET', self::ADMIN_PAGE);
         self::assertResponseRedirects('/admin/two-factor/code?return=/admin/vouchers?page%3D1');
         $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('form.keyboard-keep #two-factor-code'));
         $this->submitCode($browser, $crawler, 'Continue', $this->codeOf($secret));
         self::assertResponseStatusCodeSame(422);
 

@@ -14,6 +14,11 @@
     (result_panel.js); in the iOS app with the leave-guard component it holds the back swipe while open
     (data-compete-result-guard).
 #}
+{# "More options" on Get ready, "Change my settings" in the lobby (venue-parts.md §2 "As built: Get ready"): one quiet link
+   and its sheet, which holds the switches, the time-lapse, the profile switch, the second device, how to set up and the
+   practice while it is mounted (options_panel.js lends them, never copies). In the iOS app with the leave-guard component
+   the back swipe closes the sheet (data-compete-options-guard) - first, so the link stands right under the screen #}
+<div class="compete-panel" data-compete-panel="options" data-compete-panel-texts="{{ include('compete/panels/_options_texts.html.twig')|e('html_attr') }}"{% if is_ios() and native_bridge_component('leave-guard') %} data-compete-options-guard="1"{% endif %} hidden></div>
 {# After a round (README §5.4): what comes next, above the result of the round that is over - next_round_panel.js #}
 <div class="compete-panel" data-compete-panel="next_round" data-compete-panel-texts="{{ include('compete/panels/_next_round_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# "Pairs: with Sam - the organiser will confirm" (venue-parts.md §9): only for an event with pair or team rounds #}

@@ -865,6 +865,15 @@ switches, never a silent Balanced). The general venue pages (`OnlineVenueControl
 run under Balanced; a test about the passcode of everybody or partners nobody has sets that door itself. Scripts:
 `VenueDoorScriptTest`.
 
+### As built: an online evening on one page (B2, 2026-12-22)
+
+An organisation with a venue sets up an evening on one page: "Add event" → "Your online events" → "An online evening"
+(name, day, rounds with one puzzle each, Camera on the puzzle / Simple timer). Everything else is the venue's default:
+online timing on every round with `OnlineRoundSettingsFormData::proposed(true)`, the join link on, each puzzle secret until
+the round's stopwatch starts, the event approved under an approved organisation - so the check-in address works for it
+as soon as it is published. The next evening is prefilled from the last one. One message `SetUpOnlineEvening`; details in
+`docs/features/competitions-management/creation-wizard.md` "An online evening".
+
 ## 4. Two devices (C)
 
 Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second screen only shows.

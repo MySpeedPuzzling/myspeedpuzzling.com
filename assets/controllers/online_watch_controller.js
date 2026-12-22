@@ -1,11 +1,14 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
-import { deriveView, nextStateCheckAt, newer } from '../online/round_state.js';
+import { deriveView, nextStateCheckAt, newer, PUZZLE_MESSAGE } from '../online/round_state.js';
+import { createWatchPuzzle } from '../online/watch_puzzle.js';
+import { revealClock, zoneWords } from '../online/round_puzzle.js';
 import { fill } from '../online/compete_flow.js';
 import { joinRoom, keyOptions } from '../online/live_session.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from '../online/people.js';
 import { isUnreachable } from '../online/video_reach.js';
+import { VoiceActivity } from '../online/voice_activity.js';
 import {
     attemptsAfterLoss,
     clockLine,
@@ -48,6 +51,7 @@ const MIN_STAGE_HEIGHT = 180;
  * - the round's clock, read-only: the public stopwatch topic (`/round-stopwatch/{roundId}`, polled while it is down)
  *   and the server's time (clock_sync.js), the newest state winning by asOfMs (round_state.js);
  * - `obs`: the video alone - no clock, no curtain, no button (OBS's browser source plays sound without a tap).
+ * - `zone`: the round's zone (the planned start's) - the puzzle card's reveal time names the viewer's zone when it differs.
  */
 export default class extends Controller {
     static targets = [
@@ -62,6 +66,7 @@ export default class extends Controller {
         topic: String,
         texts: Object,
         obs: Boolean,
+        zone: String,
     };
 
     connect() {
@@ -103,7 +108,20 @@ export default class extends Controller {
         this.onResize = () => this.layout();
         window.addEventListener('resize', this.onResize);
 
+        // The round's puzzle (not in OBS - the video alone): its own paced read, painted by the compete page's card
+        this.puzzle = this.obsValue ? null : createWatchPuzzle({
+            root: this.element.querySelector('[data-puzzle-card="card"]'),
+            url: this.urlsValue.puzzle,
+            t: (key, params) => fill(this.texts[key] ?? '', params),
+            // The viewer's time - their zone named when it is not the round's (the planned start above names the round's)
+            time: (atMs) => revealClock(atMs, document.documentElement.lang, this.zoneValue || null, null, zoneWords(this.texts)),
+            streamLive: () => this.eventSource?.readyState === 1,
+            // The stage takes what the page leaves - the card is part of the rest
+            painted: () => this.layout(),
+        });
+
         if (!this.obsValue) {
+            this.puzzle.start();
             this.clock.sync({ samples: 3 });
             this.startRoundStream();
             // The page's state was read when it was rendered - asked again at once, which also samples the clock
@@ -130,8 +148,12 @@ export default class extends Controller {
         window.removeEventListener('online', this.onOnline);
         this.eventSource?.close();
         this.eventSource = null;
+        this.puzzle?.stop();
+        this.puzzle = null;
         this.clock.close();
         this.dropSession();
+        this.voiceActivity?.stop();
+        this.voiceActivity = undefined;
     }
 
     // ---- the studio
@@ -315,6 +337,7 @@ export default class extends Controller {
         this.soundViews.clear();
         this.participants = [];
         this.studio = { tiles: [], sounds: [], seen: this.studio.seen };
+        this.voiceActivity?.follow([]);
         session?.leave().catch(() => {});
     }
 
@@ -323,8 +346,39 @@ export default class extends Controller {
         this.studio = studioTiles(this.participants, this.studio.seen, { voiceTiles: !this.obsValue });
         this.syncTiles();
         this.syncSounds();
+        this.followVoices();
         this.layout();
         this.render();
+    }
+
+    /**
+     * Who speaks in the studio (voice_activity.js, by the level of the voices played here): a ring on their tile, as on the
+     * stage - never under ?obs=1 (the clean picture of a broadcast, names are left out there too)
+     */
+    followVoices() {
+        if (this.obsValue) {
+            return;
+        }
+
+        const voices = this.studio.sounds
+            .filter((sound) => sound.publication?.isMuted !== true && sound.publication?.track?.mediaStreamTrack)
+            .map((sound) => ({ key: sound.identity, track: sound.publication.track.mediaStreamTrack }));
+
+        if (voices.length === 0 && this.voiceActivity === undefined) {
+            return;
+        }
+
+        this.voiceActivity ??= new VoiceActivity({ onChange: () => this.drawSpeaking() });
+        this.voiceActivity.follow(voices);
+        this.drawSpeaking();
+    }
+
+    drawSpeaking() {
+        const speaking = this.voiceActivity?.speaking() ?? new Set();
+
+        for (const tile of this.studio.tiles) {
+            this.tileViews.get(tile.key)?.element.classList.toggle('is-speaking', tile.source !== 'screen' && speaking.has(tile.identity));
+        }
     }
 
     syncTiles() {
@@ -662,6 +716,11 @@ export default class extends Controller {
         const next = newer(this.stopwatch, data);
 
         if (next !== this.stopwatch) {
+            // A start (or a reset) may reveal the puzzle at GO
+            if (next?.status !== this.stopwatch?.status) {
+                this.puzzle?.signal();
+            }
+
             this.stopwatch = next;
             this.scheduleStateCheck();
             this.render();
@@ -693,6 +752,8 @@ export default class extends Controller {
         this.eventSource.addEventListener('open', () => {
             this.stopPolling();
             this.refreshStopwatch();
+            // A reveal pushed while the stream was down never comes again: the card reads (spread) on every open
+            this.puzzle?.signal();
         });
         this.eventSource.addEventListener('message', (event) => {
             try {
@@ -700,6 +761,9 @@ export default class extends Controller {
 
                 if (data?.type === PEOPLE_MESSAGE) {
                     this.people.changed();
+                } else if (data?.type === PUZZLE_MESSAGE) {
+                    // A reveal (data-free): the card reads its answer
+                    this.puzzle?.signal();
                 } else {
                     this.adoptStopwatch(data);
                 }
@@ -784,6 +848,7 @@ export default class extends Controller {
 
         if (!this.obsValue) {
             this.refreshStopwatch();
+            this.puzzle?.resume();
         }
 
         this.render();

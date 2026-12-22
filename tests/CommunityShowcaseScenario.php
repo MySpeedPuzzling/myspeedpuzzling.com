@@ -43,8 +43,8 @@ final class CommunityShowcaseScenario
 
     /**
      * Four solves within the last 24 hours, newer than every fixture's: a secret puzzle (the newest - shown, it would
-     * push the oldest of the three latest off the card), an unapproved puzzle with a player's upload, a puzzle whose
-     * image is held back, and an ordinary one whose cover shows.
+     * push the oldest of the three latest off the card), an unapproved puzzle whose cover shows, a puzzle whose image
+     * is held back, and an ordinary one whose cover shows.
      */
     public static function todaysSolves(Connection $connection): void
     {
@@ -78,8 +78,8 @@ final class CommunityShowcaseScenario
     }
 
     /**
-     * The card of todaysSolves(): the secret puzzle is not named, the unapproved and the held-back puzzle are listed
-     * with the placeholder cover (their solves stay), the ordinary one with its cover
+     * The card of todaysSolves(): the secret puzzle is not named, the held-back puzzle is listed with the placeholder
+     * cover (its solve stays), the unapproved and the ordinary one with their covers
      */
     public static function assertTodayShowsOnlyPublicCovers(Crawler $today): void
     {
@@ -88,7 +88,7 @@ final class CommunityShowcaseScenario
         Assert::assertStringNotContainsString(self::TODAY_SECRET_NAME, $today->text(), 'A secret puzzle is named before its reveal.');
 
         $expected = [
-            [self::TODAY_UNAPPROVED_PUZZLE, null],
+            [self::TODAY_UNAPPROVED_PUZZLE, self::TODAY_UNAPPROVED_IMAGE],
             [self::TODAY_HELD_BACK_PUZZLE, null],
             [self::TODAY_SHOWN_PUZZLE, self::TODAY_SHOWN_IMAGE],
         ];
@@ -106,7 +106,6 @@ final class CommunityShowcaseScenario
         }
 
         $html = $today->html();
-        Assert::assertStringNotContainsString(self::TODAY_UNAPPROVED_IMAGE, $html, 'An unapproved puzzle\'s upload is on the card.');
         Assert::assertStringNotContainsString(self::TODAY_HELD_BACK_IMAGE, $html, 'A held-back image is on the card.');
         Assert::assertStringNotContainsString(self::TODAY_SECRET_IMAGE, $html, 'A secret puzzle\'s image is on the card.');
     }

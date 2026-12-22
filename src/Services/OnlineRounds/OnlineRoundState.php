@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
-use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -29,7 +28,6 @@ use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\OnlineWaitsForHost;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * The state a participant's page lives on (`GET /api/compete/{token}/state`, docs/features/online-competitions/
@@ -53,7 +51,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   kept secret; `imageUrl` (the images proxy) only once its picture is out. `puzzleReveal` says that a reveal still
  *   keeps something of it back - `held` `name` (hidden entirely) or `image` (picture only), `atMs` the next moment
  *   something comes out (null: not known - a manual reveal, a stopwatch reveal before its start), `atGo` whether it
- *   comes out at the round's start (a stopwatch reveal) - nothing of the puzzle itself; null when nothing is held back.
+ *   comes out at the round's start (a stopwatch reveal), `pieces` the piece count of a puzzle hidden entirely (the one
+ *   thing of it ever shown, 2026-12-21; null otherwise) - nothing else of the puzzle; null when nothing is held back.
  *   While something is held back `stateHash` is not the round clock's own (OnlineRoundPuzzleNow::stateHash()), so it
  *   changes at the reveal and the phones fetch their state; the heartbeat answers the same hash (OnlineAccessLight).
  * - `entry` is null when the participant is not entered in the round; before their phone's first contact it holds the
@@ -90,7 +89,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     minutesLimit: int,
  *     piecesTotal: null|int,
  *     puzzle: null|array{name: string, brand: null|string, pieces: int, imageUrl: null|string},
- *     puzzleReveal: null|array{held: string, atMs: null|int, atGo: bool},
+ *     puzzleReveal: null|array{held: string, atMs: null|int, atGo: bool, pieces: null|int},
  *     status: RoundClock::WAITING|RoundClock::SCHEDULED|RoundClock::RUNNING|RoundClock::ENDED,
  *     startedAtMs: null|int,
  *     stoppedAtMs: null|int,
@@ -239,8 +238,9 @@ readonly final class OnlineRoundState
             'name' => $round->name,
             'minutesLimit' => $clock->minutesLimit,
             'piecesTotal' => self::piecesTotal($round, $asOf),
-            'puzzle' => $puzzle->puzzle,
-            'puzzleReveal' => self::puzzleReveal($round, $puzzle, $clock),
+            // The one wire shape of the round's puzzle - the public watch page's too
+            'puzzle' => OnlineRoundPuzzleWire::puzzle($puzzle),
+            'puzzleReveal' => OnlineRoundPuzzleWire::reveal($round, $puzzle, $clock->startedAtMs),
             'status' => $clock->status,
             'startedAtMs' => $clock->startedAtMs,
             'stoppedAtMs' => $clock->stoppedAtMs,
@@ -451,32 +451,6 @@ readonly final class OnlineRoundState
         ];
     }
 
-    /**
-     * @return null|array{held: string, atMs: null|int, atGo: bool}
-     */
-    private static function puzzleReveal(CompetitionRound $round, OnlineRoundPuzzleNow $puzzle, RoundClock $clock): null|array
-    {
-        if ($puzzle->heldBack === null) {
-            return null;
-        }
-
-        // The round's one row (OnlineRoundPuzzle saw exactly one): how the organiser reveals it - no secret in that
-        $roundPuzzle = $round->roundPuzzles->first();
-        $atStopwatchStart = $roundPuzzle !== false
-            && $roundPuzzle->hideUntilRoundStarts
-            && $roundPuzzle->revealMode === RoundPuzzleReveal::Stopwatch;
-
-        $atMs = $puzzle->revealsAtMs;
-
-        return [
-            'held' => $puzzle->heldBack,
-            'atMs' => $atMs,
-            // At the start: a moment that is the start, or a stopwatch reveal before any start - a start without "Reveal the
-            // puzzles" reveals nothing, so a stopwatch reveal without a moment once started waits for the organiser
-            'atGo' => $atMs !== null ? $atMs === $clock->startedAtMs : $atStopwatchStart && $clock->startedAtMs === null,
-        ];
-    }
-
     private static function piecesTotal(CompetitionRound $round, DateTimeImmutable $now): null|int
     {
         if ($round->roundPuzzles->count() !== 1) {
@@ -489,7 +463,7 @@ readonly final class OnlineRoundState
             return null;
         }
 
-        // A puzzle kept secret entirely until its reveal gives nothing away - its piece count neither
+        // The pieces question's total: none for a puzzle kept secret entirely (the card's count is puzzleReveal.pieces)
         if ($roundPuzzle->isHiddenAt($now) && ($roundPuzzle->hideMode ?? PuzzleHideMode::Entirely) === PuzzleHideMode::Entirely) {
             return null;
         }

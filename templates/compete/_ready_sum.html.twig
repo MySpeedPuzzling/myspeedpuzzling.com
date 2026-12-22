@@ -1,0 +1,17 @@
+{#
+    "Camera, clock and connection work" (Get ready, and the lobby of a round without the step): the page's own checks in
+    one line (compete_flow.js checklistRows(); every copy of a row is painted). Three looks, by CSS alone
+    (compete.scss `.compete-ready-sum`): checking (a row still on its way - never red while the camera opens), works, or
+    the first row that failed with its one fix (the row's detail, its Try again) in place of the line. Rows that are fine
+    are never listed; the simple timer has no camera or photo row (data-camera-only).
+    Variables: rows (list of {name, label, icon, camera_only}).
+#}
+<div class="compete-ready-sum" role="status">
+    <p class="compete-ready-sum__line compete-ready-sum__line--ok"><i class="bi bi-check-lg" aria-hidden="true"></i><span data-camera-only>{{ 'compete.checklist.works'|trans }}</span><span data-timer-only>{{ 'compete.checklist.works_timer'|trans }}</span></p>
+    <p class="compete-ready-sum__line compete-ready-sum__line--checking"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span data-camera-only>{{ 'compete.checklist.checking'|trans }}</span><span data-timer-only>{{ 'compete.checklist.checking_timer'|trans }}</span></p>
+    <ul class="compete-checks compete-ready-sum__rows">
+        {% for row in rows %}
+            {{ include('compete/_check_row.html.twig', {row: row}, with_context = false) }}
+        {% endfor %}
+    </ul>
+</div>

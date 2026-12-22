@@ -284,9 +284,10 @@ SQL;
 
     /**
      * The columns of a named row. Its image (only "Today in the community" shows it, the widget's JSON carries none) is
-     * NULL while it is held back (`hide_image_until`) and for a puzzle not approved yet: a player's upload nobody has
-     * moderated never shows on the public homepage or the apps' first screen - the solve itself stays, with the
-     * placeholder cover.
+     * NULL while it is held back (`hide_image_until`) - the solve itself stays, with the placeholder cover. A puzzle not
+     * approved yet shows its image like its own public page does (Jan, 2026-12-22): a new puzzle many people solve on
+     * its first day was a card of question marks. The hides hold whether it is approved or not: `hide_until` drops the row
+     * (named()), `hide_image_until` its image.
      */
     private static function namedColumns(): string
     {
@@ -295,7 +296,6 @@ pst.seconds_to_solve,
     pst.tracked_at,
     puzzle.id AS puzzle_id,
     CASE
-        WHEN puzzle.approved = false THEN NULL
         WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS timestamp) THEN NULL
         ELSE puzzle.image
     END AS puzzle_image,

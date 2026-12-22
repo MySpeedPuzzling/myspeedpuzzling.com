@@ -25,8 +25,12 @@
  */
 
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
-import { hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
+import { hostPerson, hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
+import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
+import { isMobileDevice } from './mobile_device.js';
+import { streamAnalysers } from './lounge_sound.js';
+import { VoiceActivity } from './voice_activity.js';
 import {
     CLIENT_INITIATED,
     hallPeople,
@@ -49,6 +53,8 @@ export const PUBLISH_RETRY_MS = 5000;
 export const LOUNGE_CAMERA_SIZE = Object.freeze({ width: 640, height: 360 });
 // Leaving a room is waited for this long at most before the next one is joined
 export const LEAVE_WAIT_MS = 3000;
+// The page shown again: its voice context resumes by itself within this (puzzler_away.js) - not "held back" meanwhile
+export const AUDIO_RESUME_GRACE_MS = 1500;
 
 // The lounge's tiles without a picture (watchPictures()): looked at this often, subscribed to again after this long without
 // a frame - 6, 9 and 13.5 s, 20 s after the last try the name stands alone; a picture that lasted starts the count over
@@ -414,6 +420,7 @@ export class ParticipantVideo {
      * @param {function(): void} [options.onChange]         something the page shows changed
      * @param {function(): void} [options.onOwnConnection]  this device's camera goes out into the hall: ownConnection() says as what
      * @param {function(): number} [options.serverNow]      the server's time, as the page knows it
+     * @param {function(): boolean} [options.isPhone]       mobile_device.js - a page made hidden on a phone starts away
      * @param {function(object): void} [options.onStudio]   {type: connected | refused_studio {code} | left {reason}}
      */
     constructor({
@@ -432,8 +439,18 @@ export class ParticipantVideo {
         onStudio = () => {},
         onOwnConnection = () => {},
         serverNow = now,
+        isPhone = () => isMobileDevice(),
+        // Who of the stage's hosts speaks (voice_activity.js) - measured in the page's own voice context, read at every
+        // measure: the one a tap unlocked later (iOS) is the one measured in
+        createVoiceActivity = (onSpeaking) => new VoiceActivity({
+            createAnalysers: () => streamAnalysers({ context: () => this.audioContext }),
+            timers: { set: timers.set, clear: timers.clear, now },
+            onChange: onSpeaking,
+        }),
     }) {
         this.requestToken = requestToken;
+        this.createVoiceActivity = createVoiceActivity;
+        this.voiceActivity = null;
         this.people = people;
         this.join = join;
         this.audioContext = audioContext;
@@ -449,6 +466,12 @@ export class ParticipantVideo {
         this.onStudio = onStudio;
         this.onOwnConnection = onOwnConnection;
         this.serverNow = serverNow;
+        // The page hidden on a phone (pageAway()): every microphone stopped; the lounge's held after a long while away
+        // until a tap. Made while the page is hidden (the video's chunk came late): away from the start
+        this.away = !this.isVisible() && isPhone();
+        this.loungeMicHeld = false;
+        // Shown again: the voice context resumes by itself a moment later - no "Tap to hear" for that moment
+        this.audioGraceUntilMs = 0;
 
         this.closed = false;
         this.plan = {
@@ -1037,6 +1060,9 @@ export class ParticipantVideo {
             }
         }
 
+        this.orderStageTiles(hall);
+        this.followStageVoices(voices);
+
         // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
         const waiting = this.plan.strip && this.plan.cameras === null ? hall.people.unvouched : [];
 
@@ -1099,6 +1125,59 @@ export class ParticipantVideo {
 
         this.dropUnwanted(hall, wanted);
         this.syncVolume(hall, true);
+    }
+
+    /**
+     * The stage's cameras in the stage's order (stage_layout.js: the speaker first, a pair by their ids) - by CSS order,
+     * never by moving a playing video: a tile made later (a camera off and on) takes its place, not the end
+     */
+    orderStageTiles(hall) {
+        const order = this.plan.stage?.cameras ?? [];
+
+        for (const [key, tile] of hall.tiles) {
+            if (key.endsWith(':stage-camera') && tile.element?.style) {
+                const at = order.indexOf(key.slice(0, -':stage-camera'.length));
+                tile.element.style.order = at < 0 ? '' : String(at);
+            }
+        }
+    }
+
+    /**
+     * Who of the hosts on the stage speaks now (voice_activity.js, by the level of the voices this page plays anyway): their
+     * tile's ring. A host heard by their call is marked on their stage tile (host_voices.js hostPerson()); a voice played
+     * at volume 0 or muted is nobody speaking. Nothing is measured while no host of the stage is heard.
+     */
+    followStageVoices(voices) {
+        const list = [];
+
+        if (this.stageContainer !== null) {
+            for (const [entry, { silent }] of voices) {
+                const person = hostPerson(entry.identity);
+                const track = entry.microphone?.track?.mediaStreamTrack ?? null;
+
+                if (!silent && track && entry.microphone.isMuted !== true && this.isOnStage(person)) {
+                    list.push({ key: person, track });
+                }
+            }
+        }
+
+        if (list.length === 0 && this.voiceActivity === null) {
+            return;
+        }
+
+        this.voiceActivity ??= this.createVoiceActivity(() => this.markSpeaking());
+        this.voiceActivity.follow(list);
+        this.markSpeaking();
+    }
+
+    markSpeaking() {
+        const speaking = this.voiceActivity?.speaking() ?? new Set();
+
+        for (const [key, tile] of this.hall.tiles) {
+            if (key.endsWith(':stage-camera')) {
+                tile.element?.classList?.toggle?.('is-speaking', speaking.has(key.slice(0, -':stage-camera'.length)));
+            }
+        }
     }
 
     /**
@@ -1407,9 +1486,20 @@ export class ParticipantVideo {
             && this.plan.speakAsOfMs >= hall.joinedAtMs;
     }
 
+    /** The lounge's microphone open now: the server lets this person speak, the page is shown, not held after a long while away */
+    loungeMicWanted(hall) {
+        return this.speaksNow(hall) && !this.away && !this.loungeMicHeld;
+    }
+
     async syncLoungeMicrophone(hall) {
         const session = hall.session;
-        const wanted = this.speaksNow(hall);
+
+        // The server closed the voice meanwhile: the next Microphone tap asks it again, nothing is held for it
+        if (!this.plan.speak) {
+            this.loungeMicHeld = false;
+        }
+
+        const wanted = this.loungeMicWanted(hall);
 
         if (session === null || hall.micBusy) {
             return;
@@ -1433,6 +1523,11 @@ export class ParticipantVideo {
                 hall.micPublished = false;
                 hall.micBusy = false;
                 this.changed();
+
+                // Wanted again while it was being unpublished (hidden and shown again quickly, the voice opened again)
+                if (this.hall === hall && this.loungeMicWanted(hall)) {
+                    this.syncLoungeMicrophone(hall);
+                }
             }
 
             return;
@@ -1449,7 +1544,7 @@ export class ParticipantVideo {
                 const stream = await this.getMicrophone();
                 const track = stream?.getAudioTracks?.()[0] ?? null;
 
-                if (this.hall !== hall || !this.speaksNow(hall)) {
+                if (this.hall !== hall || !this.loungeMicWanted(hall)) {
                     track?.stop?.();
                 } else {
                     hall.mic = track;
@@ -1476,10 +1571,81 @@ export class ParticipantVideo {
 
         this.changed();
 
-        // The plan moved on meanwhile (closed again)
-        if (this.hall === hall && this.speaksNow(hall) !== (hall.mic !== null)) {
+        // The plan moved on meanwhile (closed again, the page hidden)
+        if (this.hall === hall && this.loungeMicWanted(hall) !== (hall.mic !== null)) {
             this.syncLoungeMicrophone(hall);
         }
+    }
+
+    /**
+     * The page hidden (`hidden`) or shown again after `awayMs` (puzzler_away.js): on a phone (`microphones`; a computer's
+     * hidden tab keeps them) every open microphone of this page is stopped at once - the track, not a mute (nothing of
+     * the pocket is heard, the phone may let the page sleep). Back
+     * within BACK_BY_ITSELF_MS they open again by themselves as they were (the studio's muted stays muted); later -
+     * iOS would ask again without a tap - one tap: the lounge's Microphone (resumeLoungeMicrophone()), the studio's
+     * Unmute (toggleMicrophone()). What the server decided meanwhile (62 s without the page: the voice closed, the guest
+     * ended) wins as ever.
+     */
+    pageAway(hidden, awayMs = 0, { microphones = true } = {}) {
+        if (hidden === true) {
+            // A computer's hidden tab keeps its microphone, as hosts' pages and calls do (Jan, 2026-12-22)
+            if (this.away || !microphones) {
+                return;
+            }
+
+            this.away = true;
+            const hall = this.hall;
+
+            if (hall.mic !== null) {
+                // Stopped in this very task; unpublished by the sync (the page may sleep before an await comes back)
+                hall.mic.stop?.();
+                this.loungeMicHeld = true;
+                this.syncLoungeMicrophone(hall);
+            }
+
+            this.stopStudioMicrophone();
+            this.changed();
+
+            return;
+        }
+
+        // Every platform: the voice context resumes by itself a moment later
+        this.audioGraceUntilMs = this.now() + AUDIO_RESUME_GRACE_MS;
+
+        if (!this.away) {
+            this.changed();
+
+            return;
+        }
+
+        this.away = false;
+
+        if (Number.isFinite(awayMs) && awayMs <= BACK_BY_ITSELF_MS) {
+            this.loungeMicHeld = false;
+
+            if (this.studio !== null && this.studio.micHeld) {
+                this.studio.micHeld = false;
+                this.askStudioMicrophone(this.studio);
+            }
+        } else if (this.studio?.micHeld === true) {
+            // Muted on air until the tap: the hosts see a muted guest, never one who seems to talk
+            this.studio.micMuted = true;
+        }
+
+        this.syncLoungeMicrophone(this.hall);
+        this.changed();
+    }
+
+    /** The lounge's Microphone tapped while it is held after a long while away - inside the tap (the browser may ask) */
+    resumeLoungeMicrophone() {
+        this.loungeMicHeld = false;
+        this.hall.micError = null;
+        this.syncLoungeMicrophone(this.hall);
+    }
+
+    /** A microphone of this page captures now (the audio session's `play-and-record`, puzzler_away.js) */
+    microphoneOpen() {
+        return this.hall.mic !== null || (this.studio?.mic ?? null) !== null;
     }
 
     /**
@@ -1553,6 +1719,8 @@ export class ParticipantVideo {
             // video_reach.js: the server could not be reached UNREACHABLE_AFTER times in a row
             unreachable: this.hall.status === 'unreachable',
             micOn: this.hall.micPublished,
+            // Stopped while the page was away a long while, the server still lets them speak: one tap opens it again
+            micHeld: this.loungeMicHeld && this.plan.speak === true,
             micError: this.hall.micError,
             // F2: the camera goes out now (the round's or the lounge's), this device may show it to the lounge (it holds the
             // camera in the hall), and the lounge's is on
@@ -1716,6 +1884,8 @@ export class ParticipantVideo {
             micPublished: null,
             micMuted: this.studioStartsMuted,
             micError: null,
+            // Stopped while the page was hidden (pageAway()): asked again on return, or by the Unmute tap
+            micHeld: false,
             asking: false,
             stopped: false,
         };
@@ -1772,16 +1942,31 @@ export class ParticipantVideo {
         this.studioEvent({ type: 'connected' });
         this.syncStudio();
 
-        // The microphone - asked for now, once; the camera is the one already open, never asked for again
-        if (studio.mic === null && !studio.asking && studio.micError === null) {
+        // The microphone - asked for now; the camera is the one already open, never asked for again
+        await this.askStudioMicrophone(studio);
+    }
+
+    /** The studio's microphone asked for - once on joining, again after the page was hidden (pageAway()) */
+    async askStudioMicrophone(studio) {
+        // Asked while the page is hidden: asked on return instead (the return path asks what is held)
+        if (this.away && studio.mic === null && studio.micError === null && !studio.stopped) {
+            studio.micHeld = true;
+        }
+
+        if (studio.mic === null && !studio.asking && studio.micError === null && !studio.micHeld && !this.away) {
             studio.asking = true;
 
             try {
                 const stream = await this.getMicrophone();
                 const track = stream?.getAudioTracks?.()[0] ?? null;
 
-                if (this.studio !== studio || studio.stopped) {
+                if (this.studio !== studio || studio.stopped || this.away || studio.micHeld) {
                     track?.stop?.();
+
+                    // Came while the page was hidden: thrown away now, asked for again on return
+                    if (this.studio === studio && !studio.stopped) {
+                        studio.micHeld = true;
+                    }
                 } else {
                     studio.mic = track;
                 }
@@ -1794,6 +1979,32 @@ export class ParticipantVideo {
 
         this.syncStudio();
         this.changed();
+    }
+
+    /** The page hidden: the studio's microphone stopped in this very task and unpublished - asked again on return */
+    stopStudioMicrophone() {
+        const studio = this.studio;
+
+        if (studio === null || studio.stopped) {
+            return;
+        }
+
+        // Still being asked for: what comes is thrown away (askStudioMicrophone()) and asked for again on return
+        if (studio.mic === null) {
+            studio.micHeld = studio.micHeld || studio.asking;
+
+            return;
+        }
+
+        const track = studio.mic;
+        studio.mic = null;
+        studio.micHeld = true;
+        track.stop?.();
+
+        if (studio.micPublished !== null) {
+            studio.micPublished = null;
+            studio.room.session?.unpublish?.(track)?.catch?.(() => {});
+        }
     }
 
     studioLost(studio) {
@@ -1821,8 +2032,12 @@ export class ParticipantVideo {
             studio.micPublishing = true;
             // Muted before a rejoin: silent from the first moment, not once the publishing is done - it may be on the stream
             studio.mic.enabled = !studio.micMuted;
-            session.publish(studio.mic, { source: SOURCE_MICROPHONE }).then((publication) => {
-                if (studio.room.session === session) {
+            const track = studio.mic;
+            session.publish(track, { source: SOURCE_MICROPHONE }).then((publication) => {
+                // Stopped meanwhile (the page hidden): the publication of a dead track goes
+                if (studio.mic !== track) {
+                    session.unpublish?.(track)?.catch?.(() => {});
+                } else if (studio.room.session === session) {
                     studio.micPublished = publication;
 
                     // Pressed while it was being published
@@ -1834,6 +2049,12 @@ export class ParticipantVideo {
                 studio.micError = studio.micError ?? 'PublishError';
             }).finally(() => {
                 studio.micPublishing = false;
+
+                // A new microphone came while the old one was being published (back from the background)
+                if (studio.mic !== null && studio.mic !== track && this.studio === studio) {
+                    this.syncStudio();
+                }
+
                 this.changed();
             });
         }
@@ -1890,6 +2111,16 @@ export class ParticipantVideo {
         const studio = this.studio;
 
         if (studio === null) {
+            return false;
+        }
+
+        // Stopped while the page was away a long while: this tap asks for it again (the browser may ask too) - unmuted
+        if (studio.micHeld && studio.mic === null) {
+            studio.micHeld = false;
+            studio.micMuted = false;
+            studio.micError = null;
+            this.askStudioMicrophone(studio);
+
             return false;
         }
 
@@ -2040,7 +2271,8 @@ export class ParticipantVideo {
             return false;
         }
 
-        const contextStopped = this.audioContext !== null && this.audioContext.state !== 'running';
+        // Shown again a moment ago: the context resumes by itself (puzzler_away.js) - no "Tap to hear" for that moment
+        const contextStopped = this.audioContext !== null && this.audioContext.state !== 'running' && this.now() >= this.audioGraceUntilMs;
         const roomBlocked = [this.hall, this.studio?.room].some((room) => room?.session?.room?.canPlaybackAudio === false);
 
         return contextStopped || roomBlocked;
@@ -2095,6 +2327,8 @@ export class ParticipantVideo {
         }
 
         this.stopStudio();
+        this.voiceActivity?.stop();
+        this.voiceActivity = null;
         const hall = this.hall;
         this.closed = true;
         this.hall = this.emptyRoom(null);

@@ -99,8 +99,10 @@
             <button type="button" class="compete-banner compete-banner--wake" data-compete-show="wakeTap" data-action="compete#wakeUp" hidden>
                 <i class="bi bi-volume-up me-2" aria-hidden="true"></i><span data-compete-show="wakeTapStart">{{ 'compete.screen.wake_tap'|trans }}</span><span data-compete-show="wakeTapTimeUp" hidden>{{ 'compete.screen.wake_tap_running'|trans }}</span>
             </button>
+            {# Back from the background, the camera not back by itself (puzzler_away.js): the calm words, the same tap #}
             <button type="button" class="compete-banner compete-banner--camera" data-compete-show="cameraAlert" data-action="compete#restartCamera" hidden>
-                <i class="bi bi-camera-video-off me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_alert'|trans }}
+                <span data-compete-show="cameraAlertOff"><i class="bi bi-camera-video-off me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_alert'|trans }}</span>
+                <span data-compete-show="cameraAlertBack" hidden><i class="bi bi-camera-video me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_back'|trans }}</span>
             </button>
             {# Ready by itself at the start before the clock could sync (ready-step.md): it keeps syncing, Finished works #}
             <div class="compete-banner compete-banner--offline" data-compete-show="clockAlert" role="status" hidden>
@@ -119,6 +121,21 @@
         <div class="compete-detection-flash" aria-hidden="true"></div>
         {%~ endif %}
         <div class="compete-stage">
+            {# The lobby's top (venue-parts.md §2 "As built: the lobby"): the hosts' stage, lent here by lobby_panel.js while
+               the lobby is on the screen, the person's own camera a small picture in its corner (compete.scss). With no
+               stage on air a calm card with the event's logo and name - never a black box. Not on a device that only films #}
+            <div class="compete-lobby-top" data-compete-lobby-top>
+                {# With live video a stage may go on air mid-countdown: the calm card keeps its room then (compete.scss) #}
+                <div class="compete-lobby-top__placeholder{{ video is not null ? ' compete-lobby-top__placeholder--stage-room' }}">
+                    <div class="compete-lobby-top__words">
+                        {%~ if event_logo is defined and event_logo is not null %}
+                        <img class="compete-lobby-top__logo" src="{{ event_logo|thumbnail('puzzle_small') }}" alt="">
+                        {%~ endif %}
+                        <p class="compete-lobby-top__name">{{ competition.name }}</p>
+                    </div>
+                </div>
+                <div class="compete-lobby-top__slot" data-compete-lobby-top-slot></div>
+            </div>
             <div class="compete-camera" data-compete-target="cameraBox" hidden>
                 <video class="compete-video" data-compete-target="video" playsinline muted autoplay disablepictureinpicture></video>
                 <div class="compete-frame-guide" aria-hidden="true"><span>{{ 'compete.checklist.frame_guide'|trans }}</span></div>

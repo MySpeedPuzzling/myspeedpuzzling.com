@@ -1657,6 +1657,13 @@ competition_referees:
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
+"puzzle_box":
+  "title": "この箱には%count%個のパズル"
+  "position": "%count%個中%number%個目"
+  "count": "%count%個のパズル"
+  "whole_as_one": "すべてで1枚の絵"
+  "solved": "完成済み"
+
 "puzzle_detail":
   "details": "詳細"
   "no_barcode_on_box": "箱にバーコードなし"

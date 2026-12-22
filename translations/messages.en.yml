@@ -1760,6 +1760,13 @@ puzzle_name_display:
     matched: "Matched: %name%"
     language_not_set: "language not set"
 
+puzzle_box:
+    title: "{1}%count% puzzle in this box|[0,Inf[%count% puzzles in this box"
+    position: "%number% of %count%"
+    count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
+    whole_as_one: "All of them as one picture"
+    solved: "Solved"
+
 puzzle_detail:
     details: "Details"
     no_barcode_on_box: "No barcode on the box"

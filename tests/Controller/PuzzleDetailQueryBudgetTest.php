@@ -42,18 +42,20 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         // - since 2026-12-04 the pending-proposal check, signed-in viewers only (guests are not shown the badge)
         // + 1 since 2026-12-07 in every case: the count of the "N player photos" link (docs/features/result-photos.md
         // "As built: phase 3" - the photos are on a page of their own; the leaderboard's cameras ride on its statements)
-        yield 'puzzle used at events, guest' => [PuzzleFixture::PUZZLE_500_01, null, 15];
+        // + 1 since 2026-12-22 in every case: the other puzzles of its box (docs/features/multi-box/README.md) - one
+        // statement whether the puzzle is in no box or in two (PuzzleBoxStripTest)
+        yield 'puzzle used at events, guest' => [PuzzleFixture::PUZZLE_500_01, null, 16];
         // + the signed-in overhead, the viewer's statuses and collections, and since the XP launch the XP estimate's
         // count of the viewer's solves of this puzzle (the repeat discount; its opt-out rides on the profile row)
         // + since 2026-11-23 the "Help improve this puzzle" hint (one primary-key lookup, signed-in viewers only)
         // + since 2026-12-11 the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability, every signed-in page)
-        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 23];
+        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 24];
         // + the member's insights (difficulty tiers, the personal estimate); - 2 since the Insights launch (2026-12-10):
         // the estimate card's one statement (+ its collection rank) replaced GetPlayerPrediction's statements
         // (docs/features/insights/estimates.md "Cost")
-        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 25];
-        yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 13];
-        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 21];
+        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 26];
+        yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 14];
+        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 22];
     }
 
     #[DataProvider('providePages')]

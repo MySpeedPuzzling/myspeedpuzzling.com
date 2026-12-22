@@ -133,7 +133,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
   Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
   20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`
-  (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
+  (`planVideo` input `secondScreen`).
   **Finished is on every device always** (`deviceLook()`: smaller on the filming one while the other answers; a round
   without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
   full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,

@@ -405,7 +405,8 @@ SQL;
                 $this->getRegistrationRounds->ofCompetition($event->id),
                 $row['player_participant_id'] !== null ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id']) : [],
             ) : null,
-            withoutAccount: $event->registrationWithoutAccount,
+            // Competition::takesGuestRegistrations()
+            withoutAccount: $event->registrationWithoutAccount && ($event->dateTo ?? $event->dateFrom) !== null,
             ownGuestRegistrations: $event->registrationWithoutAccount && $connected === false && $playerId !== null
                 ? $this->getGuestRegistration->ofAccount($event->id, $playerId)
                 : [],

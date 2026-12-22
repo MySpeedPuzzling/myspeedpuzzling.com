@@ -271,6 +271,16 @@ final class GuestRegistrationTest extends KernelTestCase
         self::assertSame(0, $this->rowsIn('guest_registration'));
     }
 
+    public function testAnEventWithoutADateTakesNoGuestsAsTheirAddressWouldStayForever(): void
+    {
+        $this->settings();
+        $this->database->executeStatement('UPDATE competition SET date_from = NULL, date_to = NULL WHERE id = ?', [self::EVENT]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->assertRefused(GuestRegistrationRefusal::NotOffered, fn () => $this->request('Robin Reed', self::EMAIL));
+        self::assertSame(0, $this->rowsIn('guest_registration'));
+    }
+
     public function testTheAddressGoesSixtyDaysAfterTheEvent(): void
     {
         $this->settings();

@@ -222,6 +222,21 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $browser->followRedirect();
         self::assertSelectorExists('[name="competition_registration_form[withoutAccount]"][checked]');
+        self::assertSelectorNotExists('[data-guest-needs-date]');
+        $browser->restart();
+        $browser->request('GET', self::EVENT_PAGE);
+        self::assertSelectorExists('[data-guest-registration]');
+
+        // Without a date nothing would ever delete the addresses: not offered, and the organiser reads why
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET date_from = NULL, date_to = NULL WHERE id = ?', [self::EVENT]);
+        $browser->request('GET', self::EVENT_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-guest-registration]');
+        $browser->request('GET', self::FORM);
+        self::assertResponseRedirects(self::EVENT_PAGE . '#registration');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', $settings);
+        self::assertSelectorExists('[data-guest-needs-date]');
     }
 
     /** Mails since the last question - the kernel, and so the log of mails, is kept between the requests */

@@ -5832,6 +5832,7 @@ guest_registration:
         title: "Sin cuenta"
         switch: "Permitir la inscripción sin cuenta"
         help: "La gente da su nombre y su correo y confirma con el enlace que le enviamos. Hasta entonces no tiene plaza. Tú ves su correo en la hoja de participantes; nadie más lo ve."
+        needs_date: "Este evento aún no tiene fecha. La inscripción sin cuenta empieza cuando la tenga: borramos los correos 60 días después del evento."
     card:
         no_account: "¿No tienes cuenta?"
         register: "Inscríbete sin ella"

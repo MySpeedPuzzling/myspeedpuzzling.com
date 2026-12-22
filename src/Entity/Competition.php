@@ -516,9 +516,13 @@ class Competition implements EntityWithEvents
         $this->registrationWithoutAccount = $withoutAccount;
     }
 
+    /**
+     * Not before the event has a date: a guest's address is deleted 60 days after its last day (EraseParticipantEmails) -
+     * without one it would stay forever
+     */
     public function takesGuestRegistrations(): bool
     {
-        return $this->registrationManaged && $this->registrationWithoutAccount;
+        return $this->registrationManaged && $this->registrationWithoutAccount && $this->endsAt() !== null;
     }
 
     /**

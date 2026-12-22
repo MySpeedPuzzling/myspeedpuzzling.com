@@ -51,4 +51,5 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   `guest_registration.email` only, never to `competition_participant.email` (the organiser may change that one).
 - Opening the link changes nothing; its page is private like a claim link (headers, `PrivateAddress`, `OnlineTokenRedactor`).
 - Connecting to an account: only the claim link, or the organiser. A verified account address is an offer, a name is a request.
+- Offered only at an event with a date: `erase-participant-emails` deletes the addresses 60 days after its last day.
 - `myspeedpuzzling:prune-guest-registrations` (hourly) deletes what nobody confirmed; the switch is not for use without it.

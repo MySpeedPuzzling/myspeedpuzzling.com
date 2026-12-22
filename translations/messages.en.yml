@@ -6383,6 +6383,7 @@ guest_registration:
         title: "Without an account"
         switch: "Allow registration without an account"
         help: "People give their name and e-mail and confirm by the link we send them. Until then they hold no place. You see their e-mail in the participants sheet; nobody else does."
+        needs_date: "This event has no date yet. Registration without an account starts once it has one: we delete the e-mail addresses 60 days after the event."
     card:
         no_account: "No account?"
         register: "Register without one"

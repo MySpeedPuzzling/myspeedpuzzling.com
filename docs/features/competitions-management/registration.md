@@ -241,7 +241,8 @@ before they had a round goes to it. Silently - "Give a place" on the registratio
 
 ## Without an account: "Allow registration without an account"
 
-Switch `competition.registration_without_account`, **off by default**, only while registration is managed. Off = no
+Switch `competition.registration_without_account`, **off by default**, only while registration is managed and the event has a
+date (`Competition::takesGuestRegistrations()`: the addresses are deleted by the event's last day; the settings page says so). Off = no
 statement, page or e-mail differs from before. A guest gives a **name and an e-mail** (country optional); nothing else is
 asked or kept (no IP address either).
 
@@ -264,7 +265,7 @@ asked or kept (no IP address either).
 
 `id`, `competition_id` (cascade), `participant_id` (null until confirmed, unique, cascade), `name`, `country`, `email`
 (canonical), `locale`, `token` (`OnlineToken`, unique), `round_ids` (jsonb) and `division_id` (what was asked for, cleared at
-the confirmation), `created_at`, `confirmed_at`. Not confirmed after 24 hours = the link is dead whether or not the row still
+the confirmation), `requested_at` (when they last asked - the 24 hours count from it), `confirmed_at`. Not confirmed after 24 hours = the link is dead whether or not the row still
 exists; the cron deletes it.
 
 The confirmed participant is `self_joined`, without a player: every existing rule for a person's own row fits it. The address

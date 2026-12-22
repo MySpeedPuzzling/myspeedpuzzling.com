@@ -768,7 +768,7 @@ as before).
   `online_rounds.links.rounds.gap` / `gap_several` / `gap_add` (`OnlinePluralMessagesTest`).
 - Pinned by `OnlineTimingRoundsTest::testWhoFinishedAnEarlierRoundOfTheDayAndIsNotInTheNextOne` (pairs, the captain,
   undo, DNS, another day, a started round, the statement) and `OnlineLinksControllerTest` (the line, its link, and
-beside it: empty round → both, more not entered → both, the same people → the gap alone).
+  beside it: empty round → both, more not entered → both, the same people → the gap alone).
 
 ## 4. Two devices (C)
 

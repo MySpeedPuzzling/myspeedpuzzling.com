@@ -62,12 +62,15 @@ export default class extends Controller {
                     theme: 'light',
                     size: 'flexible',
                     callback: () => {
+                        this.unavailableTarget.hidden = true;
                         this.submitTarget.disabled = false;
                     },
                     'expired-callback': () => {
                         this.submitTarget.disabled = true;
                     },
                     'error-callback': () => {
+                        // Cloudflare tries again by itself; until it passes, say why the button sleeps
+                        this.unavailableTarget.hidden = false;
                         this.submitTarget.disabled = true;
                     },
                 });

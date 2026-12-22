@@ -100,6 +100,34 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
         self::assertTrue($hasher->isPasswordValid($reloaded, self::CURRENT_PASSWORD));
     }
 
+    public function testTheCurrentPasswordCannotBeGuessedThroughEitherPage(): void
+    {
+        $browser = self::createClient();
+        $userAccount = $this->seedSignedInAccount($browser);
+        $wrongPasswords = $browser->getContainer()->get('limiter.current_password_wrong');
+        $wrongPasswords->create($userAccount->getUserIdentifier())->consume(9);
+
+        $change = function (string $path, string $button, string $field, string $value, string $current) use ($browser): string {
+            $form = $browser->request('GET', $path)->selectButton($button)->form();
+            $crawler = $browser->submit($form, [
+                $form->getName() . '[currentPassword]' => $current,
+                $form->getName() . '[' . $field . ']' => $value,
+            ]);
+            self::assertResponseStatusCodeSame(422);
+
+            return $crawler->filter('form')->text();
+        };
+
+        $password = ['/en/edit-profile/change-password', 'Change password', 'newPassword', 'a-brand-new-passphrase'];
+        $email = ['/en/edit-profile/change-email', 'Change email address', 'newEmail', 'guessed@example.com'];
+
+        self::assertStringContainsString('not your current password', $change(...[...$password, 'wrong-guess-number-10']));
+
+        // Used up: even the right one is not looked at, on both pages
+        self::assertStringContainsString('Too many wrong passwords', $change(...[...$password, self::CURRENT_PASSWORD]));
+        self::assertStringContainsString('Too many wrong passwords', $change(...[...$email, self::CURRENT_PASSWORD]));
+    }
+
     public function testChangingTheEmailNeedsTheCurrentPasswordAndReVerifies(): void
     {
         $browser = self::createClient();

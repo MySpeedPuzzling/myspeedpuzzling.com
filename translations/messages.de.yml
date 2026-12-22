@@ -1229,6 +1229,7 @@ competition_referees:
   "change_password_current": "Aktuelles Passwort"
   "change_password_new": "Neues Passwort"
   "change_password_wrong_current": "Das ist nicht Ihr aktuelles Passwort."
+  "current_password_too_many": "Zu viele falsche Passwörter. Versuchen Sie es in einer Stunde erneut oder melden Sie sich ab und setzen Sie Ihr Passwort zurück."
   "change_password_saved": "Ihr neues Passwort wurde gespeichert."
   "change_password_forgot": "Sie kennen Ihr aktuelles Passwort nicht?"
   "change_email": "E-Mail-Adresse"
@@ -7301,6 +7302,8 @@ auth:
         submitting: "Anmeldung läuft…"
         link_instead: "Stattdessen einen Anmeldecode per E-Mail"
         or_continue_with: "oder weiter mit"
+        check_needed: "Bitte bestätigen Sie, dass Sie kein Roboter sind, und geben Sie Ihr Passwort noch einmal ein."
+        check_not_loaded: "Die Roboter-Prüfung wurde nicht geladen. Laden Sie die Seite neu oder lassen Sie sich einen Anmeldecode per E-Mail schicken."
     failure_helper:
         title: "E-Mail-Adresse und Passwort passen nicht zusammen."
         vault_tip: "Falls Ihr Passwort-Manager es gespeichert hat, suchen Sie dort nach „speedpuzzling“ – ältere Einträge können unter einer anderen Webadresse abgelegt sein."

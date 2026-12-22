@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Security\LoginCheckRequired;
+use SpeedPuzzling\Web\Security\LoginFormAuthenticator;
 use SpeedPuzzling\Web\Security\LoginFormIncomplete;
+use SpeedPuzzling\Web\Security\PasswordGuessGuard;
+use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
@@ -22,7 +27,13 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
  */
 final class LoginController extends AbstractController
 {
-    public function __invoke(AuthenticationUtils $authenticationUtils): Response
+    public function __construct(
+        private readonly PasswordGuessGuard $passwordGuessGuard,
+        private readonly TurnstileVerifier $turnstile,
+    ) {
+    }
+
+    public function __invoke(Request $request, AuthenticationUtils $authenticationUtils): Response
     {
         // Only a *fully* authenticated visitor is bounced away. A visitor holding
         // nothing but the 30-day remember-me cookie must be able to reach this
@@ -37,11 +48,19 @@ final class LoginController extends AbstractController
 
         $error = $authenticationUtils->getLastAuthenticationError();
 
+        $lastEmail = $authenticationUtils->getLastUsername();
+        // After many wrong passwords (LoginFormAuthenticator refuses the next one without it). Null = no check
+        $turnstileSiteKey = $this->turnstile->isOn() && $this->passwordGuessGuard->needsCheck($lastEmail, $request->getClientIp())
+            ? $this->turnstile->siteKey()
+            : null;
+
         return $this->render('login.html.twig', [
+            'turnstile_site_key' => $turnstileSiteKey,
+            'turnstile_action' => LoginFormAuthenticator::TURNSTILE_ACTION,
             // An empty field gets its own message under it (the form has novalidate)
             'email_missing' => $error instanceof LoginFormIncomplete && $error->emailMissing,
             'password_missing' => $error instanceof LoginFormIncomplete && $error->passwordMissing,
-            'last_email' => $authenticationUtils->getLastUsername(),
+            'last_email' => $lastEmail,
             'error' => $error,
             // Wrong password and unknown address are both BadCredentials (the
             // authenticator hides which one), so 'credentials' never reveals
@@ -51,6 +70,7 @@ final class LoginController extends AbstractController
                 $error === null => null,
                 $error instanceof LoginFormIncomplete => 'incomplete',
                 $error instanceof TooManyLoginAttemptsAuthenticationException => 'throttled',
+                $error instanceof LoginCheckRequired => 'check',
                 $error instanceof BadCredentialsException => 'credentials',
                 default => 'other',
             },

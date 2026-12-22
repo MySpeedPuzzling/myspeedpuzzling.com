@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -33,6 +34,7 @@ final class ChangeAccountPasswordController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
+        private readonly RateLimiterFactoryInterface $currentPasswordWrongLimiter,
     ) {
     }
 
@@ -55,6 +57,16 @@ final class ChangeAccountPasswordController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $wrongPasswords = $this->currentPasswordWrongLimiter->create($user->getUserIdentifier());
+
+            if ($wrongPasswords->consume(0)->getRemainingTokens() <= 0) {
+                $form->get('currentPassword')->addError(
+                    new FormError($this->translator->trans('edit_profile.current_password_too_many')),
+                );
+
+                return $this->renderPage($form);
+            }
+
             try {
                 $this->messageBus->dispatch(
                     new ChangeAccountPassword(
@@ -65,6 +77,8 @@ final class ChangeAccountPasswordController extends AbstractController
                 );
             } catch (HandlerFailedException $exception) {
                 if ($exception->getPrevious() instanceof CurrentPasswordDoesNotMatch) {
+                    $wrongPasswords->consume();
+
                     $form->get('currentPassword')->addError(
                         new FormError($this->translator->trans('edit_profile.change_password_wrong_current')),
                     );

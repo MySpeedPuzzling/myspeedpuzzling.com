@@ -1615,6 +1615,7 @@ competition_referees:
   "change_password_current": "現在のパスワード"
   "change_password_new": "新しいパスワード"
   "change_password_wrong_current": "現在のパスワードが正しくありません。"
+  "current_password_too_many": "パスワードの間違いが多すぎます。1時間後にもう一度お試しいただくか、サインアウトしてパスワードを再設定してください。"
   "change_password_saved": "新しいパスワードを保存しました。"
   "change_password_forgot": "現在のパスワードがわかりませんか？"
   "change_email": "メールアドレス"
@@ -7291,6 +7292,8 @@ guides:
     "submitting": "サインイン中…"
     "link_instead": "サインインコードをメールで受け取る"
     "or_continue_with": "または次の方法で続ける"
+    "check_needed": "ロボットではないことを確認してから、もう一度パスワードを入力してください。"
+    "check_not_loaded": "ロボット確認が読み込まれませんでした。ページを再読み込みするか、サインインコードをメールで受け取ってください。"
   "failure_helper":
     "title": "メールアドレスとパスワードが一致しません。"
     "vault_tip": "パスワードマネージャーに保存している場合は「speedpuzzling」で検索してください。古い項目は別のウェブアドレスで保存されていることがあります。"

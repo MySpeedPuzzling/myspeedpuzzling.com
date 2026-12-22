@@ -157,7 +157,8 @@ Four corners: `control` (buttons, fields, tiles, pictures), `card`, `sheet`, `pi
 
 **The Big Moment Rule.** A list of equals is dull. What is worth a look (a record, a personal best, a photo) gets the
 big picture; everything else stays one compact line. The order stays newest first.
-A fastest time is a big moment only from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on. The viewer's own time is on the card.
+A fastest time is a big moment only from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on.
+A personal best (`pb_previous`: their fastest solo time at that piece count) always is. The viewer's own time is on the card.
 
 **The Result Line Rule.** Our signature: the picture left in its own proportions (56-64 px), the name,
 one `meta` line of facts, the time right in `ink`. Pills stand under the name, at most three. The whole line opens; other

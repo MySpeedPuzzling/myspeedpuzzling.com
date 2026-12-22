@@ -37,6 +37,7 @@ Background and the merge that started it: `docs/features/wasgij-and-multipacks.m
 | `puzzle_box` | name, `ean` (`EanList`, only codes printed on the box), `puzzles_count` (how many are inside, may be more than we know), who confirmed it and when |
 | `puzzle_box_item` | box, puzzle, position, `label`, `whole_as_one`; one row per box and puzzle |
 | `puzzle_box_separation` + `_item` | the answer "separate boxes" and the puzzles it is about |
+| `puzzle_box_suggestion` + `_voice` | a card for the moderators: the puzzles (JSON list, read through merges like a merge request), its answer, and who or what said so |
 
 The brand and brand code are not on the box - they are its puzzles', and a merged brand would leave a copy stale.
 Every change goes into `puzzle_moderation_decision` with the whole box in `details` (`box_confirmed`, `box_edited`,
@@ -47,7 +48,7 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
 - **Messages** `CreatePuzzleBox`, `EditPuzzleBox`, `SplitPuzzleBox`, `DeletePuzzleBox`, `ConfirmSeparatePuzzleBoxes`, all under
   one lock (`PuzzleBoxLock`) with the puzzles' rows locked against a merge (`PuzzleBoxContents::lockedPuzzles()`). The rules of
   a box are in `PuzzleBoxContents`; a refusal is `InvalidPuzzleBox` with the reason for the moderator. Without codes given,
-  a new box takes those at least two of its puzzles share. Nothing in the UI sends them yet.
+  a new box takes those at least two of its puzzles share.
 - **Merges**: a place moves to the surviving puzzle. When both puzzles are in the same box, the merged one's place is given up
   and written whole into the audit (`migrated.puzzleBoxItems.givenUp`), so "Revert merge" brings it back with its label and
   position (and its row id, so two merges in a row revert cleanly). The same for the "separate boxes" answers.
@@ -62,3 +63,42 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
     CSS backgrounds: the page's own picture stays the only one for search engines.
 - Tests: `PuzzleBoxHandlersTest`, `PuzzleBoxStripTest`, `RevertPuzzleMergeRequestHandlerTest`, `PuzzleDetailQueryBudgetTest`.
   `PuzzleBoxSeeding` makes boxes for tests - never put one into the shared fixtures.
+
+## As built: part 2, linking and moderators (2026-12-22)
+
+- **One card per box** (`PuzzleBoxSuggestions`): what shares a puzzle with a waiting card joins it, two cards that turn out to
+  be one box become one. Voices count people once. Nothing a moderator answered comes back: a player who suggests it again
+  reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
+- **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
+  with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more. A shared
+  barcode alone is no reason - about 900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+- **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
+  puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
+  their own.
+- **Players**: "Same box", third tab of "Suggest changes" - a lazy Turbo frame of its own (`SameBoxController`), so opening the
+  modal costs nothing more. Puzzles with the same barcode first, then search or scan. Also reachable while other proposals
+  lock the form. A moderator goes on to the card; its form targets `_top`.
+- **Report a duplicate**: only when both share a barcode, "Is it the same picture?" is asked with both pictures. "No" opens
+  "Same box" with the other one ticked. The server asks, no script.
+- **Moderators**: key menu → Boxes (list, card, next card after an answer; Not sure, presence and the queue number like the
+  other queues). "The same puzzle twice" opens the merge review. The box editor (`/admin/puzzle-boxes/box/{id}`) saves, splits
+  and undoes; it is reached from a puzzle's "Same box" tab.
+- **Other reviews**: "Same box, different puzzles" on a new puzzle's look-alikes and on a merge request - it leads to the card and
+  back, and closes the merge request with a friendly reason. A merge request for puzzles of one box carries a warning. A
+  change request with a box's barcode names the box.
+- **Told apart = no duplicate** (`GetPuzzleBoxAnswers`): puzzles of one box or of separate boxes are neither "very likely the same
+  puzzle", nor "Same EAN exists", nor a catalogue signal. Names with different numbers ("Day 7", "Day 8") are told apart
+  before anybody answers; two "Day 7" are not.
+- A puzzle's history shows every box decision about it.
+- **An answer is only about what the moderator saw**: the forms send every puzzle they showed; one that came meanwhile (on the
+  card or in the box), or a box made meanwhile, shows the card again instead (`PuzzleBoxChangedMeanwhile`).
+- **A merge request is closed only when the answer covers all of its puzzles** (`MergeRequestAnsweredByBox`, in the same
+  transaction). "The same puzzle twice" goes to a waiting request that names the puzzles before it makes a new one.
+- A moderator may ask again about what was answered - the way to correct a wrong "Separate boxes". A player may not, also after
+  the box was undone; the catalogue's moderators decide that.
+- "Not sure" holds in the box editor too: two puzzles of a card that is with the team never come into one box.
+- A box with a puzzle a competition keeps secret by now waits for the reveal, for moderators as well.
+- One day the catalogue has twice counts once (`PuzzleBoxPlace::countInside()`), and stands side by side on the card.
+- A new puzzle "4 of 4" next to "1 of 4" of the same brand reads "Different numbers - one box?" and offers "Same box", also
+  without a shared barcode.
+- Tests: `PuzzleBoxSuggestionHandlersTest`, `PuzzleBoxDrafterTest`, `PuzzleBoxPagesTest`.

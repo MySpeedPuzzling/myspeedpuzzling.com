@@ -11,13 +11,13 @@ use ReflectionClass;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Attribute\OnlyInNativeApp;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppPurchaseGuardSubscriber;
-use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\GalleryLimits;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\Platform;
+use SpeedPuzzling\Web\Value\ReferralCookie;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Finder\Finder;
@@ -136,7 +136,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'native/_menu_items.html.twig' => 'the apps\' menu links a member (only) to their status page, membership/native.html.twig',
         'native/more.html.twig' => 'the apps\' More page links a member (only) to their status page, membership/native.html.twig (NativeMorePageTest)',
         'claim_voucher.html.twig' => 'rendered by a #[NotInNativeApp] controller',
-        'affiliate_dashboard.html.twig' => 'rendered by a #[NotInNativeApp] controller',
+        'affiliate_dashboard.html.twig' => 'rendered by a #[NotInNativeApp(exceptReferralProgramApps: true)] controller (ReferralProgramInTheAppsTest)',
         'free_trial_started.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'gift_membership.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'gift_voucher_purchased.html.twig' => 'rendered by a #[NotInNativeApp] controller',
@@ -286,12 +286,12 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
                 continue;
             }
 
-            if (!in_array((new ReflectionClass($class))->getShortName(), NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS, true)) {
+            if (!in_array((new ReflectionClass($class))->getShortName(), NativeAppPurchaseGuardSubscriber::REFERRAL_PROGRAM_LIVE_COMPONENTS, true)) {
                 $unguarded[] = $class;
             }
         }
 
-        self::assertSame([], $unguarded, 'Add them to NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS');
+        self::assertSame([], $unguarded, 'Refuse them in the apps in NativeAppPurchaseGuardSubscriber');
     }
 
     /**
@@ -344,22 +344,28 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         self::assertNotSame(404, $browser->getResponse()->getStatusCode(), 'control: the web reaches the component');
     }
 
-    public function testAReferralLinkOpenedInTheAppsIsIgnored(): void
+    /**
+     * The apps remember who sent the player - and say nothing about it, on the page itself, without a redirect
+     */
+    public function testAReferralLinkOpenedInTheAppsIsRememberedSilently(): void
     {
         // PLAYER_REGULAR (code player1) is in the referral program (AffiliateFixture)
         $browser = $this->browser(null);
+        $said = $browser->getContainer()->get(TranslatorInterface::class)->trans('referral.flash.cookie_set', ['%name%' => PlayerFixture::PLAYER_REGULAR_NAME], null, 'en');
 
         $browser->request('GET', '/en/faq?ref=player1', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
-        self::assertResponseRedirects('/en/faq', null, 'control: the web takes the referral');
-        self::assertNotNull($browser->getResponse()->headers->getCookies()[0] ?? null);
+        self::assertResponseRedirects('/en/faq', null, 'control: the web takes the referral and says so');
+        $browser->followRedirect();
+        self::assertStringContainsString(htmlspecialchars($said, ENT_QUOTES), (string) $browser->getResponse()->getContent());
 
         foreach (self::APP_USER_AGENTS as $app => $userAgent) {
+            $browser->getCookieJar()->clear();
             $browser->request('GET', '/en/faq?ref=player1', server: ['HTTP_USER_AGENT' => $userAgent]);
 
             self::assertResponseIsSuccessful($app);
-            foreach ($browser->getResponse()->headers->getCookies() as $cookie) {
-                self::assertNotSame(ReferralCookieSubscriber::COOKIE_NAME, $cookie->getName(), $app);
-            }
+            self::assertStringNotContainsString(htmlspecialchars($said, ENT_QUOTES), (string) $browser->getResponse()->getContent(), $app);
+            $remembered = array_filter($browser->getResponse()->headers->getCookies(), static fn ($cookie): bool => $cookie->getName() === ReferralCookie::NAME);
+            self::assertCount(1, $remembered, $app);
         }
     }
 
@@ -589,7 +595,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             // with store-subscription); every other purchase piece stays web-only
             $linksOnlyMembership = preg_match(str_replace("membership|buy_membership", "buy_membership", $pattern), $source) !== 1;
 
-            if (!str_contains($source, 'is_web()') && !($linksOnlyMembership && str_contains($source, 'sells_membership()'))) {
+            if (!str_contains($source, 'is_web()') && !str_contains($source, 'shows_referral_program()') && !($linksOnlyMembership && str_contains($source, 'sells_membership()'))) {
                 $ungated[] = $template;
             }
         }

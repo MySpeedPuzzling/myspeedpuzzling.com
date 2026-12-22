@@ -64,6 +64,7 @@ use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
 use SpeedPuzzling\Web\Entity\PuzzleBoxSeparationItem;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSeparationRepository;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
 /**
  * Undoes an approved merge from its puzzle_merge_audit row (docs/features/puzzle-approvals.md, "Reverting a merge"):
@@ -701,11 +702,14 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $wholeAsOne = ($place['wholeAsOne'] ?? false) === true;
-            $inside = array_filter($this->puzzleBoxRepository->itemsOf($box), static fn (PuzzleBoxItem $item): bool => $item->wholeAsOne === false);
+            $inside = PuzzleBoxPlace::countInside([
+                ...array_map(static fn (PuzzleBoxItem $item): PuzzleBoxPlace => $item->place(), $this->puzzleBoxRepository->itemsOf($box)),
+                new PuzzleBoxPlace($restored->id->toString(), self::stringOf($place['label'] ?? null), $wholeAsOne),
+            ]);
 
             // A moderator may have lowered the number after the merge
-            if ($wholeAsOne === false && count($inside) >= $box->puzzlesCount) {
-                $box->change($box->name, EanList::fromStored($box->ean), count($inside) + 1);
+            if ($inside > $box->puzzlesCount) {
+                $box->change($box->name, EanList::fromStored($box->ean), $inside);
             }
 
             $this->puzzleBoxRepository->saveItem(new PuzzleBoxItem(

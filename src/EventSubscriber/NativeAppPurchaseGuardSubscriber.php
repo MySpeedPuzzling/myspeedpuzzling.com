@@ -27,17 +27,19 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final readonly class NativeAppPurchaseGuardSubscriber implements EventSubscriberInterface
 {
     /**
-     * Live component names (the `_live_component` request attribute) that only serve purchases.
+     * Live component names (the `_live_component` request attribute) of the referral program: only for the app versions
+     * reviewed with it. No live component sells anything; one that does needs a list of its own, refused in every app.
      */
-    public function __construct(
-        private StoreBillingSettings $storeBillingSettings,
-    ) {
-    }
-
-    public const array GUARDED_LIVE_COMPONENTS = [
-        // The referral code field of the membership page's checkout
+    public const array REFERRAL_PROGRAM_LIVE_COMPONENTS = [
+        // "Know someone who sent you here?" of the membership page and the apps' paywall
         'ReferralCodeInput',
     ];
+
+    public function __construct(
+        private StoreBillingSettings $storeBillingSettings,
+        private PlatformDetector $platformDetector,
+    ) {
+    }
 
     /**
      * @return array<string, array{0: string, 1: int}>
@@ -71,11 +73,16 @@ final readonly class NativeAppPurchaseGuardSubscriber implements EventSubscriber
             return;
         }
 
-        if (
-            $event->getAttributes(NotInNativeApp::class) !== []
-            || in_array($request->attributes->get('_live_component'), self::GUARDED_LIVE_COMPONENTS, true)
-        ) {
+        $liveComponent = $request->attributes->get('_live_component');
+
+        if (in_array($liveComponent, self::REFERRAL_PROGRAM_LIVE_COMPONENTS, true) && !$this->platformDetector->showsReferralProgram()) {
             throw new NotAvailableInNativeApp();
+        }
+
+        foreach ($event->getAttributes(NotInNativeApp::class) as $notInApp) {
+            if (!$notInApp->exceptReferralProgramApps || !$this->platformDetector->showsReferralProgram()) {
+                throw new NotAvailableInNativeApp();
+            }
         }
     }
 }

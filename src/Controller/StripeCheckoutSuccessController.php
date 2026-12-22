@@ -6,11 +6,13 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
-use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Message\AttributeReferral;
 use SpeedPuzzling\Web\Message\CreateAffiliatePayout;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
+use SpeedPuzzling\Web\Repository\ReferralRepository;
+use SpeedPuzzling\Web\Services\Referral\ReferralCookieToAccount;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ReferralCookie;
 use Stripe\StripeClient;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -32,6 +34,8 @@ final class StripeCheckoutSuccessController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private StripeClient $stripeClient,
         readonly private LoggerInterface $logger,
+        readonly private ReferralCookieToAccount $referralCookieToAccount,
+        readonly private ReferralRepository $referralRepository,
     ) {
     }
 
@@ -73,21 +77,11 @@ final class StripeCheckoutSuccessController extends AbstractController
             $this->addFlash('info', $this->translator->trans('flashes.membership_processing'));
         }
 
-        // Attribute referral from session (manual code entry) or cookie (referral link)
-        $sessionReferralCode = $request->getSession()->get('referral_code');
-        $cookieReferralCode = $request->cookies->get(ReferralCookieSubscriber::COOKIE_NAME);
+        // Whoever sent the player here (a typed code or a referral link, on the web or in the apps) gets their referral
+        $this->referralCookieToAccount->copy($request, $player->playerId);
+        $this->messageBus->dispatch(new AttributeReferral($player->playerId));
 
-        if (is_string($sessionReferralCode) || is_string($cookieReferralCode)) {
-            $this->messageBus->dispatch(
-                new AttributeReferral(
-                    subscriberPlayerId: $player->playerId,
-                    sessionReferralCode: is_string($sessionReferralCode) ? $sessionReferralCode : null,
-                    cookieReferralCode: is_string($cookieReferralCode) ? $cookieReferralCode : null,
-                ),
-            );
-
-            $request->getSession()->remove('referral_code');
-
+        if ($this->referralRepository->isSomebodysSupporter($player->playerId)) {
             // Create payout for the first payment — the webhook may have fired before
             // the referral was attributed, so we dispatch here too (handler is idempotent)
             /** @var null|string $invoiceId */
@@ -102,8 +96,8 @@ final class StripeCheckoutSuccessController extends AbstractController
         $response = new RedirectResponse($this->generateUrl('membership'));
 
         // Clear the tribute referral cookie
-        if ($request->cookies->has(ReferralCookieSubscriber::COOKIE_NAME)) {
-            $response->headers->clearCookie(ReferralCookieSubscriber::COOKIE_NAME, '/');
+        if ($request->cookies->has(ReferralCookie::NAME)) {
+            $response->headers->clearCookie(ReferralCookie::NAME, '/');
         }
 
         return $response;

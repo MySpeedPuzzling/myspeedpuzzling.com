@@ -26,7 +26,7 @@ use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-#[NotInNativeApp]
+#[NotInNativeApp(exceptReferralProgramApps: true)]
 final class AffiliateDashboardController extends AbstractController
 {
     private const int CLICK_DAYS = 30;

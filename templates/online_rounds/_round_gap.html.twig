@@ -1,0 +1,8 @@
+{#-
+    "3 people who finished Solo 1 are not in Pairs 1 · Add them" (venue.md §3 "As built: no silent gaps", B4) - the next
+    round's line while it has not started, one whole-line link like the lines beside it. A count only, never a name. Under
+    "N people going are not entered" it is a part of them: "2 of them finished Solo 1 · Add them" (subset). "Add them" =
+    the participants sheet on that round's tab. Variables: gap (OnlineRoundGap), round_name, add_url, subset.
+-#}
+{%- set key = 'online_rounds.links.rounds.' ~ (subset ? 'gap_of_them' : 'gap') ~ (gap.fromRound is null ? '_several' : '') -%}
+<li class="mng-fact-warn mng-fact-line" data-online-round-gap="{{ gap.count }}"><a href="{{ add_url }}" data-online-round-gap-add>{{ key|trans({'%count%': gap.count, '%earlier%': gap.fromRound ?? '', '%round%': round_name}) }} · {{ 'online_rounds.links.rounds.gap_add'|trans }}</a></li>

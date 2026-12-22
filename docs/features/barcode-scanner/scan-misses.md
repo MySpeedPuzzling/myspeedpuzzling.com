@@ -18,7 +18,7 @@ not have. This feature measures that instead of guessing.
 | `player_id` | who scanned it (FK, `ON DELETE CASCADE`: an account deletion takes the rows) |
 | `surface` | `Value\ScanSurface`: `time_form`, `report_duplicate`, `multiscan`, `global_search`, `puzzle_search`, `site_search`, `unknown` |
 | `platform` | `Value\Platform` of the request (`web` / `ios` / `android`, `PlatformDetector`) |
-| `input` | `Value\ScanInput` when the screen knows it: `camera` (the browser's scanner) or `native` (the apps' scanner); null otherwise |
+| `input` | `Value\ScanInput` when the screen knows it: `camera` (the browser's scanner) or `native` (the apps' scanner), `typed` (by hand in the add form, typed-barcode.md); null otherwise |
 | `scanned_at` | the clock |
 
 Not recorded (`RecordEanScanMissHandler`):
@@ -47,7 +47,7 @@ can be missed while it is hidden - the page names no puzzle for it beyond its li
 
 | Screen | How |
 |---|---|
-| Add/edit time form's scanner | `SearchPuzzleByEanController` (`?surface=time_form` in the template's URL) |
+| Add/edit time form's scanner | `SearchPuzzleByEanController` (`?surface=time_form` in the template's URL, `&input=typed` for a typed number) |
 | "Report duplicate" | same controller (`?surface=report_duplicate`) |
 | Multiscan | `MultiscanTray::scan()`, the branch that opens the resolve sheet (camera and typed codes; `input` null) |
 | Header search, puzzle search, site search | these search by text, so the scanner itself reports each code it read: `barcode_scanner_controller.js` `_reportScan()` → `navigator.sendBeacon` `POST /scanned-barcode` (`RecordScannedBarcodeController`, form fields `ean`, `surface`, `input`, `_token`), and the handler decides whether it was a miss |

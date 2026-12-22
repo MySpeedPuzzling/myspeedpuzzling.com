@@ -90,7 +90,8 @@ SQL, [
                 playerId: $playerId,
                 playerName: $withheld ? null : $row['player_name'],
                 playerCode: $withheld ? null : $row['player_code'],
-                picked: $via === ParticipantLinkMethod::Claim,
+                // Picked their name: by a claim, or at the online venue's "Is this you?"
+                picked: $via === ParticipantLinkMethod::Claim || $via === ParticipantLinkMethod::VenueMatch,
                 disputed: $row['disputed'],
                 key: substr(hash_hmac('sha256', 'confirm-link|' . $id . '|' . $playerId, $this->secret), 0, 32),
             );

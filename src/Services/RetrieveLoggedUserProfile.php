@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\RegisterUserToPlay;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorPending;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Service\ResetInterface;
@@ -25,11 +26,17 @@ final class RetrieveLoggedUserProfile implements ResetInterface
         readonly private Security $security,
         readonly private MessageBusInterface $messageBus,
         readonly private LoggerInterface $logger,
+        readonly private TwoFactorPending $twoFactorPending,
     ) {
     }
 
     public function getProfile(): null|PlayerProfile
     {
+        // Signed in without the second factor yet: a guest (docs/features/auth-hardening/two-factor.md)
+        if ($this->twoFactorPending->isPending()) {
+            return null;
+        }
+
         if ($this->populated === true) {
             return $this->foundProfile;
         }

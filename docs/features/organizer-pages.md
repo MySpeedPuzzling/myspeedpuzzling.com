@@ -307,7 +307,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 Online timing, Online timing settings, the control room, the review and Timing accuracy (`templates/online_rounds/`, styles
 `online_rounds.scss`) stand in the event's frame with the tab More: the event is the h1, the page's name its second line, the
 crumbs lead up to the event's Online timing, "Back to …" shows only with `?return`. The studio keeps its own head (h1
-"Studio") - the venue design (`docs/features/online-competitions/venue.md`) will build that page again.
+"Public broadcast", its tab's name since 2026-12-22 - "Studio" before) - the venue design (`docs/features/online-competitions/venue.md`) will build that page again.
 
 - **Online timing** (`links.html.twig`): the rounds first (`_timing_round.html.twig`), each with the one thing to do now by
   its phase (`OnlineRoundPhase`): Set up, Start timer, Control room, Review, Results. `OnlineTimingRounds` gives the solid
@@ -408,5 +408,5 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 ## Left for the next package
 
-- The studio still has its own head (h1 "Studio") until the venue design builds it again.
+- The studio ("Public broadcast") still has its own head until the venue design builds it again.
 - The control room's counts as filters with a search (P2) - the filter row is still the four buttons.

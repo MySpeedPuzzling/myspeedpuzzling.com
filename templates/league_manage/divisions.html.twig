@@ -210,11 +210,11 @@
             </section>
         {% endif %}
 
-        {# An event's own divisions are set on the event - only the events the viewer edits, never the name of another #}
+        {# An event's own divisions are set on the event, and a league needs them only when it takes its divisions from there - only the events the viewer edits, never the name of another #}
         {% set own_events = events|filter(event => is_granted('COMPETITION_EDIT', event.competitionId)) %}
         {% if own_events is not empty %}
             <section class="mng-section" data-league-events-divisions>
-                {{ include('organizer/_section_head.html.twig', {title: 'league_manage.divisions.at_events.title'|trans, help: 'league_manage.divisions.at_events.help'|league_trans}, with_context: false) }}
+                {{ include('organizer/_section_head.html.twig', {title: 'league_manage.divisions.at_events.title'|trans, help: (moving.fromEvent ? 'league_manage.divisions.at_events.help_from_event' : 'league_manage.divisions.at_events.help')|trans}, with_context: false) }}
                 <div class="mng-card mng-card--list">
                     <ul class="mng-list">
                         {% for event in own_events %}
@@ -222,7 +222,7 @@
                                 icon: 'bi-layers',
                                 name: event.competitionName,
                                 unset: event.divisions == 0,
-                                value: event.divisions > 0 ? 'event_manage.more.divisions'|trans({'%count%': event.divisions}) : 'event_manage.more.divisions_none'|trans,
+                                value: event.divisions > 0 ? 'event_manage.more.divisions'|trans({'%count%': event.divisions}) : (moving.fromEvent ? 'league_manage.divisions.at_events.none_yet' : 'league_manage.divisions.at_events.none')|trans,
                                 url: path('competition_divisions', {competitionId: event.competitionId, return: path('league_divisions_groups', {leagueId: league_id}), return_title: league_name}),
                                 attr: 'data-league-event-own-divisions="' ~ event.competitionId ~ '"',
                             }, with_context: false) }}

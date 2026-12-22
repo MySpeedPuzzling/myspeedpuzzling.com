@@ -107,6 +107,59 @@ readonly final class VenueNameMatcher
         return array_intersect(self::keysOf($a), self::keysOf($b)) !== [];
     }
 
+    /**
+     * Whether a signed-in player's profile name may take a place of the list in one tap ("Is this you?",
+     * VenueAccountMatches) - narrower than a match, because the profile name is the player's own to change (a free account
+     * renamed "Novak" must not reach every "… Novak"): the same name (also swapped); every word of one a word of the other
+     * only when both have two words or more; a typo only when both have two words or more and the first and the last word
+     * each differ by one letter at most (the words between equal). Anything else that matches is a host's decision.
+     */
+    public static function isOneTapMatch(string $profileName, string $listName): bool
+    {
+        if (self::areSame($profileName, $listName)) {
+            return true;
+        }
+
+        $listWords = self::wordsOf(ParticipantNameKey::of($listName));
+
+        if (count($listWords) < 2) {
+            return false;
+        }
+
+        foreach (self::keysOf($profileName) as $key) {
+            $words = self::wordsOf($key);
+
+            if (count($words) < 2) {
+                return false;
+            }
+
+            if (array_diff($words, $listWords) === [] || array_diff($listWords, $words) === []) {
+                return true;
+            }
+
+            if (
+                count($words) === count($listWords)
+                && levenshtein($words[0], $listWords[0]) <= 1
+                && levenshtein($words[count($words) - 1], $listWords[count($listWords) - 1]) <= 1
+                && array_slice($words, 1, -1) === array_slice($listWords, 1, -1)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The words of a key that say something (two letters or more - an initial is no word of a name)
+     *
+     * @return list<string>
+     */
+    private static function wordsOf(string $key): array
+    {
+        return array_values(array_filter(explode(' ', $key), static fn (string $word): bool => mb_strlen($word) >= 2));
+    }
+
     public static function areSimilar(string $a, string $b): bool
     {
         if ($a === $b) {

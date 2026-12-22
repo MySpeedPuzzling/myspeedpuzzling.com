@@ -353,7 +353,8 @@ $lg-tabs-max: 13;
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
 
-    > :not(caption) > * > * {
+    // As specific as it takes to win over the site's own paddings of a wrapped table
+    .custom-table-wrapper > &.custom-table > :not(caption) > * > * {
         padding: .375rem .75rem;
         vertical-align: middle;
     }
@@ -373,7 +374,7 @@ $lg-tabs-max: 13;
         background-color: $lg-stripe;
     }
 
-    > :not(caption) > tr > .lg-col-rank {
+    .custom-table-wrapper > &.custom-table > :not(caption) > tr > .lg-col-rank {
         width: 3rem;
         padding-right: 0;
         padding-left: 0;

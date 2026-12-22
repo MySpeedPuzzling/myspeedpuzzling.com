@@ -25,7 +25,7 @@
     {% if league.part %}
         {# A league shown in parts (side-tables.md): one at a time, as on its page #}
         <nav class="mng-chips mb-2" aria-label="{{ 'league_public.parts.label'|trans }}" id="league-parts">
-            {% for part in league.parts %}<a class="mng-chip" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|trans }}</a>{% endfor %}
+            {% for part in league.parts %}<a class="mng-chip" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans }}</a>{% endfor %}
         </nav>
     {% endif %}
     {% if switched %}
@@ -43,7 +43,7 @@
         <div class="mng-card mng-card--list" data-league-table="{{ entry.overall ? 'overall' : table.divisionId ?? 'all' }}"{% if switched %} data-organizer-switch-target="panel"{% if not loop.first %} style="display: none;"{% endif %}{% endif %}>
             <div class="mng-card-head">
                 {# The division is what the switch above says #}
-                {% set division_name = entry.overall ? overall_name : (table.divisionId ? (division_names[table.divisionId] ?? '') : (league.part ? league.part.name ?? ('league_public.parts.' ~ league.part.kind.value)|trans : '')) %}
+                {% set division_name = entry.overall ? overall_name : (table.divisionId ? (division_names[table.divisionId] ?? '') : (league.part ? league.part.name ?? ('league_public.parts.' ~ league.part.kind.value)|league_trans : '')) %}
                 <h3 class="mng-card-title">{{ switched or not division_name ? 'league_manage.overview.table'|trans : division_name }}{% if switched %}<span class="visually-hidden">: {{ division_name }}</span><noscript>: {{ division_name }}</noscript>{% endif %}</h3>
                 <span class="mng-card-sub" data-league-table-progress>{{ 'league_manage.overview.weeks_counted'|league_trans({'%counted%': table.weeksCounted, '%counting%': table.weeksCounting}) }}</span>
                 {% if table.provisional %}<span class="mng-pill mng-pill--plain">{{ 'league_manage.overview.provisional'|trans }}</span>{% endif %}

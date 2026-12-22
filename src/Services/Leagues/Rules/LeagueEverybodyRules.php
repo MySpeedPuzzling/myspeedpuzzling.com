@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues\Rules;
 
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\NoEverybody;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -26,5 +27,16 @@ readonly final class LeagueEverybodyRules extends LeagueRuleRegistry
     public function family(): string
     {
         return LeagueEverybodyRule::FAMILY;
+    }
+
+    /**
+     * @return list<LeagueEverybodyRule> "no such table" (the default) first, then by key
+     */
+    public function all(): array
+    {
+        $rules = parent::all();
+        usort($rules, static fn (LeagueEverybodyRule $a, LeagueEverybodyRule $b): int => ($b->key() === NoEverybody::KEY) <=> ($a->key() === NoEverybody::KEY));
+
+        return $rules;
     }
 }

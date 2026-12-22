@@ -10,7 +10,7 @@
 {%- set part = league.part -%}
 {%- set frame = links.table_url is not null -%}
 {%- macro name(part) -%}
-    {{- part.name ?? ('league_public.parts.' ~ part.kind.value)|trans -}}
+    {{- part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans -}}
 {%- endmacro -%}
 {%- set link = frame ? ' data-turbo-frame=standing-table' : ' target=_self' -%}
 <div class="lg-parts" data-league-part="{{ part.key }}"{% if frame %} data-league-part-page="{{ path(links.route, links.params|merge({table: part.key, round: league.weekRanking ? league.weekRanking.position : null})) }}" data-league-part-table="{{ links.table_url }}"{% endif %}>

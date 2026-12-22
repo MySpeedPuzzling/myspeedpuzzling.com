@@ -132,6 +132,7 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('All sides together', $crawler->filter('#rule-sideTables')->text());
         self::assertStringContainsString('No table of everybody', $crawler->filter('#rule-everybody')->text());
+        self::assertSame(['none', 'league_scoring', 'own_points'], $crawler->filter('#rule-everybody input[type="radio"][name$="[key]"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')), 'the default first');
 
         // Saved as it is: nothing of it is stored
         $form = $crawler->filter('form[name="league_settings_form"]')->form();

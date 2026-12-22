@@ -8544,7 +8544,7 @@ multiscan:
         resolve: "Resolver"
         pick_source: "Está en varias colecciones: ¿de cuál sale?"
     box:
-        all: "{1}%count% puzzle|]1,Inf[Los %count% puzzles"
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[Los %count% puzzles"
         some: "%ticked% de %count% puzzles"
     action:
         label: "Qué hacer con los puzzles escaneados"

@@ -8543,7 +8543,7 @@ multiscan:
         resolve: "Zuordnen"
         pick_source: "In mehreren Sammlungen – aus welcher kommt es?"
     box:
-        all: "{1}%count% Puzzle|]1,Inf[Alle %count% Puzzles"
+        all: "{0}%count% Puzzles|{1}%count% Puzzle|]1,Inf[Alle %count% Puzzles"
         some: "%ticked% von %count% Puzzles"
     action:
         label: "Was soll mit den gescannten Puzzles passieren"

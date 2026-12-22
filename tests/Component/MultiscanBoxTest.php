@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Component\MultiscanTray;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -139,7 +140,7 @@ final class MultiscanBoxTest extends WebTestCase
     public function testSeparateBoxesAskWhichOneAndNeverOfferAll(): void
     {
         $id = Uuid::uuid7()->toString();
-        $this->database->executeStatement('INSERT INTO puzzle_box_separation (id, decided_at, decided_by_id) VALUES (:id, now(), :id)', ['id' => $id]);
+        $this->database->executeStatement('INSERT INTO puzzle_box_separation (id, decided_at, decided_by_id) VALUES (:id, ' . TestClock::SQL_NOW . ', :id)', ['id' => $id]);
 
         foreach ([self::A, self::B] as $puzzleId) {
             $this->database->executeStatement('INSERT INTO puzzle_box_separation_item (id, separation_id, puzzle_id) VALUES (:id, :separation, :puzzle)', ['id' => Uuid::uuid7()->toString(), 'separation' => $id, 'puzzle' => $puzzleId]);

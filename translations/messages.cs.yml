@@ -8609,7 +8609,7 @@ multiscan:
         resolve: "Vyřešit"
         pick_source: "Je ve více sbírkách – ze které odchází?"
     box:
-        all: "{1}%count% puzzle|{2,3,4}Všechna %count% puzzle|]4,Inf[Všech %count% puzzlí"
+        all: "{0}%count% puzzlí|{1}%count% puzzle|{2,3,4}Všechna %count% puzzle|]4,Inf[Všech %count% puzzlí"
         some: "%ticked% z %count% puzzlí"
     action:
         label: "Co udělat s naskenovanými puzzlemi"

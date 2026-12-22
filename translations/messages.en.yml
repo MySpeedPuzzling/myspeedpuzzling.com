@@ -9044,7 +9044,7 @@ multiscan:
         resolve: "Resolve"
         pick_source: "In several collections - which one does it leave?"
     box:
-        all: "{1}%count% puzzle|]1,Inf[All %count% puzzles"
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[All %count% puzzles"
         some: "%ticked% of %count% puzzles"
     action:
         label: "What to do with the scanned puzzles"

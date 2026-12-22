@@ -8601,7 +8601,7 @@ multiscan:
         resolve: "Identifier"
         pick_source: "Dans plusieurs collections : laquelle quitte-t-il ?"
     box:
-        all: "{1}%count% puzzle|]1,Inf[Les %count% puzzles"
+        all: "{0}%count% puzzle|{1}%count% puzzle|]1,Inf[Les %count% puzzles"
         some: "%ticked% sur %count% puzzles"
     action:
         label: "Que faire des puzzles scannés"

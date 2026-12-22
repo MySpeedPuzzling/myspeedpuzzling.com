@@ -40,15 +40,17 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // docs/features/home-feed/phase-3-reactions-share.md "On the profile", the flags retired that day)
         // + 1 since 2026-12-11 for every signed-in viewer: the Puzzled 2026 menu row's solve check
         // (PuzzledStoryAvailability); + 1 more for the owner: the entry card's dismissed-hint lookup (own profile only)
+        // + 1 since 2026-12-22 for the owner: which puzzles are in which of their collections, the collection filter of
+        // their results (docs/features/collections/solved-puzzles-collection-filter.md) - never for anybody else
         yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 18];
         yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 23];
-        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 26];
+        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 27];
         yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 28];
         yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 14];
         yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 24];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1];
-        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 22];
+        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 23];
         yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 20];
     }
 

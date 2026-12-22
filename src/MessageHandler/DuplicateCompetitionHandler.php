@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Entity\CompetitionPageSection;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundDivision;
 use SpeedPuzzling\Web\Entity\CompetitionStanding;
+use SpeedPuzzling\Web\Entity\OnlineSlide;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotEditable;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
@@ -31,10 +32,12 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationApprovalPolicy;
+use SpeedPuzzling\Web\Services\Stage\OnlineSlideFiles;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -55,6 +58,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * links, their rounds remapped and their pictures copied to the copy's own prefix (copyDisplays()); the competitor-page
  * settings are event settings and copied as they are. Divisions are copied with each round's subset (copyDivisions()).
  * A round using online timing is copied with its settings (OnlineRound::copyTo()) - never with a link, an entry or media.
+ * The stage's slide deck comes along with files of its own (copySlides()), never the stage itself.
  */
 #[AsMessageHandler]
 readonly final class DuplicateCompetitionHandler
@@ -77,6 +81,7 @@ readonly final class DuplicateCompetitionHandler
         private CompetitionDivisionRepository $divisionRepository,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineSlideRepository $onlineSlideRepository,
     ) {
     }
 
@@ -174,6 +179,7 @@ readonly final class DuplicateCompetitionHandler
         }
 
         $this->copyPageSections($source, $copy, $now);
+        $this->copySlides($source, $copy, $now, $actor);
         // Divisions first - a standing limited to one gets the copy's division (real events L2a)
         $divisionCopies = $this->copyDivisions($source, $copy, $roundIdMap, $now);
         $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
@@ -543,6 +549,47 @@ readonly final class DuplicateCompetitionHandler
                 createdAt: $now,
                 visible: $section->visible,
             ));
+        }
+    }
+
+    /**
+     * The stage's slide deck belongs to the event (venue-parts.md §3 "Showing something to everybody"): every slide in its
+     * order and held back as it was, its picture copied to the copy's own folder (OnlineSlideFiles::DIRECTORY), so either
+     * event's retention deletes its own files only. Nothing of the stage itself (online_stage: what was on air) comes
+     * along. A slide whose picture is gone from the storage stays behind. The copy is new and not committed: nobody else
+     * writes its deck meanwhile, so no StageLock.
+     */
+    private function copySlides(Competition $source, Competition $copy, DateTimeImmutable $now, Player $actor): void
+    {
+        $position = 0;
+
+        foreach ($this->onlineSlideRepository->ofCompetition($source->id->toString()) as $slide) {
+            $copyPath = OnlineSlideFiles::DIRECTORY . strtolower($copy->id->toString()) . '/' . bin2hex(random_bytes(16)) . '.jpg';
+
+            try {
+                $this->filesystem->copy($slide->path, $copyPath);
+            } catch (FilesystemException $exception) {
+                $this->logger->warning('A stage slide could not be copied for a duplicated event.', [
+                    'exception' => $exception,
+                    'path' => $slide->path,
+                ]);
+
+                continue;
+            }
+
+            $slideCopy = new OnlineSlide(
+                id: Uuid::uuid7(),
+                competition: $copy,
+                position: $position++,
+                path: $copyPath,
+                bytes: $slide->bytes,
+                width: $slide->width,
+                height: $slide->height,
+                addedAt: $now,
+                addedBy: $actor,
+            );
+            $slideCopy->notBeforeStart = $slide->notBeforeStart;
+            $this->onlineSlideRepository->save($slideCopy);
         }
     }
 

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { keepDelta, keptFieldOf, keyboardOverlap, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -276,7 +276,7 @@ export default class extends Controller {
 
             // What is left above the keyboard, in the page's coordinates. A sheet sized to it is measured itself: once
             // iOS has panned the page, its client coordinates no longer start at the layout viewport
-            const sheet = this.keyboardUp() ? wrapper.closest('.modal') : null;
+            const sheet = this.keyboardUp() ? wrapper.closest(OWN_SCROLLER) : null;
             const sheetRect = sheet ? sheet.getBoundingClientRect() : null;
             const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? this.viewport.offsetTop : 0);
             const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);

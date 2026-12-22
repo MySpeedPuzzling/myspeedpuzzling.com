@@ -1,3 +1,5 @@
+{{ include('sell-swap/_borrow_asks.html.twig', {borrow_asks: borrow_asks|default([])}, with_context = false) }}
+
 {{ form_start(form, {
     action: path('sellswap_add', {puzzleId: puzzle.puzzleId}),
     attr: in_modal ? {'data-turbo': 'true'} : {}

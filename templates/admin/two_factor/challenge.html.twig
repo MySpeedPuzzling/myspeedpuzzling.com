@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{# Admin only, English only - docs/features/auth-hardening/admin-two-factor.md #}
+
+{% block title %}Two-factor sign-in{% endblock %}
+
+{# An admin page asked for inside a Turbo frame lands here too: leave the frame, load the whole page. Only then - Turbo
+   loads such a page a second time, which would lose the error of a wrong code #}
+{% block page_stylesheets %}{% if app.request.headers.has('Turbo-Frame') %}<meta name="turbo-visit-control" content="reload">{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="mx-auto" style="max-width: 26rem">
+        <h1 class="h3">Enter your code</h1>
+        <p>Open your authenticator app and type the code for MySpeedPuzzling.</p>
+
+        {% if error %}
+            <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {# keyboard-keep: the iOS app holds the field and its button above the keyboard (native_keyboard_keep.js) #}
+        <form class="keyboard-keep" method="post" action="{{ app.request.requestUri }}" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <label class="form-label" for="two-factor-code">Code</label>
+            <input class="form-control mb-3" type="text" id="two-factor-code" name="code" autocomplete="one-time-code"  maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required>
+            <button type="submit" class="btn btn-primary w-100">Continue</button>
+        </form>
+        <p class="fs-sm text-muted mt-3">No phone at hand? Type one of your backup codes instead.</p>
+    </div>
+{% endblock %}

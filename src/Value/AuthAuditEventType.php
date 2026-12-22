@@ -30,4 +30,9 @@ enum AuthAuditEventType: string
     // stays so the stored rows remain readable (the column is enum-mapped).
     case Auth0FallbackLogin = 'auth0_fallback_login';
     case AccountDeletionRequested = 'account_deletion_requested';
+    // The second factor of the admin pages (admin-two-factor.md)
+    case AdminTwoFactorEnabled = 'admin_two_factor_enabled';
+    case AdminTwoFactorPassed = 'admin_two_factor_passed';
+    case AdminTwoFactorFailed = 'admin_two_factor_failed';
+    case AdminTwoFactorReset = 'admin_two_factor_reset';
 }

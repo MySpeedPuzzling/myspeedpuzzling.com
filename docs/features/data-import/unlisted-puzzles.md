@@ -63,7 +63,7 @@ unlisted_puzzle     id, player_id, puzzle_key, name, brand_text, pieces_count, e
                     match_checked_at                                        unique (player_id, puzzle_key)
 unlisted_result     id, unlisted_puzzle_id, player_id, seconds_to_solve (null = solved, no time),
                     solved_on (`2024-03-09` / `2024-03` / `2024` - as the row has it), date_precision,
-                    puzzling_type, people jsonb (names), first_attempt (as the file said), comment,
+                    puzzling_type, people jsonb (names, without the player themself - people.md), first_attempt (as the file said), comment,
                     import_row_id (unique), source_key, row_number, created_at,
                     said_already_on_profile, counted_on_its_own ("these are two"),
                     pairing_id, converted_solving_time_id, converted_at, converted_created, made jsonb, kept_reason

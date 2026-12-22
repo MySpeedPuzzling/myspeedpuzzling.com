@@ -25,6 +25,47 @@
             <div class="dropdown-menu dropdown-menu-start filters px-3 py-2" aria-labelledby="filtersDropdown" style="min-width: 320px;">
                 {# FREE FILTERS - available to everyone #}
 
+                {# The owner's own collections - the owner alone; chips with each collection's tile, one select for many
+                   (docs/features/collections/solved-puzzles-collection-filter.md) #}
+                {% set collection_options = this.collectionFilterOptions %}
+                {% if collection_options is not empty %}
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1" id="profile-collection-label">{{ 'filters.collection.label'|trans }}</small>
+                        {% if collection_options|length <= constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::COLLECTION_CHIPS_UP_TO') %}
+                            <div class="d-flex flex-wrap align-items-center gap-1" role="radiogroup" aria-labelledby="profile-collection-label">
+                                {% for option in collection_options %}
+                                    <div class="form-check form-option form-check-inline mb-0">
+                                        <input type="radio" class="form-check-input" id="profile-collection-{{ option.value }}" name="profile-collection"
+                                               data-model="collection" value="{{ option.value }}"
+                                               {{ this.collection == option.value ? 'checked' }}>
+                                        <label for="profile-collection-{{ option.value }}" class="form-option-label d-inline-flex align-items-center gap-1">
+                                            {% if option.look is not null %}
+                                                {{ include('collections/_look_tile.html.twig', {look: option.look, size: 'xs'}) }}
+                                            {% else %}
+                                                <span class="collection-tile collection-tile-xs collection-tile-none" aria-hidden="true"></span>
+                                            {% endif %}
+                                            {{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }}
+                                            <span class="text-muted small">{{ option.count }}</span>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                                {% if this.collection is not null %}
+                                    <button type="button" class="btn btn-link btn-sm p-0 ms-1" data-action="live#update" data-model="collection" value="">
+                                        {{ 'filters.collection.any'|trans }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <select data-model="collection" class="form-select form-select-sm" aria-labelledby="profile-collection-label">
+                                <option value="">{{ 'filters.collection.any'|trans }}</option>
+                                {% for option in collection_options %}
+                                    <option value="{{ option.value }}" {{ this.collection == option.value ? 'selected' }}>{{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }} ({{ option.count }})</option>
+                                {% endfor %}
+                            </select>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
                 {# Manufacturer filter with counts #}
                 <div class="mb-3">
                     <select data-model="manufacturer" class="form-select form-select-sm">

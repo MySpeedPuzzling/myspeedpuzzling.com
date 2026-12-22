@@ -97,12 +97,21 @@ readonly final class ParseImportSheetHandler
                 $records = [];
 
                 foreach ($page as $row) {
+                    $after = $row['number'];
+
+                    // A row something was made of keeps what it was read as: whatever this reading would say about it, there
+                    // is nothing to answer. Counted as "needs a look" it would be asked for for ever - on a page that is empty
+                    if ($row['settled']) {
+                        $understood++;
+
+                        continue;
+                    }
+
                     $parsed = ImportRowAnswers::settled(
                         PendingQuestionRows::mark($this->parser->parse($row['number'], $row['cells'], $mapping, $options, $valueAnswers, $lookup, $row['answers']), $row['cells'], $mapping),
                         $row['answers'],
                     );
                     $records[$row['id']] = $parsed->toRecord();
-                    $after = $row['number'];
 
                     match (true) {
                         $parsed->isData() === false => $leftOut++,

@@ -69,6 +69,7 @@ SELECT
     crp.id AS round_puzzle_id,
     crp.round_id,
     crp.hide_until_round_starts,
+    crp.hides_everywhere,
     crp.hide_mode,
     crp.reveal_mode,
     crp.reveal_at,
@@ -117,11 +118,11 @@ SQL;
         $puzzlesByRound = [];
         /** @var array<string, int> $nextRevealByRound */
         $nextRevealByRound = [];
-        /** @var array<string, list<array{roundPuzzleId: string, position: null|int, label: null|string, revealsAt: null|DateTimeImmutable, puzzle: null|VisibleRoundPuzzle}>> $slotsByRound */
+        /** @var array<string, list<array{roundPuzzleId: string, position: null|int, label: null|string, revealsAt: null|DateTimeImmutable, puzzle: null|VisibleRoundPuzzle, piecesWhileHidden: null|int}>> $slotsByRound */
         $slotsByRound = [];
 
         foreach ($rows as $row) {
-            /** @var array{round_puzzle_id: string, round_id: string, hide_until_round_starts: bool|string, hide_mode: null|string, reveal_mode: string, reveal_at: null|string, position: null|int|string, label: null|string, puzzle_id: string, puzzle_name: string, pieces_count: int|string, puzzle_image: null|string, puzzle_image_ratio: null|float|string, puzzle_image_embargoed: bool, puzzle_image_embargoed_until: null|string, puzzle_embargoed: bool, puzzle_embargoed_until: null|string, manufacturer_name: null|string, round_starts_at: string, round_reveal_delay_minutes: int|string, round_keeps_pictures_unboxed: bool|string} $row */
+            /** @var array{round_puzzle_id: string, round_id: string, hide_until_round_starts: bool|string, hides_everywhere: bool, hide_mode: null|string, reveal_mode: string, reveal_at: null|string, position: null|int|string, label: null|string, puzzle_id: string, puzzle_name: string, pieces_count: int|string, puzzle_image: null|string, puzzle_image_ratio: null|float|string, puzzle_image_embargoed: bool, puzzle_image_embargoed_until: null|string, puzzle_embargoed: bool, puzzle_embargoed_until: null|string, manufacturer_name: null|string, round_starts_at: string, round_reveal_delay_minutes: int|string, round_keeps_pictures_unboxed: bool|string} $row */
             $roundId = $row['round_id'];
             $hideUntilRoundStarts = $row['hide_until_round_starts'];
             if (is_string($hideUntilRoundStarts)) {
@@ -204,6 +205,10 @@ SQL;
                 'label' => $row['label'],
                 'revealsAt' => $visible === null && $nameMomentUnknown === false && $nameMoments !== [] ? max($nameMoments) : null,
                 'puzzle' => $visible,
+                // A puzzle the round's own reveal hides entirely gives its piece count, nothing else (join-link.md §3.5)
+                // Only the round's own reveal gives the count: never for a puzzle under a site-wide embargo, unless that
+                // embargo is this row's own secret (hides_everywhere - a puzzle made for the round, its stand-in hide_until)
+                'piecesWhileHidden' => $visible === null && $hidden && ($row['puzzle_embargoed'] === false || $row['hides_everywhere'] === true) ? (int) $row['pieces_count'] : null,
             ];
         }
 
@@ -220,7 +225,7 @@ SQL;
     }
 
     /**
-     * @param list<array{roundPuzzleId: string, position: null|int, label: null|string, revealsAt: null|DateTimeImmutable, puzzle: null|VisibleRoundPuzzle}> $rows
+     * @param list<array{roundPuzzleId: string, position: null|int, label: null|string, revealsAt: null|DateTimeImmutable, puzzle: null|VisibleRoundPuzzle, piecesWhileHidden: null|int}> $rows
      * @return list<RoundPuzzleSlot>
      */
     private static function slots(array $rows): array
@@ -235,6 +240,7 @@ SQL;
                 label: RoundPuzzleLabel::effective($row['label'], $index + 1),
                 revealsAt: $row['revealsAt'],
                 puzzle: $row['puzzle'],
+                piecesWhileHidden: $row['piecesWhileHidden'],
             );
         }
 

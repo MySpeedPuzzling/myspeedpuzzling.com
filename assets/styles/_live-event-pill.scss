@@ -1,0 +1,363 @@
+// "Your event is live" (docs/features/live-event-shortcut.md, templates/live_event_pill/_pill.html.twig): the comparison
+// launcher's twin on the bottom LEFT - the same white pill, shadow, heights, offsets and safe-area room
+// (_comparison-entry.scss), so the two read as one family and never cover each other.
+
+$live-event-pill-height: $comparison-launcher-height;
+$live-event-pill-height-sm: $comparison-launcher-height-sm;
+$live-event-pill-offset: $comparison-launcher-offset;
+$live-event-pill-offset-sm: $comparison-launcher-offset-sm;
+// What the comparison launcher may take on the right, at most, + the gap between them: on phones its faces + count +
+// chevron (no label below 576 px - locale-independent; 3 faces and a two-digit count = 134 px measured), from 576 px its
+// label too (the longest locale, "Vergleichen", 238 px measured)
+$live-event-pill-launcher-room: 134px + 10px;
+$live-event-pill-launcher-room-sm: 238px + 12px;
+
+.live-event-pill {
+    --live-event-pill-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --live-event-pill-offset: #{$live-event-pill-offset};
+    --live-event-pill-room: 0px;
+
+    position: fixed;
+    left: var(--live-event-pill-offset);
+    bottom: calc(var(--live-event-pill-offset) + var(--live-event-pill-safe-bottom));
+    // The launcher's layer: over the page, under dropdowns, the header, modals and toasts
+    z-index: $zindex-dropdown - 10;
+    display: flex;
+    align-items: center;
+    max-width: calc(100% - 2 * var(--live-event-pill-offset) - var(--live-event-pill-room));
+    height: $live-event-pill-height;
+    border: 1px solid #e3e6ec;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 .5rem 1.5rem rgba(#373f50, .18), 0 1px 3px rgba(#373f50, .12);
+    color: #373f50;
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    // There from the first paint (nothing to put away - it goes when the event day is over); back from `is-away` at once
+    transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear 0s;
+
+    // The Android app's web view ends above the native tab bar but still reports the navigation bar under it
+    // (SideInsets.kt) - the launcher keeps no room for it there either
+    &.is-android-app {
+        --live-event-pill-safe-bottom: 0px;
+    }
+
+    &.is-beside-comparison {
+        --live-event-pill-room: #{$live-event-pill-launcher-room};
+    }
+
+    @include media-breakpoint-up(sm) {
+        --live-event-pill-offset: #{$live-event-pill-offset-sm};
+        height: $live-event-pill-height-sm;
+
+        &.is-beside-comparison {
+            --live-event-pill-room: #{$live-event-pill-launcher-room-sm};
+        }
+    }
+
+    &:hover {
+        box-shadow: 0 .625rem 1.75rem rgba(#373f50, .24), 0 1px 3px rgba(#373f50, .14);
+    }
+
+    // Scrolling down: under the screen's edge with the launcher, back on the way up (live_event_pill_controller.js)
+    &.is-away {
+        transform: translateY(calc(100% + var(--live-event-pill-offset) + var(--live-event-pill-safe-bottom) + 8px));
+        opacity: 0;
+        visibility: hidden;
+        transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
+    }
+
+    // A modal (Bootstrap or the dynamic one) and the global search take the whole screen - no pill over them
+    body.modal-open &,
+    body.global-search-shown & {
+        display: none;
+    }
+
+    @media print {
+        display: none;
+    }
+}
+
+// The one thing to tap: the whole pill (44 px high on phones, 48 px from 576 px - the launcher's heights)
+.live-event-pill-link {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    height: 100%;
+    padding: 0 .875rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+
+    &:hover {
+        color: #111;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $comparison-launcher-count-bg;
+        outline-offset: 2px;
+    }
+
+    .live-dot {
+        margin-right: 0;
+    }
+}
+
+// The dot says the state (LiveEventWhen::dot()): pulsing red while live (the shared .live-dot), a still coral one before
+// a start, grey for the rest of the day
+.live-event-pill .live-dot,
+.live-event-pill-menu .live-dot {
+    &.is-upcoming {
+        --live-dot-color: #fe696a;
+
+        &::after {
+            animation: none;
+        }
+    }
+
+    &.is-today {
+        --live-dot-color: #9aa0ab;
+
+        &::after {
+            animation: none;
+        }
+    }
+}
+
+// Name + time on one line; when both do not fit with ~8 characters of the name, the time wraps onto a second line that
+// is cut off - the name keeps its room and the dot still tells the state
+.live-event-pill-text {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: .375rem;
+    min-width: 0;
+    height: 1.25em;
+    overflow: hidden;
+    line-height: 1.25;
+}
+
+.live-event-pill-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    // ~8 characters, or the whole name when it is shorter (its length from the template) - never a gap after it
+    .live-event-pill-text & {
+        flex: 1 1 0;
+        min-width: min(8ch, var(--live-event-name-ch, 8ch));
+    }
+}
+
+.live-event-pill-when {
+    flex: none;
+    color: #6c727f;
+    font-size: .8125rem;
+    font-weight: 400;
+
+    &::before {
+        content: "·";
+        margin-right: .375rem;
+    }
+}
+
+// "2 events" instead of "2 events today" (and no chevron) where the comparison launcher shares a phone's width - the
+// list's own title says "today"
+.live-event-pill-name-short {
+    display: none;
+}
+
+@include media-breakpoint-down(sm) {
+    .live-event-pill.is-beside-comparison {
+        .live-event-pill-name-short {
+            display: inline;
+        }
+
+        .live-event-pill-name-short ~ .live-event-pill-chevron,
+        .live-event-pill-name.has-short {
+            display: none;
+        }
+    }
+}
+
+// "Online timing", "Manage", "Compete" - only where the tap does not lead to the event page; it gives way to the
+// launcher on a phone
+.live-event-pill-role {
+    flex: none;
+    color: #6c727f;
+    font-size: .8125rem;
+    font-weight: 400;
+
+    .is-beside-comparison & {
+        display: none;
+
+        @include media-breakpoint-up(sm) {
+            display: inline;
+        }
+    }
+}
+
+.live-event-pill-chevron {
+    flex: none;
+    color: #6c727f;
+    font-size: .75rem;
+    transition: transform .2s ease;
+
+    .show > & {
+        transform: rotate(180deg);
+    }
+}
+
+// "2 events today": the list opens above the pill (a Bootstrap drop-up without Popper - data-bs-display="static")
+.live-event-pill-menu {
+    position: absolute;
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: -1px;
+    width: max-content;
+    min-width: 16rem;
+    max-width: calc(100vw - 2 * var(--live-event-pill-offset));
+    margin: 0;
+    padding: .375rem;
+    border: 1px solid #e3e6ec;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 .75rem 2rem rgba(#373f50, .2), 0 1px 3px rgba(#373f50, .12);
+    white-space: normal;
+
+    &.show {
+        display: block;
+    }
+}
+
+.live-event-pill-menu-title {
+    margin: 0;
+    padding: .5rem .75rem .375rem;
+    color: #6c727f;
+    font-size: .75rem;
+    font-weight: 500;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.live-event-pill-menu-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.live-event-pill-row {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 48px;
+    padding: .5rem .75rem;
+    border-radius: .625rem;
+    color: #373f50;
+    font-size: .9375rem;
+    white-space: normal;
+
+    .live-dot {
+        margin-right: 0;
+    }
+
+    &:active {
+        background: #eef0f4;
+    }
+}
+
+.live-event-pill-row-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: .125rem;
+    min-width: 0;
+}
+
+.live-event-pill-row-name {
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.live-event-pill-row-role {
+    color: #6c727f;
+    font-size: .8125rem;
+    line-height: 1.2;
+}
+
+// Each row's own time, on the right before the chevron
+.live-event-pill-row-when {
+    flex: none;
+    color: #6c727f;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+.live-event-pill-row-go {
+    flex: none;
+    color: #9aa0ab;
+    font-size: .75rem;
+}
+
+// The apps on a phone: the list is a sheet over the bottom of the screen, the width of the screen - iOS rounds it like
+// its sheets (and the rows like its lists), Android like a Material 3 sheet; system Back closes it first there (the
+// `overlay` bridge sees the open dropdown)
+@include media-breakpoint-down(sm) {
+    .live-event-pill.is-ios-app .live-event-pill-menu,
+    .live-event-pill.is-android-app .live-event-pill-menu {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: calc(#{$live-event-pill-offset} + var(--live-event-pill-safe-bottom) + #{$live-event-pill-height} + 8px);
+        width: auto;
+        max-width: none;
+    }
+
+    .live-event-pill.is-ios-app .live-event-pill-menu {
+        border-radius: 14px;
+        padding: .25rem 0;
+
+        .live-event-pill-menu-title {
+            padding: .625rem 1rem .25rem;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: .8125rem;
+        }
+
+        .live-event-pill-row {
+            min-height: 52px;
+            padding: .5rem 1rem;
+            border-radius: 0;
+            font-size: 1.0625rem;
+        }
+
+        li + li .live-event-pill-row {
+            box-shadow: inset 0 1px 0 #e3e6ec;
+        }
+    }
+
+    .live-event-pill.is-android-app .live-event-pill-menu {
+        border-radius: 1.75rem;
+        padding: .5rem;
+
+        .live-event-pill-row {
+            min-height: 56px;
+            border-radius: 1rem;
+        }
+    }
+}
+
+// Room under the footer's last links, the launcher's (one rule for both when both show); none once its day is over
+body:has(> .live-event-pill:not([hidden])) .footer-bar-inner {
+    padding-bottom: calc(1.125rem + #{$live-event-pill-height-sm + $live-event-pill-offset-sm + 8px} + env(safe-area-inset-bottom));
+}

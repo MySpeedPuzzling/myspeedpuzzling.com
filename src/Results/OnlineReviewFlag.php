@@ -26,7 +26,9 @@ readonly final class OnlineReviewFlag implements \JsonSerializable
     public const string START_LATE = 'start_late';
     // A Finished tap later than the moment it reached the server - the phone's clock was wrong
     public const string CLOCK_AHEAD = 'clock_ahead';
-    // A Finished tap measured on a clock that may be off by half a second or more (a slow connection)
+    // A Finished tap measured on a clock that may be off by half a second or more (a slow connection); `seconds` null:
+    // on a clock never synced at all, of a page that got ready by itself without the sync (ready-step.md) - never
+    // confirmed automatically (OnlineAutoConfirmation)
     public const string CLOCK_UNSURE = 'clock_unsure';
     // Two devices (venue.md §4): a tap of another device earlier than the finish that did not move it - it arrived late,
     // or after the result was confirmed

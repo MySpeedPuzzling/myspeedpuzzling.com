@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use ApiPlatform\Metadata\ApiProperty;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
+
 /**
  * One offer of a sell/swap list - what the website's public list shows:
  * the puzzle, listing_type (sell, swap, both, free), price with the seller's
@@ -24,7 +27,10 @@ final class SellSwapItemResponse
         public string $puzzleName,
         public null|string $manufacturerName,
         public int $piecesCount,
+        #[ApiProperty(description: ApiImageUrl::PATH_DESCRIPTION, deprecationReason: ApiImageUrl::PATH_DEPRECATION)]
         public null|string $image,
+        #[ApiProperty(description: ApiImageUrl::URL_DESCRIPTION)]
+        public null|string $imageUrl,
         public string $listingType,
         public null|float $price,
         public null|string $currency,

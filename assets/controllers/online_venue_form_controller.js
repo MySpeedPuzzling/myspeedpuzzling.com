@@ -22,7 +22,7 @@ function partnersIn(team) {
  * that works again asks for a new one.
  */
 export default class extends Controller {
-    static targets = ['submit', 'label', 'busy', 'teams', 'later', 'same'];
+    static targets = ['submit', 'label', 'busy', 'teams', 'later', 'same', 'passcode'];
 
     connect() {
         this.sent = false;
@@ -44,6 +44,15 @@ export default class extends Controller {
         this.teamsTargets.forEach((teams) => {
             teams.hidden = teams.dataset.venueTeams !== event.target.value;
         });
+
+        // Each event's door decides whether it asks this person for the passcode (VenueDoor) - the server decides again
+        if (this.hasPasscodeTarget) {
+            const asks = this.passcodeTarget.dataset.passcodeEvents.split(' ').includes(event.target.value);
+            const field = this.passcodeTarget.querySelector('input');
+            this.passcodeTarget.hidden = !asks;
+            field.disabled = !asks;
+            field.required = asks;
+        }
     }
 
     paintTeams() {

@@ -67,12 +67,21 @@ export function isOnAir(state) {
     return state?.mic === 'ready' && (state.latched === true || (Array.isArray(state.holders) && state.holders.length > 0));
 }
 
+/**
+ * The call is open: the microphone is published (or being published) to the hall - what the control room's leave
+ * guard holds and its call bar shows (venue-parts.md §3 "As built: the host stays on air"); a dropped call is never
+ * silent
+ */
+export function isCallOpen(state) {
+    return state?.mic === 'ready' || state?.mic === 'starting';
+}
+
 const NOT_TALK_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'];
 
 /**
  * Does this key event hold (or let go of) push-to-talk? The Space key, without a modifier, unless it types into a field
- * - a text input, a text area, a select, an editable element. On a button it talks too (its click is kept from
- * happening by the console).
+ * - a text input, a text area, a select, an editable element - or picks an item of an open menu (the bar's ▾,
+ * call_devices_ui.js). On a button it talks too (its click is kept from happening by the console).
  *
  * @param {{key?: string, code?: string, altKey?: boolean, ctrlKey?: boolean, metaKey?: boolean, target?: object}} event
  */
@@ -89,6 +98,10 @@ export function spaceTalks(event = {}) {
     const tag = typeof target?.tagName === 'string' ? target.tagName.toUpperCase() : '';
 
     if (target?.isContentEditable === true || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return false;
+    }
+
+    if (typeof target?.closest === 'function' && target.closest('[role="menu"]') !== null) {
         return false;
     }
 

@@ -531,21 +531,50 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
 - **Manage stopwatch page** (`templates/manage_round_stopwatch.html.twig:92` start form, `:103`/`:144` schedule forms):
   - Only when the round has hidden mode-stopwatch rows: a checkbox "Reveal the puzzles now: {labels/names, scope}"
     plus a hidden `reveal_hash`.
-  - **Unticked by default**, always. A forgotten tick leaves the puzzles hidden (a nuisance, fixable with "Reveal now").
-    A wrong default during a test run would reveal them, which is the disaster Jan named.
+  - **Unticked by default** for rounds in person. A forgotten tick leaves the puzzles hidden (a nuisance, fixable with
+    "Reveal now"). A wrong default during a test run would reveal them, which is the disaster Jan named.
+  - **Rounds with online timing start ticked** (B3 of the February plan, 2026-12-21, like the control room below):
+    `preticked` = online timing and the page drawn in `idle` (its hash is of that state; drawn during a countdown it is
+    not ticked). **The controller ticks it on connect, the server never draws it ticked**: the forms post by
+    themselves and only the (lazy) controller adds the reveal, so a box shown ticked before it connects would start
+    without what it says. The help says so (`help_preticked`), and **"Test start (the puzzle stays secret)"** is a start
+    form of its own beside "Start in 10 s" (`data-stopwatch-start` = its press's `clicked_at`, `data-stopwatch-test-start`,
+    no `data-stopwatch-reveal-start`, so it never carries the reveal), asked first through `data-mng-confirm`. Every
+    action reloads this page, so a cancel or Reset draws it as the round is: ticked while a puzzle still waits, gone once
+    the ticked start revealed it.
   - The ticked button reads "Start and reveal 3 puzzles", with a confirm() naming the scope ("visible to everybody,
     for good").
   - After a start without the tick, while rows stay hidden, a warning card with the round puzzles' "Reveal now" links.
 - **Online control room** (`templates/online_rounds/control.html.twig`, `online_control_controller.js`): the same
   checkbox next to "Start in 10 s" / "Start at" - since 2026-12-21 the start row's first part, directly left of "Start in
-  10 s", labelled "Reveal **<names>** at GO" with an amber "Test run: the puzzle stays secret" while unticked (still
-  unticked on every load; `_online_control_reveal.html.twig`, keys `competition_toolkit.reveal_stopwatch.control.*`).
-  It is away while a start is scheduled or counting down; **a cancelled start gives it back exactly as before the first
-  start** - unticked and usable, whether the cancel came from this page, the Round Stopwatch or another tab (the
-  screen's way from scheduled/countdown back to waiting, `renderClock()`). Until the demo rehearsal of 2026-12-21 it
-  stayed greyed out until a reload, so the next start was a test run by accident. The cancel withdraws a ticked start's
-  reveal, so the page's hash stays valid (`StopwatchRevealPagesTest`); only a refused list (`reveal_changed_meanwhile`,
-  `reveal_not_allowed`) keeps the tick off until a reload (`OnlineControlRoomScriptTest`). **A page first drawn
+  10 s", labelled "Reveal **<names>** at GO" (`_online_control_reveal.html.twig`, keys
+  `competition_toolkit.reveal_stopwatch.control.*`). **Ticked on a page drawn in `waiting`** (B3 of the February plan,
+  Jan 2026-12-21: forgetting the tick was the evening's most likely mistake - the real start became a test run), the
+  server renders `checked` so no first paint says otherwise. The solid "Start in 10 s" (and "Schedule") with the tick on
+  sends the reveal after a question naming the puzzles (`control.confirm` / `confirm_delayed`). **"Test start (the
+  puzzle stays secret)"** is a quiet outline button right after it (`_online_control_test_start.html.twig`,
+  `testStart()`): its own question (`control.test_confirm` - once the test has started, the real start needs a Reset on
+  the Round Stopwatch, and Reset is refused while official results exist, so clear test results at the Results desk
+  first), then a start in 10 s without the reveal, whatever the tick says. **Unticked by hand** (or kept off, below),
+  both start buttons say "Start in 10 s (test run)" / "Schedule (test run)" (`_online_control_test_run_mark.html.twig`,
+  `renderTestRunMarks()`; it replaced the amber "Test run" line). Rounds without such a puzzle get no tick, no Test
+  start and no mark. One function decides the tick, `giveRevealTickBack()`: ticked whenever the round waits for a
+  start - the first draw in `waiting`, a cancelled start (from this page, the Round Stopwatch or another tab:
+  `renderClock()` on the way back to waiting) and a Reset after a test run (the reset stopwatch is the state the page was
+  drawn in; a list that changed meanwhile is refused, nothing starts). **After a ticked start that revealed** (this
+  page's start went through - `tickedStart` - and its clock passed start + the round's delay on the running or ended
+  screen - `noteRevealMoment()`), a Reset leaves nothing to reveal: the tick, "Test start" and the "(test run)" marks go
+  (`revealGone`, `renderRevealGone()`), exactly what a reload draws; ended or reset within the delay the reveal was taken
+  back, so the tick comes back ticked. A ticked start another page made is not known here: the next ticked start is
+  refused with `reveal_not_allowed` (nothing started) and the page then hides the tick the same way, the next press starts
+  plainly. The Start, Schedule and Test start buttons ask nothing while a request is on its way (`busy`). A start refused
+  for another reason (offline, a moment in the past) leaves the tick as it was, so the retry is the same real start, never
+  a test run by accident. The control room keeps the server-drawn `checked`: all its starts are the controller's (no
+  form posts by itself), so nothing can start before it connects. It is away while a start
+  is scheduled or counting down. The cancel withdraws a ticked start's reveal, so the page's hash stays valid
+  (`StopwatchRevealPagesTest`, and the hash drawn before a test run still starts the round after its Reset -
+  `StopwatchRevealTest`); only a list changed meanwhile (`reveal_changed_meanwhile`) keeps the tick off until a reload
+  (`OnlineControlRoomScriptTest`). **A page first drawn
   outside waiting** (opened or reloaded during the countdown, on another device, during a run) shows a hash of that
   stopwatch state - no start after the cancel matches it (the hash folds in the stopwatch and the rows' reveal moments).
   Its own cancel's JSON answer carries `revealHash`, the hash of the round after the cancel
@@ -870,7 +899,8 @@ players, and no hidden players.
   actually ranks? If they use "limit + N s per piece, pure sum", the organiser picks it in one form.
 - **Q4.** "Best 5 of 6 rounds count" and season standings across editions of a series: not in v1. Needed soon?
 
-The reveal checkbox is unticked by default (decided, see 4.3).
+The reveal checkbox is unticked by default in person (decided, see 4.3). Rounds with online timing start ticked beside
+a "Test start" button (Jan, B3 of the February plan, 2026-12-21, see 4.3).
 
 ---
 

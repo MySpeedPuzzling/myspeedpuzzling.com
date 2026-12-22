@@ -11,7 +11,14 @@ use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
+use SpeedPuzzling\Web\Message\AnswerTableKnock;
 use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\JoinOnlineTable;
+use SpeedPuzzling\Web\Message\LeaveOnlineTable;
+use SpeedPuzzling\Web\Message\OpenOnlineTable;
+use SpeedPuzzling\Web\Message\TidyOnlineTables;
+use SpeedPuzzling\Web\Message\VisitOnlineTable;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
@@ -807,7 +814,7 @@ final class SerializedByLockMessagesTest extends TestCase
         EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
         RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',
         RecalculateRankingRound::class => 'a ranking over time: one round\'s lines - reads its entries and participants under LeagueLock, writes only league_ranking_* rows',
-        BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
+        BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row and takes the person off the lounge tables through LeaveOnlineTable (F3, the lounge\'s LoungeLock) - never a participant, entry, team or official result',
         RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
         SignalAdvanceRunMoved::class => 'a solve recorded in advance began or ended (venue-parts.md 7): reads in which events the people of the run are and forgets their shared answer, tells the pages only where a lounge shows their camera - nothing is written',
         SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',
@@ -820,6 +827,9 @@ final class SerializedByLockMessagesTest extends TestCase
         \SpeedPuzzling\Web\Message\SetOnlineStage::class => 'a host\'s click on the stage (venue-parts.md §3): reads the event\'s rounds only to find the day and whether they started, writes online_stage under the event\'s StageLock - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\AddOnlineSlides::class => 'new slides (venue-parts.md §3): converts and stores the pictures outside any lock and transaction, then RecordOnlineSlides writes online_slide under StageLock - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\PruneOnlineSlides::class => 'the daily retention of the stage (venue-parts.md §3): reads the rounds\' ends to find events over for good, deletes online_stage / online_slide rows and their files - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\AskToStage::class => 'a host asks somebody to the stage (venue-parts.md §3 "People on the stage"): reads the participant and the round only to check they may stand there, writes studio_invite / online_stage under the event\'s StageLock and the day\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\AnswerStageInvite::class => 'the guest\'s Join / Not now / Leave the stage (venue-parts.md §3): writes studio_invite / online_stage and, nested, live_video_voice under the event\'s StageLock and the day\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\EndStageGuest::class => 'a host\'s "Thank you" to a guest on the stage (venue-parts.md §3): writes studio_invite / online_stage and, nested, live_video_voice under the event\'s StageLock and the day\'s LoungeLock - never a participant, entry, team or official result',
         AllowLiveVideoVoice::class => 'a voice in a live video room (venue-parts.md §4 "Lounge"): reads the participant only to keep their presence, writes live_video_voice / online_raised_hand / the log under the lounge\'s own LoungeLock - never a participant, entry, team or official result',
         StopLiveVideoVoice::class => 'a voice taken off (venue-parts.md §4): reads the participant only to find their voice, deletes live_video_voice under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         DropVoicesOfBeforeTheRound::class => 'the lounge microphones a round\'s start had switched off (venue-parts.md §4): reads the event\'s rounds and people only to find them, deletes live_video_voice rows nobody else writes - never a participant, entry, team or official result; without a lock, so a clock never waits for the lounge',
@@ -830,6 +840,15 @@ final class SerializedByLockMessagesTest extends TestCase
         ShowLoungeCamera::class => 'the lounge\'s "Camera" (venue-parts.md §4 "As built: F2"): reads the participant and the round only to check they may be in, writes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         StopLoungeCamera::class => 'a host stops a camera in the lounge (F2): reads the participant only to find their camera, writes online_lounge_camera and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         AllowLoungeCamera::class => 'a host allows a stopped camera again (F2): reads the participant only to log it, deletes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        OpenOnlineTable::class => '"Open a table" in the lounge (F3, venue-parts.md §4 "Tables"): reads the participant and the round only to check they may be in, writes online_table / online_table_seat under the lounge\'s LoungeLock (the caps of 25 tables and 8 seats) - never a participant, entry, team or official result',
+        JoinOnlineTable::class => 'sitting down or knocking at a lounge table (F3): reads the participant and the round only to check they may be in, writes online_table_seat under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AnswerTableKnock::class => '"Let in" / "Not now" at a lounge table (F3): reads the participant and the round only to check they may be in, writes one online_table_seat under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        LeaveOnlineTable::class => 'leaving a lounge table (F3): deletes the person\'s online_table_seat rows under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        VisitOnlineTable::class => 'a host visits or leaves a lounge table (F3): writes online_table_seat and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        CallTablesBack::class => 'a host\'s "Call tables back" (F3): writes online_table.called_back_at and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\CloseOnlineTable::class => 'a host\'s Close of one lounge table (F3): writes online_table.closed_at and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\RemoveFromLoungeTables::class => 'table video rooms (F3, outside a transaction): dispatches RemoveFromLiveVideo per table room and ForgetLiveVideoRoom for a closed table\'s room - reads online_table only, never a participant, entry, team or official result',
+        TidyOnlineTables::class => 'the tidy of a lounge\'s tables (F3): closes tables and deletes seats the read rule no longer counts, under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         TakePersonOutOfVenue::class => 'a host takes a person out of the lounge: reads the person\'s participant rows to find them in every room, deletes their voices and hands and may write a live_video_ban, under the lounge\'s LoungeLock - never a participant, entry, team or official result (their round is never touched)',
         DeleteOnlineMessage::class => 'deletes one lounge chat line (soft, online_message.deleted_at): reads the writer\'s participant only to check it is their own - never a participant, entry, team or official result; deleting twice changes nothing',
         ReportOnlineMessage::class => 'a report of a lounge chat line: reads the reporter\'s participant only to check it is somebody else\'s line, writes one online_message_report (unique per message and reporter) - never a participant, entry, team or official result',

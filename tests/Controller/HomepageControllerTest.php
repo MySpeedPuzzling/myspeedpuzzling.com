@@ -77,10 +77,26 @@ final class HomepageControllerTest extends WebTestCase
         }
     }
 
-    public function testTodayInTheCommunityHidesASecretPuzzleAHeldBackImageAndAnUnapprovedUpload(): void
+    public function testTodayInTheCommunityHidesASecretPuzzleAndAHeldBackImageAndShowsAnUnapprovedPuzzlesCover(): void
     {
         $browser = self::createClient();
         CommunityShowcaseScenario::todaysSolves(self::getContainer()->get(Connection::class));
+
+        $crawler = $browser->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        CommunityShowcaseScenario::assertTodayShowsOnlyPublicCovers($crawler->filter('.home-today [data-testid="community-today"]'));
+    }
+
+    /**
+     * A hide holds whether the puzzle is approved or not: with nothing approved the card is the same
+     */
+    public function testTodayInTheCommunityKeepsUnapprovedPuzzlesHiddenToo(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        CommunityShowcaseScenario::todaysSolves($connection);
+        $connection->executeStatement('UPDATE puzzle SET approved = false');
 
         $crawler = $browser->request('GET', '/');
 

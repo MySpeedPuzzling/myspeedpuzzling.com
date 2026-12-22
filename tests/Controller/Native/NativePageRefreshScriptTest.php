@@ -548,6 +548,21 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame(['Compare 2', false, false, 1], [$changed['launcher'], $changed['launcherKept'], $changed['launcherAway'], $changed['spacers']]);
     }
 
+    /**
+     * The live event pill's words follow the clock ("in 1 min" → "Live", live_event_pill_controller.js), so its HTML
+     * never matches a fresh render: the refresh compares its `data-refresh-key` (what it links to and its windows). The
+     * same event keeps the very pill (an open list stays open), another one replaces it.
+     */
+    public function testTheLiveEventPillIsComparedByWhatItIsNotByItsWords(): void
+    {
+        $same = $this->after($this->harness(['scenario' => 'shown-again', 'pill' => ['k1', 'in 1 min'], 'freshPill' => ['k1', 'Live · fresh'], 'pillCountedOn' => 'Live']));
+        self::assertSame('puzzle v2', $same['text']);
+        self::assertSame(['Live', true], [$same['pill'], $same['pillKept']]);
+
+        $changed = $this->after($this->harness(['scenario' => 'shown-again', 'pill' => ['k1', 'in 1 min'], 'freshPill' => ['k2', 'in 3 h'], 'pillCountedOn' => 'Live']));
+        self::assertSame(['in 3 h', false], [$changed['pill'], $changed['pillKept']]);
+    }
+
     public function testAPageShownAgainIsNotFetchedTwiceOrWhenItShouldNotBe(): void
     {
         // Fetched a moment ago (a tab switched away and straight back): nothing to bring

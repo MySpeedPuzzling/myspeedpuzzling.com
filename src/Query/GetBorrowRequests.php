@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\AskedBorrow;
+use SpeedPuzzling\Web\Results\BorrowAskOfPuzzle;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
 use SpeedPuzzling\Web\Results\BorrowRequestOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
@@ -146,6 +147,45 @@ SQL;
         }
 
         return $asked;
+    }
+
+    /**
+     * Who is asking the viewer for this puzzle of theirs (waiting, or a yes not handed over yet) - shown before they put
+     * it up for sale. An organization's asks are not the player's.
+     *
+     * @return list<BorrowAskOfPuzzle> the oldest first
+     */
+    public function openAsksOfPuzzle(string $ownerId, string $puzzleId): array
+    {
+        if (Uuid::isValid($ownerId) === false || Uuid::isValid($puzzleId) === false) {
+            return [];
+        }
+
+        $notHidden = $this->hiddenPlayers->sqlExclude('asker.id');
+
+        /** @var list<array{request_id: string, asker_name: null|string, asker_code: string}> $rows */
+        $rows = $this->database->executeQuery(
+            <<<SQL
+SELECT
+    item.request_id,
+    -- Who asks is named to the owner even when private (asking was their consent)
+    asker.name AS asker_name,
+    asker.code AS asker_code
+FROM borrow_request_item item
+JOIN player asker ON asker.id = item.asker_id
+WHERE item.owner_id = :ownerId
+    AND item.puzzle_id = :puzzleId
+    AND item.status IN ('waiting', 'yes'){$notHidden}
+ORDER BY item.id
+SQL,
+            ['ownerId' => $ownerId, 'puzzleId' => $puzzleId],
+        )->fetchAllAssociative();
+
+        return array_map(static fn (array $row): BorrowAskOfPuzzle => new BorrowAskOfPuzzle(
+            requestId: $row['request_id'],
+            askerName: $row['asker_name'],
+            askerCode: $row['asker_code'],
+        ), $rows);
     }
 
     /**

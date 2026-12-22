@@ -22,6 +22,10 @@ readonly final class UnofficialResultRound
         public null|int $teamSize,
         public null|int $piecesCount,
         public DateTimeImmutable $closesAt,
+        // The round's zone (CompetitionRound::displayTimezone()) - the deadline is said in it, named, with the
+        // visitor's own time beside it (event_local_time_controller.js)
+        public string $timezone = 'UTC',
+        public bool $timezoneAssumed = false,
     ) {
     }
 

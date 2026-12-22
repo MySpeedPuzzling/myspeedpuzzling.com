@@ -47,6 +47,7 @@ auth:
     email_domain_no_mail: "Doména {{ domain }} nepřijímá e-maily, takže by naše e-maily na tuto adresu nikdy nedorazily. Zkontrolujte ji prosím."
     password_required: "Zadejte heslo."
     password_too_short: "Použijte alespoň {{ limit }} znaků."
+    password_too_common: "Tohle heslo se dá snadno uhodnout. Zvolte prosím jiné."
     current_password_required: "Zadejte své současné heslo."
 # The logo upload of events, series and organizations (Value\LogoUpload)
 logo_upload:

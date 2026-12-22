@@ -617,8 +617,9 @@ controller, listed below.
   the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
   `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
-  and `waiting`, both folded behind "Change my settings" (Get ready folded too since 2026-12-21, puzzler quick wins; the device stays ready, so it never drops out of the ready
-  count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
+  and `waiting`; since 2026-12-21 it has no fold of its own - it stands in the "More options" / "Change my settings"
+  sheet (`options_panel.js`, "As built: Get ready and the lobby, calm" below; the device stays ready, so it never drops
+  out of the ready count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
   (part B; no fake switch).
 - **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
   camera-only device (`look: camera`) gets no switches; the Done device and the simple timer (always `both`) get them.
@@ -695,6 +696,75 @@ controller, listed below.
   six locales - no `%` left anywhere), new scenarios in `online-compete-harness.mjs` (practice functions) and
   `online-messages-panel-harness.mjs` (the lobby's last message).
 
+### As built: Get ready and the lobby, calm (2026-12-21, branch `online-get-ready-lobby-calm`)
+
+The February proposal's screens 3 and 4 (A2 + A3): one big button, at most one quiet link, nothing said twice. Measured
+in the walk (camera round, step on, phone): Get ready 143 → 53 words, 7 → 4 controls; the lobby 69 → 60 words, 4 → 1
+control. A first-timer meets 215 words before "I'm ready" (welcome 162 + Get ready), 305 before.
+
+- **Get ready** (`_screen_checklist.html.twig`): title "Set up your camera" (camera rounds; "Get ready" in a
+  simple-timer round). A camera round has two numbered to-dos (`_todo_row.html.twig`): "1. Whole puzzle area in the
+  frame" = the `camera` check (ticked while the camera is live; Switch camera beside it) and "2. Photo of your empty mat"
+  = the `emptyMat` check ("Take the photo"). A simple-timer round has no to-dos. Under them **one summary line**
+  (`_ready_sum.html.twig`): "✓ Camera, clock and connection work" / "✓ Clock and connection work", "Checking…" while a
+  check is still `warn`, and when a check is `bad` (or the camera needs Try again) the line gives way to **that one row**
+  with its own detail and fix (the controller paints every copy of `[data-compete-check]`; CSS shows the first failing
+  row only - `$compete-fails`). No milliseconds, no "uploads", no "synced" on the line; the photos row is labelled
+  "Photos". The wake and charger rows went: "Tip: plug in your charger." is one line, the wake tap stays the banner.
+  "Try it first (1 minute)" and **"More options"** are two quiet links on one row under "I'm ready". The ready hint
+  keeps only the reasons the summary does not show (detection, partner). The step off = no Get ready at all (#1125).
+- **The sheet** (`options_panel.js`, mount `options`, first in `_panels.html.twig`, screens `checklist` + `waiting`):
+  "More options" on Get ready, "Change my settings" in the lobby - the link and the sheet's title. It **lends**
+  (comment marker, given back on a screen change and on unmount, a steady screen moves nothing - like the result
+  window): the `settings` panel (beeps, live results, hear the talk, microphone test), `profile`, `timelapse`, the
+  second device (`.compete-devices`), on Get ready also "How to set up" and the camera-seen note
+  (`[data-compete-options-item]`), in the lobby its "Try it first". Get ready's "Try it first" is lent beside the link.
+  A `<dialog>` shown non-modal + backdrop: a bottom sheet with a grab bar on phones (swipe down ≥ 96 px or a flick
+  closes it; not from 62rem, where it is a centred panel), ✕ (`aria-label` "Close"), backdrop, Escape while topmost,
+  a `toggle` event for Android's Back (`native_overlay_controller.js`), and in the iOS app (`leave-guard` advertised)
+  a held `native-leave-guard` so the back swipe closes the sheet. A new screen closes it. `settings_panel.js` lost
+  its own fold.
+- **Switch changes are heard** (`round_settings.js` `watchSettings()`): `saveSetting()` tells the watchers (each call
+  caught), so the lobby's beeps sentence follows the switch at once.
+- **Lobby** (`_screens_round.html.twig` waiting + `lobby_panel.js`): the big "4:19" stays the controller's; the panel
+  **lends** its count line into the caption's slot ("until the start · 96 of 150 people are ready", the ` · ` by CSS;
+  hidden while there is no count), its card into the slot under it ("Keep this page open." + "You'll hear 3 beeps, then
+  GO." only while `saysBeeps()` = Beeps on and the device has the sound) and the `stage` panel's element into the top
+  slot (`[data-compete-lobby-top-slot]`, page.html.twig), all given back on unmount in reverse order. The joined count of
+  a round without the step stays. Gone from the lobby: the static keep-open line, the empty camera strip (CSS), the
+  practice / second device / time-lapse / settings (in the sheet). Kept: the puzzle card, the time limit, "You are in
+  …" with the planned start (the viewer's zone), the organiser's Start timer, detection.
+- **The top** (`.compete-lobby-top`, waiting only, never on a filming-only device): the stage card when on air (the
+  speaker is a pill with a microphone on the host's tile - `_compete-stage.scss`), else a calm card with the event's
+  logo (`EventLogo::ofCompetition()`, render var `event_logo`) and name - never a black box. The own camera becomes a
+  thumbnail in the top's corner (top right: the stage's pill is top left) while no to-do is open; a round without the
+  step with a to-do still open keeps the big picture with its frame and the to-dos right under the card ("Worth a look
+  before the start"), and no calm card. From 62rem two columns: the top left (56 %), the screen right. On a page with
+  live video the calm card takes exactly the stage card's room (padding + a 16:9 box, `--stage-room`), so a host going
+  on air mid-countdown moves nothing - it only fades in (walked: 230 px both, phone; a results or shared-screen scene,
+  or "Video can't be reached" under the picture, still differs); without live video it stays a short card.
+  **A device that only films gets no stage** (`lobby_panel.js` lends it only when `deviceLook()` is not `camera`, also
+  later in `update()` once it stops only filming; the stage panel never showed there): it is propped over the mat and
+  nobody watches it - no sound, no video data, the battery kept for the camera. The speaker is named once: their camera
+  tile goes first under the pill and loses its corner label (`stage_panel.js` `markNamedAbove()`, the tile whose
+  `data-tile` is exactly `{speaker's video reference}:stage-camera` - never by name; again whenever the page's video adds
+  tiles), every other tile keeps its name - a screen the speaker shares too keeps its label and its place before every
+  camera. The reference equals the hall identity of the tile (`h:{random}`, `OnlineStageView::ref()` = the session's
+  moderator identity) - walked with one host (name once) and two hosts (the pill's tile first).
+- **Finish detection on Get ready** (`_detection_check.html.twig`): the third to-do of a camera round, in the same calm
+  pattern - "3. Raise both hands once to test it" with its one button (Test / Try again / Skip). Its line shows only
+  while it matters (`data-code`): loading, the test running, the trouble with its fix; never the to-do's words again
+  ("untested") and nothing once it passed. The old 30-word hint went (the running screen says "Done? Raise both hands -
+  or tap Finished.").
+- **The puzzle card's painter** (`round_puzzle.js` `paintPuzzleCard()`): the placeholder lies under the picture in one
+  box; a picture that does not load leaves the placeholder - never an empty box. The sheet makes the page behind it
+  `inert` while open (and lets go of exactly what it made inert) - but never what stands above it: a host's message
+  (its OK works, also one that comes while the sheet is open - the messages panel and `.compete-banners` are only
+  quietened child by child); unmounted mid-drag, it takes its pointer listeners off the window.
+- **Tests**: `online-round-screens-harness.mjs` - the settings panel without a fold, `watchSettings` + `saysBeeps`, the
+  sheet (lending per screen and back, labels, ✕ / backdrop / Escape, `toggle`, swipe and flick, the iOS guard), the
+  lobby's slots and beeps; every locale renders the sheet's texts. `CompetePageControllerTest` pins the mount order.
+
 ## 3. Part E - stage and studio
 
 ### The idea
@@ -711,7 +781,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
 ### Who sees what
 
 - **Hosts**: `online_stage`, `/en/online-competitions/{competitionId}/stage`. Scenes with a preview ("Next") beside what
-  is on air, "Go live" / "Off air", microphone and camera, Share my screen, the slides, the people asked to the stage,
+  is on air, "Go live" / "Off air" (since #1138 "Put hosts on air" / "Take hosts off air"), microphone and camera, Share my screen, the slides, the people asked to the stage,
   the hosts' message form, counts (ready, solving, finished). Tabs Lounge - Stage - Moderation like the mockups.
 - **Puzzlers before the start**: the stage above the clock in the lobby; the round's clock and the countdown are always
   in front of it. At "10" it goes away by itself.
@@ -778,7 +848,9 @@ the hosts. Somebody still solving cannot be asked; the server refuses.
 - Several hosts may steer. The state has a number; a click made on an old one is refused and the page shows the new state
   - no two scenes fighting.
 - The host on air closes the page: after 30 s without them the scene falls to the next host with a camera, else to
-  "We'll be right back" with the event's logo. Slides stay.
+  "We'll be right back" with the event's logo. Slides stay. (Since 2026-12-22: a page that goes without the host's own
+  Leave is `away` for 25 s with their initials, an asked Leave goes at once, a hidden phone falls back at once - "As
+  built: the host stays on air".)
 - Between two rounds of a day the stage stays on; it belongs to the event day, like the hall.
 - "Off air" mutes the hosts for everybody at once (pages mute the element).
 - Guests without an account: nothing is different.
@@ -840,7 +912,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
 - **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
   `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
-  another `version` = `outdated`; a held-back slide before **every round of the day started** = `not_before_start`, for
+  another `version` = `outdated`; a held-back slide before **the day's first online round started** (`StageDays::dayStarted()`; see "Jan's decisions") = `not_before_start`, for
   Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
   `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
   a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
@@ -851,7 +923,16 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
   request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
   event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
-  (`GetStoredFileReferences` knows `online_slide`).
+  (`GetStoredFileReferences` knows `online_slide`). An event without a round and without a date ends when its stage was
+  last touched - the newest slide added, a stage last changed (2026-12-21; before, such a deck was kept for ever). So a
+  deck uploaded to a not-yet-dated event goes 30 days after its last upload; sorting or holding slides is no touch. A
+  stage is made only on a day of an online round, so its half of the anchor counts only for rounds deleted since.
+  **"Duplicate" copies the deck** (`DuplicateCompetitionHandler::copySlides()`, 2026-12-21): every slide in its order with
+  its `not_before_start`, the picture copied to the copy's own folder (never the same file, so either event's retention
+  deletes its own); a slide whose picture is gone stays behind (a warning); nothing of `online_stage`. The duplicate page
+  says it in one line, only where there are slides (one COUNT). Tests: `DuplicatedOnlineRoundTest::
+  testTheSlideDeckComesAlongWithItsOwnFiles`, `OnlineStageHandlersTest::
+  testSlidesOfAnEventWithoutRoundsAndDatesGoThirtyDaysAfterTheStageWasLastTouched`.
 - **Presence** = telemetry in redis-state, never Postgres (`StagePresence` over `OnlinePresence`: one hash per event
   day, one field per host, written and its expiry renewed by one atomic call per beat - two hosts beating at once never
   overwrite each other, a long day never expires under the hosts): the stage page beats every 10 s with
@@ -982,16 +1063,147 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
 - **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
-- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
+- **Jan's decisions (2026-12-19)**: held slides wait for the day's start - **since 2026-12-21 (coordinator's decision) a
+  held slide is free on a day once the first online round of that day has started** (`StageDays::dayStarted()`). For one
+  day on 2026-12-20 it waited for every online round of the event, because the deck is the event's and "of the day" lets a
+  slide held for day 2 show on day 1 - but waiting for the last day made a held slide useless on day 1. So the hosts
+  upload the next day's puzzle slides on that day; the Slides section says so in one line, only when the event has
+  online rounds on more than one day (`online_stage.slides.held_by_day`). On a day of several rounds the first start
+  frees every held slide - a slide of a later round's puzzle stays the hosts' to keep off air until then (the line
+  before 2026-12-20 read "every round of the day"); no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
   push-to-talk stays audible, also of a host who is on the stage. **Closing
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
-- **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
-  winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one is the scene Live below), PDF
-  conversion, counts on the hosts' page, "Duplicate" copying slides, the R2 store for slides (today the site's bucket,
-  private).
+- **Not built (docs/TODO.md)**: side by side, winner, the "Next" preview, the puzzle wall the host picks by hand (the
+  automatic one is the scene Live below), PDF conversion, counts on the hosts' page, "Duplicate" copying slides, the R2
+  store for slides (today the site's bucket, private). "Ask to the stage": As built: E2.
+
+### As built: E2 - people on the stage (2026-12-20, draft PR #1114, not released before 24 Dec)
+
+- **One invitation, two places**: `studio_invite.place` (`StudioPlace`: `studio` default, `stage`). Every reader and
+  writer of the studio filters `place = studio` (`latestOf`, `isJoinedNow`, `joinedOfForUpdate`, `getInStudioForUpdate`,
+  `GetStudioInvites`, `GetOnlinePeople::guestsOfStudio()`), so a stage invitation never opens the studio or gives a
+  studio key. The stage's own messages are `AskToStage`, `AnswerStageInvite` (`join` / `decline` / `leave`) and
+  `EndStageGuest` (Thank you / withdraw). Each takes `StageLock` first, then `LoungeLock` (`SerializedByLocks`), so the
+  nested voice messages run under the lounge lock already held.
+- **Who may stand** (`StageGuestRules::assertMayStand()`, asked on Ask and again on Join): the lounge's own refusal
+  (`closed`, `taken_out`, `still_solving` with the board read fresh), still solving another round of the day,
+  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`). At most `StageGuests::MAX` = 4
+  people asked or standing beside the hosts (`stage_full`). One open invitation per person (`already_invited`). The
+  invitation runs out after 2 minutes, as the studio's does.
+- **Join** = the invitation `joined`, their voice let in as the asking host's Let speak (`AllowLiveVideoVoice`, logged),
+  a participant ref in `online_stage.spotlight` (`StageSpotlight::add`). Their page turns on their own lounge camera
+  (`stage_panel.js`). The invitation remembers whether that camera was on before (`lounge_camera_before`). **Leave /
+  Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
+  (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
+  (`HideLoungeCamera`, kept as their own "off" so no page turns it on by itself). This happens on the server, so it works with their page closed too.
+- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
+  Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
+  open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
+  invitation; a guest whose voice no longer counts frees the place (`AskToStageHandler` ends such a joined invitation
+  on the next Ask). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
+  with their hall video id. The player ids stay on the server (`_guestPlayers`, `_player`, stripped in
+  `withoutPlayers()`).
+- **Blocks**: a guest the viewer blocked, or who blocked the viewer, is not on that viewer's stage at all (no picture,
+  no id) - as the lounge hides a camera from its blockers. The blockers are read only while somebody stands on the
+  stage. Hosts keep the one-way rule above. A private guest is a participant id + a random video number; the name
+  comes from `people`, masked as everywhere. Canaries: `BlocklistCanaryTest` (both ways), `PrivateProfileCanaryTest`
+  (`OnlineStageScene::standGuest()`).
+- **The invitation reaches the phone** through the stage's read: `me.invite` from Redis (`StageInviteSignal`, key
+  `stage:{scope}`, the invitation's lifetime). No new poll; the page reads the stage at its signal (`online.stage`).
+  `POST /api/compete/{token}/stage/answer` `{inviteId, answer}` (`compete_api_stage_answer`). Leave with an empty
+  `inviteId` finds the open stage invitation itself (a reloaded page). Refusals answer 409 with the reason.
+- **Phones** (`stage_panel.js`, `compete_video_runtime.js`, `stage_layout.js`): the prompt "A host asks you to the stage"
+  with Join / Not now (Not now hides that invitation on this page only), then "You are on the stage" + Leave the stage.
+  A guest's camera is received only while the stage lists it, at `SPOTLIGHT_LAYER`, in the stage's own box (≤ 4
+  guest tiles after the hosts' tiles, `guest: true`). A page with no stage - solving - receives none of it. Their
+  voice is heard with the stage on air when the lounge lists it (`voices`).
+- **Hosts**: "Ask to the stage" in the moderation lists (raised hands, voices, people, only where `view.canListen`;
+  own route `online_stage_guest_form`, so the moderation controller is untouched), the Stage tab's "People on the
+  stage" (asked / on the stage, Withdraw / Thank you, `ask_guest` / `thank_guest` acts of `online_stage_act`). The
+  preview draws the guest tiles like a host's (a guest's picture exists only where their lounge camera publishes - see
+  the walk below).
+- **Statements**: a phone's `/stage` read is 7 statements, 8 while somebody stands on the stage (the viewer's blockers).
+  The shared answer it reads (TTL 1 s, one build for those who ask at once - `SharedAnswers`) costs 10 to build, 15
+  with a guest; it is built at most about once a second per day while phones read. Pinned by
+  `ApiStageControllerTest::testAStageReadCostsFewStatements`.
+- **Review of the stage and studio (2026-12-20)**: a stale or second "Thank you" in the studio deletes the studio
+  participant only when that end took them off air (`wasOnAir`), never the person back on air with a newer
+  invitation. "Invite to the studio" refuses `still_solving` and `taken_out` (the ban for the rest of the event; "Only
+  take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
+  id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
+  Held slides waited for every online round of the event for a day - back to the day's first round since 2026-12-21 (above).
+- **The second review (2026-12-21)**: a stage invitation is never read as the studio's - not by the people answer
+  (`GetOnlinePeople::guestsOnAirOf()`: a stage guest, joined or long ended, was named to everybody of the round, also to
+  those still solving it) nor by a solve in advance (`GetEventsOfAdvanceRun::studioInvitesOpen()`: it was ended as a
+  studio guest, refused, and tried again for ever). Every end of a stage invitation goes through `StageGuestLeaves`: a
+  host's Thank you, the guest's Leave, the next Ask for a guest gone from the stage, the guest taking their Done back
+  (`LoungeSolvingAgain`, before the lounge forgets the camera, so the stage's camera stays their own "off" and the next
+  Done puts nothing back by itself) and a solve in advance (`SignalAdvanceRunMovedHandler`, `EndStageGuest` without a
+  host). Leaving keeps a microphone open before the Join (the voice's `allowed_at` older than the Join's moment; the Join's
+  Let speak leaves such a voice as it is).
+- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). The guest's countdown
+  of the invitation is not shown. The intro text names the 4. **Somebody of a simple-timer round is never asked**: that
+  round has no live video (`OnlineRound::changeSettings()` forces it off without the camera, since the join link), so
+  nobody of it has a number in the hall (`not_in_room`), the lounge offers no camera and the hosts' lists no "Ask to the
+  stage". The first walk below ran such a round with video forced on by SQL - a state the site cannot reach - which is why
+  its guest was heard and never seen (the page opens no camera in a round without one: `compete_controller.js`
+  `cameraIsWanted()`). Not a bug of the lounge (re-checked 2026-12-21).
+- **Walk on RealtimeKit (2026-12-20)**: two hosts (a computer 1280 px with camera on air, a phone 390 px), two puzzlers
+  (phones), a simple-timer round **with live video forced on by SQL** (see above), load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
+  went through 4.6 s later (inside the 10 s undo window - the lounge's rule counts a Done at once; an undo hides the
+  guest again by the read rule). Ask → prompt on the guest's phone: 1.0 s and 2.0 s. A puzzler still solving: no stage,
+  **no subscribe and 0 bytes** for the whole time the guest stood there (voice only); Finished → the stage 0.2 s, the host's
+  picture + both voices (host, guest) 0.6 s - a finished puzzler hears the guest without touching the lounge. Thank you
+  (guest's page closed) → gone: host's desktop 0.2 s, the other puzzler 0.2 s, the phone host 1.4 s; the lounge camera
+  the stage had turned on went off on the server and the reopened page said "Show my camera" (since then it ends as
+  their own "off", so "camera as it was" never turns it on by itself). Fixed after the walk:
+  the Join's camera went off in the same second (a read from before the Join), Leave turned off a camera that was on
+  before (`cameraWasOn` in the Join's answer), and the invitation came under the result's window after Done (now said
+  over it: `stage_invited_notice`).
+- **Counts and messages on the Stage tab (2026-12-21)**: one line under the on-air status, worded on the server
+  (`StageHostView::countsOf()` over `OnlineBoard`, the shared 2 s answer - 0 statements while warm, 2 when the board is
+  built): before the start "Ready: 96 of 150", while running "Solving: 40 · Finished: 110 of 150", after the end
+  "Finished: 148 of 150" (finished = finished + unfinished); on a day of several rounds the round's name first. It rides
+  the stage's own state answer (`counts`), so no new read; cleared when the state has none. Below the stage the control
+  room's `_messages.html.twig` (the hosts' message box: what puzzlers sent + "Message to everybody in the round"), for
+  the round of now - `?round=` picks another of the day ("Messages of" links). Test:
+  `OnlineStageEndpointsTest::testTheStageTabHasTheCountsAndTheHostsMessageBox`.
+- **The studio's own Remove from video and Let speak (2026-12-21)**: the studio page's rows - on air [Thank you, Remove
+  from video], earlier ones (the first per person) [Let speak in the lounge, Remove from video] - post to the control
+  room's JSON endpoints (`online_live_video_ban`, `online_live_video_voice`; refusals in place of the row's line for 8 s:
+  `still_solving`, `taken_out`, `participant_not_in_room`…). **A removal ends every open invitation of the person**
+  (`RemovedGuestsLeave`: the same person's rows of the event, stage ones through `StageGuestActs::thank()`, studio ones
+  `EndStudioGuest` + `StudioLiveUpdates::ended()`), before `RemoveFromLiveVideo` - they were left `joined` before.
+  The moderation page's Ban does not yet (docs/TODO.md). Test:
+  `ApiStageControllerTest::testRemovedFromTheVideoEndsTheirInvitationsToTheStageAndTheStudio`.
+- **Walk of a camera round (2026-12-21)**: RealtimeKit dev app, Camera on the puzzle + live video turned on through the
+  settings page (no SQL for settings), four browsers - a host's computer (Stage tab on air with camera + moderation), two
+  finished phones (one asked to the stage, one watching), one phone that joined by the join link and was solving. Video
+  bytes per producer from `getStats()` (inbound track → the room's participant): the solving phone received **no video
+  at all** - not the guest, not the host, not the other phones - before the Ask, with the guest on the stage, and after
+  "Participants see each other" was turned on (the stage never reads that switch; it gates the strip, never shown while
+  solving - `stripPlan()`); nobody received the solving phone's camera. The hosts' preview had the guest 1.5 s after her
+  Join, the finished phone 2.9 s (≈ 110 KB/s, the stage's size); the solving phone tapped Finished → the stage with host
+  and guest 0.6 s later (the positive control). The solving phone did subscribe to the guest's and the host's voice: the
+  walk's set-up script had ticked every box of Get ready, "Hear the talk" included - sound only, as designed above.
+  Thank you → the stage back to the host on every page, the invitation `ended`.
+- **A guest left alone in the studio (2026-12-21)**: ended like a "Thank you" after 3 minutes without the host's studio
+  page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`). The studio page
+  keeps asking in a hidden tab (every 30 s while it is in the studio room or knows of somebody invited or on air, and at
+  once when a guest comes or goes), so OBS in front never ends a guest. A studio page opened before the deploy of this
+  (no `?page=studio`) is no sign: hosts reload the studio page after a deploy (organizer guide).
+- **Another device takes the entry (2026-12-21)**: "Use only this device", "Use this device instead" and "Film with this
+  device" - any `device.ready` that moves the entry (`activeDeviceChanged`) - delete a studio guest's participant in the
+  studio after the commit (`StudioGuestTakenOver`, beside `LoungeCameraTakenOver` in the events controller; a statement
+  only when the entry moved): the device before is off air at once and its key opens nothing. The invitation stays
+  `joined`, so the device that holds the entry now goes back on air by its own tap ("Go back to the studio") - the
+  participant is per person and room, so there is no taking one device's key alone. Test:
+  `StudioGuestGoneTest::testAnotherDeviceTakingTheEntryEndsTheOldDevicesStudioKey`.
+- **Not built** (docs/TODO.md): side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides
+  to R2.
 
 ### As built: Live (2026-12-21)
 
@@ -1034,7 +1246,9 @@ the live results.
   one ended, "Show the host" before the start - `StageHostView::suggested()`), only while it differs from the scene.
   The preview shows the hosts, up to 9 puzzle cameras (`LoungeWall::forHosts()`: everybody in the round without a
   standing finish, same gate, no viewer filters - but nobody whose camera `AdvanceCamera` keeps off: the hosts' `people`
-  has every video id, and the stage shows to everybody) and the results.
+  has every video id, and the stage shows to everybody) and the results. Beside the preview (atop the side column, with live video) the puzzle
+  card of the day's round now, from the state's `puzzle` by the phones' rule (join-link.md "As built: the puzzle card on
+  the hosts' pages", 2026-12-22) - the control room's console has it too.
 - **Platforms**: the compete page in the apps is the web page - one layout by width, no native part.
 - **Tests**: `online-stage-harness.mjs` (layout, panel, newest, look), `online-compete-video-harness.mjs` (the runtime:
   exactly the shown cameras, small layer, stagger, none without the stage box), `ApiStageControllerTest` (finisher /
@@ -1043,6 +1257,264 @@ the live results.
   blocked the viewer: one statement per venue / people read - the cameras, the wall and the strip share it), Blocklist / PrivateProfile / Draft
   canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
   wall and the strip, both directions).
+
+### As built: the host stays on air (2026-12-22)
+
+Jan: "once I approve the video as host, navigating between pages or clicking for the controls should never stop the
+video" - Google Meet / Zoom reliability; and "a clear control to turn off camera and mute sound, go off air (the
+competition still runs), and a clear 'Leave' like hanging up in Google Meet". On air = the host's camera or microphone
+published on the stage, or the control room's call open. Device pickers, the mic meter and mirror came next ("choose
+camera and microphone" below), the co-host layout after them ("two hosts" below).
+
+- **The call bar** (`templates/online_stage/_call_bar.html.twig`, styles in `online_rounds.scss`): Meet's round buttons at
+  the bottom, a word under each and in the tooltip what it does to the others ("Turn the camera off - everybody sees your
+  camera off"); off = crossed icon, red-tinted (only "off" is red); Leave a red pill, last. Both icons stand in the
+  markup, every button keeps its width: nothing moves when toggling. Web: Meet's dark bar; iOS app: a floating glass bar
+  (FaceTime); Android app: a solid bar edge to edge; safe-area aware. **The page keeps room under it**: the bar's
+  own box (`bar_room.js` → `--online-stage-bar-room`: its height with the padding over the home indicator + how far the
+  iOS bar floats above the bottom - never the viewport, which a phone's collapsing address bar changes; again on every
+  resize of the bar or the window) + a little air is the body's bottom padding, on the stage and in the control room -
+  at 390 px the camera preview under "Everybody sees what you share…" scrolls above the bar. Walked at 390 px (stage:
+  web, iOS and Android looks, the two-line weak hint; control room with the call open): the end of the page 12 px above
+  the bar every time.
+  - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
+    off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
+    is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
+    about you too.
+  - **Microphone** (Cmd/Ctrl+D) and **Camera** (Cmd/Ctrl+E; never while typing - `call_keys.js`): the publication muted /
+    unmuted (`HostPublisher.camera()` / `setMuted()` = the SDK's disable…), never a leave and join; the track is kept, so
+    "on" is instant and asks for nothing.
+  - **Share** (computers only), **Hide me / Show me** (off the stage and back with the same devices - act leave + the
+    camera held / act join; the competition runs on; before the first join it reads "Join the stage"), **Leave** (the
+    video session ends at once: act leave + `left`, the hall left, the tracks stopped, the memory forgotten; asks
+    "Leave? You'll go off air." only while the others see or hear the host; then "You left the stage · Rejoin").
+  - Camera off = the phones draw the host's **initials** where the camera was (`StageOnAir` keeps a host with the
+    microphone alone; `OnlineStageView` marks the reference `cameraOff`; `stage_layout.js` → main `{kind: person}`,
+    no tile, nothing received; `stage_panel.js` / the hosts' preview) - never a frozen or black picture.
+  - The control room, while its call is open (`isCallOpen()`: the microphone published), has the same bar: the
+    microphone = "Keep talking" (the latch; Cmd/Ctrl+D), a red Leave that hangs up (asks only while the hall hears the host).
+- **Never off air by a click** (`assets/online/on_air_guard.js`, harness `online-on-air-guard-harness.mjs`): while on air
+  a link (`turbo:before-visit`), a form that would replace the page, the web's Back (`popstate`, `back_question.js`), the
+  apps' own Back (bridge `leave-guard`, shell 1.2.1+) and in the apps a `_blank` link to our site ask "You're on air.
+  Leaving this page takes you off air." - Stay (solid, focused) / Leave - in the page's own `<dialog>`
+  (`leave_question.js`), never `confirm()`; a reload or a closed tab gets the browser's own question (`beforeunload`).
+  Off air, or hidden ("Hide me"), nothing asks. The control room asks "Your call is open. Leaving this page closes your
+  call." - Leave drops the call, never silently.
+  **A Leave that does not take the page away** (a form sent offline: `turbo:submit-end` with an error; a visit Turbo
+  cancelled: the page still here `LEAVE_WAIT_MS` = 15 s later) holds again and tells the page (`onStay`: the stage beats,
+  back on the stage) - never a page left publishing without its guard; Rejoin and "Go back on air" re-arm it too. While
+  the Leave's page is on its way the 10 s beat stays silent (it would put the host back on the stage after `left`). A failed
+  visit is Turbo's full load of the address (the page goes), a refused form (422) is rendered (it goes). The web's Back
+  steps forward to this page before asking; a step the browser never makes stops counting after `RETURN_WAIT_MS` (1 s),
+  so it never swallows the next real Back.
+- **Per link** (old links keep working; `target="_blank"` only while on air, given back after):
+
+  | Page | Link | Web, on air | Apps, on air |
+  |---|---|---|---|
+  | Stage | breadcrumbs, the "Public broadcast" tab, other days (`data-on-air-new-tab`) | new tab | asks |
+  | Stage | the "Stage" tab itself (`aria-current`) | stays (a second stage page would take the host's place) | asks |
+  | Stage | site navigation, Back, anything else | asks | asks |
+  | Control room | every tool (`data-online-tool`: Settings, Round Stopwatch, Displays, Accuracy, Giveaways, Review, Desk, Online timing, Message, Analytics studio, Stopwatch screen, Stage) | new tab | asks (`_blank` ones too) |
+  | Control room | `#online-messages` | a jump within the page | a jump within the page |
+  | both | tab bar, push taps, the shell's own menu | not on the web | **open**: the shell starts those visits, no page event comes - the grace + "Go back on air" are the net |
+- **A page that goes without an asked Leave is `away`, not gone** (`StagePresence::AWAY_GRACE_MS` = 25 s): `pagehide` /
+  the controller's end while on air send `act: away` (keepalive) with what was on. The host's reference stays (`away`:
+  their initials, "Back in a moment") until the grace ends or the page beats again; an asked Leave (`left`) goes at
+  once. A page back after a reload beats nothing before "Go back on air", so it never ends its own grace with a
+  "nothing on" beat. Why 25 s: in the walk (below) a reloaded page offered "Go back on air" after 0.7 s and the camera
+  was back on a puzzler's phone 5.6 s after the reload, the phone showing the initials and "Back in a moment" from 2.4 s,
+  never "We'll be right back"; a phone on mobile data, a slower tap or an app's cold start need seconds more. Longer
+  would keep a host who really went on everybody's screen as initials; it stays under `GONE_AFTER_MS` (30 s, a page
+  that dies without a word).
+  The two readers of `StagePresence` are `OnlineStageActController` and `OnlineStageView` - the lounge, `LostStudioGuests`
+  and `OnlinePresence::GONE_AFTER_MS` (62 s, participants) never read it.
+  **Two pages of one host** (a duplicated tab, the old tab of a reload): every act carries the page's random `tab` (a
+  UUIDv7 per page load, nothing of ours); a beat stores it, and `away` / `left` count only from the page that beat last
+  (or when either side says no tab - a page of the release before). So the old tab's keepalive `away` arriving after the
+  reloaded page's first beat changes nothing (pinned in `StagePresenceTest`), and a duplicated tab closing never takes
+  the live one off the stage. Two pages beating at once: the last write wins until the next beat (telemetry). A page
+  brought back from the back-forward cache (`pageshow` persisted) or beating again tells its next going again.
+- **"Go back on air"** (`stage_memory.js`, sessionStorage per tab, 12 h, this day only): camera on/off, microphone muted or
+  not, hidden or not, written at every change of the host's own buttons, forgotten at Leave. After a reload the page shows
+  one big "Go back on air" (a camera needs a tap) that brings back exactly that; without a memory but still listed on air
+  (another tab, the app's page process gone) the same button with the microphone **muted** - never open by surprise.
+- **A phone hiding the page** (`host_away.js`; the iOS background research of 2026-12-22): iOS mutes a hidden page's camera
+  (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when hidden **and** the
+  platform stopped the camera (track `muted` / `ended`; on a phone - `mobile_device.js`: `userAgentData.mobile`, else an
+  iPhone / Android phone user agent; never an iPad or a touch laptop - also a host with the camera off): the
+  microphone is **stopped** (the orange dot goes, the phone may let the page sleep), the camera's publication held, and a
+  keepalive beat says nothing is on - the stage falls back at once (another host, or "We'll be right back"). A computer
+  behind another tab stays on air, as in Meet. Back within `AUTO_BACK_MS` (50 s, under the iPhone's one-minute re-prompt):
+  by itself after 2 s (the camera taken again if still muted, a new microphone muted as it was); later, or refused: the
+  "Go back on air" tap. `HostPublisher.published()` now means a live track (an ended camera no longer beats "camera on",
+  and its tap takes a new camera instead of "turning it off"); `resume()` runs one at a time (the recheck and a tap
+  together take one microphone), and what the devices give after the page went is stopped. The control room's call: a phone hiding the page turns
+  "Keep talking" off (push-to-talk already lets go on hidden/blur); `beeps.js` / the lounge's analysers resume WebKit's
+  `interrupted` like `suspended`.
+- **The connection, for real** (`connection_quality.js` in `realtimekit_session.js`, replacing the constant `good`):
+  RealtimeKit's own `mediaScoreUpdate` (under 5 = poor), `poorConnection`, the socket and the sending transport (down =
+  "Reconnecting…"); poor at once, good again only after 10 s without a poor score, asked again by a timer. A small line
+  in the bar: "Good connection" / "Weak connection - you may freeze for others. Close other tabs or move closer to the
+  Wi-Fi." / "Reconnecting…". The puzzler's video status reads the same value (`compete_video.js`: weak for poor / lost).
+- **Open**: visits the shells start (tab bar, push taps) and the Android app's tab switch (no `visibilitychange` there)
+  need a shell signal; a real iPhone / Android walk of hidden + return (the checklist of the research: re-prompt after a
+  minute, Control Center, App Switcher, the silent switch); the control room's unlatched microphone still captures (muted,
+  not stopped); `beeps.resume()` is not called on return yet (the compete page, next PR).
+- **The walk** (2026-12-22, headless Chrome with a fake camera, RealtimeKit's dev app, a host at 1440 px and 390 px +
+  a puzzler phone): breadcrumb → a new tab, the video on; the "Puzzle" link → the question, Stay keeps the video; a
+  reload → the browser's own question, then as above; Cmd+D / Cmd+E and the buttons (the puzzler sees the initials);
+  Hide me → the stage falls back, Show me → back; Leave → asks, "We'll be right back" on the phone 1 s later, "You
+  left the stage · Rejoin", the next link asks nothing; states kept across a reload ("comes back muted"); the control
+  room's bar, its question and the hang-up; the bar's iOS and Android looks at 390 px (app user agents). Hidden
+  (emulated - headless Chrome cannot hide a tab: `visibilityState` + `visibilitychange`; iOS = the live camera
+  reporting `muted` with a `mute` event, Android = the camera stopped with its `ended` event): a computer with a live
+  camera stays on air; iOS and Android → the all-off beat at once, the microphone stopped, the phone at "We'll be
+  right back"; iOS giving the camera back while hidden → only a new microphone on return, still muted after 2 s → a
+  fresh camera; Android → a fresh camera; back after 5 s → on air again ~2 s after showing, by itself, several times
+  in a row; back after 56 s → the "Go back on air" tap. Once, in the first long session, the camera taken again after
+  that tap reached nobody (the phone's video element had a live track and no frames, also after the phone's reload);
+  the same order (a short away, then 56 s and the tap) repeated three times with the sender's statistics watched: the
+  host's frames always went out, the phone showed the host again within 8 s twice, once its stage read came later
+  (still "We'll be right back" 8 s after the tap, right on the next read) - in `docs/TODO.md`.
+- Tests: `StagePresenceTest` (the grace, only the page that beat last may go, the stale keepalive), `StageOnAirTest` (a
+  reloading host holds the stage behind one who is there), `OnlineStageEndpointsTest` (`cameraOff`, `away` +
+  `changesAtMs`, `left` = break, another tab's `left` ignored), `OnlineOnAirGuardScriptTest` (guard with the real Turbo,
+  a failed or cancelled Leave, the Back that never returns, away + back, phone or not, room for the bar, memory,
+  quality, keys, the question), `online-stage-harness.mjs` (publisher: mute instead of unpublish, ended / muted tracks,
+  pause / resume, two resumes at once; the `person` layout and panel).
+
+### As built: choose camera and microphone (2026-12-22)
+
+Jan asked for Meet or Zoom quality: "mute, choose camera, choose microphone". The stage's bar and the control room's
+call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same module on both (`call_devices_ui.js`):
+
+- **A small ▾ on the Mic and Camera circles** (a badge, no width taken, its tap area 44 px) opens Meet's menu above
+  the bar: the cameras; the microphones and, where the browser can send sound to another device, the speakers. A pick
+  switches **without leaving the air**: the page opens the device itself and the new track takes the old one's place in
+  the room (`HostPublisher.useDevice()` → the session's `replaceTrack()`: the same publication, watchers keep their
+  subscription, a muted microphone stays unheard, a camera turned off or held stays dark); the old track is stopped
+  after. A phone opens one camera at a time (`NotReadableError`): the old one stops first, a blink of black instead of
+  a refusal (only on a phone - a computer's camera busy in another app is a refusal and the working one stays; the
+  SDK's clone lets the lens go first, `releaseTrackCopies()`). A device that will not open: "That device could not
+  start - you're still on the one before." - said only while the one before still works: a phone whose new and old
+  camera both fail gets `camera_lost` ("No camera - tap the camera to try again"; out of the room, the beat says no
+  camera, the Camera button opens one again), the text always chosen from what is on now (`failedText()`). A Leave,
+  away or a new session while the room takes the new track (`replaceTrack()` moved the old one's entry to it): the new
+  track is unpublished and stopped, `{ok: false, error: null}`, nothing said; away, the old camera goes out again on
+  the way back. A pick while a switch is under way: "One moment…", then that pick (the last one wins). The control
+  room has no camera and plays no voices: the microphones only (`console_video.js` `useMicrophone()`; the session
+  refusing the swap = out, then published from nothing, silent; refused again = the call's microphone goes as when its
+  device ends); Space on a menu item picks it there, never talks (`spaceTalks()`).
+- **The menu** (a11y): `role="menu"` holding one `role="group"` per section named by its title (`aria-labelledby`, the
+  title itself `aria-hidden`), `menuitemradio` items with a ✓ (while away: the remembered one); arrows, Home / End;
+  Escape closes back to the ▾, Tab closes and steps on from it. The hint and notices are for the eyes
+  (`aria-hidden`); a screen reader hears them through one live region the bar keeps (`announce()`).
+- **Why not RealtimeKit's own device API** (`meeting.self.setDevice()`, `getAllDevices()`…): the SDK runs on a quiet
+  `navigator` on purpose (`realtimekit_navigator.js`: one nameless device per kind) and gets our tracks as nameless
+  clones (`track_copies.js`), so it neither knows our devices nor their names. The lists come from the page's own
+  `navigator.mediaDevices.enumerateDevices()` (`call_devices.js`), shown in our menu only; what reaches the SDK is
+  still a clone without label or device id (pinned in `OnlineRealtimeKitScriptTest`).
+- **Names**: Chrome's "default" entry reads "System default (MacBook Pro Microphone)", its Windows "communications"
+  twin is left out; a device without a name gets "Camera 2" / "Microphone 2". **The apps**: a camera that says which
+  way it faces (capabilities, Android's "camera2 1, facing front") is "Front camera" / "Back camera"; a phone whose
+  cameras have no names at all (a web view before the camera is allowed) gets those two as choices by `facingMode`.
+  The own preview is mirrored (never a back camera, never the stage preview or what the watchers get).
+- **Remembered per browser** by device id (localStorage `msp:call:devices`) and asked **exactly** at every start and
+  return (Chrome leaves an `ideal` device id aside and opens the system's default - measured in the walk); gone or busy
+  = whatever the browser gives (`HostPublisher.open()`), never a refusal - **per kind**: the error does not say which
+  device failed, so with both remembered each is asked alone and only the failing one relaxed (a gone microphone never
+  costs the remembered camera). The control room asks its microphone alone.
+- **Unplugged** = the call's device is no longer listed (`devicechange`, or its track `ended` - an ended track whose
+  device is still listed is read again 1 s later; still listed = taken by another app, no unplug: the page goes on as
+  before), or the system's default ended (opened again: the default is another device now). On a page in front → the
+  system's default (else the first left), said for 6 s with the name of the device that really opened: "Microphone
+  unplugged - using MacBook Pro Microphone". Both signals of one unplug make one switch (the second gets the first
+  one's answer - the control room would drop the call on a refusal). A hidden page never moves (a phone's camera
+  "ends" in the background - `host_away.js` decides there); **in front again** (`visibilitychange`) the lists are read
+  and an ended track gets its move then - away on the stage has no track to move (`track()` is null while paused), so
+  it never races the way back; the control room keeps an ended microphone while hidden and decides once in front. The
+  choice stays, so the device is used again once it is back at the next start.
+- **The level on Mic** (`mic_meter.js`): a soft green ring that grows with the voice while the host is heard; it reads
+  its own clone of the call's microphone (always enabled, never sent, stopped with the call's track - never a
+  microphone held open by the meter; let go at once when the page hides). **"You're muted - press ⌘D to talk"**
+  (phones: "tap the microphone") above the bar after about 1.5 s of talking into a muted microphone (pauses between
+  words count, gone when unmuted or after 4 s of quiet) - on the stage only for the host's own mute where they would
+  be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22): at
+  push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;
+  only **"Hold Space to talk"**, once a page, when another host on the call spoke in the last 10 s (they may be
+  answering; `hintKind()`, not on a phone - the Hold button is in sight). After the host shut the latch themselves (⌘D,
+  Mic, "Stop talking"; never the pocket rule's latch) Meet's hint applies until they are on air again.
+- **Speaker** (the stage only): only where `setSinkId` exists and not Safari or iOS (none there, or a question for
+  each change); every `<audio>` / `<video>` under the page plays on it - the lounge's voices (`lounge_sound.js`, plain
+  `<audio>` elements, no AudioContext) - voices that join later too (a MutationObserver, only while a speaker is
+  chosen). Walked: a voice element's `sinkId` follows the pick, a later one too, back to the default.
+- Texts `online_stage.devices.*` (6 locales) on the bar's `data-call-devices-texts`
+  (`online_stage/_device_texts.html.twig`).
+- **The walk** (headless Chrome, `--use-fake-device-for-media-stream=device-count=2`, a continuous tone as the
+  microphone, `--mute-audio`, RealtimeKit's dev app): two cameras listed, a switch keeps the puzzler's frames coming
+  (11-14 frames/s before, during and after), the remembered microphone after a reload, the hint after ~1.8 s, an
+  unplugged microphone (emulated: `enumerateDevices` without it + `devicechange`) → the default + the notice, the control
+  room's switch then on air; 390 px web, iOS and Android looks (unnamed cameras → Front / Back, no speaker on iOS).
+- Tests: `OnlineCallDevicesScriptTest` (lists, names, constraints, memory, speaker, `useDevice()` with a fake session,
+  the phone's one camera, the meter's clone, the hint's timing, the ▾ menu, unplugged in both orders, still listed,
+  the default ended, hidden, the speaker on every player; review round: one remembered device gone, away / Leave during
+  the swap, both cameras failing, the menu's groups and keys, a pick during a switch, the failed pick's words, the
+  remembered ✓, unplugged behind another tab, the control room's hints), `OnlineRealtimeKitScriptTest` (the switch
+  against the real adapter: one publication, muted stays muted, a nameless clone, an unplugged microphone back in the
+  same place, away during the swap = nothing heard or left running), `OnlineConsoleScriptTest` (the control room's
+  switch and unplug, hidden until in front, a refused swap, the hint rules, Space in the menu).
+- **Open**: a real iPhone / Android walk of the menu (a web view's real labels and facings); the ▾ marks no camera when
+  a phone does not report its `facingMode`; the speech threshold (0.12) was tried with a synthetic tone only.
+
+### As built: two hosts (2026-12-22)
+
+Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)". Two organisers, two computers.
+
+- **Two equal tiles** (`stage_layout.js`, pure): exactly two stage cameras, both with a picture = `main: {kind: 'pair',
+  hosts}` - ordered by video id, never by who joined or speaks, so a speaker change moves nothing; no small tiles, no
+  "… is speaking" caption. Hosts only (a host + a venue camera keep the small tile). Three or more, a camera off, an
+  away host, one blocked for this viewer (the server's
+  `hidden` ref), a shared screen, a slide, results, live or a break keep the earlier layouts (a screen: the hosts as
+  small tiles). Compete page (`stage_panel.js`, `data-main="pair"`, `_compete-stage.scss`): side by side, stacked on an
+  upright phone under 576 px; the runtime orders the stage tiles by the stage's cameras (`style.order`, its tiles are
+  made in subscription order). The host's preview (`online_stage_controller.js renderPreview()`) draws the same pair.
+  Pair ↔ one speaker (a camera off, a third host) keeps the card's height `HEIGHT_HOLD_MS` (4 s, `holdHeight()`), then
+  a 0.4 s `min-height` ease (none with reduced motion) - a camera back within it moves nothing.
+- **Who speaks** (`voice_activity.js`, shared): RealtimeKit's `activeSpeaker` never fires in our `MANUAL` view mode,
+  so the level of each host's received microphone is measured here (`streamAnalysers`, the lounge's `levelHeard`,
+  800 ms hold - no flicker between words) and the speaking tile gets the ring + green name pill
+  (`.is-speaking`, an `::after` border: no size change). Compete page: the stage's hosts by the voice the page plays
+  (their stage microphone or their call, `hostPerson()`), never a muted one or one off air; host preview: the own
+  microphone + the others' open ones; watch page (not `?obs=1`): the studio's voices. Measured in the page's voice
+  context, read at every measure (`streamAnalysers({context: () => …})`): the one a tap unlocked (iOS).
+- **Co-host joining**: any organiser can host (`ONLINE_ROUNDS_MANAGE`, unchanged). With another host on the stage and
+  me not on it, the Start button says "Join as co-host" with the line "Another host is on the stage - you join them
+  there, side by side"; with two or more on it "Join the hosts", no line (a third gets the speaker layout) -
+  `stage_start.js`. Start now always joins the stage (before, a second host's Start published media without joining
+  it); "Go back on air" (`comeBackNow()`) never joins, nor does a Start while the state lists this host (another tab). The server's order stays as it was - the last to join is first, the speaker of the one-host layouts
+  (`testJoiningPutsTheHostFirstAndLeavingTakesThemOff`); the pair ignores it.
+- **Echo hint** (`call_devices.js echoHintWanted()`): on the stage with the own microphone, no word of a headset in the
+  microphone's or the chosen speaker's name (`looksLikeHeadset()`: headset/headphones/earbuds/AirPods/Bluetooth/
+  hands-free + known brands - a guess, no browser tells) = "Use headphones to avoid echo." under the controls, × =
+  `localStorage msp:call:echo-hint` = dismissed for this browser. Microphone constraints keep echo cancellation, noise
+  suppression and auto gain (pinned; noise suppression removes a pure test tone - fine for voices).
+- **Each host's mute state** on their tile in the host preview (red round mic badge, `online_stage.preview_muted`):
+  own = the bar's state, others = the adapter's `microphoneState` (`open` / `paused` / null) of every entry of theirs
+  (stage + call), also for a page that does not hear them; unknown = no badge. The adapter gives `microphoneState` only
+  to a page joined as a host (own identity `h:…`) - a puzzler's or a spectator's page never has it (pinned).
+- **Watch page / OBS**: they show the round's studio, not the stage (one device, one meeting); two hosts there were
+  already two equal tiles; `gridColumns()` now puts two side by side while each keeps ≥ 0.9 of its stacked size
+  (`SIDE_BY_SIDE_SHARE`: 16:9 and 16:10 side by side - before, 16:10 stacked them for a few pixels more), stacked in
+  4:3, square and upright boxes (pinned); the watch page now rings the speaker too, OBS stays clean.
+- Walk (RealtimeKit dev key, two organisers, fake devices): co-host sees "Join as co-host", both on air, puzzler lobby
+  390 + 1440 = the pair, mute one → the ring moves and the other host's preview shows the badge, the echo hint
+  dismissed once; a puzzler blocking one host sees one tile; both in the studio = watch page pair with the ring.
+- Tests: `OnlineStageScriptTest` (the pair layout's cases, the panel's box + height hold, voice activity, the
+  analysers' context, Start's words, the real controller's `start()` / `startMedia()`), `OnlineCompeteVideoScriptTest`
+  (tile order, ring by stage voice or call, never muted / off air), `OnlineRealtimeKitScriptTest` (`microphoneState`),
+  `OnlineCallDevicesScriptTest` (headset names, the hint's memory, constraints), `OnlineWatchScriptTest` (two hosts' grid).
+- A private host's tile has no name for others (`people`' `hosts`: name null for a private one, as designed).
+- **Open**: a real two-room echo test; the headset guess against real device names (Windows, Android).
 
 ## 4. Part F - lounge, chat, tables, moderation
 
@@ -1589,6 +2061,11 @@ row).
   open camera. Portrait only, no sheet added (the chat stays the non-modal dialog Back closes).
 - **Not built**: the tile's time, "Paused" while iOS holds the camera in the background (the tile just freezes), the
   stage tile of Part E (Speaker shows hosts and voices until the stage exists), applause.
+- **The page in the background** (2026-12-22, join-link.md "As built: the puzzler's page in the background"): the
+  lounge's Microphone and the studio on air are stopped while the page is hidden on a phone (the track, not a mute; a
+  computer's hidden tab keeps them) and come back
+  by themselves within 50 s, later by one tap (the lounge's line `compete.lounge.mic_held`, the studio's Unmute); on a
+  phone the lounge's and the talk's sound pauses while hidden; the page tells the hosts at once (one keepalive beat).
 - **Tests**: `LoungeCamerasTest` (shown / hidden, refusals, Hands only, stop is sticky + allow, take out and ban, block,
   the secret rule, prune, solving again, a row following a new page, an unknown person fails closed),
   `ApiLoungeControllerTest` (no video = `not_in_room`, still solving, stop / allow through the moderation page,
@@ -1681,6 +2158,153 @@ not hear the answer, and muted people they could not hear. `assets/online/lounge
   `AdvanceRunInLoungeTest`, `LoungeHandlersTest` (a microphone still open when its round starts), `online-realtimekit-harness.mjs` (blocked,
   then playing), `online-lounge-sound-harness.mjs` (who is heard, the list's age, one window, no hall, the switch, the tap), `online-stage-harness.mjs`,
   `OnlineStageEndpointsTest`, `OnlineModerationControllerTest`, `OnlineGiveawayPagesTest` (the link in More).
+
+### As built: F3 - tables and "Knock first" (2026-12-20, branch `worktree-agent-a0baea62e45262ca1`, PR #1113)
+
+The design is "Tables" above; this is how it was built and where it differs. F1 and F2 above still hold at a table.
+
+**Data and writes.** `online_table` (scope = the hall's, "Table n+1" of the day, name ≤ 40 characters or empty,
+`knock_first`, `empty_since`, `called_back_at`, `closed_at`) and `online_table_seat` (`sitting` / `knocking` / `visiting` - a
+host, `h:{publicId}`). Messages `OpenOnlineTable`, `JoinOnlineTable`, `AnswerTableKnock`, `LeaveOnlineTable`,
+`VisitOnlineTable` (visit / leave), `CallTablesBack`, `TidyOnlineTables` - all `SerializedByLock` on `LoungeLock` (the
+caps of 25 tables and 8 seats are counted under it until the commit, `LoungeTablesTest`). Writes: `LoungeTableWrites`.
+One table per person: opening or joining another leaves the old one. A ban and a take-out delete the person's seats
+(`TakePersonOutOfVenueHandler`); somebody who starts solving keeps the row, it only stops counting (the read rule below)
+until the tidy; the daily prune (`PruneOnlineMessagesHandler`) deletes old tables, their seats by the foreign key.
+
+**The one rule of reading** is `LoungeTables` (its docblock): a seat counts while its person may be in the lounge now -
+not solving (`stillSolvingAmong()`, the 60 s before a start included), not taken since before a round of theirs began,
+and their page beats (62 s) - a knock for 60 s. A table is open until the earliest of: closed by a write, 2 min after it
+became empty, 30 s after "Call tables back", 5 min before the next round of the event (a round overdue by 15 min no longer
+counts), the lounge's end; every close but the empty one shows a 30 s countdown first (`closesAtMs`, `countdownFromMs`).
+**No cron**: the venue answer carries a fingerprint of what is due, and whoever reads it first dispatches
+`TidyOnlineTables` (`LoungeTablesTidy`, claimed like the lapses before the work, so 150 pages tidy once, and given back
+when the work fails, so the next read tries again), queues taking whoever no longer counts out of the table's video room
+(`LoungeRemoval::fromTables(queued: true)` → `RemoveFromLoungeTables` on `async`: up to 25 × 8 RealtimeKit calls never
+wait in a phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key)
+and signals the venue. Solving again (an undo or "Keep puzzling" in the events POST, `LoungeSolvingAgain`) queues it
+too: the solve's request never waits on RealtimeKit, and the read rule already leaves a solver out. After a person's
+own act in the lounge (a host's Leave or Close, somebody leaving or moving) the same message runs at once (`sync`): an
+old key must not keep hearing the table once its pages no longer show that person. A failed deletion is retried either
+way (`RetryLiveVideoRemoval` on `async`). The worker of a queued removal leaves in the room whoever sits at that table
+again by then. A live-video ban (`BanFromLiveVideo`) takes the person off every table and knock through
+`LeaveOnlineTable` per lounge day (its `LoungeLock` - seats are written under it only; a table left empty closes or
+counts down as on any leave).
+
+**No flooding** (2026-12-21): only tables somebody sits at count toward the 25 (`LoungeTables::countingTowardsTheCap()`,
+the open write and `tablesOpenable` alike) - an empty table waiting its 2 minutes holds none; a table its opener leaves
+within 60 s of opening it, with nobody else sitting or knocking, closes at once (`closesAsItsOpenerLeaves()`, in
+`LoungeTableWrites::leaveOthers()` - also when they open or join another). The worker (`RemoveFromLoungeTables`) empties
+the room of every closed table (whoever queued it: the tidy, the opener's leave, a host's Close) and then forgets its
+`live_video_room` row (`ForgetLiveVideoRoom`, members cascade) - only when every deletion succeeded, a failed one keeps
+the row for its retry and the 7-day prune. The RealtimeKit meeting is not ended: it bills only participants' minutes and
+nobody is left in it. Hosts get **Close** per table on the moderation page (`close_table` act → `CloseOnlineTable`,
+logged): it closes at once, its pages see it closed and go back to the hall - nothing else, no reason, nobody named.
+
+**A block counts both ways at a table** (in the hall it is one way: the blocker never sees the blocked). Whom the viewer
+blocked and who blocked them (`GetOnlinePeople::relationsOf()` `blockers`, read in the same statement as the blocks) is
+left out of a table's seats, knocks, voices, cameras, the table mates `people` meets and the table's chat. The two never
+sit together, and nothing tells a block apart from what happens anyway: such a table is not listed to the viewer at all
+(a listed table of two that refuses would hint at a hidden third) unless they sit or knock there themselves (a block made
+while both sat there: the table stays, the other is gone from it for them); sitting down or knocking there is answered as
+at a closed table (`table_gone`); letting in a knocker blocked either way by somebody sitting there (a block made since the
+knock) does not seat them - the knock goes, as a "Not now" ("Not this time" to them, a knock that went to whoever
+answered), never a "full" at a table that is not. A block made while both sit there also takes back the other's lines
+the page already shows: the table chat's `deleted` lists them (`GetLoungeMessages::forViewer()` with `since`, the same
+statement, only lines since the viewer's seat), so they go as a host's deleted line goes. A lounge Block
+(`compete_lounge_block`) signals the chat of the line's table and of the blocker's own table (a hall line while both
+sit together) and the venue at once (`CompeteLoungeBlockControllerTest`), so the pages there read again and let go;
+a block made elsewhere on the site is taken at the table's next read (walked 2026-12-21: gone 0.9 s after that read).
+
+**Answers.** `…/venue`: `lounge.tables` (refs `{id, number, name, knock, seats, knocks, hosts, closesAtMs, countdownFromMs}`
+- ids only, never a name; a table with somebody the viewer blocked or who blocked them is not listed, at their own table
+that person is left out of `seats` and `knocks` by seat player, `PrivateProfileAccess` masks by `people` as everywhere), `tablesOpenable`, `maxTables`,
+`maxSeats`, and `me.table` = `{id, status, knocks, voices, cameras, seats, moderator}` (`LoungeVenue::tableOf()`).
+`POST /api/compete/{token}/lounge/table` (open / join / answer / leave; refusals 200 `{done: false, refused}`),
+`POST …/lounge/table/video-token` (`ApiTableVideoTokenController`: only for whom the read rule seats there, read fresh,
+asked again after the key was made; `not_at_table` 409), the table's chat = `GET/POST …/lounge?table=` (channel `lounge`,
+scope `table:{id}`, only for who sits there; signal `online.table` `{table}`). **A newcomer reads only what was written
+since they sat down** (Jan, 2026-12-21: like walking up to a table in a room) - `LoungeTables::seatedSince()` (the seat's
+`since`: sat down, let in, or taken anew after leaving) bounds the read (`GetLoungeMessages::forViewer($since)`), so
+neither earlier lines nor those of somebody who left before are theirs. **The cut is by whole seconds, inclusive**
+(`received_at >= since`, both `timestamp(0)`): a line written in the same second just before somebody sits down is
+theirs too - on purpose, the cheap side (the line was said as they walked up); an exact cut would need a sequence
+number on the seat (`scope_seq` at sitting down), a column and migration of its own, not worth it for one second. Hosts
+on the moderation page keep the whole table's chat (moderation).
+
+**Voices at a table are not `*`** (the design said so): the room's default is `h:*` (the hosts) until the page's first
+read tells whom of the table this viewer hears and sees (`me.table.voices` / `cameras`), so somebody who blocked another
+never hears them, not even for a moment. A table camera is shown only while that person's lounge camera is shown in the
+hall answer (F2's rule).
+
+**The page** (`assets/online/lounge_tables.js`, inside the lounge card - F1/F2 built no Lounge / Results / Chat tabs, so
+the design's phone tab "Tables" is a section of the card, also in the apps' web views): the list (Join / Knock / Full),
+"Open a table" (name, Knock first), one's own table (knocks with Let in / Not now, Sit down, the table's microphone,
+Leave, its chat), all text by `textContent`. **The video moves only on the person's own tap** (Open, Join, Sit down after
+being let in); `compete_video_runtime.js` then joins `table:{id}` instead of the hall (`tableOf(plan)`) and back. **The
+round's camera always wins**: while the page publishes for the round (`plan.publish`) it stays in the hall and no table key
+is asked. A refused key is never asked again for that tap; a table room that ends (the table closed) goes back to the hall
+silently and reads the venue at once. "A moderator is here" comes from the room itself (`tableModerators`) before any read,
+and from `me.table.moderator`. A countdown counts down by itself (1 s tick only while it stands). Video down
+(`unreachable`), chat-only days and a round's camera = the table is a chat (no microphone; "No video now - the table is a
+chat"). A page's own act reads the venue at once (`PacedReader.readAtOnce()`); everybody else on the signal (spread).
+
+**Hosts** (`online_moderation`): the Tables card (name escaped, seats by name, knocking, "A moderator is here", "closing"
+only during a countdown), Visit / Leave the table (`visit_table` / `leave_table` acts, logged), "Call tables back"
+(`call_tables_back`), and while visiting the table's chat with the host's own line (`host_message` with `table_id`) and
+Delete. `assets/controllers/online_table_visit_controller.js` (lazy, outside the redrawn lists, only where the host can
+listen - `canListen`) joins the room as a moderator with `voices: ['*']`, plays it, shows its cameras and has a
+microphone; closing the page sends `leave_table` by `sendBeacon`.
+
+**Cost** (statements per request, `LoungeVenueQueryCountTest`): a cold venue build +1 without tables, +2 with one (tables,
+seats); a warm venue read unchanged (a seated viewer adds 0); `…/lounge?table=` = the hall chat + 2 (warm 12 vs 10);
+`people` of a seated viewer +0 warm, +1 cold (the shared tables read; the table mates come from the cached venue it
+already reads - pinned); the moderation page + the tables read for the visit and one chat statement while visiting. No new
+polling: the tables ride on the venue's paced reads and signals; the table chat reads only on its own signal (and the
+20 s pace without a stream). Since the blocks both ways (2026-12-21) a cold venue build and the warm venue and `people`
+reads are one statement cheaper: who blocked the viewer comes with the viewer's relations, not a read of its own.
+`GetLoungeMessages::writersOf()` (every `people` build) is a UNION of indexed arms - the hall's lines and each table's
+lines by `online_message_scope_seq`, the tables by `online_table_scope`. EXPLAIN ANALYZE on a seeded big day (808,000
+lounge lines in the database, 3,000 in the hall of the day, 25 tables × 200 lines, 150 people): the former
+`scope = :scope OR scope IN (…)` was a Seq Scan of every lounge line, 139 ms and 28,000 buffers; the UNION reads only the
+day's 8,000 lines by index, 9 ms.
+
+**Walk** (2026-12-20, real RealtimeKit dev app, 3 participants + the host, Selenium Chromium with fake devices, own
+Mercure hub; screenshots in the session's scratchpad): Open → own table 0.35-1.2 s, others see it 0.2-0.6 s later;
+knock seen by the table 2.1-2.6 s (the signal's spread); Let in → the knock gone on the host's page 0.35 s (before the
+fix 0.7-5 s, and a second tap on the gone knock was refused), the knocker may sit 0.5-0.9 s; Sit down → at the table at
+once, its key and room join behind it; Not now → gone on the knocker's page 1.2-1.7 s. Visit → "Joining the table…" 0.8 s,
+"A moderator is here" on both seated pages' own card 1.8 s (3.2-4.3 s on a slower run); the table's row in the list says
+it to everybody in the lounge (`hosts`), the own-card note only to who sits there; host tab closed → the note gone
+2.7-2.9 s. Table chat line on the other seated page 0.8-2.3 s, the host's 2.7-3.5 s; nobody else sees it.
+Call tables back → "Closes in 28 s" 2.4 s after the tap, counting each second, the table gone 30-31.5 s, back in the hall
+(own microphone, camera button) within 1.5-4.5 s more. A device whose video is blocked: "No video now - the table is a
+chat", no microphone, its chat read by the other 0.8 s. A lounge camera that sits down leaves the hall's tiles 1 s after
+Open; the table's other people see it after ~9 s (F2's camera rule). **Sound, measured by `getStats()`**: the table's room
+connected 2.5-3.6 s after Open / Join ("Moving to Table 1 · …" meanwhile); the table microphone sends 0.5 s after its tap,
+the other seated page receives it 1.6 s after the tap (~12 kbit/s); a page in the hall and the host's page (not visiting)
+receive 0 bytes. A table of three (after the `people` fix below): the one seated first hears a newcomer 2.6 s after
+the newcomer's tap, a third person hears an open microphone 2.1 s after their own join, both others hear the third 0.5-2.1 s
+after their tap; a lounge camera turned on at the table reaches the table's others after ~8 s (F2's camera rule, in TODO). "Start in 10 s" for a seated person's round: the other seated page stops receiving them 1.4-4.2 s after
+the press (before GO), their seat leaves the list within 2.5-4.6 s, and they send nothing afterwards.
+Fixed after the walk: own acts read at once, a close says nothing by itself, "closing" only during the countdown;
+**`people` gives the others at the viewer's own table their video id** (`OnlinePeople::loungeMetBy()` - without it the
+table's room played nobody: two re-walks measured 0 bytes at a table of two; the first audio run heard 13.8 kbit/s, its
+cause not confirmed - the two may have been met another way; a mate who solved the round in advance keeps the id without
+a camera, and the table's key refuses whom the hall keeps out of its video, `ApiTableVideoTokenControllerTest`); the page says "Moving to …" while the table's room joins, never
+"No video now" (`loungeStatus().videoRole`); a table's end (closed) reads the venue by the spread signal (every seated
+page at once), a refused key at once.
+
+**Left out** (docs/TODO.md): Report / Hide on table lines and knock names, the device's own hidden set at tables, a visit
+on a day without live video (the visit card stands under `canListen`), the phone tab row, applause and the log's page.
+
+- Tests: `LoungeTablesTest` (caps under the lock until the commit, knock, close rules, tidy, solving again), the
+  Blocklist / PrivateProfile / HtmlEscaping canaries (a table's seats, knocks, chat, the moderation list), 
+  `LoungeVenueQueryCountTest`, `SerializedByLockMessagesTest`, `OnlineModerationControllerTest` ("closing"),
+  `ApiLoungeControllerTest::testPeopleNameTheOthersAtTheViewersTable`, `ApiTableVideoTokenControllerTest` (only who sits
+  there; never more open than the hall),
+  `tests/online-lounge-panel-harness.mjs` (9 F3 scenarios), `tests/online-compete-video-harness.mjs` (a table is a room
+  of its own; the round's camera wins), `CompeteTextsTest` (the panel's own `lounge_*.js` parts).
 
 ## 5. Part H - unofficial results
 
@@ -1796,6 +2420,15 @@ seen on the same page; a signed-in player also gets a notification.
   `private/unofficial-results/` older than 24 h that no row references (`GetStoredFileReferences` knows
   `round_unofficial_result.photo_path`): rows gone with their round or event by the database cascade, a send whose
   process died after the upload, a failed best-effort delete.
+  **Accepted rows are kept like official results** (Jan, 2026-12-20): `expiredIds()` takes only rows never accepted
+  (waiting or refused); an accepted row past the 90 days keeps what the public results show - names, time or pieces, the
+  round, the player link, who decided and "on the list" - and loses the photo (object deleted after the commit), the
+  note and the browser key (`keptToTrimIds()` → `KeepUnofficialResultsLikeOfficialOnes` →
+  `RoundUnofficialResult::keepOnlyWhatIsPublic()`; the prune's answer counts `kept`). The privacy table has two rows for
+  it in all 6 locales; account deletion still takes the rows a player sent.
+- **The deadline** on the send page is said in the round's zone, named (`zoned_datetime()`, `_send_time_until.html.twig`,
+  `UnofficialResultRound::$timezone` from `RoundTimezone`), with the visitor's own time beside it when it differs
+  (`event_local_time_controller.js` on the page root, as on the join link's "You're in") - never the server's Prague time.
 - Tests: `UnofficialResultsHandlersTest`, `UnofficialResultsPagesTest`, the Blocklist / PrivateProfile / Draft /
   HtmlEscaping canaries (`UnofficialResultsScene`).
 
@@ -2350,8 +2983,10 @@ line). Where it departs:
 
 - **What counts as one event** (Jan, 2026-12-17): a setting; preset = an event counts once, with the person's best result
   of it (most points by the ranking's scoring), the other choice = every round counts. The minimum, the best N and the
-  words follow it; the round that does not count stays in the person's lines with "only your best round of this event
-  counts".
+  words follow it; the round that does not count stays in the person's lines with "only your best round with this
+  puzzle at this event counts". **Since 2026-12-20 each solo round with a puzzle of its own counts** as one competition
+  toward the minimum; a qualifier and its final with the same puzzle still count once (ranking.md "What counts as one
+  event").
 - **After review (#1013):** the organiser's repairs hold over the same list again, a corrected one, a round taken back and
   the nightly check (lines compared, never deleted and rebuilt; people keep their ids); the account wins over an earlier
   answer and a conflict is a question; one event from two sources (a list and published results, or two lists, in either
@@ -2732,6 +3367,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 |---|---|---|
 | `camera_mode`, `confirmation` | same | how people take part, how results are confirmed |
 | `publishes_itself`, `unofficial_days` | same | settings of the round |
+| `asks_ready` | same | the "I'm ready" step on or off (`ready-step.md`) |
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |
@@ -2778,9 +3414,12 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
   in it with an entry, a team, an unofficial result of the round, or - a solo round - a check-in waiting for a host at the
   event (a request names the event only; a yes enters the person in its solo rounds).
 
-**What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it;
-"Participants see each other" stands beside it, visible and off: the hosts' pages show the cameras, the participants'
-pages only once the organiser says so, §2.7 of venue.md), on this page
+**What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it)
++ "Participants see each other" ticked - **on by default since Jan's decision of 2026-12-20** (the lounge's puzzle wall);
+the organiser can untick it, and existing rounds are not changed. Every puzzler of such a round reads on Get ready,
+above "I'm ready", "People who have finished can watch your camera." (`compete.checklist.others_watch`, shown by
+`compete_flow.js` `othersMayWatch()` from the state of the round shown: live video, see each other, camera round - never
+a new line during the round). On this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or
 not - the rule `EnableOnlineRound` already had: a venue is opened on the day, a season is set up weeks before. Only a

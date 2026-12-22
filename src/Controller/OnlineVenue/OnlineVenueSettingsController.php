@@ -11,7 +11,10 @@ use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Exceptions\OnlineVenuePasscodeInvalid;
 use SpeedPuzzling\Web\Exceptions\OnlineVenueSlugInvalid;
 use SpeedPuzzling\Web\Exceptions\OnlineVenueSlugTaken;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueDoor;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
+use SpeedPuzzling\Web\Message\ForgetOnlineVenueDevices;
+use SpeedPuzzling\Web\Message\RenewOnlineVenueDoorKey;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
@@ -21,6 +24,10 @@ use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenuePasscodes;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
+use SpeedPuzzling\Web\Value\VenueDoorPreset;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,8 +43,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * venue.md §3): turn it on (SetUpOnlineVenue - closed, an address and a passcode made up), open or close it, change its
  * address and passcode (both work at once), the address to share with its QR code (NameTagQrCode, like the personal
  * links), the lasting results link, and the events it checks people in to now and next - each with its attendance view.
- * Nothing exists until "Turn on". POST `action` = setup | open | close | save | new_passcode; always a 303 back here, but a
- * refused save, which shows the form again with the mistake (422).
+ * Nothing exists until "Turn on". POST `action` = setup | open | close | save | new_passcode | door (the door card:
+ * preset + switches, `door[...]`) | new_qr ("Make a new QR code") | forget_devices; always a 303 back here, but a
+ * refused save, which shows the form again with the mistake (422). The door's QR code carries its key (VenueDoorKeys):
+ * drawn fresh (`svgNotKept()`), never kept in a cache.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class OnlineVenueSettingsController extends AbstractController
@@ -53,6 +62,8 @@ final class OnlineVenueSettingsController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        private readonly VenueDoorKeys $doorKeys,
+        private readonly VenueDoor $door,
     ) {
     }
 
@@ -102,6 +113,18 @@ final class OnlineVenueSettingsController extends AbstractController
                 return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
             }
 
+            // The door (venue.md §3 "As built: the door"): its switches, a new QR code, forget every remembered device
+            if ($venue !== null && in_array($action, ['door', 'new_qr', 'forget_devices'], true)) {
+                $this->messageBus->dispatch(match ($action) {
+                    'door' => new ChangeOnlineVenueDoor($organizationId, VenueDoorPolicy::fromForm($request->request->all('door'))),
+                    'new_qr' => new RenewOnlineVenueDoorKey($organizationId),
+                    default => new ForgetOnlineVenueDevices($organizationId),
+                });
+                $this->addFlash('success', $this->translator->trans('online_venue.settings.flash.' . $action));
+
+                return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
+            }
+
             if ($venue !== null && ($action === 'save' || $action === 'new_passcode')) {
                 $values = [
                     'slug' => $action === 'save' ? $request->request->getString('slug') : $venue->slug,
@@ -128,9 +151,20 @@ final class OnlineVenueSettingsController extends AbstractController
         $address = $venue !== null ? $this->generateUrl('online_venue_link', ['slug' => $venue->slug], UrlGeneratorInterface::ABSOLUTE_URL) : null;
         $events = $venue !== null ? $this->getVenueEvents->ofOrganization($organizationId, $this->clock->now()) : ['open' => [], 'next' => null];
 
+        $door = $venue?->door();
+        // The QR code that stands for the passcode - only while a door in use lets it (the venue's or an event's own)
+        $doorAddress = $venue !== null && $this->door->qrCountsSomewhere($venue, $this->clock->now())
+            ? $this->doorKeys->addressWithKey($venue, (string) $address)
+            : null;
+
         $response = $this->render('online_venue/settings.html.twig', [
             'organization' => $organization,
             'venue' => $venue,
+            'door' => $door,
+            'door_presets' => VenueDoorPreset::offered(),
+            'door_address' => $doorAddress,
+            'door_qr' => $doorAddress !== null ? $this->qrCode->svgNotKept($doorAddress) : null,
+            'remember_days' => VenueDoorPolicy::REMEMBER_DAYS,
             'address' => $address,
             'address_short' => $address !== null ? (string) preg_replace('#^https?://#', '', $address) : null,
             'qr' => $address !== null ? $this->qrCode->svg($address) : null,

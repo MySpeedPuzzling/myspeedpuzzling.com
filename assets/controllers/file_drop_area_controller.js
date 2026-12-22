@@ -53,23 +53,7 @@ export default class extends Controller {
                                 preview.alt = fileName;
                                 icon.replaceChildren(preview);
 
-                                // Add edit button if not exists
-                                let editBtn = fileArea[i].querySelector('.file-drop-edit-btn');
-                                // Only where the image editor is around to open it, never in the modal (no modal on a modal)
-                                if (!editBtn && fileArea[i].closest('[data-controller~="image-editor"]') && !fileArea[i].closest('#modal-frame')) {
-                                    // Get translation from image-editor controller if available
-                                    const imageEditorEl = fileArea[i].closest('[data-image-editor-edit-value]');
-                                    const editLabel = imageEditorEl ? imageEditorEl.dataset.imageEditorEditValue : 'Edit';
-
-                                    editBtn = document.createElement('button');
-                                    editBtn.type = 'button';
-                                    editBtn.className = 'file-drop-edit-btn btn btn-sm btn-outline-secondary';
-                                    editBtn.innerHTML = '<i class="bi bi-crop me-1"></i> ' + editLabel;
-                                    editBtn.setAttribute('data-action', 'click->image-editor#openEditor');
-
-                                    const chooseBtn = fileArea[i].querySelector('.file-drop-btn');
-                                    chooseBtn.parentNode.insertBefore(editBtn, chooseBtn.nextSibling);
-                                }
+                                addPhotoTools(fileArea[i], input);
                             }
 
                         } else if (fileData.startsWith('data:video')) {
@@ -89,6 +73,75 @@ export default class extends Controller {
                 }
 
             });
+        }
+
+        // Rotate for every photo; Edit (crop) only where the image editor is around to open it, never in the modal (no
+        // modal on a modal)
+        function addPhotoTools(area, input) {
+            if (area.querySelector('.file-drop-edit-btn')) {
+                return;
+            }
+
+            const tools = document.createElement('span');
+            tools.className = 'file-drop-edit-btn';
+
+            if (area.closest('[data-controller~="image-editor"]') && !area.closest('#modal-frame')) {
+                // Get translation from image-editor controller if available
+                const imageEditorEl = area.closest('[data-image-editor-edit-value]');
+                const editLabel = imageEditorEl ? imageEditorEl.dataset.imageEditorEditValue : 'Edit';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'btn btn-sm btn-outline-secondary';
+                editBtn.innerHTML = '<i class="bi bi-crop me-1"></i> ' + editLabel;
+                editBtn.setAttribute('data-action', 'click->image-editor#openEditor');
+                tools.append(editBtn);
+            }
+
+            const turnLabel = area.dataset.photoTurnLabel || 'Rotate';
+            const turnBtn = document.createElement('button');
+            turnBtn.type = 'button';
+            turnBtn.className = 'btn btn-sm btn-outline-secondary';
+            turnBtn.setAttribute('aria-label', turnLabel);
+            turnBtn.setAttribute('title', turnLabel);
+            turnBtn.setAttribute('data-photo-turn', '');
+            turnBtn.append(Object.assign(document.createElement('i'), { className: 'bi bi-arrow-clockwise' }));
+            turnBtn.firstChild.setAttribute('aria-hidden', 'true');
+            turnBtn.addEventListener('click', () => turn(input, turnBtn));
+            tools.append(turnBtn);
+
+            area.querySelector('.file-drop-btn').after(tools);
+        }
+
+        // The turned photo goes into the input like a newly chosen one, so everything that follows a choice (preview,
+        // shrinking, the background upload) follows it too. A photo that cannot be turned stays as it is
+        async function turn(input, button) {
+            const file = input.files && input.files[0];
+
+            if (!file || button.disabled) {
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                const { turnedPhoto } = await import('../photo_turn.js');
+                const turned = await turnedPhoto(file);
+
+                // Another photo chosen (or this one taken out) meanwhile
+                if (!input.files || input.files[0] !== file) {
+                    return;
+                }
+
+                const transfer = new DataTransfer();
+                transfer.items.add(turned);
+                input.files = transfer.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            } catch (error) {
+                console.warn('The photo could not be turned', error);
+            } finally {
+                button.disabled = false;
+            }
         }
 
         function removeEditButton(area) {

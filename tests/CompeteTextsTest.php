@@ -76,7 +76,15 @@ final class CompeteTextsTest extends KernelTestCase
                 self::assertStringContainsString('data-compete-panel-texts=', $line, $name);
             }
 
-            self::assertSame([], $this->panelTextProblems((string) file_get_contents($file), is_file($partial) ? (string) file_get_contents($partial) : null), $name);
+            // A panel's own parts (`<name>_*.js` it imports, e.g. lounge_tables.js) use its texts: checked with it
+            $script = (string) file_get_contents($file);
+            preg_match_all("~from '\\./(" . preg_quote($name, '~') . "_[a-z_]+\\.js)'~", $script, $parts);
+
+            foreach ($parts[1] as $part) {
+                $script .= "\n" . (string) file_get_contents(dirname($file) . '/' . $part);
+            }
+
+            self::assertSame([], $this->panelTextProblems($script, is_file($partial) ? (string) file_get_contents($partial) : null), $name);
             $checked[] = $name;
         }
 

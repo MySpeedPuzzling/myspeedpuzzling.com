@@ -66,6 +66,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  */
 final class PuzzleSearchEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use OpenApiAssertions;
     use QueryCountAssertions;
 
@@ -643,12 +644,12 @@ final class PuzzleSearchEndpointTest extends WebTestCase
 
         $browser->request('GET', self::ENDPOINT, ['query' => 'Puzzle 2', 'limit' => 100]);
         $this->assertResponseIsSuccessful();
-        $this->assertNull($this->puzzle($this->decode($browser), PuzzleFixture::PUZZLE_500_02)['image']);
+        self::assertImage(null, $this->puzzle($this->decode($browser), PuzzleFixture::PUZZLE_500_02));
 
         // a released image is returned as stored
         $browser->request('GET', self::ENDPOINT, ['ean' => '4005556789012']);
         $this->assertResponseIsSuccessful();
-        $this->assertSame('puzzles/test/other.jpg', $this->decode($browser)['puzzles'][0]['image']);
+        self::assertImage('puzzles/test/other.jpg', $this->decode($browser)['puzzles'][0]);
     }
 
     public function testPuzzleCardShape(): void
@@ -664,7 +665,7 @@ final class PuzzleSearchEndpointTest extends WebTestCase
         $this->assertSame(['count', 'total', 'page', 'limit', 'has_more', 'puzzles'], array_keys($raw));
         $card = $this->firstRawCard($browser);
         $this->assertSame(
-            ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves', 'artists'],
+            ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'image_url', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves', 'artists'],
             array_keys($card),
         );
         $rawStatistics = $card['statistics'];

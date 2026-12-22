@@ -47,6 +47,7 @@ auth:
     email_domain_no_mail: "{{ domain }} n'accepte pas d'e-mails, nos e-mails n'atteindraient donc jamais cette adresse. Veuillez la vérifier."
     password_required: "Saisissez un mot de passe."
     password_too_short: "Utilisez au moins {{ limit }} caractères."
+    password_too_common: "Ce mot de passe est trop facile à deviner. Veuillez en choisir un autre."
     current_password_required: "Saisissez votre mot de passe actuel."
 # The logo upload of events, series and organizations (Value\LogoUpload)
 logo_upload:

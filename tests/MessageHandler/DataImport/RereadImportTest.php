@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\ParseImportSheet;
 use SpeedPuzzling\Web\Message\RereadImport;
 use SpeedPuzzling\Web\Message\StartImport;
 use SpeedPuzzling\Web\Query\GetImportAddScreen;
+use SpeedPuzzling\Web\Query\GetImportRowsToFix;
 use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
 use SpeedPuzzling\Web\Tests\Controller\DataImport\ImportedWorkbookScenario;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -148,6 +149,30 @@ final class RereadImportTest extends KernelTestCase
         self::assertSame(['result', 'both', 'owned'], $this->kindsOf($import));
         $this->addAndWork($import, $player);
         self::assertCount(1, $this->resultsOf($player));
+    }
+
+    /**
+     * Read again, a row that was added would be a question now (two tags that say two things). There is nothing to answer
+     * about it: counted, the import's page would send the player to an empty page for ever.
+     */
+    public function testARowAddedAlreadyIsNeverCountedAsOneThatNeedsALook(): void
+    {
+        $player = $this->playerWithCatalogue('look');
+        $import = $this->uploaded($player, self::HEADER . "\n1,Zq Reread Alpha,Completed,Zqreread,500,03.03.2026,0:45:10,#Individualspeed#PairsSpeed\n2,Zq Reread Beta,Completed,Zqreread,500,04.03.2026,0:50:00,#Individualspeed#PairsSpeed\n");
+        $this->asReadBefore($import, 'result');
+        $this->pairingDatabase()->executeStatement('UPDATE data_import_row SET problems = NULL WHERE import_id = :id', ['id' => $import]);
+        $this->pair($import);
+        $alpha = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_row WHERE import_id = :id AND row_number = 2', ['id' => $import]);
+        self::assertIsString($alpha);
+        $this->addAndWork($import, $player, [$alpha]);
+        self::assertCount(1, $this->resultsOf($player));
+
+        self::assertSame(RereadImportOutcome::InPlace, $this->reread($import));
+        $this->workImportsQueue();
+
+        // Only the one that waits is asked about - as the page that lists them has it
+        self::assertSame([1, 1], $this->pairingDatabase()->fetchNumeric('SELECT rows_understood, rows_need_look FROM data_import_sheet WHERE id = :id', ['id' => $this->sheetOf($import)]));
+        self::assertSame(1, self::getContainer()->get(GetImportRowsToFix::class)->groups($import, $player->id->toString(), 50, 0)['total']);
     }
 
     public function testAnImportReadWellIsLeftAlone(): void

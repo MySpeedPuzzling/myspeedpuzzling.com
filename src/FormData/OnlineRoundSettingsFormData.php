@@ -43,6 +43,9 @@ final class OnlineRoundSettingsFormData
     // The round publishes its results by itself at the end (venue-parts.md §2 "Publishing")
     public bool $publishesItself = false;
 
+    // "Ask puzzlers to tap I'm ready" (ready-step.md) - on for every new round
+    public bool $asksReady = true;
+
     // Days for sending in an unofficial result after the round (venue-parts.md §5), 0 = none
     #[Assert\NotNull]
     #[Assert\Range(min: 0, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
@@ -50,9 +53,10 @@ final class OnlineRoundSettingsFormData
 
     /**
      * What is proposed for rounds without online timing yet: as EnableOnlineRound sets a new round up, only that an
-     * organisation with an online venue gets the camera with automatic results and live video (venue-parts.md "As built:
-     * season"). That the participants see each other is asked, never proposed. Live video counts only where the server has
-     * it - who writes the proposal asks LiveVideoSettings
+     * organisation with an online venue gets the camera with automatic results, live video and "Participants see each
+     * other" - the lounge's puzzle wall needs it (venue-parts.md "As built: season"; Jan, 2026-12-20: on by default for an
+     * event with a lounge, the organiser unticks it; every puzzler of such a round reads it on Get ready). Live video counts
+     * only where the server has it - who writes the proposal asks LiveVideoSettings
      */
     public static function proposed(bool $hasVenue): self
     {
@@ -63,6 +67,7 @@ final class OnlineRoundSettingsFormData
         $data->unfinishedMeasure = OnlineUnfinishedMeasure::PiecesLeft;
         $data->missingPieceRule = OnlineMissingPieceRule::CompleteRequired;
         $data->videoEnabled = $hasVenue;
+        $data->participantsSeeEachOther = $hasVenue;
         $data->publishesItself = $hasVenue;
         $data->unofficialDays = $hasVenue ? OnlineRound::VENUE_UNOFFICIAL_DAYS : 0;
 
@@ -80,6 +85,7 @@ final class OnlineRoundSettingsFormData
         $data->videoEnabled = $onlineRound->videoEnabled;
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
         $data->publishesItself = $onlineRound->publishesItself;
+        $data->asksReady = $onlineRound->asksReady;
         $data->unofficialDays = $onlineRound->unofficialDays;
 
         return $data;

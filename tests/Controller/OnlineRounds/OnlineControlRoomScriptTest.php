@@ -20,10 +20,11 @@ use Symfony\Component\Process\Process;
  * (tests/online-control-room-harness.mjs; the stopwatch's routes answered by the harness). One node process for every
  * scenario.
  *
- * - "Reveal … at GO" (docs/features/competitions-management/toolkit/A-round-formats.md §4.3): a cancelled start gives the
- *   tick back exactly as before the first start - unticked and usable, also when the cancel came from elsewhere, also
- *   after "Start at" (the tick is away while a start is scheduled). Before the fix it stayed greyed out until a reload,
- *   so the next start was a test run with the puzzle kept secret by accident. Only a refused list keeps it off.
+ * - "Reveal … at GO" (docs/features/competitions-management/toolkit/A-round-formats.md §4.3): ticked on a page drawn in
+ *   `waiting` (B3 of the February plan), "Test start" a quiet button that never sends the reveal and asks first, a
+ *   manual untick says "(test run)" on both start buttons. A cancelled start, a failed one and a Reset after a run give
+ *   the tick back ticked - also when the cancel came from elsewhere, also after "Start at" (the tick is away while a
+ *   start is scheduled). Only a refused list keeps it off. The same round's Round Stopwatch keeps the same rule.
  *   A page opened during the countdown shows a hash of that state: its own cancel answers the hash of the round after
  *   it (the start then confirms that one), a cancel it only hears of keeps the tick off with "Reload the page".
  * - After End only the next step is solid: live video's "Hold to talk" turns outline (demo rehearsal r5-42).
@@ -52,6 +53,10 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $reveal = (string) $browser->getResponse()->getContent();
         $waitingHash = $waiting->filter('#online-control-reveal')->attr('data-reveal-hash');
         self::assertIsString($waitingHash);
+        // The same round's Round Stopwatch, drawn before the start
+        $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertResponseIsSuccessful();
+        $stopwatchPage = (string) $browser->getResponse()->getContent();
 
         // A ticked start, then the page opened (reloaded, another device) during its countdown: its hash is of that
         // state, so a start after the cancel would be refused with it (review of #1122) - the cancel's answer carries
@@ -85,6 +90,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
 
         $results = self::harness([
             'reveal' => $reveal,
+            'stopwatch' => $stopwatchPage,
             'scheduled' => $scheduled,
             'cancelAnswer' => $cancelAnswer,
             'talk' => $talk,
@@ -97,9 +103,11 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         // cancel it only hears of keeps the tick off and says "Reload the page" - the start then is a test run, as said
         $hidden = ['shown' => false, 'checked' => false, 'disabled' => true, 'reload' => false];
         $kept = ['shown' => true, 'checked' => false, 'disabled' => true, 'reload' => true, 'screen' => 'waiting'];
+        // Drawn during the countdown, the tick is never ticked by the server either
+        self::assertNull($scheduledPage->filter('#online-control-reveal')->attr('checked'));
         self::assertSame([
             'loaded' => [...$hidden, 'screen' => 'scheduled', 'hash' => $scheduledPage->filter('#online-control-reveal')->attr('data-reveal-hash')],
-            'cancelled' => ['shown' => true, 'checked' => false, 'disabled' => false, 'reload' => false, 'screen' => 'waiting'],
+            'cancelled' => ['shown' => true, 'checked' => true, 'disabled' => false, 'reload' => false, 'screen' => 'waiting'],
             'tickedStart' => [...$hidden, 'screen' => 'countdown', 'sent' => ['route' => 'schedule', 'reveal' => '1', 'hash' => $waitingHash]],
             'cancelledElsewhere' => $kept,
             'startAfterwards' => [...$hidden, 'screen' => 'countdown', 'sent' => ['route' => 'schedule', 'reveal' => null, 'hash' => null]],
@@ -113,21 +121,108 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         ], $results['talk']);
         self::assertSame(['solid' => false, 'outline' => true, 'screen' => 'ended'], $results['ended']);
 
-        $off = ['shown' => true, 'checked' => false, 'disabled' => false, 'screen' => 'waiting'];
-        $counting = ['shown' => false, 'checked' => false, 'disabled' => true, 'screen' => 'countdown'];
-        $revealed = ['route' => 'schedule', 'reveal' => '1', 'hashSent' => true];
+        // The puzzle card (live video) reads on the stream's first open too: a reveal pushed between the render and the
+        // first stream is never lost
+        self::assertSame(['card' => true, 'stream' => true, 'before' => 0, 'afterFirstOpen' => 1], $results['firstOpen']);
+
+        // "Reveal … at GO" starts ticked on a page drawn in `waiting` (B3 of the February plan): the solid button is the
+        // real start and names the puzzle in its question, "Test start" a quiet button of its own that sends no reveal
+        // and asks first; a manual untick makes both start buttons say "(test run)"; a cancel, a failed start and a
+        // Reset after a run give the tick back ticked; only a refused list keeps it off
+        $ticked = ['shown' => true, 'checked' => true, 'disabled' => false, 'mainSaysTestRun' => false, 'scheduleSaysTestRun' => false, 'screen' => 'waiting'];
+        $unticked = [...$ticked, 'checked' => false, 'mainSaysTestRun' => true, 'scheduleSaysTestRun' => true];
+        $counting = ['shown' => false, 'checked' => false, 'disabled' => true, 'mainSaysTestRun' => true, 'scheduleSaysTestRun' => true, 'screen' => 'countdown'];
+        $revealed = ['route' => 'schedule', 'reveal' => '1', 'hashSent' => true, 'countdown' => '10'];
+        $secret = ['route' => 'schedule', 'reveal' => null, 'hashSent' => false, 'countdown' => '10'];
+        self::assertNotNull($waiting->filter('#online-control-reveal')->attr('checked'), 'ticked from the first paint - no "test run" before the script');
         self::assertSame([
-            'loaded' => $off,
-            'tickedStart' => [...$counting, 'sent' => $revealed],
-            'cancelled' => [...$off, 'sent' => ['route' => 'cancel', 'reveal' => null, 'hashSent' => false]],
-            'untickedStart' => [...$counting, 'sent' => ['route' => 'schedule', 'reveal' => null, 'hashSent' => false]],
-            'cancelledElsewhere' => $off,
-            'scheduledAt' => [...$counting, 'screen' => 'scheduled', 'sent' => $revealed],
-            'scheduleCancelled' => $off,
-            'realStart' => [...$counting, 'sent' => $revealed],
-            'refused' => [...$off, 'disabled' => true, 'sent' => $revealed],
-            'refusedThenCancelled' => [...$off, 'disabled' => true],
+            'loaded' => $ticked,
+            'testButton' => ['label' => 'Test start (the puzzle stays secret)', 'solid' => false],
+            'mainStart' => [...$counting, 'sent' => $revealed, 'asked' => ['namesPuzzle' => true, 'isTestRun' => false]],
+            'cancelled' => [...$ticked, 'sent' => ['route' => 'cancel', 'reveal' => null, 'hashSent' => false, 'countdown' => null]],
+            'testStart' => [...$counting, 'sent' => $secret, 'asked' => ['namesPuzzle' => false, 'isTestRun' => true]],
+            'cancelledElsewhere' => $ticked,
+            'testDeclined' => [...$ticked, 'posted' => 0],
+            'unticked' => $unticked,
+            'untickedStart' => [...$counting, 'sent' => $secret, 'asked' => 0],
+            'untickedCancelled' => $ticked,
+            'scheduledAt' => [...$counting, 'screen' => 'scheduled', 'sent' => [...$revealed, 'countdown' => null]],
+            'scheduleCancelled' => $ticked,
+            // Lost on the way: the tick as it was, the retry is the same real start
+            'offline' => [...$ticked, 'sent' => $revealed],
+            'offlineRetry' => [...$counting, 'sent' => $revealed],
+            'failedStart' => $ticked,
+            'resetAfterRun' => $ticked,
+            'refused' => [...$unticked, 'disabled' => true, 'sent' => $revealed],
+            'refusedThenCancelled' => [...$unticked, 'disabled' => true],
         ], $results['reveal']);
+        self::assertStringContainsString('Reset', (string) $waiting->filter('[data-action="online-control#testStart"]')->attr('data-confirm'));
+
+        // A ticked start that revealed (its clock passed start + the delay), then Reset: nothing is left to reveal - no
+        // tick, no "Test start", no "(test run)", as the server draws it after a reload (below); the next start sends
+        // no reveal and asks nothing. Ended within a delay the reveal was taken back: ticked again. A start another page
+        // made shows only as `reveal_not_allowed` - then the same
+        $out = ['shown' => false, 'testStart' => false, 'checked' => false, 'disabled' => true, 'mainSaysTestRun' => false];
+        $goneCounting = [...$out, 'mainSaysTestRun' => true, 'screen' => 'countdown'];
+        $tickedAgain = ['shown' => true, 'testStart' => true, 'checked' => true, 'disabled' => false, 'mainSaysTestRun' => false, 'screen' => 'waiting'];
+        self::assertSame([
+            'tickedStart' => [...$goneCounting, 'testStart' => false, 'sent' => ['route' => 'schedule', 'reveal' => '1']],
+            'running' => [...$goneCounting, 'screen' => 'running'],
+            'ended' => [...$goneCounting, 'screen' => 'ended'],
+            'reset' => [...$out, 'screen' => 'waiting'],
+            'nextStart' => [...$goneCounting, 'mainSaysTestRun' => false, 'sent' => ['route' => 'schedule', 'reveal' => null], 'asked' => 0],
+            'resetWithinDelay' => $tickedAgain,
+            'resetWithinDelayStart' => [...$goneCounting, 'sent' => ['route' => 'schedule', 'reveal' => '1']],
+            'elsewhereReset' => $tickedAgain,
+            'elsewhereRefused' => [...$out, 'screen' => 'waiting', 'sent' => ['route' => 'schedule', 'reveal' => '1']],
+            'elsewhereNextStart' => ['sent' => ['route' => 'schedule', 'reveal' => null], 'asked' => 0],
+        ], $results['revealedRun']);
+
+        // The Round Stopwatch keeps the same rule: ticked on a page drawn before the start by its script (never drawn
+        // ticked: before the lazy script connects a start carries no reveal), "Start in 10 s + reveal 1 puzzle" sends
+        // the reveal, "Test start" never does
+        self::assertSame([
+            'beforeConnect' => ['checked' => false],
+            'loaded' => ['checked' => true, 'suffix' => true],
+            'startInTen' => ['countdown' => '10', 'reveal' => '1', 'hash' => true],
+            'testStart' => ['countdown' => '10', 'reveal' => null, 'hash' => false],
+            'unticked' => ['checked' => false, 'suffix' => false, 'sent' => ['countdown' => '10', 'reveal' => null, 'hash' => false]],
+        ], $results['stopwatch']);
+
+        // What a reload draws once the ticked start revealed and the stopwatch was Reset: no tick, no "Test start", no
+        // "(test run)" - what the page above turned into by itself
+        $connection->executeStatement(
+            'UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_first_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id',
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $connection->executeStatement(
+            'UPDATE competition_round_puzzle SET reveal_at = :at WHERE id = :id',
+            ['at' => TestClock::now()->modify('-10 minutes')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+        $afterReveal = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $afterReveal->filter('#online-control-reveal'));
+        self::assertCount(0, $afterReveal->filter('[data-online-control-test-start]'));
+        self::assertCount(0, $afterReveal->filter('[data-online-control-test-run]'));
+        self::assertCount(1, $afterReveal->filter('[data-action="online-control#startInTen"]'));
+    }
+
+    /**
+     * A round without a secret puzzle for the stopwatch start: no tick, no "Test start", no "(test run)" - the start row
+     * as before
+     */
+    public function testARoundWithoutASecretPuzzleHasNoTickAndNoTestStart(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $browser->request('GET', self::PAGE);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter('[data-action="online-control#startInTen"]'));
+        self::assertCount(0, $page->filter('#online-control-reveal'));
+        self::assertCount(0, $page->filter('[data-action="online-control#testStart"]'));
+        self::assertCount(0, $page->filter('[data-online-control-test-run]'));
+        self::assertSame('Start in 10 s', trim($page->filter('[data-action="online-control#startInTen"]')->text()));
     }
 
     /**

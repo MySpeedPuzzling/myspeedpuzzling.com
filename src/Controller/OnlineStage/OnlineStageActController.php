@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\RemoveOnlineSlide;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StageHostApi;
 use SpeedPuzzling\Web\Services\Stage\StageHostView;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
@@ -37,8 +38,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   (+ `replace`), `stop_share`) with `version`, the number of the state it was made on → SetOnlineStage;
  * - `arrange` + `order` → ArrangeOnlineSlides (order only); `hold` + `slideId`, `held` → HoldOnlineSlide (one slide's
  *   "Not before the start"); `remove` + `slideId` → RemoveOnlineSlide;
- * - `beat` + `camera`, `screen` (every StagePresence::BEAT_MS while the page is open) and `left` (the page goes) - the
- *   host's presence in the cache only, never Postgres; a signal only when the stage shows something else now.
+ * - `beat` + `camera`, `microphone`, `screen` (every StagePresence::BEAT_MS while the page is open), `away` + the same
+ *   (the page went without the host asking: a reload - kept for StagePresence::AWAY_GRACE_MS) and `left` (the host asked
+ *   to go - gone at once) - the host's presence in the cache only, never Postgres; a signal only when the stage shows
+ *   something else now. `tab` (the page's random id): `away` / `left` count only from the page that beat last.
  * After the commit `online.stage` reaches the pages (StageSignal). Answers the page's new state (StageHostView); a
  * refusal 409 `{error, message, …state}` - the page shows the stage as it is now.
  */
@@ -53,6 +56,7 @@ final class OnlineStageActController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        private readonly StageGuestActs $stageGuestActs,
     ) {
     }
 
@@ -93,16 +97,40 @@ final class OnlineStageActController extends AbstractController
         $act = is_string($body['act'] ?? null) ? $body['act'] : '';
         $date = StageDays::dateOf($day)->format('Y-m-d');
 
-        if ($act === 'beat' || $act === 'left') {
-            if ($act === 'beat') {
-                $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()));
-            } else {
-                $this->stagePresence->left($competitionId, $date, $playerId, RoundClock::milliseconds($this->clock->now()));
-            }
+        if ($act === 'beat' || $act === 'away' || $act === 'left') {
+            $nowMs = RoundClock::milliseconds($this->clock->now());
+            $camera = ($body['camera'] ?? false) === true;
+            $screen = ($body['screen'] ?? false) === true;
+            $microphone = ($body['microphone'] ?? false) === true;
+            // The page's own random id (a duplicated tab, the old tab of a reload): only the page beating now may go
+            $tab = is_string($body['tab'] ?? null) && preg_match('/^[A-Za-z0-9-]{8,64}$/', $body['tab']) === 1 ? $body['tab'] : null;
+            // ... and its device's id (kept across a reload): one host's two devices are two fields (StagePresence)
+            $device = is_string($body['device'] ?? null) ? strtolower($body['device']) : '';
+
+            match ($act) {
+                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device),
+                'away' => $this->stagePresence->away($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device),
+                default => $this->stagePresence->left($competitionId, $date, $playerId, $nowMs, $tab, $device),
+            };
 
             $this->signal->beat($day);
 
             return OfficialResultsApi::json(['ok' => true]);
+        }
+
+        // People on the stage (§3): "Ask to the stage" + `participantId`, "Thank you" + `inviteId` (StageGuestActs)
+        if ($act === 'ask_guest' || $act === 'thank_guest') {
+            $refusal = $act === 'ask_guest'
+                ? $this->stageGuestActs->ask($day, strtolower(is_string($body['participantId'] ?? null) ? $body['participantId'] : ''), $playerId)
+                : $this->stageGuestActs->thank($day, is_string($body['inviteId'] ?? null) ? $body['inviteId'] : '', $playerId);
+
+            $state = $this->stageHostView->of($day, $this->stageDays->allOf($competitionId), $playerId);
+
+            return $refusal === null ? OfficialResultsApi::json($state) : OfficialResultsApi::json([
+                ...$state,
+                'error' => $refusal,
+                'message' => $this->translator->trans('online_stage.guests.refused.' . (in_array($refusal, StageGuestActs::REFUSALS, true) ? $refusal : 'other')),
+            ], JsonResponse::HTTP_CONFLICT);
         }
 
         try {

@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Security;
 
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\ReturnUrl;
+use SpeedPuzzling\Web\Value\TurnstileVerdict;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,6 +16,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\AbstractLoginFormAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
@@ -31,12 +34,16 @@ use Symfony\Component\Security\Http\SecurityRequestAttributes;
  */
 final class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 {
+    public const string TURNSTILE_ACTION = 'login';
+
     public function __construct(
         private readonly UserAccountRepository $userAccountRepository,
         private readonly UserAccountProvider $userAccountProvider,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly RateLimiterFactoryInterface $loginEmailIpLimiter,
         private readonly RateLimiterFactoryInterface $loginIpLimiter,
+        private readonly PasswordGuessGuard $passwordGuessGuard,
+        private readonly TurnstileVerifier $turnstile,
     ) {
     }
 
@@ -54,7 +61,25 @@ final class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
             throw new LoginFormIncomplete(emailMissing: $email === '', passwordMissing: $password === '');
         }
 
+        $needsCheck = $this->turnstile->isOn() && $this->passwordGuessGuard->needsCheck($email, $request->getClientIp());
+        $checkToken = $request->request->getString('cf-turnstile-response');
+
+        if ($needsCheck && $checkToken === '') {
+            // The page did not know yet that this address needs the check - not a guess, nothing counted
+            throw new LoginCheckRequired();
+        }
+
         $this->throttle($email, $request->getClientIp());
+
+        if ($needsCheck) {
+            $verdict = $this->turnstile->verify($checkToken, self::TURNSTILE_ACTION, $request->getHost(), $request->getClientIp());
+
+            // Cloudflare not answering (the verifier warns) lets the password through: the per-minute limits still hold,
+            // and an outage there must not keep players out here
+            if ($verdict === TurnstileVerdict::Failed) {
+                throw new LoginCheckRequired();
+            }
+        }
 
         $userAccount = $this->userAccountRepository->findByEmail($email);
 
@@ -113,6 +138,11 @@ final class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
+        // A wrong password or an unknown address, never which (AuthenticatorManager hides it)
+        if ($exception instanceof BadCredentialsException) {
+            $this->passwordGuessGuard->wrongPassword(trim($request->request->getString('email')), $request->getClientIp());
+        }
+
         if ($request->hasSession()) {
             $request->getSession()->set(SecurityRequestAttributes::AUTHENTICATION_ERROR, $exception);
         }
@@ -131,7 +161,7 @@ final class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
      * Brute-force protection lives here rather than in the firewall-level
      * login_throttling listener (config/packages/rate_limiter.php): a per
      * email+IP limiter against guessing one account, a per-IP one against
-     * spraying many.
+     * spraying many. Both cover a minute; the longer view is PasswordGuessGuard's.
      */
     private function throttle(string $email, null|string $clientIp): void
     {

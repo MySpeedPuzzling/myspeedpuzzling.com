@@ -217,6 +217,26 @@ const scenarios = {
         return result;
     },
 
+    // Easiest / Hardest: equal scores and the puzzles without one (last either way) by name, not by the page's order
+    async difficultyTies() {
+        window.localStorage.clear();
+        await mount([
+            { id: 't1', name: 'zebra crossing', brand: '', pieces: 500, solved: '1', lent: '0', added: '2026-12-05T10:00:00', ean: '', score: '0.5000' },
+            { id: 't2', name: 'alpine lake', brand: '', pieces: 500, solved: '1', lent: '0', added: '2026-12-04T10:00:00', ean: '', score: '0.5000' },
+            { id: 't3', name: 'yellow boats', brand: '', pieces: 500, solved: '1', lent: '0', added: '2026-12-03T10:00:00', ean: '', score: '' },
+            { id: 't4', name: 'kiwi orchard', brand: '', pieces: 500, solved: '1', lent: '0', added: '2026-12-02T10:00:00', ean: '', score: '' },
+            { id: 't5', name: 'mango tree', brand: '', pieces: 500, solved: '1', lent: '0', added: '2026-12-01T10:00:00', ean: '', score: '0.2000' },
+        ]);
+        const result = {};
+
+        for (const value of ['easiest', 'hardest']) {
+            sortBy(value);
+            result[value] = order();
+        }
+
+        return result;
+    },
+
     // The chosen sort is remembered per collection, put back on the next visit, forgotten by reset; an option the
     // page no longer has (a lapsed member's "easiest") and a storage that throws change nothing
     async remembered() {

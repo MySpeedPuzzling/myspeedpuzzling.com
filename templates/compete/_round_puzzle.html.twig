@@ -1,19 +1,22 @@
 {#
-    The puzzle at GO (docs/features/online-competitions/join-link.md §3.5) - one card on the waiting screen, a compact
-    row above the clock on the running screen (`variant`). Rendered empty: compete_controller.js paintPuzzle() fills it
-    from the state's `round.puzzle` / `round.puzzleReveal` (assets/online/round_puzzle.js) - nothing of the puzzle is
-    ever in the markup, so a secret one can not leak from here. A hidden puzzle shows the hatched placeholder; the
-    picture keeps its box, so nothing moves at the reveal. Hidden entirely with several or no puzzles.
+    The puzzle at GO (docs/features/online-competitions/join-link.md §3.5) - a compact card on the waiting screen (under
+    the time to the start), a compact row above the clock on the running screen (`variant`). Rendered empty and filled
+    in the browser by assets/online/round_puzzle.js: puzzleCard() + puzzleCardLines() (the one wording) +
+    paintPuzzleCard() (the one painter) - nothing of the puzzle is ever in the markup, so a secret one can not leak from
+    here. A hidden puzzle shows the calm placeholder (a soft puzzle piece, never a lock): "Secret puzzle", its piece
+    count (the one thing the server gives of it), when it comes out. The picture lies over the placeholder in one box of
+    a fixed size, so nothing moves at the reveal; it fades in once loaded (not with reduced motion), and a picture that
+    does not load leaves the placeholder. Hidden entirely with several or no puzzles.
 #}
-<div class="compete-puzzle compete-puzzle--{{ variant }}" data-compete-show="puzzle" hidden>
-    <div class="compete-puzzle-picture" data-compete-show="puzzlePicture" hidden>
-        <img class="compete-puzzle-image" alt="" decoding="async" data-compete-puzzle-image hidden>
-    </div>
-    <div class="compete-puzzle-secret" data-compete-show="puzzleSecret" aria-hidden="true" hidden>
-        <i class="bi bi-lock-fill"></i>
+<div class="compete-puzzle compete-puzzle--{{ variant }}" data-puzzle-card="card" hidden>
+    <div class="compete-puzzle-picture" data-puzzle-card="box" hidden>
+        <span class="compete-puzzle-secret" aria-hidden="true">
+            {{ include('_puzzle_icon.html.twig', {class: 'compete-puzzle-secret__piece'}) }}
+        </span>
+        <img class="compete-puzzle-image" alt="" decoding="async" data-puzzle-card="image" hidden>
     </div>
     <div class="compete-puzzle-text">
-        <p class="compete-puzzle-name" data-compete-field="puzzleName"></p>
-        <p class="compete-puzzle-meta" data-compete-field="puzzleMeta"></p>
+        <p class="compete-puzzle-name" data-puzzle-card="name"></p>
+        <p class="compete-puzzle-meta" data-puzzle-card="meta"></p>
     </div>
 </div>

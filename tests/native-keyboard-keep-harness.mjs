@@ -33,10 +33,14 @@ const html = '<!doctype html><html><body><main>'
     + '<textarea id="rc-field-t" name="text" data-result-comments-target="field">typed</textarea>'
     + '<button type="submit" class="rc-post" data-result-comments-target="submit">Post</button></div></form></section>'
     + '<form class="qa-composer" id="qa"><textarea id="qa-field"></textarea><div class="qa-composer-foot"><button type="submit" id="qa-submit">Answer</button></div></form>'
+    + '<form class="keyboard-keep"><input type="text" id="code-field"><button type="submit" id="code-submit">Turn on</button></form>'
     + '<form class="other-form"><textarea id="other-field"></textarea><button type="submit">Save</button></form>'
     + '<div class="modal show" id="sheet"><form class="rc-composer"><textarea id="modal-field"></textarea><button type="submit">Post</button></form>'
     + '<div class="ts-wrapper dropdown-active" id="picker"><input type="text" id="picker-input"><div class="ts-dropdown" id="picker-list"><div class="ts-dropdown-content" id="picker-content"></div></div></div></div>'
     + '</main>'
+    // The multiscan tray's "Puzzle not found" sheet (MultiscanTray.html.twig): fixed to the page's bottom, no modal
+    + '<div class="multiscan-sheet card" id="ms-sheet"><div class="card-header">Puzzle not found</div>'
+    + '<div class="card-body multiscan-sheet-body" id="ms-body"><input type="search" id="ms-field"></div></div>'
     + `<div hidden data-controller="native-keyboard-fields"${input.keep ? ' data-native-keyboard-fields-keep-value="true"' : ''}></div>`
     + '</body></html>';
 const dom = new JSDOM(html, { url: 'https://msp.test/en/result/t', pretendToBeVisual: true });
@@ -69,6 +73,8 @@ const placed = {
     'rc-post': [565, 597],
     'qa-field': [480, 560],
     'qa-submit': [572, 610],
+    'code-field': [574, 618],
+    'code-submit': [634, 678],
     'other-field': [600, 640],
     'modal-field': [600, 640],
 };
@@ -116,6 +122,13 @@ if (input.scenario === 'composer') {
     facts.scrollsAfterTyping = [...scrolls];
     await keyboard(false);
     facts.roomAfterKeyboard = room();
+} else if (input.scenario === 'code') {
+    // The code field has the focus on arrival (autofocus) - without a keyboard, so the tap brings only the resize
+    await focus('code-field');
+    facts.scrollsWithoutKeyboard = [...scrolls];
+    await keyboard(true);
+    facts.scrolls = [...scrolls];
+    facts.room = room();
 } else if (input.scenario === 'posted') {
     await focus('rc-field-t');
     await keyboard(true);
@@ -228,6 +241,24 @@ if (input.scenario === 'composer') {
     await wait(500);
     facts.listHeight = window.document.getElementById('picker-content').style.maxHeight;
     viewport.offsetTop = 0;
+
+    // The scanner's "Puzzle not found" sheet (a player's video, 2026-12-22): sized by the same class, its search field
+    // 50 px under the end of the sheet's scrolling body comes up inside the body - never the page
+    const msBody = window.document.getElementById('ms-body');
+    const msScrolls = [];
+    let msScroll = 0;
+    msBody.style.overflowY = 'auto';
+    Object.defineProperty(msBody, 'scrollHeight', { value: 700 });
+    Object.defineProperty(msBody, 'clientHeight', { value: 250 });
+    msBody.scrollBy = ({ top }) => { msScrolls.push(top); msScroll += top; };
+    window.document.getElementById('ms-sheet').getBoundingClientRect = () => box(12, 362);
+    msBody.getBoundingClientRect = () => box(60, 310);
+    window.document.getElementById('ms-field').getBoundingClientRect = () => box(330 - msScroll, 360 - msScroll);
+    scrolls.length = 0;
+    await focus('ms-field');
+    await wait(500);
+    facts.scannerSheetScrolls = [...msScrolls];
+    facts.scannerPageScrolls = [...scrolls];
 
     // A pinch zoom is not a keyboard
     await keyboard(false);

@@ -64,6 +64,14 @@ return App::config([
                 'limit' => 300,
                 'interval' => '10 minutes',
             ],
+            // New guest requests for a host's answer per address (CheckInToVenueHandler::request()): a family or a few friends
+            // at one connection ask, a script does not fill the hosts' queue - a guest is in at once by the passcode, a QR
+            // code or a link, so asking a host is the exception. Beyond it `too_many`; signed-in players are not counted
+            'online_venue_requests' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '10 minutes',
+            ],
             // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning. A fixed window
             // runs out once; a sliding one hands attempts back one by one, so a long guessing run would warn for each
             'online_venue_venue' => [
@@ -116,6 +124,43 @@ return App::config([
                 'limit' => 100,
                 'interval' => '1 minute',
             ],
+            // Slow and spread-out guessing (PasswordGuessGuard): wrong passwords only, per typed address from anywhere and
+            // per IP. Used up = the login form asks for the Turnstile check, nobody is locked out. A fixed window runs out
+            // once, so it warns once. In the 30 days before 2026-12-22 real people reached 11 an hour and 15 a day per
+            // address, 16 a day per IP; the IP's room is for a venue behind one NAT
+            'login_wrong_account_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 20,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_account_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 40,
+                'interval' => '1 day',
+            ],
+            'login_wrong_ip_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 100,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_ip_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 300,
+                'interval' => '1 day',
+            ],
+            // The warnings (= Sentry events) about it, for the whole site: a run over made-up addresses must not flood Sentry
+            'login_wrong_warning' => [
+                'policy' => 'fixed_window',
+                'limit' => 5,
+                'interval' => '1 hour',
+            ],
+            // Wrong current passwords on Change password / Change email, per account: whoever sits at a signed-in browser
+            // must not guess their way to taking the account over. Only that person is stopped, so it may refuse
+            'current_password_wrong' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '1 hour',
+            ],
             // "Email me a sign-in link" is an unauthenticated endpoint that sends mail
             // to an address the caller picks - it must never become a mail cannon.
             // Per address: enough for "it did not arrive, send another", no more.
@@ -160,6 +205,13 @@ return App::config([
             // (D8 - the unique-email form error is only acceptable when the endpoint
             // cannot be enumerated in bulk).
             'registration_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '1 hour',
+            ],
+            // Codes of the admin pages' second factor, per admin (whoever tries is signed in as them already): 240 guesses
+            // a day at most against three valid codes out of a million. A right one gives the tries back
+            'admin_two_factor' => [
                 'policy' => 'sliding_window',
                 'limit' => 10,
                 'interval' => '1 hour',
@@ -663,6 +715,19 @@ return App::config([
             'arguments' => [
                 '$redis' => service('online_rate_limiter.redis'),
                 '$id' => 'online_watch_people_ip',
+                '$limit' => 2_000,
+                '$intervalSeconds' => 60,
+                '$keyPrefix' => 'online_rate_limit:',
+            ],
+        ],
+        // The round's puzzle, for the same page (OnlineWatchPuzzleController): read at load, on a reveal's push and at its
+        // moment - a few reads per page around a reveal; the same room for a club behind one address as the people
+        'online_rate_limiter.online_watch_puzzle_ip' => [
+            'class' => \SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory::class,
+            'autowire' => true,
+            'arguments' => [
+                '$redis' => service('online_rate_limiter.redis'),
+                '$id' => 'online_watch_puzzle_ip',
                 '$limit' => 2_000,
                 '$intervalSeconds' => 60,
                 '$keyPrefix' => 'online_rate_limit:',

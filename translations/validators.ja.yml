@@ -47,6 +47,7 @@ auth:
     email_domain_no_mail: "{{ domain }} はメールを受け付けていないため、このアドレスにはメールが届きません。アドレスをご確認ください。"
     password_required: "パスワードを入力してください。"
     password_too_short: "{{ limit }}文字以上にしてください。"
+    password_too_common: "このパスワードは推測されやすいため使えません。別のパスワードを選んでください。"
     current_password_required: "現在のパスワードを入力してください。"
 # The logo upload of events, series and organizations (Value\LogoUpload)
 logo_upload:

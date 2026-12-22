@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 
 /**
  * An organisation's online venue (docs/features/online-competitions/venue.md §3): one lasting, short address
@@ -25,8 +26,10 @@ use Ramsey\Uuid\UuidInterface;
  * - `passcode`: compared without case and spaces (passcodeMatches()) - typed from a puzzle box or a slide. A change
  *   works at once: the old one opens nothing from the next request on.
  * - `isOpen`: closed, a right passcode opens nothing either - and the page says the same as for a wrong one.
+ * - `door`: how strict the door is (VenueDoorPolicy) - an event may have its own (Competition::onlineDoor()); its QR
+ *   code's key (VenueDoorKeys, from `doorKeySeed`) and the moment its remembered devices were forgotten.
  *
- * Changed only through changeSlug(), changePasscode(), open() and close().
+ * Changed only through changeSlug(), changePasscode(), open(), close(), changeDoor(), newDoorKey() and forgetDevices().
  */
 #[Entity]
 class OnlineVenue
@@ -35,10 +38,37 @@ class OnlineVenue
     public const int SLUG_MAX_LENGTH = 20;
     public const int PASSCODE_MIN_LENGTH = 4;
     public const int PASSCODE_MAX_LENGTH = 40;
+    // An empty door = Balanced (VenueDoorPolicy::fromArray()): every venue from before the switches gets Jan's default
+    public const string DOOR_DEFAULT = '{}';
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $isOpen = false;
+
+    /**
+     * The door (VenueDoorPolicy::toArray()) - read through door(). Every venue made before the switches has Balanced, Jan's
+     * default (venue.md §3 "As built: the door")
+     *
+     * @var array<string, mixed>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => self::DOOR_DEFAULT])]
+    public array $door = [];
+
+    /**
+     * What the venue's QR code key is made from (VenueDoorKeys) - null = the first one; a new one = a new key, the old QR
+     * code opens nothing (a new passcode, closing, "Make a new QR code")
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $doorKeySeed = null;
+
+    /**
+     * "Forget all devices": no device or account remembered before this moment is recognised any more
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $devicesForgottenAt = null;
 
     public function __construct(
         #[Id]
@@ -62,6 +92,8 @@ class OnlineVenue
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $passcodeChangedAt,
     ) {
+        $this->door = VenueDoorPolicy::balanced()->toArray();
+        $this->newDoorKey();
     }
 
     public function changeSlug(string $slug): void
@@ -74,6 +106,7 @@ class OnlineVenue
         if ($passcode !== $this->passcode) {
             $this->passcode = $passcode;
             $this->passcodeChangedAt = $at;
+            $this->newDoorKey();
         }
     }
 
@@ -82,9 +115,47 @@ class OnlineVenue
         $this->isOpen = true;
     }
 
+    /**
+     * Closed, and the QR code's key replaced: a photo of the old code opens nothing once the venue opens again
+     */
     public function close(): void
     {
+        if ($this->isOpen) {
+            $this->newDoorKey();
+        }
+
         $this->isOpen = false;
+    }
+
+    public function door(): VenueDoorPolicy
+    {
+        return VenueDoorPolicy::fromArray($this->door);
+    }
+
+    /**
+     * The door of one of the venue's events: its own, else the venue's
+     */
+    public function doorOf(Competition $competition): VenueDoorPolicy
+    {
+        return $competition->onlineDoor() ?? $this->door();
+    }
+
+    public function changeDoor(VenueDoorPolicy $door): void
+    {
+        $this->door = $door->toArray();
+    }
+
+    /**
+     * A new QR code: the old key opens nothing from the next request on
+     */
+    public function newDoorKey(): void
+    {
+        $this->doorKeySeed = bin2hex(random_bytes(16));
+    }
+
+    public function forgetDevices(DateTimeImmutable $at): void
+    {
+        $this->devicesForgottenAt = $at;
     }
 
     /**

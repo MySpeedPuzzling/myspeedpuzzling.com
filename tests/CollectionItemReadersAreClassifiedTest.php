@@ -56,6 +56,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'MessageHandler/SetCollectionItemsCustomValueHandler.php' => self::ONE_COLLECTION,
         'MessageHandler/UndoImportRowHandler.php' => 'The one item the row created (always in the main collection).',
         'Query/GetAccountDeletionSummary.php' => 'Says what the deletion takes: the puzzles in all the collections.',
+        'Query/GetCollectionPuzzleIds.php' => self::EVERY_COLLECTION . ' The owner\'s filter of their own results - a list is one of them, a finished item too.',
         'Query/GetCollectionsSharedWithViewer.php' => self::EVERY_COLLECTION,
         'Query/GetDoneCollectionItems.php' => self::FINISHED,
         'Query/GetExportableCollectionItems.php' => self::EVERY_COLLECTION,
@@ -105,6 +106,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetAccountDeletionSummary.php' => [1, 'What the deletion takes, told to the owner.'],
         'Query/GetBorrowCandidates.php' => [1, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/GetCollectionItemCustomValues.php' => [5, 'The values of the items given, or the owner\'s own numbers (My data).'],
+        'Query/GetCollectionPuzzleIds.php' => [1, 'The owner\'s filter of their own results: a solved puzzle of a To do list is finished there, and the owner looks for it.'],
         'Query/GetCollectionsSharedWithViewer.php' => [1, 'The main collection, where nothing is finished.'],
         'Query/GetExportableCollectionItems.php' => [1, 'The owner\'s own backup: everything they wrote down.'],
         'Query/GetImportAddScreen.php' => [1, 'The main collection, where nothing is finished.'],
@@ -116,7 +118,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetWhoAddedPuzzles.php' => [1, 'A name per item id for a list the caller already has - a finished item adds nothing to it.'],
         'Query/GetYourCopy.php' => [1, 'One item of the owner\'s.'],
         'Query/SearchPuzzle.php' => [1, 'The main collection, where nothing is finished.'],
-        'Repository/DataImportRowRepository.php' => [2, 'The main collection, where nothing is finished.'],
+        'Repository/DataImportRowRepository.php' => [3, 'The main collection, where nothing is finished.'],
     ];
 
     /** @var null|array<string, string> the tests read the same files - scanned once */

@@ -42,6 +42,8 @@ readonly final class SetUpOnlineTimingForRounds implements SerializedByLocks
         public bool $participantsSeeEachOther,
         public bool $publishesItself,
         public int $unofficialDays,
+        // "Ask puzzlers to tap I'm ready" (ready-step.md)
+        public bool $asksReady = true,
     ) {
         $rounds = [];
 
@@ -79,6 +81,7 @@ readonly final class SetUpOnlineTimingForRounds implements SerializedByLocks
             confirmation: $this->confirmation,
             publishesItself: $this->publishesItself,
             unofficialDays: $this->unofficialDays,
+            asksReady: $this->asksReady,
         );
     }
 

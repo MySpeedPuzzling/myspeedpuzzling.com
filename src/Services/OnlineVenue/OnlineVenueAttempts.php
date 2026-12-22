@@ -46,7 +46,19 @@ readonly final class OnlineVenueAttempts
     ) {
     }
 
+    /**
+     * The passcode as the ticket (send your time, venue-parts.md §5)
+     */
     public function attempt(OnlineVenue $venue, string $passcode, null|string $clientIp): VenueAttempt
+    {
+        return $this->attemptDoor($venue, $venue->passcodeMatches($passcode), $clientIp);
+    }
+
+    /**
+     * The check-in's door (VenueDoor::opens()): $right = what the person brought opens it - the passcode where it is
+     * asked. A wrong door key arrives here as a missing passcode, so it counts as a wrong one.
+     */
+    public function attemptDoor(OnlineVenue $venue, bool $right, null|string $clientIp): VenueAttempt
     {
         $address = self::addressOf($clientIp);
         $wrong = $this->onlineVenueWrongLimiter->create($address);
@@ -55,7 +67,7 @@ readonly final class OnlineVenueAttempts
             return VenueAttempt::TooMany;
         }
 
-        if ($venue->isOpen && $venue->passcodeMatches($passcode) === false) {
+        if ($venue->isOpen && $right === false) {
             $wrong->consume();
             $ofVenue = $this->onlineVenueVenueLimiter->create($venue->id->toString())->consume();
 

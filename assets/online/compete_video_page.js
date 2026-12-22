@@ -37,6 +37,7 @@ import {
     voiceVolume,
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
+import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText } from './compete_flow.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
@@ -99,7 +100,10 @@ export class CompeteVideoPage {
         this.people = people ?? new PeopleDirectory({ load: () => this.api.people(), serverNow });
         this.video = createVideo({
             people: this.people,
-            requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
+            // A table of the lounge (F3) is its own room, asked for with its own key
+            requestToken: (room, role, tableId = null) => (room === 'table'
+                ? this.api.tableVideoToken({ deviceId: this.deviceId, tableId, role })
+                : this.api.videoToken({ deviceId: this.deviceId, room, role })),
             audioContext,
             containers: {
                 audio: this.parts.get('audio') ?? null,
@@ -196,6 +200,8 @@ export class CompeteVideoPage {
             studio: studioWanted(this.studio),
             voiceVolume: voiceVolume(input.view, input.serverNowMs),
         });
+        // A microphone open: the audio session records too (puzzler_away.js)
+        audioSession.microphoneOpen(this.video.microphoneOpen?.() === true);
 
         this.render(input, hall, strip, wakeTapShown);
     }
@@ -360,10 +366,12 @@ export class CompeteVideoPage {
         cameraAsOfMs = null,
         tiles = [],
         owns = false,
+        table = null,
+        onTableRefused = null,
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles, table, onTableRefused });
         this.requestRender();
     }
 
@@ -388,6 +396,18 @@ export class CompeteVideoPage {
 
     retryLoungeMicrophone() {
         this.video.retryLoungeMicrophone?.();
+    }
+
+    /** The lounge's Microphone tapped while it is held after a long while away (compete_video_runtime.js pageAway()) */
+    resumeLoungeMicrophone() {
+        this.video.resumeLoungeMicrophone?.();
+        this.requestRender();
+    }
+
+    /** The page hidden / shown again after `awayMs` (puzzler_away.js): on a phone its microphones stop and come back */
+    pageAway(hidden, awayMs, options = {}) {
+        this.video.pageAway?.(hidden, awayMs, options);
+        this.requestRender();
     }
 
     audioBlocked() {

@@ -352,6 +352,273 @@ final class TwoDevicesTest extends KernelTestCase
         self::assertSame([], $this->reviewRow()->notes);
     }
 
+    /**
+     * A page ready by itself (ready-step.md: at the countdown of a page that never tapped, in the lobby of a round without
+     * the step) never takes the entry from the device that holds it - a pair's other phone, the person's other device:
+     * only one competes, and the review sees no takeover. An entry nobody holds it takes; the person's tap still does.
+     */
+    public function testAPageReadyByItselfNeverTakesTheEntryFromTheDeviceThatHoldsIt(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        $this->record(self::CAMERA, [self::ready($startMs - 9_000, camera: true, controls: true, sound: true, paired: false)]);
+        $readyAt = fn (): mixed => $this->connection->fetchOne('SELECT ready_at FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $before = $readyAt();
+
+        $kept = $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: true)]);
+        self::assertFalse($kept->activeDeviceChanged);
+        self::assertSame(self::CAMERA, $this->activeDevice());
+        self::assertSame($before, $readyAt(), 'the holder\'s ready and clock stay');
+
+        // The one that holds it solves and is done: one device of the run, the result comes by itself
+        $this->picture($nowMs - 60_000);
+        $this->record(self::CAMERA, [self::event('finish.button', $nowMs - 40_000)]);
+        $this->everythingArrivedAfter(300);
+        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
+        self::assertNotContains(OnlineReviewFlag::NO_CAMERA, $this->reviewCodes());
+        $this->autoConfirm();
+        self::assertSame('confirmed', $this->reviewStatus());
+
+        // "Use this device instead" on that page is the person's choice - it takes the entry, as it always did
+        $chosen = $this->record(self::NOTEBOOK, [self::ready($nowMs - 10_000, camera: true, controls: true, sound: true, paired: false, takeover: true)]);
+        self::assertTrue($chosen->activeDeviceChanged);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+    }
+
+    public function testAPageReadyByItselfTakesAnEntryNobodyHolds(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->connection->executeStatement('UPDATE online_entry SET active_device_id = NULL, ready_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->entityManager()->clear();
+
+        $taken = $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: true)]);
+        self::assertTrue($taken->activeDeviceChanged);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+
+        // The other phone that was ready by itself a moment later follows it
+        $kept = $this->record(self::CAMERA, [self::readyByItself($startMs - 2_000, cameraOk: true)]);
+        self::assertFalse($kept->activeDeviceChanged);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+    }
+
+    /**
+     * Jan, 2026-12-21: a camera round whose page got ready by itself at GO without its camera on goes to the running
+     * screen with "Turn on your camera" - Done works, and the result waits for a host's check, never confirmed by itself
+     */
+    public function testACameraRoundReadyByItselfWithoutTheCameraWaitsForAHost(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        // Never ready before (a page that was ready never gets ready by itself)
+        $this->connection->executeStatement("DELETE FROM online_entry_event WHERE type = 'device.ready' AND online_entry_id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->record(self::CAMERA, [self::readyByItself($startMs + 2_000, cameraOk: false)]);
+        // The same page tells its roles again (the sound, a mode change) - still without the camera: no `auto` on it
+        $this->record(self::CAMERA, [self::event('device.ready', $startMs + 5_000, ['takeover' => false, 'paired' => false, 'roles' => ['camera' => true, 'controls' => true, 'sound' => false], 'camera' => ['ok' => false]])]);
+        // The camera came on later: pictures around the finish all the same
+        $this->picture($nowMs - 60_000);
+        $this->record(self::CAMERA, [self::event('finish.button', $nowMs - 40_000)]);
+        $this->everythingArrivedAfter(300);
+
+        self::assertContains(OnlineReviewFlag::NO_CAMERA, $this->reviewCodes(), 'a re-announced ready without the camera does not film');
+        $this->autoConfirm();
+        self::assertSame('pending', $this->reviewStatus());
+
+        // A ready that says its camera is on films, as it always did
+        $this->connection->executeStatement("DELETE FROM online_entry_event WHERE type = 'device.ready' AND online_entry_id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->entityManager()->clear();
+        $this->record(self::CAMERA, [self::event('device.ready', $startMs + 2_000, ['takeover' => false, 'camera' => ['ok' => true]])]);
+        $this->everythingArrivedAfter(300);
+        self::assertNotContains(OnlineReviewFlag::NO_CAMERA, $this->reviewCodes());
+    }
+
+    /**
+     * Two phones of one entry ready by themselves at the same moment (ready-step.md): the entry's row is locked, so the
+     * first recorded holds it and the second follows - unless the second films and the first got ready without its
+     * camera (before the start). The review replays the readies in the server's order: no takeover for the race.
+     */
+    public function testTwoPagesReadyByThemselvesAtOnceLeaveOneHolderAndNoTakeover(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        $this->connection->executeStatement("DELETE FROM online_entry_event WHERE type = 'device.ready' AND online_entry_id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->connection->executeStatement('UPDATE online_entry SET active_device_id = NULL, ready_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->entityManager()->clear();
+
+        // The notebook's ready came second on its own clock but reached the server first: it holds the entry
+        $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: true)]);
+        $kept = $this->record(self::CAMERA, [self::readyByItself($startMs - 3_400, cameraOk: true)]);
+        self::assertFalse($kept->activeDeviceChanged);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+
+        // Only the holder competes: one device of the run, nothing to look at
+        $this->picture($nowMs - 60_000);
+        $this->record(self::NOTEBOOK, [self::event('finish.button', $nowMs - 40_000)]);
+        $this->everythingArrivedAfter(300);
+        // ... the notebook's ready arrived first, the camera phone's 50 ms after it
+        $this->connection->executeStatement("UPDATE online_entry_event SET received_at_ms = :ms WHERE online_entry_id = :id AND type = 'device.ready' AND device_id = :device", [
+            'ms' => $startMs - 3_000 + 350,
+            'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED,
+            'device' => self::CAMERA,
+        ]);
+        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes(), 'the replay keeps the server\'s order');
+
+        // Never once the run started (the camera preference: testAReadyByItselfWithTheCameraTakesTheEntryOnlyBeforeTheStartByBothClocks)
+        $this->connection->executeStatement("DELETE FROM online_entry_event WHERE online_entry_id = :id AND type IN ('device.ready', 'finish.button')", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->connection->executeStatement('UPDATE online_entry SET active_device_id = NULL, ready_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->entityManager()->clear();
+        $this->record(self::CAMERA, [self::readyByItself($startMs - 1_000, cameraOk: false)]);
+        $this->record(self::NOTEBOOK, [self::readyByItself($startMs + 1_000, cameraOk: true)]);
+        self::assertSame(self::CAMERA, $this->activeDevice(), 'mid-run nobody\'s place is taken');
+    }
+
+    /**
+     * Of two phones ready by themselves, the one that films takes the entry from one without its camera - only before the
+     * start by both clocks (the phone's moment and the server's arrival): a phone whose clock was never synced, seconds
+     * behind, must not take it mid-run from the one solving. And the review never counts the ready the server kept as
+     * the one filming: the holder had no camera, so the result waits for a host (`no_camera`).
+     */
+    public function testAReadyByItselfWithTheCameraTakesTheEntryOnlyBeforeTheStartByBothClocks(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $clock = self::getContainer()->get(\Symfony\Component\Clock\ClockInterface::class);
+        $startsAt = TestClock::now()->setTimestamp(TestClock::now()->getTimestamp() + 120);
+        $this->onlineRound()->scheduleStopwatchStart($startsAt, TestClock::now(), true);
+        $this->entityManager()->flush();
+        $startMs = $startsAt->getTimestamp() * 1000;
+        $resetReadies = function (): void {
+            $this->connection->executeStatement("DELETE FROM online_entry_event WHERE online_entry_id = :id AND type IN ('device.ready', 'finish.button')", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+            $this->connection->executeStatement('UPDATE online_entry SET active_device_id = NULL, ready_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+            $this->entityManager()->clear();
+        };
+
+        // Before the start by both clocks: the page that films takes it from one ready by itself without its camera
+        $resetReadies();
+        $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: false)]);
+        $taken = $this->record(self::CAMERA, [self::readyByItself($startMs - 2_900, cameraOk: true)]);
+        self::assertTrue($taken->activeDeviceChanged);
+        self::assertSame(self::CAMERA, $this->activeDevice());
+        // ... never the other way round
+        $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 2_000, cameraOk: true)]);
+        self::assertSame(self::CAMERA, $this->activeDevice());
+
+        // A phone's clock 5 s behind (never synced): its ready says "before the start" but reaches the server a minute
+        // into the run - the notebook solving keeps the entry
+        $resetReadies();
+        $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: false)]);
+        $clock->sleep(180);
+        $arrivedMs = $startMs + 60_000;
+        // Its clock says half a second before GO
+        $kept = $this->record(self::CAMERA, [self::readyByItself($startMs - 500, cameraOk: true)]);
+        self::assertFalse($kept->activeDeviceChanged);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice(), 'mid-run nobody\'s place is taken, whatever the phone\'s clock says');
+        // ... and its next ready by itself, now in the run on its own clock too, is kept the same
+        $this->record(self::CAMERA, [self::readyByItself($startMs + 30_000, cameraOk: true)]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+
+        // The review: the camera phone only followed - its camera never filmed for the entry. The notebook competed
+        // without one: `no_camera`, the result waits for a host (and no `takeover`: the server kept that ready)
+        $this->picture($startMs + 20_000);
+        $this->record(self::NOTEBOOK, [self::event('finish.button', $startMs + 40_000)]);
+        $this->everythingArrivedAfter(300);
+        $this->connection->executeStatement("UPDATE online_entry_event SET received_at_ms = :ms WHERE online_entry_id = :id AND type = 'device.ready' AND device_id = :device", [
+            'ms' => $arrivedMs,
+            'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED,
+            'device' => self::CAMERA,
+        ]);
+        $codes = $this->reviewCodes();
+        self::assertContains(OnlineReviewFlag::NO_CAMERA, $codes, 'a kept ready never counts as the one filming');
+        // The kept readies (one of them in the run on the phone's clock) are no device of the run: one device, no takeover
+        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $codes, 'a ready the server kept took nothing over');
+        $this->autoConfirm();
+        self::assertNotSame('confirmed', $this->reviewStatus());
+    }
+
+    public function testInASimpleTimerRoundAReadyByItselfHasNoCameraToMiss(): void
+    {
+        $this->connection->executeStatement("UPDATE online_round SET camera_mode = 'none', confirmation = 'automatic' WHERE round_id = :round", ['round' => self::ROUND]);
+        $this->entityManager()->clear();
+        $startMs = $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        $this->record(self::CAMERA, [self::readyByItself($startMs + 2_000, cameraOk: false)]);
+        $this->record(self::CAMERA, [self::event('finish.button', $nowMs - 40_000)]);
+        $this->everythingArrivedAfter(300);
+
+        self::assertNotContains(OnlineReviewFlag::NO_CAMERA, $this->reviewCodes());
+        $this->autoConfirm();
+        self::assertSame('confirmed', $this->reviewStatus());
+    }
+
+    /**
+     * Two batches with a `device.ready` of one entry are decided one after the other (ready-step.md): the batch takes
+     * the online entry's row lock before it reads who holds it. Another request holding it (not committed yet) is a
+     * second database connection; this test's statements give up after 200 ms instead of waiting.
+     */
+    public function testAReadyWaitsForTheEntryLockedByAnotherBatch(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $databaseUrl = $_ENV['DATABASE_URL'] ?? null;
+        self::assertIsString($databaseUrl);
+        $url = parse_url($databaseUrl);
+        self::assertIsArray($url);
+        $otherRequest = new \PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $url['host'] ?? 'postgres', $url['port'] ?? 5432, ltrim($url['path'] ?? '', '/')),
+            $url['user'] ?? null,
+            $url['pass'] ?? null,
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $otherRequest->beginTransaction();
+        $otherRequest->query(sprintf("SELECT id FROM online_entry WHERE id = '%s' FOR UPDATE", OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED));
+        $this->connection->executeStatement("SET LOCAL lock_timeout = '200ms'");
+        $waited = null;
+
+        try {
+            $this->record(self::NOTEBOOK, [self::readyByItself($startMs - 3_000, cameraOk: true)]);
+        } catch (HandlerFailedException $exception) {
+            for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof \Doctrine\DBAL\Exception\DriverException && $cause->getSQLState() === '55P03') {
+                    $waited = $cause->getQuery()?->getSQL();
+                }
+            }
+        } finally {
+            $otherRequest->rollBack();
+        }
+
+        self::assertIsString($waited, 'the ready waited for the entry\'s row lock');
+        self::assertStringContainsString('online_entry', $waited);
+        self::assertStringContainsString('FOR UPDATE', $waited);
+    }
+
+    /**
+     * A page ready by itself after the 4 s without the clock's sync (ready-step.md) and a Done on that clock, still
+     * never synced: how far off the time is nobody knows - a host decides
+     */
+    public function testADoneOnAClockNeverSyncedWaitsForAHost(): void
+    {
+        $this->connection->executeStatement("UPDATE online_round SET camera_mode = 'none', confirmation = 'automatic' WHERE round_id = :round", ['round' => self::ROUND]);
+        $this->entityManager()->clear();
+        $startMs = $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        $unsynced = static fn (array $event): array => ['rttMs' => null] + $event;
+        $ready = self::event('device.ready', $startMs + 2_000, [
+            'takeover' => false,
+            'auto' => true,
+            'paired' => false,
+            'roles' => ['camera' => true, 'controls' => true, 'sound' => true],
+            'camera' => ['ok' => false],
+            'clock' => ['offsetMs' => 0, 'rttMs' => null, 'errorMs' => null],
+        ]);
+        $this->record(self::CAMERA, [$unsynced($ready)]);
+        $this->record(self::CAMERA, [$unsynced(self::event('finish.button', $nowMs - 40_000))]);
+        $this->everythingArrivedAfter(300);
+
+        self::assertContains(OnlineReviewFlag::CLOCK_UNSURE, $this->reviewCodes());
+        $this->autoConfirm();
+        self::assertSame('pending', $this->reviewStatus());
+    }
+
     public function testADevicePairedElsewhereDoesNotJoinThePairOfTheEntry(): void
     {
         $startMs = $this->startOnlineRound();
@@ -646,6 +913,16 @@ final class TwoDevicesTest extends KernelTestCase
     private static function ready(int $clientMs, bool $camera, bool $controls, bool $sound, bool $paired = true, bool $takeover = false): array
     {
         return self::event('device.ready', $clientMs, ['takeover' => $takeover, 'paired' => $paired, 'roles' => ['camera' => $camera, 'controls' => $controls, 'sound' => $sound]]);
+    }
+
+    /**
+     * The `device.ready` a page sends by itself (ready-step.md) - a device alone, as the compete page sends it
+     *
+     * @return array<string, mixed>
+     */
+    private static function readyByItself(int $clientMs, bool $cameraOk): array
+    {
+        return self::event('device.ready', $clientMs, ['takeover' => false, 'auto' => true, 'paired' => false, 'roles' => ['camera' => true, 'controls' => true, 'sound' => true], 'camera' => ['ok' => $cameraOk]]);
     }
 
     /**

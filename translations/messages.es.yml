@@ -19687,6 +19687,7 @@ league_manage:
     errors:
         empty: "Escribe un nombre."
         too_long: "Es demasiado largo."
+        nights_not_yours: "Esto sacaría noches de la liga. Solo puede hacerlo el equipo de %home%."
         duplicate: "Dos elementos tienen el mismo nombre."
         duplicate_divisions: "Dos divisiones tienen el mismo nombre."
         duplicate_sides: "Dos bandos tienen el mismo nombre."
@@ -19794,6 +19795,12 @@ league_manage:
         remove_text: "Ya no podrá abrir las páginas de la liga ni introducir resultados de sus noches. Lo que hizo se conserva."
         removed: "Gestor quitado. Lo que hizo se conserva."
         nights_need_event: "Las noches las añade quien gestiona el evento al que pertenecen."
+        nights_stay:
+            first: "La primera división saca las noches de la liga, por eso solo puede añadirla el equipo de %home%."
+            remove: "Solo el equipo de %home% puede eliminarla: sus noches saldrían de la liga."
+            night: "Solo el equipo de %home% puede sacar esta noche de la liga."
+        online_night_waits: "Esta noche se cronometra online y todavía no está todo decidido. Podrás publicarla cuando termine y los anfitriones hayan decidido todos los resultados."
+        stay_on_move: "Los gestores propios de la liga se mantienen. Podrán introducir y publicar los resultados de sus noches en los eventos del nuevo lugar."
         remove_night_help: "Sus resultados dejan de contar para la tabla. La noche y sus resultados siguen en el evento. Solo quien gestiona el evento puede añadirla de nuevo."
     rules:
         family:
@@ -20262,6 +20269,7 @@ league_manage:
         more: "Más acciones"
         rename: "Nombre y descripción"
     night:
+        event_not_public: "Un evento que no es público"
         entered: "%done% de %total% introducidos"
         state:
             upcoming: "Por jugar"

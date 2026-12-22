@@ -19680,6 +19680,7 @@ league_manage:
     errors:
         empty: "Saisissez un nom."
         too_long: "C'est trop long."
+        nights_not_yours: "Cela retirerait des soirées de la ligue. Seule l'équipe de %home% peut le faire."
         duplicate: "Deux éléments portent le même nom."
         duplicate_divisions: "Deux divisions portent le même nom."
         duplicate_sides: "Deux camps portent le même nom."
@@ -19787,6 +19788,12 @@ league_manage:
         remove_text: "Cette personne ne pourra plus ouvrir les pages de la ligue ni saisir les résultats de ses soirées. Ce qu'elle a fait est conservé."
         removed: "Gestionnaire retiré. Ce qui a été fait est conservé."
         nights_need_event: "Les soirées sont ajoutées par ceux qui gèrent l'événement auquel elles appartiennent."
+        nights_stay:
+            first: "La première division retire les soirées de la ligue : seule l'équipe de %home% peut donc l'ajouter."
+            remove: "Seule l'équipe de %home% peut la supprimer : ses soirées quitteraient la ligue."
+            night: "Seule l'équipe de %home% peut retirer cette soirée de la ligue."
+        online_night_waits: "Cette soirée est chronométrée en ligne et tout n'est pas encore décidé. Vous pourrez la publier une fois terminée, quand les hôtes auront statué sur tous les résultats."
+        stay_on_move: "Les gestionnaires propres à la ligue restent. Ils pourront saisir et publier les résultats de ses soirées lors des événements du nouveau rattachement."
         remove_night_help: "Ses résultats ne comptent plus dans le tableau. La soirée et ses résultats restent sur l'événement. Seuls ceux qui gèrent l'événement peuvent l'ajouter de nouveau."
     rules:
         family:
@@ -20255,6 +20262,7 @@ league_manage:
         more: "Plus d'actions"
         rename: "Nom et description"
     night:
+        event_not_public: "Un événement non public"
         entered: "%done% sur %total% saisis"
         state:
             upcoming: "À venir"

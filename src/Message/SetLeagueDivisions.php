@@ -15,11 +15,13 @@ readonly final class SetLeagueDivisions implements SerializedByLock
 {
     /**
      * @param list<LeagueNamedItem> $divisions
+     * @param null|string $actingPlayerId null = the internal API; a league's manager is refused a change that takes nights out of the league (LeagueInputRefused::NIGHTS_NOT_YOURS)
      */
     public function __construct(
         public string $leagueId,
         public array $divisions,
         public bool $confirmClearing = false,
+        public null|string $actingPlayerId = null,
     ) {
     }
 

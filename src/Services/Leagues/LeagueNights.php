@@ -13,11 +13,13 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
 use SpeedPuzzling\Web\Value\RoundDay;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The nights of a league for its manage pages (overview, weeks): day, place to enter times, how many results are in.
  * Counts and state only for nights of events the viewer may edit (LeagueHomeAccess - the rule of the results entry);
  * puzzles by the site's own rule for everybody (RoundPuzzlesVisibleNow), so a secret one is only counted.
+ * A night of an event the viewer neither works with nor could open (somebody else's draft) keeps its day, never its name.
  */
 readonly final class LeagueNights
 {
@@ -27,6 +29,7 @@ readonly final class LeagueNights
         private LeagueHomeAccess $leagueHomeAccess,
         private LeagueRoundRights $leagueRoundRights,
         private ClockInterface $clock,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -48,6 +51,8 @@ readonly final class LeagueNights
             $mayEdit[$fact['competition_id']] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $fact['competition_id']);
             $editable = $mayEdit[$fact['competition_id']];
             $works = $editable || $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $leagueId, (string) $roundId, $fact['competition_id']);
+            // An event the viewer neither works with nor could open is not named, as in the puzzle plan - it may be a draft
+            $named = $works || $fact['public'];
             $timezone = new DateTimeZone($fact['timezone']);
             $day = new DateTimeImmutable($fact['starts_at']->setTimezone($timezone)->format('Y-m-d'), new DateTimeZone('UTC'));
             $today = $now->setTimezone($timezone)->format('Y-m-d');
@@ -58,10 +63,10 @@ readonly final class LeagueNights
             $nights[$roundId] = new LeagueNight(
                 roundId: $roundId,
                 competitionId: $fact['competition_id'],
-                competitionName: $fact['competition_name'],
-                roundName: $fact['round_name'],
+                competitionName: $named ? $fact['competition_name'] : $this->translator->trans('league_manage.night.event_not_public'),
+                roundName: $named ? $fact['round_name'] : '',
                 place: $fact['place'],
-                ownName: LeagueNightName::beyond($fact['round_name'], $day, [$fact['competition_name'], ...$shownBeside[$roundId] ?? []]),
+                ownName: $named === false ? '' : LeagueNightName::beyond($fact['round_name'], $day, [$fact['competition_name'], ...$shownBeside[$roundId] ?? []]),
                 startsAt: $fact['starts_at'],
                 day: $day,
                 time: $fact['time_known'] ? new EventTime($fact['starts_at'], $fact['timezone']) : null,

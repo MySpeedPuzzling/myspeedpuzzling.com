@@ -19683,6 +19683,7 @@ league_manage:
     errors:
         empty: "Vyplň název."
         too_long: "Toto je příliš dlouhé."
+        nights_not_yours: "Tím by se z ligy odebraly večery. To může udělat jen tým „%home%“."
         duplicate: "Dvě položky mají stejný název."
         duplicate_divisions: "Dvě divize mají stejný název."
         duplicate_sides: "Dvě strany mají stejný název."
@@ -19790,6 +19791,12 @@ league_manage:
         remove_text: "Stránky ligy už neotevře a výsledky jejích večerů už nezadá. Co udělal(a), zůstane."
         removed: "Správce odebrán. Co udělal(a), zůstává."
         nights_need_event: "Večery přidává ten, kdo spravuje akci, ke které patří."
+        nights_stay:
+            first: "První divize odebere večery z ligy, proto ji může přidat jen tým „%home%“."
+            remove: "Odebrat to může jen tým „%home%“: z ligy by zmizely i večery, které sem patří."
+            night: "Odebrat tento večer z ligy může jen tým „%home%“."
+        online_night_waits: "Tenhle večer se měří online a ještě není o všem rozhodnuto. Zveřejnit ho můžeš, až skončí a pořadatel rozhodne o všech výsledcích."
+        stay_on_move: "Správci samotné ligy zůstanou. Budou moct zadávat a zveřejňovat výsledky jejích večerů na akcích, které patří tam, kam ligu přesuneš."
         remove_night_help: "Jeho výsledky se přestanou počítat do tabulky. Večer i výsledky zůstanou u akce. Znovu ho může přidat jen ten, kdo akci spravuje."
     rules:
         family:
@@ -20258,6 +20265,7 @@ league_manage:
         more: "Další možnosti"
         rename: "Název a popis"
     night:
+        event_not_public: "Neveřejná akce"
         entered: "Zadáno %done% z %total%"
         state:
             upcoming: "Teprve bude"

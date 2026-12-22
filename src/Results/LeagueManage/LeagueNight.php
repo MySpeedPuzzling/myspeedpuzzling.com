@@ -21,8 +21,9 @@ readonly final class LeagueNight implements RoundToWorkOn
     public function __construct(
         public string $roundId,
         public string $competitionId,
+        // "An event that is not public" when the viewer may not know which
         public string $competitionName,
-        // As the organiser named it
+        // As the organiser named it, '' when the viewer may not know the event
         public string $roundName,
         // Where in the league it is played, '' when the week says none
         public string $place,

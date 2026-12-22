@@ -19941,6 +19941,7 @@ league_manage:
     errors:
         empty: "Fill in a name."
         too_long: "This is too long."
+        nights_not_yours: "This would take nights out of the league. Only the team of %home% can do that."
         duplicate: "Two items have the same name."
         duplicate_divisions: "Two divisions have the same name."
         duplicate_sides: "Two sides have the same name."
@@ -20048,6 +20049,12 @@ league_manage:
         remove_text: "They can no longer open the league's pages or enter results of its nights. What they did stays."
         removed: "Manager removed. What they did stays."
         nights_need_event: "Nights are added by whoever manages the event they belong to."
+        nights_stay:
+            first: "The first division takes the nights out of the league, so only the team of %home% can add it."
+            remove: "Only the team of %home% can remove it: its nights would leave the league."
+            night: "Only the team of %home% can take this night out of the league."
+        online_night_waits: "This night is timed online and not everything is decided yet. You can publish it once it is over and its hosts have decided every result."
+        stay_on_move: "The league's own managers stay. They can enter and publish results of its nights at the new home's events."
         remove_night_help: "Its results no longer count in the table. The night and its results stay on the event. Only somebody who manages the event can add it again."
     rules:
         family:
@@ -20516,6 +20523,7 @@ league_manage:
         more: "More actions"
         rename: "Name and description"
     night:
+        event_not_public: "An event that is not public"
         entered: "%done% of %total% entered"
         state:
             upcoming: "To come"

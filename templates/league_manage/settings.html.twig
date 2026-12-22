@@ -74,7 +74,12 @@
                     {% if category_locked %}{% do form.category.setRendered %}{% endif %}
                     {% if form.home is defined %}
                         {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, open: refused and not form.home.vars.valid} %}
-                            {% block panel %}{{ form_row(form.home, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                            {% block panel %}
+                                {{- form_row(form.home, {row_attr: {class: 'mb-0'}}) -}}
+                                {%- if home_teams|filter(t => t.kind == constant('SpeedPuzzling\\Web\\Results\\LeagueManage\\LeagueHomeTeam::MANAGERS')) is not empty -%}
+                                    <p class="form-text mb-0" data-league-managers-stay>{{ 'league_manage.managers.stay_on_move'|trans }}</p>
+                                {%- endif -%}
+                            {% endblock %}
                         {% endembed %}
                     {% else %}
                         {# Where it belongs and its logo are its home's team's (docs/features/leagues/managers.md) #}

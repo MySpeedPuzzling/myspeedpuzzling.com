@@ -100,10 +100,15 @@ final class LeagueManagerRightsMatrixTest extends WebTestCase
     // Whoever may edit the event as well: without that they refuse a manager, by the event's own right
     private const array NEEDS_THE_EVENT_TOO = ['league_add_rounds'];
 
+    // Open, and nothing there: every id of the test is real, but the entry to link is a field nobody filled in
+    private const array NOTHING_THERE = ['league_entry_link'];
+
     private const string MANAGER = PlayerFixture::PLAYER_REGULAR;
     private const string REFEREE = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
 
+    /** @var array<string, string> */
+    private array $nothingThere = [];
     private KernelBrowser $browser;
     private Connection $database;
 
@@ -204,6 +209,8 @@ final class LeagueManagerRightsMatrixTest extends WebTestCase
         }
 
         self::assertSame(self::sorted([...$leagueRoutes, ...$roundRoutes]), $this->openRoutes());
+        // A 404 is no answer: never "open" but for the listed ones, which say it to those who may open them
+        self::assertSame(self::sorted(array_values(array_intersect(self::NOTHING_THERE, $leagueRoutes))), self::sorted(array_values($this->nothingThere)));
     }
 
     /**
@@ -297,7 +304,19 @@ final class LeagueManagerRightsMatrixTest extends WebTestCase
                 continue;
             }
 
-            $answers = array_map(fn (string $method): bool => $this->isRefused($this->answer($name, $route, $method, $roundId)) === false, array_values(array_intersect($route->getMethods(), ['GET', 'POST'])));
+            $answers = [];
+
+            foreach (array_intersect($route->getMethods(), ['GET', 'POST']) as $method) {
+                $status = $this->answer($name, $route, $method, $roundId);
+                self::assertLessThan(500, $status, $method . ' ' . $name);
+
+                if ($status === Response::HTTP_NOT_FOUND) {
+                    $this->nothingThere[$name] = $name;
+                }
+
+                $answers[] = $this->isRefused($status) === false;
+            }
+
             // Reading and writing are one right
             self::assertCount(1, array_unique($answers), $name);
 
@@ -361,12 +380,16 @@ final class LeagueManagerRightsMatrixTest extends WebTestCase
             return Response::HTTP_UNAUTHORIZED;
         }
 
+        // SilentFormSubmissionGuard of the tests: a POST without the form's fields is no submit, so the page came
+        if ($response->getStatusCode() === 500 && str_contains((string) $response->getContent(), 'was answered with a 200 page')) {
+            return Response::HTTP_OK;
+        }
+
         return $response->getStatusCode();
     }
 
     private function isRefused(int $status): bool
     {
-        // A round's or league's own 404 never happens here (every id is real), but for an upload that is not there
         return in_array($status, [Response::HTTP_UNAUTHORIZED, Response::HTTP_FORBIDDEN], true);
     }
 

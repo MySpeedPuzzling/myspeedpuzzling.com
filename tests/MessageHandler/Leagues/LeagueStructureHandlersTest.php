@@ -403,8 +403,19 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
             $weeks[] = new LeagueWeekSetting(LeagueFixture::week($week), null, $this->startsOn($week), rounds: $rounds);
         }
 
-        // A player who cannot edit the venues may still re-save the rounds the league holds
-        $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, $weeks, $version, PlayerFixture::PLAYER_REGULAR));
+        // A player who cannot edit the venues takes no round out, as they could not put it back - and may re-save those the
+        // league holds
+        try {
+            $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, $weeks, $version, PlayerFixture::PLAYER_REGULAR));
+            self::fail('LeagueInputRefused expected');
+        } catch (LeagueInputRefused $refused) {
+            self::assertSame(LeagueInputRefused::NIGHTS_NOT_YOURS, $refused->reason);
+        }
+
+        $this->clear();
+        $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, $weeks, $version, PlayerFixture::PLAYER_WITH_STRIPE));
+        $this->clear();
+        $this->messageBus->dispatch(new SetLeagueWeeks(LeagueFixture::LEAGUE_PAIRS, $weeks, $this->weeksVersion(LeagueFixture::LEAGUE_PAIRS), PlayerFixture::PLAYER_REGULAR));
         self::assertSame(14, $this->rows('SELECT COUNT(*) FROM league_week_round'));
 
         $add = new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [new LeagueRoundToAdd(new LeagueWeekRoundSetting(LeagueFixture::round('a', 'competitive', 5), LeagueFixture::LEAGUE_DIVISION_COMPETITIVE))], PlayerFixture::PLAYER_REGULAR);

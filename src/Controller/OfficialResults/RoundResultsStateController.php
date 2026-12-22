@@ -95,7 +95,9 @@ final class RoundResultsStateController extends AbstractController
 
         // A league's manager (docs/features/leagues/managers.md) enters the rounds of their league only - the event's others
         // are not told
-        if ($this->isGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competition->id->toString()) === false) {
+        $wholeEvent = $this->isGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competition->id->toString());
+
+        if ($wholeEvent === false) {
             $managed = $this->getLeagueManagerRounds->forPlayer($authorised);
             $rounds = array_values(array_filter($rounds, static fn (RoundResultsOverview $overview): bool => $managed->hasRound($overview->roundId)));
         }
@@ -169,6 +171,8 @@ final class RoundResultsStateController extends AbstractController
             $state['viewer'] = [
                 'playerId' => $authorised,
                 'organiser' => $organiser,
+                // A league's manager only: a tag's own address opens no other round of the event for them
+                ...($wholeEvent ? [] : ['leagueOnly' => true]),
             ];
         }
 

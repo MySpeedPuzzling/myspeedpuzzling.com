@@ -5,7 +5,7 @@
     weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
     night), error_field ('day'|'time' when the error is about the night's date or start time - said at that field),
     week_nights (the week's nights) + nights (round id => LeagueNight) for the rest of its evening, is_main (the ONE
-    night of the page with the solid button), typed_start ({day, time} typed before a refused save, else null).
+    night of the page with the solid button), home_team (the viewer is on the home's team), typed_start ({day, time} typed before a refused save, else null).
 #}
 {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
 {% set league_id = league.id.toString %}
@@ -17,6 +17,8 @@
 {% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
 {# Nothing to do there now: to come, or published #}
 {% set works = fact and fact.mayEnterResults and night.saved %}
+{# A league's manager takes out no night they could not put back (LeagueRounds::assertMayLeave()) #}
+{% set may_leave = home_team or not fact or fact.mayEdit or not night.saved %}
 {% set quiet = works and not fact.today and fact.state.value in ['upcoming', 'published'] %}
 <li class="mng-row mng-row--editable" id="{{ night.anchor }}" data-league-week-round="{{ night.roundId }}">
     <input type="hidden" name="{{ name }}[roundId]" value="{{ night.roundId }}">
@@ -152,12 +154,13 @@
                 <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
                 <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
                 <div class="mng-edit-rare">
-                    <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
+                    {% if may_leave %}<button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
                         data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
                         data-mng-confirm-text="{{ (fact and not fact.mayEdit ? 'league_manage.managers.remove_night_help' : 'league_manage.weeks.remove_night_help')|trans }}"
-                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>
+                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>{% endif %}
                 </div>
             </div>
+            {% if not may_leave %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.night'|trans({'%home%': league.homeName}) }}</p>{% endif %}
         </div>
     </details>
 </li>

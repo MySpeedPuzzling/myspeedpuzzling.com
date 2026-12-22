@@ -7,7 +7,8 @@
     errors ({divisions, sides}: null|string), in_use (null|LeagueDivisionsInUse - the question before a division goes that
     teams or nights use), short_names (division id => its short mark), moving ({fromEvent, tables, events: the divisions of
     the events of the league's nights, each with the league division it is} - the "Moving between divisions" card,
-    moving-divisions.md Part 1), events (list<LeagueEventDivisionsCount>: the way to each event's own divisions).
+    moving-divisions.md Part 1), events (list<LeagueEventDivisionsCount>: the way to each event's own divisions), kept_by_nights ({first, division id}: what a
+    league's manager may not do, as nights would leave the league).
 #}
 
 {% set league_id = league.id.toString %}
@@ -105,17 +106,20 @@
                                                         <span class="visually-hidden" role="status" data-organizer-edit-form-moved></span>
                                                     {% endif %}
                                                     {# The pressed button's empty name comes after the field's, so it is the one read. A division in use is asked about by the answer (in_use) #}
-                                                    <button type="submit" class="mng-quiet mng-quiet--danger" name="items[{{ n }}][name]" value="" data-league-list-remove="{{ row.id }}"
-                                                        {%- if list == 'sides' or not used %} data-mng-confirm="{{ 'league_manage.divisions.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ count.teams > 0 ? 'league_manage.divisions.side_teams_stay'|trans({'%count%': count.teams}) }}" data-mng-confirm-danger{% endif %}>{{ 'organizer.remove'|trans }}</button>
+                                                    {% if kept_by_nights[row.id] is not defined %}<button type="submit" class="mng-quiet mng-quiet--danger" name="items[{{ n }}][name]" value="" data-league-list-remove="{{ row.id }}"
+                                                        {%- if list == 'sides' or not used %} data-mng-confirm="{{ 'league_manage.divisions.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ count.teams > 0 ? 'league_manage.divisions.side_teams_stay'|trans({'%count%': count.teams}) }}" data-mng-confirm-danger{% endif %}>{{ 'organizer.remove'|trans }}</button>{% endif %}
                                                 </div>
                                             </div>
+                                            {% if kept_by_nights[row.id] is defined %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.remove'|trans({'%home%': league.homeName}) }}</p>{% endif %}
                                         </div>
                                     </details>
                                 </li>
                                 {% set n = n + 1 %}
                             {% endfor %}
                         </ul>
-                        {% if new is not empty %}
+                        {% if list == 'divisions' and rows is empty and kept_by_nights.first is defined %}
+                            <p class="mng-table-note" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.first'|trans({'%home%': league.homeName}) }}</p>
+                        {% elseif new is not empty %}
                             {% set typed = new|filter(row => row.name|trim is not empty) is not empty %}
                             <div class="mng-card-foot">
                                 <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ ('league_manage.divisions.add_' ~ list)|trans }}"{{ typed ? ' open' }}>

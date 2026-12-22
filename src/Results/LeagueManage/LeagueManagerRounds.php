@@ -37,4 +37,21 @@ readonly final class LeagueManagerRounds
     {
         return in_array(strtolower($competitionId), $this->rounds[strtolower($leagueId)] ?? [], true);
     }
+
+    /**
+     * The event's rounds the player manages results of, whichever of their leagues each is in
+     *
+     * @return list<string>
+     */
+    public function roundsOfEvent(string $competitionId): array
+    {
+        $competitionId = strtolower($competitionId);
+        $ofEvent = [];
+
+        foreach ($this->rounds as $rounds) {
+            $ofEvent += array_filter($rounds, static fn (string $ofCompetition): bool => $ofCompetition === $competitionId);
+        }
+
+        return array_map(strval(...), array_keys($ofEvent));
+    }
 }

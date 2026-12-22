@@ -123,6 +123,8 @@
                 {% set name = 'weeks[' ~ i ~ ']' %}
                 {% set title = _self.label(week, loop.index, season_word) %}
                 {% set nights_count = week.nights|length %}
+                {# A league's manager removes no week with a night they could not put back (LeagueRounds::assertMayLeave()) #}
+                {% set kept_by_nights = not on_home_team and week.nights|filter(night => night.saved and nights[night.roundId] is defined and not nights[night.roundId].mayEdit) is not empty %}
                 {# A week that is over and published needs nothing any more: its nights are one line until asked for #}
                 {% set finished = nights_count > 0 and week.nights|filter(night => night.open or (nights[night.roundId].state.value ?? '') != 'published') is empty %}
                 <section class="mng-card mng-card--list"{% if week.id is not empty %} id="week-{{ week.id }}"{% endif %} data-league-week="{{ week.id ?: 'new' }}" data-organizer-edit-form-item>
@@ -150,14 +152,15 @@
                                         <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'league_manage.weeks.move_down'|trans }}</button>
                                         <span class="mng-moved" role="status" data-organizer-edit-form-moved></span>
                                     {% endif %}
-                                    <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-remove
+                                    {% if not kept_by_nights %}<button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-remove
                                         data-controller="league-week-remove" data-action="league-week-remove#count"
                                         data-league-week-remove-texts-value="{{ (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|league_trans({'%count%': n}))|json_encode }}"
                                         data-mng-confirm="{{ 'league_manage.weeks.remove_week_question'|trans({'%week%': week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index})}) }}"
                                         data-mng-confirm-text="{{ 'league_manage.weeks.remove_week_help'|league_trans({'%count%': nights_count}) }}"
-                                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|league_trans }}</button>
+                                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|league_trans }}</button>{% endif %}
                                     </div>
                                 </div>
+                                {% if kept_by_nights %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.remove'|trans({'%home%': league.homeName}) }}</p>{% endif %}
                             </div>
                         </details>
                     </div>
@@ -182,6 +185,7 @@
                                     week_nights: week.nights,
                                     nights: nights,
                                     typed_start: unsaved ? typed_starts[night.roundId] ?? null : null,
+                                    home_team: on_home_team,
                                     is_main: now.main and now.main.roundId == night.roundId,
                                 }, with_context: false) }}
                             {% endfor %}

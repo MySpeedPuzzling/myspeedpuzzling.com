@@ -12,7 +12,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 /**
  * The nights of a league's manage pages in one statement: when and where each is, and how many of its entries have a
  * result - counted as the results desk counts them (GetRoundResultsOverview: solo = its people going to the event, pairs
- * and teams = its teams). Organiser-only: LeagueNights decides which nights' counts the viewer may read.
+ * and teams = its teams). Organiser-only: LeagueNights decides which nights' counts the viewer may read, and whether a
+ * night of an event that is not `public` is named to them.
  */
 readonly final class GetLeagueNightFacts
 {
@@ -24,19 +25,21 @@ readonly final class GetLeagueNightFacts
     /**
      * @param list<string> $alsoRoundIds nights to describe that are not in the league (a refused save shows them)
      *
-     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> by round id
+     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> by round id
      */
     public function ofLeague(string $leagueId, array $alsoRoundIds = []): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
+        $public = IsCompetitionPubliclyVisible::SQL_CONDITION;
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
     cr.name AS round_name,
     c.id::text AS competition_id,
     c.name AS competition_name,
+    {$public} AS public,
     to_char(c.date_from, 'YYYY-MM-DD') AS event_from,
     to_char(c.date_to, 'YYYY-MM-DD') AS event_to,
     cr.starts_at,
@@ -93,6 +96,7 @@ SQL, [
                 'round_name' => $row['round_name'],
                 'competition_id' => $row['competition_id'],
                 'competition_name' => $row['competition_name'],
+                'public' => $row['public'],
                 'starts_at' => new DateTimeImmutable($row['starts_at'], new \DateTimeZone('UTC')),
                 'timezone' => RoundTimezone::resolve($row['timezone'], $row['competition_country'], $row['series_country']),
                 'time_known' => $row['time_known'],

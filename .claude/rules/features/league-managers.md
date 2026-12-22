@@ -34,6 +34,10 @@ without being on its home's team, and enters and publishes the results of its ni
   first, "Enter times" and publishing the second.
 - **A round the league does not hold needs `COMPETITION_EDIT`**, to add it and to be told about it
   (`LeagueRounds::weekRound()`, `LeagueCandidateRounds`).
+- **A change that takes nights out of the league** asks `LeagueRounds::assertMayLeave()`: a manager could not put them back.
+- **People, names, puzzles:** a manager is told only people entered in the league's nights (`isOnlyManagerFor()`), never the
+  name of a draft event elsewhere, and a secret puzzle no sooner than everybody. An online night they publish only once
+  its hosts decided it (`OnlineRoundDecided`).
 - In a template of `league_manage/`: a link to the home, the wizard, the upload or an event stands behind
   `on_home_team` or `COMPETITION_EDIT` (`testNoPageOfTheLeagueLeadsAManagerIntoARefusal` follows every link).
 - The list of managers and teams is for organiser pages only.

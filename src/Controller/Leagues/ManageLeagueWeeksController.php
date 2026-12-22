@@ -266,7 +266,7 @@ final class ManageLeagueWeeksController extends AbstractController
                 isset($nights[$refusedRoundId]) => $this->leagueWeeksChange->labelOfNew($nights[$refusedRoundId]),
                 default => '',
             };
-            $error = $this->refusalText($refused, $refusedNight, $refusedRoundId !== null ? $this->leagueWeeksChange->weeksOf($refusedRoundId, $savedRows, $league->rules()->seasonWord) : '');
+            $error = $this->refusalText($refused, $refusedNight, $refusedRoundId !== null ? $this->leagueWeeksChange->weeksOf($refusedRoundId, $savedRows, $league->rules()->seasonWord) : '', $league->homeName());
         }
 
         // The events a new night can be created at: the ones this league plays at first, the organiser's others apart
@@ -302,6 +302,15 @@ final class ManageLeagueWeeksController extends AbstractController
             $inWeeks[$candidate->roundId] = $this->leagueWeeksChange->weeksOf($candidate->roundId, $savedRows, $league->rules()->seasonWord);
         }
 
+        $places = self::placesOf($weekRounds);
+
+        // Named as the nights are: an event the viewer may not know of is not
+        foreach ($nights as $night) {
+            if (isset($places[$night->competitionId])) {
+                $places[$night->competitionId]['name'] = $night->competitionName;
+            }
+        }
+
         $response = $this->render('league_manage/weeks.html.twig', [
             'league' => $league,
             'weeks' => $pageWeeks,
@@ -309,7 +318,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'sides' => $sides,
             'nights' => $nights,
             'now' => LeagueNightsNow::of($nights),
-            'places' => self::placesOf($weekRounds),
+            'places' => $places,
             'candidates' => $candidates,
             'in_weeks' => $inWeeks,
             'in_no_week' => $inNoWeek,
@@ -399,7 +408,7 @@ final class ManageLeagueWeeksController extends AbstractController
         return $moved;
     }
 
-    private function refusalText(LeagueRoundRefused|LeagueInputRefused|LeagueAccessDenied $refused, string $night, string $savedIn): string
+    private function refusalText(LeagueRoundRefused|LeagueInputRefused|LeagueAccessDenied $refused, string $night, string $savedIn, string $home): string
     {
         if ($refused instanceof LeagueRoundRefused) {
             // A night that is gone has no name any more
@@ -424,7 +433,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'weeks' => League::MAX_WEEKS,
             'place' => LeagueWeekRound::PLACE_MAX_LENGTH,
             default => League::MAX_WEEK_ROUNDS,
-        }]);
+        }, '%home%' => $home]);
     }
 
     /**

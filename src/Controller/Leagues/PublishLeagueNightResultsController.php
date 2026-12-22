@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundDecided;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,7 +31,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * it, who never opens the event's Results desk (docs/features/leagues/managers.md). LEAGUE_MANAGE, and the night is in THIS
  * league and its results are the viewer's to work with (LeagueRoundRights) - read again on every press. The same messages and
  * live signals as the desk (PublishRoundResultsController); a puzzle the stopwatch missed is never revealed from here - that
- * is the event's.
+ * is the event's. Nor is an online night published before its hosts decided every result (OnlineRoundDecided): what waits
+ * there, a league's manager does not see.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class PublishLeagueNightResultsController extends AbstractController
@@ -41,6 +43,7 @@ final class PublishLeagueNightResultsController extends AbstractController
         private readonly LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private readonly LeagueRoundRights $leagueRoundRights,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly OnlineRoundDecided $onlineRoundDecided,
         private readonly OfficialResultsLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
     ) {
@@ -78,7 +81,9 @@ final class PublishLeagueNightResultsController extends AbstractController
         $roundId = $round->id->toString();
         $competitionId = $round->competition->id->toString();
 
-        if ($request->request->getBoolean('publish')) {
+        if ($request->request->getBoolean('publish') && $this->onlineRoundDecided->check($round) === false) {
+            $this->addFlash('warning', $this->translator->trans('league_manage.managers.online_night_waits'));
+        } elseif ($request->request->getBoolean('publish')) {
             // The first publish of an unboxed round lets its pictures out - read before the dispatch
             $picturesComeOut = $round->keepsPicturesUnboxed();
             $released = $this->messageBus->dispatch(new PublishRoundResults($competitionId, $roundId))->last(HandledStamp::class)?->getResult();

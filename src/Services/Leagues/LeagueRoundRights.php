@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Query\GetLeagueManagerRounds;
 
 /**
@@ -36,5 +37,17 @@ readonly final class LeagueRoundRights
     {
         return $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $competitionId)
             || ($viewerPlayerId !== null && $this->getLeagueManagerRounds->forPlayer($viewerPlayerId)->hasEvent($competitionId, $leagueId));
+    }
+
+    /**
+     * Neither on the team of the league's home nor an editor of the event: a league's manager as far as this event goes. A
+     * night of it they take out of the league they could never put back, and its people beyond the league's nights are not
+     * theirs to know. Null = the internal API, never only a manager.
+     */
+    public function isOnlyManagerFor(null|string $playerId, League $league, string $competitionId): bool
+    {
+        return $playerId !== null
+            && $this->leagueHomeAccess->isOnHomeTeam($playerId, $league->series, $league->organization) === false
+            && $this->leagueHomeAccess->canEditCompetition($playerId, $competitionId) === false;
     }
 }

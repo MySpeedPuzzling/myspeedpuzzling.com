@@ -7,16 +7,15 @@ namespace SpeedPuzzling\Web\Controller\Admin\PuzzleBoxes;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxSuggestionAlreadyDecided;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxSuggestionNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
-use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\AnswerPuzzleBoxesSeparate;
 use SpeedPuzzling\Web\Message\AnswerPuzzlesAreTheSame;
 use SpeedPuzzling\Web\Message\ConfirmPuzzleBoxSuggestion;
-use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxForEditing;
@@ -33,6 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -72,6 +72,10 @@ final class PuzzleBoxCardController extends AbstractController
 
             try {
                 return $this->answer($request, $card, $moderatorId);
+            } catch (PuzzleBoxChangedMeanwhile $exception) {
+                $this->addFlash('warning', $exception->getMessage());
+
+                return $this->redirect($request->getRequestUri(), Response::HTTP_SEE_OTHER);
             } catch (InvalidPuzzleBox $exception) {
                 $error = $exception->getMessage();
             } catch (PuzzleNotFound) {
@@ -91,7 +95,13 @@ final class PuzzleBoxCardController extends AbstractController
             }
         }
 
-        $editor = $this->getPuzzleBoxForEditing->draft($card->puzzleIds);
+        try {
+            $editor = $this->getPuzzleBoxForEditing->draft($card->puzzleIds);
+        } catch (PuzzleIsStillSecret) {
+            $this->addFlash('warning', 'A competition keeps a puzzle of that box secret - it waits for the reveal.');
+
+            return $this->redirectToRoute('admin_puzzle_boxes', status: Response::HTTP_SEE_OTHER);
+        }
 
         if ($error !== null) {
             $submitted = SubmittedPuzzleBox::fromRequest($request);
@@ -105,6 +115,8 @@ final class PuzzleBoxCardController extends AbstractController
             'card' => $card,
             'editor' => $editor,
             'error' => $error,
+            // Asked once whether really all of more than two pictures are one puzzle - the same answer again says yes
+            'confirm_all_same' => $error !== null && $request->request->getString('answer') === self::SAME && array_diff($card->puzzleIds, SubmittedPuzzleBox::puzzleIds($request)) === [],
             'escalation' => $escalation,
             'locked' => $escalation?->isOpen() === true && $isAdmin === false,
             'can_escalate' => $card->isPending() && $isAdmin === false && $escalation?->isOpen() !== true,
@@ -116,6 +128,7 @@ final class PuzzleBoxCardController extends AbstractController
      * @throws InvalidPuzzleBox
      * @throws PuzzleNotFound
      * @throws PuzzleBoxNotFound
+     * @throws PuzzleBoxChangedMeanwhile
      * @throws PuzzleIsStillSecret
      * @throws PuzzleBoxSuggestionAlreadyDecided
      * @throws ModerationItemWithTheTeam
@@ -123,47 +136,57 @@ final class PuzzleBoxCardController extends AbstractController
     private function answer(Request $request, PuzzleBoxCard $card, string $moderatorId): Response
     {
         $submitted = SubmittedPuzzleBox::fromRequest($request);
+        $mergeRequestId = $request->query->getString('merge_request') ?: null;
 
         switch ($request->request->getString('answer')) {
             case self::ONE_BOX:
                 $boxId = $request->request->getString('box');
-                $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
+                $closed = $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
                     suggestionId: $card->id,
                     moderatorId: $moderatorId,
                     name: $submitted->name,
                     places: $submitted->places,
                     puzzlesCount: $submitted->puzzlesCount,
                     newBoxId: Uuid::uuid7(),
-                    existingBoxId: $boxId !== '' ? $boxId : null,
-                ));
-                $this->closeMergeRequest($request, $moderatorId, sprintf('These are different puzzles that come in one box, "%s". They are linked now - thank you for noticing!', $submitted->name));
+                    shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
+                    existingBoxId: $boxId !== '' ? strtolower($boxId) : null,
+                    mergeRequestId: $mergeRequestId,
+                ))->last(HandledStamp::class)?->getResult();
                 $this->addFlash('success', sprintf('"%s" is one box now.', $submitted->name));
                 break;
 
             case self::SEPARATE:
-                $this->messageBus->dispatch(new AnswerPuzzleBoxesSeparate($card->id, $moderatorId, Uuid::uuid7()));
-                $this->closeMergeRequest($request, $moderatorId, 'These are different puzzles, each in a box of its own - the brand printed the same barcode on them.');
+                $closed = $this->messageBus->dispatch(new AnswerPuzzleBoxesSeparate(
+                    suggestionId: $card->id,
+                    moderatorId: $moderatorId,
+                    separationId: Uuid::uuid7(),
+                    shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
+                    mergeRequestId: $mergeRequestId,
+                ))->last(HandledStamp::class)?->getResult();
                 $this->addFlash('success', 'Separate boxes - nobody is asked about these puzzles again.');
                 break;
 
             case self::SAME:
                 $puzzleIds = SubmittedPuzzleBox::puzzleIds($request);
 
-                if (count($card->puzzleIds) > 2 && array_diff($card->puzzleIds, $puzzleIds) === []) {
-                    throw new InvalidPuzzleBox('Leave only the pictures ticked that are the same puzzle, then answer again.');
+                if (count($card->puzzleIds) > 2 && array_diff($card->puzzleIds, $puzzleIds) === [] && $request->request->has('all_same') === false) {
+                    throw new InvalidPuzzleBox(sprintf('Are all %d pictures one puzzle? Then answer again - or leave only the same ones ticked.', count($puzzleIds)));
                 }
 
-                $mergeRequestId = Uuid::uuid7()->toString();
-                $this->messageBus->dispatch(new AnswerPuzzlesAreTheSame($card->id, $moderatorId, $puzzleIds, $mergeRequestId));
+                $reviewId = $this->messageBus->dispatch(new AnswerPuzzlesAreTheSame($card->id, $moderatorId, $puzzleIds, Uuid::uuid7()->toString()))->last(HandledStamp::class)?->getResult();
 
                 return $this->redirectToRoute('admin_puzzle_merge_request_detail', [
-                    'id' => $mergeRequestId,
+                    'id' => $reviewId,
                     'return' => $this->generateUrl('admin_puzzle_boxes'),
                     'return_title' => 'Boxes',
                 ], Response::HTTP_SEE_OTHER);
 
             default:
                 throw new InvalidPuzzleBox('Pick an answer.');
+        }
+
+        if ($mergeRequestId !== null && $closed !== true) {
+            $this->addFlash('warning', 'The merge request still waits: it is about other puzzles too, or with the team.');
         }
 
         $return = ReturnUrl::tryFrom($request->query->getString('return'));
@@ -177,22 +200,6 @@ final class PuzzleBoxCardController extends AbstractController
         return $next !== null
             ? $this->redirectToRoute('admin_puzzle_box_card', ['suggestionId' => $next], Response::HTTP_SEE_OTHER)
             : $this->redirectToRoute('admin_puzzle_boxes', status: Response::HTTP_SEE_OTHER);
-    }
-
-    private function closeMergeRequest(Request $request, string $moderatorId, string $reason): void
-    {
-        $mergeRequestId = $request->query->getString('merge_request');
-
-        if (Uuid::isValid($mergeRequestId) === false) {
-            return;
-        }
-
-        try {
-            $this->messageBus->dispatch(new RejectPuzzleMergeRequest($mergeRequestId, $moderatorId, $reason));
-        } catch (PuzzleMergeRequestAlreadyReviewed | ModerationItemWithTheTeam $exception) {
-            // The box is saved either way
-            $this->addFlash('warning', 'The merge request stayed as it is: ' . lcfirst($exception->getMessage()));
-        }
     }
 
     private function nextCardId(): null|string

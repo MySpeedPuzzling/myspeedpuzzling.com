@@ -1,4 +1,6 @@
 {# Name, count and puzzles of a box - the card and the box editor. Needs `editor` (PuzzleBoxEditor) #}
+{% for puzzle_id in editor.puzzles|keys %}<input type="hidden" name="shown[]" value="{{ puzzle_id }}">{% endfor %}
+
 <div class="row g-2 mb-3">
     <div class="col">
         <label class="form-label small mb-1" for="box-name">Name on the box</label>

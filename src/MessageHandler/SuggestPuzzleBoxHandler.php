@@ -62,7 +62,9 @@ readonly final class SuggestPuzzleBoxHandler
 
         $boxName = $this->getPuzzleBoxAnswers->boxOfAll($puzzleIds);
 
-        if ($boxName !== null || $this->getPuzzleBoxAnswers->areSeparate($puzzleIds)) {
+        $isAnswered = $this->getPuzzleBoxAnswers->areSeparate($puzzleIds) || $this->getPuzzleBoxAnswers->areOnAnAnsweredCard($puzzleIds);
+
+        if ($boxName !== null || ($isAnswered && $message->asModerator === false)) {
             throw new PuzzleBoxAlreadyKnown($boxName);
         }
 

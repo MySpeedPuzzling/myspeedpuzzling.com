@@ -1289,7 +1289,7 @@ competition_referees:
     "pick_one": "Tippen Sie auf mindestens ein weiteres Puzzle aus der Schachtel."
     "not_available": "Eines dieser Puzzles ist nicht verfügbar. Bitte wählen Sie erneut."
     "known_box": "Diese Puzzles sind bereits als Schachtel %name% verknüpft."
-    "known_separate": "Ein Moderator hat das schon geprüft: Jedes hat seine eigene Schachtel."
+    "known_separate": "Ein Moderator hat diese Puzzles schon geprüft."
     "nothing_found": "Kein Puzzle gefunden"
     "comes_with_others": "Es ist mit anderen Puzzles in einer Schachtel"
   "same_picture":

@@ -28,7 +28,13 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - Players read "box", never "multi-box". A small box shows pictures, 7 and more numbers.
 - Tests make boxes with `PuzzleBoxSeeding`, never in the shared fixtures (their puzzles carry budgets and canaries).
 - **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
-  `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back.
+  `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back
+  for players and the nightly job; a moderator may ask again (`asModerator`).
+- **An answer is only about what was on the page**: the forms send `shown[]`, a puzzle or box that came meanwhile =
+  `PuzzleBoxChangedMeanwhile`. A merge request is closed only when the answer covers all of its puzzles
+  (`MergeRequestAnsweredByBox`). A box is never filled with two puzzles of a card that is with the team.
+- Ids from a request (`puzzles[]`) are filtered with `hiddenFromPlayerAmong(…, alsoWhileImageHidden: true)` - it returns
+  ids as **keys**.
 - **A new check for duplicates asks `GetPuzzleBoxAnswers`** (`sqlToldApart()`) and
   `PuzzleBoxDrafter::numberedApart()` first - puzzles told apart are never offered for merging.
 - Tiles to tick are `puzzle-report/_same_box_tile.html.twig` + `same_box_controller.js`, for players and moderators alike.

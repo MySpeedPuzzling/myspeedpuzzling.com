@@ -45,7 +45,7 @@ final class LinkPuzzlesOfOneBoxController extends AbstractController
         $back = (string) ($return ?? $this->generateUrl('admin_puzzle_boxes'));
 
         try {
-            $suggestionId = $this->messageBus->dispatch(new SuggestPuzzleBox($moderator->playerId, SubmittedPuzzleBox::puzzleIds($request)))->last(HandledStamp::class)?->getResult();
+            $suggestionId = $this->messageBus->dispatch(new SuggestPuzzleBox($moderator->playerId, SubmittedPuzzleBox::puzzleIds($request), asModerator: true))->last(HandledStamp::class)?->getResult();
         } catch (InvalidPuzzleBox | PuzzleBoxAlreadyKnown $exception) {
             $this->addFlash('warning', $exception->getMessage());
 

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\PuzzleHistoryChange;
 use SpeedPuzzling\Web\Results\PuzzleHistoryEntry;
 use SpeedPuzzling\Web\Results\PuzzleHistoryPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleHistoryEntryKind;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
  * A puzzle's history for moderators: every decision about it in the decision log (puzzle_moderation_decision,
@@ -215,7 +216,7 @@ SQL;
             ];
         }
 
-        $names = $this->knownNames($otherPuzzleIds);
+        $names = array_diff_key($this->knownNames($otherPuzzleIds), $this->secretAmong($otherPuzzleIds));
         $entries = [];
 
         foreach ($rows as $row) {
@@ -227,6 +228,30 @@ SQL;
         }
 
         return $entries;
+    }
+
+    /**
+     * Puzzles a competition keeps secret by now - the history of a puzzle once boxed with one does not name it.
+     *
+     * @param array<string> $puzzleIds
+     * @return array<string, true>
+     */
+    private function secretAmong(array $puzzleIds): array
+    {
+        $puzzleIds = array_values(array_unique(array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id))));
+
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        /** @var list<string> $secret */
+        $secret = $this->database->fetchFirstColumn(
+            'SELECT p.id FROM puzzle p WHERE p.id IN (:ids) AND ' . PuzzleSecrecy::sqlSecret('p'),
+            ['ids' => $puzzleIds, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        return array_fill_keys($secret, true);
     }
 
     /**

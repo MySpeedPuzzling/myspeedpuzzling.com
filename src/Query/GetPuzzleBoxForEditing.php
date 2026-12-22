@@ -6,12 +6,15 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Results\PuzzleBoxEditor;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDrafter;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\PuzzleToBox;
 
 /**
@@ -22,11 +25,14 @@ readonly final class GetPuzzleBoxForEditing
     public function __construct(
         private Connection $database,
         private GetPuzzleOverview $getPuzzleOverview,
+        private GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
+        private ClockInterface $clock,
     ) {
     }
 
     /**
      * @throws PuzzleBoxNotFound
+     * @throws PuzzleIsStillSecret
      */
     public function box(string $boxId): PuzzleBoxEditor
     {
@@ -44,6 +50,7 @@ readonly final class GetPuzzleBoxForEditing
             'SELECT puzzle_id, label, whole_as_one FROM puzzle_box_item WHERE puzzle_box_id = :id ORDER BY position, id',
             ['id' => $boxId],
         );
+        $this->assertNoneIsSecret(array_column($items, 'puzzle_id'));
         $places = array_map(static fn (array $item): PuzzleBoxPlace => new PuzzleBoxPlace($item['puzzle_id'], $item['label'], $item['whole_as_one']), $items);
 
         return new PuzzleBoxEditor(strtolower($boxId), $box['name'], $box['puzzles_count'], $places, $this->puzzlesOf($places), $box['ean']);
@@ -51,10 +58,13 @@ readonly final class GetPuzzleBoxForEditing
 
     /**
      * @param list<string> $puzzleIds
+     *
+     * @throws PuzzleBoxNotFound
+     * @throws PuzzleIsStillSecret
      */
     public function draft(array $puzzleIds): PuzzleBoxEditor
     {
-        $boxId = $this->boxWithMostOf($puzzleIds);
+        $boxId = $this->getPuzzleBoxAnswers->boxWithMostOf($puzzleIds);
         $puzzles = $this->getPuzzleOverview->byIds($puzzleIds);
         $draft = PuzzleBoxDrafter::draft(array_values(array_map(
             static fn (PuzzleOverview $puzzle): PuzzleToBox => new PuzzleToBox($puzzle->puzzleId, $puzzle->puzzleName, $puzzle->piecesCount),
@@ -98,17 +108,23 @@ readonly final class GetPuzzleBoxForEditing
     }
 
     /**
-     * @param list<string> $puzzleIds
+     * A box with a puzzle a competition keeps secret by now waits for the reveal, as a card with one does.
+     *
+     * @param array<string> $puzzleIds
+     *
+     * @throws PuzzleIsStillSecret
      */
-    private function boxWithMostOf(array $puzzleIds): null|string
+    private function assertNoneIsSecret(array $puzzleIds): void
     {
-        $boxId = $this->database->fetchOne(
-            'SELECT puzzle_box_id FROM puzzle_box_item WHERE puzzle_id IN (:puzzleIds) GROUP BY puzzle_box_id ORDER BY count(*) DESC, puzzle_box_id LIMIT 1',
-            ['puzzleIds' => $puzzleIds],
+        $secret = $this->database->fetchOne(
+            'SELECT p.id FROM puzzle p WHERE p.id IN (:puzzleIds) AND ' . PuzzleSecrecy::sqlSecret('p') . ' LIMIT 1',
+            ['puzzleIds' => $puzzleIds, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
             ['puzzleIds' => ArrayParameterType::STRING],
         );
 
-        return is_string($boxId) ? $boxId : null;
+        if (is_string($secret)) {
+            throw new PuzzleIsStillSecret($secret);
+        }
     }
 
     /**

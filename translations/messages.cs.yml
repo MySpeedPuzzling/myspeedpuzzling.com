@@ -1333,7 +1333,7 @@ competition_referees:
     "pick_one": "Klepni aspoň na jedno další puzzle z krabice."
     "not_available": "Některé z těchto puzzlí není dostupné. Vyber prosím znovu."
     "known_box": "Tyhle puzzle už jsou propojené jako krabice %name%."
-    "known_separate": "Moderátor už je zkontroloval: každé se prodává ve vlastní krabici."
+    "known_separate": "Tyhle puzzle už moderátor zkontroloval."
     "nothing_found": "Žádné puzzle nenalezeno"
     "comes_with_others": "Je v jedné krabici s dalšími puzzlemi"
   "same_picture":

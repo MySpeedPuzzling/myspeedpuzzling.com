@@ -147,7 +147,8 @@ final class ReportDuplicatePuzzleController extends AbstractController
     private function othersWithTheSameBarcode(PuzzleOverview $puzzle, array $duplicateIds): array
     {
         $eans = EanList::fromStored($puzzle->puzzleEan)->codes();
-        $visible = array_values(array_diff($duplicateIds, $this->secretPuzzleAccess->hiddenFromViewerAmong($duplicateIds)));
+        $hidden = $this->secretPuzzleAccess->hiddenFromPlayerAmong($duplicateIds, $this->retrieveLoggedUserProfile->getProfile()?->playerId, alsoWhileImageHidden: true);
+        $visible = array_values(array_filter($duplicateIds, static fn (string $id): bool => isset($hidden[strtolower($id)]) === false));
 
         return array_filter(
             $this->getPuzzleOverview->byIds($visible),
@@ -163,7 +164,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
      */
     private function selectedDuplicateOption(ReportDuplicatePuzzleFormData $formData, string $locale): null|array
     {
-        if ($formData->selectedPuzzleId === null || Uuid::isValid($formData->selectedPuzzleId) === false) {
+        if ($formData->selectedPuzzleId === null || Uuid::isValid($formData->selectedPuzzleId) === false || $this->secretPuzzleAccess->isHiddenFromViewer($formData->selectedPuzzleId, alsoWhileImageHidden: true)) {
             return null;
         }
 

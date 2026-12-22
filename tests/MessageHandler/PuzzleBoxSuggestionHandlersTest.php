@@ -8,12 +8,15 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxAlreadyKnown;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxSuggestionAlreadyDecided;
 use SpeedPuzzling\Web\Message\AnswerPuzzleBoxesSeparate;
 use SpeedPuzzling\Web\Message\AnswerPuzzlesAreTheSame;
 use SpeedPuzzling\Web\Message\ConfirmPuzzleBoxSuggestion;
 use SpeedPuzzling\Web\Message\DetectPuzzleBoxSuggestions;
+use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\EscalateModerationItem;
+use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SuggestPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Results\PuzzleBoxDetectionSummary;
@@ -50,6 +53,7 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
         $this->database = $container->get(Connection::class);
         $this->cards = $container->get(GetPuzzleBoxSuggestions::class);
         $this->database->executeStatement("UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL, approved = true, ean = NULL, name = 'Puzzle ' || left(id::text, 8) || 'x'");
+        $this->database->executeStatement('DELETE FROM puzzle_merge_request');
     }
 
     public function testWhatSharesAPuzzleIsOneCard(): void
@@ -105,7 +109,7 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
         self::assertSame(PuzzleBoxSuggestionStatus::OneBox, $this->cards->byId($card)?->status);
         self::assertSame(1, $this->database->fetchOne('SELECT count(*) FROM puzzle_box'));
 
-        $this->messageBus->dispatch(new AnswerPuzzleBoxesSeparate($rest->id, PlayerFixture::PLAYER_ADMIN, Uuid::uuid7()));
+        $this->messageBus->dispatch(new AnswerPuzzleBoxesSeparate($rest->id, PlayerFixture::PLAYER_ADMIN, Uuid::uuid7(), [self::C, self::D]));
         self::assertSame(0, $this->cards->countPending());
 
         try {
@@ -139,6 +143,82 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
 
         self::assertSame('pending', $this->database->fetchOne('SELECT status FROM puzzle_merge_request WHERE id = :id', ['id' => $mergeRequestId]));
         self::assertTrue($this->cards->byId($card)?->isPending(), 'the third one is still a question');
+
+        // Tapped twice, or reported by a player before: the request that waits is the one to review
+        $again = $this->messageBus->dispatch(new AnswerPuzzlesAreTheSame($card, PlayerFixture::PLAYER_ADMIN, [self::B, self::A], Uuid::uuid7()->toString()))->last(HandledStamp::class)?->getResult();
+        self::assertSame($mergeRequestId, $again);
+    }
+
+    public function testAnAnswerIsOnlyAboutWhatTheModeratorSaw(): void
+    {
+        $card = $this->suggest(PlayerFixture::PLAYER_REGULAR, self::A, self::B);
+        $this->suggest(PlayerFixture::PLAYER_WITH_FAVORITES, self::B, self::C);
+
+        $this->assertChanged(fn () => $this->messageBus->dispatch(new AnswerPuzzleBoxesSeparate($card, PlayerFixture::PLAYER_ADMIN, Uuid::uuid7(), [self::A, self::B])));
+        $this->assertChanged(fn () => $this->confirm($card, [self::A, self::B], shown: [self::A, self::B]));
+        self::assertTrue($this->cards->byId($card)?->isPending());
+
+        // A box made meanwhile, and a puzzle that came into it meanwhile
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::D]);
+        $this->assertChanged(fn () => $this->confirm($card, [self::A, self::B, self::C]));
+        $this->assertChanged(fn () => $this->confirm($card, [self::A, self::B, self::C], $boxId, shown: [self::A, self::B, self::C]));
+        self::assertSame(2, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_item'));
+        $this->confirm($card, [self::A, self::B, self::C, self::D], $boxId);
+        self::assertSame(4, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_item'));
+    }
+
+    public function testAMergeRequestIsClosedOnlyWhenTheAnswerIsAboutAllOfIt(): void
+    {
+        $status = fn (string $id): mixed => $this->database->fetchOne('SELECT status FROM puzzle_merge_request WHERE id = :id', ['id' => $id]);
+        $mergeRequestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($mergeRequestId, self::A, PlayerFixture::PLAYER_REGULAR, [self::B, self::C]));
+        $card = $this->suggest(PlayerFixture::PLAYER_REGULAR, self::A, self::B, self::C);
+
+        self::assertFalse($this->confirm($card, [self::A, self::D], mergeRequestId: $mergeRequestId));
+        self::assertSame('pending', $status($mergeRequestId), 'B and C may be the duplicate');
+
+        [$rest] = $this->cards->pending();
+        $other = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($other, self::B, PlayerFixture::PLAYER_REGULAR, [self::C]));
+        self::assertTrue($this->confirm($rest->id, [self::B, self::C], mergeRequestId: $other));
+        self::assertSame('rejected', $status($other));
+    }
+
+    public function testWhatWasAnsweredIsNotAskedAgainExceptByAModerator(): void
+    {
+        $card = $this->suggest(PlayerFixture::PLAYER_REGULAR, self::A, self::B, self::C);
+        $this->confirm($card, [self::A, self::B]);
+
+        try {
+            $this->suggest(PlayerFixture::PLAYER_WITH_FAVORITES, self::A, self::B, self::C);
+            self::fail('Answered, C was left out');
+        } catch (PuzzleBoxAlreadyKnown) {
+            self::assertSame(0, $this->cards->countPending());
+        }
+
+        $this->messageBus->dispatch(new SuggestPuzzleBox(PlayerFixture::PLAYER_ADMIN, [self::B, self::C], asModerator: true));
+        self::assertSame(1, $this->cards->countPending());
+    }
+
+    public function testABoxIsNotFilledBehindTheTeamsBack(): void
+    {
+        $this->database->executeStatement('UPDATE player SET moderator_since = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::D]);
+        $card = $this->suggest(PlayerFixture::PLAYER_REGULAR, self::A, self::B);
+        $this->messageBus->dispatch(new EscalateModerationItem(Uuid::uuid7()->toString(), EscalationSubject::PuzzleBox, $card, PlayerFixture::PLAYER_REGULAR, null));
+        $edit = static fn (string $moderatorId, string ...$puzzleIds): EditPuzzleBox => new EditPuzzleBox($boxId, $moderatorId, 'Box', array_map(static fn (string $id): PuzzleBoxPlace => new PuzzleBoxPlace($id), array_values($puzzleIds)), 4, []);
+
+        $this->messageBus->dispatch($edit(PlayerFixture::PLAYER_REGULAR, self::A, self::D, self::C));
+
+        try {
+            $this->messageBus->dispatch($edit(PlayerFixture::PLAYER_REGULAR, self::A, self::D, self::C, self::B));
+            self::fail('A and B are with the team');
+        } catch (ModerationItemWithTheTeam) {
+            self::assertSame(3, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_item'));
+        }
+
+        $this->messageBus->dispatch($edit(PlayerFixture::PLAYER_ADMIN, self::A, self::D, self::C, self::B));
+        self::assertSame(4, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_item'));
     }
 
     public function testACardIsDecidedOnceAndByAnAdminOnceItIsWithTheTeam(): void
@@ -168,6 +248,19 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
         self::assertNull($this->cards->byId($card));
     }
 
+    /**
+     * @param callable(): mixed $answer
+     */
+    private function assertChanged(callable $answer): void
+    {
+        try {
+            $answer();
+            self::fail('Something the moderator never saw');
+        } catch (PuzzleBoxChangedMeanwhile) {
+            // Look again
+        }
+    }
+
     private function suggest(string $playerId, string ...$puzzleIds): string
     {
         $id = $this->messageBus->dispatch(new SuggestPuzzleBox($playerId, array_values($puzzleIds)))->last(HandledStamp::class)?->getResult();
@@ -178,18 +271,21 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
 
     /**
      * @param list<string> $puzzleIds
+     * @param null|list<string> $shown Null = every puzzle of this test
      */
-    private function confirm(string $suggestionId, array $puzzleIds, null|string $boxId = null, string $moderatorId = PlayerFixture::PLAYER_ADMIN): void
+    private function confirm(string $suggestionId, array $puzzleIds, null|string $boxId = null, string $moderatorId = PlayerFixture::PLAYER_ADMIN, null|array $shown = null, null|string $mergeRequestId = null): bool
     {
-        $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
+        return true === $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
             suggestionId: $suggestionId,
             moderatorId: $moderatorId,
             name: 'Set',
             places: array_map(static fn (string $puzzleId): PuzzleBoxPlace => new PuzzleBoxPlace($puzzleId), $puzzleIds),
             puzzlesCount: null,
             newBoxId: Uuid::uuid7(),
+            shownPuzzleIds: $shown ?? [self::A, self::B, self::C, self::D, self::E],
             existingBoxId: $boxId,
-        ));
+            mergeRequestId: $mergeRequestId,
+        ))->last(HandledStamp::class)?->getResult();
     }
 
     private function detect(): PuzzleBoxDetectionSummary

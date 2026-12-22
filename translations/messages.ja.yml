@@ -1675,7 +1675,7 @@ competition_referees:
     "pick_one": "箱に入っていたパズルをもう1つ以上タップしてください。"
     "not_available": "利用できないパズルがあります。もう一度選んでください。"
     "known_box": "これらのパズルはすでに箱「%name%」として関連付けられています。"
-    "known_separate": "モデレーターが確認済みです。それぞれ別の箱に入っています。"
+    "known_separate": "これらのパズルはモデレーターが確認済みです。"
     "nothing_found": "パズルが見つかりません"
     "comes_with_others": "ほかのパズルと一緒に1つの箱に入っています"
   "same_picture":

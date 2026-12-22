@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\AnswerPuzzlesAreTheSame;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSuggestionRepository;
+use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Value\EscalationSubject;
@@ -33,6 +34,7 @@ readonly final class AnswerPuzzlesAreTheSameHandler
         private ModerationEscalationGuard $moderationEscalationGuard,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private PuzzleMergeRequestRepository $mergeRequestRepository,
     ) {
     }
 
@@ -42,7 +44,7 @@ readonly final class AnswerPuzzlesAreTheSameHandler
      * @throws ModerationItemWithTheTeam
      * @throws InvalidPuzzleBox
      */
-    public function __invoke(AnswerPuzzlesAreTheSame $message): void
+    public function __invoke(AnswerPuzzlesAreTheSame $message): string
     {
         $suggestion = $this->repository->get($message->suggestionId);
         $moderator = $this->playerRepository->get($message->moderatorId);
@@ -63,11 +65,20 @@ readonly final class AnswerPuzzlesAreTheSameHandler
             $suggestion->decide(PuzzleBoxSuggestionStatus::SamePuzzle, $this->clock->now(), $moderator->id);
         }
 
+        // Reported by somebody already (or tapped twice) - that request is the one to review
+        foreach ($this->mergeRequestRepository->findPendingNamingAny($same) as $waiting) {
+            if (array_diff($same, array_map(strtolower(...), $waiting->reportedDuplicatePuzzleIds)) === []) {
+                return $waiting->id->toString();
+            }
+        }
+
         $this->messageBus->dispatch(new SubmitPuzzleMergeRequest(
             mergeRequestId: $message->mergeRequestId,
             sourcePuzzleId: $same[0],
             reporterId: $message->moderatorId,
             duplicatePuzzleIds: array_slice($same, 1),
         ));
+
+        return $message->mergeRequestId;
     }
 }

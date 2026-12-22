@@ -1778,7 +1778,7 @@ puzzle_box:
         pick_one: "Tap at least one other puzzle from the box."
         not_available: "One of these puzzles is not available. Please pick again."
         known_box: "These puzzles are already linked as the box %name%."
-        known_separate: "A moderator already checked these: each comes in its own box."
+        known_separate: "A moderator has already checked these puzzles."
         nothing_found: "No puzzle found"
         comes_with_others: "It comes in one box with other puzzles"
     same_picture:

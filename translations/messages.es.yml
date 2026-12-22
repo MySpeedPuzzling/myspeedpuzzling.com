@@ -1004,7 +1004,7 @@
     "pick_one": "Toca al menos otro puzzle de la caja."
     "not_available": "Uno de estos puzzles no está disponible. Elige de nuevo."
     "known_box": "Estos puzzles ya están vinculados como la caja %name%."
-    "known_separate": "Un moderador ya los revisó: cada uno viene en su propia caja."
+    "known_separate": "Un moderador ya ha revisado estos puzles."
     "nothing_found": "No se encontró ningún puzzle"
     "comes_with_others": "Viene en una caja con otros puzzles"
   "same_picture":

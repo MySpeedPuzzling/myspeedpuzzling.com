@@ -35,9 +35,17 @@ readonly final class SubmittedPuzzleBox
 
         return new self(
             trim($request->request->getString('name')),
-            $request->request->getInt('puzzles_count') ?: null,
+            (int) $request->request->getString('puzzles_count') ?: null,
             PuzzleBoxPlace::inNumberOrder($places),
         );
+    }
+
+    /**
+     * @return list<string> Every puzzle the page had when it was opened, ticked or not
+     */
+    public static function shownPuzzleIds(Request $request): array
+    {
+        return self::validIds($request->request->all('shown'));
     }
 
     /**
@@ -46,7 +54,17 @@ readonly final class SubmittedPuzzleBox
     public static function puzzleIds(Request $request): array
     {
         $source = $request->isMethod('POST') ? $request->request : $request->query;
-        $ids = array_filter($source->all('puzzles'), static fn (mixed $id): bool => is_string($id) && Uuid::isValid($id));
+
+        return self::validIds($source->all('puzzles'));
+    }
+
+    /**
+     * @param array<mixed> $values
+     * @return list<string>
+     */
+    private static function validIds(array $values): array
+    {
+        $ids = array_filter($values, static fn (mixed $id): bool => is_string($id) && Uuid::isValid($id));
 
         return array_values(array_unique(array_map(static fn (string $id): string => strtolower($id), $ids)));
     }

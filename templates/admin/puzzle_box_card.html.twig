@@ -36,6 +36,7 @@
                 <form method="post" action="{{ app.request.requestUri }}" {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search'), labels: true}) }}>
                     <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-card') }}">
                     <input type="hidden" name="box" value="{{ editor.boxId }}">
+                    {% if confirm_all_same %}<input type="hidden" name="all_same" value="1">{% endif %}
                     <fieldset {% if locked %}disabled data-role="locked-review"{% endif %}>
                         {{ include('admin/_puzzle_box_fields.html.twig') }}
 

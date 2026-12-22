@@ -16,11 +16,13 @@ readonly final class SuggestPuzzleBox implements SerializedByLock
 {
     /**
      * @param list<string> $puzzleIds
+     * @param bool $asModerator A moderator may ask again about what was answered "separate boxes" - a box confirmed later wins
      */
     public function __construct(
         public string $playerId,
         public array $puzzleIds,
         public PuzzleBoxSuggestionSource $source = PuzzleBoxSuggestionSource::Player,
+        public bool $asModerator = false,
     ) {
     }
 

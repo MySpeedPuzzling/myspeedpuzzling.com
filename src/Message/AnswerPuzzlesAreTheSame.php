@@ -8,7 +8,8 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\PuzzleBoxLock;
 
 /**
- * "The same puzzle twice" - the picked puzzles go to the merge review, the rest of the card stays to be answered.
+ * "The same puzzle twice" - the picked puzzles go to the merge review, the rest of the card stays to be answered. The
+ * handler returns the merge request: a waiting one that names them already, else the new one.
  */
 readonly final class AnswerPuzzlesAreTheSame implements SerializedByLock
 {

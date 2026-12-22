@@ -9,9 +9,11 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleBoxSuggestion;
 use SpeedPuzzling\Web\Entity\PuzzleBoxSuggestionVoice;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSuggestionRepository;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
@@ -26,6 +28,7 @@ readonly final class PuzzleBoxSuggestions
         private PuzzleBoxSuggestionRepository $repository,
         private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private ModerationEscalationRepository $moderationEscalationRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private ClockInterface $clock,
     ) {
     }
@@ -81,6 +84,27 @@ readonly final class PuzzleBoxSuggestions
     public function currentPuzzleIds(PuzzleBoxSuggestion $suggestion): array
     {
         return MergeRequestPuzzles::resolve($suggestion->puzzleIds, $this->getCurrentPuzzleIds->of($suggestion->puzzleIds))->currentIds();
+    }
+
+    /**
+     * Two puzzles of a card that waits for the team do not come into one box behind its back.
+     *
+     * @param list<string> $inBox The puzzles of the box as it will be
+     * @param list<string> $added Those of them that are new in it
+     *
+     * @throws ModerationItemWithTheTeam
+     */
+    public function assertNotWithTheTeam(array $inBox, array $added, Player $moderator): void
+    {
+        if ($added === [] || $moderator->isAdmin) {
+            return;
+        }
+
+        foreach ($this->sharingAPuzzle($added, $this->repository->pending()) as $card) {
+            if (count(array_intersect($this->currentPuzzleIds($card), $inBox)) >= 2) {
+                $this->moderationEscalationGuard->assertDecidable(EscalationSubject::PuzzleBox, $card->id->toString(), $moderator);
+            }
+        }
     }
 
     /**

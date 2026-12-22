@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Controller\Admin\PuzzleBoxes;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\DeletePuzzleBox;
@@ -40,7 +42,15 @@ final class EditPuzzleBoxController extends AbstractController
     public function __invoke(Request $request, string $boxId): Response
     {
         $moderatorId = ($this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException())->playerId;
-        $editor = $this->getPuzzleBoxForEditing->box($boxId);
+
+        try {
+            $editor = $this->getPuzzleBoxForEditing->box($boxId);
+        } catch (PuzzleIsStillSecret) {
+            $this->addFlash('warning', 'A competition keeps a puzzle of that box secret - it waits for the reveal.');
+
+            return $this->redirectToRoute('admin_puzzle_boxes', status: Response::HTTP_SEE_OTHER);
+        }
+
         $error = null;
 
         if ($request->isMethod('POST')) {
@@ -80,12 +90,17 @@ final class EditPuzzleBoxController extends AbstractController
                             places: $submitted->places,
                             puzzlesCount: $submitted->puzzlesCount ?? $editor->puzzlesCount,
                             eans: preg_split('/[\s,;]+/', $eans, flags: PREG_SPLIT_NO_EMPTY) ?: [],
+                            shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
                         ));
                         $this->addFlash('success', 'The box is saved.');
 
                         return $this->redirect($request->getRequestUri(), Response::HTTP_SEE_OTHER);
                 }
-            } catch (InvalidPuzzleBox $exception) {
+            } catch (PuzzleBoxChangedMeanwhile $exception) {
+                $this->addFlash('warning', $exception->getMessage());
+
+                return $this->redirect($request->getRequestUri(), Response::HTTP_SEE_OTHER);
+            } catch (InvalidPuzzleBox | ModerationItemWithTheTeam $exception) {
                 $error = $exception->getMessage();
             } catch (PuzzleNotFound) {
                 $error = 'One of the puzzles no longer exists - look again.';

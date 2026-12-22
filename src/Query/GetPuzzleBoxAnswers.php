@@ -55,6 +55,50 @@ SQL, ['puzzleIds' => $puzzleIds, 'count' => count($puzzleIds)], ['puzzleIds' => 
     }
 
     /**
+     * On a card a moderator answered with a box or with separate boxes - also when some were left out of the box.
+     *
+     * @param list<string> $puzzleIds Lower case
+     */
+    public function areOnAnAnsweredCard(array $puzzleIds): bool
+    {
+        return $this->database->fetchOne(
+            'SELECT 1 FROM puzzle_box_suggestion WHERE status IN (:answers) AND puzzle_ids @> :puzzleIds::jsonb LIMIT 1',
+            [
+                'answers' => [PuzzleBoxSuggestionStatus::OneBox->value, PuzzleBoxSuggestionStatus::SeparateBoxes->value],
+                'puzzleIds' => json_encode($puzzleIds, JSON_THROW_ON_ERROR),
+            ],
+            ['answers' => ArrayParameterType::STRING],
+        ) !== false;
+    }
+
+    /**
+     * The box a card about these puzzles adds to.
+     *
+     * @param list<string> $puzzleIds
+     */
+    public function boxWithMostOf(array $puzzleIds): null|string
+    {
+        $boxId = $this->database->fetchOne(
+            'SELECT puzzle_box_id FROM puzzle_box_item WHERE puzzle_id IN (:puzzleIds) GROUP BY puzzle_box_id ORDER BY count(*) DESC, puzzle_box_id LIMIT 1',
+            ['puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        );
+
+        return is_string($boxId) ? $boxId : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function puzzleIdsIn(string $boxId): array
+    {
+        /** @var list<string> $puzzleIds */
+        $puzzleIds = $this->database->fetchFirstColumn('SELECT puzzle_id FROM puzzle_box_item WHERE puzzle_box_id = :id', ['id' => $boxId]);
+
+        return $puzzleIds;
+    }
+
+    /**
      * SQL that is true when a moderator told two puzzles apart. The arguments are ours, never input.
      */
     public static function sqlToldApart(string $puzzleA, string $puzzleB): string

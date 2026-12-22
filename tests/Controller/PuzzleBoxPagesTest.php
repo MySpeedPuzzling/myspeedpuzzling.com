@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\PuzzleDuplicateCandidate;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -34,7 +35,8 @@ final class PuzzleBoxPagesTest extends WebTestCase
     private const string B = PuzzleFixture::PUZZLE_500_02;
     private const string C = PuzzleFixture::PUZZLE_500_03;
     private const string MODERATOR = PlayerFixture::PLAYER_WITH_FAVORITES;
-    private const array FRAME = ['HTTP_TURBO_FRAME' => 'same-box', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
+    private const array ORIGIN = ['HTTP_ORIGIN' => 'http://localhost'];
+    private const array FRAME = [...self::ORIGIN, 'HTTP_TURBO_FRAME' => 'same-box', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
 
     private KernelBrowser $browser;
     private MessageBusInterface $messageBus;
@@ -63,7 +65,7 @@ final class PuzzleBoxPagesTest extends WebTestCase
         self::assertSame([self::B], $this->ticks($tab, false), 'the one with the same barcode');
         self::assertCount(1, $tab->filter('form[action="' . $frame . '"][data-turbo-frame="same-box"]'));
 
-        $this->browser->request('POST', $frame, server: self::FRAME);
+        $this->browser->request('POST', $frame, ['_token' => 'csrf-token'], server: self::FRAME);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[role="alert"]', 'at least one other puzzle');
 
@@ -71,14 +73,14 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $found = $this->browser->request('GET', '/en/same-box-search', ['q' => '4005556174904']);
         self::assertEqualsCanonicalizing([self::A, self::B], $this->ticks($found, false));
 
-        $this->browser->request('POST', $frame, ['puzzles' => [self::B, self::C]], server: self::FRAME);
+        $this->browser->request('POST', $frame, ['_token' => 'csrf-token', 'puzzles' => [self::B, self::C]], server: self::FRAME);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('target="modal-frame"', (string) $this->browser->getResponse()->getContent());
         [$card] = $this->cards()->pending();
         self::assertEqualsCanonicalizing([self::A, self::B, self::C], $card->puzzleIds);
 
         // A full page is never answered 200 (Turbo)
-        $this->browser->request('POST', $frame, ['puzzles' => [self::B]]);
+        $this->browser->request('POST', $frame, ['_token' => 'csrf-token', 'puzzles' => [self::B]], server: self::ORIGIN);
         self::assertResponseRedirects('/en/puzzle/' . self::A);
     }
 
@@ -129,10 +131,12 @@ final class PuzzleBoxPagesTest extends WebTestCase
         self::assertSame('Kept name', $refused->filter('#box-name')->attr('value'));
         self::assertSame([self::A], $this->ticks($refused, true));
 
-        $this->browser->request('POST', $form->getUri(), [...$values, 'name' => 'Happy Days', 'label' => [self::A => '2', self::B => '1'], 'answer' => 'one_box']);
+        $this->browser->request('POST', $form->getUri(), [...$values, 'name' => 'Happy Days', 'label' => [self::A => '2', self::B => '1'], 'puzzles_count' => '', 'answer' => 'one_box']);
         self::assertResponseRedirects('/admin/puzzle-boxes/' . $second);
         [$box] = self::getContainer()->get(GetPuzzleBoxes::class)->ofPuzzle(self::A);
         self::assertSame([self::B, self::A], array_map(static fn ($puzzle): string => $puzzle->puzzleId, $box->puzzles), 'in the order of their numbers');
+
+        self::assertSame(2, $this->database->fetchOne('SELECT puzzles_count FROM puzzle_box WHERE id = :id', ['id' => $box->boxId]), 'an emptied count is counted');
 
         // Answered by another moderator meanwhile
         $this->browser->request('POST', $form->getUri(), [...$values, 'answer' => 'separate']);
@@ -157,6 +161,43 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $this->browser->submitForm('Undo the box');
         self::assertResponseRedirects('/admin/puzzle-boxes');
         self::assertSame([], self::getContainer()->get(GetPuzzleBoxes::class)->ofPuzzle(self::A));
+    }
+
+    public function testASecretPuzzleIsNamedNowhere(): void
+    {
+        $secret = 'Kept secret by the event';
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::B, self::C]);
+        $this->database->executeStatement('DELETE FROM puzzle_change_request');
+        $this->database->executeStatement('UPDATE puzzle SET name = :name, approved = false, hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id", ['name' => $secret, 'id' => self::B]);
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+
+        $this->browser->request('GET', '/en/puzzle/' . self::A . '/same-box', ['puzzles' => [self::B, self::C]], server: self::FRAME);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($secret, (string) $this->browser->getResponse()->getContent());
+
+        $url = '/en/puzzle/' . self::A . '/report-duplicate';
+        $token = $this->browser->request('GET', '/en/puzzle/' . self::A . '/suggest-change')->filter('form[action="' . $url . '"] input[name$="[_token]"]')->attr('value');
+        $this->browser->request('POST', $url, ['report_duplicate_puzzle_form' => ['selectedPuzzleId' => self::B, '_token' => $token]]);
+        self::assertStringNotContainsString($secret, (string) $this->browser->getResponse()->getContent());
+
+        $this->browser->request('GET', '/admin/puzzle-boxes/box/' . $boxId);
+        self::assertResponseRedirects('/admin/puzzle-boxes');
+        $this->browser->request('GET', '/admin/puzzles/' . self::C . '/history');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($secret, (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testMoreThanTwoPicturesOfOnePuzzleAreConfirmed(): void
+    {
+        $this->database->executeStatement('DELETE FROM puzzle_merge_request');
+        $card = $this->suggest(self::A, self::B, self::C);
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $this->browser->request('GET', '/admin/puzzle-boxes/' . $card);
+        $this->browser->submitForm('The same puzzle twice');
+        self::assertResponseStatusCodeSame(422);
+        $this->browser->submitForm('The same puzzle twice');
+        self::assertResponseRedirects();
+        self::assertSame(1, $this->database->fetchOne('SELECT count(*) FROM puzzle_merge_request'));
     }
 
     public function testAMergeRequestBecomesABox(): void
@@ -220,7 +261,7 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $tab = $this->browser->request('GET', '/en/puzzle/' . self::A . '/same-box', server: self::FRAME);
         self::assertCount(1, $tab->filter('form[data-turbo-frame="_top"]'));
         self::assertSame([], $this->ticks($tab, false), 'what is in the box already is not offered');
-        $this->browser->request('POST', '/en/puzzle/' . self::A . '/same-box', ['puzzles' => [self::C]]);
+        $this->browser->request('POST', '/en/puzzle/' . self::A . '/same-box', ['_token' => 'csrf-token', 'puzzles' => [self::C]], server: self::ORIGIN);
         self::assertResponseRedirects();
         self::assertStringContainsString('/admin/puzzle-boxes/' . $card, (string) $this->browser->getResponse()->headers->get('Location'));
         $page = $this->browser->followRedirect();

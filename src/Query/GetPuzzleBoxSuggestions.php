@@ -39,7 +39,8 @@ readonly final class GetPuzzleBoxSuggestions
 NOT EXISTS (
     SELECT 1
     FROM jsonb_array_elements_text(suggestion.puzzle_ids) AS member(id)
-    JOIN puzzle secret_p ON secret_p.id = member.id::uuid
+    LEFT JOIN puzzle_redirect merged ON merged.old_puzzle_id = member.id::uuid
+    JOIN puzzle secret_p ON secret_p.id IN (member.id::uuid, merged.survivor_puzzle_id)
     WHERE {$secret}
 )
 SQL;

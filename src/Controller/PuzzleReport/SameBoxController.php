@@ -69,6 +69,10 @@ final class SameBoxController extends AbstractController
         $error = null;
 
         if ($request->isMethod('POST')) {
+            if ($this->isCsrfTokenValid('puzzle_same_box', $request->request->getString('_token')) === false) {
+                throw $this->createAccessDeniedException();
+            }
+
             try {
                 return $this->suggest($request, $puzzle->puzzleId, $picked);
             } catch (InvalidPuzzleBox) {
@@ -107,9 +111,10 @@ final class SameBoxController extends AbstractController
     private function suggest(Request $request, string $puzzleId, array $picked): Response
     {
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
-        $suggestionId = $this->messageBus->dispatch(new SuggestPuzzleBox($player->playerId, [$puzzleId, ...$picked]))->last(HandledStamp::class)?->getResult();
+        $isModerator = $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS);
+        $suggestionId = $this->messageBus->dispatch(new SuggestPuzzleBox($player->playerId, [$puzzleId, ...$picked], asModerator: $isModerator))->last(HandledStamp::class)?->getResult();
 
-        if ($this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)) {
+        if ($isModerator) {
             return $this->redirectToRoute('admin_puzzle_box_card', [
                 'suggestionId' => $suggestionId,
                 'return' => $this->generateUrl('puzzle_detail', ['puzzleId' => $puzzleId]),
@@ -139,7 +144,8 @@ final class SameBoxController extends AbstractController
      */
     private function candidates(PuzzleOverview $puzzle, array $picked, array $known): array
     {
-        $candidates = $this->getPuzzleOverview->byIds(array_values(array_diff($picked, $this->secretPuzzleAccess->hiddenFromViewerAmong($picked))));
+        $hidden = $this->secretPuzzleAccess->hiddenFromPlayerAmong($picked, $this->retrieveLoggedUserProfile->getProfile()?->playerId, alsoWhileImageHidden: true);
+        $candidates = $this->getPuzzleOverview->byIds(array_values(array_filter($picked, static fn (string $id): bool => isset($hidden[$id]) === false)));
         $sameCode = [];
 
         foreach (array_filter(array_map(trim(...), explode(',', $puzzle->puzzleEan ?? ''))) as $ean) {

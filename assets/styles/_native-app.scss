@@ -738,7 +738,7 @@ html.native-app.native-keyboard-up {
         // The accessory bar floats and the keyboard has round corners: the sheet's white goes on behind them, not the
         // page. Placed on the page (absolute), not fixed: once iOS has panned the page the keyboard is below the layout
         // viewport, and WebKit paints nothing fixed there
-        body:has(.modal.show .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable), .modal.show .modal-sheet-sm-down)::after {
+        body:has(.modal.show .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable), .modal.show .modal-sheet-sm-down, .multiscan-sheet:not(.d-none))::after {
             position: absolute;
             top: var(--native-viewport-page-bottom, 100%);
             right: 0;
@@ -758,6 +758,26 @@ html.native-app.native-keyboard-up {
         bottom: auto;
         height: var(--native-viewport-height, 100%);
         padding-bottom: 0;
+    }
+
+    // The multiscan tray's own bottom sheets (_multiscan.scss: fixed to the page's bottom, no Bootstrap modal, so the rules
+    // above never reached them): in "Puzzle not found" the keyboard covered the catalogue search and its results (a
+    // player's video, 2026-12-22). The sheet sits on the keyboard and is at most as high as what is left (12 px of the
+    // dimmed page above it, as the dvh sheets); its body scrolls the focused field into view (native_keyboard_keep.js
+    // `OWN_SCROLLER`). No opening animation then: it moves the sheet with `transform` too
+    .multiscan-sheet {
+        top: calc(var(--native-viewport-top, 0px) + var(--native-viewport-height, 100%));
+        bottom: auto;
+        max-height: calc(var(--native-viewport-height, 100vh) - 12px);
+        transform: translateY(-100%);
+        animation: none;
+
+        // Tablets: the centred card keeps its 24 px above the keyboard
+        @media (min-width: 768px) {
+            top: calc(var(--native-viewport-top, 0px) + var(--native-viewport-height, 100%) - 24px);
+            max-height: calc(var(--native-viewport-height, 100vh) - 48px);
+            transform: translate(-50%, -100%);
+        }
     }
 
     // A bar fixed to the page's bottom with fields in it (the multiscan tray's "from" / collection pickers and its note):

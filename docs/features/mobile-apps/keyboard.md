@@ -363,3 +363,26 @@ what is left above the keyboard and the picture gives up the height. The puzzle 
 (`fitAboveKeyboard()`), the chat follows the visual viewport, the composers are in the page's flow; the other bars hold
 buttons only. Organiser-only and unsure: the participants sheet's person editor on phones (a full-screen `<dialog>`,
 its note textarea). Not walked on a simulator.
+
+## 2026-12-22: the scanner's not-found sheet above the keyboard (iOS)
+
+Reported by the same player with a video (iPhone app 1.3.0): scanner → a code the catalogue does not know → "Puzzle not
+found" → "Find it in the catalogue". The keyboard covered the search field and its results, so the name was typed blind;
+only now and then did iOS pan the page far enough to show it.
+
+**Why the two fixes above missed it.** The multiscan tray's sheets (`.multiscan-sheet` in `_multiscan.scss`: the
+not-found sheet, the action sheet, the skip confirmation) are its own `position: fixed; bottom: 0` boxes, not Bootstrap
+modals, so the `.modal` rule never reached them. And the 12-19 sweep looked for bars, not sheets, and passed this one.
+
+**Fix** (website only, iOS app only, like the sheets above):
+
+| Where | What |
+|---|---|
+| `_native-app.scss` | With `native-keyboard-up`, `.multiscan-sheet` sits on the keyboard (`top` = `--native-viewport-top` + `--native-viewport-height`, `translateY(-100%)`) and is at most as high as what is left, less 12 px (as the dvh sheets). Its body scrolls. No opening animation while the keyboard is up (it uses `transform` too). The white strip behind the keyboard's bar applies to it as well. Tablets keep their centred card, 24 px above the keyboard. |
+| `native_keyboard_keep.js` `OWN_SCROLLER` | `.modal, .multiscan-sheet`: a focused field in the sheet is scrolled into view in the sheet's body (`reveal()`), never the page, and the brand picker of the quick add is measured against the sheet (`fit()`). |
+
+Tests: `NativeKeyboardKeepScriptTest` (`sheet` scenario, scanner part + the style rule). **Not walked on a simulator.**
+
+**Sweep again** (every `position: fixed` box with a `bottom` in `assets/styles`, then its template checked for text
+fields): only `.multiscan-sheet` had them. The insights line-up sheet, the Home feed sheet, the recap sheet and the
+selection bars hold no fields.

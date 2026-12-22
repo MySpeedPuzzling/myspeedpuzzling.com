@@ -126,11 +126,11 @@ final class ManageCompetitionRegistrationController extends AbstractController
                         byRound: $formData->registrationByRound,
                         divisionQuestion: $formData->divisionQuestion,
                         // Switched off, the numbers stay as they were saved
-                        places: $formData->registrationByRound ? array_values(array_map(
+                        places: $formData->registrationByRound ? array_map(
                             static fn (string $roundId, array $typed): RoundPlaces => new RoundPlaces($roundId, self::capacity($typed['capacity']), $typed['offered'] === false),
                             array_keys($typedPlaces),
                             $typedPlaces,
-                        )) : [],
+                        ) : [],
                     ) : null,
                 ));
 

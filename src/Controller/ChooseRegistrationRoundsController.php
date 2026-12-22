@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
@@ -128,8 +129,12 @@ final class ChooseRegistrationRoundsController extends AbstractController
             return $refused->refusal === RoundRegistrationRefusal::NotByRound
                 ? 'competition_registration.flash.form_expired'
                 : 'round_registration.refusal.' . $refused->refusal->value;
-        } catch (RegistrationNotOpen $notOpen) {
-            return 'competition_registration.flash.not_open.' . $notOpen->availability->value;
+        } catch (HandlerFailedException $e) {
+            $notOpen = $e->getPrevious();
+
+            return $notOpen instanceof RegistrationNotOpen
+                ? 'competition_registration.flash.not_open.' . $notOpen->availability->value
+                : throw $e;
         }
 
         assert($plan instanceof RoundChoicePlan);

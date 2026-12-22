@@ -96,6 +96,8 @@ readonly final class ManageRoundRegistrationHandler
                 RoundRegistrationAction::UnmarkPaid => $registrant->isPaid() ? $registration->unmarkPaid() : null,
                 RoundRegistrationAction::CheckIn => $registration->checkIn($now),
                 RoundRegistrationAction::UndoCheckIn => $registration->undoCheckIn(),
+                // Handled above (givePlaces())
+                RoundRegistrationAction::GivePlace, RoundRegistrationAction::GivePlaceAndMarkPaid => null,
             };
         }
 

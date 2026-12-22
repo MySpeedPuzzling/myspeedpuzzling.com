@@ -25,6 +25,9 @@ export const LIMITED_SPREAD_MS = 2000;
 // The studio's tiles are video frames: 16:9
 export const TILE_ASPECT = 16 / 9;
 
+/** Two tiles stand side by side while each keeps at least this share of its stacked size (gridColumns()) */
+export const SIDE_BY_SIDE_SHARE = 0.9;
+
 // Where the page stands with the studio
 export const CONNECTING = 'connecting';
 export const CONNECTED = 'connected';
@@ -213,6 +216,12 @@ export function gridColumns(count, width, height, { aspect = TILE_ASPECT, gap = 
     let bestWidth = -1;
 
     const landscape = width >= height;
+
+    // Host + co-host (commentator): side by side like a broadcast while that keeps at least 0.9 of the stacked size (a 16:10
+    // window), stacked where side by side would shrink them a lot (4:3, square, upright) - venue-parts.md §3 "As built: two hosts"
+    if (count === 2) {
+        return fitted(2, 2, width, height, aspect, gap) >= SIDE_BY_SIDE_SHARE * fitted(2, 1, width, height, aspect, gap) ? 2 : 1;
+    }
 
     for (let columns = 1; columns <= count; columns++) {
         const size = fitted(count, columns, width, height, aspect, gap);

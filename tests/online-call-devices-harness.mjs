@@ -22,7 +22,7 @@ process.on('unhandledRejection', (error) => {
     process.exit(0);
 });
 
-const { constraintFor, facingOf, fallbackFor, FACING_PREFIX, idOfTrack, readDevices, rememberDevice, shortName, speakerChoosable, STORAGE_KEY, storedDevices } = await import('../assets/online/call_devices.js');
+const { constraintFor, dismissEchoHint, ECHO_HINT_KEY, echoHintWanted, facingOf, fallbackFor, FACING_PREFIX, idOfTrack, looksLikeHeadset, readDevices, rememberDevice, shortName, speakerChoosable, STORAGE_KEY, storedDevices } = await import('../assets/online/call_devices.js');
 const { HINT_QUIET_MS, MicMeter, MutedSpeech, SPEECH_FOR_MS } = await import('../assets/online/mic_meter.js');
 const { CallDevicesUi, NOTICE_MS } = await import('../assets/online/call_devices_ui.js');
 const { HostPublisher } = await import('../assets/online/host_publisher.js');
@@ -325,6 +325,31 @@ const scenarios = {
         assert.deepEqual(constraintFor('camera', 'cam-2', { exact: true }), { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, deviceId: { exact: 'cam-2' } });
         assert.deepEqual(constraintFor('microphone', 'mic-usb'), { echoCancellation: true, noiseSuppression: true, autoGainControl: true, deviceId: { ideal: 'mic-usb' } });
         assert.deepEqual(constraintFor('microphone', null), { echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+    },
+
+    '"Use headphones to avoid echo": on air without a headset by its name, until dismissed in this browser'() {
+        const storage = memoryStorage();
+        const worn = ['AirPods Pro', 'Jabra Evolve2 65', 'Headset Microphone (Plantronics)', 'External Headphones', 'Galaxy Buds2', 'Bose QC45', 'WH-1000XM5', 'Hands-Free AG Audio', 'Bluetooth Audio'];
+        const open = ['MacBook Pro Microphone', 'Default - Microphone Array (Realtek)', 'MacBook Pro Speakers', 'Studio Display Speakers', '', null];
+
+        for (const label of worn) {
+            assert.equal(looksLikeHeadset([label]), true, label);
+            assert.equal(echoHintWanted({ onAir: true, labels: ['MacBook Pro Microphone', label], storage }), false, `the speaker ${label} is enough`);
+        }
+
+        for (const label of open) {
+            assert.equal(looksLikeHeadset([label]), false, String(label));
+        }
+
+        // Nothing known (no names before the permission, Safari lists no speakers): the hint - it is only a hint
+        assert.equal(echoHintWanted({ onAir: true, labels: ['', ''], storage }), true);
+        assert.equal(echoHintWanted({ onAir: false, labels: ['MacBook Pro Microphone'], storage }), false, 'never off the stage');
+        dismissEchoHint(storage);
+        assert.equal(storage.values.get(ECHO_HINT_KEY), 'dismissed');
+        assert.equal(echoHintWanted({ onAir: true, labels: ['MacBook Pro Microphone'], storage }), false, 'remembered');
+        const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+        assert.equal(echoHintWanted({ onAir: true, labels: [], storage: blocked }), true);
+        dismissEchoHint(blocked);
     },
 
     'the memory per browser, by device id, and where an unplugged device goes'() {

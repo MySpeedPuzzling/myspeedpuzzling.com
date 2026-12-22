@@ -25411,6 +25411,7 @@ online_stage:
     preview: "Ce que tout le monde voit"
     preview_empty: "Rien sur la scène pour l'instant : les pages ne montrent pas de scène."
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
+    preview_muted: "Micro coupé"
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
     counts:
         before: "Prêts : %ready% sur %total%"
@@ -25444,6 +25445,11 @@ online_stage:
         next: "Suivant"
     me:
         start: "Démarrer caméra et micro"
+        join_co_host: "Rejoindre en co-animateur"
+        join_hosts: "Rejoindre les animateurs"
+        co_host_line: "Un autre animateur est déjà sur scène : vous le rejoignez, côte à côte."
+        echo_hint: "Utilisez un casque pour éviter l'écho."
+        echo_hint_dismiss: "Compris"
         join: "Monter sur scène"
         leave: "Quitter la scène"
         mute: "Couper le micro"

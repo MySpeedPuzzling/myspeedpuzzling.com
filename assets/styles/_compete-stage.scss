@@ -16,6 +16,14 @@
     color: var(--compete-text);
     text-align: start;
     overflow-wrap: anywhere;
+    // Two hosts ↔ one speaker: the height held by stage_panel.js holdHeight() eases back to the card's own
+    transition: min-height 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .compete-live-stage {
+        transition: none;
+    }
 }
 
 .compete-live-stage[hidden] {
@@ -109,6 +117,53 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+// Two hosts (stage_layout.js `pair`): two equal tiles side by side, stacked on an upright phone - the box takes the
+// height they need, no letterbox around two small pictures
+.compete-live-stage[data-main="pair"] .compete-live-stage__main {
+    aspect-ratio: auto;
+    display: block;
+}
+
+.compete-live-stage[data-main="pair"] .compete-live-stage__video {
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.compete-live-stage[data-main="pair"] .compete-video-tile {
+    aspect-ratio: 16 / 9;
+}
+
+@media (max-width: 575.98px) and (orientation: portrait) {
+    .compete-live-stage[data-main="pair"] .compete-live-stage__video {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+// The host who speaks now (compete_video_runtime.js, by the level of their voice): a ring over the tile and their name
+// lit - drawn over the picture, so nothing moves when the voice goes from one host to the other
+.compete-live-stage__video .compete-video-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 3px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.compete-live-stage__video .compete-video-tile.is-speaking::after {
+    border-color: var(--compete-ok);
+}
+
+.compete-live-stage__video .compete-video-tile.is-speaking .compete-video-tile-name {
+    background: var(--compete-ok-bg);
+    color: var(--compete-ok);
+}
+
+.compete-live-stage__video .compete-video-tile-name {
+    z-index: 2;
 }
 
 .compete-live-stage__tiles:not(:empty) {

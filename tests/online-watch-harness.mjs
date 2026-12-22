@@ -614,6 +614,19 @@ const scenarios = {
         assert.equal(gridColumns(6, 1920, 1080), 3);
         // ... and stacked in an upright box
         assert.equal(gridColumns(2, 400, 800), 1);
+        // Host + co-host (commentator) in the studio: side by side on a 16:9 OBS canvas, the gap included - stacked on a phone
+        assert.equal(gridColumns(2, 1920, 1080, { gap: 8 }), 2);
+        assert.equal(gridColumns(2, 1280, 720, { gap: 8 }), 2);
+        // ... also where stacking would be a little larger (16:10 windows: ≥ 0.9 of the stacked size)
+        assert.equal(gridColumns(2, 1440, 820, { gap: 8 }), 2);
+        assert.equal(gridColumns(2, 1440, 900, { gap: 8 }), 2);
+        assert.equal(gridColumns(2, 1680, 1050), 2);
+        // ... but stacked where side by side would shrink them a lot: 4:3 and square boxes (396 px against ~700 px)
+        assert.equal(gridColumns(2, 1024, 768, { gap: 8 }), 1);
+        assert.equal(gridColumns(2, 800, 600), 1);
+        assert.equal(gridColumns(2, 800, 800, { gap: 8 }), 1);
+        assert.equal(tileWidth(2, 800, 800, { gap: 8 }), 704);
+        assert.equal(gridColumns(2, 390, 700, { gap: 8 }), 1);
         // A single tile never needs more
         assert.equal(gridColumns(1, 3000, 300), 1);
         assert.equal(tileWidth(1, 1920, 1080), 1920);

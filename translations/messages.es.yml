@@ -25418,6 +25418,7 @@ online_stage:
     preview: "Lo que ven todos"
     preview_empty: "Ahora no hay nada en el escenario: las páginas no muestran escenario."
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
+    preview_muted: "Silenciado"
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     counts:
         before: "Listos: %ready% de %total%"
@@ -25451,6 +25452,11 @@ online_stage:
         next: "Siguiente"
     me:
         start: "Encender cámara y micrófono"
+        join_co_host: "Unirte como coanfitrión"
+        join_hosts: "Unirte a los anfitriones"
+        co_host_line: "Otro anfitrión ya está en el escenario: te unes a él, uno al lado del otro."
+        echo_hint: "Usa auriculares para evitar el eco."
+        echo_hint_dismiss: "Entendido"
         join: "Subir al escenario"
         leave: "Bajar del escenario"
         mute: "Silenciar"

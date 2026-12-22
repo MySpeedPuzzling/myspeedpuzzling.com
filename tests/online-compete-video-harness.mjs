@@ -134,6 +134,12 @@ class FakeElement {
         this.className = '';
         this.textContent = '';
         this.attributes = {};
+        this.style = {};
+        const classes = new Set();
+        this.classList = {
+            toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+            contains: (name) => classes.has(name),
+        };
     }
 
     append(...elements) {
@@ -365,7 +371,7 @@ function tokenServer(answers = {}) {
     return { requestToken, requests };
 }
 
-function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null } = {}) {
+function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined } = {}) {
     const rooms = fakeRooms({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
@@ -401,6 +407,7 @@ function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, f
         onStudio: (event) => events.studio.push(event),
         onOwnConnection: () => events.own.push(video.ownConnection()),
         serverNow: () => START + timers.now() + 0.4,
+        ...(createVoiceActivity === undefined ? {} : { createVoiceActivity }),
     });
 
     return { video, rooms, server, timers, events, containers, microphones };
@@ -1206,6 +1213,56 @@ const scenarios = {
         await settle();
         assert.equal(guest.camera.isDesired, false);
         assert.equal(box.children.length, 0);
+    },
+
+    async 'the stage: two hosts\' tiles stand in the stage\'s order whenever made, the one who speaks has the ring - by their call too, never muted or off air'() {
+        const followed = [];
+        let speaking = new Set();
+        let tell = null;
+        const { video, rooms } = runtime({
+            createVoiceActivity: (onSpeaking) => {
+                tell = onSpeaking;
+
+                return { follow: (list) => followed.push(list.map(({ key, track }) => [key, track.id])), speaking: () => speaking, stop: () => followed.push('stopped') };
+            },
+        });
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const [session] = rooms.sessions;
+        const voice = (sid, muted = false) => {
+            const publication = remotePublication(sid, { muted });
+            publication.track.mediaStreamTrack = { id: sid };
+
+            return publication;
+        };
+        const anna = { ...moderator({ microphone: voice('mic-anna'), camera: remotePublication('cam-anna') }), identity: 'h:aaaa0001', name: 'Anna' };
+        const ben = { ...moderator({ microphone: voice('mic-ben', true), camera: remotePublication('cam-ben') }), identity: 'h:bbbb0002', name: 'Ben' };
+        // Ben also talks from the control room: his call is heard, marked on his stage tile
+        const benCall = { ...moderator({ microphone: voice('mic-ben-call') }), identity: 'h:bbbb0002call', name: 'Ben' };
+        const box = new FakeElement('div');
+        // Ben's tile is made first, Anna's later: the layout's order wins all the same
+        session.setList([ben]);
+        video.stage({ cameras: ['h:aaaa0001', 'h:bbbb0002'], screen: null, live: true, container: box });
+        await settle();
+        session.setList([anna, ben, benCall]);
+        await settle();
+        const tileOf = (identity) => box.children.find((tile) => tile.attributes['data-tile'] === `${identity}:stage-camera`);
+        assert.deepEqual([tileOf('h:aaaa0001').style.order, tileOf('h:bbbb0002').style.order], ['0', '1']);
+        assert.deepEqual(followed.at(-1), [['h:aaaa0001', 'mic-anna'], ['h:bbbb0002', 'mic-ben-call']], 'Ben\'s muted stage microphone is nobody; his call is his tile');
+
+        speaking = new Set(['h:bbbb0002']);
+        tell(speaking);
+        assert.deepEqual([tileOf('h:aaaa0001').classList.contains('is-speaking'), tileOf('h:bbbb0002').classList.contains('is-speaking')], [false, true]);
+        speaking = new Set(['h:aaaa0001']);
+        tell(speaking);
+        assert.deepEqual([tileOf('h:aaaa0001').classList.contains('is-speaking'), tileOf('h:bbbb0002').classList.contains('is-speaking')], [true, false]);
+
+        // Off air: the stage's voices are not played - only the call is measured, and it has no tile now
+        video.stage({ cameras: [], screen: null, live: false, container: box });
+        await settle();
+        assert.deepEqual(followed.at(-1), []);
+        await video.close();
+        assert.equal(followed.at(-1), 'stopped');
     },
 
     async 'the stage and the lounge on one page: a host both show stays on the stage - large - when their tile in the lounge goes or is small'() {

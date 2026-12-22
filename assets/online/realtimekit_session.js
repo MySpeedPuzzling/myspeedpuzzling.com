@@ -794,6 +794,9 @@ export async function joinRoom({
 
     const entries = () => {
         const list = [];
+        // Who is muted among the hosts is for a host's page only (the stage's preview): a puzzler's or a spectator's page
+        // never gets microphoneState, heard or not
+        const asHost = parseIdentity(ownIdentity ?? meeting.self?.customParticipantId ?? '').kind === 'moderator';
 
         for (const [identity, peers] of peersByIdentity(peersNow())) {
             const published = { video: null, audio: null, screen: null };
@@ -807,11 +810,16 @@ export async function joinRoom({
             }
 
             const waiting = identity !== ownIdentity && mayShow(identity, 'video') ? waitingCamera(identity, peers) : null;
+            const parsed = parseIdentity(identity);
+            const micPeer = asHost && parsed.kind === 'moderator' ? pickPeer(peers, 'audio') : null;
 
             list.push({
                 identity,
                 name: '',
-                ...parseIdentity(identity),
+                ...parsed,
+                // A host's microphone as their page publishes it - 'open', 'paused' (muted) or null (none) - also when this
+                // page does not hear them: the other hosts see who is muted (venue-parts.md §3 "As built: two hosts")
+                ...(asHost && parsed.kind === 'moderator' ? { microphoneState: micPeer === null ? null : publishedBy(micPeer).audio } : {}),
                 camera: published.video,
                 microphone: published.audio,
                 screen: published.screen,
@@ -905,6 +913,7 @@ export async function joinRoom({
             entry.camera !== null,
             entry.microphone !== null,
             entry.screen !== null,
+            entry.microphoneState ?? null,
             entry.unvouchedSinceMs ?? null,
             ...KINDS.map((kind) => {
                 const peer = peerOf(entry.identity, peersByIdentity(peersNow()).get(entry.identity) ?? [], kind);

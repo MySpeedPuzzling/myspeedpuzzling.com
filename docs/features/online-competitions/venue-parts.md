@@ -1263,8 +1263,8 @@ the live results.
 Jan: "once I approve the video as host, navigating between pages or clicking for the controls should never stop the
 video" - Google Meet / Zoom reliability; and "a clear control to turn off camera and mute sound, go off air (the
 competition still runs), and a clear 'Leave' like hanging up in Google Meet". On air = the host's camera or microphone
-published on the stage, or the control room's call open. Device pickers, the mic meter, mirror and the co-host layout
-are the next pull request.
+published on the stage, or the control room's call open. Device pickers, the mic meter and mirror came next ("choose
+camera and microphone" below), the co-host layout after them ("two hosts" below).
 
 - **The call bar** (`templates/online_stage/_call_bar.html.twig`, styles in `online_rounds.scss`): Meet's round buttons at
   the bottom, a word under each and in the tooltip what it does to the others ("Turn the camera off - everybody sees your
@@ -1465,6 +1465,56 @@ call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same mo
   switch and unplug, hidden until in front, a refused swap, the hint rules, Space in the menu).
 - **Open**: a real iPhone / Android walk of the menu (a web view's real labels and facings); the ▾ marks no camera when
   a phone does not report its `facingMode`; the speech threshold (0.12) was tried with a synthetic tone only.
+
+### As built: two hosts (2026-12-22)
+
+Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)". Two organisers, two computers.
+
+- **Two equal tiles** (`stage_layout.js`, pure): exactly two stage cameras, both with a picture = `main: {kind: 'pair',
+  hosts}` - ordered by video id, never by who joined or speaks, so a speaker change moves nothing; no small tiles, no
+  "… is speaking" caption. Hosts only (a host + a venue camera keep the small tile). Three or more, a camera off, an
+  away host, one blocked for this viewer (the server's
+  `hidden` ref), a shared screen, a slide, results, live or a break keep the earlier layouts (a screen: the hosts as
+  small tiles). Compete page (`stage_panel.js`, `data-main="pair"`, `_compete-stage.scss`): side by side, stacked on an
+  upright phone under 576 px; the runtime orders the stage tiles by the stage's cameras (`style.order`, its tiles are
+  made in subscription order). The host's preview (`online_stage_controller.js renderPreview()`) draws the same pair.
+  Pair ↔ one speaker (a camera off, a third host) keeps the card's height `HEIGHT_HOLD_MS` (4 s, `holdHeight()`), then
+  a 0.4 s `min-height` ease (none with reduced motion) - a camera back within it moves nothing.
+- **Who speaks** (`voice_activity.js`, shared): RealtimeKit's `activeSpeaker` never fires in our `MANUAL` view mode,
+  so the level of each host's received microphone is measured here (`streamAnalysers`, the lounge's `levelHeard`,
+  800 ms hold - no flicker between words) and the speaking tile gets the ring + green name pill
+  (`.is-speaking`, an `::after` border: no size change). Compete page: the stage's hosts by the voice the page plays
+  (their stage microphone or their call, `hostPerson()`), never a muted one or one off air; host preview: the own
+  microphone + the others' open ones; watch page (not `?obs=1`): the studio's voices. Measured in the page's voice
+  context, read at every measure (`streamAnalysers({context: () => …})`): the one a tap unlocked (iOS).
+- **Co-host joining**: any organiser can host (`ONLINE_ROUNDS_MANAGE`, unchanged). With another host on the stage and
+  me not on it, the Start button says "Join as co-host" with the line "Another host is on the stage - you join them
+  there, side by side"; with two or more on it "Join the hosts", no line (a third gets the speaker layout) -
+  `stage_start.js`. Start now always joins the stage (before, a second host's Start published media without joining
+  it); "Go back on air" (`comeBackNow()`) never joins, nor does a Start while the state lists this host (another tab). The server's order stays as it was - the last to join is first, the speaker of the one-host layouts
+  (`testJoiningPutsTheHostFirstAndLeavingTakesThemOff`); the pair ignores it.
+- **Echo hint** (`call_devices.js echoHintWanted()`): on the stage with the own microphone, no word of a headset in the
+  microphone's or the chosen speaker's name (`looksLikeHeadset()`: headset/headphones/earbuds/AirPods/Bluetooth/
+  hands-free + known brands - a guess, no browser tells) = "Use headphones to avoid echo." under the controls, × =
+  `localStorage msp:call:echo-hint` = dismissed for this browser. Microphone constraints keep echo cancellation, noise
+  suppression and auto gain (pinned; noise suppression removes a pure test tone - fine for voices).
+- **Each host's mute state** on their tile in the host preview (red round mic badge, `online_stage.preview_muted`):
+  own = the bar's state, others = the adapter's `microphoneState` (`open` / `paused` / null) of every entry of theirs
+  (stage + call), also for a page that does not hear them; unknown = no badge. The adapter gives `microphoneState` only
+  to a page joined as a host (own identity `h:…`) - a puzzler's or a spectator's page never has it (pinned).
+- **Watch page / OBS**: they show the round's studio, not the stage (one device, one meeting); two hosts there were
+  already two equal tiles; `gridColumns()` now puts two side by side while each keeps ≥ 0.9 of its stacked size
+  (`SIDE_BY_SIDE_SHARE`: 16:9 and 16:10 side by side - before, 16:10 stacked them for a few pixels more), stacked in
+  4:3, square and upright boxes (pinned); the watch page now rings the speaker too, OBS stays clean.
+- Walk (RealtimeKit dev key, two organisers, fake devices): co-host sees "Join as co-host", both on air, puzzler lobby
+  390 + 1440 = the pair, mute one → the ring moves and the other host's preview shows the badge, the echo hint
+  dismissed once; a puzzler blocking one host sees one tile; both in the studio = watch page pair with the ring.
+- Tests: `OnlineStageScriptTest` (the pair layout's cases, the panel's box + height hold, voice activity, the
+  analysers' context, Start's words, the real controller's `start()` / `startMedia()`), `OnlineCompeteVideoScriptTest`
+  (tile order, ring by stage voice or call, never muted / off air), `OnlineRealtimeKitScriptTest` (`microphoneState`),
+  `OnlineCallDevicesScriptTest` (headset names, the hint's memory, constraints), `OnlineWatchScriptTest` (two hosts' grid).
+- A private host's tile has no name for others (`people`' `hosts`: name null for a private one, as designed).
+- **Open**: a real two-room echo test; the headset guess against real device names (Windows, Android).
 
 ## 4. Part F - lounge, chat, tables, moderation
 

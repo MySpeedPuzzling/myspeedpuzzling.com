@@ -292,13 +292,13 @@ changing behaviour; update both when behaviour changes.
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
 - **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed source
-  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`. Live:
-  `wall` = `LoungeWall` per viewer, not in `OnlineStageView`. Host's microphone
-  is the stage's or a call (`h:…call`, always heard): `host_voices.js` decides. Never style `.compete-stage` (the
-  page's layout) - the card is `.compete-live-stage`; a page back with a new peer id rejoins.
-  A host on air is asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air
-  by a tap only (reload = "Go back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's
-  change of the own result reaches the page by the board (`boardDiffers()`), never the player's Done.
+  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
+  live `wall` = `LoungeWall` per viewer. Host's mic = the stage's or a call (`h:…call`, always heard): `host_voices.js`.
+  Never style `.compete-stage` - the card is `.compete-live-stage`; back with a new peer id = rejoin. A host on air is
+  asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air by a tap only (reload = "Go
+  back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's change of the own result reaches the
+  page by the board (`boardDiffers()`), never the player's Done. Two hosts (§3): `pair` by video id; speaking =
+  `voice_activity.js`.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
   per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
   control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.

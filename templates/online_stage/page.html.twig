@@ -112,6 +112,13 @@
                         {% if video %}
                             <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
 
+                            {#- On the stage without a headset by its name (call_devices.js echoHintWanted()) - until dismissed here #}
+                            <div class="online-stage-echo" data-online-stage-target="echoHint" role="status" hidden>
+                                <i class="bi bi-headphones" aria-hidden="true"></i>
+                                <span>{{ 'online_stage.me.echo_hint'|trans }}</span>
+                                <button type="button" class="btn-close" aria-label="{{ 'online_stage.me.echo_hint_dismiss'|trans }}" data-action="online-stage#dismissEcho"></button>
+                            </div>
+
                             {#- After the bar's Leave: calm, one way back #}
                             <div class="online-stage-left" data-online-stage-target="leftBox" role="status" hidden>
                                 <p class="mb-2">{{ 'online_stage.me.left_stage'|trans }}</p>

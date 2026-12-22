@@ -77,6 +77,7 @@ import {
 import {
     allowedActions,
     bulkRegistrationPlan,
+    inRound,
     firstInLine,
     matchesRegistrationFilter,
     paidBefore,
@@ -292,11 +293,24 @@ export function matchesFilter(model, person, filter, duplicateKeys = null) {
     }
 }
 
-/** `in:<roundId>` / `out:<roundId>` (the round select) → {roundId, inRound}, else null (any round). */
+/**
+ * `in:<roundId>` / `out:<roundId>` / `wait:<roundId>` (the round select) → {roundId, inRound, waiting}, else null (any
+ * round).
+ */
 export function parseRoundFilter(value) {
-    const match = /^(in|out):(.+)$/.exec(String(value ?? ''));
+    const match = /^(in|out|wait):(.+)$/.exec(String(value ?? ''));
 
-    return match ? { roundId: match[2], inRound: match[1] === 'in' } : null;
+    return match ? { roundId: match[2], inRound: match[1] === 'in', waiting: match[1] === 'wait' } : null;
+}
+
+/**
+ * The person whose registration the filters and cells speak about: with a round selected where people choose their
+ * rounds, that round's (registration_actions.js inRound()), else the event's.
+ */
+export function registrationOf(person, roundFilter) {
+    const parsed = parseRoundFilter(roundFilter);
+
+    return parsed === null ? person : inRound(person, parsed.roundId);
 }
 
 /** A person under the round select: in the round (any place - solo, a pair/team, without one yet) or not in it. */
@@ -305,6 +319,10 @@ export function matchesRoundFilter(model, person, roundFilter) {
 
     if (parsed === null || model.round(parsed.roundId) === null) {
         return true;
+    }
+
+    if (parsed.waiting) {
+        return registrationStatus(inRound(person, parsed.roundId)) === 'waitlisted' && (person.removedAt ?? null) === null;
     }
 
     return (model.placeValue(person.id, parsed.roundId) !== 'out') === parsed.inRound;
@@ -317,7 +335,7 @@ export function filterCounts(model, filters, query = '', roundFilter = '') {
     const counts = {};
 
     for (const { key } of filters) {
-        counts[key] = people.filter((person) => matchesFilter(model, person, key, duplicateKeys)).length;
+        counts[key] = people.filter((person) => matchesFilter(model, registrationOf(person, roundFilter), key, duplicateKeys)).length;
     }
 
     return counts;
@@ -329,7 +347,7 @@ export function visiblePeople(model, filter, query = '', held = null, roundFilte
 
     return model.people({ includeRemoved: true })
         .filter((person) => (held?.has(person.id) ?? false)
-            || (matchesFilter(model, person, filter, duplicateKeys) && matchesSearch(person, query) && matchesRoundFilter(model, person, roundFilter)))
+            || (matchesFilter(model, registrationOf(person, roundFilter), filter, duplicateKeys) && matchesSearch(person, query) && matchesRoundFilter(model, person, roundFilter)))
         .map((person) => person.id);
 }
 
@@ -484,7 +502,7 @@ export function browserStorage() {
 /**
  * `?filter=<key>` of the page URL (a link to the People tab with a filter on - e.g. the waitlist note's
  * `?tab=people&filter=waitlist`): read once and taken out of the URL, so the next visit of the tab starts from All.
- * A FILTERS key, or `in:<roundId>` / `out:<roundId>` for the round select; null without one.
+ * A FILTERS key, or `in:<roundId>` / `out:<roundId>` / `wait:<roundId>` for the round select; null without one.
  */
 export function takeUrlFilter() {
     try {
@@ -559,7 +577,22 @@ export class PeopleView {
     competitionSignature() {
         const competition = this.competition;
 
-        return `${competition.registrationManaged === true}|${competition.isOnline === true}|${competition.capacity ?? ''}|${this.onlineLinksOffered()}`;
+        return `${competition.registrationManaged === true}|${competition.isOnline === true}|${competition.capacity ?? ''}|${this.onlineLinksOffered()}|${competition.registrationByRound === true}`;
+    }
+
+    /** The person with the registration the round select speaks about (registrationOf()). */
+    reg(person) {
+        return registrationOf(person, this.roundFilter);
+    }
+
+    /** The round an action is about, where people choose their rounds and one is selected - else null. */
+    get actionRound() {
+        return this.competition.registrationByRound === true ? (parseRoundFilter(this.roundFilter)?.roundId ?? null) : null;
+    }
+
+    /** Nobody walks in to an online event; where people choose their rounds they are checked in for one. */
+    get offersCheckIn() {
+        return this.competition.isOnline !== true && (this.competition.registrationByRound !== true || this.actionRound !== null);
     }
 
     /** The "Personal link" column is offered (a round of the event uses online timing) - see onlineLinksOffered(). */
@@ -1024,7 +1057,7 @@ export class PeopleView {
         const rounds = this.model.rounds();
         const html = rounds.length === 0 ? '' : [
             `<option value="">${escapeHtml(this.say('round_filter_any'))}</option>`,
-            ...rounds.map((round) => `<option value="in:${escapeHtml(round.id)}">${escapeHtml(this.say('round_filter_in', { round: round.name }))}</option><option value="out:${escapeHtml(round.id)}">${escapeHtml(this.say('round_filter_out', { round: round.name }))}</option>`),
+            ...rounds.map((round) => `<option value="in:${escapeHtml(round.id)}">${escapeHtml(this.say('round_filter_in', { round: round.name }))}</option><option value="out:${escapeHtml(round.id)}">${escapeHtml(this.say('round_filter_out', { round: round.name }))}</option>${this.competition.registrationByRound === true ? `<option value="wait:${escapeHtml(round.id)}">${escapeHtml(this.say('round_filter_wait', { round: round.name }))}</option>` : ''}`),
         ].join('');
 
         if (this.roundSelect.dataset.html !== html && document.activeElement !== this.roundSelect) {
@@ -1066,6 +1099,11 @@ export class PeopleView {
 
         // A new filter starts over: only the person open in the editor stays shown whatever the filter says
         this.held = new Set(this.panelPersonId ? [this.panelPersonId] : []);
+
+        if (this.competition.registrationByRound === true) {
+            // The line is the selected round's
+            this.positions = waitlistPositions(this.model.people().map((person) => this.reg(person)));
+        }
 
         this.grid?.setRows(this.rowKeys({ fresh: true }));
 
@@ -1317,7 +1355,7 @@ export class PeopleView {
         this.duplicateIds = duplicates;
 
         if (this.managed) {
-            const positions = waitlistPositions(this.model.people());
+            const positions = waitlistPositions(this.model.people().map((person) => this.reg(person)));
 
             for (const id of new Set([...positions.keys(), ...this.positions.keys()])) {
                 if (positions.get(id) !== this.positions.get(id)) {
@@ -1425,12 +1463,16 @@ export class PeopleView {
             case 'joined':
                 return { text: person.source === 'self_joined' && person.connectedAt ? formatDate(person.connectedAt, this.context.locale, true) : '' };
             case 'registration':
-                return this.registrationCell(person);
+                return this.registrationCell(this.reg(person));
             case 'registered':
+                person = this.reg(person);
+
                 return { text: person.registration?.registeredAt ? formatDate(person.registration.registeredAt, this.context.locale, true) : '' };
             case 'paid':
-                return this.paidCell(person);
+                return this.paidCell(this.reg(person));
             case 'checkedIn':
+                person = this.reg(person);
+
                 return { text: person.registration?.checkedInAt ? formatDate(person.registration.checkedInAt, this.context.locale, true) : (person.registration ? '-' : '') };
             case 'onlineLink':
                 return this.onlineLinkCell(person);
@@ -2331,7 +2373,7 @@ export class PeopleView {
             // Registration of several people at once (BR13) - a confirmation says who and how many e-mails go out
             parts.push(`<button type="button" class="btn btn-sm btn-light" data-bulk="markPaid">${escapeHtml(this.say('bulk_reg_markPaid'))}</button>`);
 
-            if (this.competition.isOnline !== true) {
+            if (this.offersCheckIn) {
                 parts.push(`<button type="button" class="btn btn-sm btn-light" data-bulk="checkIn">${escapeHtml(this.say('bulk_reg_checkIn'))}</button>`);
             }
         }
@@ -2933,13 +2975,14 @@ export class PeopleView {
     }
 
     openRegistrationMenu(personId, cell) {
-        const person = this.model.person(personId);
+        const row = this.model.person(personId);
 
-        if (person === null || !this.managed) {
+        if (row === null || !this.managed) {
             return;
         }
 
-        const actions = allowedActions(person, { checkIn: this.competition.isOnline !== true });
+        const person = this.reg(row);
+        const actions = allowedActions(person, { checkIn: this.offersCheckIn });
 
         if (actions.length === 0) {
             this.notify(this.say('registration_no_actions', { name: person.name }), { kind: 'warning', anchor: { row: personId, col: 'registration' } });
@@ -2958,7 +3001,7 @@ export class PeopleView {
     registrationAction(personId, action) {
         const anchor = this.grid?.rows.includes(personId) && this.grid.colIndex('registration') !== -1 ? { row: personId, col: 'registration' } : null;
 
-        return performRegistrationAction(this.context, personId, action, { anchor });
+        return performRegistrationAction(this.context, personId, action, { anchor, round: this.actionRound });
     }
 
     /**
@@ -2968,8 +3011,9 @@ export class PeopleView {
      * message. Signed out or no rights any more: stopped, the rest not sent.
      */
     async bulkRegistration(ids, action) {
-        const people = ids.map((id) => this.model.person(id)).filter(Boolean);
-        const plan = bulkRegistrationPlan(people, action, { checkIn: this.competition.isOnline !== true });
+        const round = this.actionRound;
+        const people = ids.map((id) => this.model.person(id)).filter(Boolean).map((person) => this.reg(person));
+        const plan = bulkRegistrationPlan(people, action, { checkIn: this.offersCheckIn });
 
         if (plan.eligible.length === 0) {
             this.notify(this.say(`bulk_reg_none_${action}`), { kind: 'warning' });
@@ -2996,7 +3040,7 @@ export class PeopleView {
             closeLabel: this.t('preview_close'),
             stopLabel: this.say('bulk_reg_stop'),
             progress: (done, total) => this.say('bulk_reg_progress', { done, count: total }),
-            run: (control, onProgress) => runRegistrationBulk(this.context, plan.eligible, action, { control, onProgress }),
+            run: (control, onProgress) => runRegistrationBulk(this.context, plan.eligible, action, { control, onProgress, round }),
         });
 
         if (result === null) {
@@ -3894,7 +3938,7 @@ export function registrationSummaryHtml(model, competition, say, sayCount) {
         say('counter_paid', { count: counts.paid }),
     ];
 
-    if (competition.isOnline !== true) {
+    if (competition.isOnline !== true && competition.registrationByRound !== true) {
         items.push(say('counter_checked_in', { count: counts.checkedIn }));
     }
 

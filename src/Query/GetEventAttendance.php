@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EventAttendance;
 use SpeedPuzzling\Web\Results\EventRegistration;
 use SpeedPuzzling\Web\Results\ParticipantClaimCandidate;
+use SpeedPuzzling\Web\Results\RoundChoice;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
@@ -38,6 +39,9 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * from the organiser's list never hands out its link. A one-time event that is not online runs the statements it
  * always ran.
  *
+ * Where people choose their rounds (registration.md "Per round") the rounds and the viewer's places in them are read with
+ * statements of their own - one for a visitor, two for somebody registered.
+ *
  * And the viewer's pending link request (participant-linking.md §6.1 "Waiting for the organiser") - in the same statement.
  *
  * With `$withClaimMatch` (the event and edition pages) also the "Is this you?" card (participant-linking.md §6.1, §8.3) -
@@ -58,6 +62,8 @@ readonly final class GetEventAttendance
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private GetRegistrationRounds $getRegistrationRounds,
+        private GetRoundRegistrations $getRoundRegistrations,
     ) {
     }
 
@@ -394,6 +400,10 @@ SQL;
             playerWaitlistPosition: $row['waitlist_position'] !== null ? (int) $row['waitlist_position'] : null,
             playerSelfJoined: $row['player_source'] === ParticipantSource::SelfJoined->value,
             hasListedNames: $row['has_not_connected_participants'],
+            choice: $event->registrationByRound ? new RoundChoice(
+                $this->getRegistrationRounds->ofCompetition($event->id),
+                $row['player_participant_id'] !== null ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id']) : [],
+            ) : null,
         );
 
         return new EventAttendance(

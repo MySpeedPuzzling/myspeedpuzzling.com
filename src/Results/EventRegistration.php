@@ -34,6 +34,8 @@ readonly final class EventRegistration
         public bool $playerSelfJoined = false,
         // The organiser's list still has names nobody picked - picking yours works even when registration is closed
         public bool $hasListedNames = false,
+        // People choose their rounds (registration.md "Per round") - null on every other event
+        public null|RoundChoice $choice = null,
     ) {
     }
 
@@ -59,7 +61,7 @@ readonly final class EventRegistration
 
     public function isPaid(): bool
     {
-        return $this->playerStatus === RegistrationStatus::Paid;
+        return $this->playerStatus === RegistrationStatus::Paid || $this->choice?->hasPaid() === true;
     }
 
     /**

@@ -6,7 +6,10 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
+use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,6 +37,61 @@ readonly final class CompetitionRegistrationMailer
 
     public function send(CompetitionParticipant $participant, RegistrationEmail $kind, null|int $waitlistPosition = null): void
     {
+        $this->deliver($participant, 'competition_registration_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
+            'waitlistPosition' => $waitlistPosition,
+        ]);
+    }
+
+    /**
+     * People choose their rounds (registration.md "Per round"): what they got in each round they just added - one e-mail
+     *
+     * @param list<RoundChoicePlacement> $placements
+     */
+    public function sendRounds(CompetitionParticipant $participant, array $placements): void
+    {
+        $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
+            name: $placement->round->name,
+            startsAt: $placement->round->startsAt,
+            timezone: $placement->round->timezone,
+            startTimeKnown: $placement->round->startTimeKnown,
+            dayKnown: $placement->round->dayKnown,
+            waitlistPosition: $placement->waitlistPosition,
+        ), $placements);
+
+        $onlyWaiting = array_all($rounds, static fn (RegistrationEmailRound $round): bool => $round->waitlistPosition !== null);
+
+        $this->deliver($participant, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
+            'rounds' => $rounds,
+            'onlyWaiting' => $onlyWaiting,
+            // Nothing to pay for a wait
+            'withPayment' => $onlyWaiting === false,
+        ]);
+    }
+
+    /**
+     * The organiser gave places in these rounds, or noted that they are paid - one e-mail
+     *
+     * @param list<CompetitionRound> $rounds
+     */
+    public function sendRoundsOf(CompetitionParticipant $participant, RegistrationEmail $kind, array $rounds, bool $paid = false): void
+    {
+        $this->deliver($participant, 'competition_registration_rounds_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
+            'rounds' => array_map(static fn (CompetitionRound $round): RegistrationEmailRound => new RegistrationEmailRound(
+                name: $round->name,
+                startsAt: $round->startsAt,
+                timezone: $round->displayTimezone(),
+                startTimeKnown: $round->startTimeKnown,
+                dayKnown: $round->dayKnown,
+            ), $rounds),
+            'withPayment' => $kind === RegistrationEmail::Promoted && $paid === false,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function deliver(CompetitionParticipant $participant, string $template, string $subject, array $context): void
+    {
         $player = $participant->player;
 
         if ($player === null) {
@@ -57,7 +115,7 @@ readonly final class CompetitionRegistrationMailer
         $paymentDetails = $competition->registrationManaged && $competition->isOver($this->clock->now()) === false;
 
         $subject = $this->translator->trans(
-            'competition_registration.' . $kind->value . '.subject',
+            $subject,
             ['%competitionName%' => $competition->name],
             domain: 'emails',
             locale: $locale,
@@ -67,13 +125,13 @@ readonly final class CompetitionRegistrationMailer
             ->to($address)
             ->locale($locale)
             ->subject($subject)
-            ->htmlTemplate('emails/competition_registration_' . $kind->value . '.html.twig')
+            ->htmlTemplate('emails/' . $template . '.html.twig')
             ->context([
                 'competitionName' => $competition->name,
                 'eventUrl' => $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale),
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,
-                'waitlistPosition' => $waitlistPosition,
+                ...$context,
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
 

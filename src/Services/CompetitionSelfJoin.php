@@ -34,6 +34,7 @@ readonly final class CompetitionSelfJoin
         private OfficialResultsGuard $officialResultsGuard,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private ParticipantLinks $participantLinks,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -55,6 +56,11 @@ readonly final class CompetitionSelfJoin
             $participant = $this->participantRepository->get($existingId);
             $participant->restore();
             $this->participantLinks->rejoin($participant, $player, $this->clock->now());
+
+            if ($competition->takesRegistrationsByRound()) {
+                // The places were given up with the registration - somebody else may hold them now
+                $this->roundRegistrations->forgetEarlierPlaces($participant);
+            }
 
             if ($competition->registrationManaged === false) {
                 // Left the waitlist while the event managed registration - it no longer does, so they are going

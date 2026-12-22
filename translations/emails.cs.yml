@@ -141,6 +141,11 @@ competition_registration:
     payment_instructions: "Jak zaplatit - pokyny od organizátora:"
     no_payment_processing: "MySpeedPuzzling nezpracovává platby. Platíte přímo organizátorovi tak, jak popisuje - s čímkoli kolem poplatku se prosím obraťte na něj."
     event_page_button: "Otevřít stránku události"
+    rounds:
+        preheader: "Tvoje kola na %competitionName%."
+        chosen: "<p>Na <strong>%competitionName%</strong> teď máš:</p>"
+        promoted: "<p>Dobrá zpráva! Organizátor události <strong>%competitionName%</strong> ti dal místo:</p>"
+        paid: "<p>Organizátor události <strong>%competitionName%</strong> potvrdil tvoji platbu za:</p>"
     reserved:
         subject: "Jste zaregistrováni na %competitionName%"
         preheader: "Vaše místo na %competitionName% je rezervováno."

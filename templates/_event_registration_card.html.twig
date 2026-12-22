@@ -30,7 +30,9 @@
             <p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>
         {% endif %}
 
-        {% if registration.isRegistered %}
+        {% if registration.choice %}
+            {{ include('_event_registration_rounds.html.twig', {competition_id: competition_id, attendance: attendance, registration: registration, choice: registration.choice}, with_context: false) }}
+        {% elseif registration.isRegistered %}
             {% if registration.isWaitlisted %}
                 <div class="alert alert-warning small py-2 mb-2" role="status">
                     <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1}) }}

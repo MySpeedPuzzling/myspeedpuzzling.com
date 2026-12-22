@@ -232,6 +232,11 @@ final class JoinCompetitionController extends AbstractController
                 return $this->redirectToRoute('join_competition', ['competitionId' => $competitionId]);
             }
 
+            if ($participantId === '' && $competition->registrationByRound) {
+                // A registration there names its rounds (registration.md "Per round")
+                return $this->redirectToRoute('choose_registration_rounds', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+            }
+
             // Both forms of the page carry the event's token - an expired one is said, never silently ignored
             if ($this->isCsrfTokenValid(self::REGISTER_CSRF_PREFIX . $competitionId, $request->request->getString('_token')) === false) {
                 $this->addFlash('warning', $this->translator->trans('competition_registration.flash.form_expired'));
@@ -313,6 +318,10 @@ final class JoinCompetitionController extends AbstractController
         if ($isConnected && $notConnected === []) {
             // Registered (or on the list) already and nobody left on the list to switch to
             return $this->redirect($competitionUrl);
+        }
+
+        if ($notConnected === [] && $competition->registrationByRound) {
+            return $this->redirectToRoute('choose_registration_rounds', ['competitionId' => $competitionId]);
         }
 
         $preselected = $notConnected !== [] ? $this->pickableFromQuery($competitionId, $request) : null;

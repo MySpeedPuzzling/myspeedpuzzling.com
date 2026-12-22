@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\PartnerListingRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\PartnerListingClosedReason;
@@ -33,6 +34,7 @@ readonly final class LeaveCompetitionHandler
         private PlayerRepository $playerRepository,
         private ParticipantLinks $participantLinks,
         private MessageBusInterface $messageBus,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -58,6 +60,11 @@ readonly final class LeaveCompetitionHandler
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
             } else {
+                if ($participant->competition->takesRegistrationsByRound()) {
+                    // What they registered for themselves is theirs to give back; the organiser's rounds of the row stay
+                    $this->roundRegistrations->releaseOwnChoices($participant, $this->clock->now());
+                }
+
                 // Not going is no "this is not me" - the player may pick the name again (a refused pair is L2's "Not me")
                 $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $player, $this->clock->now());
             }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\CompetitionRegistrationFormData;
+use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -61,6 +63,20 @@ final class CompetitionRegistrationFormType extends AbstractType
             'required' => false,
         ]);
 
+        // "People choose their rounds" (registration.md "Per round") - the places per round are the template's own fields
+        $builder->add('registrationByRound', CheckboxType::class, [
+            'label' => 'round_registration.settings.switch',
+            'required' => false,
+        ]);
+
+        if ($options['has_divisions'] === true) {
+            $builder->add('divisionQuestion', EnumType::class, [
+                'class' => RegistrationDivisionQuestion::class,
+                'label' => 'round_registration.settings.division',
+                'choice_label' => static fn (RegistrationDivisionQuestion $question): string => 'round_registration.settings.division_question.' . $question->value,
+            ]);
+        }
+
         $builder->add('paymentInstructions', TextareaType::class, [
             'label' => 'competition_registration.settings.payment_instructions',
             'help' => 'competition_registration.settings.payment_instructions_help',
@@ -73,6 +89,9 @@ final class CompetitionRegistrationFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => CompetitionRegistrationFormData::class,
+            // Only an event with divisions is asked whether people name theirs
+            'has_divisions' => false,
         ]);
+        $resolver->setAllowedTypes('has_divisions', 'bool');
     }
 }

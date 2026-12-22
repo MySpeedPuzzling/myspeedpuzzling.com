@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
@@ -61,6 +62,7 @@ readonly final class MoveRoundToCompetitionHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
         private LiveVideoRoomRepository $liveVideoRoomRepository,
+        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
     ) {
     }
 
@@ -96,6 +98,8 @@ readonly final class MoveRoundToCompetitionHandler
         if (
             $this->participantRoundRepository->findByRound($round) !== []
             || $this->competitionTeamRepository->findByRound($round) !== []
+            // Somebody registered for it and waits (registration.md "Per round")
+            || $this->roundRegistrationRepository->isAskedFor($round)
         ) {
             throw new RoundNotMovable(RoundNotMovableReason::HasEntries);
         }

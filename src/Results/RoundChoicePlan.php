@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+use SpeedPuzzling\Web\Entity\CompetitionDivision;
+
+/**
+ * What a choice of rounds comes to (RoundRegistrations::plan()) - decided and checked, nothing changed yet
+ */
+readonly final class RoundChoicePlan
+{
+    public function __construct(
+        /** @var list<RoundChoicePlacement> */
+        public array $added,
+        /** @var list<string> */
+        public array $cancelledRoundIds,
+        public null|CompetitionDivision $division,
+        // The person holds a place in at least one round afterwards
+        public bool $holdsAPlace,
+        // ... or waits for one
+        public bool $waits,
+    ) {
+    }
+
+    public function leavesNothing(): bool
+    {
+        return $this->holdsAPlace === false && $this->waits === false;
+    }
+
+    /** @return list<RoundChoicePlacement> */
+    public function placed(): array
+    {
+        return array_values(array_filter($this->added, static fn (RoundChoicePlacement $placement): bool => $placement->isWaiting() === false));
+    }
+
+    /** @return list<RoundChoicePlacement> */
+    public function waiting(): array
+    {
+        return array_values(array_filter($this->added, static fn (RoundChoicePlacement $placement): bool => $placement->isWaiting()));
+    }
+}

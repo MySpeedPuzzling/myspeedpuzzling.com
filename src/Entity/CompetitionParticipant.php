@@ -334,6 +334,16 @@ class CompetitionParticipant
         $this->registrationStatus = RegistrationStatus::Reserved;
     }
 
+    /**
+     * People choose their rounds (registration.md "Per round"): the last place given back while they still wait for
+     * another round - not going any more, on the waitlist
+     */
+    public function waitForAPlace(DateTimeImmutable $since): void
+    {
+        $this->registrationStatus = RegistrationStatus::Waitlisted;
+        $this->registeredAt = $since;
+    }
+
     public function checkIn(DateTimeImmutable $checkedInAt): void
     {
         $this->checkedInAt = $checkedInAt;

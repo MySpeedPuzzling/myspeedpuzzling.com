@@ -138,6 +138,60 @@ no-store`; everybody holding a spot (no waitlist): a 44 px ring per person, "3 o
 (whoever was ticked last stays, with Undo), Mark paid - "Not paid" is said when the event has an entry fee - and "Add
 someone" (the participants sheet). The participants spreadsheet's Tools menu links it only for in-person events - nobody walks in to an online one.
 
+## Per round: "People choose their rounds"
+
+A season can be one event with 50 rounds in five cities. With the switch on (`competition.registration_by_round`, only
+while registration is managed, **off by default** - then no statement, page or e-mail differs from before), whoever
+registers ticks the rounds they want.
+
+### Data model
+
+| Where | What |
+|---|---|
+| `competition.registration_by_round` | the switch |
+| `competition.registration_division_question` | `off` (default) / `optional` / `required` - asked once per submission, only when a ticked round uses divisions |
+| `competition_round.registration_capacity` | the round's own number of places, null = no limit besides the event's |
+| `competition_round.registration_left_out` | the organiser fills this round themselves (a final) - never offered |
+| `competition_round_registration` (`CompetitionRoundRegistration`) | what a person asked for in one round: `status` (`reserved` / `paid` / `waitlisted`, NULL = cancelled), `division_id`, `registered_at` (NULL = the organiser put them there), `paid_at`, `checked_in_at`; unique participant + round, both foreign keys cascade |
+
+**A place in a round is a `competition_participant_round` row, a wait for one never is.** About 150 classes read that table
+as "who plays the round" (results, referees, displays, standings, leagues, public lists), so the waitlist lives outside it
+and none of them needs to know it exists. The two are read together by one rule (`RoundRegistrationState`):
+
+- an entry = the person holds a place - paid when the registration says so, else reserved. An entry without a registration
+  row (the organiser's sheet, an import, a join link, somebody advanced) holds a place like any other and counts;
+- no entry and `waitlisted` = waiting, in the order of `registered_at`, then id;
+- no entry and anything else = not in the round (cancelled, or taken out by the organiser). `paid_at` stays as the record.
+
+Because the entry decides, an organiser's change in the sheet can never leave the two disagreeing. Putting a waiting person
+into the round by hand is giving them the place (`ParticipantImportApplier`): their wait ends, silently - "Give a place" on
+the registrations page is the one that sends the e-mail.
+
+### Rules (`RoundRegistrations`, under the event's lock)
+
+- **Places are people**, in a pair or team round too - the settings say so. Partners each register; the organiser puts them
+  together in the sheet as today.
+- **The event's limit counts people, a round's limit counts places in it.** Both apply. Somebody new at a full event waits in
+  every round they ticked; somebody already going only needs a place in the round.
+- **First come, first served:** a round is full for the next person when `taken + waiting >= places` - a place that got free
+  belongs to the people waiting, nobody registers past them. Giving it out stays the organiser's click, as for the event.
+- **Going = at least one place.** With every ticked round full the person is on the event's waitlist
+  (`registration_status = waitlisted`), so they are in no list of who is going. The first place given makes them going.
+- **Offered:** not left out, not started or over (`CompetitionRound::takesRegistrationsAt()`; a round whose time is not known
+  until the end of its day, one whose day is not known until the end of its week). Checked again in the handler.
+- **A submission says what to add and what to cancel**, never "this is the whole list": a round the organiser added while the
+  page was open is not cancelled by it. Everything is checked before the first change; one submission = one e-mail.
+- **Cancelling** one round keeps the others and works after registration closed, until the round starts. Not possible for a
+  round with a recorded result or an online record, for one the person is in a pair/team for, and - on a row of the
+  organiser's list - for a round the organiser put them in (whoever picks a name must not be able to empty its rounds). The
+  page says to ask the organiser. Cancelling the last round of an own registration cancels the registration.
+- **Registering again after cancelling everything** starts fresh: the places the removed row still had are not taken back.
+- **Paid and checked in are per round** (`ManageRoundRegistration`). "Mark paid" of a person in the sheet means every round
+  they hold. The event-level messages refuse such an event (`RegistrationIsByRound`).
+- **Switching the choice off** ends the waits for rounds (nobody is in a round they did not get); whoever had no round at all
+  stays on the event's waitlist. Places, payments and check-ins stay.
+- The online join link of a full round is refused (`OnlineJoinRefusal::RoundFull`).
+
 ## Import / export
 
 The export of a **managed** event appends `registration_status`, `paid_at`, `checked_in_at` (event's zone) after

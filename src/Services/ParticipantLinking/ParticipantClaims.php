@@ -7,11 +7,13 @@ namespace SpeedPuzzling\Web\Services\ParticipantLinking;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\LinkRequestKind;
@@ -43,6 +45,7 @@ readonly final class ParticipantClaims
         private CompetitionSelfJoin $competitionSelfJoin,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
+        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
     ) {
     }
 
@@ -108,7 +111,22 @@ readonly final class ParticipantClaims
 
             $own = $this->participantRepository->get($participantId);
 
-            if ($own->source === ParticipantSource::SelfJoined && $own->registrationStatus === RegistrationStatus::Paid) {
+            if ($own->source !== ParticipantSource::SelfJoined) {
+                continue;
+            }
+
+            if ($own->registrationStatus === RegistrationStatus::Paid) {
+                return true;
+            }
+
+            // People choose their rounds: paid for any of them
+            if (
+                $own->competition->takesRegistrationsByRound()
+                && array_any(
+                    $this->roundRegistrationRepository->ofParticipant($own),
+                    static fn (CompetitionRoundRegistration $registration): bool => $registration->status === RegistrationStatus::Paid,
+                )
+            ) {
                 return true;
             }
         }

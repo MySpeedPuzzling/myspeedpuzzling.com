@@ -80,7 +80,11 @@
                         <hr class="my-4">
                         <p class="text-muted small mb-2">{{ 'competition.join.not_on_list'|trans }}</p>
                     {% endif %}
-                    {{ include('_competition_registration_confirm.html.twig') }}
+                    {% if competition.registrationByRound %}
+                        <a href="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}" class="btn btn-outline-primary w-100" data-choose-rounds>{{ 'round_registration.card.choose'|trans }}</a>
+                    {% else %}
+                        {{ include('_competition_registration_confirm.html.twig') }}
+                    {% endif %}
                 {% endif %}
             {% elseif not is_self_joined %}
                 <hr class="my-4">

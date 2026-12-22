@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -59,6 +61,7 @@ readonly final class JoinCompetitionHandler
      * @throws CompetitionNotFound
      * @throws CompetitionParticipantNotFound
      * @throws RegistrationNotOpen
+     * @throws RoundRegistrationRefused
      */
     public function __invoke(JoinCompetition $message): null|ClaimOutcome
     {
@@ -87,6 +90,11 @@ readonly final class JoinCompetitionHandler
         }
 
         $competition = $this->competitionRepository->get($message->competitionId);
+
+        if ($competition->takesRegistrationsByRound()) {
+            // A registration there names its rounds (ChooseRegistrationRounds)
+            throw new RoundRegistrationRefused(RoundRegistrationRefusal::NoRound);
+        }
 
         // A new spot of a managed event: decided before anything changes
         $registration = $competition->registrationManaged ? $this->newRegistrationStatus($competition) : null;

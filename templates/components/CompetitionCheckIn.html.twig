@@ -29,8 +29,8 @@
     {% else %}
     <ul class="mng-card mng-card--list checkin-list">
         {% for participant in visible %}
-            {% set paid = participant.registrationStatus and participant.registrationStatus.value == 'paid' %}
-            {% set here = participant.checkedInAt is not null %}
+            {% set paid = this.isPaid(participant) %}
+            {% set here = this.isHere(participant) %}
             <li class="checkin-row{{ here ? ' is-here' }}" id="check-in-{{ participant.participantId }}">
                 <div class="checkin-who">
                     <p class="checkin-name">{{ participant.participantName }}

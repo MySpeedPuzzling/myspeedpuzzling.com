@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+/**
+ * The rounds of an event where people choose their rounds, with the viewer's own places and waits
+ * (docs/features/competitions-management/registration.md "Per round") - the registration card and the choice page
+ */
+readonly final class RoundChoice
+{
+    public function __construct(
+        /** @var array<string, RegistrationRound> round id => round, by start */
+        public array $rounds,
+        /** @var array<string, RoundRegistrant> round id => the viewer's place or wait there */
+        public array $mine = [],
+    ) {
+    }
+
+    /**
+     * What the choice page lists: rounds on offer, and the viewer's own still ahead (also ones the organiser left out)
+     *
+     * @return array<string, list<RegistrationRound>> `Y-m` => rounds
+     */
+    public function months(): array
+    {
+        $months = [];
+
+        foreach ($this->rounds as $round) {
+            if ($round->isOffered() || ($round->isAhead && isset($this->mine[$round->id]))) {
+                $months[$round->month()][] = $round;
+            }
+        }
+
+        return $months;
+    }
+
+    /**
+     * @return list<string> the places of the listed rounds, when there are at least two to choose from
+     */
+    public function places(): array
+    {
+        $places = [];
+
+        foreach ($this->months() as $rounds) {
+            foreach ($rounds as $round) {
+                if ($round->place !== null) {
+                    $places[$round->place] = $round->place;
+                }
+            }
+        }
+
+        sort($places);
+
+        return count($places) > 1 ? $places : [];
+    }
+
+    /**
+     * @return list<RoundDivision> every division a round on offer uses, once
+     */
+    public function divisions(): array
+    {
+        $divisions = [];
+
+        foreach ($this->rounds as $round) {
+            foreach ($round->isOffered() ? $round->divisions : [] as $division) {
+                $divisions[$division->id] ??= $division;
+            }
+        }
+
+        return array_values($divisions);
+    }
+
+    public function offeredCount(): int
+    {
+        return count(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered()));
+    }
+
+    public function openCount(): int
+    {
+        return count(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered() && $round->isFull() === false));
+    }
+
+    public function hasPaid(): bool
+    {
+        return array_any($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid());
+    }
+
+    /** A place somebody still has to pay for */
+    public function owes(): bool
+    {
+        return array_any($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $registrant->isPaid() === false);
+    }
+
+    /** Something to choose or to give back */
+    public function canChange(bool $registrationOpen): bool
+    {
+        return ($registrationOpen && $this->offeredCount() > 0)
+            || array_any($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isCancellable() && $this->rounds[$registrant->roundId]->isAhead);
+    }
+}

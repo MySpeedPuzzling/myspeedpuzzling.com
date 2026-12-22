@@ -12,9 +12,14 @@ use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
+use SpeedPuzzling\Web\Repository\CompetitionDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Value\RoundChoiceSettings;
+use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -39,6 +44,8 @@ final class ManageCompetitionRegistrationController extends AbstractController
         private readonly CompetitionRepository $competitionRepository,
         private readonly CountCompetitionRegistrations $countCompetitionRegistrations,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
+        private readonly GetRegistrationRounds $getRegistrationRounds,
+        private readonly CompetitionDivisionRepository $competitionDivisionRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
     ) {
@@ -62,10 +69,30 @@ final class ManageCompetitionRegistrationController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-
-        $formData = CompetitionRegistrationFormData::fromCompetition($competition, $this->defaultTimezone($competitionId));
-        $form = $this->createForm(CompetitionRegistrationFormType::class, $formData);
+        $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
+        $formData = CompetitionRegistrationFormData::fromCompetition(
+            $competition,
+            $this->defaultTimezone($competitionId),
+            $this->competitionRepository->get($competitionId)->registrationByRound,
+        );
+        $form = $this->createForm(CompetitionRegistrationFormType::class, $formData, [
+            'has_divisions' => $this->competitionDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) !== [],
+        ]);
         $form->handleRequest($request);
+
+        $typedPlaces = $form->isSubmitted() ? self::typedPlaces($request, $rounds) : [];
+        $placesError = null;
+
+        if ($formData->registrationByRound) {
+            foreach ($typedPlaces as $roundId => $typed) {
+                if ($typed['capacity'] !== '' && self::capacity($typed['capacity']) === null) {
+                    $placesError = $roundId;
+                    $form->get('registrationByRound')->addError(new FormError($this->translator->trans('round_registration.settings.wrong_places')));
+
+                    break;
+                }
+            }
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             assert($formData->timezone !== null);
@@ -94,6 +121,17 @@ final class ManageCompetitionRegistrationController extends AbstractController
                     timezone: $formData->timezone,
                     entryFeeText: $formData->trimmedEntryFee(),
                     paymentInstructions: $formData->trimmedPaymentInstructions(),
+                    // A form without the event's rounds has nothing to say about them
+                    roundChoice: $rounds !== [] ? new RoundChoiceSettings(
+                        byRound: $formData->registrationByRound,
+                        divisionQuestion: $formData->divisionQuestion,
+                        // Switched off, the numbers stay as they were saved
+                        places: $formData->registrationByRound ? array_values(array_map(
+                            static fn (string $roundId, array $typed): RoundPlaces => new RoundPlaces($roundId, self::capacity($typed['capacity']), $typed['offered'] === false),
+                            array_keys($typedPlaces),
+                            $typedPlaces,
+                        )) : [],
+                    ) : null,
                 ));
 
                 $this->addFlash('success', $this->translator->trans('competition_registration.flash.settings_saved'));
@@ -114,12 +152,45 @@ final class ManageCompetitionRegistrationController extends AbstractController
         return $this->render('manage_competition_registration.html.twig', [
             'competition' => $competition,
             'form' => $form,
+            'rounds' => array_values($rounds),
+            'round_places' => $typedPlaces + array_map(
+                static fn (RegistrationRound $round): array => ['capacity' => (string) $round->capacity, 'offered' => $round->leftOut === false],
+                $rounds,
+            ),
+            'places_error' => $placesError,
             'counts' => $this->countCompetitionRegistrations->of($competitionId),
             'is_publicly_visible' => $isPubliclyVisible,
             // A draft (or an edition of a draft series) says so instead of the approval wording
             // (docs/features/organizations/README.md "Drafts") - asked only of an event that is not public
             'is_draft' => $isPubliclyVisible === false && $this->competitionRepository->get($competitionId)->isHiddenAsDraft(),
         ]);
+    }
+
+    /**
+     * What was typed per round - only rounds of the event that were on the page
+     *
+     * @param array<string, RegistrationRound> $rounds
+     * @return array<string, array{capacity: string, offered: bool}>
+     */
+    private static function typedPlaces(Request $request, array $rounds): array
+    {
+        $offered = $request->request->all('round_offered');
+        $typed = [];
+
+        foreach ($request->request->all('round_places') as $roundId => $capacity) {
+            if (isset($rounds[$roundId]) && is_string($capacity)) {
+                $typed[(string) $roundId] = ['capacity' => trim($capacity), 'offered' => in_array($roundId, $offered, true)];
+            }
+        }
+
+        return $typed;
+    }
+
+    private static function capacity(string $typed): null|int
+    {
+        $capacity = filter_var($typed, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => ChangeCompetitionRegistrationSettings::CAPACITY_MAX]]);
+
+        return $capacity === false ? null : $capacity;
     }
 
     /**

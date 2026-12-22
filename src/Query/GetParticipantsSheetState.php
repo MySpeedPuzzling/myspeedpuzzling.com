@@ -61,6 +61,7 @@ readonly final class GetParticipantsSheetState
 {
     public function __construct(
         private Connection $database,
+        private GetRoundRegistrations $getRoundRegistrations,
         private GetParticipantsSheetVersion $getParticipantsSheetVersion,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
@@ -131,6 +132,7 @@ readonly final class GetParticipantsSheetState
                 editUrl: $this->urlGenerator->generate('manage_competition', ['competitionId' => $competitionId]),
                 claimPolicy: $claimPolicy['policy']->value,
                 claimPolicyChosen: $claimPolicy['stored']?->value,
+                registrationByRound: $event['registration_managed'] && $event['registration_by_round'],
             ),
             rounds: $rounds,
             people: $people,
@@ -161,7 +163,7 @@ readonly final class GetParticipantsSheetState
     }
 
     /**
-     * @return array{name: string, slug: null|string, is_online: bool, registration_managed: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool}
+     * @return array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool}
      * @throws CompetitionNotFound
      */
     private function competitionRow(string $competitionId): array
@@ -174,6 +176,7 @@ SELECT
     c.slug,
     c.is_online,
     c.registration_managed,
+    c.registration_by_round,
     c.capacity,
     c.location_country_code,
     cs.name AS series_name,
@@ -194,7 +197,7 @@ SQL,
             throw new CompetitionNotFound();
         }
 
-        /** @var array{name: string, slug: null|string, is_online: bool, registration_managed: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool} $row */
+        /** @var array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool} $row */
         return $row;
     }
 
@@ -359,6 +362,7 @@ FROM (
             ORDER BY COALESCE(cp.registered_at, '-infinity'), cp.id
         ) END AS waitlist_position,
         c.registration_managed,
+        c.registration_by_round,
         p.id AS player_id,
         p.name AS player_name,
         p.code AS player_code,
@@ -393,12 +397,21 @@ SQL,
             }
         }
 
+        // One statement more, only where people choose their rounds (registration.md "Per round")
+        /** @var array{registration_managed: bool, registration_by_round: bool}|null $first */
+        $first = $rows[0] ?? null;
+        $places = match (true) {
+            $first === null || $first['registration_managed'] === false || $first['registration_by_round'] === false => null,
+            $participantId !== null => [$participantId => array_values($this->getRoundRegistrations->ofParticipant($competitionId, $participantId))],
+            default => $this->getRoundRegistrations->ofCompetition($competitionId),
+        };
+
         $resultRounds = $this->playerResultRounds($competitionId, $playerIds, $participantId !== null);
         $viewerPlayerId = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
 
         $people = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, uses_online_timing: bool} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, uses_online_timing: bool} $row */
             $playerId = $row['player_id'] !== null ? strtolower($row['player_id']) : null;
             $managed = $registrationManaged ?? $row['registration_managed'];
             // A removed participant's link opens nothing any more (OnlineAccess) - not shown
@@ -425,14 +438,19 @@ SQL,
                     avatar: $row['player_avatar'],
                     privateToViewer: $row['player_is_private'] === true && $playerId !== $viewerPlayerId,
                 ) : null,
-                registration: $managed ? new ParticipantsSheetRegistration(
+                registration: $managed && $places !== null ? ParticipantsSheetRegistration::byRound(
+                    eventStatus: RegistrationStatus::tryFrom((string) $row['registration_status']) ?? RegistrationStatus::Reserved,
+                    registeredAt: self::date($row['registered_at']),
+                    waitlistPosition: $row['waitlist_position'] !== null ? (int) $row['waitlist_position'] : null,
+                    rounds: $places[strtolower($row['id'])] ?? [],
+                ) : ($managed ? new ParticipantsSheetRegistration(
                     // A row without a status holds a spot - it reads as reserved
                     status: RegistrationStatus::tryFrom((string) $row['registration_status']) ?? RegistrationStatus::Reserved,
                     registeredAt: self::date($row['registered_at']),
                     paidAt: self::date($row['paid_at']),
                     checkedInAt: self::date($row['checked_in_at']),
                     waitlistPosition: $row['waitlist_position'] !== null ? (int) $row['waitlist_position'] : null,
-                ) : null,
+                ) : null),
                 playerResultRounds: $playerId !== null ? ($resultRounds[$playerId] ?? []) : [],
                 online: $row['uses_online_timing'] ? new ParticipantsSheetOnlineLink(
                     link: $onlineToken !== null ? OnlineLinkUrl::generate($this->urlGenerator, $onlineToken) : null,

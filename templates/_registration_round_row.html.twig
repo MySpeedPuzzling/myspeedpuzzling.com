@@ -1,0 +1,31 @@
+{#
+    One round to tick on "Choose your rounds" (docs/features/competitions-management/registration.md "Per round").
+    The whole row is the label. Variables: round (RegistrationRound), mine (null|RoundRegistrant), ticked (bool),
+    may_add (registration is open), event_full (somebody new waits everywhere), show_place.
+#}
+{% set locked = mine ? not mine.isCancellable : not may_add %}
+{% set full = round.isFull or event_full %}
+<label class="rr-row{{ locked ? ' is-locked' }}{{ mine ? ' is-mine' }}" data-round-choice-target="row" data-place="{{ round.place }}" data-round-row="{{ round.id }}">
+    <input type="checkbox" class="form-check-input rr-tick"{% if not (mine and locked) %} name="rounds[]"{% endif %} value="{{ round.id }}"{{ ticked or (mine and locked) ? ' checked' }}{{ locked ? ' disabled' }} data-round-choice-target="box" data-had="{{ mine ? 'true' : 'false' }}" data-paid="{{ mine and mine.isPaid ? 'true' : 'false' }}">
+    {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
+    <span class="rr-main">
+        <span class="rr-name">{{ round.name }}</span>
+        <span class="rr-facts">
+            {%- set facts = [round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, show_place ? round.place : null, round.category.value != 'solo' ? ('round_registration.category.' ~ round.category.value)|trans : null]|filter(fact => fact) -%}
+            {{ facts|join(' · ') }}
+        </span>
+    </span>
+    <span class="rr-state">
+        {% if mine and mine.isWaiting %}
+            <span class="mng-pill mng-pill--warn">{{ 'round_registration.state.waiting'|trans({'%position%': mine.waitlistPosition}) }}</span>
+        {% elseif mine %}
+            <span class="mng-pill mng-pill--ok">{{ (mine.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans }}</span>
+        {% elseif full %}
+            <span class="mng-pill mng-pill--warn">{{ 'round_registration.state.full'|trans }}</span>
+        {% elseif round.capacity is not null %}
+            <span class="rr-left">{{ 'round_registration.state.left'|trans({'%count%': round.capacity - round.taken - round.waiting}) }}</span>
+        {% endif %}
+        {% if mine and locked %}<span class="rr-left">{{ 'round_registration.state.by_organiser'|trans }}</span>{% endif %}
+    </span>
+    {% if mine and not locked %}<input type="hidden" name="had[]" value="{{ round.id }}">{% endif %}
+</label>

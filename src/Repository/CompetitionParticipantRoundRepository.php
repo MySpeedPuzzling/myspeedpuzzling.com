@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
 
 readonly final class CompetitionParticipantRoundRepository
 {
@@ -151,6 +152,12 @@ readonly final class CompetitionParticipantRoundRepository
             ->getResult();
 
         return $entries;
+    }
+
+    /** An online record of any kind hangs on the entry (also one recorded in advance) */
+    public function hasOnlineRecord(CompetitionParticipantRound $entry): bool
+    {
+        return $this->entityManager->getRepository(OnlineEntry::class)->count(['entry' => $entry]) > 0;
     }
 
     public function save(CompetitionParticipantRound $participantRound): void

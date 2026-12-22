@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -91,6 +92,7 @@ readonly final class JoinOnlineRoundHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private VenueDoor $venueDoor,
+        private GetRegistrationRounds $getRegistrationRounds,
     ) {
     }
 
@@ -166,6 +168,19 @@ readonly final class JoinOnlineRoundHandler
         $newRows = count($members) + ($joiner === null ? 1 : 0);
         $registration = $competition->registrationManaged && $newRows > 0 ? $this->newRegistrationStatus($competition, $newRows) : null;
 
+        // People choose their rounds (registration.md "Per round"): the round's own places hold for the link too
+        if ($competition->takesRegistrationsByRound()) {
+            $places = $this->getRegistrationRounds->ofCompetition($competition->id->toString())[$round->id->toString()] ?? null;
+
+            // Whoever waits for this very round has no better right by the link; without a spot at the event nobody plays it
+            if (
+                ($places !== null && $places->hasRoomFor(count($members) + 1) === false)
+                || $registration === RegistrationStatus::Waitlisted
+            ) {
+                throw new OnlineJoinRefused(OnlineJoinRefusal::RoundFull);
+            }
+        }
+
         // Nothing has changed so far - from here on, the writes
         if ($joiner === null) {
             if ($player !== null) {
@@ -184,6 +199,11 @@ readonly final class JoinOnlineRoundHandler
             if ($registration !== null) {
                 $joiner->register($registration, $now);
             }
+        }
+
+        if ($competition->takesRegistrationsByRound() && $joiner->registrationStatus === RegistrationStatus::Waitlisted) {
+            // They waited for other rounds only - this one has a place, so they are going now
+            $joiner->promoteFromWaitlist();
         }
 
         if ($joiner->country === null && $country !== null) {

@@ -144,6 +144,8 @@ readonly final class DuplicateCompetitionHandler
         // How public pages show names (participant-names-privacy.md) - a copy keeps the organiser's choice
         $copy->changeParticipantNames($source->participantNames, $source->participantNamesSetting()->order);
 
+        $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
+
         if ($source->registrationTimezone !== null) {
             $copy->changeRegistrationSettings(
                 registrationManaged: $copy->registrationManaged,
@@ -239,6 +241,9 @@ readonly final class DuplicateCompetitionHandler
         if ($round->unboxed) {
             $roundCopy->changeUnboxed(true);
         }
+
+        // The round's places where people choose their rounds (registration.md "Per round")
+        $roundCopy->changeRegistrationPlaces($round->registrationCapacity, $round->registrationLeftOut);
 
         // The hall's table names (table-labels-and-plates.md) are setup like the round's settings - never who sits where
         $roundCopy->changeTableLabels($round->tableLabels());

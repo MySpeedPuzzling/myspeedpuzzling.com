@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Message;
+
+use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+
+/**
+ * A player registers for rounds of an event, adds some or gives some back (docs/features/competitions-management/
+ * registration.md "Per round"). It says only what changes: a round of theirs named in neither list stays as it is.
+ * Takes turns with every other write to the event's participants - the last place of a round is given once.
+ */
+readonly final class ChooseRegistrationRounds implements SerializedByLock
+{
+    public function __construct(
+        public string $competitionId,
+        public string $playerId,
+        /** @var list<string> */
+        public array $addRoundIds,
+        /** @var list<string> */
+        public array $cancelRoundIds = [],
+        public null|string $divisionId = null,
+        // The player confirmed that a paid round goes too
+        public bool $releasePaid = false,
+    ) {
+    }
+
+    public function lockKey(): string
+    {
+        return CompetitionParticipantsLock::key($this->competitionId);
+    }
+}

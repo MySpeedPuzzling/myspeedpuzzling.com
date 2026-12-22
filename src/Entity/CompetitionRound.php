@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+use SpeedPuzzling\Web\Value\RoundStartWindow;
 use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -92,6 +93,19 @@ class CompetitionRound implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $minutesLimitFilledAt = null;
+
+    /**
+     * The round's own number of places where people choose their rounds (docs/features/competitions-management/
+     * registration.md "Per round") - people, not pairs or teams; null = no limit besides the event's.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|int $registrationCapacity = null;
+
+    /** The organiser fills the round themselves (a final) - never offered to whoever registers */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationLeftOut = false;
 
     public function __construct(
         #[Id]
@@ -242,6 +256,31 @@ class CompetitionRound implements EntityWithEvents
     public function latestStartsAt(): DateTimeImmutable
     {
         return RoundDay::latestStart($this->startsAt, $this->dayKnown);
+    }
+
+    public function changeRegistrationPlaces(null|int $capacity, bool $leftOut): void
+    {
+        $this->registrationCapacity = $capacity;
+        $this->registrationLeftOut = $leftOut;
+    }
+
+    /** Whether somebody may still take or give back a place by themselves (RoundStartWindow) */
+    public function isBeforeStartAt(DateTimeImmutable $now): bool
+    {
+        return RoundStartWindow::isAhead(
+            $now,
+            $this->startsAt,
+            $this->startTimeKnown,
+            $this->dayKnown,
+            $this->displayTimezone(),
+            $this->stopwatchStatus,
+            $this->stopwatchStartedAt,
+        );
+    }
+
+    public function takesRegistrationsAt(DateTimeImmutable $now): bool
+    {
+        return $this->registrationLeftOut === false && $this->isBeforeStartAt($now);
     }
 
     /**

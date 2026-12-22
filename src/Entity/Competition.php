@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Value\ParticipantNames\ParticipantNamesSetting;
 use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
+use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 
@@ -65,6 +66,18 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
     public null|string $registrationTimezone = null;
+
+    /**
+     * People choose their rounds (docs/features/competitions-management/registration.md "Per round") - counts only while
+     * registration is managed: takesRegistrationsByRound()
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationByRound = false;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 10, enumType: RegistrationDivisionQuestion::class, options: ['default' => 'off'])]
+    public RegistrationDivisionQuestion $registrationDivisionQuestion = RegistrationDivisionQuestion::Off;
 
     /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
@@ -477,6 +490,17 @@ class Competition implements EntityWithEvents
         $this->registrationTimezone = $timezone;
         $this->entryFeeText = $entryFeeText;
         $this->paymentInstructions = $paymentInstructions;
+    }
+
+    public function changeRegistrationByRound(bool $byRound, RegistrationDivisionQuestion $divisionQuestion): void
+    {
+        $this->registrationByRound = $byRound;
+        $this->registrationDivisionQuestion = $divisionQuestion;
+    }
+
+    public function takesRegistrationsByRound(): bool
+    {
+        return $this->registrationManaged && $this->registrationByRound;
     }
 
     /**

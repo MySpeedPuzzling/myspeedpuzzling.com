@@ -32,6 +32,13 @@
                     <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>{{ 'competition_registration.settings.title'|trans }}
                 </a>
             </li>
+            {% if competition.registrationByRound %}
+                <li>
+                    <a class="dropdown-item" href="{{ path('registrations_by_round', {competitionId: competition.id}) }}" data-sheet-tool="registrations-by-round">
+                        <i class="bi bi-list-check me-2" aria-hidden="true"></i>{{ 'round_registration.manage.title'|trans }}
+                    </a>
+                </li>
+            {% endif %}
             {% if not competition.isOnline %}
                 <li>
                     <a class="dropdown-item" href="{{ path('competition_check_in', {competitionId: competition.id}) }}" data-sheet-tool="check-in">

@@ -40,6 +40,23 @@ export function registrationStatus(person) {
     return [PAID, WAITLISTED].includes(registration.status) ? registration.status : RESERVED;
 }
 
+/** People choose their rounds (registration.md "Per round"): the person's registration carries each of their rounds. */
+export function byRound(person) {
+    return Array.isArray(person?.registration?.rounds);
+}
+
+/**
+ * The person as one round sees them: the registration of that round in place of the event's - or none when they neither
+ * have a place there nor wait for one. Every function below then speaks about the round.
+ */
+export function inRound(person, roundId) {
+    if (!byRound(person)) {
+        return person;
+    }
+
+    return { ...person, registration: person.registration.rounds.find((round) => round.round === roundId) ?? null };
+}
+
 /** The person holds a spot (reserved or paid, not removed). */
 export function holdsSpot(person) {
     const status = registrationStatus(person);
@@ -74,6 +91,11 @@ export function allowedActions(person, { checkIn = true } = {}) {
 
     if (status === null || (person.removedAt ?? null) !== null) {
         return [];
+    }
+
+    if (byRound(person)) {
+        // Of all their rounds at once only the payment - a place and a check-in are of one round (inRound())
+        return person.registration.rounds.some((round) => round.status !== WAITLISTED) ? [status === PAID ? 'unmarkPaid' : 'markPaid'] : [];
     }
 
     const checkedIn = Boolean(person.registration.checkedInAt);
@@ -194,6 +216,11 @@ export function registrationCounts(people, capacity = null) {
 export function firstInLine(people, capacity = null) {
     const counts = registrationCounts(people, capacity);
 
+    if (people.some(byRound)) {
+        // The next person is the round's ("Registrations by round")
+        return null;
+    }
+
     if (counts.waitlisted === 0 || (counts.capacity !== null && counts.taken >= counts.capacity)) {
         return null;
     }
@@ -235,13 +262,14 @@ export function matchesRegistrationFilter(person, filter) {
  * @param {{url: string, csrfToken: string, request?: function}} endpoint
  * @param {string} personId
  * @param {string} action one of ACTIONS
+ * @param {string|null} [round] the round it is about, where people choose their rounds
  */
-export async function sendRegistrationAction({ url, csrfToken, request = officialResultsRequest }, personId, action) {
+export async function sendRegistrationAction({ url, csrfToken, request = officialResultsRequest }, personId, action, round = null) {
     if (!ACTIONS.includes(action)) {
         return { ok: false, kind: 'client', error: 'invalid_request', message: null };
     }
 
-    const answer = await request(url, { method: 'POST', body: { participant: personId, action }, csrfToken });
+    const answer = await request(url, { method: 'POST', body: { participant: personId, action, ...(round === null ? {} : { round }) }, csrfToken });
 
     if (answer.kind === 'ok' && answer.data?.ok === true && answer.data.person && typeof answer.data.person === 'object') {
         return { ok: true, person: answer.data.person, version: answer.data.version ?? null };
@@ -359,11 +387,11 @@ function tell(context, text, options) {
  * @param {string} personId
  * @param {string} action
  * @param {{request?: function, schedule?: function, cancel?: function, quiet?: boolean, anchor?: object|null}} [options]
- *        quiet = nothing said or shown (the bulk bar sums up itself); anchor = where a refusal's toast points
+ *        round = the round it is about, where people choose their rounds; quiet = nothing said or shown (the bulk bar sums up itself); anchor = where a refusal's toast points
  * @returns {Promise<object>} the sendRegistrationAction() answer ({ok: false, kind: 'busy'} while one is on its way,
  *          {ok: false, kind: 'unsaved'} when the person's edits could not be saved first)
  */
-export async function performRegistrationAction(context, personId, action, { request = officialResultsRequest, schedule = (task, ms) => setTimeout(task, ms), cancel = (id) => clearTimeout(id), quiet = false, anchor = null } = {}) {
+export async function performRegistrationAction(context, personId, action, { request = officialResultsRequest, schedule = (task, ms) => setTimeout(task, ms), cancel = (id) => clearTimeout(id), quiet = false, anchor = null, round = null } = {}) {
     const { model } = context;
     const say = (key, params) => context.texts.people.t(key, params);
     const busy = inFlight.get(model) ?? new Set();
@@ -381,7 +409,7 @@ export async function performRegistrationAction(context, personId, action, { req
 
     try {
         if (await waitForSaves(context, personId, { schedule, cancel })) {
-            answer = await sendRegistrationAction({ url: context.urls.registration, csrfToken: context.csrfToken, request }, personId, action);
+            answer = await sendRegistrationAction({ url: context.urls.registration, csrfToken: context.csrfToken, request }, personId, action, round);
         } else {
             answer = { ok: false, kind: 'unsaved', error: null, message: say('reg_failed_unsaved', { name: model.person(personId)?.name ?? '' }) };
         }

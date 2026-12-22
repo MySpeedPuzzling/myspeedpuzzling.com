@@ -6,10 +6,13 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -25,6 +28,7 @@ final class CompetitionCheckInController extends AbstractController
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly OnlineRoundRepository $onlineRoundRepository,
+        private readonly GetRegistrationRounds $getRegistrationRounds,
     ) {
     }
 
@@ -40,7 +44,7 @@ final class CompetitionCheckInController extends AbstractController
         name: 'competition_check_in',
         requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
     )]
-    public function __invoke(string $competitionId): Response
+    public function __invoke(Request $request, string $competitionId): Response
     {
         // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
         $competition = $this->getCompetitionEvents->byId($competitionId);
@@ -51,8 +55,17 @@ final class CompetitionCheckInController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        // People choose their rounds (registration.md "Per round"): checked in per round - the asked one, else the first not
+        // started yet, else the last
+        $rounds = $competition->registrationByRound ? $this->getRegistrationRounds->ofCompetition($competitionId) : [];
+        $round = $rounds[strtolower($request->query->getString('round'))]
+            ?? array_find($rounds, static fn (RegistrationRound $round): bool => $round->isAhead)
+            ?? array_last($rounds);
+
         $response = $this->render('competition_check_in.html.twig', [
             'competition' => $competition,
+            'rounds' => $rounds,
+            'round' => $round,
             // "Show QR" of a personal claim link (participant-linking.md §7.4) - an event with online timing hands out
             // its personal links instead (§5.6)
             'claim_links' => $this->onlineRoundRepository->ofCompetition($competitionId) === [],

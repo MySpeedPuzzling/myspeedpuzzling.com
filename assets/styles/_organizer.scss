@@ -4106,7 +4106,8 @@ html:has(.has-bar) {
         display: contents;
     }
 
-    .mng-switch-input {
+    .mng-switch-input,
+    .rr-choice-input {
         flex: none;
         float: none;
         width: 2.75rem;

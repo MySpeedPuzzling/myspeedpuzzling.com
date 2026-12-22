@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\ParticipantsSheet;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\ParticipantIsWaitlisted;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotManaged;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
+use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
@@ -19,6 +22,7 @@ use SpeedPuzzling\Web\Query\GetParticipantsSheetVersion;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
+use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +33,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The managed registration actions of the participants spreadsheet (docs/features/competitions-management/registration.md
  * "Organiser tools"): `{"participant": "<id>", "action": "markPaid" | "unmarkPaid" | "promote" | "promoteAndMarkPaid" |
- * "checkIn" | "undoCheckIn"}` dispatches the existing message - its rules and e-mails unchanged, under the event's lock.
+ * "checkIn" | "undoCheckIn"}` (and `"round"` where people choose their rounds: ManageRoundRegistration) dispatches the existing message - its rules and e-mails unchanged, under the event's lock.
  * The participant is looked up in this event first (404 `participant_not_found` for any other); an event without
  * management is 409 `registration_not_managed`; the domain's refusals are 409 with a translated message. Answers the
  * sheet's new version and the person's row, and tells the other open sheets (ParticipantsSheetLiveUpdates) after the
@@ -96,9 +100,22 @@ final class ParticipantsSheetRegistrationController extends AbstractController
         }
 
         $participantId = $participant->participantId;
+        $roundId = $body['round'] ?? null;
+
+        if ($roundId !== null && (is_string($roundId) === false || Uuid::isValid($roundId) === false)) {
+            return $this->refusal('invalid_request', JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        $byRound = $competition->takesRegistrationsByRound();
+        $roundAction = RoundRegistrationAction::from($action);
+
+        if ($byRound && $roundId === null && in_array($roundAction, [RoundRegistrationAction::MarkPaid, RoundRegistrationAction::UnmarkPaid], true) === false) {
+            // Of all rounds at once only the payment: a place and a check-in are of one round
+            return $this->refusal('round_needed', JsonResponse::HTTP_CONFLICT);
+        }
 
         try {
-            $this->messageBus->dispatch(match ($action) {
+            $this->messageBus->dispatch($byRound ? new ManageRoundRegistration($competitionId, $participantId, $roundAction, $roundId) : match ($action) {
                 'markPaid' => new MarkParticipantPaid(competitionId: $competitionId, participantId: $participantId),
                 // Paid while on the waitlist: a spot and the payment in one explicit step
                 'promoteAndMarkPaid' => new MarkParticipantPaid(competitionId: $competitionId, participantId: $participantId, promoteFromWaitlist: true),
@@ -110,6 +127,10 @@ final class ParticipantsSheetRegistrationController extends AbstractController
         } catch (RegistrationNotManaged) {
             // Management switched off meanwhile - the handler checked it again under the lock
             return $this->refusal('registration_not_managed', JsonResponse::HTTP_CONFLICT);
+        } catch (RoundRegistrationRefused $refused) {
+            return OfficialResultsApi::error($refused->refusal->value, JsonResponse::HTTP_CONFLICT, [
+                'message' => $this->translator->trans('round_registration.refusal.' . $refused->refusal->value),
+            ]);
         } catch (ParticipantIsWaitlisted) {
             return $this->refusal($action === 'checkIn' ? 'waitlisted_check_in' : 'waitlisted_paid', JsonResponse::HTTP_CONFLICT);
         } catch (CompetitionParticipantNotFound) {

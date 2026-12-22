@@ -52,7 +52,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         'added_tracking_recap', 'xp_launch_reveal', 'badge_reveals',
         'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'round_stopwatch', 'manage_round_stopwatch',
         'participants_sheet', 'results_desk', 'round_seating', 'live_results', 'competition_results_overview',
-        'competition_check_in', 'competition_name_tags',
+        'competition_check_in', 'competition_name_tags', 'registrations_by_round', 'choose_registration_rounds',
         // Online competitions: the organiser's set-up (docs/features/online-competitions/)
         'online_round_settings', 'online_links',
         // Online competitions: the participant's page - a camera and a running clock

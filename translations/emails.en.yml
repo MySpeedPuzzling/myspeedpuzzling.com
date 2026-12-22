@@ -169,6 +169,11 @@ competition_registration:
     payment_instructions: "How to pay - instructions from the organiser:"
     no_payment_processing: "MySpeedPuzzling does not process payments. You pay the organiser directly, as they describe - please ask them about anything to do with the fee."
     event_page_button: "Open the event page"
+    rounds:
+        preheader: "Your rounds at %competitionName%."
+        chosen: "<p>This is what you have at <strong>%competitionName%</strong> now:</p>"
+        promoted: "<p>Good news! The organiser of <strong>%competitionName%</strong> gave you a place:</p>"
+        paid: "<p>The organiser of <strong>%competitionName%</strong> confirmed your payment for:</p>"
     reserved:
         subject: "You're registered for %competitionName%"
         preheader: "Your spot at %competitionName% is reserved."

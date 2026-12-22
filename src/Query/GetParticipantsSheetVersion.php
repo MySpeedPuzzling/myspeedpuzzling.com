@@ -115,6 +115,17 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
         FROM competition_round cr
         WHERE cr.competition_id = :competitionId
             AND cr.table_labels IS NOT NULL
+    ),
+    -- People choose their rounds (registration.md "Per round"): the switch and what each person has in each round - NULL
+    -- (left out by concat_ws) for an event without it, so its version stays what it was
+    (
+        SELECT '#rr' || COALESCE(string_agg(json_build_array(crr.id, crr.status, crr.registered_at, crr.paid_at, crr.checked_in_at, crr.division_id)::text, E'\n' ORDER BY crr.id), '')
+        FROM competition by_round
+        LEFT JOIN competition_round registration_round ON registration_round.competition_id = by_round.id
+        LEFT JOIN competition_round_registration crr ON crr.round_id = registration_round.id
+        WHERE by_round.id = :competitionId
+            AND by_round.registration_by_round
+        GROUP BY by_round.id
     )
 ), 'UTF8')), 'hex')
 SQL;

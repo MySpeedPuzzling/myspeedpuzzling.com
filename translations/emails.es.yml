@@ -169,6 +169,11 @@ competition_registration:
     payment_instructions: "Cómo pagar: instrucciones del organizador:"
     no_payment_processing: "MySpeedPuzzling no procesa pagos. Pagas directamente al organizador, como él lo describe; pregúntale cualquier duda sobre la cuota."
     event_page_button: "Abrir la página del evento"
+    rounds:
+        preheader: "Tus rondas en %competitionName%."
+        chosen: "<p>Esto es lo que tienes ahora en <strong>%competitionName%</strong>:</p>"
+        promoted: "<p>¡Buenas noticias! El organizador de <strong>%competitionName%</strong> te ha dado una plaza:</p>"
+        paid: "<p>El organizador de <strong>%competitionName%</strong> ha confirmado tu pago de:</p>"
     reserved:
         subject: "Estás inscrito en %competitionName%"
         preheader: "Tu plaza en %competitionName% está reservada."

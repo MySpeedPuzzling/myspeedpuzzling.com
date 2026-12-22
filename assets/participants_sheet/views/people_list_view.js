@@ -28,6 +28,7 @@ import {
     offeredFor,
     parseRoundFilter,
     reasonFor,
+    registrationOf,
     registrationSummaryHtml,
     replaceKeepingFocus,
     suggestionLabels,
@@ -399,7 +400,8 @@ export class PeopleListView {
             }
         }
 
-        if (registrationStatus(person) === 'waitlisted') {
+        // Of the selected round where people choose their rounds
+        if (registrationStatus(registrationOf(person, this.roundFilter)) === 'waitlisted') {
             problems.push(this.t('people_badge_waitlisted'));
         }
 

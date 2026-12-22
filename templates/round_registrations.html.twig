@@ -38,7 +38,7 @@
 
         {% if waiting is not empty %}
             <div class="mng-card mng-card--list mb-3" data-round-waitlist>
-                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub">{{ (round.hasPlaceToGive ? 'round_registration.manage.waiting_free' : 'round_registration.manage.waiting_full')|trans }}</p></div></div>
+                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ (round.hasPlaceToGive ? 'round_registration.manage.waiting_free' : 'round_registration.manage.waiting_full')|trans }}</p></div></div>
                 <ul class="mng-list">
                     {% for person in waiting %}
                         <li class="mng-row" data-round-person="{{ person.participantId }}">

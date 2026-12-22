@@ -75,7 +75,8 @@ this"), and nobody else of the club can add, lend or record a return.
 **Librarians (O23).** `collection_librarian` (collection, player, unique pair, both CASCADE; `CollectionLibrarian::MAX_PER_COLLECTION`).
 The rule is `CollectionAccess`: `isTeam()` | `isLibrarian()` = `looksAfter()` on pages, asked by controllers through
 `CollectionVoter` (`LOOK_AFTER` = team or librarian of this very collection, `GOVERN` = team); `levelNow()` and
-`isLibrarianNow()` in handlers. `LendOrganizationPuzzles` carries the collection lent from: a librarian lends only what is in
+`isLibrarianNow()` in handlers. `isLibrarian()` costs no statement: it reads the viewer's permissions
+(`GetCompetitionPermissions`, kind `collection`) that `isTeam()` has loaded. `LendOrganizationPuzzles` carries the collection lent from: a librarian lends only what is in
 it; `ReturnLentPuzzleHandler` lets them take back a puzzle that is in a collection of theirs; `EditCollectionHandler` saves
 only name, description and look for them. Messages `AddCollectionLibrarian` / `RemoveCollectionLibrarian`; the team chooses on
 the collection's "Organization" page (`organization_collection`, section "Librarians", linked from the quiet line "Looked after

@@ -56,9 +56,6 @@ final class CollectionAccess implements ResetInterface
     /** @var null|array<string, CollectionLevel> "<owner id>|<collection id or main>" */
     private null|array $shared = null;
 
-    /** @var null|array<string, true> ids of the organizations' collections the viewer is a librarian of */
-    private null|array $librarianOf = null;
-
     private bool $shownShared = false;
 
     public function __construct(
@@ -207,8 +204,8 @@ final class CollectionAccess implements ResetInterface
     }
 
     /**
-     * Is the current viewer a librarian of this very collection? Says nothing about the team. One memoised statement
-     * per request, run only for a signed-in viewer who meets an organization's collection.
+     * Is the current viewer a librarian of this very collection? Says nothing about the team. No statement beside
+     * isTeam()'s: both read the viewer's permissions (GetCompetitionPermissions), loaded once per request.
      */
     public function isLibrarian(null|string $collectionId, null|string $organizationId): bool
     {
@@ -218,19 +215,7 @@ final class CollectionAccess implements ResetInterface
 
         $viewerId = $this->viewerId();
 
-        if ($viewerId === null) {
-            return false;
-        }
-
-        if ($this->librarianOf === null) {
-            /** @var list<string> $collectionIds */
-            $collectionIds = $this->database
-                ->executeQuery('SELECT collection_id FROM collection_librarian WHERE player_id = :viewerId', ['viewerId' => $viewerId])
-                ->fetchFirstColumn();
-            $this->librarianOf = array_fill_keys($collectionIds, true);
-        }
-
-        return isset($this->librarianOf[strtolower($collectionId)]);
+        return $viewerId !== null && $this->getCompetitionPermissions->forPlayer($viewerId)->isLibrarianOf($collectionId);
     }
 
     /**
@@ -436,7 +421,6 @@ SQL;
         $this->viewerResolved = false;
         $this->viewerId = null;
         $this->shared = null;
-        $this->librarianOf = null;
         $this->shownShared = false;
     }
 

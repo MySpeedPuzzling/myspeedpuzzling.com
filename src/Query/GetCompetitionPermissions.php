@@ -15,7 +15,9 @@ use Symfony\Contracts\Service\ResetInterface;
  * owns, maintains or referees - so it is loaded whole and cached until the next request.
  *
  * Organizations (docs/features/organizations/README.md "Permissions"): its creator edits and deletes it, a maintainer
- * edits it; both have the creator's rights (edit + delete) on its series, their editions and its one-time events.
+ * edits it; both have the creator's rights (edit + delete) on its series, their editions and its one-time events. The
+ * organizations' collections the player is a librarian of ride along (kind `collection`; what that allows is
+ * CollectionAccess's) - so a page that asks for the team asks nothing more for a librarian.
  */
 final class GetCompetitionPermissions implements ResetInterface
 {
@@ -38,6 +40,8 @@ UNION ALL
 SELECT 'organization', id::text, true FROM organization WHERE added_by_player_id = :playerId
 UNION ALL
 SELECT 'organization', organization_id::text, false FROM organization_maintainer WHERE player_id = :playerId
+UNION ALL
+SELECT 'collection', collection_id::text, false FROM collection_librarian WHERE player_id = :playerId
 UNION ALL
 SELECT 'series', cs.id::text, true FROM competition_series cs
 WHERE cs.organization_id IN (SELECT o.id FROM organization o WHERE o.added_by_player_id = :playerId
@@ -80,10 +84,17 @@ SQL;
         $refereeCompetitionIds = [];
         $editableOrganizationIds = [];
         $deletableOrganizationIds = [];
+        $librarianCollectionIds = [];
 
         foreach ($rows as $row) {
             if ($row['kind'] === 'referee') {
                 $refereeCompetitionIds[$row['id']] = true;
+
+                continue;
+            }
+
+            if ($row['kind'] === 'collection') {
+                $librarianCollectionIds[$row['id']] = true;
 
                 continue;
             }
@@ -123,6 +134,7 @@ SQL;
             refereeCompetitionIds: $refereeCompetitionIds,
             editableOrganizationIds: $editableOrganizationIds,
             deletableOrganizationIds: $deletableOrganizationIds,
+            librarianCollectionIds: $librarianCollectionIds,
         );
 
         $this->cache[$playerId] = $permissions;

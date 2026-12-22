@@ -191,6 +191,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetOlderPrivateResultPhotos.php' => 'Edit profile counts the player\'s own photos without a "Show to others" decision (docs/features/result-photos.md §1) - their own results, photos only, no figure.',
         'Services/ResultPhotos/ResultCardPhoto.php' => 'The share card\'s picture (docs/features/result-photos.md "Share card"): one result the card already shows, asked by id whether its cover is shown to others - no figure, no list, no other row; an imported result shows no photo (`created_via`).',
         'Services/ResultPhotos/ResultPhotosVisibility.php' => 'Who sees a result\'s photos (docs/features/result-photos.md §4): a condition on a row the calling query already chose - no figure, no other row; an imported result shows no photo (`created_via`).',
+        'Services/ResultPhotos/ProfileHiddenResultPhotosRule.php' => 'Whether a result\'s photos are hidden from one member\'s profile (docs/features/result-photos.md "Hide from my profile"): a condition on a row the calling query already chose - no figure, no other row.',
         'Query/GetSuggestedPlayers.php' => self::OWN,
         'Query/GetPlayerMonthRecap.php' => self::OWN . ' The month recap (docs/features/month-recap.md): the results come from YearRecapPersonResults (marker there), an imported one without its time.',
         'Query/GetYearRecapState.php' => self::OWN . ' Puzzled\'s staleness (RecapFreshness): whether the player added a result after the recap was computed - nothing is counted or shown.',

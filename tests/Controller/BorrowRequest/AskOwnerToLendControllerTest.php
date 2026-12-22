@@ -37,6 +37,7 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         $this->seedCollectionVisibility($this->owner, true);
         $this->seedOwned($this->owner, $this->puzzle);
         $this->seedFavorite($this->asker, $this->owner);
+        $this->borrowDatabase()->executeStatement("UPDATE player SET name = 'Anna <b>' WHERE id = :id", ['id' => $this->owner]);
         TestingLogin::asPlayer($this->browser, $this->asker);
     }
 
@@ -45,15 +46,21 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         $lent = $this->seedPuzzleOfABrand('Lent already');
         $this->seedOwned($this->owner, $lent);
         $this->seedLentOut($this->owner, $lent);
+        $mineToo = $this->seedPuzzleOfABrand('I have it too');
+        $this->seedOwned($this->owner, $mineToo);
+        $this->seedOwned($this->asker, $mineToo);
 
         $crawler = $this->browser->request('GET', $this->page());
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter("#ask-owner-{$this->puzzle} a[href='{$this->url()}'][data-turbo-frame=modal-frame]"));
         self::assertCount(0, $crawler->filter("#ask-owner-{$lent} a"), 'Lent out: nothing to ask for');
+        self::assertCount(0, $crawler->filter("#ask-owner-{$mineToo}"), 'The viewer has it already');
 
         $crawler = $this->browser->request('GET', $this->url(), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter("turbo-frame#modal-frame form[action='{$this->url()}'] textarea[name=note]"));
+
+        self::assertStringNotContainsString('Anna <b>', (string) $this->browser->getResponse()->getContent());
 
         $sendId = Uuid::uuid7()->toString();
 
@@ -65,6 +72,8 @@ final class AskOwnerToLendControllerTest extends WebTestCase
             self::assertStringContainsString('target="ask-owner-' . $this->puzzle . '"', $stream);
             self::assertStringContainsString('Asked · waiting', $stream);
             self::assertStringContainsString('text-bg-success', $stream);
+            self::assertStringContainsString('Anna &lt;b&gt;', $stream);
+            self::assertStringNotContainsString('Anna <b>', $stream);
         }
 
         self::assertSame(1, $this->requests());

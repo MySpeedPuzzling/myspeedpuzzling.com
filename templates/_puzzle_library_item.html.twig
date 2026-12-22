@@ -483,7 +483,8 @@
                                 puzzle_id: item.puzzleId,
                                 puzzle_statuses: viewer_puzzle_statuses,
                             }) }}
-                            {% if borrowable|default(null) is not null %}
+                            {# Like on the wishlist: not for a puzzle the viewer has already #}
+                            {% if borrowable|default(null) is not null and (borrowable.askedFor(item.puzzleId) is not null or (item.puzzleId not in viewer_puzzle_statuses.collection and item.puzzleId not in viewer_puzzle_statuses.borrowed)) %}
                                 {{ include('borrow_requests/_ask_owner_action.html.twig', {puzzle_id: item.puzzleId, borrowable: borrowable}, with_context = false) }}
                             {% endif %}
                             {% if removes_here %}

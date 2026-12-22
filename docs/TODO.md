@@ -34,6 +34,8 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Walk the login form's Turnstile check in both apps on a real device (it shows after 20 wrong passwords in an hour) -
       Turnstile inside the WebViews is not proven yet; the e-mailed sign-in code is the way in if it does not load
+- [ ] Two-factor (`two-factor.md`): walk turning it on inside both apps on a real device (copy the key, switch to the
+      authenticator and back)
 - [ ] Play Console: the pre-launch report's credentials = `play-review@` (`releasing.md`), or the report turned off
 
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
@@ -202,8 +204,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
 - [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
-- [ ] Accepted rows kept like official ones (Jan, 2026-12-20): on the merge day set `PrivacyPolicyController::UPDATED_ON` to
-      that day (the pull request says 24 December 2026), the privacy table changes then
+- [x] Accepted rows kept like official ones (Jan, 2026-12-20): `PrivacyPolicyController::UPDATED_ON` is 2026-12-22, the
+      merge day (#1116)
 - [ ] The first prune after that merge trims the accepted rows older than 90 days (photo, note, browser key) - check its
       answer (`kept`) once on production
 
@@ -2571,6 +2573,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
       scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
       F397).
+- [ ] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
+      leaving white space under 4 rows (the iPhone shows 5 sharing the height), a larger widget builds on what the
+      smaller one shows, and a stopwatch shortcut that starts with scanning the puzzle. Promised to an Android beta
+      tester (MSP #764, follow-up F398).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

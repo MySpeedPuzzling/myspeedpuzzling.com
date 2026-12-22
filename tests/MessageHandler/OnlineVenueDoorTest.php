@@ -41,6 +41,7 @@ use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use SpeedPuzzling\Web\Value\VenueDoorPasscode;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
+use SpeedPuzzling\Web\Value\VenueDoorSignedIn;
 use SpeedPuzzling\Web\Value\VenueDoorWho;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -130,6 +131,9 @@ final class OnlineVenueDoorTest extends KernelTestCase
     public function testASignedInPlayerNotOnTheListTypesThePasscodeAndWaitsForAHost(): void
     {
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        // Balanced, with signed-in people not on the list waiting for a host (Balanced itself lets them pick or join:
+        // OnlineVenueSignedInDoorTest)
+        OnlineVenueScene::door($this->messageBus, new VenueDoorPolicy(VenueDoorWho::ListAndAsked, VenueDoorPasscode::Strangers, true, VenueDoorPolicy::REMEMBER_DAYS, false, VenueDoorSignedIn::Wait));
 
         self::assertSame(VenueCheckInRefusal::Door, $this->refusal(playerId: PlayerFixture::PLAYER_ADMIN, passcode: ''));
         $asked = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN);

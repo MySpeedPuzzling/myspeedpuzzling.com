@@ -7,7 +7,10 @@ namespace SpeedPuzzling\Web\Controller\Settings;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Query\GetOauthIdentities;
 use SpeedPuzzling\Web\Query\GetPlayerOAuth2Consents;
+use SpeedPuzzling\Web\Repository\TwoFactorRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorPending;
+use SpeedPuzzling\Web\Value\StoreReviewAccount;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,6 +34,8 @@ final class SecuritySettingsController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private GetOauthIdentities $getOauthIdentities,
         readonly private GetPlayerOAuth2Consents $getPlayerOAuth2Consents,
+        readonly private TwoFactorRepository $twoFactorRepository,
+        readonly private TwoFactorPending $twoFactorPending,
     ) {
     }
 
@@ -71,6 +76,10 @@ final class SecuritySettingsController extends AbstractController
             'connected_oauth_identities' => $identities,
             // UnlinkSocialIdentityController refuses the last way in - said in the row instead of a button that fails
             'only_way_to_sign_in' => $hasPassword === false && count($identities) === 1,
+            // Null = not offered (switched off, a store reviewers' shared account)
+            'two_factor_on' => $this->twoFactorPending->enabled && StoreReviewAccount::is($user->email) === false
+                ? $this->twoFactorRepository->findByUserId($user->userId) !== null
+                : null,
             'connected_apps_count' => count($this->getPlayerOAuth2Consents->byPlayerId($player->playerId)),
         ]);
     }

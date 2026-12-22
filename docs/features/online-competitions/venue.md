@@ -587,7 +587,8 @@ waiting withdraws the check-in (`WithdrawVenueCheckIn`, `withdrawn`), so no late
 | Signed in, a request waiting | the same request again |
 | Guest, exactly one exact match (also first/last swapped), free, nothing similar | in at once |
 | Exact match linked to an account, used, several exact, or only similar | request (`participant` = the single exact match, if one) |
-| Signed in, not linked, the profile name matches anybody | request |
+| Signed in, not linked, the door's switch "Signed-in people not on my list" = *Pick their name or join* (`VenueDoorSignedIn::PickOrJoin`), registration not managed, no check-in of theirs taken back here | free names like their profile name (`VenueAccountMatches`): "Is this you?" first (`which_one`, nothing written) → "Yes, I'm …" = linked (`venue_match`) + in, the name taken meanwhile = request; "None of these" or no such name = new participant as in the row "No match …" below (a door for the list only: back to the rows below); their name only matches places that are not free = request |
+| Signed in, not linked, the profile name matches anybody (the switch on *Wait for me*, a managed registration, or a check-in of theirs taken back here) | request |
 | No match, join link on, a solo round open (`OnlineJoinWindow`), registration not managed | new participant through `JoinOnlineRoundHandler` (called in the same transaction; its refusals write nothing) - in |
 | No match otherwise | request |
 
@@ -748,10 +749,12 @@ remembered; configurable from the most secure to the most convenient, set by the
 **Policy.** `VenueDoorPolicy` (value object, jsonb `online_venue.door`; the event's own door: nullable jsonb
 `competition.online_door`, read through `OnlineVenue::doorOf($competition)`): `who` (`VenueDoorWho`: `list` / `list_and_asked`
 / `anyone`), `passcode` (`VenueDoorPasscode`: `everyone` / `strangers` / `nobody`), `qr` (the QR code skips the passcode -
-only counts under `strangers`, `qrCounts()`), `remember_days` (0 or `REMEMBER_DAYS` 60), `account` (no guests).
+only counts under `strangers`, `qrCounts()`), `remember_days` (0 or `REMEMBER_DAYS` 60), `account` (no guests),
+`signed_in` (`VenueDoorSignedIn`: `pick` / `wait`, 2026-12-22 - "As built: signed-in people not on the list" below).
 `VenueDoorPreset` (secure / balanced / convenient / custom) is derived from the switches, never stored. `fromArray()`
 falls back to Balanced field by field, so `'{}'` (the column's default, every venue from before) and a damaged value are
-Balanced.
+Balanced; a door stored before `signed_in` existed takes the value of the preset its other five switches equal, else
+`wait` (it waited for a host then) - no migration.
 
 **What changes for a venue that exists today** (they all become Balanced on the deploy; before, every venue was "anyone
 may come, the passcode from everybody"):
@@ -765,11 +768,11 @@ may come, the passcode from everybody"):
   days), the venue's current QR key, a host. Nothing else is skipped - the list, the name rules, substitutes, Turnstile
   and the limits stay.
 
-| Preset | Who | Passcode | QR skips it | Remember | Account |
-|---|---|---|---|---|---|
-| Most secure | my list only | everyone | off | off | required |
-| Balanced | my list + people I let in | only people we don't recognise | on | 60 days | guests welcome |
-| Most convenient | anyone with the address | nobody | on | 60 days | guests welcome |
+| Preset | Who | Passcode | QR skips it | Remember | Account | Signed-in people not on my list |
+|---|---|---|---|---|---|---|
+| Most secure | my list only | everyone | off | off | required | wait for me |
+| Balanced | my list + people I let in | only people we don't recognise | on | 60 days | guests welcome | pick their name or join at once |
+| Most convenient | anyone with the address | nobody | on | 60 days | guests welcome | pick their name or join at once |
 
 **Recognised** (`VenueDoor::assess()` → `VenueDoorAssessment` with a `VenueDoorProof`, strongest first): a host of the
 event (ONLINE_ROUNDS_MANAGE - the page shows them a host card, `host.html.twig`, "Take part yourself" = `?form=1`); a
@@ -919,6 +922,141 @@ gap, the row is as before).
   undo, DNS, another day, a started round, the statement) and `OnlineLinksControllerTest` (the line, its link, and
   beside it: empty round → gap + "nobody", more not entered → "not entered" + "N of them…", the same people → the gap
   alone).
+
+### As built: A1, the venue door (branch `a1-venue-door-page`, 2026-12-22)
+
+For the CJPA tests (24 and 28 February, mostly first-timers with nobody beside them). The rule for every puzzler screen
+of `/play/<slug>`: one big button, at most one quiet "Other options", nothing said twice, times in the puzzler's own zone.
+
+**The frame.** Every puzzler page (check-in and its steps, waiting, welcome back, nothing now, event over, send your
+time, the host's card, no results, not found) extends `templates/online_venue/_layout.html.twig`: no site header or
+footer, like the compete page. On the web a quiet bar holds the way out (the logo + "MySpeedPuzzling" → home,
+`data-venue-frame-home`) and the language (`data-venue-frame-language`, the footer's menu that is gone with the footer);
+in the apps nothing (`is_web()`) - the native bar is the frame, Back is native. noindex and the `online_join` entry come
+from the layout. The organisers' venue pages keep the site's layout.
+
+**Which one are you here for?** With several events open and nothing saying which, the page starts with the choice
+(`data-venue-state="choose"`): a big button per event, plain links to `?event=<id>` (`&form=1` kept for a host who
+takes part), the start nearest to now on top (`OnlineVenueController::byNearestStart()`: the absolute distance, so a
+round that began 30 min ago comes before one in an hour; finished ones last, labelled), **nothing preselected** - no
+form before the choice. `GetVenueEvents`' own order (`is_finished, first_start`) is unchanged; the rest of the page reads
+it. Exactly one unfinished event (with finished ones besides) = its form at once (`theOnlyOneOn()`), the others under
+"Other options" → "Another competition", a link to `?choose=1`: the choice itself, never the fallbacks that would pick
+the same event again (nor the welcome back). A chosen event's form posts it as a hidden field; a gone one = the choice
+again with `errors.event`. Sign-in returns to `?event=` (and keeps `form=1`: `returnAfterSignIn()`).
+
+**One solid button for a guest** (Jan, 2026-12-22). A guest at a door that takes guests sees the event's name and start
+and "Sign in with MySpeedPuzzling" - the only `btn-primary` - with an outline **"Check in as a guest"** under it; the
+passcode + name form waits folded below (`guest_form_folded`, `venue_guest_door_controller.js` opens it in place; the
+button is a link to `?event=<id>&form=1` = the same form open, for a browser without the script). Turnstile starts only
+when the form opens (the controller is put on the form then - never a widget under a hidden form). Once the form is open
+its own "Next" / "Check in" is the one solid button and "Sign in" turns outline (rendered so, and switched by the
+controller's `signIn` target on opening - the 390 px walk found two solid buttons there). Open as before: after
+an answer (an error, a notice), with `?form=1`, and for whom the door knows already (a remembered device, the QR code).
+A passcode the door did not refuse stays in its field on a re-render (a lost robot check, a missing name); a refused one
+never comes back, and none ever goes into an address. "Other options" stands under the form, also while it is folded
+(its field joins the form by `form="venue-check-in"`).
+
+**Other options.** One folded `<details data-venue-more>` under the big button holds what most people never need:
+"Another competition", "I'm playing instead of …", "Send your time" (`_send_time_link.html.twig` `send_link_in_list`),
+their page of an earlier event, "Not <name>?" of a remembered device (a button of the hidden forget form). Send your time
+stays in view where it is the reason to come (event over, nothing now, no results - `_head.html.twig` `send_link: true`),
+and is gone from waiting, welcome back and the host's card. The passcode field is rendered only when the chosen event's
+door asks this visitor (no hidden, disabled copy any more; the server decides again).
+
+**Who is your partner?** An event with pair or team rounds still to come gets a step of its own after the check-in step
+- in the same form, one POST: the partners are part of `CheckInToVenue`'s decision under the event lock (a new person at
+a pairs-only event needs a partner or a host), so a step after a finished check-in would change who gets in.
+`online_venue_form_controller.js` shows one step at a time: the check-in step's button ("Next", or "Puzzle as <name>")
+checks its fields (`reportValidity`) and opens the partner step; the event's name above it goes back; Enter on the
+check-in step goes forward, never out; an error about a partner (`team_*`) opens the partner step
+(`data-venue-partner-error`); Turnstile gates the check-in step's button, and a form that works again goes back there for
+a new check. A check that runs out or fails while the guest is on the partner step (`turnstile:expired`, dispatched by
+`turnstile_controller.js`) disables the partner step's buttons too and shows the check-in step, where the widget asks
+again; `turnstile:passed` frees them. The round's name stands once when it says what its kind says ("Pairs", never
+"Pairs · Pairs"); one help line under the fields. The partner step: one question per round (`_teams_question.html.twig`, no folds and no per-round "I don't
+know yet" box any more), "Check in", and the big **"I'll tell the organiser later"** = `teams_later=1` → every round
+`later` (`laterInEveryRound()`, whatever was typed). The buttons are disabled only after the browser has read the form
+(`setTimeout(0)` - a disabled submitter loses its name/value). Without the script both steps stand one under the other
+and the partner step's buttons send it. The join link's team-invite logic is untouched (the fields are its partial's).
+
+**Times** in the puzzler's own zone: `_event_moment.html.twig` writes the event's moment with its zone named
+(`organizer_moment()`); `venue_own_time_controller.js` rewrites it in the browser's zone (with the zone's name) only when
+that gives another wall time.
+
+Tests: `OnlineVenueControllerTest` (the frame on every state + the app, Other options holds Send your time, the choice
+first and nearest first, nothing preselected, "Another competition" followed to the choice), `OnlineVenueDoorPagesTest`
+(one solid button for a guest, the folded form and its link, the passcode kept or not), `OnlineVenueTeamsPagesTest`
+(the partner step, its buttons, the later button checks in without a partner), `VenueDoorScriptTest` (the two steps,
+the check running out on the partner step, the guest's form opening - jsdom).
+
+### As built: signed-in people not on the list (branch `a1-venue-door-page`, 2026-12-22)
+
+Jan, 2026-12-22: "if it is a paid online competition it might be sensitive, but otherwise I would allow match else
+join". A door switch like the others (venue settings and an event's own door, under More options):
+**"Signed-in people not on my list"** = *Pick their name or join at once* (`VenueDoorSignedIn::PickOrJoin`, `pick`) or
+*Wait for me* (`Wait`, `wait` - what every door did before). Presets: Most secure waits, Balanced and Most convenient
+pick or join. Guests are untouched (their rule is "Unknown people", `who`).
+
+For a signed-in player linked to **no** row of the event, after every door check (passcode / QR / remembered device as
+the door says, the rate limits), in `CheckInToVenueHandler::pickOrJoin()` (step 3b, under the participants lock):
+- **Only where the join link's rules may take people**: never at an event that manages registration (a paid one: a host
+  decides, as the switch's help line says), never for a player a host took a check-in back from at this event
+  (`OnlineCheckInRequestRepository::wasTakenBackFromPlayer()` - a take-back always leads back to a host), and the
+  participant-linking refusals hold (participant-linking.md D11, `GetRefusedParticipantLinks::ofPlayer()`, one
+  statement): a refused pair (declined, "Not this person", "Not me") is never offered, three refusals by the organiser
+  end the player's own way in at the event (`VenueAccountOffer::$claimsEnded` - a host decides).
+- **"Is this you?"** = the free names of the list close enough to their own profile name for one tap
+  (`VenueNameMatcher::isOneTapMatch()`, narrowed in the delta review of 2026-12-22: the profile name is the player's own
+  to change, so a free account renamed "Novak" must not reach every "… Novak"): the same name or first and last
+  swapped; every word of one a word of the other **only when both have two words or more** (a one-word profile name gets
+  exact matches only); a typo **only when both have two words or more and the first and the last word each differ by
+  one letter at most**. **At most 3** (`VenueAccountMatches::MOST_OFFERED`); more = none offered, a host decides. A free
+  place that matches only loosely (`VenueNameMatcher`'s other similar names) is never offered and makes
+  `VenueAccountOffer::$hostDecides`: with nothing offered a request, and "None of these, I'm new" past it a request too
+  - never a new participant next to a place that may be theirs. **Free** = `VenueNameCandidate::isFree()` (no account,
+  not used, not kept for an invited account, going) and no other account's pending link request for it, its last
+  check-in not taken back, nobody playing instead of it (`VenueAccountMatches`). Refusal `which_one`, nothing written;
+  the page (`data-venue-match-step`) hides the answered steps and Other options (they go along), "The host has this name
+  on the list." / "… these names …" (`help` / `help_several`), one button per name - **solid when it is the only one** -
+  "Yes, I'm %name%" and a link-look "None of these, I'm new". Each answer names its place by an opaque token
+  (`hash_hmac` of the app secret + the viewer + the place, 24 hex, `CheckInToVenue::$match`) - never the place's id. The
+  page does show names of the list: whoever sets a profile name learns whether free places of (nearly) that name exist -
+  the narrow rule and the limit of 3 keep that small.
+- **Yes**: the token is looked up among what is offered *now*; the row is read again under the lock (still unlinked, not
+  checked in, going, not taken back, not replaced) - else a request about it (two accounts on one name: the second asks
+  a host). Then `ParticipantLinks::link(…, ParticipantLinkMethod::VenueMatch)` (`venue_match`: like `claim`, nobody's
+  proof - `isConfirmed()` false, `isThePlayersOwn()` true; the participants sheet says "linked by themselves"; treated
+  as a claim where a claim is special: `TimeProposalOwnership::lateLinkIsAClaim()` refuses its time proposals when made
+  after the round's start, `GetParticipantsToConfirm` lists it as a picked name for the league organiser),
+  `confirmOnlineLink()`, the rounds and teams as any check-in, `admit(…, linkedAccount: true)`. The hosts' attendance
+  says "picked their name" (`VenueAttendanceRow::$pickedTheirName`: a check-in of theirs still admitted with
+  `linked_account`, also after later check-ins by their account);
+  **Take back undoes the link** (`TakeBackVenueCheckInHandler::linkCameWithTheCheckIn()`, as for a host's yes). Their
+  next check-in is step 3 (their account holds the confirmed link).
+- **"None of these", or no name like theirs**: a new participant at once through `joinAsNew()` (the join link's
+  handler in the same transaction, pair/team rounds through the partner step; the join link off or no open round =
+  a request). A door for the list only (`who = list`) takes nobody new: back to the rows below (`not_on_list` / a request).
+- **Their name only matches places that are not offered** (another account's, used, asked for, too loose, more than
+  3): the steps below - a host.
+
+Open notes: one tap still takes a free place of the same name - a profile renamed exactly as a free row of the list can
+take it (and its personal link, which the linked account holds from then on: the point of the link); the narrow rule
+and the limit of 3 make that a guess of one exact name, not a sweep. At Most convenient a guest's exact free name goes
+to a host (no secret proves it) while an account may pick it - Jan's preset taken literally; Balanced links at once also
+at an event whose claim policy is "approval" (the venue's switch decides at the venue, the claim policy on the event's
+pages).
+
+Tests: `OnlineVenueSignedInDoorTest` (presets + the fallback of an old door, one tap + attendance + take back, only names
+like theirs - one letter apart too - and never another account's, one asked for or a refused pair, three refusals = a
+host, the one-tap rule: a one-word profile name, a typo on a short name, "None of these" past a loose match and a
+fourth match = a host; "None of these" and no match = new at once, managed registration / taken meanwhile / Wait = a
+host), `ProposeRoundTimeHandlerTest::testALateLinkThatIsProofMayPropose` (`venue_match` refused late like `claim`),
+`ConfirmLeaguePlayersTest::testANamePickedAtTheOnlineVenueDoorIsAPickedNameToo`,
+`OnlineVenueCheckInTest::testATakenBackPlayerHasNoWayBackToTheNewLinkWithoutAHost` (also under pick or join),
+`OnlineVenueDoorPagesTest::testASignedInPlayerLikeAFreeNameIsAskedIsThisYou` (the page, the token, the rendered form
+through its own Yes = in) and the settings test (the switch on the venue and on an event's own door, a preset wins over
+it), `VenueDoorScriptTest` (the question alone, both answers lock).
 
 ## 4. Two devices (C)
 

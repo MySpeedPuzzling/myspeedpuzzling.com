@@ -1,14 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {# An address that leads to no venue (OnlineVenueController, OnlineVenueResultsController) - says nothing of anybody's #}
 
-{% set hide_comparison_launcher = true %}
-
 {% block title %}{{ 'online_venue.not_found.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     <div class="online-join" data-venue-state="not_found">

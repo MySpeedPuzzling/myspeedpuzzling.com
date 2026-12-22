@@ -182,6 +182,30 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
+     * A host took back a check-in of this player at this event: what they come to next is a host's decision again
+     */
+    public function wasTakenBackFromPlayer(string $competitionId, string $playerId): bool
+    {
+        if (!Uuid::isValid($competitionId) || !Uuid::isValid($playerId)) {
+            return false;
+        }
+
+        $found = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(request.id)')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.competition = :competitionId')
+            ->andWhere('request.player = :playerId')
+            ->andWhere('request.status = :takenBack')
+            ->setParameter('competitionId', strtolower($competitionId))
+            ->setParameter('playerId', strtolower($playerId))
+            ->setParameter('takenBack', VenueCheckInStatus::TakenBack->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $found > 0;
+    }
+
+    /**
      * Whether the participant's latest check-in that let somebody in was taken back by a host (and nobody was let in as
      * them since) - their account alone no longer lets them in, a host decides (CheckInToVenueHandler step 3)
      */

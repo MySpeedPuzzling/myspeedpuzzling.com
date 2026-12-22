@@ -1,0 +1,6 @@
+{#- An event's start on the venue's pages, in the puzzler's own time zone (venue.md "As built: A1"): the server writes it
+    in the round's zone with the zone named; venue_own_time_controller.js puts it into the browser's zone when that one
+    is another. A start of which only the day is known stays the day. Variable: event (VenueEvent) -#}
+<time datetime="{{ event.firstStartsAt|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}"{% if event.startTimeKnown %} data-venue-own-time data-event-zone="{{ event.timezone }}"{% endif %}>
+    {{- organizer_moment(event.firstStartsAt, event.timezone, event.timezoneAssumed, event.startTimeKnown) -}}
+</time>

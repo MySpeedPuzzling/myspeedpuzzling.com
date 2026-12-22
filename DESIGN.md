@@ -91,7 +91,8 @@ it, one tap does the next thing. Whatever does neither moves lower, folds away o
 The look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the
 time stand out. This is where we are going, not a record of today; a page moves here when we work on it, and only after
 Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics, the organiser pages; the order and
-density of the Home feed. **Draft:** the looks of the feed, puzzle rows, buttons and switches are being picked in the design lab.
+density of the Home feed. **Draft:** puzzle rows, buttons and switches are
+still being picked in the design lab. The feed's look is picked, not built yet.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
 one sentence says what gets easier. Calm a page down; do not reinvent it.
@@ -142,7 +143,7 @@ inside of a row, `chapter` for long pages. No other gaps.
 ## Elevation & Depth
 
 **The Lift Rule.** A card lifts softly off the page: a close shadow plus a wide faint one below, always our dark blue. Only the
-picture of a big moment has a glow, behind the picture and never around the card.
+picture of a big moment has a glow: behind the picture, the same dark blue for every puzzle, never around the card.
 
 **The One Box Rule.** A white card with the soft shadow (`$box-shadow-sm`) and at most a hairline edge; inside it nothing is
 boxed again except fields and grey tiles. No coloured frames. Buttons have no shadow. Menus, sheets and dialogs:

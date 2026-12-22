@@ -7,21 +7,16 @@ namespace SpeedPuzzling\Web\Services\ParticipantLinking;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
-use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
-use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
-use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\LinkRequestKind;
 use SpeedPuzzling\Web\Value\ParticipantClaimPolicy;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
-use SpeedPuzzling\Web\Value\ParticipantSource;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -41,13 +36,11 @@ readonly final class ParticipantClaims
     public function __construct(
         private ParticipantLinks $participantLinks,
         private GetRefusedParticipantLinks $getRefusedParticipantLinks,
-        private GetCompetitionParticipants $getCompetitionParticipants,
-        private CompetitionParticipantRepository $participantRepository,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
-        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
         private GuestRegistrationRepository $guestRegistrationRepository,
+        private GetOwnPaidRegistration $getOwnPaidRegistration,
     ) {
     }
 
@@ -72,9 +65,7 @@ readonly final class ParticipantClaims
             return ClaimOutcome::AskOrganiser;
         }
 
-        // Only while the event manages registration: a paid status left from before management was switched off means
-        // nothing - and the page has no box to say yes in
-        if ($releasesOwnRegistration === false && $competition->registrationManaged && $this->holdsOwnPaidRegistration($competitionId, $player, $participant)) {
+        if ($releasesOwnRegistration === false && $this->getOwnPaidRegistration->isHeldBy($player->id->toString(), $competitionId, $participant->id->toString())) {
             return ClaimOutcome::ReleaseNotConfirmed;
         }
 
@@ -102,41 +93,5 @@ readonly final class ParticipantClaims
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId), [new DispatchAfterCurrentBusStamp()]);
 
         return ClaimOutcome::Linked;
-    }
-
-    /**
-     * The player's own row of the event holds a paid registration - a switch lets go of it, only on their explicit yes
-     * (registration.md, `release_paid`).
-     */
-    private function holdsOwnPaidRegistration(string $competitionId, Player $player, CompetitionParticipant $keep): bool
-    {
-        foreach ($this->getCompetitionParticipants->getPlayerConnections($competitionId, $player->id->toString()) as $participantId) {
-            if ($participantId === $keep->id->toString()) {
-                continue;
-            }
-
-            $own = $this->participantRepository->get($participantId);
-
-            if ($own->source !== ParticipantSource::SelfJoined) {
-                continue;
-            }
-
-            if ($own->registrationStatus === RegistrationStatus::Paid) {
-                return true;
-            }
-
-            // People choose their rounds: paid for any of them
-            if (
-                $own->competition->takesRegistrationsByRound()
-                && array_any(
-                    $this->roundRegistrationRepository->ofParticipant($own),
-                    static fn (CompetitionRoundRegistration $registration): bool => $registration->status === RegistrationStatus::Paid,
-                )
-            ) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

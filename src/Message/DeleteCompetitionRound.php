@@ -32,6 +32,9 @@ readonly final class DeleteCompetitionRound implements SerializedByLock
         // (OfficialResultsGuard::hashEntries() - also of an empty list): re-checked after the locks, a different list now
         // is refused (OfficialResultsChangedMeanwhile). Null = no check (refuseWhenItHasResults decides instead)
         public null|string $confirmedOfficialResultsHash = null,
+        // The same for the people who chose the round and what they paid (RoundRemovalRegistrations::hash(), '' = nobody):
+        // different now = RoundRegistrationsChangedMeanwhile. Null = no check
+        public null|string $confirmedRegistrationsHash = null,
     ) {
     }
 

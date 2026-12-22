@@ -3105,7 +3105,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
     </ul>
     <p>Puedes eliminar o bloquear las cookies en cualquier momento en la configuración de tu navegador; si bloqueas las necesarias, dejará de funcionar el inicio de sesión.</p>
@@ -3276,7 +3276,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
         <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>
@@ -5906,6 +5906,7 @@ round_registration:
         left: "{1}Queda 1 plaza|[0,Inf[Quedan %count% plazas"
         by_organiser: "Solo el organizador puede cambiarlo"
     page:
+        not_on_list: "Te inscribes con tu propio nombre. El nombre de la lista con el que estás conectado ahora se suelta y sigue siendo del organizador."
         title: "Elige tus rondas"
         title_change: "Tus rondas"
         only_give_back: "La inscripción está cerrada. Todavía puedes devolver tu plaza en una ronda que no haya empezado."
@@ -5961,7 +5962,9 @@ round_registration:
         no_limit: "Sin límite"
         places_of: "Plazas en %round%"
         wrong_places: "Las plazas de una ronda son un número entero desde 1, o vacío."
-        switch_off_warning: "Hay personas esperando una ronda. Si lo desactivas, esas listas de espera terminan; las plazas dadas se conservan."
+        switch_off_warning: "Hay personas esperando una ronda. Si lo desactivas, esas listas de espera terminan y nadie recibe un correo. Las plazas dadas se conservan; quien no tiene ronda sigue en la lista de espera del evento."
+        registration_off_warning: "{1}Una persona espera una ronda. Si desactivas la inscripción, irá como todos los demás, pero sin ninguna ronda. No recibirá ningún correo.|[0,Inf[%count% personas esperan una ronda. Si desactivas la inscripción, irán como todos los demás, pero sin ninguna ronda. No recibirán ningún correo."
+        partly_paid_warning: "{1}Una persona pagó solo algunas de sus rondas. Si lo desactivas, el evento la muestra como no pagada; los pagos por ronda vuelven cuando lo actives de nuevo.|[0,Inf[%count% personas pagaron solo algunas de sus rondas. Si lo desactivas, el evento las muestra como no pagadas; los pagos por ronda vuelven cuando lo actives de nuevo."
         division: "Preguntar por la división"
         division_question:
             'off': "No preguntar"
@@ -5993,6 +5996,18 @@ round_registration:
             unmarkPaid: "Marcado como no pagado."
             checkIn: "Llegada registrada."
             undoCheckIn: "Llegada anulada."
+    check_in:
+        no_rounds: "Aún no hay rondas"
+        no_rounds_text: "La gente elige sus rondas, así que la asistencia se marca por ronda. Añade primero una ronda."
+    delete_round:
+        title: "¿Eliminar la ronda y sus inscripciones?"
+        places: "{1}Una persona tiene plaza en esta ronda.|[0,Inf[%count% personas tienen plaza en esta ronda."
+        waiting: "{1}Una persona espera una plaza.|[0,Inf[%count% personas esperan una plaza."
+        waiting_only: "{1}Una de ellas no tiene otra ronda, así que su inscripción termina.|[0,Inf[%count% de ellas no tienen otra ronda, así que su inscripción termina."
+        paid_kept: "{1}Una persona pagó esta ronda y no tiene plaza en ninguna otra. Sigue marcada como pagada:|[0,Inf[%count% personas pagaron esta ronda y no tienen plaza en ninguna otra. Siguen marcadas como pagadas:"
+        paid_lost: "{1}Una persona pagó esta ronda y tiene también otra. Este pago se elimina con la ronda; anótalo antes:|[0,Inf[%count% personas pagaron esta ronda y tienen también otra. Estos pagos se eliminan con la ronda; anótalos antes:"
+        no_email: "Nadie recibe un correo."
+        checkbox: "Entiendo que estas inscripciones se eliminarán"
 
 competition_registration:
   status:
@@ -7286,7 +7301,7 @@ official_results:
     "how_it_works_title": "Cómo funciona"
     "how_it_works_step1": "Comparte tu enlace o código de referido con tu comunidad"
     "how_it_works_step2": "Cuando alguien se suscribe usando tu enlace o código, se convierte en tu seguidor"
-    "how_it_works_step3": "Ganas el 10 % de su pago de suscripción mientras siga suscrito"
+    "how_it_works_step3": "Ganas el 10 % de cada pago de su suscripción, sin importar dónde se haya suscrito, mientras siga suscrito"
     "clicks":
       "title": "Clics en el enlace"
       "total": "%count% en total"
@@ -12397,6 +12412,11 @@ online_rounds:
             without: "Sin nuestro cronómetro"
             to_confirm: "{1}1 por confirmar|[0,Inf[%count% por confirmar"
             not_entered: "{1}1 persona que va aún no está en esta ronda|[0,Inf[%count% personas que van aún no están en esta ronda"
+            gap: "{1}1 persona que terminó %earlier% no está en %round%|[0,Inf[%count% personas que terminaron %earlier% no están en %round%"
+            gap_several: "{1}1 persona que terminó hoy una ronda anterior no está en %round%|[0,Inf[%count% personas que terminaron hoy rondas anteriores no están en %round%"
+            gap_of_them: "{1}1 de ellas terminó %earlier%|[0,Inf[%count% de ellas terminaron %earlier%"
+            gap_of_them_several: "{1}1 de ellas terminó hoy una ronda anterior|[0,Inf[%count% de ellas terminaron hoy rondas anteriores"
+            gap_add: "Añadirlas"
             nobody:
                 solo: "Aún no hay nadie en esta ronda"
                 duo: "Aún no hay ninguna pareja en esta ronda"
@@ -12961,18 +12981,18 @@ online_rounds:
                 offline: "Sin conexión: inténtalo de nuevo cuando vuelvas a estar en línea."
                 failed: "No ha funcionado: inténtalo de nuevo."
     studio:
-        title: "Estudio"
-        intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen el estudio. Invita a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
+        title: "Emisión pública"
+        intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen esta emisión. Invita al estudio a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
         control_room: "Sala de control"
         live: "En directo"
         not_live: "No está en directo"
         audience: "{0}Aún no hay espectadores|{1}1 espectador|]1,Inf[%count% espectadores"
         missing:
-            unavailable: "El vídeo en directo aún no está disponible en este servidor, así que el estudio no se puede abrir."
-            "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir el estudio."
+            unavailable: "El vídeo en directo aún no está disponible en este servidor, así que la emisión pública no se puede abrir."
+            "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir la emisión pública."
         stage:
             name_loading: "Cargando el nombre…"
-            title: "En el escenario"
+            title: "En la emisión"
             you: "Tú"
             on_air: "En antena"
             off_air: "Fuera de antena"
@@ -18279,6 +18299,7 @@ event_wizard:
         advance_mixed_categories: "Los participantes solo pueden pasar a una fase de la misma categoría."
         secret_would_be_revealed: "Una ronda con un puzzle secreto empezaría antes y lo revelaría antes. Cambia esa ronda en su propia página, donde puedes confirmarlo."
         round_has_results: "Una ronda que has quitado ya tiene resultados: quítala en la página de rondas."
+        round_has_registrations: "Hay gente inscrita en una ronda que has quitado: quítala en la página de rondas."
         default_group: "Grupo"
         default_semifinal: "Semifinal"
         default_final: "Final"
@@ -24702,6 +24723,11 @@ online_venue:
         door_none: "No hay nadie en la puerta."
         arrived: "Han llegado (%count%)"
         newcomers: "No están en tu lista (%count%)"
+        new_name: "Nombre nuevo"
+        waiting_help_open: "Revisa estos nombres antes de que jueguen: alguien aquí tiene el mismo nombre o uno parecido, o el enlace no admite a nadie nuevo ahora mismo."
+        account_name_open: "Este nombre es de alguien con cuenta de MySpeedPuzzling. Si es esa persona, pídele que inicie sesión: entonces le basta la contraseña. 'Dejar entrar como persona nueva' añade una segunda persona con ese nombre."
+        alike_open: "Aquí hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
+        instead_no_list: "Nadie puede tomar el relevo: tu evento no tiene lista y nadie aquí se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
         missing: "Faltan (%count%)"
         replaced: "Sustituidos (%count%)"
         replaced_by: "En su lugar juega: %name%"
@@ -24718,6 +24744,7 @@ online_venue:
         round_with: "%round% con %names%"
         round_with_by: "%round% con %names% (según %by%)"
         no_facts: "No hay más datos en tu lista"
+        no_facts_open: "No se sabe nada más"
         alike: "En tu lista hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
         instead_of: "Juega en lugar de: %name%"
         instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
@@ -25636,7 +25663,7 @@ online_stage:
     on_air_badge: "Anfitriones en el aire"
     off_air_badge: "Anfitriones fuera del aire"
     tabs:
-        label: "Estudio"
+        label: "Escenario y emisión pública"
         stage: "Escenario"
         broadcast: "Emisión pública"
     scenes:

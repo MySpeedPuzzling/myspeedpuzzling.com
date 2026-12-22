@@ -2,7 +2,7 @@
 
 {# Asked before deleting a round with official results - the yes counts only for exactly these entries
    (OfficialResultsGuard::hashEntries()); a secret puzzle confirmation may follow. Variables: round, entries, action,
-   token, hash, cancel_url. #}
+   token, hash, extra_fields, cancel_url. #}
 
 {% set competition_id = round.competition.id.toString %}
 {% set active = 'rounds' %}
@@ -15,6 +15,9 @@
         <form method="post" action="{{ action }}" class="mng-card mng-card--ask mng-form-card">
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="confirm_official_results_hash" value="{{ hash }}">
+            {% for field_name, field_value in extra_fields|default({}) %}
+                <input type="hidden" name="{{ field_name }}" value="{{ field_value }}">
+            {% endfor %}
             <div data-confirm-official-results>
                 <p class="mb-2">{{ 'official_results.delete_round.intro'|trans({'%count%': entries|length}) }}</p>
                 <ul class="mng-plain-list mt-2 mng-plain-list--numbered">

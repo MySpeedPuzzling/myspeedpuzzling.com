@@ -15,6 +15,11 @@ use Attribute;
  * NativeAppPurchaseCanaryTest fails when a controller using the purchase services or messages lacks it.
  */
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_METHOD)]
-final class NotInNativeApp
+final readonly class NotInNativeApp
 {
+    public function __construct(
+        /** The referral program: open in the app versions reviewed with it (PlatformDetector::showsReferralProgram()) */
+        public bool $exceptReferralProgramApps = false,
+    ) {
+    }
 }

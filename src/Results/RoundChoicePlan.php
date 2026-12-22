@@ -21,6 +21,8 @@ readonly final class RoundChoicePlan
         public bool $holdsAPlace,
         // ... or waits for one
         public bool $waits,
+        // They paid for the event before they had any round: the payment goes to the rounds they get now
+        public bool $isPaidAlready = false,
     ) {
     }
 

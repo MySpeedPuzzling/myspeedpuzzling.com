@@ -24,6 +24,8 @@ readonly final class ChooseRegistrationRounds implements SerializedByLock
         public null|string $divisionId = null,
         // The player confirmed that a paid round goes too
         public bool $releasePaid = false,
+        // "Not on the list?" - a name of the organiser's list they were connected to is not them and is let go of
+        public bool $notOnTheList = false,
     ) {
     }
 

@@ -70,7 +70,22 @@ readonly final class ChooseRegistrationRoundsHandler
         $now = $this->clock->now();
         $player = $this->playerRepository->get($message->playerId);
         $participant = $this->playersRow($message->competitionId, $message->playerId);
-        $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasePaid);
+
+        if ($message->notOnTheList && $participant?->source !== ParticipantSource::SelfJoined) {
+            // The name they were connected to is not them: takeOwnRow() lets go of it, its rounds stay the organiser's
+            $participant = null;
+        }
+
+        $plan = $this->roundRegistrations->plan(
+            $competition,
+            $participant,
+            $message->addRoundIds,
+            $message->cancelRoundIds,
+            $message->divisionId,
+            $now,
+            $message->releasePaid,
+            recordedRoundIds: $participant === null ? $this->competitionSelfJoin->roundsKeptByARecord($message->competitionId, $message->playerId) : [],
+        );
 
         if ($plan->leavesNothing() && $participant?->source === ParticipantSource::SelfJoined) {
             $this->messageBus->dispatch(new LeaveCompetition($message->competitionId, $message->playerId));
@@ -94,7 +109,7 @@ readonly final class ChooseRegistrationRoundsHandler
         }
 
         if ($plan->added !== []) {
-            $this->registrationMailer->sendRounds($participant, $plan->added);
+            $this->registrationMailer->sendRounds($participant, $plan->added, $plan->isPaidAlready);
         }
 
         if ($plan->placed() !== [] || $plan->cancelledRoundIds !== []) {

@@ -81,7 +81,7 @@
                         <p class="text-muted small mb-2">{{ 'competition.join.not_on_list'|trans }}</p>
                     {% endif %}
                     {% if competition.registrationByRound %}
-                        <a href="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}" class="btn btn-outline-primary w-100" data-choose-rounds>{{ 'round_registration.card.choose'|trans }}</a>
+                        <a href="{{ path('choose_registration_rounds', {competitionId: competition.id}|merge(registration.isRegistered ? {not_on_list: 1} : {})) }}" class="btn btn-outline-primary w-100" data-choose-rounds>{{ 'round_registration.card.choose'|trans }}</a>
                     {% else %}
                         {{ include('_competition_registration_confirm.html.twig') }}
                     {% endif %}

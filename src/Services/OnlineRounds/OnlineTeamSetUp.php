@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -47,6 +48,7 @@ readonly final class OnlineTeamSetUp
         private GetUserBlocks $getUserBlocks,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -92,7 +94,9 @@ readonly final class OnlineTeamSetUp
                 $row = $this->participantRoundRepository->findOfParticipantInRound($member->participantId, $round->id->toString());
 
                 if ($row === null) {
-                    $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team));
+                    $memberRound = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team);
+                    $this->participantRoundRepository->save($memberRound);
+                    $this->roundRegistrations->entriesMade($memberRound);
                 } else {
                     $row->assignToTeam($team);
                 }
@@ -117,6 +121,7 @@ readonly final class OnlineTeamSetUp
 
             $memberRound = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team);
             $this->participantRoundRepository->save($memberRound);
+            $this->roundRegistrations->entriesMade($memberRound);
             $added[] = ['participant' => $participant, 'created' => true, 'entered' => true];
 
             if ($member->pickedPlayerId === null) {

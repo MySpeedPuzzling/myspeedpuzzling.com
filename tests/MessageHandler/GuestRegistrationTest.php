@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
@@ -91,7 +92,8 @@ final class GuestRegistrationTest extends KernelTestCase
         // What the organiser does later reaches the guest too - at the address they confirmed, not the one in the sheet
         $this->database->executeStatement('UPDATE competition_participant SET email = ? WHERE name = ?', ['typed@example.com', 'Robin Reed']);
         $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $this->participantOf('Robin Reed')));
-        self::assertSame(self::EMAIL, $this->mails()[4]->getTo()[0]->getAddress());
+        self::assertSame(self::EMAIL, array_last($this->mails())?->getTo()[0]->getAddress());
+        self::assertGreaterThan(4, count($this->mails()));
     }
 
     public function testRoundsAreGivenByTheConfirmationAndChangedByTheLink(): void
@@ -141,7 +143,7 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->confirm('robin REED');
         $this->request('Robin Reed', self::EMAIL);
         self::assertSame(1, $this->rowsIn('guest_registration'));
-        self::assertSame('emails/guest_registration_already.html.twig', $this->mails()[3]->getHtmlTemplate());
+        self::assertStringStartsWith('You are registered for', (string) $this->mails()[3]->getSubject());
 
         // Another person of the family gets their own; the ninth on one address nothing at all
         for ($person = 2; $person <= GuestRegistration::MAX_PEOPLE_PER_ADDRESS + 1; $person++) {
@@ -153,7 +155,7 @@ final class GuestRegistrationTest extends KernelTestCase
 
         // The mailbox marked such a mail as spam once: no other one goes there
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist(EmailSuppression::invitationComplaint(Uuid::uuid7(), 'sam@example.com', new \DateTimeImmutable()));
+        $entityManager->persist(EmailSuppression::invitationComplaint(Uuid::uuid7(), 'sam@example.com', TestClock::now()));
         $entityManager->flush();
         $this->request('Sam Stone', 'sam@example.com');
         self::assertSame(0, $this->rowsIn('guest_registration', "email = 'sam@example.com'"));
@@ -169,7 +171,7 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->assertRefused(GuestRegistrationRefusal::EmailInvalid, fn () => $this->request('Robin Reed', 'robin'));
         $this->request('Robin Reed', self::EMAIL);
 
-        $this->settings(closesAt: new \DateTimeImmutable('-1 hour'));
+        $this->settings(closesAt: TestClock::now()->modify('-1 hour'));
 
         try {
             $this->confirm('Robin Reed');
@@ -227,7 +229,7 @@ final class GuestRegistrationTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->assertRefused(GuestRegistrationRefusal::AskOrganiser, fn () => $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $id)));
 
-        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id = ?', [$this->participantOf('Robin Reed')]);
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [$this->participantOf('Robin Reed')]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->assertRefused(GuestRegistrationRefusal::NotYours, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $id, 'Robin', null)));
 
@@ -245,7 +247,7 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->settings();
         $email = $this->database->fetchOne('SELECT ua.email FROM user_account ua INNER JOIN player p ON p.user_id = ua.user_id WHERE p.id = ?', [PlayerFixture::PLAYER_REGULAR]);
         self::assertIsString($email);
-        $this->database->executeStatement('UPDATE user_account SET email_verified_at = NOW() WHERE email = ?', [$email]);
+        $this->database->executeStatement('UPDATE user_account SET email_verified_at = ' . TestClock::SQL_NOW . ' WHERE email = ?', [$email]);
         $this->database->executeStatement("UPDATE competition SET participant_claims = 'open' WHERE id = ?", [self::EVENT]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->request('Robin Reed', $email);
@@ -263,7 +265,7 @@ final class GuestRegistrationTest extends KernelTestCase
         self::assertSame([], $query->ofAccount(self::EVENT, PlayerFixture::PLAYER_REGULAR), 'An address nobody proved is no offer');
 
         // Connected, then the account deleted: the address goes with it
-        $this->database->executeStatement('UPDATE competition_participant SET player_id = ?, connected_at = NOW() WHERE id = ?', [PlayerFixture::PLAYER_REGULAR, $participantId]);
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = ?, connected_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [PlayerFixture::PLAYER_REGULAR, $participantId]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
         self::assertSame(0, $this->rowsIn('guest_registration'));
@@ -274,7 +276,7 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->settings();
         $this->request('Robin Reed', self::EMAIL);
         $this->confirm('Robin Reed');
-        $this->database->executeStatement("UPDATE competition SET date_from = NOW() - INTERVAL '70 days', date_to = NOW() - INTERVAL '70 days' WHERE id = ?", [self::EVENT]);
+        $this->database->executeStatement("UPDATE competition SET date_from = " . TestClock::SQL_NOW . " - INTERVAL '70 days', date_to = " . TestClock::SQL_NOW . " - INTERVAL '70 days' WHERE id = ?", [self::EVENT]);
         $this->database->executeStatement('UPDATE competition_participant SET email = NULL');
 
         $this->messageBus->dispatch(new EraseParticipantEmails());

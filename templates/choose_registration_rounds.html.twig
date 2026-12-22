@@ -26,6 +26,9 @@
         {% if refusal %}
             <div class="alert alert-danger py-2" role="alert" data-round-refusal>{{ refusal|trans }}</div>
         {% endif %}
+        {% if not_on_list %}
+            <div class="alert alert-info py-2" role="status" data-not-on-list>{{ 'round_registration.page.not_on_list'|trans }}</div>
+        {% endif %}
         {% if not registration.isOpen %}
             <div class="alert alert-secondary py-2" role="status">{{ 'round_registration.page.only_give_back'|trans }}</div>
         {% elseif event_full %}
@@ -43,6 +46,7 @@
               data-round-choice-back-value="{{ browser_translation('round_registration.page.give_back')|json_encode }}"
               data-round-choice-save-value="{{ 'round_registration.page.save'|trans }}">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+            {% if not_on_list %}<input type="hidden" name="not_on_list" value="1">{% endif %}
 
             {{ include('_registration_rounds_choice.html.twig', {
                 choice: choice,

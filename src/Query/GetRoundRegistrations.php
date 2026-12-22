@@ -63,6 +63,20 @@ readonly final class GetRoundRegistrations
     }
 
     /**
+     * People who paid for some of their places only - with the choice switched off the event counts them as not paid
+     * (RoundRegistrations::handBackToEvent())
+     */
+    public function countPartlyPaid(string $competitionId): int
+    {
+        return count(array_filter($this->ofCompetition($competitionId), static function (array $registrants): bool {
+            $places = array_filter($registrants, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false);
+            $paid = array_filter($places, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid());
+
+            return $paid !== [] && count($paid) < count($places);
+        }));
+    }
+
+    /**
      * @return list<RoundRegistrant>
      */
     private function read(string $competitionId, null|string $roundId = null, null|string $participantId = null): array
@@ -73,7 +87,7 @@ readonly final class GetRoundRegistrations
         $holdsOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('cpr');
         $selfJoined = ParticipantSource::SelfJoined->value;
         $parameters = ['competitionId' => $competitionId];
-        $where = '';
+        $person = '';
         $round = '';
 
         if ($roundId !== null) {
@@ -81,13 +95,25 @@ readonly final class GetRoundRegistrations
             $parameters['roundId'] = $roundId;
         }
 
-        // The wait's position is counted over the whole round, so the person is picked afterwards
+        // The place in the queue, counted over the whole round in one pass ...
+        $position = 'ROW_NUMBER() OVER (PARTITION BY cr.id, cpr.id IS NULL ORDER BY crr.registered_at, crr.id)';
+
+        // ... or for one person: who waits in their rounds before them - the other people of the event are not read
         if ($participantId !== null) {
-            $where = 'WHERE registrant.participant_id = :participantId';
+            $isAhead = RoundRegistrationState::sqlIsWaiting('ahead', 'ahead_person');
+            $position = <<<SQL
+(
+                SELECT COUNT(*) + 1
+                FROM competition_round_registration ahead
+                INNER JOIN competition_participant ahead_person ON ahead_person.id = ahead.participant_id
+                WHERE ahead.round_id = cr.id AND {$isAhead} AND (ahead.registered_at, ahead.id) < (crr.registered_at, crr.id)
+            )
+SQL;
+            $person = 'AND cp.id = :participantId';
             $parameters['participantId'] = $participantId;
         }
 
-        /** @var list<array{participant_id: string, round_id: string, name: string, country: null|string, has_entry: bool, status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int, division: null|string, team_name: null|string, is_own_choice: bool, is_fixed: bool}> $rows */
+        /** @var list<array{participant_id: string, round_id: string, name: string, country: null|string, has_entry: bool, status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int, division: null|string, team_name: null|string, is_own_choice: bool, is_fixed: bool, is_only_waiting: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT registrant.*
@@ -104,13 +130,11 @@ FROM (
         crr.registered_at,
         crr.paid_at,
         crr.checked_in_at,
-        CASE WHEN cpr.id IS NULL THEN ROW_NUMBER() OVER (
-            PARTITION BY cr.id, cpr.id IS NULL
-            ORDER BY crr.registered_at, crr.id
-        ) END AS waitlist_position,
+        CASE WHEN cpr.id IS NULL THEN {$position} END AS waitlist_position,
         COALESCE(team_division.name, entry_division.name, asked_division.name) AS division,
         ct.name AS team_name,
         (cp.source = '{$selfJoined}' OR crr.registered_at IS NOT NULL) AS is_own_choice,
+        COALESCE(cp.source = '{$selfJoined}' AND cp.registration_status = '{$waitlisted}', false) AS is_only_waiting,
         -- In a pair or team, with a recorded result or an online record: the organiser's to change
         (cpr.id IS NOT NULL AND (
             cpr.team_id IS NOT NULL
@@ -127,9 +151,9 @@ FROM (
     LEFT JOIN competition_division asked_division ON asked_division.id = crr.division_id
     WHERE cp.competition_id = :competitionId
         {$round}
+        {$person}
         AND ((cpr.id IS NOT NULL AND {$going}) OR (crr.status = '{$waitlisted}' AND {$isWaiting}))
 ) AS registrant
-{$where}
 ORDER BY registrant.starts_at, registrant.round_name, registrant.round_id, registrant.waitlist_position NULLS FIRST, registrant.name, registrant.participant_id
 SQL,
             $parameters,
@@ -158,6 +182,7 @@ SQL,
                 teamName: $row['team_name'],
                 isOwnChoice: $row['is_own_choice'],
                 isFixed: $row['is_fixed'],
+                isOnlyWaiting: $row['is_only_waiting'],
             );
         }
 

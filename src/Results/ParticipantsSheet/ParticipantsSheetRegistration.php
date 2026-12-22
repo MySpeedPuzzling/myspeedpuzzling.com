@@ -29,21 +29,22 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
     }
 
     /**
-     * People choose their rounds: the person's status is told from their rounds - paid = every place of theirs is
+     * People choose their rounds: the person's status is told from their rounds - paid = every place of theirs is. Without
+     * a place, a payment or check-in noted for the event before they had one is said (RoundRegistrations::takePaymentAlong())
      *
      * @param list<RoundRegistrant> $rounds
      */
-    public static function byRound(RegistrationStatus $eventStatus, null|DateTimeImmutable $registeredAt, null|int $waitlistPosition, array $rounds): self
+    public static function byRound(RegistrationStatus $eventStatus, null|DateTimeImmutable $registeredAt, null|int $waitlistPosition, array $rounds, null|DateTimeImmutable $eventPaidAt = null, null|DateTimeImmutable $eventCheckedInAt = null): self
     {
         $places = array_filter($rounds, static fn (RoundRegistrant $round): bool => $round->isWaiting() === false);
-        $paid = $places !== [] && array_all($places, static fn (RoundRegistrant $round): bool => $round->isPaid());
-        $paidAt = array_filter(array_map(static fn (RoundRegistrant $round): null|DateTimeImmutable => $round->paidAt, $places));
+        $paid = $places !== [] ? array_all($places, static fn (RoundRegistrant $round): bool => $round->isPaid()) : $eventStatus === RegistrationStatus::Paid;
+        $paidAt = array_filter($places !== [] ? array_map(static fn (RoundRegistrant $round): null|DateTimeImmutable => $round->paidAt, $places) : [$eventPaidAt]);
 
         return new self(
             status: $eventStatus === RegistrationStatus::Waitlisted ? $eventStatus : ($paid ? RegistrationStatus::Paid : RegistrationStatus::Reserved),
             registeredAt: $registeredAt,
             paidAt: $paid && $paidAt !== [] ? max($paidAt) : null,
-            checkedInAt: null,
+            checkedInAt: $places === [] ? $eventCheckedInAt : null,
             waitlistPosition: $waitlistPosition,
             rounds: $rounds,
         );

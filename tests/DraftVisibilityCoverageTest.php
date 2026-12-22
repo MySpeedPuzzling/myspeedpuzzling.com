@@ -111,6 +111,8 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetRoundsWithPublishedOfficialResults.php' => self::NOTIFICATION,
         'Query/GetStoredFileReferences.php' => self::WRITE,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::VIA_SOLVING_TIMES,
+        'Query/GetOwnPaidRegistration.php' => 'Did this player pay for this ONE event themselves (registration.md) - asked by the claim handlers and the claim page, which gate the event first; answers yes or no, lists no event.',
+        'Services/ParticipantImport/SiteSnapshotReader.php' => self::ORGANISER . ' The participants sheet\'s snapshot of ONE event: reads the event\'s registration switches for the rule of GetOwnPaidRegistration.',
         'Query/GetRegistrationRounds.php' => 'The rounds of ONE event for its own registration (competitions-management/registration.md "Per round"): the event page and the choice reach it only past the event\'s own gate (GetCompetitionEvents::byId(), isPublic), the rest is ' . self::ORGANISER,
         'Query/GetInternalApiLeagues.php' => 'The internal API\'s list of every league (leagues API, admin tooling behind INTERNAL_API_TOKEN) - unpublished leagues and hidden homes included on purpose; only the home\'s name is read.',
         'Query/GetLeagueNightFacts.php' => self::ORGANISER . ' The nights of a league on its manage pages (LEAGUE_EDIT) - the weeks page leaves out a posted night of an event the viewer neither edits nor has in the league.',

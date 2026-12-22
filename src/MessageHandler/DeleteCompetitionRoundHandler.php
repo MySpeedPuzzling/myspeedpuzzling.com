@@ -6,15 +6,20 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasResults;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsChangedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationsChangedMeanwhile;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
+use SpeedPuzzling\Web\Query\GetRoundRemovalRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
@@ -33,12 +38,17 @@ readonly final class DeleteCompetitionRoundHandler
         private ClockInterface $clock,
         private CompetitionStandingRepository $standingRepository,
         private CompetitionAdvancementStepRepository $advancementStepRepository,
+        private RoundRegistrations $roundRegistrations,
+        private GetRoundRemovalRegistrations $getRoundRemovalRegistrations,
+        private ParticipantLinks $participantLinks,
     ) {
     }
 
     /**
      * @throws CompetitionRoundNotFound a round of another event
      * @throws CompetitionRoundHasResults
+     * @throws CompetitionRoundHasRegistrations
+     * @throws RoundRegistrationsChangedMeanwhile
      * @throws SecretPuzzlesWouldBeRevealed
      * @throws OfficialResultsChangedMeanwhile
      */
@@ -61,6 +71,21 @@ readonly final class DeleteCompetitionRoundHandler
 
             if ($resultsCount > 0) {
                 throw new CompetitionRoundHasResults($resultsCount);
+            }
+        }
+
+        // Read under the event's lock: a payment noted a moment ago is never deleted without a word
+        if ($message->refuseWhenItHasResults || $message->confirmedRegistrationsHash !== null) {
+            $registrations = $this->competitionRoundRepository->get($message->roundId)->competition->takesRegistrationsByRound()
+                ? $this->getRoundRemovalRegistrations->of($message->competitionId, $message->roundId)
+                : null;
+
+            if ($message->refuseWhenItHasResults && $registrations !== null) {
+                throw new CompetitionRoundHasRegistrations($registrations->places + $registrations->waiting);
+            }
+
+            if ($message->confirmedRegistrationsHash !== null && hash_equals($registrations?->hash() ?? '', $message->confirmedRegistrationsHash) === false) {
+                throw new RoundRegistrationsChangedMeanwhile();
             }
         }
 
@@ -96,6 +121,14 @@ readonly final class DeleteCompetitionRoundHandler
                 $this->competitionRoundRepository->get($message->roundId)->roundPuzzles,
                 $this->clock->now(),
             );
+        }
+
+        // People who chose the round (registration.md "Per round"): whoever waited only for it has nothing left here
+        if ($this->competitionRoundRepository->get($message->roundId)->competition->takesRegistrationsByRound()) {
+            foreach ($this->roundRegistrations->roundIsGoing($this->competitionRoundRepository->get($message->roundId), $this->clock->now()) as $participant) {
+                $participant->softDelete($this->clock->now());
+                $this->participantLinks->participantRemoved($participant, $this->clock->now());
+            }
         }
 
         $this->database->executeStatement(

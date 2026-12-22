@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamSetUp;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
@@ -93,6 +94,7 @@ readonly final class JoinOnlineRoundHandler
         private ClockInterface $clock,
         private VenueDoor $venueDoor,
         private GetRegistrationRounds $getRegistrationRounds,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -172,11 +174,13 @@ readonly final class JoinOnlineRoundHandler
         if ($competition->takesRegistrationsByRound()) {
             $places = $this->getRegistrationRounds->ofCompetition($competition->id->toString())[$round->id->toString()] ?? null;
 
+            // Somebody on the waitlist needs a spot at the event like the new people do
+            $waits = $joiner?->registrationStatus === RegistrationStatus::Waitlisted ? 1 : 0;
+            $hasSpots = $newRows + $waits === 0
+                || $this->countCompetitionRegistrations->of($competition->id->toString())->hasRoomPastTheWaitlist($competition->capacity, $newRows + $waits, $waits);
+
             // Whoever waits for this very round has no better right by the link; without a spot at the event nobody plays it
-            if (
-                ($places !== null && $places->hasRoomFor(count($members) + 1) === false)
-                || $registration === RegistrationStatus::Waitlisted
-            ) {
+            if (($places !== null && $places->hasRoomFor(count($members) + 1) === false) || $hasSpots === false) {
                 throw new OnlineJoinRefused(OnlineJoinRefusal::RoundFull);
             }
         }
@@ -201,10 +205,12 @@ readonly final class JoinOnlineRoundHandler
             }
         }
 
-        if ($competition->takesRegistrationsByRound() && $joiner->registrationStatus === RegistrationStatus::Waitlisted) {
-            // They waited for other rounds only - this one has a place, so they are going now
-            $joiner->promoteFromWaitlist();
-        }
+        // An entry of a registration they cancelled that holds an online record is used again (RoundRegistrations::enter())
+        $joinerRound = $this->participantRoundRepository->findOfParticipantInRound($joiner->id->toString(), $round->id->toString())
+            ?? new CompetitionParticipantRound(Uuid::uuid7(), $joiner, $round);
+        $this->participantRoundRepository->save($joinerRound);
+        // Where people choose their rounds: they waited for other rounds only - this one has a place, so they are going now
+        $this->roundRegistrations->entriesMade($joinerRound);
 
         if ($joiner->country === null && $country !== null) {
             $joiner->updateCountry($country);
@@ -221,9 +227,6 @@ readonly final class JoinOnlineRoundHandler
                 $joiner->assignOnlineToken(OnlineToken::generate(), $now);
             }
         }
-
-        $joinerRound = new CompetitionParticipantRound(Uuid::uuid7(), $joiner, $round);
-        $this->participantRoundRepository->save($joinerRound);
 
         if ($round->category !== RoundCategory::Solo) {
             $this->teamSetUp->addMembers($this->teamSetUp->create($round, $joinerRound, $teamName), $members, $country, $registration, $player);

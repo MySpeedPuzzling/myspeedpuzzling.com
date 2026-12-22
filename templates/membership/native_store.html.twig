@@ -9,8 +9,8 @@
 
     Apple 3.1.2 / Schedule 2 §3.8(b) and Google's subscription policy: plan name and period, the billed price as the most
     prominent number, auto-renewal and how to cancel, the trial's length and the price after it (only when eligible),
-    Restore, Terms of Use and Privacy Policy links. Never a web price, the website as a place to buy, a voucher, a
-    referral or the web trial; on iOS never the name of the other store (2.3.10). NativeAppPurchaseCanaryTest pins it.
+    Restore, Terms of Use and Privacy Policy links. Never a web price, the website as a place to buy, a voucher or
+    the web trial; on iOS never the name of the other store (2.3.10). NativeAppPurchaseCanaryTest pins it.
 #}
 
 {% block title %}{{ 'membership.meta.title'|trans }}{% endblock %}
@@ -169,6 +169,12 @@
                 </div>
             </div>
         </div>
+
+        {# Who sent the player - no discount, nothing unlocked: it only credits that player
+           (docs/features/referral-program.md "In the apps") #}
+        {% if shows_referral_program() %}
+            <div data-testid="store-paywall-referral"><twig:ReferralCodeInput /></div>
+        {% endif %}
 
         <section class="membership-section">
             <header class="membership-section-head">

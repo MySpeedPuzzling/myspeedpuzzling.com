@@ -107,7 +107,7 @@ readonly final class ChangeGuestRegistrationHandler
             }
 
             if ($plan->added !== []) {
-                $this->registrationMailer->sendRounds($participant, $plan->added, $registration);
+                $this->registrationMailer->sendRounds($participant, $plan->added, $plan->isPaidAlready, $registration);
             }
         }
 

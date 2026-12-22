@@ -36,6 +36,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamWriter;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
@@ -94,6 +95,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         private GetVenueFormPlacements $getVenueFormPlacements,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -266,6 +268,8 @@ readonly final class AnswerVenueCheckInRequestHandler
             $entry->handOverTo($substitute);
         }
 
+        $this->roundRegistrations->entriesMade(...$entries);
+
         // The original keeps their row, their account link and the other rounds; with no round left, their personal link
         // opens nothing any more
         $replaced = [];
@@ -397,7 +401,9 @@ readonly final class AnswerVenueCheckInRequestHandler
             }
 
             if ($this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString()) === null) {
-                $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round));
+                $entry = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round);
+                $this->participantRoundRepository->save($entry);
+                $this->roundRegistrations->entriesMade($entry);
             }
         }
     }

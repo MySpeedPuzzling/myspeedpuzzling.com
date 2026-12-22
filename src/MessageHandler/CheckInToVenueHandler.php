@@ -41,6 +41,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamNames;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamWriter;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -130,6 +131,7 @@ readonly final class CheckInToVenueHandler
         private RateLimiterFactoryInterface $onlineJoinIpLimiter,
         private RateLimiterFactoryInterface $onlineJoinEventLimiter,
         private RateLimiterFactoryInterface $onlineVenueRequestsLimiter,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -387,7 +389,9 @@ readonly final class CheckInToVenueHandler
         $soloRound = $competition->onlineJoinToken === null || $competition->registrationManaged ? null : $this->openSoloRound($competition, $now);
 
         if ($soloRound !== null && $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $soloRound->round->id->toString()) === null) {
-            $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $soloRound->round));
+            $entry = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $soloRound->round);
+            $this->participantRoundRepository->save($entry);
+            $this->roundRegistrations->entriesMade($entry);
         }
 
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);

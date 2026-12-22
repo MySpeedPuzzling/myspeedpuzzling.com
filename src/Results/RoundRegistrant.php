@@ -31,6 +31,8 @@ readonly final class RoundRegistrant
         // The person may give the place back by themselves (RoundRegistrations::cancelRefusal())
         public bool $isOwnChoice,
         public bool $isFixed,
+        // Registered by themselves and still on the event's waitlist: without a wait nothing is left of the registration
+        public bool $isOnlyWaiting,
     ) {
     }
 

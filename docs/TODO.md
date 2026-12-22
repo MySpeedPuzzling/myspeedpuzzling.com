@@ -125,6 +125,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult()); one taken back again is seen within 20 s (`deskPollMs()`)
 - [ ] The stage's hosts' page has the brand colours' contrast gap too: coral `btn-primary` 2.82:1, Off air (`btn-danger`) 3.53:1, active breadcrumb 3.61:1 (walk of #1069) - part of the decision in "Hosts' page contrast" below
 - [ ] Browser walk: two hosts (computer + phone) and one puzzler, iPhone Safari 27 screen sharing, both apps
+- [ ] Stage and Public broadcast are two tabs of one place but look like two pages (walk of #1146): tabs above the h1 vs below it, h1 "Public broadcast" vs the event's name, crumbs "Rounds > Control room > Public broadcast" vs "Lounge moderation > Stage", and different words without live video - give both one head, one crumb trail and one no-video line
 
 ## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
 - [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)

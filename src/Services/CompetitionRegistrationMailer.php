@@ -55,7 +55,7 @@ readonly final class CompetitionRegistrationMailer
      * @param list<RoundChoicePlacement> $placements
      * @param null|GuestRegistration $guest confirmed in this very transaction - later it is looked up
      */
-    public function sendRounds(CompetitionParticipant $participant, array $placements, null|GuestRegistration $guest = null): void
+    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $paid = false, null|GuestRegistration $guest = null): void
     {
         $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
             name: $placement->round->name,
@@ -71,8 +71,8 @@ readonly final class CompetitionRegistrationMailer
         $this->deliver($participant, $guest, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
             'rounds' => $rounds,
             'onlyWaiting' => $onlyWaiting,
-            // Nothing to pay for a wait
-            'withPayment' => $onlyWaiting === false,
+            // Nothing to pay for a wait, nor again for what they paid before they had a round
+            'withPayment' => $onlyWaiting === false && $paid === false,
         ]);
     }
 

@@ -3161,7 +3161,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
+        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Les cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) comptent les visites ; ils sont conservés jusqu'à 2 ans.</li>
     </ul>
     <p>Vous pouvez supprimer ou bloquer les cookies à tout moment dans les paramètres de votre navigateur ; si vous bloquez les cookies nécessaires, la connexion ne fonctionnera plus.</p>
@@ -3332,7 +3332,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
+        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Cookie de compétition en ligne :</strong> si vous rejoignez sans compte une compétition en ligne par son lien, votre navigateur mémorise votre lien personnel pendant 60 jours, afin que la page puisse vous le montrer à nouveau.</li>
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
         <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>
@@ -5962,6 +5962,7 @@ round_registration:
         left: "{1}1 place restante|[0,Inf[%count% places restantes"
         by_organiser: "Seul l'organisateur peut le modifier"
     page:
+        not_on_list: "Vous vous inscrivez en votre nom. Le nom de la liste auquel votre profil est relié maintenant est libéré et reste à l'organisateur."
         title: "Choisissez vos manches"
         title_change: "Vos manches"
         only_give_back: "Les inscriptions sont closes. Vous pouvez encore rendre une place dans une manche qui n'a pas commencé."
@@ -6017,7 +6018,9 @@ round_registration:
         no_limit: "Sans limite"
         places_of: "Places dans %round%"
         wrong_places: "Les places d'une manche sont un nombre entier à partir de 1, ou vide."
-        switch_off_warning: "Des personnes attendent une manche. Si vous désactivez ce choix, ces listes d'attente prennent fin ; les places attribuées restent."
+        switch_off_warning: "Des personnes attendent une manche. Si vous désactivez ce choix, ces listes d'attente prennent fin et personne ne reçoit d'e-mail. Les places attribuées restent ; qui n'a pas de manche reste sur la liste d'attente de l'événement."
+        registration_off_warning: "{1}Une personne attend une manche. Si vous désactivez l'inscription, elle participera comme tout le monde, mais sans manche. Elle ne reçoit pas d'e-mail.|[0,Inf[%count% personnes attendent une manche. Si vous désactivez l'inscription, elles participeront comme tout le monde, mais sans manche. Elles ne reçoivent pas d'e-mail."
+        partly_paid_warning: "{1}Une personne n'a payé qu'une partie de ses manches. Si vous désactivez ce choix, l'événement l'affiche comme non payée ; les paiements par manche reviennent quand vous le réactivez.|[0,Inf[%count% personnes n'ont payé qu'une partie de leurs manches. Si vous désactivez ce choix, l'événement les affiche comme non payées ; les paiements par manche reviennent quand vous le réactivez."
         division: "Demander la division"
         division_question:
             'off': "Ne pas demander"
@@ -6049,6 +6052,18 @@ round_registration:
             unmarkPaid: "Marqué comme non payé."
             checkIn: "Arrivée enregistrée."
             undoCheckIn: "Arrivée annulée."
+    check_in:
+        no_rounds: "Pas encore de manche"
+        no_rounds_text: "Chacun choisit ses manches, les présences se notent donc manche par manche. Ajoutez d'abord une manche."
+    delete_round:
+        title: "Supprimer la manche et ses inscriptions ?"
+        places: "{1}Une personne a une place dans cette manche.|[0,Inf[%count% personnes ont une place dans cette manche."
+        waiting: "{1}Une personne attend une place.|[0,Inf[%count% personnes attendent une place."
+        waiting_only: "{1}L'une d'elles n'a pas d'autre manche, son inscription prend donc fin.|[0,Inf[%count% d'entre elles n'ont pas d'autre manche, leur inscription prend donc fin."
+        paid_kept: "{1}Une personne a payé cette manche et n'a de place dans aucune autre. Elle reste marquée comme payée :|[0,Inf[%count% personnes ont payé cette manche et n'ont de place dans aucune autre. Elles restent marquées comme payées :"
+        paid_lost: "{1}Une personne a payé cette manche et en a aussi une autre. Ce paiement est supprimé avec la manche - notez-le d'abord :|[0,Inf[%count% personnes ont payé cette manche et en ont aussi une autre. Ces paiements sont supprimés avec la manche - notez-les d'abord :"
+        no_email: "Personne ne reçoit d'e-mail."
+        checkbox: "Je comprends que ces inscriptions seront supprimées"
 
 competition_registration:
   status:
@@ -7342,7 +7357,7 @@ edition:
     "how_it_works_title": "Comment ça marche"
     "how_it_works_step1": "Partagez votre lien ou code de parrainage avec votre communauté"
     "how_it_works_step2": "Quand quelqu'un s'abonne via votre lien ou code, il devient votre soutien"
-    "how_it_works_step3": "Vous gagnez 10 % de son paiement d'abonnement tant qu'il reste abonné"
+    "how_it_works_step3": "Vous gagnez 10 % de chacun de ses paiements d'abonnement, où qu'il se soit abonné, tant qu'il reste abonné"
     "clicks":
       "title": "Clics sur le lien"
       "total": "%count% au total"
@@ -12392,6 +12407,11 @@ online_rounds:
             without: "Sans notre chrono"
             to_confirm: "{1}1 à confirmer|[0,Inf[%count% à confirmer"
             not_entered: "{0,1}%count% personne participe, mais n'est pas encore dans cette manche|[2,Inf[%count% personnes participent, mais ne sont pas encore dans cette manche"
+            gap: "{0,1}%count% personne qui a terminé %earlier% n'est pas dans %round%|[2,Inf[%count% personnes qui ont terminé %earlier% ne sont pas dans %round%"
+            gap_several: "{0,1}%count% personne qui a terminé une manche plus tôt aujourd'hui n'est pas dans %round%|[2,Inf[%count% personnes qui ont terminé des manches plus tôt aujourd'hui ne sont pas dans %round%"
+            gap_of_them: "{0,1}%count% d'entre elles a terminé %earlier%|[2,Inf[%count% d'entre elles ont terminé %earlier%"
+            gap_of_them_several: "{0,1}%count% d'entre elles a terminé une manche plus tôt aujourd'hui|[2,Inf[%count% d'entre elles ont terminé des manches plus tôt aujourd'hui"
+            gap_add: "Les ajouter"
             nobody:
                 solo: "Personne n'est encore dans cette manche"
                 duo: "Aucun duo n'est encore dans cette manche"
@@ -12956,18 +12976,18 @@ online_rounds:
                 offline: "Pas de connexion – réessayez une fois en ligne."
                 failed: "Cela n'a pas fonctionné – réessayez."
     studio:
-        title: "Studio"
-        intro: "Parlez à l'antenne avec ceux qui ont terminé – tous ceux qui regardent la manche en direct voient et entendent le studio. Invitez-les depuis la salle de contrôle : ils apparaissent ici dès qu'ils arrivent."
+        title: "Diffusion publique"
+        intro: "Parlez à l'antenne avec ceux qui ont terminé – tous ceux qui regardent la manche en direct voient et entendent cette diffusion. Invitez-les dans le studio depuis la salle de contrôle : ils apparaissent ici dès qu'ils arrivent."
         control_room: "Salle de contrôle"
         live: "En direct"
         not_live: "Pas en direct"
         audience: "{0}Personne ne regarde encore|{1}1 personne regarde|]1,Inf[%count% personnes regardent"
         missing:
-            unavailable: "La vidéo en direct n'est pas encore disponible sur ce serveur, le studio ne peut donc pas s'ouvrir."
-            "off": "La vidéo en direct est désactivée pour cette manche. Activez-la dans le chronométrage en ligne de la manche, puis rouvrez le studio."
+            unavailable: "La vidéo en direct n'est pas encore disponible sur ce serveur, la diffusion publique ne peut donc pas s'ouvrir."
+            "off": "La vidéo en direct est désactivée pour cette manche. Activez-la dans le chronométrage en ligne de la manche, puis rouvrez la diffusion publique."
         stage:
             name_loading: "Chargement du nom…"
-            title: "Sur le plateau"
+            title: "Dans la diffusion"
             you: "Vous"
             on_air: "À l'antenne"
             off_air: "Hors antenne"
@@ -18272,6 +18292,7 @@ event_wizard:
         advance_mixed_categories: "Les concurrents ne peuvent passer qu'à une phase de la même catégorie."
         secret_would_be_revealed: "Une manche avec un puzzle secret commencerait plus tôt et le révélerait plus tôt. Modifiez cette manche sur sa propre page, où vous pouvez le confirmer."
         round_has_results: "Une manche que vous avez retirée a déjà des résultats - retirez-la sur la page des manches."
+        round_has_registrations: "Des personnes sont inscrites à une manche que vous avez retirée - retirez-la sur la page des manches."
         default_group: "Groupe"
         default_semifinal: "Demi-finale"
         default_final: "Finale"
@@ -24695,6 +24716,11 @@ online_venue:
         door_none: "Il n'y a personne à la porte."
         arrived: "Arrivés (%count%)"
         newcomers: "Pas sur votre liste (%count%)"
+        new_name: "Nouveau nom"
+        waiting_help_open: "Avant qu'ils ne jouent : vérifiez ces noms - quelqu'un ici a le même nom ou un nom proche, ou le lien n'accepte personne de nouveau pour l'instant."
+        account_name_open: "Ce nom appartient à quelqu'un qui a un compte MySpeedPuzzling. Si c'est cette personne, demandez-lui de se connecter : le mot de passe suffira ensuite. « Faire entrer comme nouvelle personne » ajoute une deuxième personne de ce nom."
+        alike_open: "%count% personnes du nom de %name% sont ici, et rien ne les distingue. Demandez quelque chose que seule la bonne personne sait."
+        instead_no_list: "Personne ne peut prendre la place : votre événement n'a pas de liste, et personne ici ne porte ce nom. Vous pouvez la faire entrer comme nouvelle personne, ou ne pas la faire entrer."
         missing: "Absents (%count%)"
         replaced: "Remplacés (%count%)"
         replaced_by: "Remplacement par : %name%"
@@ -24711,6 +24737,7 @@ online_venue:
         round_with: "%round% avec %names%"
         round_with_by: "%round% avec %names% (d'après %by%)"
         no_facts: "Rien de plus sur votre liste"
+        no_facts_open: "Rien de plus n'est connu"
         alike: "Votre liste compte %count% personnes du nom de %name%, et rien ne les distingue. Demandez quelque chose que seule la bonne personne sait."
         instead_of: "Joue à la place de : %name%"
         instead_unknown: "Personne sur la liste ne porte ce nom. Vous pouvez la faire entrer comme nouvelle personne, ou ne pas la faire entrer."
@@ -25629,7 +25656,7 @@ online_stage:
     on_air_badge: "Animateurs à l'antenne"
     off_air_badge: "Animateurs hors antenne"
     tabs:
-        label: "Studio"
+        label: "Scène et diffusion publique"
         stage: "Scène"
         broadcast: "Diffusion publique"
     scenes:

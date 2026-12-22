@@ -234,7 +234,7 @@ final class JoinCompetitionController extends AbstractController
 
             if ($participantId === '' && $competition->registrationByRound) {
                 // A registration there names its rounds (registration.md "Per round")
-                return $this->redirectToRoute('choose_registration_rounds', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('choose_registration_rounds', ['competitionId' => $competitionId, 'not_on_list' => 1], Response::HTTP_SEE_OTHER);
             }
 
             // Both forms of the page carry the event's token - an expired one is said, never silently ignored

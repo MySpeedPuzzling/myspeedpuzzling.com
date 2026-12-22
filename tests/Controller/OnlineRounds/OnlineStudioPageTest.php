@@ -160,7 +160,8 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertSame('Studio', $crawler->filter('h1')->text());
+        // The page's one name, its tab's too (OnlineTimingMenusTest::testTheStageAndThePublicBroadcastHaveOneNameEach)
+        self::assertSame('Public broadcast', $crawler->filter('h1')->text());
 
         $studio = $crawler->filter('[data-controller="online-studio"]');
         self::assertCount(1, $studio);

@@ -7,12 +7,15 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
+use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
+use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
+use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -138,6 +141,119 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /**
+     * The settings and the check-in of an event with divisions whose rounds do not exist yet
+     */
+    public function testAnEventWithDivisionsButNoRoundsKeepsWorking(): void
+    {
+        $browser = self::createClient();
+        $this->byRound(on: true);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new DeleteCompetitionRound(self::ROUND, self::NATIONALS));
+        self::getContainer()->get(Connection::class)->insert('competition_division', ['id' => '018d0005-0000-0000-0000-0000000000d1', 'competition_id' => self::NATIONALS, 'name' => 'Juniors', 'position' => 1, 'created_at' => '2026-01-01 10:00:00']);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $settings = '/en/manage-event-registration/' . self::NATIONALS;
+
+        $browser->submit($browser->request('GET', $settings)->filter('form.mng-switched')->form());
+        self::assertResponseRedirects();
+
+        // People are checked in by round: nobody to tap who would only be refused
+        $browser->request('GET', '/en/event-check-in/' . self::NATIONALS);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.mng-empty', 'No rounds yet');
+        self::assertSelectorNotExists('[data-check-in-progress]');
+    }
+
+    public function testAPageOpenedBeforeTheFirstDivisionIsStillSaved(): void
+    {
+        $browser = self::createClient();
+        $this->byRound();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $settings = '/en/manage-event-registration/' . self::NATIONALS;
+        $form = $browser->request('GET', $settings)->filter('form.mng-switched')->form();
+        self::getContainer()->get(Connection::class)->insert('competition_division', ['id' => '018d0005-0000-0000-0000-0000000000d1', 'competition_id' => self::NATIONALS, 'name' => 'Juniors', 'position' => 1, 'created_at' => '2026-01-01 10:00:00']);
+
+        $browser->submit($form);
+        self::assertResponseRedirects();
+    }
+
+    public function testDeletingARoundPeopleChoseSaysWhoPaidAndAsksFirst(): void
+    {
+        $browser = self::createClient();
+        $this->byRound(capacityOfRound: 1);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_REGULAR, [self::ROUND]));
+        $bus->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_WITH_FAVORITES, [self::ROUND]));
+        $participantId = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? AND player_id = ?', [self::NATIONALS, PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($participantId);
+        $bus->dispatch(new ManageRoundRegistration(self::NATIONALS, $participantId, RoundRegistrationAction::MarkPaid, self::ROUND));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('POST', '/en/delete-event-round/' . self::ROUND);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-confirm-registrations]', 'One person has a place in this round.');
+        self::assertSelectorTextContains('[data-confirm-registrations]', 'One of them has no other round');
+        self::assertSelectorExists('[data-paid-kept="1"]');
+        self::assertSelectorNotExists('[data-paid-lost]');
+
+        // The yes is for the payments shown - one noted meanwhile asks again
+        $browser->request('POST', '/en/delete-event-round/' . self::ROUND, ['confirm_registrations' => 'stale']);
+        self::assertResponseStatusCodeSame(422);
+
+        $form = $crawler->filter('form.mng-card--ask')->form();
+        $form['confirm_registrations'] = $crawler->filter('input[name="confirm_registrations"]')->attr('value') ?? '';
+        $browser->submit($form);
+        self::assertResponseRedirects('/en/manage-event-rounds/' . self::NATIONALS);
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM competition_round WHERE id = ?', [self::ROUND]));
+        self::assertSame('paid', $database->fetchOne('SELECT registration_status FROM competition_participant WHERE id = ?', [$participantId]));
+        self::assertSame(1, $this->people(), 'Whoever waited only for this round is off the event');
+    }
+
+    public function testTheSettingsSayWhoseRoundPaymentsTheEventCannotShow(): void
+    {
+        $browser = self::createClient();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new ChangeCompetitionRegistrationSettings(CompetitionFixture::COMPETITION_WJPC_2024, true, null, null, null, 'Europe/Prague', null, null, new RoundChoiceSettings(true)));
+        $rounds = [CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, CompetitionRoundFixture::ROUND_WJPC_FINAL];
+        $bus->dispatch(new ChooseRegistrationRounds(CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_WITH_FAVORITES, $rounds));
+        $participantId = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? AND player_id = ?', [CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        self::assertIsString($participantId);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $settings = '/en/manage-event-registration/' . CompetitionFixture::COMPETITION_WJPC_2024;
+
+        $browser->request('GET', $settings);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-partly-paid]');
+
+        $bus->dispatch(new ManageRoundRegistration(CompetitionFixture::COMPETITION_WJPC_2024, $participantId, RoundRegistrationAction::MarkPaid, $rounds[0]));
+        $browser->request('GET', $settings);
+        self::assertSelectorTextContains('[data-partly-paid="1"]', 'One person paid for only some of their rounds.');
+    }
+
+    public function testNotOnTheListLeadsToARegistrationOfTheirOwn(): void
+    {
+        $browser = self::createClient();
+        $this->byRound();
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (['b1' => PlayerFixture::PLAYER_ADMIN, 'b2' => null] as $end => $playerId) {
+            $database->insert('competition_participant', ['id' => '018d0005-0000-0000-0000-0000000000' . $end, 'competition_id' => self::NATIONALS, 'name' => 'Robin ' . $end, 'source' => 'imported', 'player_id' => $playerId, 'connected_at' => $playerId !== null ? '2026-01-01 10:00:00' : null]);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/join-event/' . self::NATIONALS);
+        self::assertResponseIsSuccessful();
+        $crawler = $browser->click($crawler->filter('[data-choose-rounds]')->link());
+        self::assertSelectorExists('[data-not-on-list]');
+        self::assertSame(2, $this->people(), 'Opening the page changes nothing');
+
+        $browser->submit($crawler->filter('.rr-page form')->form(['rounds[0]' => self::ROUND]));
+        self::assertResponseRedirects();
+        self::assertSame(3, $this->people());
+        self::assertNull($database->fetchOne("SELECT player_id FROM competition_participant WHERE id = '018d0005-0000-0000-0000-0000000000b1'"));
+    }
+
     private function byRound(null|int $capacityOfRound = null, bool $on = true): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeCompetitionRegistrationSettings(
@@ -163,6 +279,6 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
     private function people(): mixed
     {
-        return self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ?', [self::NATIONALS]);
+        return self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND deleted_at IS NULL', [self::NATIONALS]);
     }
 }

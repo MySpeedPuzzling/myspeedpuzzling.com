@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasResults;
 use SpeedPuzzling\Web\Exceptions\EventWizardStructureLocked;
 use SpeedPuzzling\Web\Exceptions\InvalidAdvancementStep;
@@ -659,6 +660,10 @@ final class EventWizardStructureController extends AbstractController
 
         if (EventWizardRefusal::find($failure, CompetitionRoundHasResults::class) !== null) {
             return $this->translator->trans('event_wizard.structure.round_has_results');
+        }
+
+        if (EventWizardRefusal::find($failure, CompetitionRoundHasRegistrations::class) !== null) {
+            return $this->translator->trans('event_wizard.structure.round_has_registrations');
         }
 
         $protected = EventWizardRefusal::find($failure, OfficialResultsProtected::class);

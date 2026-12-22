@@ -10,8 +10,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotAvailable;
 use SpeedPuzzling\Web\Exceptions\OnlineJoinRefused;
+use SpeedPuzzling\Web\MessageHandler\SendCompetitionJoinInviteEmailHandler;
+use SpeedPuzzling\Web\MessageHandler\SendOnlineJoinLinkEmailHandler;
 use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
+use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChangeOnlineRoundJoining;
+use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\DisableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
@@ -20,8 +24,6 @@ use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\RegenerateOnlineJoinLink;
 use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
-use SpeedPuzzling\Web\MessageHandler\SendCompetitionJoinInviteEmailHandler;
-use SpeedPuzzling\Web\MessageHandler\SendOnlineJoinLinkEmailHandler;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\CountOnlineJoiners;
 use SpeedPuzzling\Web\Query\GetOnlineLinks;
@@ -36,6 +38,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
+use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -497,6 +500,41 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         self::assertTrue($waiting->waitlisted);
         self::assertNull($waiting->onlineToken);
         self::assertNull($this->participantRow($waiting->participantId)['online_token']);
+    }
+
+    /**
+     * People choose their rounds (registration.md "Per round"): the link is no way around the event's limit or its waitlist
+     */
+    public function testWhoeverWaitsForAFullEventGetsNoPlaceByTheLink(): void
+    {
+        $token = $this->enableJoin();
+        $taken = self::getContainer()->get(CountCompetitionRegistrations::class)->of(self::COMPETITION)->spotsTaken;
+        $this->database->executeStatement('UPDATE competition SET is_draft = false, approved_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => self::COMPETITION]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->limitByRounds($taken);
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::COMPETITION, PlayerFixture::PLAYER_WITH_FAVORITES, [self::SOLO]));
+
+        self::assertSame(OnlineJoinRefusal::RoundFull, $this->refusalOf($this->soloAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token)));
+
+        // A spot got free: it is not for somebody new, but the one who waits may take it
+        $this->limitByRounds($taken + 1);
+        self::assertSame(OnlineJoinRefusal::RoundFull, $this->refusalOf($this->guestJoin($token, self::SOLO, [])));
+        self::assertFalse($this->join($this->soloAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token))->waitlisted);
+    }
+
+    private function limitByRounds(int $capacity): void
+    {
+        $this->messageBus->dispatch(new ChangeCompetitionRegistrationSettings(
+            competitionId: self::COMPETITION,
+            registrationManaged: true,
+            capacity: $capacity,
+            registrationOpensAt: null,
+            registrationClosesAt: null,
+            timezone: 'Europe/Prague',
+            entryFeeText: null,
+            paymentInstructions: null,
+            roundChoice: new RoundChoiceSettings(true),
+        ));
     }
 
     public function testJoiningClosesAtTheStart(): void

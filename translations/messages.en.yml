@@ -3695,7 +3695,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
         </ul>
         <p>You can delete or block cookies in your browser settings at any time; blocking the necessary ones will stop signing in from working.</p>
@@ -3866,7 +3866,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
             <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>
@@ -6457,6 +6457,7 @@ round_registration:
         left: "{1}1 place left|[0,Inf[%count% places left"
         by_organiser: "Only the organiser can change it"
     page:
+        not_on_list: "You register as yourself. The name on the list you are connected to now is let go of and stays with the organiser."
         title: "Choose your rounds"
         title_change: "Your rounds"
         only_give_back: "Registration is closed. You can still give back a place in a round that has not started."
@@ -6512,7 +6513,9 @@ round_registration:
         no_limit: "No limit"
         places_of: "Places in %round%"
         wrong_places: "The places of a round are a whole number from 1, or empty."
-        switch_off_warning: "Some people wait for a round. If you switch this off, those waitlists end; the places people have stay."
+        switch_off_warning: "Some people wait for a round. If you switch this off, those waitlists end and nobody gets an e-mail about it. The places people have stay; whoever has no round stays on the event's waitlist."
+        registration_off_warning: "{1}One person waits for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it.|[0,Inf[%count% people wait for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it."
+        partly_paid_warning: "{1}One person paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again.|[0,Inf[%count% people paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again."
         division: "Ask for the division"
         division_question:
             'off': "Do not ask"
@@ -6544,6 +6547,18 @@ round_registration:
             unmarkPaid: "Marked as not paid."
             checkIn: "Checked in."
             undoCheckIn: "Check-in undone."
+    check_in:
+        no_rounds: "No rounds yet"
+        no_rounds_text: "People choose their rounds, so they are checked in round by round. Add a round first."
+    delete_round:
+        title: "Delete the round and its registrations?"
+        places: "{1}One person has a place in this round.|[0,Inf[%count% people have a place in this round."
+        waiting: "{1}One person waits for a place.|[0,Inf[%count% people wait for a place."
+        waiting_only: "{1}One of them has no other round, so their registration ends.|[0,Inf[%count% of them have no other round, so their registration ends."
+        paid_kept: "{1}One person paid for this round and has a place in no other. They stay marked as paid:|[0,Inf[%count% people paid for this round and have a place in no other. They stay marked as paid:"
+        paid_lost: "{1}One person paid for this round and has another round too. This payment is deleted with the round - note it down first:|[0,Inf[%count% people paid for this round and have another round too. These payments are deleted with the round - note them down first:"
+        no_email: "Nobody gets an e-mail about it."
+        checkbox: "I understand that these registrations will be deleted"
 
 competition_registration:
     status:
@@ -7764,7 +7779,7 @@ referral:
         how_it_works_title: "How it works"
         how_it_works_step1: "Share your referral link or code with your community"
         how_it_works_step2: "When someone subscribes using your link or code, they become your supporter"
-        how_it_works_step3: "You earn 10% of their subscription payment for as long as they stay subscribed"
+        how_it_works_step3: "You earn 10% of every subscription payment they make, wherever they subscribed, for as long as they stay subscribed"
         clicks:
             title: "Link clicks"
             total: "%count% in total"
@@ -12643,6 +12658,11 @@ online_rounds:
             without: "Without our timer"
             to_confirm: "{1}1 to confirm|[0,Inf[%count% to confirm"
             not_entered: "{1}1 person going is not entered in this round yet|[0,Inf[%count% people going are not entered in this round yet"
+            gap: "{1}1 person who finished %earlier% is not in %round%|[0,Inf[%count% people who finished %earlier% are not in %round%"
+            gap_several: "{1}1 person who finished an earlier round today is not in %round%|[0,Inf[%count% people who finished earlier rounds today are not in %round%"
+            gap_of_them: "{1}1 of them finished %earlier%|[0,Inf[%count% of them finished %earlier%"
+            gap_of_them_several: "{1}1 of them finished an earlier round today|[0,Inf[%count% of them finished earlier rounds today"
+            gap_add: "Add them"
             nobody:
                 solo: "Nobody is in this round yet"
                 duo: "No pair is in this round yet"
@@ -13207,18 +13227,18 @@ online_rounds:
                 offline: "No connection - try again once you are online."
                 failed: "That did not work - try again."
     studio:
-        title: "Studio"
-        intro: "Talk with the finishers on air - everybody watching the round live sees and hears the studio. Invite finishers from the control room: they appear here once they join."
+        title: "Public broadcast"
+        intro: "Talk with the finishers on air - everybody watching the round live sees and hears this broadcast. Invite finishers to the studio from the control room: they appear here once they join."
         control_room: "Control room"
         live: "Live"
         not_live: "Not live"
         audience: "{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching"
         missing:
-            unavailable: "Live video is not available on this server yet, so the studio cannot open."
-            "off": "Live video is off for this round. Turn it on in the round's online timing, then open the studio again."
+            unavailable: "Live video is not available on this server yet, so the public broadcast cannot open."
+            "off": "Live video is off for this round. Turn it on in the round's online timing, then open the public broadcast again."
         stage:
             name_loading: "Name loading…"
-            title: "On stage"
+            title: "In the broadcast"
             you: "You"
             on_air: "On air"
             off_air: "Off air"
@@ -18525,6 +18545,7 @@ event_wizard:
         advance_mixed_categories: "Competitors can only go on to a stage of the same category."
         secret_would_be_revealed: "A round with a secret puzzle would start earlier and reveal it earlier. Change that round on its own page, where you can confirm it."
         round_has_results: "A round you removed already has results - remove it on the rounds page."
+        round_has_registrations: "People registered for a round you removed - remove it on the rounds page."
         default_group: "Group"
         default_semifinal: "Semifinal"
         default_final: "Final"
@@ -24963,6 +24984,12 @@ online_venue:
         door_none: "Nobody is at the door."
         arrived: "Arrived (%count%)"
         newcomers: "Not on your list (%count%)"
+        # An open link and nobody on the organiser's list: no list words (venue.md §3 "As built: an event without a list")
+        new_name: "New name"
+        waiting_help_open: "Check these names before they play: somebody here has the same or a similar name, or the link takes nobody new right now."
+        account_name_open: "This name belongs to somebody with a MySpeedPuzzling account. If it is them, ask them to sign in: the passcode then lets them in. 'Let in as a new person' adds a second person of that name."
+        alike_open: "%count% people called %name% are here, and nothing tells them apart. Ask for something only they know."
+        instead_no_list: "Nobody can take over: your event has no list, and nobody here has that name. You can let them in as a new person, or not let them in."
         missing: "Missing (%count%)"
         replaced: "Replaced (%count%)"
         replaced_by: "Replaced by %name%"
@@ -24979,6 +25006,7 @@ online_venue:
         round_with: "%round% with %names%"
         round_with_by: "%round% with %names% (named by %by%)"
         no_facts: "Nothing more on your list"
+        no_facts_open: "Nothing more is known"
         alike: "Your list has %count% people called %name%, and nothing on it tells them apart. Ask for something only they know."
         instead_of: "Playing instead of: %name%"
         instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
@@ -25897,7 +25925,7 @@ online_stage:
     on_air_badge: "Hosts on air"
     off_air_badge: "Hosts off air"
     tabs:
-        label: "Studio"
+        label: "Stage and public broadcast"
         stage: "Stage"
         broadcast: "Public broadcast"
     scenes:

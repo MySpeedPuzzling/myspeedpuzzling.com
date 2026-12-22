@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntryLinkRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
@@ -24,6 +23,7 @@ use SpeedPuzzling\Web\Results\ParticipantImportPlan;
 use SpeedPuzzling\Web\Results\ParticipantImportResult;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
@@ -49,7 +49,7 @@ readonly final class ParticipantImportApplier
         private ParticipantLinks $participantLinks,
         private ParticipantLinkRequestRepository $requestRepository,
         private LeagueEntryLinkRepository $leagueEntryLinkRepository,
-        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -305,9 +305,8 @@ readonly final class ParticipantImportApplier
             $createdEntries[$operation['participantKey'] . '|' . $operation['roundId']] = $entry;
         }
 
-        if ($competition->takesRegistrationsByRound()) {
-            $this->endWaitsFor($competitionId, array_values($createdEntries));
-        }
+        // People choose their rounds: putting somebody into one by hand gives them the place
+        $this->roundRegistrations->entriesMade(...array_values($createdEntries));
 
         foreach ($operations->entryTeams as $operation) {
             $entry = $entries[$operation['entryId']];
@@ -388,34 +387,6 @@ readonly final class ParticipantImportApplier
             roundEntriesRemoved: count($operations->deletedEntries),
             teamsRemoved: count($operations->deletedTeams),
         );
-    }
-
-    /**
-     * People choose their rounds (registration.md "Per round"): putting a waiting person into the round by hand gives them
-     * the place - their wait there is over, and with their first place they are going.
-     *
-     * @param list<CompetitionParticipantRound> $entries
-     */
-    private function endWaitsFor(string $competitionId, array $entries): void
-    {
-        if ($entries === []) {
-            return;
-        }
-
-        $entered = [];
-        foreach ($entries as $entry) {
-            $entered[$entry->participant->id->toString()][$entry->round->id->toString()] = true;
-
-            if ($entry->participant->registrationStatus === RegistrationStatus::Waitlisted) {
-                $entry->participant->promoteFromWaitlist();
-            }
-        }
-
-        foreach ($this->roundRegistrationRepository->waitingOfCompetition($competitionId, array_keys($entered)) as $registration) {
-            if (isset($entered[$registration->participant->id->toString()][$registration->round->id->toString()])) {
-                $registration->givePlace();
-            }
-        }
     }
 
     /**

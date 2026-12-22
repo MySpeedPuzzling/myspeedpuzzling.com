@@ -33,3 +33,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - The event-level messages (promote, check in, undo) refuse such an event; paid at the event's level means every round held.
 - A submission is an add list and a give-back list, never "the whole list".
 - New code that puts people into rounds through it sends `SignalOnlineEventPeopleChanged` (`OnlineRoundEntrantsSignalTest`).
+- **Code that makes a round entry calls `RoundRegistrations::entriesMade()`** right after (`RoundEntryMakersTest`): it ends the
+  wait, makes the person going, brings their division and an earlier payment along.
+- A noted payment is never lost silently: switching the choice on/off carries it (`takeOverFromEvent()` / `handBackToEvent()`),
+  deleting a round names whose payment goes, "their own paid registration" is `GetOwnPaidRegistration` everywhere.

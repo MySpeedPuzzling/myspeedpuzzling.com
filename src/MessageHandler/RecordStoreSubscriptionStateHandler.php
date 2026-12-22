@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use SpeedPuzzling\Web\Value\StoreAccountToken;
+use SpeedPuzzling\Web\Value\StoreEnvironment;
 use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Value\StoreRecordResult;
 use SpeedPuzzling\Web\Value\StoreRecordStatus;
@@ -80,6 +81,8 @@ readonly final class RecordStoreSubscriptionStateHandler
 
         // Read again under the lock - a Stripe handler may have moved the writer meanwhile
         $subscription = $this->storeSubscriptionRepository->findByStoreKey($snapshot->store, $snapshot->storeKey);
+
+        $wasRunning = $subscription?->isRunningForItsPlayer() === true || $linked?->isRunningForItsPlayer() === true;
 
         if ($subscription === null) {
             $subscription = new StoreSubscription(Uuid::uuid7(), $snapshot->store, $snapshot->storeKey, $now, $snapshot);
@@ -148,7 +151,12 @@ readonly final class RecordStoreSubscriptionStateHandler
             $status = StoreRecordStatus::OtherAccount;
         }
 
-        return $this->result($status, $subscription, $snapshot, $player, $handOverToStripe, $writerStatus, $message->assignToPlayerId !== null);
+        $membershipStarted = $wasRunning === false
+            && $subscription->isRunningForItsPlayer()
+            && $status === StoreRecordStatus::Active
+            && $snapshot->environment === StoreEnvironment::Production;
+
+        return $this->result($status, $subscription, $snapshot, $player, $handOverToStripe, $writerStatus, $message->assignToPlayerId !== null, $membershipStarted);
     }
 
     /**
@@ -249,6 +257,7 @@ readonly final class RecordStoreSubscriptionStateHandler
         null|string $handOverToStripe = null,
         null|StoreRecordStatus $writerStatus = null,
         bool $assignedByAdmin = false,
+        bool $membershipStarted = false,
     ): StoreRecordResult {
         $isGoogle = $subscription->store === StoreKind::GooglePlay;
         $writerStatus ??= $status;
@@ -281,6 +290,7 @@ readonly final class RecordStoreSubscriptionStateHandler
             shouldAcknowledge: $shouldAcknowledge,
             shouldRevokeAndRefund: $shouldRevoke,
             assignedByAdmin: $assignedByAdmin && $owned,
+            membershipStarted: $membershipStarted && $owned,
         );
     }
 }

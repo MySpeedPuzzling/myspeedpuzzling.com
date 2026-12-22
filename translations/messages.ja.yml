@@ -18689,6 +18689,22 @@ event_wizard_more:
         last: "毎月最終%weekday%"
         at_time: "%when% %time%"
         picked_at_time: "各日程とも%time%"
+event_wizard_evening:
+    title: "オンライン大会の夜"
+    intro: "%organization% 用。ラウンドとパズルを入力するだけで、残りは自動で設定されます。"
+    name: "イベント名"
+    rounds: "ラウンド"
+    as_last_time: "%event% と同じラウンドです。違うところだけ変更してください。"
+    add_round: "ラウンドを追加"
+    secret: "各パズルは、そのラウンドのストップウォッチを開始するまで秘密のままです。"
+    defaults: "すべてのラウンドにオンライン計測（結果は自動）と参加リンクが付きます。あとから「%online_timing%」ページでいつでも変更できます。"
+    more: "その他のオプション"
+    more_later: "ロゴやリンクなどは、イベントの編集ページで設定できます。"
+    day_past: "今日以降の日を選んでください。"
+    entry:
+        title: "オンラインイベント"
+        card: "オンライン大会の夜"
+        card_help: "ラウンド、パズル、オンライン計測を1ページで"
 shared_round:
     link_to_round: "これは自分のタイムです - %round% に紐付ける"
     not_identified: "ラウンド: 特定できません - 解いたラウンドを選んでください"

@@ -18724,6 +18724,22 @@ event_wizard_more:
         last: "Poslední %weekday% v měsíci"
         at_time: "%when% v %time%"
         picked_at_time: "V %time% v každém termínu"
+event_wizard_evening:
+    title: "Online večer"
+    intro: "Pro %organization%. Jen kola a jejich puzzle - zbytek se nastaví sám."
+    name: "Název večera"
+    rounds: "Kola"
+    as_last_time: "Stejná kola jako na akci %event% - uprav, co je jinak."
+    add_round: "Přidat kolo"
+    secret: "Každé puzzle zůstane tajné, dokud nespustíš stopky jeho kola."
+    defaults: "Každé kolo dostane online časomíru s automatickými výsledky a odkaz pro připojení. Vše můžeš později změnit na stránce „%online_timing%“."
+    more: "Další možnosti"
+    more_later: "Logo, odkazy a vše ostatní najdeš na stránce úprav akce."
+    day_past: "Vyber dnešek nebo pozdější den."
+    entry:
+        title: "Tvoje online akce"
+        card: "Online večer"
+        card_help: "kola, puzzle a online časomíra na jedné stránce"
 shared_round:
     link_to_round: "Tohle je můj čas - přiřadit ho ke kolu %round%"
     not_identified: "Kolo: neurčeno - vyberte kolo, ve kterém jste skládali"

@@ -1,0 +1,152 @@
+{% extends 'event_wizard/_page.html.twig' %}
+
+{#
+    "An online evening" on one page (EventWizardOnlineEveningController, creation-wizard.md "An online evening"): the
+    name, the day, the rounds (who competes, start, time limit, one puzzle each) and how people take part - the rest is
+    set the way the organisation's venue runs. Ends as Review does: Publish, or Keep as draft.
+#}
+
+{% block title %}{{ 'event_wizard_evening.title'|trans }} - {{ 'competition.add_event'|trans }}{% endblock %}
+
+{% block wizard_title %}{{ 'event_wizard_evening.title'|trans }}{% endblock %}
+
+{% block wizard_intro %}
+    {{ 'event_wizard_evening.intro'|trans({'%organization%': organization.name}) }}
+{% endblock %}
+
+{#- One round: its row (each its own start-time hint - its field + its night alert, as the series' rows) and its puzzle -#}
+{% macro round(round, hint) %}
+    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+    {%- set team = round.category.vars.value == 'team' -%}
+    <section class="mng-card wz-q" data-evening-round>
+        <div class="ev-round-row has-labels" {{ start_time_hint.controller(hint) }}>
+            <div class="ev-round-row-category">
+                {{ form_label(round.category) }}
+                {{ form_widget(round.category) }}
+            </div>
+            <div class="ev-round-row-time" data-controller="datepicker">
+                {{ form_label(round.startTime) }}
+                {{ form_widget(round.startTime) }}
+            </div>
+            <div class="ev-round-row-limit">
+                {{ form_label(round.minutesLimit) }}
+                <div class="input-group">
+                    {{ form_widget(round.minutesLimit) }}
+                    <span class="input-group-text">{{ 'event_wizard_series.dates.minutes_short'|trans }}</span>
+                </div>
+            </div>
+            <div class="ev-round-row-team" data-evening-team-size{% if not team %} hidden{% endif %}>
+                {{ form_label(round.teamSize) }}
+                {{ form_widget(round.teamSize) }}
+            </div>
+            <div class="ev-round-row-remove">
+                <button type="button" class="btn btn-outline-secondary" data-action="online-evening#remove" data-evening-remove hidden
+                        aria-label="{{ 'event_wizard_series.dates.remove_round'|trans }}" title="{{ 'event_wizard_series.dates.remove_round'|trans }}">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+            {{ start_time_hint.alert(round.startTime.vars.value, hint.label, 'ev-round-row-alert') }}
+            <div class="ev-round-row-errors">{{ form_errors(round.category) }}{{ form_errors(round.startTime) }}{{ form_errors(round.minutesLimit) }}{{ form_errors(round.teamSize) }}</div>
+        </div>
+        <div class="mt-3">
+            {{ include('event_wizard/_puzzle_picker.html.twig', {slot: round.puzzle}, with_context = false) }}
+            {{ form_errors(round.puzzle) }}
+        </div>
+    </section>
+{% endmacro %}
+
+{% block wizard_content %}
+    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+    {%- set zone_label = start_time_zone_label(zone, zone_assumed) -%}
+    {%- set start_hint = {label: zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
+
+    {{ form_start(form, {attr: {
+        novalidate: 'novalidate',
+        'data-online-evening-form': '',
+        'data-controller': 'wizard-step',
+        'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
+        'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+    }}) }}
+        {#- Enter in a field means Publish (the bar's first button) -#}
+        <button type="submit" name="action" value="publish" class="d-none" tabindex="-1" aria-hidden="true"></button>
+        {{ form_widget(form.draftId) }}
+        {{ form_errors(form) }}
+
+        <section class="mng-card wz-q">
+            <div class="wz-q-body">
+                {{ form_row(form.name) }}
+                <div class="mng-field-narrow">
+                    {{ include('event_wizard/_date_field.html.twig', {field: form.day, required: true}, with_context = false) }}
+                </div>
+                {% if form.timezone is defined %}
+                    <div class="mng-field-narrow mt-3">{{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}</div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="mng-section" aria-labelledby="online-evening-rounds-title"
+                 data-controller="online-evening event-wizard-puzzles" data-online-evening-max-value="{{ max_rounds }}"
+                 data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
+          <div {{ start_time_hint.controller(start_hint) }}>
+            <div class="mng-section-head">
+                <div>
+                    <h2 class="mng-section-title" id="online-evening-rounds-title">{{ 'event_wizard_evening.rounds'|trans }}</h2>
+                    {{ start_time_hint.help(zone_label, 'mng-section-help') }}
+                    {% if prefill is not null and not form.vars.submitted %}
+                        <p class="mng-section-help" data-online-evening-prefill>{{ 'event_wizard_evening.as_last_time'|trans({'%event%': prefill.eventName}) }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div data-online-evening-target="list">
+                {% for round in form.rounds %}
+                    {{ _self.round(round, start_hint) }}
+                {% endfor %}
+            </div>
+            <template data-online-evening-target="template">{{ _self.round(form.rounds.vars.prototype, start_hint) }}</template>
+            {% do form.rounds.setRendered %}
+            <button type="button" class="btn btn-outline-secondary mt-1" data-action="online-evening#add" data-online-evening-target="add" hidden>
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_evening.add_round'|trans }}
+            </button>
+            {{ form_errors(form.rounds) }}
+            <p class="mng-section-help mt-3" data-online-evening-secret><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'event_wizard_evening.secret'|trans }}</p>
+          </div>
+        </section>
+
+        <section class="mng-card wz-q">
+            <div class="wz-q-head"><h2 class="wz-q-title" id="online-evening-camera">{{ 'online_rounds.settings.camera_mode.label'|trans }}</h2></div>
+            <div class="wz-q-body">
+                <div class="wz-choices" role="radiogroup" aria-labelledby="online-evening-camera">
+                    {% for child in form.cameraMode %}
+                        <div class="mng-option" data-online-evening-camera="{{ child.vars.value }}">
+                            <label class="mng-option-label" for="{{ child.vars.id }}">
+                                <input type="radio" class="form-check-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{% if child.vars.checked %} checked="checked"{% endif %} required="required">
+                                <span>
+                                    <span class="mng-option-title">{{ child.vars.label|trans }}{% if child.vars.value == 'required' %} <span class="mng-pill">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif %}</span>
+                                    <span class="mng-option-text">{{ ('online_rounds.settings.camera_mode.' ~ child.vars.value ~ '_line')|trans }}</span>
+                                </span>
+                            </label>
+                        </div>
+                        {% do child.setRendered %}
+                    {% endfor %}
+                </div>
+                {% do form.cameraMode.setRendered %}
+                {{ form_errors(form.cameraMode) }}
+                <p class="wz-q-help mt-2 mb-0" data-online-evening-defaults>{{ 'event_wizard_evening.defaults'|trans({'%online_timing%': 'online_rounds.links.title'|trans}) }}</p>
+            </div>
+        </section>
+
+        {%- set more_open = not form.description.vars.valid or (form.series is defined and not form.series.vars.valid) or form.description.vars.value is not empty or (form.series is defined and form.series.vars.value is not empty) -%}
+        <details class="mng-more mb-4" data-online-evening-more{% if more_open %} open{% endif %}>
+            <summary>{{ 'event_wizard_evening.more'|trans }}</summary>
+            <div class="wz-fields mt-3">
+                {% if form.series is defined %}
+                    {{ form_row(form.series, {help: 'event_wizard.review.series_help'}) }}
+                {% endif %}
+                {{ form_row(form.description) }}
+                <p class="form-text mb-0">{{ 'event_wizard_evening.more_later'|trans }}</p>
+            </div>
+        </details>
+
+        {{ include('event_wizard/_publish.html.twig', {back: path('event_wizard', {organization: organization.id}), publish_text: (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans}, with_context = false) }}
+    {{ form_end(form) }}
+{% endblock %}

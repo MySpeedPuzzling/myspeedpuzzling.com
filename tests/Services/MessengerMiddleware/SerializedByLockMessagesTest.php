@@ -262,6 +262,8 @@ use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+use SpeedPuzzling\Web\Tests\MessageHandler\SetUpOnlineEveningHandlerTest;
 use SpeedPuzzling\Web\Value\StandingRules;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -489,6 +491,22 @@ final class SerializedByLockMessagesTest extends TestCase
         $expected = [$referee->lockKey(), CompetitionDisplaysLock::key($competitionId)];
         sort($expected);
         self::assertSame($expected, $keys);
+    }
+
+    /**
+     * "An online evening" (SetUpOnlineEvening, creation-wizard.md "An online evening"): the whole evening under the new
+     * event's key - the key its online timing (SaveEventWizardExtras) and every nested lock-taking message take - plus
+     * whatever more keys that part needs.
+     */
+    public function testAnOnlineEveningHoldsTheEventsKeyAndItsOnlineTimingsKeys(): void
+    {
+        $competitionId = '018D0004-0000-0000-0000-000000000004';
+        $startsAt = new \DateTimeImmutable('2027-03-04 18:00:00');
+        $evening = SetUpOnlineEveningHandlerTest::evening(strtolower($competitionId), $startsAt, RoundPuzzleReveal::automaticRevealAt($startsAt, RoundPuzzleReveal::DEFAULT_DELAY_MINUTES));
+
+        self::assertSame(CompetitionParticipantsLock::key($competitionId), $evening->lockKey());
+        self::assertSame($evening->onlineTiming->lockKey(), $evening->lockKey());
+        self::assertSame($evening->onlineTiming->moreLockKeys(), $evening->moreLockKeys());
     }
 
     /**

@@ -18980,6 +18980,22 @@ event_wizard_more:
         last: "Last %weekday% of the month"
         at_time: "%when% at %time%"
         picked_at_time: "At %time% on each date"
+event_wizard_evening:
+    title: "An online evening"
+    intro: "For %organization%. Only the rounds and their puzzles - the rest is set up for you."
+    name: "Name of the evening"
+    rounds: "Rounds"
+    as_last_time: "The same rounds as at %event% - change what is different."
+    add_round: "Add a round"
+    secret: "Each puzzle stays secret until you start its round's stopwatch."
+    defaults: "Every round gets online timing with automatic results and the join link. You can change all of it later on the \"%online_timing%\" page."
+    more: "More options"
+    more_later: "The logo, links and everything else are on the event's edit page."
+    day_past: "Choose today or a later day."
+    entry:
+        title: "Your online events"
+        card: "An online evening"
+        card_help: "rounds, puzzles and online timing on one page"
 shared_round:
     link_to_round: "This is my time - link it to %round%"
     not_identified: "Round: not identified - choose the round you solved it in"

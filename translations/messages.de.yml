@@ -18725,6 +18725,22 @@ event_wizard_more:
         last: "Letzter %weekday% des Monats"
         at_time: "%when% um %time%"
         picked_at_time: "Um %time% an jedem Termin"
+event_wizard_evening:
+    title: "Ein Online-Abend"
+    intro: "Für %organization%. Nur die Runden und ihre Puzzles - den Rest richten wir für Sie ein."
+    name: "Name des Abends"
+    rounds: "Runden"
+    as_last_time: "Dieselben Runden wie bei %event% - ändern Sie, was anders ist."
+    add_round: "Runde hinzufügen"
+    secret: "Jedes Puzzle bleibt geheim, bis Sie die Stoppuhr seiner Runde starten."
+    defaults: "Jede Runde bekommt Online-Zeitmessung mit automatischen Ergebnissen und den Beitrittslink. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
+    more: "Weitere Optionen"
+    more_later: "Logo, Links und alles Weitere finden Sie auf der Bearbeitungsseite der Veranstaltung."
+    day_past: "Wählen Sie heute oder einen späteren Tag."
+    entry:
+        title: "Ihre Online-Veranstaltungen"
+        card: "Ein Online-Abend"
+        card_help: "Runden, Puzzles und Online-Zeitmessung auf einer Seite"
 shared_round:
     link_to_round: "Das ist meine Zeit - der Runde %round% zuordnen"
     not_identified: "Runde: nicht erkannt - wählen Sie die Runde, in der Sie gepuzzelt haben"

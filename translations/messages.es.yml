@@ -944,6 +944,7 @@
   "change_password_current": "Contraseña actual"
   "change_password_new": "Nueva contraseña"
   "change_password_wrong_current": "Esa no es tu contraseña actual."
+  "current_password_too_many": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en una hora, o cierra sesión y restablece tu contraseña."
   "change_password_saved": "Tu nueva contraseña se ha guardado."
   "change_password_forgot": "¿No recuerdas tu contraseña actual?"
   "change_email": "Dirección de correo electrónico"
@@ -7299,6 +7300,8 @@ guides:
     "submitting": "Iniciando sesión…"
     "link_instead": "Envíame un código de acceso"
     "or_continue_with": "o continúa con"
+    "check_needed": "Confirma que no eres un robot y vuelve a escribir tu contraseña."
+    "check_not_loaded": "La comprobación de robots no se cargó. Vuelve a cargar la página o recibe un código de acceso por correo."
   "failure_helper":
     "title": "El correo y la contraseña no coinciden."
     "vault_tip": "Si la guardaste en un gestor de contraseñas, busca «speedpuzzling»: las entradas antiguas pueden estar guardadas con otra dirección web."

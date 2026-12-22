@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Password guessing
+
+`docs/features/auth-hardening/README.md` "Password guessing"
+
+- [ ] Walk the login form's Turnstile check in both apps on a real device (it shows after 20 wrong passwords in an hour) -
+      Turnstile inside the WebViews is not proven yet; the e-mailed sign-in code is the way in if it does not load
+- [ ] Two-factor sign-in for admins: must gate `ADMIN_ACCESS`, not the password form (remember-me, the e-mailed code and
+      social sign-in go around the form)
+- [ ] Play Console: the pre-launch report's credentials = `play-review@` (`releasing.md`), or the report turned off
+
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
 - [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
 - [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)

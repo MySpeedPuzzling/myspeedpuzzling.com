@@ -116,6 +116,37 @@ return App::config([
                 'limit' => 100,
                 'interval' => '1 minute',
             ],
+            // Slow and spread-out guessing (PasswordGuessGuard): wrong passwords only, per typed address from anywhere and
+            // per IP. Used up = the login form asks for the Turnstile check, nobody is locked out. A fixed window runs out
+            // once, so it warns once. In the 30 days before 2026-12-22 real people reached 11 an hour and 15 a day per
+            // address, 16 a day per IP; the IP's room is for a venue behind one NAT
+            'login_wrong_account_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 20,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_account_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 40,
+                'interval' => '1 day',
+            ],
+            'login_wrong_ip_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 100,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_ip_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 300,
+                'interval' => '1 day',
+            ],
+            // Wrong current passwords on Change password / Change email, per account: whoever sits at a signed-in browser
+            // must not guess their way to taking the account over. Only that person is stopped, so it may refuse
+            'current_password_wrong' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '1 hour',
+            ],
             // "Email me a sign-in link" is an unauthenticated endpoint that sends mail
             // to an address the caller picks - it must never become a mail cannon.
             // Per address: enough for "it did not arrive, send another", no more.

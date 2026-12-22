@@ -1273,6 +1273,7 @@ competition_referees:
   "change_password_current": "Současné heslo"
   "change_password_new": "Nové heslo"
   "change_password_wrong_current": "To není vaše současné heslo."
+  "current_password_too_many": "Příliš mnoho špatných hesel. Zkuste to za hodinu, nebo se odhlaste a heslo si obnovte."
   "change_password_saved": "Vaše nové heslo je uložené."
   "change_password_forgot": "Neznáte své současné heslo?"
   "change_email": "E-mailová adresa"
@@ -7364,6 +7365,8 @@ auth:
         submitting: "Přihlašujeme…"
         link_instead: "Raději mi pošlete přihlašovací kód"
         or_continue_with: "nebo pokračujte přes"
+        check_needed: "Potvrďte prosím, že nejste robot, a zadejte heslo znovu."
+        check_not_loaded: "Ověření se nenačetlo. Načtěte stránku znovu, nebo si nechte poslat přihlašovací kód e-mailem."
     failure_helper:
         title: "E-mail a heslo k sobě nesedí."
         vault_tip: "Pokud vám heslo uložil správce hesel, vyhledejte v něm „speedpuzzling“ — starší záznamy mohou být uložené pod jinou webovou adresou."

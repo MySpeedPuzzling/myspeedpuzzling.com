@@ -63,6 +63,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '1 minute',
             ],
+            // Per IP like login_ip; the per-account ones keep production's limits
+            'login_wrong_ip_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_ip_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 100000,
+                'interval' => '1 day',
+            ],
             // Per player, and the limiter cache outlives the test (and the run): the limit is tested with its own factory
             'push_per_player' => [
                 'policy' => 'sliding_window',

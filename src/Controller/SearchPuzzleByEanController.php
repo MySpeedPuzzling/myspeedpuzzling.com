@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByScannedEan;
 use SpeedPuzzling\Web\Services\Barcode\EanScanMissRecorder;
+use SpeedPuzzling\Web\Value\ScanInput;
 use SpeedPuzzling\Web\Value\ScanSurface;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\ScanSuggestionRows;
@@ -39,8 +40,12 @@ final class SearchPuzzleByEanController extends AbstractController
         $puzzleResults = $lookup->puzzles;
 
         if ($puzzleResults === []) {
-            // A missed scan (docs/features/barcode-scanner/scan-misses.md) - `?surface=` names the screen
-            $this->eanScanMissRecorder->record($ean, ScanSurface::fromInput($request->query->getString('surface')));
+            // A missed scan (docs/features/barcode-scanner/scan-misses.md) - `?surface=` names the screen, `?input=typed` a number typed by hand
+            $this->eanScanMissRecorder->record(
+                $ean,
+                ScanSurface::fromInput($request->query->getString('surface')),
+                ScanInput::fromInput($request->query->getString('input')),
+            );
 
             // No puzzles found - try to find manufacturers by EAN prefix
             $manufacturerResults = $this->getManufacturers->allByEanPrefix($ean);

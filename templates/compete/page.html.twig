@@ -99,8 +99,10 @@
             <button type="button" class="compete-banner compete-banner--wake" data-compete-show="wakeTap" data-action="compete#wakeUp" hidden>
                 <i class="bi bi-volume-up me-2" aria-hidden="true"></i><span data-compete-show="wakeTapStart">{{ 'compete.screen.wake_tap'|trans }}</span><span data-compete-show="wakeTapTimeUp" hidden>{{ 'compete.screen.wake_tap_running'|trans }}</span>
             </button>
+            {# Back from the background, the camera not back by itself (puzzler_away.js): the calm words, the same tap #}
             <button type="button" class="compete-banner compete-banner--camera" data-compete-show="cameraAlert" data-action="compete#restartCamera" hidden>
-                <i class="bi bi-camera-video-off me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_alert'|trans }}
+                <span data-compete-show="cameraAlertOff"><i class="bi bi-camera-video-off me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_alert'|trans }}</span>
+                <span data-compete-show="cameraAlertBack" hidden><i class="bi bi-camera-video me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_back'|trans }}</span>
             </button>
             {# Ready by itself at the start before the clock could sync (ready-step.md): it keeps syncing, Finished works #}
             <div class="compete-banner compete-banner--offline" data-compete-show="clockAlert" role="status" hidden>

@@ -8,6 +8,7 @@ import { fill } from '../online/compete_flow.js';
 import { joinRoom, keyOptions } from '../online/live_session.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from '../online/people.js';
 import { isUnreachable } from '../online/video_reach.js';
+import { VoiceActivity } from '../online/voice_activity.js';
 import {
     attemptsAfterLoss,
     clockLine,
@@ -151,6 +152,8 @@ export default class extends Controller {
         this.puzzle = null;
         this.clock.close();
         this.dropSession();
+        this.voiceActivity?.stop();
+        this.voiceActivity = undefined;
     }
 
     // ---- the studio
@@ -334,6 +337,7 @@ export default class extends Controller {
         this.soundViews.clear();
         this.participants = [];
         this.studio = { tiles: [], sounds: [], seen: this.studio.seen };
+        this.voiceActivity?.follow([]);
         session?.leave().catch(() => {});
     }
 
@@ -342,8 +346,39 @@ export default class extends Controller {
         this.studio = studioTiles(this.participants, this.studio.seen, { voiceTiles: !this.obsValue });
         this.syncTiles();
         this.syncSounds();
+        this.followVoices();
         this.layout();
         this.render();
+    }
+
+    /**
+     * Who speaks in the studio (voice_activity.js, by the level of the voices played here): a ring on their tile, as on the
+     * stage - never under ?obs=1 (the clean picture of a broadcast, names are left out there too)
+     */
+    followVoices() {
+        if (this.obsValue) {
+            return;
+        }
+
+        const voices = this.studio.sounds
+            .filter((sound) => sound.publication?.isMuted !== true && sound.publication?.track?.mediaStreamTrack)
+            .map((sound) => ({ key: sound.identity, track: sound.publication.track.mediaStreamTrack }));
+
+        if (voices.length === 0 && this.voiceActivity === undefined) {
+            return;
+        }
+
+        this.voiceActivity ??= new VoiceActivity({ onChange: () => this.drawSpeaking() });
+        this.voiceActivity.follow(voices);
+        this.drawSpeaking();
+    }
+
+    drawSpeaking() {
+        const speaking = this.voiceActivity?.speaking() ?? new Set();
+
+        for (const tile of this.studio.tiles) {
+            this.tileViews.get(tile.key)?.element.classList.toggle('is-speaking', tile.source !== 'screen' && speaking.has(tile.identity));
+        }
     }
 
     syncTiles() {

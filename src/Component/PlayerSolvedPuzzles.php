@@ -7,11 +7,14 @@ namespace SpeedPuzzling\Web\Component;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
+use SpeedPuzzling\Web\Query\GetCollectionPuzzleIds;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRanking;
+use SpeedPuzzling\Web\Results\CollectionPuzzleIds;
 use SpeedPuzzling\Web\Results\PlayerRanking;
 use SpeedPuzzling\Web\Results\PuzzleDifficultyRating;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\DifficultyFilter;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PiecesRange;
@@ -61,6 +64,15 @@ final class PlayerSolvedPuzzles
      */
     public const int PAGE_SIZE = 50;
 
+    // The collection filter's values besides a collection's id (docs/features/collections/solved-puzzles-collection-filter.md)
+    public const string COLLECTION_MAIN = 'main';
+
+    public const string COLLECTION_NONE = 'none';
+
+    // Up to this many options the collection filter is chips with each collection's tile, above it one select (a few
+    // players keep dozens of collections - production 2026-12-22: 184 of 191 players with custom ones have 8 or fewer)
+    public const int COLLECTION_CHIPS_UP_TO = 10;
+
     #[LiveProp]
     public null|string $playerId = null;
 
@@ -108,6 +120,13 @@ final class PlayerSolvedPuzzles
     // An artist's id: only puzzles naming this artist (docs/features/artists/README.md "Filters")
     #[LiveProp(writable: true)]
     public null|string $artist = null;
+
+    /**
+     * The owner's own collections (the owner alone - a visitor's page never reads, offers or applies them):
+     * COLLECTION_MAIN, COLLECTION_NONE ("not in any of my collections") or a custom collection's id (members)
+     */
+    #[LiveProp(writable: true)]
+    public null|string $collection = null;
 
     // A PiecesRange param (chip or custom from-to), the single source of truth for the two bounds below
     #[LiveProp(writable: true)]
@@ -228,6 +247,16 @@ final class PlayerSolvedPuzzles
      */
     private array $puzzleArtists = [];
 
+    /**
+     * The owner's collections holding a puzzle, in their order - empty for anybody but the signed-in owner
+     *
+     * @var list<CollectionPuzzleIds>
+     */
+    private array $ownCollections = [];
+
+    /** @var null|array<string, true> the puzzles of the chosen collection (or of every collection for "none"), null = no such filter */
+    private null|array $collectionPuzzles = null;
+
     /** @var array<SolvedPuzzle> */
     private array $allSoloPuzzles = [];
 
@@ -246,6 +275,7 @@ final class PlayerSolvedPuzzles
         readonly private GetArtists $getArtists,
         readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
         readonly private OwnFieldMatches $ownFieldMatches,
+        readonly private GetCollectionPuzzleIds $getCollectionPuzzleIds,
     ) {
     }
 
@@ -329,6 +359,7 @@ final class PlayerSolvedPuzzles
     {
         $this->manufacturer = null;
         $this->artist = null;
+        $this->collection = null;
         $this->team = null;
         $this->piecesCountRange = null;
         $this->piecesMin = null;
@@ -383,6 +414,7 @@ final class PlayerSolvedPuzzles
         $this->placing = $placing?->value;
 
         $this->loadOwnFields();
+        $this->loadOwnCollections();
 
         // Fetch all puzzles (unfiltered)
         $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
@@ -504,6 +536,112 @@ final class PlayerSolvedPuzzles
     }
 
     /**
+     * The owner's collections and the chosen one: read only for the signed-in owner. A custom collection is a members'
+     * filter (as on the puzzle search's "My list"); "none" means in none of them at all, a custom one too.
+     */
+    private function loadOwnCollections(): void
+    {
+        $this->ownCollections = [];
+        $this->collectionPuzzles = null;
+
+        if ($this->isOwner() === false) {
+            $this->collection = null;
+
+            return;
+        }
+
+        $playerId = $this->playerId;
+        assert($playerId !== null);
+        $this->ownCollections = $this->getCollectionPuzzleIds->ofOwner($playerId);
+
+        $chosen = $this->collection === null ? '' : strtolower($this->collection);
+        $this->collection = null;
+
+        if ($chosen === self::COLLECTION_NONE) {
+            $this->collection = $chosen;
+            $this->collectionPuzzles = [];
+
+            foreach ($this->ownCollections as $ownCollection) {
+                $this->collectionPuzzles += array_fill_keys($ownCollection->puzzleIds, true);
+            }
+
+            return;
+        }
+
+        foreach ($this->offeredCollections() as $ownCollection) {
+            if ($chosen === ($ownCollection->collectionId ?? self::COLLECTION_MAIN)) {
+                $this->collection = $chosen;
+                $this->collectionPuzzles = array_fill_keys($ownCollection->puzzleIds, true);
+            }
+        }
+    }
+
+    /**
+     * The collections the owner may filter by: the main one, the custom ones for members
+     *
+     * @return list<CollectionPuzzleIds>
+     */
+    private function offeredCollections(): array
+    {
+        if ($this->hasMembership()) {
+            return $this->ownCollections;
+        }
+
+        return array_values(array_filter($this->ownCollections, static fn (CollectionPuzzleIds $collection): bool => $collection->isMain()));
+    }
+
+    /**
+     * The collection filter's options with how many of the solved puzzles (all tabs, each puzzle once) each holds - only
+     * those holding one. Empty = no filter: anybody but the owner, or an owner whose collections hold none of them.
+     *
+     * @return list<array{value: string, name: null|string, look: null|CollectionLook, count: int}>
+     */
+    public function getCollectionFilterOptions(): array
+    {
+        if ($this->ownCollections === []) {
+            return [];
+        }
+
+        $solved = [];
+
+        foreach ([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles] as $puzzle) {
+            $solved[strtolower($puzzle->puzzleId)] = true;
+        }
+
+        $options = [];
+        $inAny = [];
+
+        foreach ($this->ownCollections as $ownCollection) {
+            $inAny += array_fill_keys($ownCollection->puzzleIds, true);
+        }
+
+        foreach ($this->offeredCollections() as $ownCollection) {
+            $count = count(array_intersect_key(array_fill_keys($ownCollection->puzzleIds, true), $solved));
+
+            if ($count > 0) {
+                $options[] = [
+                    'value' => $ownCollection->collectionId ?? self::COLLECTION_MAIN,
+                    'name' => $ownCollection->name,
+                    'look' => $ownCollection->look,
+                    'count' => $count,
+                ];
+            }
+        }
+
+        if ($options === []) {
+            return [];
+        }
+
+        $outside = count(array_diff_key($solved, $inAny));
+
+        if ($outside > 0 || $this->collection === self::COLLECTION_NONE) {
+            $options[] = ['value' => self::COLLECTION_NONE, 'name' => null, 'look' => null, 'count' => $outside];
+        }
+
+        return $options;
+    }
+
+    /**
      * The owner's countable fields as chips for the filters: field, and each value with whether it is chosen
      *
      * @return list<array{id: string, label: string, chips: list<array{token: string, label: string, active: bool}>}>
@@ -548,6 +686,7 @@ final class PlayerSolvedPuzzles
             $this->sortBy,
             $this->manufacturer ?? '',
             $this->artist ?? '',
+            $this->collection ?? '',
             $this->team ?? '',
             $this->piecesCountRange ?? '',
             SearchText::fold($this->searchQuery ?? ''),
@@ -706,6 +845,15 @@ final class PlayerSolvedPuzzles
             // The owner's own fields (free, the owner only)
             if ($this->ownMatches !== null && isset($this->ownMatches[$puzzle->timeId]) === false) {
                 return false;
+            }
+
+            // The owner's own collections (the owner only; a custom one for members - loadOwnCollections())
+            if ($this->collectionPuzzles !== null) {
+                $inChosen = isset($this->collectionPuzzles[strtolower($puzzle->puzzleId)]);
+
+                if ($inChosen === ($this->collection === self::COLLECTION_NONE)) {
+                    return false;
+                }
             }
 
             // FREE FILTERS - available to everyone
@@ -1034,6 +1182,10 @@ final class PlayerSolvedPuzzles
         }
 
         if ($this->artist !== null) {
+            $count++;
+        }
+
+        if ($this->collection !== null) {
             $count++;
         }
 

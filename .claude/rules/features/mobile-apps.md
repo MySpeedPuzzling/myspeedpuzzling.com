@@ -141,7 +141,7 @@ progress: `STATUS.md` there.
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
   / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press: Open / Copy / Share + page actions; links = `html.native-link-menu` in `_native-app.scss`, URLs = path property `link_menu: false`); Android `image-menu` (pictures); `image-actions` (Copy/Save); `picture-share` (`share-studio.md`). `share`: a site path only. `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
-  message), `leave-guard` (Back asks over unsaved text, Edit profile only) and, Android only, `overlay` (system Back closes an open search bar / modal / dropdown first; held
+  message), `leave-guard` (Back asks: unsaved Edit profile, host on air) and, Android only, `overlay` (system Back closes an open search bar / modal / dropdown first; held
   only while one is open) - rc-fixes.md. `search`
   (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay

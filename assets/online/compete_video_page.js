@@ -37,6 +37,7 @@ import {
     voiceVolume,
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
+import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText } from './compete_flow.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
@@ -199,6 +200,8 @@ export class CompeteVideoPage {
             studio: studioWanted(this.studio),
             voiceVolume: voiceVolume(input.view, input.serverNowMs),
         });
+        // A microphone open: the audio session records too (puzzler_away.js)
+        audioSession.microphoneOpen(this.video.microphoneOpen?.() === true);
 
         this.render(input, hall, strip, wakeTapShown);
     }
@@ -393,6 +396,18 @@ export class CompeteVideoPage {
 
     retryLoungeMicrophone() {
         this.video.retryLoungeMicrophone?.();
+    }
+
+    /** The lounge's Microphone tapped while it is held after a long while away (compete_video_runtime.js pageAway()) */
+    resumeLoungeMicrophone() {
+        this.video.resumeLoungeMicrophone?.();
+        this.requestRender();
+    }
+
+    /** The page hidden / shown again after `awayMs` (puzzler_away.js): on a phone its microphones stop and come back */
+    pageAway(hidden, awayMs, options = {}) {
+        this.video.pageAway?.(hidden, awayMs, options);
+        this.requestRender();
     }
 
     audioBlocked() {

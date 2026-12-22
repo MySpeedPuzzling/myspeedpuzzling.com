@@ -67,6 +67,20 @@ final class RecordScannedBarcodeControllerTest extends WebTestCase
         );
     }
 
+    public function testANumberTypedInTheAddFormIsRecordedAsTyped(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', '/en/puzzle-by-ean-search/' . PuzzleFixture::EAN_UNKNOWN . '?surface=time_form&input=typed');
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(
+            [['ean' => PuzzleFixture::EAN_UNKNOWN, 'surface' => 'time_form', 'input' => 'typed', 'player_id' => PlayerFixture::PLAYER_REGULAR]],
+            $this->rows($browser),
+        );
+    }
+
     /**
      * @param array<string, string> $server
      */

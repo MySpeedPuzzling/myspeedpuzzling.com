@@ -54,6 +54,8 @@ use SpeedPuzzling\Web\Repository\DataImportPuzzleRepository;
 use SpeedPuzzling\Web\Repository\ImportPuzzleDecisionRepository;
 use SpeedPuzzling\Web\Repository\ManufacturerRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxSeparationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
@@ -103,6 +105,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private ImportPuzzleDecisionRepository $importPuzzleDecisionRepository,
         private CollectionItemRows $collectionItemRows,
         private ArtistResolver $artistResolver,
+        private PuzzleBoxRepository $puzzleBoxRepository,
+        private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
     ) {
     }
 
@@ -469,6 +473,10 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'hiddenResults' => [],
             'leaguePlannedPuzzles' => [],
             'leaguePuzzleSetItems' => ['moved' => [], 'droppedAsDuplicate' => []],
+            // A place given up because the survivor is in the same box is written down whole: two puzzles of one box
+            // merged by mistake is what boxes are for, and the revert gives the place back
+            'puzzleBoxItems' => ['moved' => [], 'givenUp' => []],
+            'puzzleBoxSeparationItems' => ['moved' => [], 'givenUp' => []],
             'eventCollectionEntries' => ['moved' => [], 'droppedAsDuplicate' => []],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
@@ -698,6 +706,44 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 } else {
                     $setItem->puzzleMergedInto($survivorPuzzle);
                     $inventory['leaguePuzzleSetItems']['moved'][] = $setItem->id->toString();
+                }
+
+                $onSurvivor[$key] = true;
+            }
+
+            // Its place in a box with several puzzles (docs/features/multi-box/README.md): one per box and puzzle
+            foreach ($this->puzzleBoxRepository->itemsOfPuzzles([$puzzleToMerge]) as $boxItem) {
+                $key = 'puzzle_box|' . $boxItem->puzzleBox->id->toString();
+
+                if ($onSurvivor[$key] ?? $this->puzzleBoxRepository->findItem($boxItem->puzzleBox, $survivorPuzzle) !== null) {
+                    $this->puzzleBoxRepository->deleteItem($boxItem);
+                    $inventory['puzzleBoxItems']['givenUp'][] = [
+                        'id' => $boxItem->id->toString(),
+                        'boxId' => $boxItem->puzzleBox->id->toString(),
+                        'position' => $boxItem->position,
+                        'label' => $boxItem->label,
+                        'wholeAsOne' => $boxItem->wholeAsOne,
+                    ];
+                } else {
+                    $boxItem->puzzleMergedInto($survivorPuzzle);
+                    $inventory['puzzleBoxItems']['moved'][] = $boxItem->id->toString();
+                }
+
+                $onSurvivor[$key] = true;
+            }
+
+            foreach ($this->puzzleBoxSeparationRepository->itemsOfPuzzles([$puzzleToMerge]) as $separationItem) {
+                $key = 'puzzle_box_separation|' . $separationItem->separation->id->toString();
+
+                if ($onSurvivor[$key] ?? $this->puzzleBoxSeparationRepository->findItem($separationItem->separation, $survivorPuzzle) !== null) {
+                    $this->puzzleBoxSeparationRepository->deleteItem($separationItem);
+                    $inventory['puzzleBoxSeparationItems']['givenUp'][] = [
+                        'id' => $separationItem->id->toString(),
+                        'separationId' => $separationItem->separation->id->toString(),
+                    ];
+                } else {
+                    $separationItem->puzzleMergedInto($survivorPuzzle);
+                    $inventory['puzzleBoxSeparationItems']['moved'][] = $separationItem->id->toString();
                 }
 
                 $onSurvivor[$key] = true;

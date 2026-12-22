@@ -19,12 +19,15 @@
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
 
 {% block content %}
+    {#- While the host is on air these links open in a new tab on the web (assets/online/on_air_guard.js); in the apps they ask first -#}
+    <div data-on-air-new-tab>
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
         {label: competition.name, url: path('manage_competition', {competitionId: competition_id})},
         {label: 'online_moderation.title'|trans, url: path('online_moderation', {competitionId: competition_id})},
         {label: 'online_stage.title'|trans},
     ]}) }}
+    </div>
 
     <div class="online-rounds-page online-stage pb-5">
         {#- The event's name: "Stage" is the active tab below (organizer-pages.md rule 4: say a thing once) #}
@@ -33,13 +36,13 @@
         {% if day is null %}
             <div class="alert alert-info online-rounds-prose" role="status" data-online-stage-missing="no_rounds">{{ 'online_stage.no_rounds'|trans }}</div>
         {% else %}
-            <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}">
+            <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}" data-on-air-new-tab>
                 <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_stage', {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="stage">{{ 'online_stage.tabs.stage'|trans }}</a>
                 <a class="online-stage-tab" href="{{ path('online_studio', {roundId: day.firstRound.id.toString}) }}" data-online-stage-tab="broadcast">{{ 'online_stage.tabs.broadcast'|trans }}</a>
             </nav>
 
             {% if days|length > 1 %}
-                <p class="small mb-2" data-online-stage-days>
+                <p class="small mb-2" data-online-stage-days data-on-air-new-tab>
                     {% for one in days %}
                         {% if one.scope == day.scope %}<strong>{{ one.firstRound.startsAt|date('j M Y') }}</strong>{% else %}<a href="{{ path('online_stage', {competitionId: competition_id, day: one.scope}) }}">{{ one.firstRound.startsAt|date('j M Y') }}</a>{% endif %}{% if not loop.last %} · {% endif %}
                     {% endfor %}
@@ -50,7 +53,10 @@
                 <div class="alert alert-info online-rounds-prose small" role="status" data-online-stage-missing="video">{{ 'online_stage.video_unavailable'|trans }}</div>
             {% endif %}
 
-            <div data-controller="online-stage"
+            {#- The apps' own Back asks while the host is on air (bridge `leave-guard`, shell 1.2.1+; on_air_guard.js) #}
+            {% set native_guard = video and native_bridge_component('leave-guard') %}
+            <div data-controller="online-stage{{ native_guard ? ' native-leave-guard' }}"
+                 {% if native_guard %}data-native-leave-guard-held-value="false"{% endif %}
                  data-online-stage-urls-value="{{ {
                      state: path('online_stage_state', {competitionId: competition_id, day: day.scope}),
                      act: path('online_stage_act', {competitionId: competition_id}),
@@ -94,25 +100,33 @@
                         #}
                         <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.controls.label'|trans }}">
                             {% if video %}
+                                {#- "Start camera and microphone", or after a reload the one big "Go back on air" (stage_memory.js) #}
                                 <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
-                                <button type="button" class="btn btn-outline-primary" data-online-stage-target="join" data-action="online-stage#join" hidden>{{ 'online_stage.me.join'|trans }}</button>
-                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="leave" data-action="online-stage#leave" hidden>{{ 'online_stage.me.leave'|trans }}</button>
-                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="mute" data-action="online-stage#toggleMute" aria-pressed="false" hidden>{{ 'online_stage.me.mute'|trans }}</button>
-                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="camera" data-action="online-stage#toggleCamera" hidden>{{ 'online_stage.me.camera_off'|trans }}</button>
                             {% endif %}
                             <button type="button" class="btn {{ video ? 'btn-outline-primary' : 'btn-primary' }}" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>
                             <button type="button" class="btn btn-outline-danger" data-online-stage-target="offAir" data-action="online-stage#offAir" hidden>{{ 'online_stage.controls.off_air'|trans }}</button>
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="back" data-action="online-stage#back" hidden>{{ 'online_stage.controls.back'|trans }}</button>
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="next" data-action="online-stage#next" hidden>{{ 'online_stage.controls.next'|trans }}</button>
-                            {% if video %}
-                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="share" data-action="online-stage#share" hidden>{{ 'online_stage.me.share'|trans }}</button>
-                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="stopShare" data-action="online-stage#stopShare" hidden>{{ 'online_stage.me.stop_share'|trans }}</button>
-                            {% endif %}
                         </div>
 
                         {% if video %}
+                            <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
+
+                            {#- On the stage without a headset by its name (call_devices.js echoHintWanted()) - until dismissed here #}
+                            <div class="online-stage-echo" data-online-stage-target="echoHint" role="status" hidden>
+                                <i class="bi bi-headphones" aria-hidden="true"></i>
+                                <span>{{ 'online_stage.me.echo_hint'|trans }}</span>
+                                <button type="button" class="btn-close" aria-label="{{ 'online_stage.me.echo_hint_dismiss'|trans }}" data-action="online-stage#dismissEcho"></button>
+                            </div>
+
+                            {#- After the bar's Leave: calm, one way back #}
+                            <div class="online-stage-left" data-online-stage-target="leftBox" role="status" hidden>
+                                <p class="mb-2">{{ 'online_stage.me.left_stage'|trans }}</p>
+                                <button type="button" class="btn btn-primary" data-action="online-stage#rejoin">{{ 'online_stage.me.rejoin'|trans }}</button>
+                            </div>
+
                             <div class="online-stage-me">
-                                <p class="small mb-1" data-online-stage-target="shareNote">{{ 'online_stage.me.share_warning'|trans }}</p>
+                                <p class="small mb-1" data-online-stage-target="shareNote" hidden>{{ 'online_stage.me.share_warning'|trans }}</p>
                                 <p class="small mb-1" data-online-stage-target="noShare" hidden>{{ 'online_stage.me.share_needs_computer'|trans }}</p>
                                 <div class="small mb-1" data-online-stage-target="screenTaken" hidden>
                                     <span>{{ 'online_stage.me.screen_taken'|trans }}</span>
@@ -122,6 +136,9 @@
                                 {{ include('online_stage/_lounge_sound.html.twig', {controller: 'online-stage', label: 'online_stage.lounge.title'}, with_context: false) }}
                                 <div class="online-stage-room" data-online-stage-target="room" hidden></div>
                             </div>
+
+                            {{ include('online_stage/_call_bar.html.twig', {controller: 'online-stage', share: true, hide: true}, with_context: true) }}
+                            {{ include('online_stage/_leave_dialog.html.twig', {controller: 'online-stage'}, with_context: false) }}
                             {#- People on the stage (venue-parts.md §3): who is asked and who stands there, "Thank you" -
                                 asked from the lounge's lists on the moderation page -#}
                             <section class="online-stage-guests mt-3" aria-labelledby="online-stage-guests-title">

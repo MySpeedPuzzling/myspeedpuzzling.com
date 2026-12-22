@@ -40,6 +40,12 @@ $danger:                #f34770 !default;
 $light:                 $white !default;
 $dark:                  $gray-800 !default;
 
+// The readable inks (DESIGN.md "Colors", docs/design-system/colour-unification.md): the one coral and the one grey for
+// TEXT. $primary (2.82:1 on white) and $gray-600 (3.61:1) fail WCAG AA as text; these pass on white, $gray-200 and the
+// pale coral tint. Never another hand-made darker coral.
+$primary-ink:           #c7393b !default;
+$text-soft:             #5b6478 !default;
+
 // Adding new color to default Bootstrap's $theme-colors map
 $theme-colors: (
   'primary':    $primary,

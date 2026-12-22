@@ -26,6 +26,9 @@ ios/
 docs/
 .claude/
 CLAUDE.md
+PRODUCT.md
+DESIGN.md
+.impeccable/
 tools/
 
 compose.yml

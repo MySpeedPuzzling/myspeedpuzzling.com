@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T18:32:25Z",
+  "title": "Design System: MySpeedPuzzling",
+  "extensions": {
+    "colorMeta": {
+      "coral": {
+        "role": "primary",
+        "displayName": "Coral",
+        "canonical": "#fe696a",
+        "tonalRamp": [
+          "hsl(0 75% 15%)",
+          "hsl(0 75% 26%)",
+          "hsl(0 75% 38%)",
+          "hsl(0 75% 50%)",
+          "hsl(0 75% 62%)",
+          "hsl(0 75% 74%)",
+          "hsl(0 75% 86%)",
+          "hsl(0 75% 95%)"
+        ]
+      },
+      "coral-ink": {
+        "role": "primary",
+        "displayName": "Coral ink",
+        "canonical": "#c7393b",
+        "tonalRamp": [
+          "hsl(359 56% 15%)",
+          "hsl(359 56% 26%)",
+          "hsl(359 56% 38%)",
+          "hsl(359 56% 50%)",
+          "hsl(359 56% 62%)",
+          "hsl(359 56% 74%)",
+          "hsl(359 56% 86%)",
+          "hsl(359 56% 95%)"
+        ]
+      },
+      "soft-ink": {
+        "role": "neutral",
+        "displayName": "Soft ink",
+        "canonical": "#5b6478",
+        "tonalRamp": [
+          "hsl(221 14% 15%)",
+          "hsl(221 14% 26%)",
+          "hsl(221 14% 38%)",
+          "hsl(221 14% 50%)",
+          "hsl(221 14% 62%)",
+          "hsl(221 14% 74%)",
+          "hsl(221 14% 86%)",
+          "hsl(221 14% 95%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page title, once."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text."
+      },
+      "pill": {
+        "displayName": "Pill",
+        "purpose": "Result pills only; nothing on a screen is smaller."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 .125rem .3rem -.0625rem rgba(0,0,0,.03), 0 .275rem .75rem -.0625rem rgba(0,0,0,.06)",
+        "purpose": "A white card on the white page."
+      },
+      {
+        "name": "raised",
+        "value": "0 .25rem .5625rem -.0625rem rgba(0,0,0,.03), 0 .275rem 1.25rem -.0625rem rgba(0,0,0,.05)",
+        "purpose": "Above its neighbours."
+      },
+      {
+        "name": "over-page",
+        "value": "0 .3rem 1.525rem -.375rem rgba(0,0,0,.1)",
+        "purpose": "Sheets, menus, dialogs."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": ".25s ease-in-out",
+        "purpose": "Colour and border changes of controls."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "500px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "992px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "xxl",
+        "value": "1400px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a view.",
+      "html": "<button class=\"ds-btn\">Add result</button>",
+      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:.3125rem;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:hover{background:#fe3638}.ds-btn:focus-visible{outline:2px solid #c7393b;outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White on white, always with the soft shadow.",
+      "html": "<div class=\"ds-card\"><b>Today in the community</b><p>The latest solves.</p></div>",
+      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:.75rem;background:#fff;color:#4b566b;box-shadow:0 .125rem .3rem -.0625rem rgba(0,0,0,.03), 0 .275rem .75rem -.0625rem rgba(0,0,0,.06)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#5b6478}"
+    },
+    {
+      "name": "Puzzle row",
+      "kind": "custom",
+      "description": "Picture, name, one grey line, one value.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-pic\"></span><span class=\"ds-main\"><b>Camp Sight</b><small>Ravensburger · 500 pieces</small></span><span class=\"ds-val\">1:02:14</span></div>",
+      "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.75rem;padding:.625rem 0;border-bottom:1px solid #e3e9ef;color:#373f50}.ds-pic{width:56px;height:42px;border-radius:4px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:.9375rem}.ds-main small{font-size:.8125rem;color:#5b6478}.ds-val{font-weight:500;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Result pills",
+      "kind": "chip",
+      "refersTo": "result-pill",
+      "description": "What a result is; facts follow as text.",
+      "html": "<span class=\"ds-pill ds-first\">1st try</span> <span class=\"ds-pill ds-unboxed\">Unboxed</span> <span class=\"ds-pill\">Relax</span>",
+      "css": ".ds-pill{font-family:Rubik,sans-serif;display:inline-flex;padding:1px 6px;border:1.5px solid #dae1e7;border-radius:999px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.2}.ds-first{border-color:#69b3fe;background:#f0f7ff;color:#0f65bd}.ds-unboxed{border-color:#fea569;background:#fff6f0;color:#aa4d0e}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "description": "Label above, hint below.",
+      "html": "<label class=\"ds-field\">Puzzle name<input placeholder=\"Name, code, EAN\"></label>",
+      "css": ".ds-field{font-family:Rubik,sans-serif;display:block;font-size:.875rem;color:#373f50}.ds-field input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:.25rem;padding:.625rem 1rem;border:1px solid #dae1e7;border-radius:.3125rem;font:inherit;font-size:1rem;color:#4b566b}.ds-field input::placeholder{color:#5b6478}.ds-field input:focus-visible{outline:none;border-color:#c7393b}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sorted Table",
+    "overview": "A puzzler's table once the pieces are sorted: a light surface, everything in its group, and the only loud thing on it is the picture on the box. The interface is the table. Puzzle photos bring the colour; one coral shows where to act.\n\nScreens are compact and full of facts, yet calm. Density comes from good grouping and short words, not from small type or from boxes inside boxes. A puzzler should recognise every pattern from apps they already use, and still know the page is ours by its coral, its rounded Rubik and its real data.\n\nThis file is the standard for new and touched screens. Older screens still differ, mostly in colours and corner sizes; bring over what you touch, do not repaint the rest on the side (`docs/design-system/colour-unification.md`).",
+    "keyCharacteristics": [
+      "White page, soft shadows, one accent colour",
+      "Real puzzle photos, never decoration in their place",
+      "Lists and rows before grids of cards",
+      "Short plain sentences, names always readable in full",
+      "Native habits on iOS and Android"
+    ],
+    "rules": [
+      {
+        "name": "The One Coral, One Ink Rule",
+        "body": "There is exactly one coral and one coral ink. Never a new darker red, never a hex typed into a template: 78 different reds came from that.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour On The Icon Rule",
+        "body": "When coral text would be faint, keep the words neutral and dark and put the coral on the icon next to them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Full Name Rule",
+        "body": "Player names, puzzle names, brands and piece counts wrap; they never end in \"…\". Only side information such as \"2 h ago\" may be cut or pinned. Two agreed exceptions: a puzzle's second name on its card and the compact bar repeating a header.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "No small label above a heading. The heading says it.",
+        "section": "typography"
+      },
+      {
+        "name": "The White On White Rule",
+        "body": "A white card on the white page always has the soft shadow. A grey-filled tile needs none. Pick the shadow or a border, not both at full strength.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** look for the shared partial first (`templates/_*.html.twig`) and extend it.",
+      "**Do** design with real content: the longest German label, a puzzle with two names, a player without a name, no photo, the first result ever.",
+      "**Do** give a number meaning: a comparison with last month or with others, not a bare tile.",
+      "**Do** cut words before shrinking type.",
+      "**Do** compare a redesign with the old page before replacing it. \"Clean\" must not lose what helped."
+    ],
+    "donts": [
+      "**Don't** build a page from equal cards of icon, heading and sentence.",
+      "**Don't** use gradient text, purple gradients, glowing shadows, glass as decoration or floating blobs.",
+      "**Don't** put 3D props, invented scenes or jigsaw patterns behind the product. Show the real screen.",
+      "**Don't** open a page with a wall of text, or explain a control that explains itself.",
+      "**Don't** add a colour, font, corner size or shadow that is not in this file.",
+      "**Don't** write like an advert: no \"seamless\", \"elevate\", \"unlock\", no \"Not just X, but Y\"."
+    ]
+  }
+}

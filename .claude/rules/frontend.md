@@ -9,6 +9,17 @@ paths:
 
 # Frontend: Turbo, Stimulus, Live Components
 
+## Design work (`docs/design-system/impeccable.md`)
+- **A new or visibly changed screen starts with `PRODUCT.md` (who comes first) and `DESIGN.md` (the standard)** in the root,
+  then the shared partial it should reuse. Bigger than a tweak: skill `impeccable`, command `shape`, before any code.
+- **One coral, one ink**: coral text and links = `$primary-ink`, secondary text = `$text-soft`; `$primary` and `$gray-600` are
+  not for text. Never a new hand-typed red or grey, never another button colour on one page
+  (`docs/design-system/colour-unification.md`).
+- **Look at the rendered page before you call it done**, at 390 px and wide: `~/.claude/skills/impeccable/scripts/impeccable
+  detect --viewport 390x844 <dev url>` and `… shot <dev url>`. The hook's scan of a Twig file does not see our stylesheet.
+- A hook finding in lines you touched is fixed; a false alarm gets `hooks ignore-value … --file … --reason`; an old finding
+  elsewhere never widens the PR.
+
 ## Turbo Configuration
 - **Turbo Drive is globally enabled** for SPA-like forward navigation
 - **Snapshot cache is disabled** via `<meta name="turbo-cache-control" content="no-cache">` — no stale content flashes. Exception: the native apps keep class A and B pages for Back and refresh B in place (`NativeSnapshotPolicy`, `native_page_cache.js`, `native_page_refresh.js` - `.claude/rules/features/mobile-apps.md` "Page cache"); the web is unchanged. A controller that builds DOM or toggles state on a B page must survive a restored copy and a morph of `<main>` (native-chrome.md "Page cache, stage B")

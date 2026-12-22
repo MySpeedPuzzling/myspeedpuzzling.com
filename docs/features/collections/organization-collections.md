@@ -60,6 +60,7 @@ this"), and nobody else of the club can add, lend or record a return.
 | O20 | **A team member may borrow a club puzzle themselves** (2026-12-22): "Borrow it myself" beside "Lend to player". Only a club's loan: `LendBorrowParticipantParser::parseAnybody()`; every personal lend, borrow and pass keeps `parse()`, which refuses oneself. | The lender is the club, so whoever records the loan can be the borrower. |
 | O21 | **No player's words on a club's collection** (2026-12-22): never "My puzzles - I have them at home". Its page, form and the holder's library row say "Collection of <organization>" / the organization's name in place of the type; "Only me" reads "Only the team", "Only people I choose" reads "The team and people we choose". | The type is fixed and says nothing there (O1); "me" would be the holder. |
 | O22 | "Our puzzles" stands **right under the organization's description**, before its events (2026-12-22); outside the team a collection without puzzles is left out, and with none the section is not there. | The shelf is what members come for; an empty one offers nothing. |
+| O23 | **Librarians** (2026-12-22, optional): the team may choose people who look after **one collection** - add and remove puzzles, lend (also to themselves), take back, edit name, description, icon and colour. **Not theirs**: who can see it and the people chosen for it, choosing librarians, hand-over, detach, answering borrow requests (those go to the organization), its events, its other collections. Nobody chosen = the team alone, as before; the team always keeps its rights and can not be a librarian of its own. They see the collection whatever its visibility, also of a draft organization, and read "Added by" and who has a puzzle like the team - never who holds it (O13). Only the team sees who the librarians are. They may stop themselves. Rows stay with a hand-over and go with a detach or the account. Nobody is notified (like O18 and chosen people). | A club wants more hands on the shelf without handing out the organization. Visibility stays with the team: it decides what the club publishes. |
 
 ## Open questions (for Jan)
 
@@ -69,7 +70,18 @@ this"), and nobody else of the club can add, lend or record a return.
 - Moving between a club collection and the holder's own collections, and between club collections of different holders,
   is not offered (O5) - remove and add instead.
 
-## As built (2026-12-18, words, lending and page place 2026-12-22)
+## As built (2026-12-18; words, lending, page place and librarians 2026-12-22)
+
+**Librarians (O23).** `collection_librarian` (collection, player, unique pair, both CASCADE; `CollectionLibrarian::MAX_PER_COLLECTION`).
+The rule is `CollectionAccess`: `isTeam()` | `isLibrarian()` = `looksAfter()` on pages, asked by controllers through
+`CollectionVoter` (`LOOK_AFTER` = team or librarian of this very collection, `GOVERN` = team); `levelNow()` and
+`isLibrarianNow()` in handlers. `LendOrganizationPuzzles` carries the collection lent from: a librarian lends only what is in
+it; `ReturnLentPuzzleHandler` lets them take back a puzzle that is in a collection of theirs; `EditCollectionHandler` saves
+only name, description and look for them. Messages `AddCollectionLibrarian` / `RemoveCollectionLibrarian`; the team chooses on
+the collection's "Organization" page (`organization_collection`, section "Librarians", linked from the quiet line "Looked after
+by the team …" on the collection page). A librarian finds the collection under "Collections you look after" on their own
+library (`GetCollectionLibrarians::lookedAfterBy()`, one statement). `CollectionLibrariansTest` tries every write route as a
+librarian of another collection and as a former one - a new write route goes in there.
 
 **Data.** `collection.organization_id`, `lent_puzzle.organization_id` (unique with `puzzle_id`), `lent_puzzle_transfer.organization_id`
 (SET NULL), `borrow_request.organization_id` + `borrow_request_item.organization_id` (CASCADE with the organization),

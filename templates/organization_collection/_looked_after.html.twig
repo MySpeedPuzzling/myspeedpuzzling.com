@@ -1,0 +1,20 @@
+{#
+    "Collections you look after" on a librarian's own library (organization-collections.md O23): the rows of the library
+    page - the collection's look and name, its organization, how many puzzles. Never who holds it (O13).
+    Variables: collections (list<LookedAfterCollection>)
+#}
+<section class="mb-4" aria-labelledby="looked-after-title" data-testid="library-looked-after">
+    <h2 class="h5 mb-2" id="looked-after-title"><i class="bi bi-person-check me-2" aria-hidden="true"></i>{{ 'organization_collection.librarians.library_title'|trans }}</h2>
+    <ul class="library-rows list-unstyled mb-0" style="--rows-2: {{ (collections|length / 2)|round(0, 'ceil') }}; --rows-3: {{ (collections|length / 3)|round(0, 'ceil') }}">
+        {% for collection in collections %}
+            <li class="library-item library-row">
+                <span class="library-mark" style="--collection-color: {{ collection.look.color.hex }}" aria-hidden="true"><i class="{{ collection.look.icon.cssClass }}"></i></span>
+                <span class="library-text">
+                    <a class="library-name stretched-link" title="{{ collection.collectionName }}" href="{{ path('collection_detail', {collectionId: collection.collectionId}) }}">{{ collection.collectionName }}</a>
+                    <span class="library-meta library-owner"><i class="bi bi-people" aria-hidden="true"></i><span class="text-truncate">{{ collection.organizationName }}</span></span>
+                </span>
+                <span class="library-count" title="{{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}"><span aria-hidden="true">{{ collection.itemCount }}</span><span class="visually-hidden">{{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}</span></span>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

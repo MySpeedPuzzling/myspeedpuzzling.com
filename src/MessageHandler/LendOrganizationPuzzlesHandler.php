@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
@@ -30,13 +31,15 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * docs/features/collections/organization-collections.md O7: the club lends - free, any team member, only puzzles that
- * are in one of the organization's collections. All or nothing: a puzzle outside them refuses the whole batch.
+ * are in one of the organization's collections. A librarian lends what is in the collection they look after (O23).
+ * All or nothing: a puzzle outside them refuses the whole batch.
  */
 #[AsMessageHandler]
 readonly final class LendOrganizationPuzzlesHandler
 {
     public function __construct(
         private OrganizationRepository $organizationRepository,
+        private CollectionRepository $collectionRepository,
         private PlayerRepository $playerRepository,
         private PuzzleRepository $puzzleRepository,
         private LentPuzzleRepository $lentPuzzleRepository,
@@ -50,7 +53,7 @@ readonly final class LendOrganizationPuzzlesHandler
     }
 
     /**
-     * @throws CollectionNotFound not on the team (any more)
+     * @throws CollectionNotFound not on the team and not a librarian of the collection (any more)
      * @throws OrganizationCollectionNotPossible a puzzle is in none of the organization's collections
      * @throws PlayerNotFound
      * @throws PuzzleNotFound
@@ -61,13 +64,13 @@ readonly final class LendOrganizationPuzzlesHandler
         $organization = $this->organizationRepository->get($message->organizationId);
         $organizationId = $organization->id->toString();
 
-        if ($this->collectionAccess->isTeamNow($organizationId, $message->actingPlayerId) === false) {
-            throw new CollectionNotFound();
-        }
+        $onlyCollectionId = $this->collectionAccess->isTeamNow($organizationId, $message->actingPlayerId)
+            ? null
+            : $this->librariansCollection($message, $organizationId);
 
         $puzzleIds = array_values(array_unique(array_filter($message->puzzleIds, static fn (string $id): bool => Uuid::isValid($id))));
 
-        $shelved = $this->getOrganizationCollectionLoans->onShelf($organizationId, $puzzleIds);
+        $shelved = $this->getOrganizationCollectionLoans->onShelf($organizationId, $puzzleIds, $onlyCollectionId);
 
         if ($puzzleIds === [] || count($shelved) !== count($puzzleIds)) {
             throw OrganizationCollectionNotPossible::notOnShelf();
@@ -131,5 +134,26 @@ readonly final class LendOrganizationPuzzlesHandler
                 $this->messageBus->dispatch(new PuzzleBorrowed($borrower->id->toString(), $puzzle->id->toString()));
             }
         }
+    }
+
+    /**
+     * @throws CollectionNotFound
+     */
+    private function librariansCollection(LendOrganizationPuzzles $message, string $organizationId): string
+    {
+        if ($message->collectionId === null) {
+            throw new CollectionNotFound();
+        }
+
+        $collection = $this->collectionRepository->get($message->collectionId);
+
+        if (
+            $collection->organization?->id->toString() !== $organizationId
+            || $this->collectionAccess->isLibrarianNow($collection, $message->actingPlayerId) === false
+        ) {
+            throw new CollectionNotFound();
+        }
+
+        return $collection->id->toString();
     }
 }

@@ -38,7 +38,10 @@ use Symfony\Contracts\Service\ResetInterface;
  * organization's creator and maintainers - manages it like its holder (level Manage and the holder's tools Jan listed:
  * {@see self::isTeam()} on pages, {@see self::managesNow()} / {@see self::levelNow()} in handlers), free of any
  * membership. Anybody else sees it only while the organization is publicly visible, and then by the collection's own
- * visibility; "Added by" stays inside the team (and the chosen people of a shared one).
+ * visibility; "Added by" stays inside the team (and the chosen people of a shared one). A **librarian** (O23) works like
+ * the team in the one collection they were given - {@see self::looksAfter()} on pages (asked through CollectionVoter),
+ * {@see self::isLibrarianNow()} / {@see self::levelNow()} in handlers - and has no right to anything else of the
+ * organization: choosing librarians, who can see the collection, hand-over and detach stay {@see self::isTeam()}.
  *
  * Cost: nothing for public / private collections, for the owner, for guests, cron and client-credentials tokens. The
  * viewer's shared-with-me set is one index lookup (`collection_viewer.viewer_id`), run only when a signed-in
@@ -52,6 +55,9 @@ final class CollectionAccess implements ResetInterface
 
     /** @var null|array<string, CollectionLevel> "<owner id>|<collection id or main>" */
     private null|array $shared = null;
+
+    /** @var null|array<string, true> ids of the organizations' collections the viewer is a librarian of */
+    private null|array $librarianOf = null;
 
     private bool $shownShared = false;
 
@@ -108,7 +114,12 @@ final class CollectionAccess implements ResetInterface
                 return true;
             }
 
-            // A draft or not (yet) approved organization: nobody but its team learns what it has
+            // Asked only when it decides: a public collection of a public organization is everybody's
+            if (($organizationIsPublic === false || $visibility !== CollectionVisibility::Public) && $this->isLibrarian($collectionId, $organizationId)) {
+                return true;
+            }
+
+            // A draft or not (yet) approved organization: nobody but its team and librarians learns what it has
             if ($organizationIsPublic === false) {
                 return false;
             }
@@ -147,7 +158,7 @@ final class CollectionAccess implements ResetInterface
      */
     public function canAdd(string $ownerId, string $collectionId, CollectionVisibility $visibility, null|string $organizationId): bool
     {
-        return $this->isViewer($ownerId) || $this->isTeam($organizationId) || $this->level($ownerId, $collectionId, $visibility)->adds();
+        return $this->isViewer($ownerId) || $this->looksAfter($collectionId, $organizationId) || $this->level($ownerId, $collectionId, $visibility)->adds();
     }
 
     /**
@@ -155,7 +166,7 @@ final class CollectionAccess implements ResetInterface
      */
     public function canRemove(string $ownerId, string $collectionId, CollectionVisibility $visibility, bool $addedByViewer, null|string $organizationId): bool
     {
-        return $this->isViewer($ownerId) || $this->isTeam($organizationId) || $this->level($ownerId, $collectionId, $visibility)->removes($addedByViewer);
+        return $this->isViewer($ownerId) || $this->looksAfter($collectionId, $organizationId) || $this->level($ownerId, $collectionId, $visibility)->removes($addedByViewer);
     }
 
     /**
@@ -165,7 +176,7 @@ final class CollectionAccess implements ResetInterface
     public function seesWhoAdded(string $ownerId, string $collectionId, CollectionVisibility $visibility, null|string $organizationId): bool
     {
         return $this->isViewer($ownerId)
-            || $this->isTeam($organizationId)
+            || $this->looksAfter($collectionId, $organizationId)
             || ($visibility === CollectionVisibility::Shared && $this->canView($ownerId, $collectionId, $visibility, $organizationId, true));
     }
 
@@ -187,8 +198,57 @@ final class CollectionAccess implements ResetInterface
     }
 
     /**
+     * Does the current viewer look after this collection of an organization - on its team, or a librarian of this very
+     * collection? Add, remove, lend, take back, edit the look. Null organization = false, and no statement.
+     */
+    public function looksAfter(null|string $collectionId, null|string $organizationId): bool
+    {
+        return $this->isTeam($organizationId) || $this->isLibrarian($collectionId, $organizationId);
+    }
+
+    /**
+     * Is the current viewer a librarian of this very collection? Says nothing about the team. One memoised statement
+     * per request, run only for a signed-in viewer who meets an organization's collection.
+     */
+    public function isLibrarian(null|string $collectionId, null|string $organizationId): bool
+    {
+        if ($collectionId === null || $organizationId === null) {
+            return false;
+        }
+
+        $viewerId = $this->viewerId();
+
+        if ($viewerId === null) {
+            return false;
+        }
+
+        if ($this->librarianOf === null) {
+            /** @var list<string> $collectionIds */
+            $collectionIds = $this->database
+                ->executeQuery('SELECT collection_id FROM collection_librarian WHERE player_id = :viewerId', ['viewerId' => $viewerId])
+                ->fetchFirstColumn();
+            $this->librarianOf = array_fill_keys($collectionIds, true);
+        }
+
+        return isset($this->librarianOf[strtolower($collectionId)]);
+    }
+
+    /**
+     * For handlers, asked afresh: is the player a librarian of this organization's collection right now?
+     */
+    public function isLibrarianNow(Collection $collection, string $playerId): bool
+    {
+        return $collection->organization !== null && $this->database
+            ->executeQuery(
+                'SELECT EXISTS (SELECT 1 FROM collection_librarian WHERE collection_id = :collectionId AND player_id = :playerId)',
+                ['collectionId' => $collection->id->toString(), 'playerId' => $playerId],
+            )
+            ->fetchOne() === true;
+    }
+
+    /**
      * For handlers, asked afresh: may this player act on the collection like its holder does - its holder, or (of an
-     * organization's collection) a member of the organization's team right now?
+     * organization's collection) a member of the organization's team right now? A librarian is not in here.
      */
     public function managesNow(Collection $collection, string $playerId): bool
     {
@@ -237,7 +297,7 @@ SQL;
     {
         $counts = self::sqlViewerRowCounts('cv', ':viewerId');
         $level = self::sqlLevel('cv');
-        // The team of the organization the collection belongs to manages it, chosen or not
+        // The team of the organization the collection belongs to and its librarians manage it, chosen or not
         $onTeam = self::sqlOnTeam('team_collection.organization_id', ':viewerId');
 
         $stored = $this->database
@@ -245,7 +305,10 @@ SQL;
                 <<<SQL
 SELECT level FROM (
     SELECT 'manage' AS level, 0 AS rank FROM collection team_collection
-    WHERE team_collection.id = :collectionId AND team_collection.organization_id IS NOT NULL AND {$onTeam}
+    WHERE team_collection.id = :collectionId AND team_collection.organization_id IS NOT NULL AND (
+        {$onTeam}
+        OR EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = team_collection.id AND collection_librarian.player_id = :viewerId)
+    )
     UNION ALL
     SELECT {$level} AS level, 1 AS rank FROM collection_viewer cv WHERE cv.collection_id = :collectionId AND cv.viewer_id = :viewerId AND {$counts}
 ) levels
@@ -373,6 +436,7 @@ SQL;
         $this->viewerResolved = false;
         $this->viewerId = null;
         $this->shared = null;
+        $this->librarianOf = null;
         $this->shownShared = false;
     }
 

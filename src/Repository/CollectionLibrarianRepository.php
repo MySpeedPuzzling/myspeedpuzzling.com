@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Repository;
+
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Entity\CollectionLibrarian;
+use SpeedPuzzling\Web\Entity\Player;
+
+readonly final class CollectionLibrarianRepository
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+    ) {
+    }
+
+    public function findOne(Collection $collection, Player $player): null|CollectionLibrarian
+    {
+        return $this->entityManager->getRepository(CollectionLibrarian::class)->findOneBy([
+            'collection' => $collection,
+            'player' => $player,
+        ]);
+    }
+
+    /**
+     * @return list<CollectionLibrarian>
+     */
+    public function findByCollection(Collection $collection): array
+    {
+        return $this->entityManager->getRepository(CollectionLibrarian::class)->findBy(['collection' => $collection]);
+    }
+
+    public function save(CollectionLibrarian $librarian): void
+    {
+        $this->entityManager->persist($librarian);
+    }
+
+    public function delete(CollectionLibrarian $librarian): void
+    {
+        $this->entityManager->remove($librarian);
+    }
+}

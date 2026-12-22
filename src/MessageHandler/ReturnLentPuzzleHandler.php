@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Events\LendingTransferCompleted;
 use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzle;
+use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -29,6 +30,7 @@ readonly final class ReturnLentPuzzleHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private CollectionAccess $collectionAccess,
+        private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
     ) {
     }
 
@@ -47,11 +49,12 @@ readonly final class ReturnLentPuzzleHandler
         $isOwner = $lentPuzzle->ownerPlayer !== null
             && $lentPuzzle->ownerPlayer->id->equals($actingPlayer->id);
 
-        // A club's loan: any member of the organization's team records the return (organization-collections.md O7)
-        $isTeam = $lentPuzzle->organization !== null
-            && $this->collectionAccess->isTeamNow($lentPuzzle->organization->id->toString(), $actingPlayer->id->toString());
+        // A club's loan: any member of the organization's team records the return, and a librarian of a collection the puzzle
+        // is in (organization-collections.md O7, O23)
+        $isTheClub = $lentPuzzle->organization !== null
+            && $this->recordsForTheClub($lentPuzzle->organization->id->toString(), $lentPuzzle->puzzle->id->toString(), $actingPlayer->id->toString());
 
-        if (!$isCurrentHolder && !$isOwner && !$isTeam) {
+        if (!$isCurrentHolder && !$isOwner && !$isTheClub) {
             throw new LentPuzzleNotFound();
         }
 
@@ -88,5 +91,11 @@ readonly final class ReturnLentPuzzleHandler
 
         // Delete the lent puzzle record (puzzle is returned to owner)
         $this->lentPuzzleRepository->delete($lentPuzzle);
+    }
+
+    private function recordsForTheClub(string $organizationId, string $puzzleId, string $playerId): bool
+    {
+        return $this->collectionAccess->isTeamNow($organizationId, $playerId)
+            || $this->getOrganizationCollectionLoans->isInCollectionOfLibrarian($organizationId, $puzzleId, $playerId);
     }
 }

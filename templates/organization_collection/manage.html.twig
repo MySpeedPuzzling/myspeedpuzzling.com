@@ -2,10 +2,10 @@
 
 {#
     An organization's collection, for its team (OrganizationCollectionController, organization-collections.md decision 6,
-    O8, O15, O16): who holds it, hand it over to another team member, detach it. Inside the team only - the holder's
+    O8, O15, O16, O23): its librarians, who holds it, hand it over to another team member, detach it. Inside the team only - the holder's
     name is never on a page outside it (O13).
     Variables: collection (Collection), organization, is_holder, holder_name, team (player id => name), loans_going_back,
-    loans_blocking
+    loans_blocking, librarians (list<CollectionLibrarianOverview>), librarians_limit, librarians_form
 #}
 
 {% set list_url = path('collection_detail', {collectionId: collection.id}) %}
@@ -21,6 +21,38 @@
         <p class="text-muted mb-4">
             {{ 'organization_collection.manage.lead'|trans({'%collection%': collection.name, '%organization%': organization.name}) }}
         </p>
+
+        <section class="card shadow-sm card-body mb-4" id="librarians" data-testid="organization-collection-librarians">
+            <h2 class="h6 mb-1">{{ 'organization_collection.librarians.title'|trans }}</h2>
+            <p class="small text-muted mb-3">{{ 'organization_collection.librarians.lead'|trans({'%organization%': organization.name}) }}</p>
+            {% if librarians is not empty %}
+                <ul class="list-group mb-3">
+                    {% for librarian in librarians %}
+                        {# Private to the team member looking: a masked row, no name, picture or profile link #}
+                        {% set librarian_name = librarian.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(librarian.playerName, librarian.playerCode) %}
+                        <li class="list-group-item d-flex align-items-center gap-2 py-2">
+                            {{ include('messaging/_avatar.html.twig', {avatar: librarian.playerAvatar, size: 32}) }}
+                            <span class="flex-grow-1 min-width-0 text-truncate">
+                                {% if librarian.isPrivate %}{{ librarian_name }}{% else %}<a href="{{ path('player_profile', {playerId: librarian.playerId}) }}">{{ librarian_name }}</a>{% endif %}
+                                <span class="fs-sm text-muted">#{{ librarian.playerCode|upper }}</span>
+                            </span>
+                            <form method="post" action="{{ path('collection_librarian_remove', {collectionId: collection.id, playerId: librarian.playerId}) }}" class="flex-shrink-0">
+                                <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ 'organization_collection.librarians.remove_label'|trans({'%name%': librarian_name}) }}">{{ 'organization_collection.librarians.remove'|trans }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if librarians|length < librarians_limit %}
+                {{ form_start(librarians_form, {action: path('collection_librarians_add', {collectionId: collection.id})}) }}
+                    <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                        {{ form_row(librarians_form.players, {label: 'organization_collection.librarians.add_label', help: 'organization_collection.librarians.add_help'}) }}
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary" data-testid="organization-collection-librarians-add">{{ 'organization_collection.librarians.add'|trans }}</button>
+                {{ form_end(librarians_form) }}
+            {% endif %}
+        </section>
 
         <section class="card shadow-sm card-body mb-4">
             <h2 class="h6 mb-1">{{ 'organization_collection.manage.holder.title'|trans }}</h2>

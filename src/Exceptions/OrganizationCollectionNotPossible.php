@@ -50,6 +50,19 @@ final class OrganizationCollectionNotPossible extends UnprocessableEntityHttpExc
     }
 
     /**
+     * The team looks after every collection of the organization anyway
+     */
+    public static function onTeamAlready(): self
+    {
+        return new self('on_team_already');
+    }
+
+    public static function tooManyLibrarians(): self
+    {
+        return new self('too_many_librarians');
+    }
+
+    /**
      * The organization's shelf is not deleted by whoever keeps it - it is taken out of the organization first
      */
     public static function stillAttached(): self

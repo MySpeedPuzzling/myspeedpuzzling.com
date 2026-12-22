@@ -71,6 +71,8 @@
         {{ include('collections/_look_fields.html.twig', {form: form, look: look}) }}
     {% endif %}
 
+    {# Not for a librarian: who sees the club's collection is the team's to say (organization-collections.md O23) #}
+    {% if form.visibility is defined %}
     <fieldset class="mb-4">
         <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.who_sees'|trans }}</legend>
         <div class="collection-visibility-cards">
@@ -106,6 +108,7 @@
             {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url|default(null), is_shared: form.visibility.vars.data is not null and form.visibility.vars.data.value == shared_value}) }}
         {% endif %}
     </fieldset>
+    {% endif %}
 
     <div class="mb-3">
         {{ form_row(form.description) }}

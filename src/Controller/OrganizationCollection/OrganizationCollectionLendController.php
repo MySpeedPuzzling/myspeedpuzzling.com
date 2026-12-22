@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
-use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -26,7 +26,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * A team member lends a puzzle of an organization's collection - a club loan (organization-collections.md O7). Free,
+ * A team member or a librarian of the collection (O23) lends a puzzle of an organization's collection - a club loan (organization-collections.md O7). Free,
  * the same form as a player's own lend; the club's loan is listed on the collection page for the team. The lender is the
  * club, so the team member may borrow it themselves ("Borrow it myself", O20).
  */
@@ -36,7 +36,6 @@ final class OrganizationCollectionLendController extends AbstractController
 
     public function __construct(
         readonly private CollectionRepository $collectionRepository,
-        readonly private CollectionAccess $collectionAccess,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -69,7 +68,7 @@ final class OrganizationCollectionLendController extends AbstractController
         $collection = $this->collectionRepository->get($collectionId);
         $organization = $collection->organization;
 
-        if ($player === null || $organization === null || $this->collectionAccess->isTeam($organization->id->toString()) === false) {
+        if ($player === null || $organization === null || $this->isGranted(CollectionVoter::LOOK_AFTER, $collection) === false) {
             throw new CollectionNotFound();
         }
 
@@ -104,6 +103,7 @@ final class OrganizationCollectionLendController extends AbstractController
                     borrowerPlayerId: $borrower->playerId,
                     borrowerName: $borrower->playerName,
                     notes: $data->notes,
+                    collectionId: $collection->id->toString(),
                 ));
                 $this->addFlash('success', $borrower->playerId === $player->playerId
                     ? $this->translator->trans('organization_collection.lend.borrowed_flash', ['%organization%' => $organization->name])

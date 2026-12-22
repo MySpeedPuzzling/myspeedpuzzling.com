@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Message\DetachCollectionFromOrganization;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Repository\CollectionLibrarianRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
@@ -28,6 +29,7 @@ readonly final class DetachCollectionFromOrganizationHandler
         private LentPuzzleRepository $lentPuzzleRepository,
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         private CollectionAccess $collectionAccess,
+        private CollectionLibrarianRepository $collectionLibrarianRepository,
         private IdLock $idLock,
     ) {
     }
@@ -60,6 +62,11 @@ readonly final class DetachCollectionFromOrganizationHandler
 
         foreach ($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId) as $loanId) {
             $this->lentPuzzleRepository->get($loanId)->becomeThePlayers($collection->player);
+        }
+
+        // Librarians are the organization's: the keeper's own collection has none (O23)
+        foreach ($this->collectionLibrarianRepository->findByCollection($collection) as $librarian) {
+            $this->collectionLibrarianRepository->delete($librarian);
         }
 
         $collection->detach();

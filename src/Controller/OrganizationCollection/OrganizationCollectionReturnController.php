@@ -19,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A team member records that a club loan came back (organization-collections.md O7) - the same message as a player's own
- * return; ReturnLentPuzzleHandler lets the organization's team record it.
+ * return; ReturnLentPuzzleHandler lets the organization's team and the collection's librarians record it.
  */
 final class OrganizationCollectionReturnController extends AbstractController
 {
@@ -61,7 +61,7 @@ final class OrganizationCollectionReturnController extends AbstractController
         }
 
         try {
-            // The handler checks the team afresh
+            // The handler checks the team and the librarians afresh
             $this->messageBus->dispatch(new ReturnLentPuzzle(lentPuzzleId: $lentPuzzleId, actingPlayerId: $player->playerId));
             $this->addFlash('success', $this->translator->trans('organization_collection.lend.returned_flash', ['%organization%' => $collection->organization->name]));
         } catch (LentPuzzleNotFound) {

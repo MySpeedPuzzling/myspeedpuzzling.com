@@ -68,18 +68,20 @@ final class CollectionFormType extends AbstractType
             self::addLook($builder);
         }
 
-        $builder->add('visibility', EnumType::class, [
-            'class' => CollectionVisibility::class,
-            'choices' => [CollectionVisibility::Private, CollectionVisibility::Shared, CollectionVisibility::Public],
-            'label' => 'form.visibility',
-            'expanded' => true,
-            'required' => true,
-            'choice_label' => fn(CollectionVisibility $visibility) => match ($visibility) {
-                CollectionVisibility::Private => 'collections.form.visibility.private',
-                CollectionVisibility::Public => 'collections.form.visibility.public',
-                CollectionVisibility::Shared => 'collections.form.visibility.shared',
-            },
-        ]);
+        if ($options['with_visibility'] === true) {
+            $builder->add('visibility', EnumType::class, [
+                'class' => CollectionVisibility::class,
+                'choices' => [CollectionVisibility::Private, CollectionVisibility::Shared, CollectionVisibility::Public],
+                'label' => 'form.visibility',
+                'expanded' => true,
+                'required' => true,
+                'choice_label' => fn(CollectionVisibility $visibility) => match ($visibility) {
+                    CollectionVisibility::Private => 'collections.form.visibility.private',
+                    CollectionVisibility::Public => 'collections.form.visibility.public',
+                    CollectionVisibility::Shared => 'collections.form.visibility.shared',
+                },
+            ]);
+        }
 
         if ($options['with_people'] === true) {
             // The player search of the sharing page (ShareCollectionFormType), drawn only once "Only people I choose"
@@ -159,6 +161,8 @@ final class CollectionFormType extends AbstractType
             'with_default' => false,
             'with_look' => false,
             'with_people' => false,
+            // Not for a librarian of an organization's collection (organization-collections.md O23)
+            'with_visibility' => true,
             // The edit form adds the collection's own type when the form does not offer it (yet)
             'types' => CollectionType::offered(),
             // The people chosen already: TomSelect options [{value, text}]
@@ -168,6 +172,7 @@ final class CollectionFormType extends AbstractType
         $resolver->setAllowedTypes('with_default', 'bool');
         $resolver->setAllowedTypes('with_look', 'bool');
         $resolver->setAllowedTypes('with_people', 'bool');
+        $resolver->setAllowedTypes('with_visibility', 'bool');
         $resolver->setAllowedTypes('chosen_people', 'array');
         $resolver->setAllowedTypes('types', 'array');
         $resolver->setAllowedTypes('people_placeholder', 'string');

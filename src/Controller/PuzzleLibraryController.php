@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
+use SpeedPuzzling\Web\Query\GetCollectionLibrarians;
 use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
@@ -46,6 +47,7 @@ final class PuzzleLibraryController extends AbstractController
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionsSharedWithViewer $getCollectionsSharedWithViewer,
         readonly private GetCollectionViewers $getCollectionViewers,
+        readonly private GetCollectionLibrarians $getCollectionLibrarians,
     ) {
     }
 
@@ -128,6 +130,8 @@ final class PuzzleLibraryController extends AbstractController
             'isOwnProfile' => $isOwnProfile,
             'shared_with_counts' => $sharedWithCounts,
             'shared_with_me' => $sharedWithMe,
+            // The organizations' collections they look after (docs/features/collections/organization-collections.md O23)
+            'looked_after' => $isOwnProfile ? $this->getCollectionLibrarians->lookedAfterBy($player->playerId) : [],
         ]);
     }
 

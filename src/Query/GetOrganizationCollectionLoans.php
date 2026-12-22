@@ -122,12 +122,13 @@ SQL, ['collectionId' => $collectionId, 'holderId' => $holderId])->fetchOne();
     }
 
     /**
-     * Which of these puzzles are on the organization's shelf - in one of its collections. A club lends only those (O7).
+     * Which of these puzzles are on the organization's shelf - in one of its collections, or in this one of them. A club
+     * lends only those (O7).
      *
      * @param list<string> $puzzleIds
      * @return list<string>
      */
-    public function onShelf(string $organizationId, array $puzzleIds): array
+    public function onShelf(string $organizationId, array $puzzleIds, null|string $onlyCollectionId = null): array
     {
         if ($puzzleIds === []) {
             return [];
@@ -140,12 +141,28 @@ SELECT DISTINCT ci.puzzle_id
 FROM collection_item ci
 JOIN collection c ON c.id = ci.collection_id
 WHERE c.organization_id = :organizationId AND ci.puzzle_id IN (:puzzleIds)
+    AND (CAST(:onlyCollectionId AS uuid) IS NULL OR c.id = :onlyCollectionId)
 SQL,
-            ['organizationId' => $organizationId, 'puzzleIds' => $puzzleIds],
+            ['organizationId' => $organizationId, 'puzzleIds' => $puzzleIds, 'onlyCollectionId' => $onlyCollectionId],
             ['puzzleIds' => ArrayParameterType::STRING],
         )->fetchFirstColumn();
 
         return $shelved;
+    }
+
+    /**
+     * Is this puzzle in a collection of the organization the player is a librarian of? They record its return (O23).
+     */
+    public function isInCollectionOfLibrarian(string $organizationId, string $puzzleId, string $playerId): bool
+    {
+        return $this->database->executeQuery(<<<SQL
+SELECT EXISTS (
+    SELECT 1 FROM collection_librarian
+    JOIN collection c ON c.id = collection_librarian.collection_id
+    JOIN collection_item ci ON ci.collection_id = c.id
+    WHERE collection_librarian.player_id = :playerId AND c.organization_id = :organizationId AND ci.puzzle_id = :puzzleId
+)
+SQL, ['organizationId' => $organizationId, 'puzzleId' => $puzzleId, 'playerId' => $playerId])->fetchOne() === true;
     }
 
     /**

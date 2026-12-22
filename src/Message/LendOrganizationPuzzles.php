@@ -21,6 +21,8 @@ readonly final class LendOrganizationPuzzles
         public null|string $borrowerPlayerId = null,
         public null|string $borrowerName = null,
         public null|string $notes = null,
+        // The collection it is lent from - a librarian lends from the one they look after only; the team needs none
+        public null|string $collectionId = null,
     ) {
     }
 }

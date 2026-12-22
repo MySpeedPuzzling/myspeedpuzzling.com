@@ -32,6 +32,8 @@ readonly final class UpdateOnlineRoundSettings
         public null|bool $publishesItself = null,
         // Days for sending in an unofficial result after the round (venue-parts.md §5) - null keeps the round's
         public null|int $unofficialDays = null,
+        // "Ask puzzlers to tap I'm ready" (ready-step.md) - null keeps the round's
+        public null|bool $asksReady = null,
     ) {
     }
 }

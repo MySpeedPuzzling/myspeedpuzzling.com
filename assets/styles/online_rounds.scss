@@ -1244,16 +1244,11 @@ $online-danger: #b92740;
     }
 }
 
-// While it is unticked: a test run, said in amber - gone the moment the box is ticked (no script)
-.online-control-reveal-test {
-    margin: .25rem 0 0;
-    font-size: .875rem;
-    font-weight: 600;
-    color: shade-color($warning, 60%);
-
-    .form-check-input:checked ~ & {
-        display: none;
-    }
+// "(test run)" after "Start in 10 s" / "Schedule" while the tick is off: the button lays out its parts as flex items,
+// which drop a leading space - the gap is a margin, and the words never break apart
+.online-control-test-run {
+    margin-left: .3em;
+    white-space: nowrap;
 }
 
 .online-control-reveal-help {

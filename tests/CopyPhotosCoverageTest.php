@@ -55,6 +55,8 @@ final class CopyPhotosCoverageTest extends TestCase
         'Services/CollectionItemRows.php' => self::ROWS,
         'MessageHandler/RemovePuzzleFromSharedCollectionHandler.php' => 'Asks only whether the owner\'s item has a photo - then nobody else takes the puzzle off; the refusal says no reason, no key leaves the handler.',
 
+        'Repository/DataImportRowRepository.php' => 'The photos of the player\'s own import (data-import/photos.md): asks only whether their own item has a photo already - EXISTS, never a key or URL.',
+
         // The clean-ups
         'MessageHandler/PruneCopyPhotosHandler.php' => self::LIFECYCLE,
         'MessageHandler/DeletePlayerHandler.php' => self::LIFECYCLE,

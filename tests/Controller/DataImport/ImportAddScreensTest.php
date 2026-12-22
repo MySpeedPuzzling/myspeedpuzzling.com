@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\DataImport;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\DataImportRow;
@@ -19,12 +20,15 @@ use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\ImportAddingScenario;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use SpeedPuzzling\Web\Value\DataImport\ImportedResultRefusal;
 use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
+use SpeedPuzzling\Web\Value\DataImport\ImportedResultRefusal;
 use SpeedPuzzling\Web\Value\DataImportRowKind;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -602,6 +606,83 @@ final class ImportAddScreensTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testPairsAndTeamsWithoutNamesAreAddedNowAndNamedLater(): void
+    {
+        $player = $this->seedPairingPlayer('later');
+        $puzzle = $this->seedCataloguePuzzle('Zq Later Puzzle', 500, $this->seedBrand('Zqlater'));
+        $playerId = $player->id->toString();
+        $importId = $this->importedWorkbook($player, [
+            ['Zq Later Puzzle', 500, '2023-04-01', 3001],
+            ['Zq Later Puzzle', 500, '2023-04-02', 3102],
+            ['Zq Later Puzzle', 500, '2023-04-03', 3203],
+            ['Zq Later Puzzle', 500, '2023-04-04', 3304, 'Zoe'],
+        ], peopleHeader: 'With');
+        $this->pair($importId);
+        $this->database->update('data_import_puzzle', ['choice' => 'catalogue', 'puzzle_id' => $puzzle], ['import_id' => $importId]);
+        $rows = array_map(fn (int $number): string => $this->rowId($importId, $number), [2, 3, 4, 5]);
+        [$pair, $team, $named, $solo] = [$rows[0], $rows[1], $rows[3], $rows[2]];
+        $refused = "UPDATE data_import_row SET parsed = jsonb_set(parsed, '{type}', CAST(:type AS jsonb)), failure = 'people_do_not_fit_type' WHERE id = :id";
+        // As a tag leaves them: a pair and a team of nobody named, and a "team" whose names do not fit it
+        $this->database->executeStatement($refused, ['type' => '"duo"', 'id' => $pair]);
+        $this->database->executeStatement($refused, ['type' => '"team"', 'id' => $team]);
+        $this->database->executeStatement($refused, ['type' => '"team"', 'id' => $named]);
+        // The answer reads the rows again: who solved the sheet's rows is known for these three as the tag says it
+        $this->database->executeStatement("UPDATE data_import_row SET answers = jsonb_build_object('solving_type', jsonb_build_object('text', parsed ->> 'type', 'value', parsed ->> 'type')) WHERE id IN (:ids)", ['ids' => [$pair, $team, $named]], ['ids' => ArrayParameterType::STRING]);
+        TestingLogin::asPlayer($this->browser, $playerId);
+
+        $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/not-added');
+        self::assertSame('3', $crawler->filter('[data-testid="import-not-added-people"]')->attr('data-rows'));
+        self::assertSame("I'll add the names later - add them (2)", self::spaced($crawler->filter('[data-testid="import-not-added-people-later"]')->text()));
+
+        $this->browser->request('POST', '/en/import/' . $importId . '/not-added/people', [
+            '_token' => $this->token($crawler),
+            'request_id' => (string) $crawler->filter('[data-testid="import-not-added-people"] input[name="request_id"]')->attr('value'),
+            'action' => 'later',
+        ]);
+        self::assertResponseStatusCodeSame(302);
+        $this->work($this->latestBatchId($importId));
+
+        $results = $this->pairingDatabase()->fetchAllKeyValue("SELECT seconds_to_solve, puzzling_type || ': ' || (SELECT string_agg(guest_name, ', ' ORDER BY guest_name) FROM puzzling_team_member WHERE team_id = puzzling_team_id) FROM puzzle_solving_time WHERE player_id = :id ORDER BY seconds_to_solve", ['id' => $playerId]);
+        self::assertSame([3001 => 'duo: Puzzle buddy', 3102 => 'team: Puzzle buddy 1, Puzzle buddy 2'], $results);
+
+        // Zoe is never written over, the row nobody asked about is untouched, and there is nothing left to name later
+        self::assertSame('people_do_not_fit_type', $this->rowNow($named)['failure']);
+        self::assertNull($this->rowNow($solo)['failure']);
+        $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/not-added');
+        self::assertSame('1', $crawler->filter('[data-testid="import-not-added-people"]')->attr('data-rows'));
+        self::assertCount(0, $crawler->filter('[data-testid="import-not-added-people-later"]'));
+    }
+
+    public function testRowsAreAnsweredForAPlayerWhoAskedUsAndNothingIsAddedByIt(): void
+    {
+        $importId = $this->importedWorkbook($this->seedPairingPlayer('byhand'), [
+            ['Zq By Hand Puzzle', 500, '2023-04-01', 3001],
+            ['Zq By Hand Puzzle', 500, '2023-04-02', 3102],
+            ['Zq By Hand Puzzle', 500, '2023-04-03', 3203],
+        ]);
+        $rows = [$this->rowId($importId, 2), $this->rowId($importId, 3), $this->rowId($importId, 4)];
+        $kernel = self::$kernel;
+        self::assertNotNull($kernel);
+        $command = new CommandTester((new Application($kernel))->find('myspeedpuzzling:answer-import-rows'));
+
+        self::assertSame(Command::INVALID, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]]]));
+        self::assertSame(Command::INVALID, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--with' => ['Ben'], '--leave-out' => true]));
+        self::assertSame(Command::FAILURE, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--status' => 'mine']));
+        self::assertSame(Command::FAILURE, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--type' => 'pair']));
+        // All of them or none
+        self::assertSame(Command::FAILURE, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0], '0193e7a0-0000-7000-8000-000000000099'], '--with' => ['Ben']]));
+
+        self::assertSame(Command::SUCCESS, $command->execute(['importId' => $importId, 'rowIds' => [$rows[0]], '--with' => ['Ben', 'Eva'], '--status' => 'result', '--type' => 'team']));
+        self::assertStringContainsString('answered: 1 rows', $command->getDisplay());
+        self::assertSame(Command::SUCCESS, $command->execute(['importId' => $importId, 'rowIds' => [$rows[1]], '--leave-out' => true]));
+
+        self::assertSame(
+            [['["Ben", "Eva"]', 'team', 'waiting'], ['[]', null, 'left_out'], ['[]', 'solo', 'waiting']],
+            array_map(fn (string $row): array => array_values($this->pairingDatabase()->fetchAssociative("SELECT COALESCE(parsed ->> 'people', '[]') AS people, parsed ->> 'type' AS type, state FROM data_import_row WHERE id = :id", ['id' => $row]) ?: []), $rows),
+        );
+        self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM data_import_batch WHERE import_id = :id', ['id' => $importId]));
+    }
+
     public function testTheButtonSaysWhatThisTapAddsWhenTheDailyGuardBites(): void
     {
         [$player, $importId] = $this->importWithResults('guard', 5);
@@ -1143,7 +1224,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
 
         // What the screens themselves read, on top of what every signed-in page loads: the review - the import, the
         // summary, the sheets, the sample, the equal rows, the rows already yours, the people of the file (stage 6d);
-        // the done page - the import and
+        // the done page (+ the photos the file links to, photos.md) - the import and
         // the batch (2; +1 with rows that could not be added)
         // the batch, and what is left of the import (3; +1 with rows that could not be added); "What this import
         // added" - the import, its counts, what the filters offer, a page of rows (4); the rows that wait - 5;
@@ -1151,7 +1232,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         // the Undo (2; +1 with results it kept); Imports home - the imports and where each stands (2)
         $signedIn = $budgets['few']['home'] - 2;
         self::assertSame(
-            ['review' => $signedIn + 5, 'done' => $signedIn + 3, 'added' => $signedIn + 4, 'not-added' => $signedIn + 5, 'undo-step' => $signedIn + 3, 'undone' => $signedIn + 2],
+            ['review' => $signedIn + 5, 'done' => $signedIn + 4, 'added' => $signedIn + 4, 'not-added' => $signedIn + 5, 'undo-step' => $signedIn + 3, 'undone' => $signedIn + 2],
             array_intersect_key($budgets['few'], ['review' => 1, 'done' => 1, 'added' => 1, 'not-added' => 1, 'undo-step' => 1, 'undone' => 1]),
         );
         // The progress the live line asks for: one statement on top of the session's own

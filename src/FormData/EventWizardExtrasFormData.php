@@ -72,6 +72,9 @@ final class EventWizardExtrasFormData
 
     public bool $onlineJoin = true;
 
+    // "Ask puzzlers to tap I'm ready" (online-competitions/ready-step.md) - on, as every round had it
+    public bool $onlineAsksReady = true;
+
     // Competition toolkit rows (COMPETITION_TOOLKIT_MANAGE) - ChangeCompetitorPageSettings
     public bool $qrTags = false;
 

@@ -38,7 +38,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - setting an event up (`docs/features/online-competitions/venue.md` §3, 2026-12-20)
 
-- [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first
+- [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first (decided 2026-12-21, B3 of the February plan: preset on the control room and the Round Stopwatch of rounds with online timing, beside a "Test start" button - §4.3; the proposal itself is still open)
 - [ ] Puzzle search understands a brand and a piece count ("ravensburger 500" finds nothing): one place, `PuzzleSearchQuery` / `SearchPuzzle`, for every picker - with ranking and performance tests
 - [ ] A guest's "taken out for the rest of the event" record (`LiveVideoBan`) stays as long as the event: delete it some time after the event's end, then shorten the sentence in the privacy policy
 - [ ] A round added by hand to an event of an organisation with a venue starts as "Simple timer", without camera and live video - the wizard's rounds get the venue's settings (`OnlineRoundSettingsFormData::proposed()`)
@@ -391,6 +391,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Live results per division (the board ranks the whole round today).
 - [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
       "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A Done on a clock never synced (`clock_unsure` without seconds, `docs/features/online-competitions/ready-step.md`)
+      is never confirmed by itself, but `OnlineWaitsForHost` does not know it (it reads finish events only, no `rtt_ms`
+      nor the device's ready): the board says "just now", the page "saved", until a host decides. Fold it in.
 - [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
       none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
       not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
@@ -2496,6 +2499,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Home feed: the place on a finish card ("5th of 17") counts players with a private profile, the puzzle page does
       not - leave them out in FeedFactsCalculator (a pair/team only when every member is private) and recompute the
       stored rows. Promised to Šárka (MSP #737, follow-up F378).
+- [x] Insights → Pairs and teams: the latest line-ups first, 5 pairs and 5 teams and the rest under "Show 10 more", find
+      someone / set up a team, the comparison with the solo paces behind a switch that is off. Tell Allison once it is
+      live (MSP #753, follow-up F393).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

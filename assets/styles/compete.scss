@@ -793,6 +793,32 @@ html:has(.compete) body {
     }
 }
 
+// The lobby of a round without the "I'm ready" step (_lobby_setup.html.twig, ready-step.md): information, only what
+// needs a look - a row that is fine goes, and the whole part with the last one
+.compete-lobby-setup {
+    margin: 1rem 0;
+    text-align: start;
+}
+
+.compete-lobby-setup__title {
+    margin-bottom: 0.5rem;
+    color: var(--compete-text);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.compete-checks--lobby .compete-check[data-level='ok'] {
+    display: none;
+}
+
+.compete-lobby-setup:not(:has(.compete-check:not([data-level='ok']):not([data-camera-only]))) {
+    display: none;
+}
+
+.compete:not([data-camera-mode='none']) .compete-lobby-setup:not([hidden]):has(.compete-check[data-camera-only]:not([data-level='ok'])) {
+    display: block;
+}
+
 .compete-check-icon {
     flex: 0 0 auto;
     color: var(--level);

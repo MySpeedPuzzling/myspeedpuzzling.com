@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\SuggestPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
+use SpeedPuzzling\Web\Results\PendingPuzzleApproval;
 use SpeedPuzzling\Web\Results\PuzzleDuplicateCandidate;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -186,19 +187,21 @@ final class PuzzleBoxPagesTest extends WebTestCase
     {
         $this->database->executeStatement('UPDATE puzzle SET approved = false WHERE id = :a', ['a' => self::A]);
         $approvals = self::getContainer()->get(GetPuzzleApprovals::class);
-        $candidate = static fn (): null|PuzzleDuplicateCandidate => array_find($approvals->possibleDuplicates(self::A), static fn (PuzzleDuplicateCandidate $candidate): bool => $candidate->puzzleId === self::B);
-        self::assertNotSame('unlikely', $candidate()?->likelihood());
-        self::assertTrue($approvals->byId(self::A)?->hasSameEanPuzzle);
+        $candidate = static fn (): PuzzleDuplicateCandidate => array_find($approvals->possibleDuplicates(self::A), static fn (PuzzleDuplicateCandidate $candidate): bool => $candidate->puzzleId === self::B) ?? self::fail('Not found as similar');
+        $sameEan = static fn (): null|bool => array_find($approvals->pending(), static fn (PendingPuzzleApproval $puzzle): bool => $puzzle->puzzleId === self::A)?->hasSameEanPuzzle;
+        $this->database->executeStatement("UPDATE puzzle SET name = 'Advent' WHERE id IN (:a, :b)", ['a' => self::A, 'b' => self::B]);
+        self::assertSame('likely', $candidate()->likelihood());
+        self::assertTrue($sameEan());
 
         // The names say so before anybody answered
         $this->database->executeStatement("UPDATE puzzle SET name = CASE id WHEN :a THEN 'Advent Day 7' ELSE 'Advent Day 8' END WHERE id IN (:a, :b)", ['a' => self::A, 'b' => self::B]);
-        self::assertTrue($candidate()?->toldApart);
+        self::assertTrue($candidate()->toldApart);
 
         $this->database->executeStatement("UPDATE puzzle SET name = 'Advent' WHERE id IN (:a, :b)", ['a' => self::A, 'b' => self::B]);
-        self::assertSame('likely', $candidate()?->likelihood());
+        self::assertSame('likely', $candidate()->likelihood());
         PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B]);
-        self::assertSame('unlikely', $candidate()?->likelihood());
-        self::assertFalse($approvals->byId(self::A)?->hasSameEanPuzzle);
+        self::assertSame('unlikely', $candidate()->likelihood());
+        self::assertFalse($sameEan());
     }
 
     public function testAModeratorGoesStraightToTheCardAndPlayersNeverGetThere(): void

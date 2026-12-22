@@ -219,6 +219,19 @@
   font-size: $font-size-xs;
 }
 
+// The moderators compare the pictures and read the whole names ("no. 2 of 4")
+.same-box-tiles.is-large {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+
+  .same-box-picture {
+    height: 8rem;
+  }
+
+  .same-box-name {
+    -webkit-line-clamp: 4;
+  }
+}
+
 .same-box-fields {
   display: grid;
   gap: .375rem;

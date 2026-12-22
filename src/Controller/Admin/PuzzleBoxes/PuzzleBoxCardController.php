@@ -22,7 +22,6 @@ use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxForEditing;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Results\PuzzleBoxCard;
-use SpeedPuzzling\Web\Results\PuzzleBoxEditor;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;

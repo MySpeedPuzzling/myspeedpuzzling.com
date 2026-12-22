@@ -11,4 +11,4 @@
     </div>
     <div class="mt-2">{{ include('_barcode_scanner_panel.html.twig') }}</div>
 </div>
-<ul class="same-box-tiles mt-3" data-same-box-target="results" aria-live="polite"></ul>
+<ul class="same-box-tiles mt-3 {{ large|default(false) ? 'is-large' }}" data-same-box-target="results" aria-live="polite"></ul>

@@ -4,6 +4,10 @@ paths:
   - "src/Services/PuzzleBoxes/**"
   - "templates/puzzle/_box_strip.html.twig"
   - "assets/styles/_puzzle-box.scss"
+  - "assets/controllers/same_box_controller.js"
+  - "src/Controller/PuzzleReport/SameBox*"
+  - "templates/puzzle-report/*same_box*"
+  - "templates/admin/puzzle_box*"
   - "tests/**/*PuzzleBox*"
   - "docs/features/multi-box/**"
 ---
@@ -23,3 +27,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   audit for the revert.
 - Players read "box", never "multi-box". A small box shows pictures, 7 and more numbers.
 - Tests make boxes with `PuzzleBoxSeeding`, never in the shared fixtures (their puzzles carry budgets and canaries).
+- **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
+  `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back.
+- **A new check for duplicates asks `GetPuzzleBoxAnswers`** (`sqlToldApart()`) and
+  `PuzzleBoxDrafter::numberedApart()` first - puzzles told apart are never offered for merging.
+- Tiles to tick are `puzzle-report/_same_box_tile.html.twig` + `same_box_controller.js`, for players and moderators alike.

@@ -1911,13 +1911,13 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - part 1 (boxes exist, strip on the puzzle page)
-      is done; left: linking + moderators, scanning + adding, collections, box photos
-- [ ] Part 2 of boxes: a puzzle's history shows box decisions (`details.puzzleIds`, `GetPuzzleHistory`), before moderators get the page
+- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - parts 1 and 2
+      (boxes exist, linking + moderators) are done; left: scanning + adding, collections, box photos
 - [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
 - [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
 - [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
-- [ ] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
+- [x] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
+- [ ] Production cron for `myspeedpuzzling:detect-puzzle-boxes` (nightly, `lily.srv`) once part 2 is live
 - [ ] **"Revert merge"** on an approved merge request - **admins only, never moderators** (own access rule above the
       moderators' `^/admin/puzzle(s/|-((change|merge)-requests…` rule): recreate the deleted puzzles with their ids,
       restore the survivor's fields, move back every migrated row still on the survivor (report the rest), delete the

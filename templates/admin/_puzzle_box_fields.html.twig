@@ -10,7 +10,7 @@
     </div>
 </div>
 <p class="small text-muted mb-2">Tap a picture to leave it out. The numbers put them in order.</p>
-<ul class="same-box-tiles" data-same-box-target="list">
+<ul class="same-box-tiles is-large" data-same-box-target="list">
     {% for place in editor.places %}
         {% if editor.puzzles[place.puzzleId] is defined %}
             {{ include('puzzle-report/_same_box_tile.html.twig', {
@@ -24,4 +24,4 @@
         {% endif %}
     {% endfor %}
 </ul>
-{{ include('puzzle-report/_same_box_search.html.twig') }}
+{{ include('puzzle-report/_same_box_search.html.twig', {large: true}) }}

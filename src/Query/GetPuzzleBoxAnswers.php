@@ -55,30 +55,6 @@ SQL, ['puzzleIds' => $puzzleIds, 'count' => count($puzzleIds)], ['puzzleIds' => 
     }
 
     /**
-     * Which of the others a moderator already told apart from the puzzle: in one box with it, or in a separate one.
-     *
-     * @param list<string> $otherIds
-     * @return list<string>
-     */
-    public function toldApartFrom(string $puzzleId, array $otherIds): array
-    {
-        /** @var list<string> $ids */
-        $ids = $this->database->fetchFirstColumn(<<<SQL
-SELECT other.puzzle_id
-FROM puzzle_box_item mine
-JOIN puzzle_box_item other ON other.puzzle_box_id = mine.puzzle_box_id
-WHERE mine.puzzle_id = :puzzleId AND other.puzzle_id IN (:otherIds)
-UNION
-SELECT other.puzzle_id
-FROM puzzle_box_separation_item mine
-JOIN puzzle_box_separation_item other ON other.separation_id = mine.separation_id
-WHERE mine.puzzle_id = :puzzleId AND other.puzzle_id IN (:otherIds)
-SQL, ['puzzleId' => $puzzleId, 'otherIds' => $otherIds], ['otherIds' => ArrayParameterType::STRING]);
-
-        return array_values(array_diff($ids, [$puzzleId]));
-    }
-
-    /**
      * SQL that is true when a moderator told two puzzles apart. The arguments are ours, never input.
      */
     public static function sqlToldApart(string $puzzleA, string $puzzleB): string

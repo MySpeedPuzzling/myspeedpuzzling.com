@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -433,6 +434,46 @@ final class ProposeChangesControllerTest extends WebTestCase
             'SELECT proposed_image FROM puzzle_change_request WHERE puzzle_id = :puzzleId',
             ['puzzleId' => PuzzleFixture::PUZZLE_1000_03],
         ));
+    }
+
+    public function testTheCurrentPictureTurnedIsAProposalOfItsOwn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        // The picture lives in the kernel's storage
+        $browser->disableReboot();
+        self::getContainer()->get(Filesystem::class)->write('sideways.jpg', (string) file_get_contents($this->boxPhoto()));
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle SET image = 'sideways.jpg', image_ratio = 1.33 WHERE id = :puzzleId",
+            ['puzzleId' => PuzzleFixture::PUZZLE_1000_03],
+        );
+
+        $crawler = $browser->request('GET', self::URL);
+        self::assertSelectorCount(2, '[data-controller="picture-turn"] button');
+
+        // Nothing turned (or a full circle) changes nothing
+        $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
+        $form['propose_puzzle_changes_form[pictureTurn]'] = '360';
+        $browser->submit($form);
+        self::assertSame(0, $this->changeRequestCount());
+
+        $form['propose_puzzle_changes_form[pictureTurn]'] = '90';
+        $browser->submit($form);
+
+        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
+        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+            'SELECT proposed_image, proposed_image_ratio, original_image FROM puzzle_change_request WHERE puzzle_id = :puzzleId',
+            ['puzzleId' => PuzzleFixture::PUZZLE_1000_03],
+        );
+        self::assertIsArray($row);
+        self::assertIsString($row['proposed_image']);
+        self::assertStringStartsWith('proposal-', $row['proposed_image']);
+        self::assertEqualsWithDelta(0.75, $row['proposed_image_ratio'], 0.01);
+        self::assertSame('sideways.jpg', $row['original_image']);
+
+        // It waits for its review - no second turn meanwhile
+        $browser->request('GET', self::URL);
+        self::assertSelectorNotExists('[data-controller="picture-turn"]');
     }
 
     private function boxPhoto(): string

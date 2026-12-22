@@ -20,8 +20,9 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
  * - **Left** (`left`): the host asked to go - "Leave", "Leave" in the page's question before a link. Gone at once.
  *
  * Kept in the online rounds' presence (OnlinePresence - redis-state in production): one hash per event day, one field
- * per host, written by one atomic call that also renews the hash's expiry - so two hosts beating at once never
- * overwrite each other and a day's presence never runs out while anybody beats.
+ * per host and page (`{playerId}|{device}`), written by one atomic call that also renews the hash's expiry - so two
+ * hosts (or one host's two pages) beating at once never overwrite each other and a day's presence never runs out while
+ * anybody beats.
  *
  * @phpstan-type HostPresence array{seenMs: int, camera: bool, microphone: bool, screen: bool, away: bool, goneAtMs: int}
  */
@@ -41,6 +42,7 @@ final readonly class StagePresence
      */
     public const int AWAY_GRACE_MS = 25_000;
     private const string KEY_PREFIX = 'stage:';
+    private const string DEVICE_SEPARATOR = '|';
 
     public function __construct(
         private OnlinePresence $presence,
@@ -50,11 +52,15 @@ final readonly class StagePresence
 
     /**
      * `$tab`: the page's own random id (one per page load - a duplicated tab or the old tab of a reload has another). The
-     * last beating page's is kept: only that page's `away` / `left` counts (tabCounts())
+     * last beating page's is kept: only that page's `away` / `left` counts (tabCounts()).
+     *
+     * `$device` = the page's own id (one per browser tab, kept across a reload): one field per player **and** page, so
+     * one host on two devices - the laptop with the camera, the phone without - never overwrites one page's beat with
+     * the other's (a speaker flapping at every beat, and every flap a signal to every phone). An old page sends none.
      */
-    public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null): void
+    public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null, string $device = ''): void
     {
-        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => false, 'tab' => $tab], $nowMs);
+        $this->write($competitionId, $day, self::field($playerId, $device), ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => false, 'tab' => $tab], $nowMs);
     }
 
     /**
@@ -62,28 +68,32 @@ final readonly class StagePresence
      * Not from the page that beats now: the old page's keepalive arriving after the reloaded page's first beat changes
      * nothing (false)
      */
-    public function away(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null): bool
+    public function away(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null, string $device = ''): bool
     {
-        if (!$this->tabCounts($competitionId, $day, $playerId, $tab)) {
+        $field = self::field($playerId, $device);
+
+        if (!$this->tabCounts($competitionId, $day, $field, $tab)) {
             return false;
         }
 
-        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => true, 'tab' => $tab], $nowMs);
+        $this->write($competitionId, $day, $field, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => true, 'tab' => $tab], $nowMs);
 
         return true;
     }
 
     /**
-     * The host asked to go ("Leave") - gone at once, not after GONE_AFTER_MS. A second tab of the host closing never
-     * takes the one that beats now off the stage (false)
+     * The host asked to go ("Leave") - that page gone at once, not after GONE_AFTER_MS; the host's other pages stay. A
+     * second tab of the host closing never takes the one that beats now off the stage (false)
      */
-    public function left(string $competitionId, string $day, string $playerId, int $nowMs, null|string $tab = null): bool
+    public function left(string $competitionId, string $day, string $playerId, int $nowMs, null|string $tab = null, string $device = ''): bool
     {
-        if (!$this->tabCounts($competitionId, $day, $playerId, $tab)) {
+        $field = self::field($playerId, $device);
+
+        if (!$this->tabCounts($competitionId, $day, $field, $tab)) {
             return false;
         }
 
-        $this->write($competitionId, $day, $playerId, ['camera' => false, 'microphone' => false, 'screen' => false, 'left' => true, 'away' => false, 'tab' => $tab], $nowMs);
+        $this->write($competitionId, $day, $field, ['camera' => false, 'microphone' => false, 'screen' => false, 'left' => true, 'away' => false, 'tab' => $tab], $nowMs);
 
         return true;
     }
@@ -93,14 +103,14 @@ final readonly class StagePresence
      * before, nothing stored yet). Read, then written: two pages of one host racing within a few milliseconds is the
      * one case left to the next beat (telemetry, ≤ BEAT_MS)
      */
-    private function tabCounts(string $competitionId, string $day, string $playerId, null|string $tab): bool
+    private function tabCounts(string $competitionId, string $day, string $field, null|string $tab): bool
     {
         if ($tab === null) {
             return true;
         }
 
         try {
-            $stored = $this->presence->forRound(self::key($competitionId, $day))[strtolower($playerId)]['tab'] ?? null;
+            $stored = $this->presence->forRound(self::key($competitionId, $day))[$field]['tab'] ?? null;
         } catch (\Throwable $exception) {
             $this->logger->info('The stage\'s hosts could not be read', ['exception' => $exception]);
 
@@ -111,7 +121,9 @@ final readonly class StagePresence
     }
 
     /**
-     * Every host who beat within GONE_AFTER_MS (an away one within AWAY_GRACE_MS of going) and did not leave, by player id
+     * Every host with a page that beat within GONE_AFTER_MS (an away one within AWAY_GRACE_MS of going) and did not
+     * leave, by player id: seen / gone = their latest page's, camera / microphone / screen = on any of their pages, away
+     * = every page of theirs still there is away
      *
      * @return array<string, HostPresence> player id => presence
      */
@@ -130,7 +142,7 @@ final readonly class StagePresence
 
         ksort($beats);
 
-        foreach ($beats as $playerId => $beat) {
+        foreach ($beats as $field => $beat) {
             $seenMs = $beat['lastSeenMs'] ?? null;
 
             if (!is_int($seenMs) || ($beat['left'] ?? false) === true) {
@@ -144,27 +156,40 @@ final readonly class StagePresence
                 continue;
             }
 
-            $present[(string) $playerId] = [
-                'seenMs' => $seenMs,
-                'camera' => ($beat['camera'] ?? false) === true,
+            $playerId = explode(self::DEVICE_SEPARATOR, (string) $field, 2)[0];
+            $before = $present[$playerId] ?? null;
+
+            $present[$playerId] = [
+                'seenMs' => max($seenMs, $before['seenMs'] ?? 0),
+                'camera' => ($beat['camera'] ?? false) === true || ($before['camera'] ?? false),
                 // Pages of the release before say nothing of it: as before, only their camera puts them on the stage
-                'microphone' => ($beat['microphone'] ?? false) === true,
-                'screen' => ($beat['screen'] ?? false) === true,
-                'away' => $away,
-                'goneAtMs' => $goneAtMs,
+                'microphone' => ($beat['microphone'] ?? false) === true || ($before['microphone'] ?? false),
+                'screen' => ($beat['screen'] ?? false) === true || ($before['screen'] ?? false),
+                'away' => $away && ($before['away'] ?? true),
+                'goneAtMs' => max($goneAtMs, $before['goneAtMs'] ?? 0),
             ];
         }
 
+        ksort($present);
+
         return $present;
+    }
+
+    private static function field(string $playerId, string $device): string
+    {
+        $playerId = strtolower($playerId);
+
+        // A page's id is ours (crypto.randomUUID()); anything else is no device rather than a field of its choosing
+        return preg_match('/^[a-z0-9-]{1,64}$/', $device) === 1 ? $playerId . self::DEVICE_SEPARATOR . $device : $playerId;
     }
 
     /**
      * @param array{camera: bool, microphone: bool, screen: bool, left: bool, away: bool, tab: null|string} $data
      */
-    private function write(string $competitionId, string $day, string $playerId, array $data, int $nowMs): void
+    private function write(string $competitionId, string $day, string $field, array $data, int $nowMs): void
     {
         try {
-            $this->presence->beat(self::key($competitionId, $day), strtolower($playerId), $data, $nowMs);
+            $this->presence->beat(self::key($competitionId, $day), $field, $data, $nowMs);
         } catch (\Throwable $exception) {
             $this->logger->info('A stage page\'s beat could not be kept', ['exception' => $exception]);
         }

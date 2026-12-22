@@ -9,11 +9,15 @@ import { createRequire } from 'node:module';
 import {
     personDecision,
     answerReach,
+    asksReadyOf,
+    AUTO_READY_CLOCK_WAIT_MS,
     autoConfirmOf,
+    autoReadyStep,
     buildEvent,
     CAMERA_NONE,
     CAMERA_REQUIRED,
     cameraModeOf,
+    othersMayWatch,
     cameraWanted,
     CHECK_CODES,
     checklistRows,
@@ -89,8 +93,10 @@ import {
     waitsFor,
 } from '../assets/online/compete_flow.js';
 import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
+import { AudioSessionHold, BACK_BY_ITSELF_MS, CAMERA_RECHECK_MS, LOUD_AFTER_MS, LOUD_BEFORE_MS, PuzzlerAway } from '../assets/online/puzzler_away.js';
+import { COUNTDOWN_BEEPS_MS } from '../assets/online/beeps.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
-import { puzzleCard } from '../assets/online/round_puzzle.js';
+import { paintPuzzleCard, puzzleCard, puzzleCardLines } from '../assets/online/round_puzzle.js';
 
 const ROUND = '018d0050-0000-0000-0000-000000000101';
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -128,7 +134,7 @@ function progress(overrides = {}) {
     return { ...emptyProgress(), ...overrides };
 }
 
-function screenAt(roundState, serverNowMs, { consent = true, ready = true, finishes = [], pieces = null, takenOver = false, linkDead = false } = {}) {
+function screenAt(roundState, serverNowMs, { consent = true, ready = true, finishes = [], pieces = null, takenOver = false, linkDead = false, heldElsewhere = false } = {}) {
     return screenFor({
         state: roundState,
         view: deriveView(roundState, serverNowMs),
@@ -136,6 +142,26 @@ function screenAt(roundState, serverNowMs, { consent = true, ready = true, finis
         progress: progress({ ready, finishes, pieces }),
         takenOver,
         linkDead,
+        asksReady: asksReadyOf(roundState),
+        heldElsewhere,
+    });
+}
+
+/**
+ * autoReadyStep() of a page in `roundState` at `serverNowMs` (ready-step.md): a solo device that finished the welcome, a
+ * heartbeat answered with nobody else holding the entry, the clock synced - unless the case says otherwise.
+ */
+function autoReadyAt(roundState, serverNowMs, overrides = {}) {
+    return autoReadyStep({
+        asksReady: asksReadyOf(roundState),
+        view: deriveView(roundState, serverNowMs),
+        ready: false,
+        welcomeDone: true,
+        hasEntry: roundState.entry !== null,
+        holderKnown: true,
+        heldElsewhere: false,
+        clockSynced: true,
+        ...overrides,
     });
 }
 
@@ -439,6 +465,121 @@ const scenarios = {
         assert.ok(undoLeftMs(tap, tap.momentMs + 50) > 0);
     },
 
+    async 'with the "I\'m ready" step: never tapped, the page gets ready by itself at the countdown - no camera needed, the clock waited for briefly (ready-step.md)'() {
+        const waiting = state();
+        const counting = state({ startedAtMs: START });
+        const countdown = START - 5_000;
+
+        // The step is asked for: a missing key is every round of before
+        assert.equal(asksReadyOf(waiting), true);
+        assert.equal(asksReadyOf(state({ round: { settings: { asksReady: true } } })), true);
+        assert.equal(asksReadyOf(state({ round: { settings: { asksReady: false } } })), false);
+        assert.equal(asksReadyOf(null), true);
+
+        // Before the start nothing happens by itself: the Get ready screen informs and asks
+        assert.equal(autoReadyAt(waiting, START), null);
+        assert.equal(screenAt(waiting, START, { ready: false }), 'checklist');
+
+        // The countdown and the running round: ready now - the GO comes to everybody who never tapped
+        assert.equal(autoReadyAt(counting, countdown), 'now');
+        assert.equal(autoReadyAt(counting, START + 30_000), 'now');
+        // ... and once ready, the countdown and the clock, never the checklist again
+        assert.equal(screenAt(counting, countdown, { ready: true }), 'countdown');
+        assert.equal(screenAt(counting, START + 30_000, { ready: true }), 'running');
+
+        // A camera round: with the camera on, at once
+        assert.equal(autoReadyAt(counting, countdown, { withCamera: true, cameraLive: true }), 'now');
+        // No camera at GO (dead, refused, still opening): a few seconds for one that is opening, then ready all the same -
+        // the tap needs it, the start never does; the camera bar asks for it on the running screen and the review holds
+        // the result for a host (`no_camera`: the ready says it came by itself without a camera)
+        assert.equal(readiness({ status: 'denied' }, { synced: true }).canBeReady, false);
+        assert.equal(autoReadyAt(counting, countdown, { withCamera: true, cameraLive: false }), 'wait');
+        assert.equal(autoReadyAt(counting, countdown, { withCamera: true, cameraLive: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+        assert.equal(autoReadyAt(counting, START + 30_000, { withCamera: true, cameraLive: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+
+        // The clock still syncing: waits a few seconds for it, then goes on without it (the page warns)
+        assert.equal(autoReadyAt(counting, countdown, { clockSynced: false }), 'wait');
+        assert.equal(autoReadyAt(counting, countdown, { clockSynced: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS - 1 }), 'wait');
+        assert.equal(autoReadyAt(counting, countdown, { clockSynced: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+
+        // Not by itself: ready already, the welcome not done, no entry, a preview, a dead link, a second screen, the end
+        assert.equal(autoReadyAt(counting, countdown, { ready: true }), null);
+        assert.equal(autoReadyAt(counting, countdown, { welcomeDone: false }), null);
+        assert.equal(autoReadyAt(state({ startedAtMs: START, entry: null }), countdown), null);
+        assert.equal(autoReadyAt(counting, countdown, { preview: true }), null);
+        assert.equal(autoReadyAt(counting, countdown, { linkDead: true }), null);
+        assert.equal(autoReadyAt(counting, countdown, { secondScreen: true }), null);
+        assert.equal(autoReadyAt(state({ startedAtMs: START, minutesLimit: 1 }), START + 2 * MINUTE), null);
+    },
+
+    async 'without the "I\'m ready" step: from the welcome straight to the lobby, ready by itself once the clock is synced (ready-step.md)'() {
+        const settings = { detection: 'off', video: false, seeEachOther: false, studio: false, unfinishedMeasure: 'left', asksReady: false };
+        const waiting = state({ round: { settings } });
+        const counting = state({ startedAtMs: START, round: { settings } });
+
+        // Never the Get ready screen: the welcome, then the lobby
+        assert.equal(screenAt(waiting, START, { consent: false, ready: false }), 'welcome');
+        assert.equal(screenAt(waiting, START, { ready: false }), 'waiting');
+        assert.equal(screenAt(waiting, START, { ready: true }), 'waiting');
+
+        // Ready in the lobby, as soon as the clock is synced and a heartbeat said who holds the entry
+        assert.equal(autoReadyAt(waiting, START), 'now');
+        assert.equal(autoReadyAt(waiting, START, { clockSynced: false }), 'wait');
+        assert.equal(autoReadyAt(waiting, START, { holderKnown: false }), 'wait');
+        assert.equal(autoReadyAt(waiting, START, { welcomeDone: false }), null);
+        // A camera round: the lobby starts the camera by itself and waits for it as long as it takes - a ready without
+        // it is held for a host; at the start it goes on without it after a few seconds
+        assert.equal(autoReadyAt(waiting, START, { withCamera: true, cameraLive: true }), 'now');
+        assert.equal(autoReadyAt(waiting, START, { withCamera: true, cameraLive: false, waitedMs: 10 * MINUTE }), 'wait');
+        assert.equal(autoReadyAt(counting, START - 5_000, { withCamera: true, cameraLive: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+
+        // A start that came before the page was ready: GO, never a Finished button of a page that is not ready
+        assert.equal(screenAt(counting, START + 30_000, { ready: false }), 'countdown');
+        assert.equal(screenAt(counting, START - 5_000, { ready: false }), 'countdown');
+        assert.equal(autoReadyAt(counting, START + 30_000, { clockSynced: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+    },
+
+    async 'ready by itself never takes the entry from the phone that competes: a pair\'s other phone gives way, the person chooses (ready-step.md)'() {
+        const off = { detection: 'off', video: false, seeEachOther: false, studio: false, unfinishedMeasure: 'left', asksReady: false };
+
+        for (const settings of [undefined, off]) {
+            const round = settings === undefined ? {} : { settings };
+            const waiting = state({ round });
+            const counting = state({ startedAtMs: START, round });
+
+            // Another device holds the entry (the partner's phone, the person's other device): not by itself, at no point
+            assert.equal(autoReadyAt(waiting, START, { heldElsewhere: true }), null);
+            assert.equal(autoReadyAt(counting, START - 5_000, { heldElsewhere: true }), null);
+            assert.equal(autoReadyAt(counting, START + 30_000, { heldElsewhere: true }), null);
+            // Nobody answered yet who holds it: wait - in the lobby as long as it takes, once the round starts the same 4 s
+            // as for the clock, then on (heartbeats failing at GO never keep a puzzler from starting; the server keeps
+            // such a ready from a held entry)
+            assert.equal(autoReadyAt(waiting, START, { holderKnown: false, waitedMs: 10 * MINUTE }), settings === undefined ? null : 'wait');
+            assert.equal(autoReadyAt(counting, START - 5_000, { holderKnown: false }), 'wait');
+            assert.equal(autoReadyAt(counting, START - 5_000, { holderKnown: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+            assert.equal(autoReadyAt(counting, START + 30_000, { holderKnown: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+        }
+
+        // Without the step the phone that does not hold it says so - "Use this device instead" stays the person's choice;
+        // with the step it keeps the Get ready screen with its "in use on another device", as before
+        const offWaiting = state({ round: { settings: off } });
+        assert.equal(screenAt(offWaiting, START, { ready: false, heldElsewhere: true }), 'taken_over');
+        assert.equal(screenAt(state({ startedAtMs: START, round: { settings: off } }), START + 30_000, { ready: false, heldElsewhere: true }), 'taken_over');
+        assert.equal(screenAt(state(), START, { ready: false, heldElsewhere: true }), 'checklist');
+
+        // Two phones ready by themselves at the same moment: neither made a claim, so the one the server did not keep
+        // believes the first answer naming the other and gives way at once - only one competes
+        assert.deepEqual(takeoverVerdict({ activeDevice: 'phone-a', deviceId: 'phone-b', ready: true, takenOver: false, claim: null, beatSentAt: START }), { otherDeviceActive: true, takenOver: true, recheckAt: null });
+        assert.deepEqual(takeoverVerdict({ activeDevice: 'phone-a', deviceId: 'phone-a', ready: true, takenOver: false, claim: null, beatSentAt: START }), { otherDeviceActive: false, takenOver: false, recheckAt: null });
+
+        // The Done button of a pairing never takes the entry: it goes on while the filming device holds it, waits for
+        // one to film before the start, and goes on at the start (the review holds what nobody filmed)
+        const counting = state({ startedAtMs: START });
+        assert.equal(autoReadyAt(offWaiting, START, { controls: true, heldElsewhere: true }), 'now');
+        assert.equal(autoReadyAt(offWaiting, START, { controls: true, cameraMissing: true }), 'wait');
+        assert.equal(autoReadyAt(counting, START - 5_000, { controls: true, cameraMissing: true }), 'now');
+    },
+
     async '"I\'m ready" needs the camera on and the clock synced'() {
         assert.deepEqual(readiness({ status: 'live' }, { synced: true }), { cameraOk: true, clockOk: true, canBeReady: true });
         assert.equal(readiness({ status: 'live' }, { synced: false }).canBeReady, false);
@@ -627,7 +768,12 @@ const scenarios = {
         // No start scheduled yet: the planned moment in the viewer's own zone, its day only when not today there
         const at = Date.UTC(2026, 11, 20, 23, 25);
         assert.equal(plannedStartText(at, at - 2 * 3_600_000, 'en-GB', 'America/Toronto'), '18:25');
-        assert.equal(plannedStartText(at, at - 2 * 3_600_000, 'en-GB', 'Europe/Prague'), 'Mon 21 Dec, 0:25', 'past midnight there: the day says so');
+        assert.equal(plannedStartText(at, at - 2 * 3_600_000, 'en-GB', 'Europe/Prague'), 'Mon 21 Dec, 00:25', 'past midnight there: the day says so');
+        // Two-digit hours as every time of the site, English in 24 hours ("Planned start: 6:28" read otherwise)
+        const early = Date.UTC(2026, 11, 21, 11, 28);
+        assert.equal(plannedStartText(early, early - 3_600_000, 'en', 'America/Toronto'), '06:28');
+        assert.equal(plannedStartText(early, early - 3_600_000, 'de', 'America/Toronto'), '06:28');
+        assert.equal(plannedStartText(early, early - 3_600_000, 'cs', 'America/Toronto'), '06:28');
         assert.equal(plannedStartText(0, at), '');
         assert.equal(plannedStartText(Number.NaN, at), '');
     },
@@ -1372,10 +1518,21 @@ const scenarios = {
         assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: null } })), { kind: 'none' });
         assert.deepEqual(puzzleCard({ ...state(), round: null }), { kind: 'none' });
 
-        // Hidden entirely: when it comes out, nothing of the puzzle
-        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true } } })), { kind: 'secret', reveal: { when: 'go', atMs: null } });
-        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START + 5 * MINUTE, atGo: false } } })), { kind: 'secret', reveal: { when: 'at', atMs: START + 5 * MINUTE } });
-        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false } } })), { kind: 'secret', reveal: { when: 'later', atMs: null } });
+        // Hidden entirely: when it comes out and its piece count (the one thing the server gives), nothing else
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true } } })), { kind: 'secret', pieces: null, reveal: { when: 'go', atMs: null } });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START + 5 * MINUTE, atGo: false, pieces: 500 } } })), { kind: 'secret', pieces: 500, reveal: { when: 'at', atMs: START + 5 * MINUTE } });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false, pieces: 0 } } })), { kind: 'secret', pieces: null, reveal: { when: 'later', atMs: null } });
+        assert.equal(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true, pieces: '500' } } })).pieces, null, 'a count only');
+
+        // The one wording (puzzleCardLines): "Secret puzzle", "500 pieces · Revealed at GO" - no brand, no stand-in for it
+        const t = (key, params = {}) => ({ puzzle_secret: 'Secret puzzle', puzzle_pieces: `${params.count} pieces`, puzzle_reveal_go: 'Revealed at GO', puzzle_reveal_at: `Revealed at ${params.time}`, puzzle_reveal_later: 'Revealed by the host', puzzle_picture_go: 'Picture at GO', puzzle_picture_at: `Picture at ${params.time}`, puzzle_picture_later: 'Picture revealed by the host' })[key];
+        const time = (atMs) => `t${atMs}`;
+        const lines = (round, startedAtMs = null) => puzzleCardLines(puzzleCard(state({ round })), { t, time, startedAtMs });
+        assert.deepEqual(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true, pieces: 500 } }), { name: 'Secret puzzle', meta: '500 pieces · Revealed at GO', placeholder: true, imageUrl: null });
+        assert.deepEqual(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: 90, atGo: false, pieces: null } }), { name: 'Secret puzzle', meta: 'Revealed at t90', placeholder: true, imageUrl: null });
+        assert.equal(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: 90, atGo: false, pieces: 500 } }, 90).meta, '500 pieces · Revealed at GO', 'a moment that is the start');
+        assert.equal(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false, pieces: 500 } }).meta, '500 pieces · Revealed by the host');
+        assert.equal(lines({ puzzle: null, puzzleReveal: null }), null);
 
         const puzzle = { name: 'Starry Night', brand: 'Ravensburger', pieces: 1000, imageUrl: 'https://img.example/preset:puzzle_medium/plain/puzzles/x.jpg' };
 
@@ -1394,6 +1551,47 @@ const scenarios = {
         assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, imageUrl: '//evil.example/x.jpg' }, puzzleReveal: null } })).imageUrl, null);
         assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, brand: null, pieces: 0 }, puzzleReveal: null } })).pieces, null);
         assert.deepEqual(puzzleCard(state({ round: { puzzle: { ...puzzle, name: ' ' }, puzzleReveal: null } })), { kind: 'none' });
+
+        // Public and picture-only lines: brand, pieces and when the picture comes; a picture only once it is out
+        assert.deepEqual(lines({ puzzle, puzzleReveal: null }), { name: 'Starry Night', meta: 'Ravensburger · 1000 pieces', placeholder: false, imageUrl: puzzle.imageUrl });
+        assert.deepEqual(lines({ puzzle, puzzleReveal: { held: 'image', atMs: START, atGo: true, pieces: 1000 } }), { name: 'Starry Night', meta: 'Ravensburger · 1000 pieces · Picture at GO', placeholder: true, imageUrl: null });
+        assert.equal(puzzleCard(state({ round: { puzzle, puzzleReveal: { held: 'image', atMs: null, atGo: false, pieces: 1 } } })).pieces, 1000, 'picture only: the puzzle\'s own count');
+
+        // The one painter (paintPuzzleCard): the placeholder stays under the picture until it has loaded, a picture that
+        // fails leaves the placeholder (never an empty box), the same URL again changes nothing (no blink on a repaint)
+        const element = () => {
+            const classes = new Set();
+            const attributes = new Map();
+            return {
+                hidden: true, textContent: '', src: '', complete: false, naturalWidth: 0, onload: null, onerror: null,
+                classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+                getAttribute: (name) => attributes.get(name) ?? null,
+                setAttribute: (name, value) => attributes.set(name, String(value)),
+                removeAttribute: (name) => attributes.delete(name),
+            };
+        };
+        const parts = { box: element(), image: element(), name: element(), meta: element() };
+        const root = { ...element(), querySelector: (selector) => parts[/data-puzzle-card="(\w+)"/.exec(selector)[1]] ?? null };
+
+        paintPuzzleCard(root, lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true, pieces: 500 } }));
+        assert.deepEqual([root.hidden, parts.box.hidden, parts.image.hidden, parts.name.textContent, parts.meta.textContent], [false, false, true, 'Secret puzzle', '500 pieces · Revealed at GO']);
+
+        paintPuzzleCard(root, lines({ puzzle, puzzleReveal: null }));
+        assert.deepEqual([parts.box.hidden, parts.image.hidden, parts.image.src, parts.image.classList.contains('is-loaded')], [false, false, puzzle.imageUrl, false], 'loading: the placeholder shows through');
+        parts.image.onload();
+        assert.equal(parts.image.classList.contains('is-loaded'), true);
+        paintPuzzleCard(root, lines({ puzzle, puzzleReveal: null }));
+        assert.equal(parts.image.classList.contains('is-loaded'), true, 'a repaint keeps the picture');
+
+        paintPuzzleCard(root, lines({ puzzle: { ...puzzle, imageUrl: 'https://img.example/broken.jpg' }, puzzleReveal: null }));
+        parts.image.onerror();
+        assert.deepEqual([parts.box.hidden, parts.image.hidden], [false, true], 'a broken picture: the placeholder, never an empty box');
+
+        paintPuzzleCard(root, lines({ puzzle: { ...puzzle, imageUrl: null }, puzzleReveal: null }));
+        assert.deepEqual([parts.box.hidden, parts.image.hidden], [true, true], 'no picture: text only');
+
+        paintPuzzleCard(root, null);
+        assert.equal(root.hidden, true);
     },
 
     async 'the puzzle at GO: the page fetches its state at the reveal - the push, the heartbeat\'s hash, the known moment (join-link.md §3.5)'() {
@@ -1445,6 +1643,17 @@ Object.assign(scenarios, {
         assert.equal(cameraModeOf(state({ round: { settings: { camera: 'none' } } })), CAMERA_NONE);
         assert.equal(cameraModeOf(state({ round: { settings: { camera: 'something new' } } })), CAMERA_REQUIRED);
         assert.equal(cameraModeOf(null), CAMERA_REQUIRED);
+    },
+
+    async 'get ready: "people who have finished can watch your camera" only with live video, seeing each other and the camera'() {
+        const settings = (values) => state({ round: { settings: { video: true, seeEachOther: true, ...values } } });
+        assert.equal(othersMayWatch(settings({})), true, 'no camera key = a camera round');
+        assert.equal(othersMayWatch(settings({ camera: 'required', autoConfirm: true })), true);
+        assert.equal(othersMayWatch(settings({ seeEachOther: false })), false);
+        assert.equal(othersMayWatch(settings({ video: false })), false);
+        assert.equal(othersMayWatch(settings({ camera: 'none' })), false, 'the simple timer films nothing');
+        assert.equal(othersMayWatch({ round: null }), false);
+        assert.equal(othersMayWatch(null), false);
     },
 
     async 'the simple timer: ready needs the synced clock only, the camera round still needs both'() {
@@ -1606,6 +1815,317 @@ Object.assign(scenarios, {
 
         assert.deepEqual([loaded.finishes[0].eventId, loaded.finishes[0].momentMs], ['tap-1', START + 1]);
         assert.deepEqual(loaded.pieces, progress.pieces);
+    },
+});
+
+// ---- the page in the background (puzzler_away.js): a host with what the module reads, the clock by hand
+function awayPage({ phone = true, nativeApp = false, camera = 'live', wanted = true, session = { type: 'auto' } } = {}) {
+    let now = 0;
+    const timers = new Map();
+    let next = 1;
+    const page = {
+        beats: [],
+        opens: [],
+        videoAway: [],
+        renders: 0,
+        body: { deviceId: 'd', roundId: 'r', visible: true, camera: { ok: true }, screen: 'running' },
+        beepsCalls: [],
+        hidden: false,
+    };
+    const context = (state) => ({
+        state,
+        suspend() { this.state = 'suspended'; return Promise.resolve(); },
+        resume() { this.state = 'running'; return Promise.resolve(); },
+    });
+    page.host = {
+        heartbeatBody: () => page.body,
+        api: { heartbeat: (body, options) => { page.beats.push({ body, options }); return Promise.resolve({ kind: 'ok' }); } },
+        beeps: {
+            context: context('running'),
+            cancelCountdown: () => page.beepsCalls.push('cancel'),
+            resume() { page.beepsCalls.push('resume'); if (this.context.state !== 'closed') { this.context.state = 'running'; } },
+            scheduleCountdown: (startedAtMs, serverNowMs) => page.beepsCalls.push(['schedule', startedAtMs - serverNowMs]),
+            isUnlocked() { return this.context !== null; },
+            alarm: () => { page.beepsCalls.push('alarm'); return true; },
+        },
+        voiceContext: context('running'),
+        videoPage: { pageAway: (hidden, awayMs, options) => page.videoAway.push(options === undefined ? [hidden, awayMs] : [hidden, awayMs, options]) },
+        camera: { status: camera },
+        cameraIsWanted: () => wanted,
+        ensureCamera: (options) => page.opens.push(options),
+        requestRender: () => { page.renders += 1; },
+    };
+    page.session = new AudioSessionHold({ audioSession: session });
+    page.away = new PuzzlerAway({
+        host: page.host,
+        isHidden: () => page.hidden,
+        nativeApp: () => nativeApp,
+        isPhone: () => phone,
+        now: () => now,
+        setTimer: (task, ms) => { timers.set(next, { task, at: now + ms }); return next++; },
+        clearTimer: (id) => timers.delete(id),
+        session: page.session,
+    });
+    page.audioSession = session;
+    page.now = () => now;
+    // The clock goes on, no timer fires (a frozen page)
+    page.skip = (ms) => { now += ms; };
+    page.hide = () => { page.hidden = true; page.away.hidden(); };
+    page.show = (awayMs) => { page.hidden = false; now += awayMs; page.away.shown(awayMs); };
+    page.pass = (ms) => {
+        const until = now + ms;
+
+        for (;;) {
+            const due = [...timers].filter(([, { at }]) => at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+
+            if (due === undefined) {
+                break;
+            }
+
+            timers.delete(due[0]);
+            now = due[1].at;
+            due[1].task();
+        }
+
+        now = until;
+    };
+
+    return page;
+}
+
+Object.assign(scenarios, {
+    'the page hidden: one away beat at once - keepalive, `visible: false`, the very keys of a beat - also when pagehide follows; none without a beat'() {
+        const page = awayPage();
+        page.hide();
+        assert.equal(page.beats.length, 1);
+        assert.deepEqual(Object.keys(page.beats[0].body), Object.keys(page.body), 'the pinned key set, nothing new');
+        assert.equal(page.beats[0].body.visible, false, 'pagehide may come while the page still says visible');
+        assert.deepEqual(page.beats[0].options, { keepalive: true });
+        // pagehide after visibilitychange: once per hiding
+        page.away.hidden();
+        assert.equal(page.beats.length, 1);
+        page.show(5_000);
+        page.hide();
+        assert.equal(page.beats.length, 2, 'the next hiding beats again');
+
+        const none = awayPage();
+        none.body = null;
+        none.hide();
+        assert.equal(none.beats.length, 0, 'a preview, a dead link, no round: nothing');
+        none.body = { visible: true };
+        none.away.hidden();
+        assert.equal(none.beats.length, 1, 'asked again at the next hiding moment (pagehide)');
+    },
+
+    async 'the page hidden: on a phone its microphones stop (the video page) and the lounge and the talk pause - a computer keeps both; shown again: the sound back without a tap'() {
+        const phone = awayPage();
+        phone.hide();
+        assert.deepEqual(phone.videoAway, [[true, 0, { microphones: true }]]);
+        assert.equal(phone.host.voiceContext.state, 'suspended', 'nothing from the pocket');
+        assert.equal(phone.host.beeps.context.state, 'running', 'GO and time\'s up are still heard');
+        phone.show(10_000);
+        assert.deepEqual(phone.videoAway.at(-1), [false, 10_000]);
+        assert.equal(phone.host.voiceContext.state, 'running', 'resumed by itself');
+
+        const computer = awayPage({ phone: false });
+        computer.hide();
+        assert.equal(computer.host.voiceContext.state, 'running', 'behind another tab the voices play on');
+        assert.deepEqual(computer.videoAway, [[true, 0, { microphones: false }]], 'and the microphone stays open, as hosts\' pages and calls');
+        assert.equal(computer.beats.length, 1, 'the away beat on every platform');
+
+        // WebKit interrupted both while hidden: both resume; a countdown on the clock that stood still is planned anew
+        const ios = awayPage({ phone: false });
+        ios.hide();
+        ios.host.voiceContext.state = 'interrupted';
+        ios.host.beeps.context.state = 'interrupted';
+        ios.show(8_000);
+        assert.equal(ios.host.voiceContext.state, 'running');
+        assert.deepEqual(ios.beepsCalls, ['cancel', 'resume']);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        assert.ok(ios.renders >= 1, 'once the beeps\' context runs, the render plans the countdown again');
+
+        // Never a countdown put on a context that stands still (it would beep late) - nor through the silent switch; one
+        // stopped without the page hidden (a call, Siri) is asked to run again and the render after it plans the beeps
+        const still = awayPage();
+        still.host.beeps.context.state = 'interrupted';
+        still.host.beeps.resume = () => still.beepsCalls.push('resume');
+        let running = () => {};
+        still.host.beeps.context.resume = () => new Promise((resolve) => { running = () => { still.host.beeps.context.state = 'running'; resolve(); }; });
+        still.away.countdown(10_000, 6_000);
+        still.away.countdown(10_000, 6_250);
+        assert.deepEqual(still.beepsCalls, ['resume'], 'asked once, nothing scheduled');
+        assert.equal(still.audioSession.type, 'auto');
+        const rendersBefore = still.renders;
+        running();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        assert.equal(still.renders, rendersBefore + 1, 'running again: the render plans the countdown');
+        still.away.countdown(10_000, 6_500);
+        assert.deepEqual(still.beepsCalls, ['resume', ['schedule', 3_500]]);
+        assert.equal(still.audioSession.type, 'playback');
+
+        // A voice context that never had its tap stays for the tap ("Tap here once")
+        const fresh = awayPage({ phone: false });
+        fresh.host.voiceContext.state = 'suspended';
+        fresh.hide();
+        fresh.show(3_000);
+        assert.equal(fresh.host.voiceContext.state, 'suspended');
+
+        // Away a long while: the video page is told so (its microphones wait for a tap) - in our apps too: a microphone
+        // opening by itself in a pocket is worse than a tap
+        const long = awayPage();
+        long.hide();
+        long.show(BACK_BY_ITSELF_MS + 1);
+        assert.deepEqual(long.videoAway.at(-1), [false, Number.POSITIVE_INFINITY]);
+        const app = awayPage({ nativeApp: true });
+        app.hide();
+        app.show(BACK_BY_ITSELF_MS + 1);
+        assert.deepEqual(app.videoAway.at(-1), [false, Number.POSITIVE_INFINITY]);
+    },
+
+    'the camera back: still muted 2 s after the page shows = taken again (after a short while); no red banner meanwhile; after a long while only by a tap, the calm banner'() {
+        const page = awayPage({ camera: 'muted' });
+        page.hide();
+        page.show(20_000);
+        assert.equal(page.away.cameraBanner('muted'), 'wait', 'iOS mostly gives it back at once');
+        // Not tried again yet (Android let it go, reopened after 600 ms) = nothing; tried and failed = red at once
+        assert.equal(page.away.cameraBanner('ended'), 'wait', 'Android: no red flash before the reopen');
+        assert.equal(page.away.cameraBanner('idle'), 'wait');
+        for (const failed of ['denied', 'busy', 'unavailable']) {
+            assert.equal(page.away.cameraBanner(failed), null, `${failed}: the reopen was tried and failed - red`);
+        }
+        assert.equal(page.away.camerasByItself(), true);
+        page.pass(CAMERA_RECHECK_MS - 1);
+        assert.deepEqual(page.opens, []);
+        page.pass(1);
+        assert.deepEqual(page.opens, [{ force: true }], 'taken again');
+        assert.equal(page.away.cameraBanner('muted'), 'back', 'still held by iOS after the recheck: the calm "Tap to turn your camera back on"');
+        for (const failed of ['denied', 'busy', 'ended', 'unavailable']) {
+            assert.equal(page.away.cameraBanner(failed), null, `${failed}: the reopen failed (or still gone after the recheck) - the red camera alert as ever`);
+        }
+        page.away.cameraChanged('live');
+        assert.equal(page.away.cameraBanner('muted'), null, 'live again: a later stop is the camera alarm as ever');
+
+        // It came back by itself: nothing asked
+        const itself = awayPage({ camera: 'muted' });
+        itself.hide();
+        itself.show(20_000);
+        itself.host.camera.status = 'live';
+        itself.pass(CAMERA_RECHECK_MS);
+        assert.deepEqual(itself.opens, []);
+        assert.equal(itself.away.cameraBanner('muted'), null);
+
+        // A long while away (iOS would ask without a tap): never asked by itself, the banner asks for the tap
+        const long = awayPage({ camera: 'muted' });
+        long.hide();
+        long.show(BACK_BY_ITSELF_MS + 1);
+        assert.equal(long.away.camerasByItself(), false, 'not even an ended camera by itself');
+        long.pass(CAMERA_RECHECK_MS);
+        assert.deepEqual(long.opens, []);
+        assert.equal(long.away.cameraBanner('muted'), 'back');
+        assert.equal(long.away.cameraBanner('ended'), 'back');
+        // The tap opens it: from then on as ever
+        long.away.cameraChanged('opening');
+        assert.equal(long.away.camerasByItself(), true);
+        assert.equal(long.away.cameraBanner('opening'), null);
+
+        // In our apps the camera comes back by itself whatever the while (nothing prompts there)
+        const app = awayPage({ camera: 'muted', nativeApp: true });
+        app.hide();
+        app.show(5 * 60_000);
+        app.pass(CAMERA_RECHECK_MS);
+        assert.deepEqual(app.opens, [{ force: true }]);
+
+        // Hidden again before the recheck, or no camera wanted: nothing
+        const again = awayPage({ camera: 'muted' });
+        again.hide();
+        again.show(5_000);
+        again.hide();
+        again.pass(CAMERA_RECHECK_MS);
+        assert.deepEqual(again.opens, []);
+        const none = awayPage({ camera: 'muted', wanted: false });
+        none.hide();
+        none.show(5_000);
+        none.pass(CAMERA_RECHECK_MS);
+        assert.deepEqual(none.opens, []);
+        assert.equal(none.away.cameraBanner('muted'), null);
+    },
+
+    'the silent switch: playback only from shortly before the 3 beeps until just after GO and for the time\'s-up alarm (play-and-record if a microphone is open then), the default the rest of the time; nothing where the browser has none'() {
+        const session = { type: 'auto' };
+        const hold = new AudioSessionHold({ audioSession: session });
+        hold.microphoneOpen(true);
+        assert.equal(session.type, 'auto', 'an open microphone alone changes nothing: the page follows the switch, mixes with music');
+        hold.loudNow(true);
+        assert.equal(session.type, 'play-and-record');
+        hold.microphoneOpen(false);
+        assert.equal(session.type, 'playback');
+        hold.loudNow(false);
+        assert.equal(session.type, 'auto', 'the default right after');
+        hold.loudNow(true);
+        hold.release();
+        assert.equal(session.type, 'auto', 'the page goes: the default');
+
+        // The countdown: nothing while GO is far, playback from LOUD_BEFORE_MS before the first beep, the default after GO
+        const page = awayPage({ session: { type: 'auto' } });
+        const go = 100_000;
+        page.away.countdown(go, go - 9_000);
+        assert.equal(page.audioSession.type, 'auto', '9 s before GO: still following the switch');
+        page.away.countdown(go, go - COUNTDOWN_BEEPS_MS[0] - LOUD_BEFORE_MS);
+        assert.equal(page.audioSession.type, 'playback', 'shortly before the first beep');
+        page.pass(COUNTDOWN_BEEPS_MS[0] + LOUD_BEFORE_MS + 600 + LOUD_AFTER_MS - 1);
+        assert.equal(page.audioSession.type, 'playback', 'GO itself is heard');
+        page.pass(1);
+        assert.equal(page.audioSession.type, 'auto', 'just after GO: the switch again, music mixes');
+        // A countdown cancelled (the start moved) ends its window at once
+        page.away.countdown(go + 60_000, go + 60_000 - 3_000);
+        assert.equal(page.audioSession.type, 'playback');
+        page.away.cancelCountdown();
+        assert.equal(page.audioSession.type, 'auto');
+        // Time's up: the alarm through the switch, a microphone open then = play-and-record, the default after
+        page.session.microphoneOpen(true);
+        assert.equal(page.away.alarm(), true);
+        assert.equal(page.audioSession.type, 'play-and-record');
+        page.pass(5_000);
+        assert.equal(page.audioSession.type, 'auto');
+        // A countdown cancelled while the alarm still sounds: the alarm keeps its window
+        page.away.alarm();
+        page.away.countdown(go + 200_000, go + 200_000 - 3_000);
+        page.away.cancelCountdown();
+        assert.equal(page.audioSession.type, 'play-and-record', 'the alarm\'s window runs on');
+        page.pass(5_000);
+        assert.equal(page.audioSession.type, 'auto');
+        // Hidden after a window's end while its timer stood still (a frozen page): never `playback` in the background -
+        // but a window still running is never cut
+        page.session.microphoneOpen(false);
+        page.away.alarm();
+        page.hide();
+        assert.equal(page.audioSession.type, 'playback', 'still sounding');
+        page.show(1_000);
+        page.skip(10_000);
+        page.hide();
+        assert.equal(page.audioSession.type, 'auto', 'its end passed: the default');
+        page.show(1_000);
+        // The beeps never unlocked here (or the Beeps switch off: no countdown asked) - nothing loud
+        const silent = awayPage();
+        silent.host.beeps.context = null;
+        silent.away.countdown(go, go - 3_000);
+        silent.away.alarm();
+        assert.equal(silent.audioSession.type, 'auto');
+        // The page goes in the middle of a window: the default
+        const going = awayPage({ session: { type: 'ambient' } });
+        going.away.alarm();
+        assert.equal(going.audioSession.type, 'playback');
+        going.away.close();
+        assert.equal(going.audioSession.type, 'ambient', 'what the site had');
+
+        const chrome = new AudioSessionHold({});
+        chrome.loudNow(true);
+        chrome.microphoneOpen(true);
+        chrome.release();
+        assert.equal(chrome.supported(), false);
+        const refusing = new AudioSessionHold({ audioSession: { get type() { return 'auto'; }, set type(value) { throw new TypeError(value); } } });
+        refusing.loudNow(true);
+        refusing.release();
     },
 });
 

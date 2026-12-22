@@ -79,11 +79,12 @@ final class CompetePageDetectionTest extends WebTestCase
             'gestureModelUrl' => 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
         ], $detection['assets'], 'pinned versions - never latest');
 
-        // The checklist's row, in the checks, before the charger
-        $row = $crawler->filter('[data-compete-screen="checklist"] .compete-checks [data-compete-detection="check"]');
+        // Get ready's third to-do of a camera round: its words once, its line only for what matters (CSS by data-code)
+        $row = $crawler->filter('[data-compete-screen="checklist"] .compete-todos[data-camera-only] > [data-compete-detection="check"]');
         self::assertCount(1, $row);
-        self::assertSame('Finish detection', trim($row->filter('.compete-check-label')->text()));
-        self::assertCount(1, $row->filter('[data-compete-field="detectionCheck"]'));
+        self::assertSame('3. Raise both hands once to test it', trim($row->filter('.compete-todo__label')->text()));
+        self::assertSame('loading', $row->attr('data-code'));
+        self::assertCount(1, $row->filter('.compete-todo__detail[data-compete-field="detectionCheck"]'));
 
         foreach (['detectionTest' => 'compete#detectionTest', 'detectionRetry' => 'compete#detectionRetry', 'detectionSkip' => 'compete#detectionSkip'] as $part => $action) {
             $button = $row->filter(sprintf('[data-compete-show="%s"]', $part));
@@ -141,7 +142,8 @@ final class CompetePageDetectionTest extends WebTestCase
 
         $stripped = (string) preg_replace([
             '/ data-compete-detection-value="[^"]*"/',
-            '/\s*<li class="compete-check" data-compete-detection="check".*?<\/li>/s',
+            // Get ready's third to-do (A2: the calm pattern of the other two)
+            '/\s*<li class="compete-todo compete-todo--detection" data-compete-detection="check".*?<\/li>/s',
             '/\s*<div class="compete-detected" data-compete-show="detectionDetected".*?<\/div>\s*<p class="compete-detection-line".*?<p class="compete-detection-line".*?<\/p>\s*<p class="compete-detection-line".*?<\/p>/s',
             '/\s*<div class="compete-detected compete-detected--timeup".*?<\/div>/s',
             '/\s*<div class="compete-check compete-detection-waiting".*?<\/span>\s*<\/div>\s*<\/div>/s',

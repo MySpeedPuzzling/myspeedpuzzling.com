@@ -98,6 +98,9 @@ final class LineUpSynergiesTest extends KernelTestCase
             }
         }
 
+        self::assertEquals($lineUp, $this->synergies()->forTeam(PlayerFixture::PLAYER_REGULAR, $this->teamId), 'The team\'s own page says the same');
+        self::assertNull($this->synergies()->forTeam(PlayerFixture::PLAYER_ADMIN, $this->teamId), 'Somebody else\'s pair');
+
         // Mostly faster together than the paces: the verdict follows the number
         self::assertSame($lineUp->effect <= -LineUpSynergies::AS_EXPECTED ? SynergyVerdict::GreatMatch : ($lineUp->effect >= LineUpSynergies::AS_EXPECTED ? SynergyVerdict::FasterApart : SynergyVerdict::AsExpected), $lineUp->verdict);
     }
@@ -145,6 +148,51 @@ final class LineUpSynergiesTest extends KernelTestCase
         self::assertSame(1, $withGuest[0]->resultsTogether);
     }
 
+    public function testTheLatestTogetherFirstAndTheArchivedOnesLast(): void
+    {
+        $viewer = PlayerFixture::PLAYER_ADMIN;
+        $this->database->executeStatement('DELETE FROM puzzling_team_archive');
+        $old = $this->pairWithGuest($viewer, 'Old guest', 400, results: 3);
+        $new = $this->pairWithGuest($viewer, 'New guest', 0);
+        $middle = $this->pairWithGuest($viewer, 'Middle guest', 200);
+        $mine = [$old, $new, $middle];
+        $order = fn (): array => array_values(array_intersect(array_map(static fn (LineUpSynergy $lineUp): string => $lineUp->teamId, $this->synergies()->forViewer($viewer)->pairs), $mine));
+
+        self::assertSame([$new, $middle, $old], $order());
+
+        $list = $this->synergies()->forViewer($viewer);
+        $byTeam = array_column($list->pairs, null, 'teamId');
+        self::assertSame($this->now->modify('-200 days')->format('Y-m-d'), $byTeam[$middle]->lastTogetherAt?->format('Y-m-d'));
+        self::assertStringContainsString('Middle guest', $byTeam[$middle]->searchText());
+        $most = $list->mostOften();
+        self::assertNotNull($most);
+        self::assertSame(max(0, ...array_map(static fn (LineUpSynergy $lineUp): int => $lineUp->resultsTogether, $list->all())), $most->resultsTogether);
+
+        $this->database->executeStatement(
+            'INSERT INTO puzzling_team_archive (id, team_id, player_id, archived_at) VALUES (:id, :team, :player, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'team' => $new, 'player' => $viewer],
+        );
+        self::assertSame([$middle, $old, $new], $order(), 'What the viewer archived comes last');
+    }
+
+    /**
+     * "Set up a team": people who have no team together get the same rule part a pair that exists gets
+     */
+    public function testTheCombinedPaceOfPeopleIsTheRulePartOfTheirLineUp(): void
+    {
+        $this->database->executeStatement('DELETE FROM user_block');
+        $lineUp = $this->only(PlayerFixture::PLAYER_REGULAR);
+        $pair = [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE];
+
+        self::assertNotNull($lineUp->ruleSeconds);
+        self::assertSame($lineUp->ruleSeconds, $this->synergies()->combinedPace($pair, $lineUp->piecesCount));
+        self::assertNull($this->synergies()->combinedPace([$pair[0]], 500), 'One person is no line-up');
+        self::assertNull($this->synergies()->combinedPace([$pair[0], Uuid::uuid7()->toString()], 500), 'Somebody without a pace');
+
+        $this->database->executeStatement('DELETE FROM group_prediction_member_state WHERE model_version = :v', ['v' => GroupPredictionModel::MODEL_VERSION]);
+        self::assertNull($this->synergies()->combinedPace($pair, 500), 'A fit without its state: nothing');
+    }
+
     public function testBlockedEitherWayLeftOutAndAPrivatePartnerHidden(): void
     {
         // The fixtures: REGULAR blocked PRIVATE - both sides see nothing of the pair
@@ -189,6 +237,29 @@ final class LineUpSynergiesTest extends KernelTestCase
 
         $queries = $holder->getData()['default'] ?? [];
         self::assertCount(1, is_array($queries) ? $queries : []);
+    }
+
+    private function pairWithGuest(string $playerId, string $guest, int $daysAgo, int $results = 1): string
+    {
+        $team = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            'INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ', NULL)',
+            ['id' => $team, 'key' => sha1($team)],
+        );
+        $this->database->executeStatement(
+            'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:a, :team, :ka, :player, NULL, 0), (:b, :team, :kb, NULL, :guest, 1)',
+            ['a' => Uuid::uuid7()->toString(), 'b' => Uuid::uuid7()->toString(), 'team' => $team, 'ka' => $playerId, 'kb' => 'guest:' . $guest, 'player' => $playerId, 'guest' => $guest],
+        );
+
+        for ($i = 0; $i < $results; $i++) {
+            $this->database->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count, puzzling_team_id)
+                VALUES (:id, :player, :puzzle, 3000, :at, :at, true, false, 'duo', 2, :team)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'team' => $team, 'at' => $this->now->modify("-{$daysAgo} days")->format('Y-m-d H:i:s')],
+            );
+        }
+
+        return $team;
     }
 
     /**

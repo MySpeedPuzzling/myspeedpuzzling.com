@@ -114,6 +114,9 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   rules) / Decline leaves the name. Declined and unanswered invites change nothing.
 - **Results to profiles:** unchanged - after publishing, linked members get the existing notification with
   "Add to my profile" pre-filled as a pair/team time.
+- **The venue's door rules the link** (Jan, 2026-12-21; only events of an organisation with an online venue): accounts
+  only = a guest is asked to sign in (`account_required`), only my list = nobody joins by it (`list_only`), Balanced and
+  Most convenient = as above. `JoinOnlineRoundHandler` decides under the lock; venue.md §3 "As built: the door".
 
 ### 3.5 The puzzle at GO
 - `OnlineRoundState` adds `puzzle {name, brand, pieces, imageUrl}|null`, filled **only** when `RoundPuzzlesVisibleNow`
@@ -123,6 +126,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
 - Waiting screen: a hatched placeholder "Revealed at GO" when hidden, the picture when public. Running: name + picture
   above the clock, compact.
 - `SecretPuzzleRoutesTest` / reveal tests cover the state endpoint: no name, image URL or code before the reveal.
+- Since 2026-12-21 a hidden single puzzle gives its piece count, nothing else ("As built: the piece count of a hidden
+  puzzle" below).
 
 ### 3.6 Wizard and checklist (D2)
 - Extras row "Online timing" only for an online event with rounds: off by default; on → "How people take part"
@@ -338,6 +343,31 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   camera box). Styles only in the `compete` entry; the card has the soft card shadow (a border in dark mode).
 - **Texts (English only, `compete.puzzle.*`):** `secret`, `reveal_go`, `reveal_at`, `reveal_later`, `picture_go`,
   `picture_at`, `picture_later`, `pieces` - JS keys `puzzle_*` in `_texts.html.twig`.
+
+## As built: the piece count of a hidden puzzle (2026-12-21, branch `online-get-ready-lobby-calm`)
+
+Jan: "I would like to see the puzzle somewhere … with the least information configured (only 500 pieces, a placeholder
+photo, the brand empty) - changed to the puzzle we are solving as soon as the reveal happens."
+
+- **The rule changed from "nothing of a hidden puzzle" to "nothing but its piece count"** - for the round's one puzzle
+  only (several puzzles still show nothing), and only while the round's own secret reveal hides it entirely: the slot's
+  `RoundPuzzleSlot::$piecesWhileHidden` (`RoundPuzzlesVisibleNow`, read by `OnlineRoundPuzzle` alone - every other
+  surface of the toolkit ignores it), `OnlineRoundPuzzleNow::$hiddenPieces`, state `round.puzzleReveal.pieces`
+  (int | null; null for picture only - the puzzle's own `pieces` is out then - and for a puzzle under a site-wide embargo
+  (`puzzle.hide_until`), whether the round's reveal is past or the round hides it too, unless that embargo is this
+  row's own secret: `hides_everywhere`, a puzzle made for the round with its stand-in `hide_until` -
+  `testASiteWideEmbargoGivesNoPieceCount`). `piecesTotal` (the pieces question) is unchanged - it still gives the count
+  of a puzzle only an embargo hides (as before this change). The hash folds `['pieces', n]` in only when there is a count, so
+  a round without one keeps its hash. `OnlinePuzzleAtGoTest` proves name, brand, picture file, preset URL, EAN, catalogue
+  number, brand id, puzzle id and round puzzle id stay out of the state and the page in every hiding mode, and pins the
+  exact `puzzleReveal`; the push stays data-free.
+- **Card:** in the lobby right under the time to the start ("4:19 until the start · …"), a bigger picture box
+  (4.5rem); the row above the running clock unchanged. Hidden: a calm placeholder (Lucide's puzzle piece on a quiet hatch,
+  no lock), "Secret puzzle", "500 pieces · Revealed at GO" (or "Revealed at 17:34" / "Revealed by the host") - no brand
+  and nothing standing in for it. Picture only: name, brand · pieces · "Picture at GO" with the placeholder. At the reveal
+  the picture fades in where the placeholder stood once it has loaded (0.45 s, none with reduced motion), nothing moves;
+  a picture that fails to load leaves the placeholder. The wording is `round_puzzle.js` `puzzleCardLines()`, the
+  painting `paintPuzzleCard()` - the one place for every page that shows the card.
 - **Pairs and teams (stream B):** the card is the round's, so every member's link shows the same one, and a secret one
   stays out of every member's state and page (`PairsAndTeams/OnlineTeamPuzzleAtGoTest`). The simple timer (stream A)
   has no camera box, so the running screen has more room. Both modes were checked at 360 × 640.
@@ -345,6 +375,174 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   stopwatch start, scheduled without a write, manual + the push, no push without online timing, a round's own secret
   puzzle with its stand-in hide dates, a start without the tick - state, page and heartbeat), `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (both hide
   modes), two scenarios in `tests/online-compete-harness.mjs` (the card, the refetch: push, hash, moment).
+
+## As built: the puzzle card on the watch page (2026-12-22, branch `online-puzzle-card-everywhere`)
+
+Jan: "definitely spectators must have it".
+
+- **One wire shape:** `OnlineRoundPuzzleWire::puzzle()` / `reveal()` build `round.puzzle` / `round.puzzleReveal` for the
+  participant's state (`OnlineRoundState`, byte-identical - the Characterisation tests pass untouched) and for the watch
+  page, so a spectator never sees more of a secret puzzle than a puzzler (its piece count, nothing else). `piecesTotal`
+  (the pieces question) is the participant's alone and never in the public answer.
+- **The read:** `GET /{locale}/online-rounds/{roundId}/watch/puzzle` (`online_watch_puzzle`,
+  `OnlineWatchPuzzleController`): the page's gate (`OnlineWatchGate`: anybody for a public event, its editors for a
+  draft, 404 otherwise - JSON `not_found` / `round_not_online`), an IP limit of its own (`online_watch_puzzle_ip`, 2,000 a
+  minute like the people read), `private, no-store`, noindex. Answer `{round: {puzzle, puzzleReveal, startedAtMs},
+  serverNowMs}`. Not cached in `SharedAnswers`: one light read (`OnlineRoundPuzzle`), spread by the client.
+- **The page:** `watch.html.twig` includes `compete/_round_puzzle.html.twig` (variant `card`) under the clock, not with
+  `?obs=1`; texts are the compete page's `compete.puzzle.*` keys in `watch_texts.html.twig`. `assets/online/watch_puzzle.js`
+  reads through `paced_reader.js`: at load, on the data-free `online.puzzle` push (intercepted in the controller's stream
+  handler), on every open of the stream - the first one too: a reveal pushed while it was down never comes again -, on
+  a change of the clock's status (a start reveals at GO), every 20 s without a stream, when the page is
+  shown again, and right after the moment the answer names (`readDelayFor()`) - once per moment: an answer still
+  holding it back after its moment never makes a read every 3 s. A failed read keeps what is shown. It paints with
+  `puzzleCard()` / `puzzleCardLines()` / `paintPuzzleCard()`; times by `revealClock()` (the viewer's zone, the page's
+  language, English as en-GB - 24 hours with two-digit hours, "06:22", like the planned start above it and
+  `formatTime()` of the events pages). The planned start names the round's zone
+  (`data-online-watch-zone-value`), so when the viewer's clock reads otherwise at that moment the reveal line names the
+  viewer's zone like an event's "your time" (`visitorTime()`): "Revealed at 14:21 (Eastern Time)", written by
+  `compete.puzzle.time_in_zone` (ja with full-width brackets); another calendar day for the viewer than the round's
+  is said like the events page's "next day" (`time_in_zone_next_day` / `_previous_day`, `dayShift`: "Revealed at
+  04:21 next day (Japan Time)"; `zoneWords()` hands the three over); the same wall clock
+  = the time alone. The compete page uses `revealClock()` without a zone (its times are the puzzler's own): its card and
+  the partner-silent line ("… since 14:21", `compete_controller.js`) read 24 hours in English too since this change -
+  on purpose. After every paint the controller measures its stage again (`layout()`).
+- **Styles:** the card is one partial `assets/styles/_round-puzzle-card.scss`, imported by `compete.scss` and
+  `online_watch.scss` (there before the watch page's own rules, which win at the same specificity); the watch page sets
+  the `--compete-*` properties to its own dark ones on `.online-watch-puzzle`. The card's second line may wrap once
+  (the row keeps one line): "500 pieces · Revealed at 00:22 (Eastern Time)" stays whole on a 390 px phone (walked).
+  Clock and card sit in `.online-watch-below`: stacked, and on a phone held sideways (landscape, ≤ 34rem high) side by
+  side with the card as compact as the running row - at 844 × 390 the video kept 225 px instead of the 180 px minimum.
+- **Walked** (2026-12-22, 390 px, 844 × 390 and 1440 px, real RealtimeKit video): a public puzzle; hidden entirely
+  with a scheduled reveal ("Secret puzzle · 500 pieces · Revealed at …", then picture and name at the moment without a
+  reload, the card not moving); revealed by the host ("Revealed by the host", the push read ~2 s after Reveal now);
+  "Start in 10 s" with "Reveal the puzzle when the stopwatch starts" ("Revealed at GO" through the countdown, the puzzle
+  at GO); a host on air in the studio (the card under the video in all three sizes, nothing scrolls).
+- **Tests:** `OnlineWatchControllerTest` (the card, its URL and texts, none in OBS, the read's answer for a public and a
+  secret puzzle, a site-wide embargo of the puzzle and of its picture, its own IP limit (429), the 404s),
+  `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (page + read, both hide
+  modes), `DraftCanaryTest::testTheWatchPageOfADraftIsNotThere`, `OnlineWatchTextsTest` (the card's words in all six
+  locales), scenarios in `tests/online-watch-harness.mjs` (load, moment once, push, a reveal during a reconnect, no
+  card, 24 hours, the viewer's zone named).
+- **Not yet:** the studio page (Public broadcast tab) and the venue stage on the phones.
+
+## As built: the puzzle card on the hosts' pages (2026-12-22, branch `online-puzzle-card-hosts`)
+
+The hosts see what their puzzlers are solving next to the cameras: the same card, the same words, **by the public rule
+only** - a host may share the page's screen, so the card never shows more than a puzzler's phone, even of a draft.
+
+- **Where:** only on the video pages - the control room's camera view (the console card, `control_video.html.twig`,
+  under its intro) and the stage tab (atop the side column beside the preview, only with live video - in the main
+  column it pushed the scenes, Mute and Off air further down; on a phone the column follows the controls). Not on the control room without video,
+  the studio page or the venue stage. Partial `online_rounds/_host_puzzle.html.twig` = the card
+  (`compete/_round_puzzle.html.twig`, `card`) + its words (`online_rounds/_puzzle_texts.html.twig`, the watch page's
+  `puzzle_*` keys) + the round's zone (the reveal line names the viewer's zone when it differs) on its element.
+- **Control room:** reads `online_watch_puzzle` (its gate admits the event's editors on a draft - the same answer)
+  through the watch page's reader (`assets/online/host_puzzle.js` → `createWatchPuzzle`): at once, on `online.puzzle`
+  (the control room's stream already follows `/round-stopwatch/{roundId}`), on a clock change, on every stream open -
+  the first one too (`OfficialResultsEvents` `refreshOnFirstOpen` + `onOpenAgain`: a reveal pushed between the render
+  and the first stream is never lost) -, on "shown again", every 20 s without a live stream, right after a reveal moment.
+- **Stage tab:** a day has several rounds, so the card comes with the state - `online_stage_state` `puzzle` =
+  `{roundId, zone, round: OnlineRoundPuzzleWire::card(…)}` of `LoungeDay::roundNow()` (running, else the last started,
+  else the first); `zone` = that round's (the day's rounds may be planned in different zones), the page's element has
+  the same round's at render. Read only with live video (no card without it: `puzzle` null) and kept in no shared
+  cache: nothing tells a cache of a reveal or a swap, and a scheduled reveal is a moment of the clock an answer kept a few
+  seconds would outlive (one statement per state read per host). The state is read every 5 s and on every hosts'
+  signal, so no reader of its own; every state paints the round now, another round's card replaces the last one whole.
+  The stage tab's stream is the hosts' topic, not the round's stopwatch - a manual reveal shows within one state read.
+- **Nothing moves:** the card has one height on the hosts' pages (`--host-puzzle-height`: two lines of name + two of
+  meta), and while the round has its one puzzle (`count(roundPuzzles) === 1`, the control room's loaded already - no
+  statement) the box is `online-host-puzzle--reserved`: its room, an empty white card, from the first paint until the
+  first read paints it (Talk and the slides never jump down).
+- **One shape:** `OnlineRoundPuzzleWire::card()` builds `{puzzle, puzzleReveal, startedAtMs}` for the watch read and
+  the stage state; `watch_puzzle.js` `paintCardAnswer()` paints it for both pages.
+- **Styles:** `online_rounds.scss` imports `_round-puzzle-card.scss` before its own rules and sets the compete page's
+  light `--compete-*` colours on `.online-host-puzzle` (no gap while hidden). The card's dark look is the compete page's
+  only now (`.compete .compete-puzzle`) - the hosts' pages stay light, the watch page sets its own.
+- **Tests:** `OnlineControlRoomVideoTest` (the card in the console, its read and words, nothing of it without video),
+  `OnlineStageEndpointsTest` (the card on the tab, the state's `puzzle` before and while the round runs, a round of
+  another zone, nothing read without live video), `OnlineControlRoomScriptTest` (the read on the first open),
+  `OnlineWatchControllerTest` (an organiser reads a draft's), `SecretPuzzleRoutesTest` (the stage state's card and the
+  read as a host: no secret before the start, the name at it - the rest of those pages may name the puzzle to a host,
+  e.g. the reveal list, so only the card's answers are checked), `OnlineWatchTextsTest` (the hosts' words = the watch
+  page's in all six locales), two scenarios in `tests/online-watch-harness.mjs`.
+
+## As built: the puzzler's page in the background (2026-12-22, branch `online-puzzler-away`)
+
+What the compete page does when the phone switches apps, is locked or the tab is hidden - the puzzler's half of the iOS
+background research of 2026-12-22 (the hosts' half: venue-parts.md §3 "As built: the host stays on air", #1138). The
+platforms: iOS mutes the camera of a hidden page (the others get black frames) and may suspend the page within seconds,
+Safari keeps an open microphone capturing (the page then stays awake), Android releases the camera and freezes the page
+after a minute. One module decides: `assets/online/puzzler_away.js` (`PuzzlerAway`, the controller is its host - no DOM,
+timers and navigator injected); the controller only calls it.
+
+- **Away at once:** on `visibilitychange` to hidden and on `pagehide` (once per hiding) the page sends one heartbeat
+  with `visible: false` as a `keepalive` request, in that very task (the page may never run again before the person is
+  back). Its body is the controller's `heartbeatBody()` - the same builder `beat()` uses, so the characterisation-pinned
+  key set stays exactly as it was (no new key). It goes beside the one-beat-at-a-time guard and its answer is ignored.
+  The control room shows "page hidden" from it at once, instead of "solving, camera ok" until the beats stop (45 s →
+  offline, unchanged).
+- **On a phone every open microphone stops** (`mobile_device.js` `isMobileDevice()`; the track stopped in that task,
+  then unpublished - not a mute, so nothing of the pocket is heard and the phone may let the page sleep): the lounge's
+  Microphone and the studio on air (`compete_video_runtime.js` `pageAway(…, {microphones})`). **A computer's hidden tab
+  keeps its microphone**, as the hosts' pages and calls do (Jan, 2026-12-22). Back within `BACK_BY_ITSELF_MS` (50 s -
+  iOS asks again for a capture idle over a minute, plus the 2 s recheck; the twin of host_away.js `AUTO_BACK_MS`) they
+  open again by themselves as they were - a muted studio guest from the first moment muted; a microphone asked for
+  while hidden, or arriving then, is thrown away and asked again on return (`studio.micHeld`), and one wanted again
+  while its unpublish is still under way opens once that is done. Later one tap - **in our apps too** (nothing prompts
+  there, but a microphone opening by itself in a pocket is worse than a tap): the lounge shows its Microphone off with
+  "Your microphone turned off while you were in another app. Tap Microphone to talk again." (`compete.lounge.mic_held`;
+  the tap opens it again without asking the server, `resumeLoungeMicrophone()`), the studio shows the guest muted (the
+  hosts never see one who seems to talk) and Unmute asks for the microphone inside the tap. The server's rules are
+  unchanged: a page silent for 62 s loses its lounge voice and camera place, a studio guest is ended - then the page
+  shows what the server says, nothing is held for it. A video runtime made while the page is hidden on a phone starts
+  away.
+- **The camera back:** the 600 ms reopen of an `idle` / `ended` camera stays; new: a camera still `muted`
+  `CAMERA_RECHECK_MS` (2 s) after the page shows is taken again (iOS regressions left it muted). For those 2 s the red
+  camera banner waits while the camera was not tried again yet - `muted` (iOS mostly gives it back at once), `ended` /
+  `idle` (Android let it go; reopened after 600 ms) - a red flash would only frighten; a reopen tried and failed is red
+  at once, a camera still gone after the recheck too. Back after a long while (not in the apps, where nothing prompts and the camera comes back by itself) no
+  camera is opened by itself (`ensureCamera()` waits for a tap - a prompt nobody tapped for is a surprise), and the
+  existing camera banner says calmly **"Tap to turn your camera back on"** (`compete.screen.camera_back`, info colours,
+  no pulse, no red frame); also while iOS still holds it after the recheck. A reopen that failed (refused, busy, gone,
+  unavailable) is the red "The camera is off" as ever. Its tap is the banner's own (`restartCamera`), on Get ready the
+  camera row's Try again. One banner, never two. A camera that unmutes by itself ends it all. The red frame is
+  `.compete:has(banner):not(:has(calm variant))` - never a `:has()` inside a `:has()`, which browsers drop whole
+  (`NestedHasSelectorTest`).
+- **Sound back:** on return the beeps' context (`Beeps.resume()`, byte-identical with #1138's) and the voice context
+  resume where the browser lets them without a tap (`suspended`, WebKit's `interrupted`); a context that never had its
+  tap waits for "Tap here once" as ever; a countdown scheduled on a context that stood still is dropped and planned
+  again from the server's clock once the context's resume has resolved (that render; `PuzzlerAway.countdown()` puts
+  nothing on a context that is not running). For 1.5 s after the return the video's "Tap to hear"
+  waits (`AUDIO_RESUME_GRACE_MS`: the resume is under way). While hidden **on a phone** (`mobile_device.js`
+  `isMobileDevice()`, byte-identical with #1138's) the voice context is suspended - the lounge, the talk, the host's
+  voice; behind a computer's tab they play on. The beeps keep their context: GO and time's up are heard from the pocket.
+- **Silent switch (Jan, 2026-12-22): only around GO and time's up.** `navigator.audioSession.type = 'playback'` from
+  `LOUD_BEFORE_MS` (2 s) before the countdown's first beep until `LOUD_AFTER_MS` (1.5 s) after GO's tone, and for the
+  time's-up alarm (its tones + 1.5 s) - `PuzzlerAway.countdown()` / `alarm()`, which the controller calls instead of
+  the beeps' own (practice too) - then the default (`auto`, what the site had) right after. Each window ends by itself
+  (a cancelled countdown ends its own at once, never a sounding alarm's); hiding the page ends any window whose end has
+  passed while its timer stood still. A countdown meeting a context stopped without a hiding (a call, Siri) asks it to
+  run again and is planned by the render after. `play-and-record` only if a microphone is open during such a window (`AudioSessionHold`, told by
+  the video page's tick). The rest of the time the page follows the switch and mixes with the puzzler's own music: the
+  hosts' voices, the lounge, the talk. Nothing where the browser has none (Chrome, Firefox, iOS before 16.4; the effect
+  on the switch from iOS 17), nothing while the beeps are not unlocked. The Beeps switch stays.
+- **Voice context helpers** moved to `assets/online/page_voice.js` (`createVoiceContext`, `unlockVoiceContext`,
+  `resumeContext`) - `compete_controller.js` did not grow.
+- **Only a real phone can tell:** whether iOS suspends at once or keeps the page awake, whether a muted camera counts as
+  idle for the re-prompt, Control Center / App Switcher (probably no visibilitychange), whether `playback` set 2 s ahead
+  really plays the beeps through the switch (and the music ducks only for those seconds), whether the switch of the
+  category mid-page glitches a tone, Android Chrome's background microphone, the Android app's tab switch (no
+  visibilitychange there - native-chrome.md). Checklist: the research's §"Real-iPhone checklist".
+- **Tests:** `tests/online-compete-harness.mjs` (the module: one away beat with the pinned keys, the microphones told,
+  a computer's kept, the voice paused on a phone only, the sound resumed and the countdown planned after it, the camera
+  rechecked / held for a tap / in the apps by itself, a failed reopen red, the silent switch's windows),
+  `tests/online-compete-page-harness.mjs` (the real controller, emulated visibility and track mute: the keepalive beat,
+  the 2 s recheck, the calm banner and its tap), `tests/online-compete-video-harness.mjs` (the lounge's and the studio's
+  microphones stopped at once, back by themselves or by a tap, an unpublish under way, a studio microphone asked or
+  arriving while hidden, a computer's kept, a runtime made hidden, "Tap to hear" held for the resume),
+  `tests/online-lounge-panel-harness.mjs` (the held microphone's line and tap), `NestedHasSelectorTest`. The lobby's "Planned start"
+  reads two-digit hours (`plannedStartText()`, English in 24 hours: "06:28").
 
 ## As built: Stream C (the join link)
 

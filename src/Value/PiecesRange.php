@@ -25,7 +25,8 @@ final readonly class PiecesRange
      * box printed with a few pieces more is still a 500-piece puzzle to the people who solve it
      * (JIGZUP prints 504, 2026-10-18): 200 = 198-202, 500 = 495-505, 1000 = 990-1010. Counts below
      * 200 stay exact - 99 and 100 have pages of their own. The Times boards (Records, 2026-12-15: JIGZUP
-     * was missing from the 500 board) rank the class too; ratings and insights keep the exact count.
+     * was missing from the 500 board) rank the class too, and so does everything that says "500-piece" or "1000-piece"
+     * (achievements, recaps, community medians, 2026-12-22); ratings and insights keep the exact count.
      *
      * @var list<int>
      */

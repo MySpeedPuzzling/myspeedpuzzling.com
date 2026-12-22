@@ -75,6 +75,8 @@
                     <span class="online-stage-badge" data-online-stage-target="liveBadge">{{ 'online_stage.off_air_badge'|trans }}</span>
                     <span class="small" data-online-stage-target="connection"></span>
                 </div>
+                {#- Counts of the round now (ready, solving, finished - StageHostView::counts(), worded on the server) -#}
+                <p class="small fw-semibold mb-2" data-online-stage-target="counts" data-online-stage-counts>{{ counts }}</p>
 
                 <div class="online-stage-layout">
                     <section class="online-stage-main" aria-labelledby="online-stage-preview-title">
@@ -130,13 +132,28 @@
 
                             {{ include('online_stage/_call_bar.html.twig', {controller: 'online-stage', share: true, hide: true}, with_context: true) }}
                             {{ include('online_stage/_leave_dialog.html.twig', {controller: 'online-stage'}, with_context: false) }}
+                            {#- People on the stage (venue-parts.md §3): who is asked and who stands there, "Thank you" -
+                                asked from the lounge's lists on the moderation page -#}
+                            <section class="online-stage-guests mt-3" aria-labelledby="online-stage-guests-title">
+                                <h2 class="h6" id="online-stage-guests-title">{{ 'online_stage.guests.title'|trans }}</h2>
+                                <p class="small mb-2">{{ 'online_stage.guests.intro'|trans({'%max%': 4}) }}</p>
+                                <ul class="list-unstyled mb-1" data-online-stage-target="guests"></ul>
+                                <p class="small text-body-secondary mb-0" data-online-stage-target="guestsEmpty">{{ 'online_stage.guests.empty'|trans }}</p>
+                            </section>
                         {% endif %}
                         <p class="small text-danger mb-0 mt-1" role="alert" data-online-stage-target="error" hidden></p>
                     </section>
 
                     <aside class="online-stage-side" aria-labelledby="online-stage-slides-title">
+                        {#-
+                            The day's round now: its puzzle as its puzzlers see it, from the state (StageHostView `puzzle`) -
+                            beside the preview, so the scenes, Mute and Off air keep their place on the first screen
+                        -#}
+                        {% if video %}{{ include('online_rounds/_host_puzzle.html.twig', {zone: puzzle_zone, reserved: puzzle_card}, with_context: false) }}{% endif %}
                         <h2 class="h6" id="online-stage-slides-title">{{ 'online_stage.slides.title'|trans }}</h2>
                         <p class="small">{{ 'online_stage.slides.help'|trans }}</p>
+                        {# A held slide is free on a day once that day's first round started (StageDays::dayStarted()) - said only where it matters #}
+                        {% if days|length > 1 %}<p class="small" data-online-stage-held-by-day>{{ 'online_stage.slides.held_by_day'|trans }}</p>{% endif %}
                         <label class="btn btn-outline-primary btn-sm mb-2">
                             <input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-online-stage-target="upload" data-action="change->online-stage#upload">
                             {{ 'online_stage.slides.add'|trans }}
@@ -148,6 +165,21 @@
                     </aside>
                 </div>
             </div>
+
+            {#- The hosts' messages of the round now (venue-parts.md §3 "Who sees what": the hosts' message form) - the control
+                room's and the moderation page's box as it is, its own script -#}
+            {% if messages_round is not null %}
+                <div class="mt-4">
+                    {% if day.rounds|length > 1 %}
+                        <p class="small mb-2" data-online-stage-messages-of>{{ 'online_moderation.messages_of'|trans }}
+                            {% for dayRound in day.rounds %}
+                                {% if dayRound.id.toString == messages_round.id.toString %}<strong>{{ dayRound.name }}</strong>{% else %}<a href="{{ path('online_stage', {competitionId: competition_id, day: day.scope, round: dayRound.id}) }}#online-messages">{{ dayRound.name }}</a>{% endif %}{{ not loop.last ? ' · ' }}
+                            {% endfor %}
+                        </p>
+                    {% endif %}
+                    {{ include('online_rounds/_messages.html.twig', {round: messages_round, messages: messages, timezone: messages_round.displayTimezone}) }}
+                </div>
+            {% endif %}
         {% endif %}
     </div>
 {% endblock %}

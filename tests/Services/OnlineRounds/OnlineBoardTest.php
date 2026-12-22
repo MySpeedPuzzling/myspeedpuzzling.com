@@ -71,7 +71,7 @@ final class OnlineBoardTest extends KernelTestCase
 
         self::assertSame('running', $board['status']);
         // Olivia's phone said ready (the fixture's device.ready), Arthur's never
-        self::assertSame(['total' => 2, 'ready' => 1, 'finished' => 2, 'unfinished' => 0, 'puzzling' => 0], $board['counts']);
+        self::assertSame(['total' => 2, 'ready' => 1, 'joined' => 1, 'finished' => 2, 'unfinished' => 0, 'puzzling' => 0], $board['counts']);
         self::assertSame([
             ['ids' => [OnlineRoundsFixture::PARTICIPANT_ANONYMOUS], 'state' => 'official', 'place' => 1, 'seconds' => 900, 'pieces' => null],
             ['ids' => [OnlineRoundsFixture::PARTICIPANT_CONNECTED], 'state' => 'just_now', 'place' => 2, 'seconds' => 1000, 'pieces' => null],
@@ -155,7 +155,8 @@ final class OnlineBoardTest extends KernelTestCase
         self::assertSame(['ids' => [$other->participant->id->toString()], 'state' => 'unfinished', 'place' => 2], array_intersect_key($board['rows'][1], ['ids' => 0, 'state' => 0, 'place' => 0]));
         self::assertNull($board['rows'][1]['seconds']);
         self::assertIsInt($board['rows'][1]['pieces']);
-        self::assertSame(['total' => 3, 'ready' => 1, 'finished' => 1, 'unfinished' => 1, 'puzzling' => 1], $board['counts']);
+        // Tina's phone reported the pieces: joined, never ready
+        self::assertSame(['total' => 3, 'ready' => 1, 'joined' => 2, 'finished' => 1, 'unfinished' => 1, 'puzzling' => 1], $board['counts']);
     }
 
     /**
@@ -231,7 +232,7 @@ final class OnlineBoardTest extends KernelTestCase
     /**
      * @phpstan-impure
      *
-     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, unit: string, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
+     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int}, unit: string, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
      */
     private function fresh(): array
     {

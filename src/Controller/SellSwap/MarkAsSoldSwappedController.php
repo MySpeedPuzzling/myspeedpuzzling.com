@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\FormType\MarkAsSoldSwappedFormType;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
+use SpeedPuzzling\Web\Query\GetBorrowRequests;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetConversationPartnersForListing;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
@@ -47,6 +48,7 @@ final class MarkAsSoldSwappedController extends AbstractController
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetPlayerCollections $getPlayerCollections,
+        readonly private GetBorrowRequests $getBorrowRequests,
     ) {
     }
 
@@ -191,6 +193,7 @@ final class MarkAsSoldSwappedController extends AbstractController
             // "Also add it to my list" - the member's collections for sold puzzles (CollectionType), mostly none
             'sold_lists' => $loggedPlayer->activeMembership ? $this->soldLists($loggedPlayer->playerId) : [],
             'asks_how' => $sellSwapListItem->listingType === ListingType::Both,
+            'borrow_asks' => $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId),
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,
             'context' => $request->query->getString('context', 'detail'),

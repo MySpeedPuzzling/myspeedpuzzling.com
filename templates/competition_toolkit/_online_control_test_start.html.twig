@@ -1,0 +1,15 @@
+{#-
+    "Test start (the puzzle stays secret)" in the control room, right after "Start in 10 s" (B3 of the February plan,
+    A-round-formats.md §4.3) - only on a round with puzzles waiting for the stopwatch start. A quiet button of its own:
+    online_control_controller.js testStart() asks `data-confirm` first and starts in 10 s without the reveal, whatever
+    the tick says. Cancelled within the 10 s nothing changes; once the test run has started the real start needs a Reset
+    (Round Stopwatch), and that is refused while official results exist - the question says all three. Hidden by the
+    controller (`data-online-control-test-start`) once a ticked start revealed the puzzles, as a reload draws it.
+    Variables: count (puzzles waiting), status (the round's screen)
+-#}
+<div data-online-control-when="waiting" data-online-control-test-start {{ status != 'waiting' ? 'hidden' }}>
+                    <button type="button" class="btn btn-outline-secondary" data-action="online-control#testStart" data-online-control-target="actionButton" data-confirm="{{ 'competition_toolkit.reveal_stopwatch.control.test_confirm'|trans({'%count%': count}) }}">
+                        <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': count}) }}
+                    </button>
+                </div>
+{#- -#}

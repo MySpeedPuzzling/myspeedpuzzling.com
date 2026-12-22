@@ -127,10 +127,16 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         $values = $browser->request('GET', self::PAGE)->filter('form[name="online_round_settings_form"]')->form()->getPhpValues();
         self::assertIsArray($values['online_round_settings_form']);
         $chosen = ['cameraMode' => 'required', 'confirmation' => 'review', 'unofficialDays' => '3', 'publishesItself' => '1', 'missingPieceRule' => 'penalty_5s'];
-        $browser->request('POST', self::PAGE, ['rounds' => [$first['round']], 'online_round_settings_form' => $chosen + $values['online_round_settings_form']] + $values);
+        // The "I'm ready" step is on for every round until somebody turns it off (ready-step.md) - here turned off
+        self::assertSame('1', $values['online_round_settings_form']['asksReady'] ?? null);
+        $sent = $chosen + $values['online_round_settings_form'];
+        unset($sent['asksReady']);
+        $browser->request('POST', self::PAGE, ['rounds' => [$first['round']], 'online_round_settings_form' => $sent] + $values);
+        self::assertFalse($this->database($browser)->fetchOne('SELECT asks_ready FROM online_round WHERE round_id = :round', ['round' => $first['round']]));
 
         $crawler = $browser->followRedirect();
         self::assertSame(['required', 'review', '3', true], $this->proposed($crawler));
+        self::assertCount(1, $crawler->filter('input[name="online_round_settings_form[asksReady]"]:not([checked])'));
         self::assertNotNull($crawler->filter('input[name="online_round_settings_form[missingPieceRule]"][value="penalty_5s"]')->attr('checked'));
         $day = TestClock::now()->modify('+10 days')->format('j F Y');
         self::assertSame('Same as Round, ' . $day, $crawler->filter('[data-season-same-as]')->text());
@@ -173,9 +179,10 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE);
         self::assertSame(['required', 'automatic', '14', true], $this->proposed($crawler));
-        // Live video with the camera; that the participants see each other is the organiser's own choice
+        // Live video with the camera, and the participants see each other (the lounge's puzzle wall - Jan, 2026-12-20; the
+        // organiser unticks it)
         self::assertNotNull($crawler->filter('input[name="online_round_settings_form[videoEnabled]"]')->attr('checked'));
-        self::assertNull($crawler->filter('input[name="online_round_settings_form[participantsSeeEachOther]"]')->attr('checked'));
+        self::assertNotNull($crawler->filter('input[name="online_round_settings_form[participantsSeeEachOther]"]')->attr('checked'));
         self::assertStringContainsString("your venue's page with the passcode", $crawler->filter('[data-season-more]')->text());
     }
 

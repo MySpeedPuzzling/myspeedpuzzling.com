@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A host at their own venue (OnlineVenueController, venue.md §3 "As built: the door"): a host never stands at the door.
+    Each event they host that is open now, with its Check-ins, Control room and Online timing; "Take part yourself" opens
+    the form (?form=1) - without a passcode. Variables: venue, hosted (list<VenueEvent>), page_url.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="host">
+        {{ include('online_venue/_head.html.twig') }}
+        <section class="online-join-card" data-venue-host>
+            <h2 class="h5">{{ 'online_venue.host.title'|trans }}</h2>
+            <p class="online-join-why">{{ 'online_venue.host.line'|trans }}</p>
+            {% for event in hosted %}
+                <div class="border-top pt-3 mt-3" data-venue-hosted="{{ event.competitionId }}">
+                    <p class="fw-semibold mb-2">{{ event.name }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ path('online_venue_attendance', {competitionId: event.competitionId}) }}" class="btn btn-primary btn-sm">{{ 'online_venue.attendance.title'|trans }}</a>
+                        <a href="{{ path('online_control_room', {roundId: event.firstRoundId}) }}" class="btn btn-outline-primary btn-sm">{{ 'online_venue.host.control_room'|trans }}</a>
+                        <a href="{{ path('online_links', {competitionId: event.competitionId}) }}" class="btn btn-outline-secondary btn-sm">{{ 'online_rounds.links.title'|trans }}</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+        <p class="text-center small" data-venue-take-part>
+            <a href="{{ page_url }}?form=1">{{ 'online_venue.host.take_part'|trans }}</a>
+        </p>
+    </div>
+{% endblock %}

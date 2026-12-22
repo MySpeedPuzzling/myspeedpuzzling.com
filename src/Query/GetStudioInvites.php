@@ -65,7 +65,7 @@ FROM (
         (EXTRACT(EPOCH FROM si.connection_lost_at) * 1000)::bigint AS connection_lost_at_ms
     FROM studio_invite si
     INNER JOIN competition_participant cp ON cp.id = si.participant_id
-    WHERE si.round_id = :roundId
+    WHERE si.round_id = :roundId AND si.place = 'studio'
     ORDER BY si.participant_id, si.invited_at DESC, si.id DESC
 ) latest
 ORDER BY latest.name, latest.participant_id

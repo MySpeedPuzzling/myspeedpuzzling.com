@@ -10,6 +10,7 @@ import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
 import { deviceStorage } from '../online/round_settings.js';
 import { VenueLive } from '../online_venue_live.js';
+import { createHostPuzzle } from '../online/host_puzzle.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { initialsOf } from '../online/stage_layout.js';
 import { OnAirGuard } from '../online/on_air_guard.js';
@@ -41,6 +42,8 @@ import { keepRoomForBar } from '../online/bar_room.js';
  *   Who may be heard comes with the state (`lounge`), which is read again on the lounge's signal too.
  * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
  *   what is secret" stands next to Share.
+ * - **The puzzle** of the day's round now, as its puzzlers see it (with live video): painted from every state's `puzzle`
+ *   (../online/host_puzzle.js; StageHostView, the public rule - a shared screen shows nothing secret).
  * - **Slides**: one picture per upload post (a version 7 id - a resend adds nothing twice), Show, Up / Down, "Not before
  *   the start", Remove.
  * - **The host stays on air** (venue-parts.md §3 "As built: the host stays on air"):
@@ -59,9 +62,31 @@ const POLL_MS = 5000;
 // A read on a connection that broke never ends by itself, and no poll starts before it
 const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 const BEAT_MS = 10_000;
+const DEVICE_KEY = 'msp:stage:device';
+
+/**
+ * This page's own id for the stage's presence (StagePresence): one per browser tab, kept across a reload - a host's
+ * laptop and phone are two pages, never one field overwritten by turns
+ */
+function pageDevice() {
+    try {
+        const kept = window.sessionStorage.getItem(DEVICE_KEY);
+
+        if (kept !== null && /^[a-z0-9-]{1,64}$/.test(kept)) {
+            return kept;
+        }
+
+        const made = uuidv7();
+        window.sessionStorage.setItem(DEVICE_KEY, made);
+
+        return made;
+    } catch (e) {
+        return uuidv7();
+    }
+}
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts'];
 
     static values = {
         urls: Object,
@@ -85,6 +110,7 @@ export default class extends Controller {
         this.busy = false;
         this.previewTiles = new Map();
         this.lastBeat = null;
+        this.device = pageDevice();
         this.publisher = new HostPublisher({
             media: navigator.mediaDevices ?? null,
             session: () => this.session,
@@ -130,6 +156,7 @@ export default class extends Controller {
         this.onVisibility = () => (document.visibilityState === 'hidden' ? this.awayWatch.check() : this.awayWatch.shown());
         document.addEventListener('visibilitychange', this.onVisibility);
         this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
+        this.puzzle = createHostPuzzle(this.element);
 
         if (this.hasLoungeSwitchTarget) {
             this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound(), ask: () => this.read() });
@@ -284,6 +311,8 @@ export default class extends Controller {
         const wasMuted = this.micShouldBeMuted();
         this.state = state;
         this.sound?.setLounge(state.lounge, reading);
+        // The day's round now: its puzzle as its puzzlers see it (StageHostView `puzzle`, the public rule)
+        this.puzzle?.took(state);
 
         // The tokens are per day's first round: the hall is joined once the page knows it - not after the host's Leave
         if (this.videoValue && this.link === undefined && !this.leftStage && typeof state.tokenUrl === 'string') {
@@ -325,7 +354,7 @@ export default class extends Controller {
         // Beating = alive: a page brought back (bfcache, a failed Leave) tells its next going again
         this.wentAway = false;
 
-        return this.post({ act: 'beat', camera, microphone, screen });
+        return this.post({ act: 'beat', camera, microphone, screen, device: this.device });
     }
 
     /** The host asked to go ("Leave", the Leave of the page's question): off the stage at once */
@@ -356,7 +385,7 @@ export default class extends Controller {
                 keepalive: true,
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
                 credentials: 'same-origin',
-                body: JSON.stringify({ day: this.dayValue, tab: this.tabId, ...body }),
+                body: JSON.stringify({ day: this.dayValue, tab: this.tabId, device: this.device, ...body }),
             }).catch(() => {});
         } catch (e) {
             // The beat's age says it after GONE_AFTER
@@ -897,6 +926,50 @@ export default class extends Controller {
         this.guard?.sync();
         this.renderSlides();
         this.renderPreview();
+        this.renderGuests();
+
+        // Counts of the round now (ready, solving, finished) - worded by the server (StageHostView::countsOf())
+        if (this.hasCountsTarget && this.state) {
+            this.countsTarget.textContent = typeof this.state?.counts === 'string' ? this.state.counts : '';
+        }
+    }
+
+    /**
+     * People on the stage (venue-parts.md §3): asked (waiting for their answer) and on the stage, each with "Take back" /
+     * "Thank you" (act `thank_guest`). Names are the organiser's, set as text only.
+     */
+    renderGuests() {
+        if (!this.hasGuestsTarget) {
+            return;
+        }
+
+        const guests = Array.isArray(this.state?.guests) ? this.state.guests : [];
+        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.name]));
+
+        if (key === this.guestsKey) {
+            return;
+        }
+
+        this.guestsKey = key;
+        this.guestsEmptyTarget.hidden = guests.length > 0;
+        this.guestsTarget.replaceChildren(...guests.map((guest) => {
+            const item = document.createElement('li');
+            item.className = 'd-flex align-items-center gap-2 mb-1';
+            item.dataset.stageGuest = guest.participantId;
+            const name = document.createElement('span');
+            name.textContent = guest.name;
+            const status = document.createElement('span');
+            status.className = 'small text-body-secondary';
+            status.textContent = this.t(guest.onStage ? 'guest_on_stage' : 'guest_waiting');
+            const thank = document.createElement('button');
+            thank.type = 'button';
+            thank.className = 'btn btn-sm btn-outline-secondary ms-auto';
+            thank.textContent = this.t(guest.onStage ? 'guest_thank' : 'guest_withdraw');
+            thank.addEventListener('click', () => this.post({ act: 'thank_guest', inviteId: guest.inviteId }));
+            item.append(name, status, thank);
+
+            return item;
+        }));
     }
 
     /**

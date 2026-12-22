@@ -1,0 +1,11 @@
+{# After "Ask to borrow" on a card: closes the modal, says what happened, the card's button becomes where the ask stands.
+   Variables: puzzle_id, borrowable (null|BorrowableFromOwner), message, message_type #}
+{{ include('_modal_close_stream.html.twig') }}
+
+{{ include('_toast_stream.html.twig', {message: message, type: message_type}) }}
+
+{% if borrowable is not null %}
+    <turbo-stream action="replace" target="ask-owner-{{ puzzle_id }}">
+        <template>{{ include('borrow_requests/_ask_owner_action.html.twig', {puzzle_id: puzzle_id, borrowable: borrowable}, with_context = false) }}</template>
+    </turbo-stream>
+{% endif %}

@@ -16,6 +16,9 @@
                 </div>
                 <p class="online-rounds-prose small text-body-secondary mb-3">{{ 'online_rounds.console.intro'|trans }}</p>
 
+                {#- The puzzle as the puzzlers see it - what the cameras below are solving (assets/online/host_puzzle.js) -#}
+                {{ include('online_rounds/_host_puzzle.html.twig', {zone: timezone, url: path('online_watch_puzzle', {roundId: round_id}), reserved: host_puzzle_card ?? false}, with_context: false) }}
+
                 <div class="online-talk" aria-labelledby="online-talk-title" role="group">
                     <h3 class="h6 mb-2" id="online-talk-title">{{ 'online_rounds.console.talk.title'|trans }}</h3>
                     <div class="d-flex flex-wrap align-items-center gap-2">

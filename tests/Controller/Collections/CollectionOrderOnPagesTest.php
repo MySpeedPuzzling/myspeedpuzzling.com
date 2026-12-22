@@ -86,6 +86,8 @@ final class CollectionOrderOnPagesTest extends WebTestCase
             'What next?' => ['/en/what-to-solve-next', $expected],
             'My data' => ['/en/my-data?tab=puzzles', [self::RAVENSBURGER, 'main', $ordered, self::TREFL]],
             'Scanning' => ['/en/multiscan', $expected],
+            // The owner's results: only the collections holding a solved puzzle (the list of ordered ones holds none)
+            'Solved puzzles' => ['/en/player-profile/' . self::OWNER, [self::RAVENSBURGER, 'main', self::TREFL]],
         ];
 
         foreach ($pickers as $name => [$url, $order]) {
@@ -275,7 +277,7 @@ final class CollectionOrderOnPagesTest extends WebTestCase
     private static function options(string $html, array $ids): array
     {
         preg_match_all(
-            '/(?:<option value="|type="checkbox"[^>]*? value="|"value":")(' . implode('|', array_map(preg_quote(...), $ids)) . ')"/',
+            '/(?:<option value="|type="(?:checkbox|radio)"[^>]*? value="|"value":")(' . implode('|', array_map(preg_quote(...), $ids)) . ')"/',
             html_entity_decode($html),
             $found,
         );

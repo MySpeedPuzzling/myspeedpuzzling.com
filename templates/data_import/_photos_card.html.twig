@@ -24,6 +24,12 @@
                 <button type="submit" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 48px;" data-testid="import-photos-button">{{ (photos.toBring > 0 ? 'data_import.photos.button' : 'data_import.photos.again')|trans }}</button>
             </form>
         {% endif %}
+        {% if photos.forMatch > 0 %}
+            <p class="fs-sm mt-2 mb-0" data-testid="import-photos-for-match">
+                {{ 'data_import.photos.for_match'|trans({'%count%': photos.forMatch, '%number%': photos.forMatch|format_number}) }}
+                <a href="{{ path('unlisted_puzzles') }}" class="d-flex align-items-center" style="min-height: 44px;">{{ 'unlisted_puzzles.title'|trans }}</a>
+            </p>
+        {% endif %}
         <p class="fs-sm text-muted mt-2 mb-0">{{ 'data_import.photos.private'|trans }}</p>
     </div>
 {% endif %}

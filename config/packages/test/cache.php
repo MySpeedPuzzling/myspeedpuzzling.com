@@ -128,6 +128,10 @@ return App::config([
                 'native_widget_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // Unused in tests (config/services_test.php gives LiveEventShortcuts a cache kept per kernel); never Redis
+                'live_event_shortcuts_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
             ],
         ],
     ],

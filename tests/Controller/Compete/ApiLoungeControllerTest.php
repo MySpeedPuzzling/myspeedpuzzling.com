@@ -317,6 +317,104 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * The people at the viewer's lounge table (F3) are met: the table's room plays them by their video id - without it the
+     * page knows nobody there and hears nobody (walks of 2026-12-20: 0 bytes at a table of two). Only while both sit there.
+     */
+    public function testPeopleNameTheOthersAtTheViewersTable(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = false WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        // No other round of the cup calls the tables back today
+        $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'not met before - no test');
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $tableId = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Two of us', false));
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'a table the viewer does not sit at meets nobody');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        self::assertSame(self::VIDEO_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'at the same table: met');
+        self::assertArrayNotHasKey('strip', $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'a table is no reason for the strip of the round');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'left the table: not met any more');
+
+        // Their round runs: the viewer solved it in advance (in the lounge), the table mate solves it now - not met by the
+        // table; once they too solved it in advance, met again - kept playable, their camera off (AdvanceCamera); whether they
+        // get into the table's room at all is the key's rule (ApiTableVideoTokenControllerTest: never more than the hall)
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $tableId));
+        self::assertSame(self::VIDEO_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'back at the table: met');
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement('UPDATE online_round SET advance_ever_allowed = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $this->connection->executeStatement(
+            "INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) SELECT gen_uuid_v7(), id, " . TestClock::SQL_NOW . ", 'pending' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round ON CONFLICT (entry_id) DO NOTHING",
+            ['participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $advance = "INSERT INTO online_advance_run (id, online_entry_id, status, code, code_made_at, created_at, started_at_ms, ends_at_ms)
+             SELECT gen_uuid_v7(), online_entry.id, 'accepted', 'ABCD', '2026-10-01 10:00:00', '2026-10-01 10:00:00', 1790848800000, 1790852400000
+             FROM online_entry JOIN competition_participant_round row ON row.id = online_entry.entry_id WHERE row.participant_id = :participant AND row.round_id = :round";
+        $this->connection->executeStatement($advance, ['participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'the table mate solves now: their seat does not count, not met');
+
+        $this->connection->executeStatement($advance, ['participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $mate = $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS);
+        self::assertSame(self::VIDEO_ANONYMOUS, $mate['video'] ?? null, 'solved in advance too: met at the table, kept playable');
+        self::assertArrayHasKey('cameraConnection', $mate, 'their camera stays off until the round ends');
+        self::assertNull($mate['cameraConnection']);
+    }
+
+    /**
+     * A table's chat shows a newcomer only what was written since they sat down - like walking up to a table in a room
+     * (Jan's decision): not the lines before, not those of somebody who left before; after leaving and sitting down again,
+     * from then on. Their own lines and what comes after are theirs.
+     */
+    public function testANewcomerAtATableReadsOnlyWhatWasWrittenSinceTheySatDown(): void
+    {
+        $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $clock = $this->clock();
+        self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
+        $scope = $this->scope();
+        $say = static function (string $participantId, string $text, string $tableId) use ($bus, $scope): void {
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage(\Ramsey\Uuid\Uuid::uuid7()->toString(), OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $participantId, null, $text, $tableId));
+        };
+        $read = function (string $tableId): array {
+            self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+            self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+            $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge?table=' . $tableId);
+            self::assertResponseIsSuccessful();
+            /** @var array{messages: list<array{text: string}>} $answer */
+            $answer = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+            return array_column($answer['messages'], 'text');
+        };
+        $tableId = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Tea', false));
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Before you came', $tableId);
+        $clock->modify('+5 seconds');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        self::assertSame([], $read($tableId), 'a newcomer reads what was said before they sat down');
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Welcome', $tableId);
+        $say(OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'Hello', $tableId);
+        self::assertSame(['Welcome', 'Hello'], $read($tableId));
+
+        // Away and back: from the new seat on
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $clock->modify('+5 seconds');
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'While you were away', $tableId);
+        $clock->modify('+5 seconds');
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Back again', $tableId);
+        self::assertSame(['Back again'], $read($tableId));
+    }
+
+    /**
      * Which connection is somebody's lounge camera is told only to whom the lounge shows it - the lounge's answer and
      * `people` (the strip) alike: nowhere in the answers of a viewer who blocked them, whom they blocked, or who is solving
      */

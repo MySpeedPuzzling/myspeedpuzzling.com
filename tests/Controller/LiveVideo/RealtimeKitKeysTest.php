@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
@@ -463,6 +464,28 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertRefused($this->browser, 403, 'video_banned');
         self::assertSame('DELETE', self::lastRequest()['method']);
         self::assertSame([], $this->column('SELECT id FROM live_video_member'));
+    }
+
+    /**
+     * The ban is what matters: a failure while their invitations end (Redis gone) never answers 500 nor leaves them in
+     * RealtimeKit - the removal comes first, the invitations end after it, a failure there is a warning
+     */
+    public function testABanTakesThemOutOfRealtimeKitEvenWhenEndingTheirInvitationsFails(): void
+    {
+        $this->askForTheHall();
+        $this->connection()->executeStatement(
+            "INSERT INTO studio_invite (id, round_id, participant_id, invited_by_id, status, place, invited_at, answered_at, on_air_from)
+             VALUES (:id, :round, :participant, :host, 'joined', 'studio', '2026-10-14 11:58:00', '2026-10-14 11:58:30', '2026-10-14 11:58:30')",
+            ['id' => Uuid::uuid7()->toString(), 'round' => self::ROUND, 'participant' => self::OLIVIA, 'host' => PlayerFixture::PLAYER_ADMIN],
+        );
+        $host = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        InMemoryStudioInviteSignal::$broken = true;
+
+        $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/ban', ['participantId' => self::OLIVIA]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['banned' => true, 'removed' => 1, 'failed' => 0], $this->organiserJson($host));
+        self::assertSame(0, self::number($host->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM live_video_member')));
     }
 
     public function testABanRealtimeKitDidNotFollowSaysSo(): void

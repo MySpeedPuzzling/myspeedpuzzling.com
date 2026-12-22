@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
+use SpeedPuzzling\Web\Services\BorrowRequest\ResolveBorrowableFromOwner;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
 use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
@@ -56,6 +57,7 @@ final class CollectionDetailController extends AbstractController
         readonly private ResolveWishlistAvailability $resolveWishlistAvailability,
         readonly private WhoAddedPuzzles $whoAddedPuzzles,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        readonly private ResolveBorrowableFromOwner $resolveBorrowableFromOwner,
     ) {
     }
 
@@ -175,6 +177,10 @@ final class CollectionDetailController extends AbstractController
             // The owner's solves for somebody who may know them (CollectionOwnerSolves) - null for everybody else
             // Never on an organization's collection: it would name the holder (O13)
             'owner_solved' => $isOrganizations ? null : $this->collectionOwnerSolves->forViewer($player, $loggedPlayerProfile, array_column($items, 'puzzleId')),
+            // "Ask to borrow" on a favorite's cards
+            'borrowable' => $isOrganizations === false && $collection->type->countsAsOwned()
+                ? $this->resolveBorrowableFromOwner->forViewer($loggedPlayerProfile, $ownerId, array_column($items, 'puzzleId'))
+                : null,
             'system_collection_id' => Collection::SYSTEM_ID,
             ...$display->templateParameters(),
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),

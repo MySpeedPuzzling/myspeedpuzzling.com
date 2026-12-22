@@ -77,6 +77,12 @@
 
 .compete-live-stage__video [data-tile$=":stage-screen"] {
     grid-column: 1 / -1;
+    order: -2;
+}
+
+// The speaker's camera first among the cameras - the pill (top left) stands on their own tile, never on another host's
+// (stage_panel.js markNamedAbove())
+.compete-live-stage__video .compete-video-tile.is-speaking {
     order: -1;
 }
 
@@ -205,14 +211,46 @@
     font-variant-numeric: tabular-nums;
 }
 
+// Who speaks: a pill with a microphone on the stage's picture itself (top left - the tiles' names sit bottom left), never
+// a line under it (2026-12-21, the lobby's stage)
+.compete-live-stage {
+    position: relative;
+}
+
 .compete-live-stage__caption {
-    margin: 0.5rem 0 0;
-    color: var(--compete-muted);
+    position: absolute;
+    top: 1.25rem;
+    left: 1.25rem;
+    z-index: 2;
+    max-width: calc(100% - 2.5rem);
+    margin: 0;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 4px rgba(17, 21, 29, 0.25);
+    color: var(--compete-text);
     font-size: 0.875rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &::before {
+        content: '\f48d';
+        margin-inline-end: 0.35rem;
+        font-family: bootstrap-icons;
+        font-weight: 400;
+        vertical-align: -0.125em;
+    }
 }
 
 .compete-live-stage__caption[hidden],
 .compete-live-stage__line[hidden] {
+    display: none;
+}
+
+// The speaker named in the pill: the name once, never also in their tile's corner (stage_panel.js markNamedAbove())
+.compete-live-stage .compete-video-tile-name.is-named-above {
     display: none;
 }
 

@@ -78,3 +78,9 @@ translations-missing.json
 /tools/puzzle-vision/*.egg-info/
 /tools/puzzle-vision/build/
 ###< tools/puzzle-vision ###
+
+###> impeccable (design skill: its config is shared, these are one machine's state) ###
+/.impeccable/hook.cache.json
+/.impeccable/hook.pending.json
+/.impeccable/config.local.json
+###< impeccable ###

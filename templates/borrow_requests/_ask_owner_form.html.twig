@@ -1,0 +1,26 @@
+{# Variables: puzzle, owner_id, owner_name, may_ask, asked, send_id, in_modal #}
+<p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
+
+{% if may_ask %}
+    <p class="small text-muted mb-3">{{ 'borrow_request.from_collection.lead'|trans({'%name%': owner_name}) }}</p>
+
+    <form method="post" action="{{ path('ask_owner_to_lend', {playerId: owner_id, puzzleId: puzzle.puzzleId}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('borrow_request') }}">
+        <input type="hidden" name="sendId" value="{{ send_id }}">
+        <div class="mb-3">
+            <label class="form-label" for="ask-owner-note">{{ 'borrow_request.sheet.note_label'|trans({'%name%': owner_name}) }}</label>
+            <textarea class="form-control" id="ask-owner-note" name="note" rows="3" maxlength="200" placeholder="{{ 'borrow_request.sheet.note_placeholder'|trans }}"></textarea>
+        </div>
+        <div class="d-grid gap-2 d-sm-flex">
+            <button type="submit" class="btn btn-primary flex-grow-1" data-testid="ask-owner-submit">{{ 'borrow_request.sheet.send'|trans({'%count%': 1}) }}</button>
+            {% if in_modal %}
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            {% endif %}
+        </div>
+    </form>
+{% elseif asked is not null %}
+    <p class="mb-3">{{ 'borrow_request.from_collection.already_asked'|trans({'%name%': owner_name}) }}</p>
+    <a href="{{ path('borrow_request_detail', {requestId: asked.requestId}) }}" class="btn btn-outline-primary" data-turbo-frame="_top">{{ 'borrow_request.notification.open'|trans }}</a>
+{% else %}
+    <p class="mb-0">{{ 'borrow_request.from_collection.unavailable'|trans }}</p>
+{% endif %}

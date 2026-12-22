@@ -112,7 +112,7 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: CompeteController } = await import('../assets/controllers/compete_controller.js');
 // Loaded by the page by import() - here before, so no scenario waits for the disk
 await import('../assets/online/compete_video_page.js');
-const { emptyProgress, loadConsent, runKeyOf, saveConsent, saveDeviceMode, saveProgress } = await import('../assets/online/compete_flow.js');
+const { emptyProgress, loadConsent, runKeyOf, saveConsent, saveDeviceMode, saveIntroSeen, saveProgress } = await import('../assets/online/compete_flow.js');
 const { STORAGE_SECOND_SCREEN } = await import('../assets/online/compete_video_basics.js');
 const { CAMERAS_SILENCE_MS, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
 const { NET_MS, SPREAD_MS } = await import('../assets/online/people.js');
@@ -152,10 +152,20 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         w.localStorage.setItem(STORAGE_SECOND_SCREEN + ME, '1');
     }
 
+    // Through the welcome, never "I'm ready" (ready-step.md)
+    if (phone?.welcomed) {
+        saveConsent(w.localStorage, ME);
+        saveIntroSeen(w.localStorage, ME, Date.now());
+    }
+
     if (phone?.ready) {
         saveConsent(w.localStorage, ME);
         const first = phone.state();
         saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), ready: true, takenOver: phone.wasTakenOver === true, teamConsent: first.team?.id ?? false }, runKeyOf(first));
+    } else if (phone?.teamConsent) {
+        // The phone holder agreed to the photos for the table, not ready yet
+        const first = phone.state();
+        saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), teamConsent: first.team.id }, runKeyOf(first));
     }
 
     if (phone?.controls) {
@@ -177,7 +187,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         entry: { confirmedMomentMs: null, candidates: 0, taps: 0, reportedPieces: null, review: 'pending' },
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`, `/round-stopwatch/${OTHER_ROUND}`], public: true },
     });
-    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, published: 0, reads: [], states: [], events: [], streams: [], hubDown, beats: [], slowBeat: null };
+    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, published: 0, reads: [], states: [], events: [], sent: [], sentAt: [], streams: [], hubDown, beats: [], slowBeat: null };
     // This page's camera goes out into the video hall under another id (compete_video_runtime.js - this page has none itself)
     page.goesOut = (id) => {
         const { video } = page.app.getControllerForElementAndIdentifier(w.document.body.firstElementChild, 'compete').videoPage;
@@ -202,7 +212,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         };
     };
 
-    globalThis.fetch = async (url, { signal = null, body = null } = {}) => {
+    globalThis.fetch = async (url, { signal = null, body = null, keepalive = false } = {}) => {
         const { pathname } = new URL(url, w.location.href);
 
         switch (pathname) {
@@ -236,13 +246,19 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
             case '/events': {
                 const sent = JSON.parse(body).events;
                 page.events.push(...sent.map(({ type }) => type));
+                page.sent.push(...sent);
+                page.sentAt.push(...sent.map(({ type }) => ({ type, at: now, seq: page.beats.length })));
 
                 return json({ acks: sent.map(({ id }) => id), refused: [] });
             }
             case '/heartbeat':
-                page.beats.push({ at: now, connection: JSON.parse(body).connection });
+                page.beats.push({ at: now, connection: JSON.parse(body).connection, visible: JSON.parse(body).visible, keepalive: keepalive === true, keys: Object.keys(JSON.parse(body)) });
                 await page.slowBeat;
                 await phone?.slowBeat;
+
+                if (phone?.beatFails) {
+                    return json({ error: 'server' }, 503);
+                }
 
                 return json({ serverNowMs: Date.now(), ...phone?.beat() });
             default:
@@ -257,6 +273,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         data-compete-video-value='${attribute({ urls: { token: '/video-token', people: '/people', studioAnswer: '/studio' } })}'>
         <script type="application/json" data-compete-target="initialState">${JSON.stringify(state())}</script>
         <p data-compete-target="notice" hidden></p>
+        <button data-compete-show="cameraAlert" data-action="compete#restartCamera" hidden><span data-compete-show="cameraAlertOff">The camera is off</span><span data-compete-show="cameraAlertBack" hidden>Tap to turn your camera back on</span></button>
         <div data-compete-target="cameraBox" hidden><video data-compete-target="video"></video></div>
         <button data-compete-target="readyButton"></button><input data-compete-target="piecesInput"><p data-compete-target="piecesError" hidden></p>
         <div data-compete-video="audio"></div><div data-compete-video="strip"></div><div data-compete-video="host"></div><div data-compete-video="studio"></div>
@@ -305,28 +322,63 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
     return page;
 }
 
+/**
+ * A camera for the page (jsdom has none): getUserMedia answers a live track - `opened()` counts the asks
+ */
+function fakeCamera() {
+    let opened = 0;
+    let last = null;
+    const track = () => ({
+        kind: 'video', readyState: 'live', muted: false, enabled: true, listeners: {},
+        getSettings: () => ({ width: 1280, height: 720, frameRate: 30, facingMode: 'environment' }),
+        getCapabilities: () => ({}), getConstraints: () => ({}),
+        addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); },
+        removeEventListener(type, listener) { this.listeners[type] = (this.listeners[type] ?? []).filter((one) => one !== listener); },
+        stop() { this.readyState = 'ended'; },
+        clone() { return track(); },
+        // What iOS does to a hidden page's camera
+        fire(type) { this.muted = type === 'mute' ? true : type === 'unmute' ? false : this.muted; (this.listeners[type] ?? []).forEach((listener) => listener()); },
+    });
+    const mediaDevices = {
+        async getUserMedia() {
+            opened++;
+            const video = track();
+            last = video;
+
+            return { getVideoTracks: () => [video], getTracks: () => [video], getAudioTracks: () => [] };
+        },
+        enumerateDevices: async () => [],
+        addEventListener() {}, removeEventListener() {},
+    };
+    Object.defineProperty(globalThis.navigator, 'mediaDevices', { value: mediaDevices, configurable: true });
+
+    return { opened: () => opened, track: () => last, remove: () => delete globalThis.navigator.mediaDevices };
+}
+
 const PAIR = { id: ID(77), name: 'The Edge Pieces', members: [{ name: 'Me' }, { name: 'Mate' }], everyoneHasLink: true };
 
 /**
  * A phone of one member of a pair (or of one person) while the round runs - `taps` is what the other phone recorded
  */
-function aPhone({ ready = false, secondScreen = false, team = PAIR, video = false } = {}) {
-    const startedAtMs = Date.now() - 10 * 60_000;
-    const phone = { ready, secondScreen, taps: [], review: 'pending', endedAtMs: null, takenOverBy: null };
+function aPhone({ ready = false, secondScreen = false, team = PAIR, video = false, welcomed = false, camera = 'required', asksReady = true, waiting = false } = {}) {
+    // `waiting`: no start yet (the lobby) - else running for ten minutes
+    const startedAtMs = waiting ? null : Date.now() - 10 * 60_000;
+    const phone = { ready, secondScreen, welcomed, taps: [], review: 'pending', endedAtMs: null, takenOverBy: null, startedAtMs };
     phone.tap = () => ({ eventId: ID(500 + phone.taps.length), deviceId: 'phone-b', momentMs: Date.now(), receivedAtMs: Date.now(), undone: false, continued: false, takenBackAtMs: null });
     phone.state = () => ({
         serverNowMs: Date.now(), asOfMs: Date.now(),
         participant: { id: ME, name: 'Me', connectedPlayer: null },
         competition: { id: 'c', name: 'Cup' },
         round: {
-            id: ROUND, name: 'Pairs', minutesLimit: 60, piecesTotal: 500, status: phone.endedAtMs === null ? 'running' : 'ended', startedAtMs, stoppedAtMs: phone.endedAtMs,
-            endsAtMs: startedAtMs + 3_600_000, stateHash: `h${phone.endedAtMs}`, settings: { detection: 'off', video, camera: 'required', unfinishedMeasure: 'left' },
+            id: ROUND, name: 'Pairs', minutesLimit: 60, piecesTotal: 500, status: phone.endedAtMs !== null ? 'ended' : phone.startedAtMs === null ? 'waiting' : 'running',
+            startedAtMs: phone.startedAtMs, stoppedAtMs: phone.endedAtMs, endsAtMs: phone.startedAtMs === null ? null : phone.startedAtMs + 3_600_000, stateHash: `h${phone.endedAtMs}${phone.startedAtMs}`,
+            settings: { detection: 'off', video, camera, unfinishedMeasure: 'left', ...(asksReady ? {} : { asksReady: false }) },
         },
         entry: { confirmedMomentMs: null, candidates: 0, taps: phone.taps.length, reportedPieces: null, review: phone.review, runTaps: phone.taps, devices: [], pairs: phone.pairs ?? [] },
         team,
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`], public: true },
     });
-    phone.beat = () => ({ roundId: ROUND, stateHash: `h${phone.endedAtMs}`, takenOverBy: phone.takenOverBy });
+    phone.beat = () => ({ roundId: ROUND, stateHash: `h${phone.endedAtMs}${phone.startedAtMs}`, takenOverBy: phone.takenOverBy });
 
     return phone;
 }
@@ -495,6 +547,237 @@ async function filmingPage({ screen = 'running', refuse = false, userAgent = IPH
 }
 
 const scenarios = {
+    async 'ready by itself (ready-step.md): never tapped at GO, the running screen; without the step, the lobby; never the place of the phone that competes'() {
+        const readies = (page) => page.sent.filter(({ type }) => type === 'device.ready').map(({ data }) => ({ auto: data.auto === true, takeover: data.takeover, cameraOk: data.camera?.ok }));
+
+        // With the step, a camera round that runs, the camera not on (no camera here): ready by itself within a few
+        // seconds - the running screen with its camera bar, Finished there; the ready says it came without a camera
+        {
+            const phone = aPhone({ team: null, welcomed: true });
+            const page = await openPage({ phone });
+            await pass(10_000);
+            assert.equal(page.controller.progress.ready, true);
+            assert.equal(page.screen(), 'running');
+            assert.deepEqual(readies(page), [{ auto: true, takeover: false, cameraOk: false }]);
+            await page.close();
+        }
+
+        // With the step, before the start: the Get ready screen asks, nothing by itself
+        {
+            const phone = aPhone({ team: null, welcomed: true, waiting: true, camera: 'none' });
+            const page = await openPage({ phone });
+            await pass(30_000);
+            assert.equal(page.screen(), 'checklist');
+            assert.deepEqual(readies(page), []);
+            await page.close();
+        }
+
+        // Without the step: from the welcome straight to the lobby, ready by itself there - no "Are you ready?"
+        {
+            const phone = aPhone({ team: null, welcomed: true, waiting: true, camera: 'none', asksReady: false });
+            const page = await openPage({ phone });
+            await pass(10_000);
+            assert.equal(page.screen(), 'waiting');
+            assert.equal(page.controller.progress.ready, true);
+            assert.deepEqual(readies(page), [{ auto: true, takeover: false, cameraOk: false }]);
+            await page.close();
+        }
+
+        // No heartbeat answers around GO (the page never learns who holds the entry): it goes on like a clock that is not
+        // synced - ready by itself after the 4 s, the running screen with Finished; never held back from starting. The
+        // server keeps such a ready from an entry another device holds (OnlineAutoReadyRule)
+        for (const asksReady of [true, false]) {
+            const phone = Object.assign(aPhone({ team: null, welcomed: true, camera: 'none', asksReady }), { beatFails: true });
+            const page = await openPage({ phone });
+            await pass(5_000);
+            assert.equal(page.controller.holderKnown === true, false, 'no heartbeat answered');
+            assert.ok(page.beats.length > 0, 'it did ask');
+            assert.equal(page.controller.progress.ready, true, `asks ready: ${asksReady}`);
+            assert.equal(page.screen(), 'running', `asks ready: ${asksReady}`);
+            assert.deepEqual(readies(page), [{ auto: true, takeover: false, cameraOk: false }], `asks ready: ${asksReady}`);
+            await page.close();
+        }
+
+        // ... and a pair's other phone holds the entry: this one says so and sends nothing - "Use this device instead"
+        // is the person's choice, and takes it
+        for (const asksReady of [true, false]) {
+            const phone = Object.assign(aPhone({ welcomed: true, waiting: !asksReady, camera: 'none', asksReady }), { takenOverBy: 'phone-b' });
+            const page = await openPage({ phone });
+            await pass(30_000);
+            assert.equal(page.screen(), asksReady ? 'checklist' : 'taken_over', `asks ready: ${asksReady}`);
+            assert.deepEqual(readies(page), [], `asks ready: ${asksReady}`);
+
+            if (!asksReady) {
+                page.controller.claimHere();
+                await pass(5_000);
+                assert.deepEqual(readies(page), [{ auto: false, takeover: true, cameraOk: false }]);
+                assert.equal(page.controller.progress.ready, true);
+            }
+
+            await page.close();
+        }
+
+        // A pair's phone in a camera round without the step: it films in the lobby on its way to its ready, so the ready
+        // says the camera is on (never `no_camera` for every pair) - and it beats once its ready was stored, so a phone
+        // that lost the race hears it within a second. The other phone, which knows its partner competes, films nothing.
+        {
+            const camera = fakeCamera();
+
+            try {
+                const phone = Object.assign(aPhone({ welcomed: true, waiting: true, asksReady: false }), { teamConsent: true });
+                const page = await openPage({ phone });
+                await pass(10_000);
+                assert.equal(page.screen(), 'waiting');
+                assert.ok(camera.opened() > 0, 'the camera opens before the ready');
+                assert.deepEqual(readies(page), [{ auto: true, takeover: false, cameraOk: true }]);
+                // `seq`: how many beats had come when the ready came - the next one asked after it was stored
+                const stored = page.sentAt.find(({ type }) => type === 'device.ready');
+                const next = page.beats[stored.seq];
+                assert.ok(next !== undefined && next.at - stored.at < 1_000, 'a heartbeat right after the stored ready');
+                await page.close();
+
+                const opened = camera.opened();
+                const follower = Object.assign(aPhone({ welcomed: true, waiting: true, asksReady: false }), { teamConsent: true, takenOverBy: 'phone-b' });
+                const other = await openPage({ phone: follower });
+                await pass(10_000);
+                assert.deepEqual(readies(other), [], 'it follows');
+                assert.equal(camera.opened(), opened, 'the follower films nothing');
+
+                // "Use this device instead": the camera first, then the ready that takes the entry says it is on
+                other.controller.claimHere();
+                await pass(5_000);
+                assert.deepEqual(readies(other), [{ auto: false, takeover: true, cameraOk: true }]);
+                await other.close();
+
+                // With the step, a pair's phone that never tapped and comes to a round that runs: on the Get ready screen
+                // until its ready by itself, so it films on its way to it too
+                const late = await openPage({ phone: Object.assign(aPhone({ welcomed: true }), { teamConsent: true }) });
+                await pass(10_000);
+                assert.deepEqual(readies(late), [{ auto: true, takeover: false, cameraOk: true }]);
+                assert.equal(late.screen(), 'running');
+
+                // A ready page tells its roles again (here the sound) while its camera is out for a moment: the camera
+                // first, so the ready says it films (a ready without it does not film - `no_camera`)
+                late.controller.camera.stop();
+                late.controller.soundHere();
+                await pass(5_000);
+                assert.deepEqual(readies(late).at(-1), { auto: false, takeover: false, cameraOk: true });
+
+                // ... but while "Switch camera" in the round turns to the other camera, nothing opens a camera over it:
+                // the ready waits for the switch and tells once, with the camera on (as switchCameraInRound()'s finally)
+                const before = readies(late).length;
+                let switched = () => {};
+                late.controller.cameraSwitched = new Promise((resolve) => { switched = resolve; });
+                late.controller.cameraSwitching = true;
+                late.controller.camera.stop();
+                const openedBefore = camera.opened();
+                // Asked twice meanwhile (the sound, then a mode change): still one telling after the switch
+                late.controller.soundHere();
+                late.controller.announceReady();
+                await pass(3_000);
+                assert.equal(readies(late).length, before, 'no ready while the camera switches');
+                assert.equal(camera.opened(), openedBefore, 'no camera opened over the switch');
+                await late.controller.camera.open({ facing: 'user' });
+                late.controller.cameraSwitching = false;
+                late.controller.cameraSwitched = null;
+                switched();
+                await pass(3_000);
+                assert.equal(readies(late).length, before + 1, 'one ready after the switch');
+                assert.deepEqual(readies(late).at(-1), { auto: false, takeover: false, cameraOk: true });
+                await late.close();
+            } finally {
+                camera.remove();
+            }
+        }
+    },
+
+    async 'the phone switches apps while it films: the away beat at once, iOS\'s muted camera taken again 2 s after the return - after a long while only by the calm banner\'s tap'() {
+        const camera = fakeCamera();
+        const visibility = (value) => {
+            Object.defineProperty(w.document, 'visibilityState', { value, configurable: true });
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+        };
+        const banner = () => {
+            const alert = w.document.querySelector('[data-compete-show="cameraAlert"]');
+
+            return alert.hidden ? null : (alert.querySelector('[data-compete-show="cameraAlertBack"]').hidden ? 'off' : 'back');
+        };
+
+        try {
+            const page = await openPage({ phone: aPhone({ ready: true, team: null }) });
+            assert.equal(page.screen(), 'running');
+            assert.equal(page.controller.camera.status, 'live', 'no test otherwise');
+            const opened = camera.opened();
+
+            // Hidden: one beat in that very task - before any timer - kept alive, saying hidden, a beat's very keys
+            const beats = page.beats.length;
+            visibility('hidden');
+            await settle();
+            assert.equal(page.beats.length, beats + 1, 'the away beat at once');
+            assert.deepEqual([page.beats.at(-1).visible, page.beats.at(-1).keepalive], [false, true]);
+            assert.deepEqual(page.beats.at(-1).keys, page.beats.at(-2).keys, 'nothing but the pinned keys');
+            w.dispatchEvent(new w.Event('pagehide'));
+            await settle();
+            assert.equal(page.beats.length, beats + 1, 'pagehide after it: once per hiding');
+            camera.track().fire('mute');
+            await pass(20_000);
+
+            // Back after 20 s, the camera still muted: no red banner for the moment iOS takes, then taken again
+            visibility('visible');
+            await pass(1_000);
+            assert.equal(banner(), null, 'nothing for the moment iOS takes');
+            assert.equal(camera.opened(), opened);
+            await pass(1_100);
+            assert.equal(camera.opened(), opened + 1, 'still muted after 2 s: taken again');
+            assert.equal(page.controller.camera.status, 'live');
+            assert.equal(banner(), null);
+
+            // A long while away: never asked by itself (iOS would prompt with nobody tapping) - the calm banner asks
+            visibility('hidden');
+            camera.track().fire('mute');
+            await pass(70_000);
+            visibility('visible');
+            await pass(1_000);
+            assert.equal(banner(), null);
+            await pass(5_000);
+            assert.equal(camera.opened(), opened + 1, 'not asked by itself');
+            assert.equal(banner(), 'back', '"Tap to turn your camera back on"');
+            // The banner's tap (data-action="compete#restartCamera")
+            page.controller.restartCamera();
+            await pass(1_000);
+            assert.equal(camera.opened(), opened + 2, 'the tap asks');
+            assert.equal(banner(), null);
+
+            // It comes back by itself: nothing asked, no banner
+            visibility('hidden');
+            camera.track().fire('mute');
+            await pass(70_000);
+            visibility('visible');
+            camera.track().fire('unmute');
+            await pass(5_000);
+            assert.equal(camera.opened(), opened + 2);
+            assert.equal(banner(), null);
+
+            // Android lets the camera go while hidden: back after a short while, no red flash before the 600 ms reopen
+            visibility('hidden');
+            const released = camera.track();
+            released.readyState = 'ended';
+            released.fire('ended');
+            await pass(8_000);
+            visibility('visible');
+            await pass(300);
+            assert.equal(page.controller.camera.status, 'ended', 'not tried again yet');
+            assert.equal(banner(), null, 'nothing red before the reopen');
+            await pass(1_000);
+            assert.equal(camera.opened(), opened + 3, 'reopened by itself');
+            assert.equal(page.controller.camera.status, 'live');
+            assert.equal(banner(), null);
+            await page.close();
+        } finally {
+            camera.remove();
+        }
+    },
+
     async 'the welcome\'s "I understand - continue" without a box records the photo notice exactly as the box + Continue did: the stored flag and one `consent.given`'() {
         const record = async (withBox) => {
             const page = await openPage({ phone: aPhone({ team: null }) });

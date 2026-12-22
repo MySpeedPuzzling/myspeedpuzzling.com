@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CommunityPulse;
 use SpeedPuzzling\Web\Results\CommunityPulsePuzzle;
 use SpeedPuzzling\Web\Results\CommunityPulseSolve;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
@@ -193,7 +194,7 @@ SQL;
      */
     private static function fastestQuery(string $inWindow, string $named, string $columns): string
     {
-        $fastestPieces = self::FASTEST_PIECES;
+        $withinFastestPieces = PiecesRange::sqlWithinClasses('puzzle.pieces_count', [self::FASTEST_PIECES]);
         $floor = self::FASTEST_FLOOR_SECONDS;
         $candidates = self::FASTEST_CANDIDATES;
         $minTimes = self::FASTEST_PUZZLE_MIN_TIMES;
@@ -210,7 +211,7 @@ WITH candidate AS MATERIALIZED (
         AND {$named}
         AND pst.seconds_to_solve >= {$floor}
         AND pst.tracked_at <= CAST(:settledBefore AS timestamp)
-        AND puzzle.pieces_count = {$fastestPieces}
+        AND {$withinFastestPieces}
         AND player.ranking_opted_out = false
         AND NOT EXISTS (
             SELECT 1 FROM suspicious_time_case stc WHERE stc.time_id = pst.id AND stc.status IN (:openCases)
@@ -283,9 +284,10 @@ SQL;
 
     /**
      * The columns of a named row. Its image (only "Today in the community" shows it, the widget's JSON carries none) is
-     * NULL while it is held back (`hide_image_until`) and for a puzzle not approved yet: a player's upload nobody has
-     * moderated never shows on the public homepage or the apps' first screen - the solve itself stays, with the
-     * placeholder cover.
+     * NULL while it is held back (`hide_image_until`) - the solve itself stays, with the placeholder cover. A puzzle not
+     * approved yet shows its image like its own public page does (Jan, 2026-12-22): a new puzzle many people solve on
+     * its first day was a card of question marks. The hides hold whether it is approved or not: `hide_until` drops the row
+     * (named()), `hide_image_until` its image.
      */
     private static function namedColumns(): string
     {
@@ -294,7 +296,6 @@ pst.seconds_to_solve,
     pst.tracked_at,
     puzzle.id AS puzzle_id,
     CASE
-        WHEN puzzle.approved = false THEN NULL
         WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS timestamp) THEN NULL
         ELSE puzzle.image
     END AS puzzle_image,

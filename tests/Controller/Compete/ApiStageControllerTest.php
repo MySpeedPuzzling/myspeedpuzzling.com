@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Compete;
 
+use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -27,8 +30,10 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageScene;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpKernel\Profiler\Profile;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -77,6 +82,83 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertNull($this->read()['stage'], 'the Online Test Cup is a draft');
         $this->publish();
         self::assertSame('host', $this->stage()['scene'] ?? null);
+    }
+
+    /**
+     * What one stage read costs in Postgres (150 phones read it at every signal): the cold read (nothing cached), the
+     * warm read of the next phone (the shared answer cached) - with a host on air and with a person on the stage
+     */
+    public function testAStageReadCostsFewStatements(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $counts = ['cold' => $this->countedRead(), 'warm' => $this->warmRead()];
+
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest02');
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        $invite = self::at($this->read(), 'me', 'invite');
+        self::assertIsString($invite);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $counts['guest_cold'] = $this->countedRead();
+        $counts['guest_warm'] = $this->warmRead();
+
+        // Measured 2026-12-20: every phone pays the warm read (its link, round, entry, the lounge's day, ban, relations -
+        // the shared answer from the cache); the cold one is the build, at most once a second per day while phones read (TTL 1 s;
+        // readers at once wait for one build - SharedAnswers). A guest on the stage: + the viewer's blockers (one statement)
+        $budget = ['cold' => 10, 'warm' => 7, 'guest_cold' => 15, 'guest_warm' => 8];
+
+        foreach ($budget as $case => $max) {
+            self::assertLessThanOrEqual($max, $counts[$case]['count'], $case . ":\n" . implode("\n", $counts[$case]['sql']));
+        }
+    }
+
+    /**
+     * The read of the next phone while the shared answer is kept - it lives a second of real time, which a loaded test
+     * machine may pass between two reads: the fewest of three
+     *
+     * @return array{count: int, sql: list<string>}
+     */
+    private function warmRead(): array
+    {
+        $reads = [$this->countedRead(), $this->countedRead(), $this->countedRead()];
+        usort($reads, static fn (array $a, array $b): int => $a['count'] <=> $b['count']);
+
+        return $reads[0];
+    }
+
+    /**
+     * @return array{count: int, sql: list<string>}
+     */
+    private function countedRead(): array
+    {
+        $this->browser->enableProfiler();
+        /** @var DebugDataHolder $holder */
+        $holder = $this->browser->getContainer()->get('doctrine.debug_data_holder');
+        $holder->reset();
+        $this->read();
+        $profile = $this->browser->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $sql = [];
+
+        foreach ($collector->getQueries() as $queries) {
+            foreach (is_array($queries) ? $queries : [] as $query) {
+                $text = is_array($query) && is_string($query['sql'] ?? null) ? $query['sql'] : '';
+                $sql[] = substr(preg_replace('/\s+/', ' ', $text) ?? '', 0, 160);
+            }
+        }
+
+        return ['count' => $collector->getQueryCount(), 'sql' => $sql];
     }
 
     public function testNoStageYetIsNoStage(): void
@@ -335,6 +417,139 @@ final class ApiStageControllerTest extends WebTestCase
     }
 
     /**
+     * People on the stage (venue-parts.md §3): the invitation reaches the person's page with the stage's read (no
+     * statement - the cache), "Join" stands them on it - in the spotlight while on air, their id in `guests` - and a
+     * viewer who blocked them gets neither their picture nor their id. "Leave the stage" from a page that knows no
+     * invitation (a reload) takes them off.
+     */
+    public function testAGuestIsAskedJoinsFromTheirPageAndIsHiddenFromWhoBlockedThem(): void
+    {
+        $this->publish();
+        // The lounge opens with the day: the round began half an hour ago, its clock not running - nobody solves
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+
+        $answer = $this->read();
+        $invite = self::at($answer, 'me', 'invite');
+        self::assertIsString($invite, 'the invitation reaches the page with the stage');
+        self::assertSame([], self::at($answer, 'stage', 'guests'), 'asked is not on the stage yet');
+
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"joined"', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('"cameraWasOn":false', (string) $this->browser->getResponse()->getContent(), 'their lounge camera was off: the page turns it on for the stage and off again');
+        self::assertTrue($this->signalledTheStage(), 'every page reads the stage again');
+
+        $answer = $this->read();
+        self::assertNull(self::at($answer, 'me', 'invite'), 'answered: the invitation is gone');
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($answer, 'stage', 'guests'));
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']], self::at($answer, 'stage', 'spotlight'), 'on air: in the spotlight, no player id');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->browser->getResponse()->getContent());
+
+        // Whoever blocked the guest (here: the guest's own player, the only link at hand) sees nothing of them
+        $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        $forBlocker = self::getContainer()->get(OnlineStageView::class)->forViewer($day, $competition, [PlayerFixture::PLAYER_REGULAR]);
+        self::assertNotNull($forBlocker);
+        self::assertSame([], $forBlocker['spotlight']);
+        self::assertSame([], $forBlocker['guests']);
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_CONNECTED, json_encode($forBlocker, JSON_THROW_ON_ERROR));
+
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => '', 'answer' => 'leave']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], self::at($this->read(), 'stage', 'guests'));
+    }
+
+    /**
+     * A guest on the stage takes their Done back (undo, "Keep puzzling") and taps Done again: they are not back on the
+     * stage by themselves - never after a Done without a tap of theirs (the invitation ends with the undo: voice taken
+     * back, off the spotlight)
+     */
+    public function testAGuestWhoTakesTheirDoneBackIsNotOnTheStageAgainByItself(): void
+    {
+        $this->publish();
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+        $tapId = Uuid::uuid7()->toString();
+        $this->send('finish.button', $tapId, []);
+
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $invite = self::at($this->read(), 'me', 'invite');
+        self::assertIsString($invite);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($this->read(), 'stage', 'guests'));
+
+        $this->send('finish.button.undone', Uuid::uuid7()->toString(), ['eventId' => $tapId]);
+        self::assertSame('still_solving', $this->refused());
+        $this->send('finish.button', Uuid::uuid7()->toString(), []);
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+
+        self::assertSame([], self::at($this->read(), 'stage', 'guests'), 'back on the stage without a tap');
+        self::assertSame('ended', $this->connection->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]));
+        self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+    }
+
+    /**
+     * "Remove from video" (the studio's button, `online_live_video_ban`) ends the person's open invitations at once - the
+     * stage's through StageGuestLeaves (off the spotlight, their voice back), the studio's as a Thank you - so neither
+     * list shows them as joined or "lost" until LostStudioGuests notices them gone
+     */
+    public function testRemovedFromTheVideoEndsTheirInvitationsToTheStageAndTheStudio(): void
+    {
+        $this->publish();
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $invite = self::at($this->read(), 'me', 'invite');
+        self::assertIsString($invite);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($this->read(), 'stage', 'guests'));
+
+        // Asked to the round's studio as well (an older invitation, waiting for an answer)
+        $studioInvite = Uuid::uuid7()->toString();
+        $this->connection->executeStatement(
+            "INSERT INTO studio_invite (id, round_id, participant_id, invited_by_id, status, place, invited_at)
+             VALUES (:id, :round, :participant, :host, 'invited', 'studio', '2026-10-14 11:59:30')",
+            ['id' => $studioInvite, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'host' => self::HOST],
+        );
+
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live-video/ban', ['participantId' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame('ended', $this->connection->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]), 'off the stage');
+        self::assertSame('ended', $this->connection->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $studioInvite]), 'the studio\'s invitation withdrawn');
+        self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        self::assertSame([], self::getContainer()->get(OnlineStageView::class)->compute($day)['guests'] ?? null);
+    }
+
+    /**
      * Why the read gave no stage - its `stage` present and null
      */
     private function refused(string $token = OnlineRoundsFixture::TOKEN_CONNECTED): null|string
@@ -432,6 +647,16 @@ final class ApiStageControllerTest extends WebTestCase
         // The next request reads the event again, as a new one would
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     */
+    private static function at(array $answer, string $part, string $key): mixed
+    {
+        $inner = $answer[$part] ?? null;
+
+        return is_array($inner) ? ($inner[$key] ?? null) : null;
     }
 
     /**

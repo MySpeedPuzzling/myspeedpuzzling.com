@@ -66,7 +66,9 @@ const launcherMarkup = (label) => `<div class="comparison-launcher" data-control
 // `notices`: the account notices' region (the e-mail banner), `flash`: a flash message, `launcher`: the comparison launcher
 // outside <main> (the apps' layout)
 // `hold`: the component holds what a script added (the puzzle list's appended pages - `data-msp-refresh-hold`)
-const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '', hold = false } = {}) => `<!DOCTYPE html><html><head>`
+// `pill`: the live event pill ([refresh key, words]) - its words follow the clock, its key says what it is
+const pillMarkup = ([key, words]) => `<div class="live-event-pill" data-controller="live-event-pill" data-refresh-key="${key}"><a class="live-event-pill-link" id="pill" href="/en/events/x">${words}</a></div>`;
+const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', title = 'Puzzle', notices = null, flash = false, launcher = null, assets = '', hold = false, pill = null } = {}) => `<!DOCTYPE html><html><head>`
     + assets
     + `<title>${title}</title>`
     + `<meta name="turbo-cache-control" content="no-preview">${meta ? '<meta name="msp-page-cache" content="refresh">' : ''}`
@@ -88,6 +90,7 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + extraMain
     + `</main>`
     + (launcher !== null ? `<div class="comparison-launcher-spacer" aria-hidden="true"></div>${launcherMarkup(launcher)}` : '')
+    + (pill !== null ? pillMarkup(pill) : '')
     + `</body></html>`;
 
 // The e-mail banner of an unverified address (_email_unverified_banner.html.twig, shortened)
@@ -162,7 +165,7 @@ async function run(input) {
     previousWindow?.close();
 
     const START = input.start ?? 'b';
-    const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null, hold: input.hold ?? false };
+    const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null, hold: input.hold ?? false, pill: input.pill ?? null };
     const firstPage = { board: () => boardPage('v1'), a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
     const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
     const w = dom.window;
@@ -208,7 +211,7 @@ async function run(input) {
     const requests = [];
     // The Live Components' own requests (as the library sends them: with the page's URL in `X-Live-Url`)
     const componentRequests = [];
-    const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null) };
+    const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null), pill: input.freshPill !== undefined ? input.freshPill : (input.pill ?? null) };
     // `freshStatus`: the page's answer has another status; `freshAssetsChanged`: a deploy changed the tracked assets
     let answer = (path) => (path === '/en/ladder-rows' ? {
         // `rowsStatus`: 204 - nothing to reveal (the board changed since the page loaded)
@@ -414,6 +417,7 @@ async function run(input) {
     const $ = (selector) => w.document.querySelector(selector);
     // The launcher element a scenario marked before the refresh
     let launcherBefore = null;
+    let pillBefore = null;
     const state = () => ({
         text: text(),
         rows: w.document.querySelectorAll('#rows li').length,
@@ -439,6 +443,8 @@ async function run(input) {
         card: $('#card-slot')?.innerHTML ?? null,
         // The very element that was there before the refresh (null when the scenario did not mark one)
         launcherKept: launcherBefore !== null ? $('.comparison-launcher') === launcherBefore : null,
+        pill: text('pill'),
+        pillKept: pillBefore !== null ? $('.live-event-pill') === pillBefore : null,
     });
 
     const out = { installed, log, requests, rendered, componentRequests, noticeRequests, quietDuringRender, quietPageWide };
@@ -785,6 +791,11 @@ async function run(input) {
             if (input.launcherAway) {
                 launcherBefore = $('.comparison-launcher');
                 launcherBefore.classList.add('is-away');
+            }
+            // The pill's controller counted its words on ("in 1 min" → "Live") since the page was rendered
+            if (input.pillCountedOn !== undefined) {
+                pillBefore = $('.live-event-pill');
+                $('#pill').textContent = input.pillCountedOn;
             }
             // An open menu (Popper's inline style the morph would take away)
             if (input.menu) {

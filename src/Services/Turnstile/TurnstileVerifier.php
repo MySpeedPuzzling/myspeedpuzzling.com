@@ -19,8 +19,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`. Either empty = off (development, tests that do not set them):
  * nothing is rendered and nothing is checked.
  *
- * Fails closed: siteverify not answering is Unavailable, which the caller refuses like Failed (with a warning, a
- * person should look - a Cloudflare outage stops the newsletter signup).
+ * Siteverify not answering (no connection, 5xx) is Unavailable, with a warning. Callers refuse it like Failed - a
+ * Cloudflare outage stops the newsletter signup - except the login form, which has limits of its own.
+ * A 4xx is Failed: nothing a visitor sends may produce Unavailable.
  */
 readonly final class TurnstileVerifier
 {
@@ -76,6 +77,18 @@ readonly final class TurnstileVerifier
                 'timeout' => self::TIMEOUT_SECONDS,
                 'max_duration' => self::TIMEOUT_SECONDS,
             ]);
+
+            $status = $response->getStatusCode();
+
+            // Cloudflare did answer, it did not like the request - what a visitor sent may be the reason, so never
+            // Unavailable: the login form lets that one through
+            if ($status >= 400 && $status < 500) {
+                $this->logger->warning('Turnstile siteverify refused the request', [
+                    'status' => $status,
+                ]);
+
+                return TurnstileVerdict::Failed;
+            }
 
             /** @var array{success?: mixed, action?: mixed, hostname?: mixed, 'error-codes'?: mixed, metadata?: mixed} $result */
             $result = $response->toArray();

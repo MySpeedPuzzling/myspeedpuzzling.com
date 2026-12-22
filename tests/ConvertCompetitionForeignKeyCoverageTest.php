@@ -89,6 +89,8 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'online_lounge_camera.competition_id' => self::CASCADES,
         'online_moderation_action.competition_id' => self::CASCADES,
         'online_raised_hand.competition_id' => self::CASCADES,
+        // The lounge's tables of the event's days (F3, venue-parts.md §4 "Tables") and their seats
+        'online_table.competition_id' => self::CASCADES,
         // Messages of an online round (venue-parts.md §2) belong to its round, and an event with rounds is refused
         // (SeriesConversionBlocker::Rounds); a row still there goes with the event
         'online_message.competition_id' => self::CASCADES,

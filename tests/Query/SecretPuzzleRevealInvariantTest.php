@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleSummary;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlesForManagement;
 use SpeedPuzzling\Web\Results\RoundPuzzleForManagement;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -538,12 +539,15 @@ final class SecretPuzzleRevealInvariantTest extends WebTestCase
             new GetEditionRounds($this->connection(), $clock),
             $container->get(GetCompetitionSeries::class),
             $container->get(IsCompetitionPubliclyVisible::class),
+            $container->get(ApiImageUrl::class),
         );
         $detail = $provider->provide(new Get(), ['id' => CompetitionApiFixture::COMPETITION_API]);
 
         foreach ($detail->rounds as $round) {
             foreach ($round->puzzles as $puzzle) {
                 if ($puzzle->id === $puzzleId) {
+                    self::assertSame($puzzle->image === null, $puzzle->imageUrl === null, 'image_url follows image');
+
                     return [true, $puzzle->image];
                 }
             }

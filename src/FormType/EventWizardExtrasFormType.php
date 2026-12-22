@@ -158,6 +158,12 @@ final class EventWizardExtrasFormType extends AbstractType
                 'help' => 'event_wizard.extras.online_join_help',
                 'required' => false,
             ]);
+
+            $builder->add('onlineAsksReady', CheckboxType::class, [
+                'label' => 'online_rounds.settings.ready_step.enabled',
+                'help' => 'online_rounds.settings.ready_step.help',
+                'required' => false,
+            ]);
         }
 
         if ($state->competitorPagesOffered()) {

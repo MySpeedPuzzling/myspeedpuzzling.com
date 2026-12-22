@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 
 #[ApiResource(
     shortName: 'CurrentUser',
@@ -47,7 +49,10 @@ final class CurrentUserResponse
         public null|string $name,
         public null|string $email,
         public string $code,
+        #[ApiProperty(description: ApiImageUrl::PATH_DESCRIPTION, deprecationReason: ApiImageUrl::PATH_DEPRECATION)]
         public null|string $avatar,
+        #[ApiProperty(description: ApiImageUrl::URL_DESCRIPTION)]
+        public null|string $avatarUrl,
         public null|string $country,
         public null|string $city,
         public null|string $bio,

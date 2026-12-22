@@ -16,6 +16,9 @@ final class InMemoryStudioInviteSignal implements StudioInviteSignal
     /** @var array<string, array{inviteId: string, expiresAt: int}> */
     private static array $signals = [];
 
+    /** Redis is down: clear() throws (what comes after an invitation's end must not depend on it) */
+    public static bool $broken = false;
+
     public function raise(string $roundId, string $participantId, string $inviteId, int $ttlSeconds): void
     {
         self::$signals[self::key($roundId, $participantId)] = [
@@ -36,6 +39,10 @@ final class InMemoryStudioInviteSignal implements StudioInviteSignal
 
     public function clear(string $roundId, string $participantId, string $inviteId): void
     {
+        if (self::$broken) {
+            throw new \RuntimeException('Redis is not reachable (test double)');
+        }
+
         $key = self::key($roundId, $participantId);
 
         if ((self::$signals[$key]['inviteId'] ?? null) === strtolower($inviteId)) {
@@ -46,6 +53,7 @@ final class InMemoryStudioInviteSignal implements StudioInviteSignal
     public static function reset(): void
     {
         self::$signals = [];
+        self::$broken = false;
     }
 
     private static function key(string $roundId, string $participantId): string

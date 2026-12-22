@@ -35,11 +35,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class UnsolvedPuzzlesEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
 
     /** @var list<string> */
-    private const array ITEM_KEYS = ['puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'added_at', 'is_borrowed', ...self::INSIGHT_KEYS];
+    private const array ITEM_KEYS = ['puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'image_url', 'added_at', 'is_borrowed', ...self::INSIGHT_KEYS];
 
     public function testAuthentication(): void
     {
@@ -103,7 +104,7 @@ final class UnsolvedPuzzlesEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 15', $borrowed['puzzle_name']);
         $this->assertSame('Trefl', $borrowed['manufacturer_name']);
         $this->assertSame(3000, $borrowed['pieces_count']);
-        $this->assertNull($borrowed['image']);
+        self::assertImage(null, $borrowed);
 
         // a puzzle in two collections of the player is listed once (PUZZLE_500_04: COLLECTION_PUBLIC and the wishlist)
         $this->assertCount(1, array_filter($items, static fn (array $item): bool => $item['puzzle_id'] === PuzzleFixture::PUZZLE_500_04));
@@ -255,9 +256,9 @@ final class UnsolvedPuzzlesEndpointTest extends WebTestCase
         $browser->request('GET', $this->myPath());
         $this->assertResponseIsSuccessful();
         $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 7);
-        $this->assertNull($this->itemOf($items, PuzzleFixture::PUZZLE_3000)['image']);
-        $this->assertNull($this->itemOf($items, PuzzleFixture::PUZZLE_500_05)['image']);
-        $this->assertSame('puzzles/test/visible.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_300)['image']);
+        self::assertImage(null, $this->itemOf($items, PuzzleFixture::PUZZLE_3000));
+        self::assertImage(null, $this->itemOf($items, PuzzleFixture::PUZZLE_500_05));
+        self::assertImage('puzzles/test/visible.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_300));
     }
 
     /**

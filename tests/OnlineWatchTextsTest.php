@@ -65,17 +65,72 @@ final class OnlineWatchTextsTest extends KernelTestCase
     }
 
     /**
+     * The puzzle card's words (assets/online/round_puzzle.js puzzleCardLines(): `puzzle_secret`, `puzzle_pieces` and
+     * `puzzle_{reveal|picture}_{go|at|later}`, built from the card) - the compete page's own keys, in every locale,
+     * with the placeholders the card fills
+     */
+    public function testThePuzzleCardHasItsWordsInEveryLocale(): void
+    {
+        $keys = ['puzzle_secret', 'puzzle_pieces', 'puzzle_time_in_zone', 'puzzle_time_in_zone_next_day', 'puzzle_time_in_zone_previous_day'];
+
+        foreach (['reveal', 'picture'] as $held) {
+            foreach (['go', 'at', 'later'] as $when) {
+                $keys[] = "puzzle_{$held}_{$when}";
+            }
+        }
+
+        $source = (string) file_get_contents(__DIR__ . '/../assets/online/round_puzzle.js');
+        self::assertStringContainsString("t('puzzle_secret')", $source, 'No canary: the card asks for other keys now.');
+        self::assertStringContainsString('${prefix}_go', $source);
+        $secrets = [];
+
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $texts = $this->render($locale);
+
+            $words = [];
+
+            foreach ($keys as $key) {
+                $text = $texts[$key] ?? null;
+                self::assertIsString($text, "{$locale}: {$key}");
+                self::assertNotSame('', trim($text), "{$locale}: {$key}");
+                self::assertStringNotContainsString('compete.', $text, "{$locale}: {$key} - an untranslated key");
+                $words[$key] = $text;
+            }
+
+            self::assertStringContainsString('%time%', $words['puzzle_reveal_at'] ?? '', $locale);
+            self::assertStringContainsString('%time%', $words['puzzle_picture_at'] ?? '', $locale);
+            self::assertStringContainsString('%count%', $words['puzzle_pieces'] ?? '', $locale);
+            foreach (['puzzle_time_in_zone', 'puzzle_time_in_zone_next_day', 'puzzle_time_in_zone_previous_day'] as $key) {
+                $inZone = $words[$key] ?? '';
+                self::assertStringContainsString('%time%', $inZone, "{$locale}: {$key}");
+                self::assertStringContainsString('%zone%', $inZone, "{$locale}: {$key}");
+            }
+
+            self::assertCount(3, array_unique([$words['puzzle_time_in_zone'] ?? '', $words['puzzle_time_in_zone_next_day'] ?? '', $words['puzzle_time_in_zone_previous_day'] ?? '']), "{$locale}: the next and the previous day are said");
+            $secrets[$locale] = $words['puzzle_secret'] ?? '';
+
+            // The hosts' pages (online_rounds/_puzzle_texts.html.twig): exactly the same words
+            $hosts = $this->render($locale, 'online_rounds/_puzzle_texts.html.twig');
+            self::assertEqualsCanonicalizing($keys, array_keys($hosts), $locale);
+            self::assertEquals($words, array_intersect_key($hosts, $words), $locale);
+        }
+
+        self::assertCount(6, array_unique($secrets), 'every locale its own words - or the render never switched the locale');
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function render(): array
+    private function render(string $locale = 'en', string $template = 'online_rounds/watch_texts.html.twig'): array
     {
         $container = self::bootKernel()->getContainer();
-        $request = Request::create('/en/online-rounds/x/watch');
-        $request->setLocale('en');
+        $request = Request::create('/' . $locale . '/online-rounds/x/watch');
+        $request->setLocale($locale);
         $container->get('request_stack')->push($request);
-        $container->get('router')->getContext()->setParameter('_locale', 'en');
+        $container->get('router')->getContext()->setParameter('_locale', $locale);
+        $container->get('translator')->setLocale($locale);
 
-        $texts = json_decode(self::getContainer()->get(Environment::class)->render('online_rounds/watch_texts.html.twig'), true, flags: JSON_THROW_ON_ERROR);
+        $texts = json_decode(self::getContainer()->get(Environment::class)->render($template), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
 
         /** @var array<string, mixed> $texts */

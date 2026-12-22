@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use ApiPlatform\Metadata\ApiProperty;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
+
 /**
  * One puzzle of a managed round as its organisers see it on the round puzzles page - the secret ones included
  * (docs/features/api/README.md "Competition management"). Only ever in the answers of the competition management
@@ -17,7 +20,10 @@ final class ManagedRoundPuzzleResponse
         public string $puzzleId,
         public string $name,
         public int $piecesCount,
+        #[ApiProperty(description: ApiImageUrl::PATH_DESCRIPTION, deprecationReason: ApiImageUrl::PATH_DEPRECATION)]
         public null|string $image,
+        #[ApiProperty(description: ApiImageUrl::URL_DESCRIPTION)]
+        public null|string $imageUrl,
         public null|string $manufacturerName,
         // The organiser's order, 1..N, and the label judges and competitors see before the reveal
         public int $position,

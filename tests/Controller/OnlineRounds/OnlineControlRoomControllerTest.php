@@ -142,9 +142,10 @@ final class OnlineControlRoomControllerTest extends WebTestCase
 
     /**
      * A secret puzzle revealed at the stopwatch start: the tick is the start row's first part, directly before
-     * "Start in 10 s", names the puzzle, says "test run" while unticked - and is never ticked by itself.
+     * "Start in 10 s", names the puzzle and starts ticked (B3 of the February plan); "Test start" is a quiet button of
+     * its own right after "Start in 10 s"; both start buttons carry "(test run)", hidden while the tick is on.
      */
-    public function testTheRevealTickStandsBesideStartAndIsOffByDefault(): void
+    public function testTheRevealTickStandsBesideStartAndStartsTicked(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
@@ -159,17 +160,31 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         $actions = $crawler->filter('.online-control-actions')->children();
         self::assertSame('online-control-reveal', $actions->eq(0)->attr('class'));
         self::assertCount(1, $actions->eq(1)->filter('[data-action="online-control#startInTen"]'));
+        $test = $actions->eq(2)->filter('[data-action="online-control#testStart"]');
+        self::assertCount(1, $test);
+        self::assertSame('Test start (the puzzle stays secret)', trim($test->text()));
+        self::assertStringContainsString('btn-outline-secondary', (string) $test->attr('class'));
+        self::assertSame('actionButton', $test->attr('data-online-control-target'));
+        self::assertStringContainsString('The puzzle stays secret', (string) $test->attr('data-confirm'));
         $tick = $crawler->filter('#online-control-reveal');
-        self::assertNull($tick->attr('checked'));
+        self::assertNotNull($tick->attr('checked'));
         self::assertSame('revealCheckbox', $tick->attr('data-online-control-target'));
         self::assertNotEmpty($tick->attr('data-reveal-hash'));
-        self::assertStringContainsString('can never be hidden again', (string) $tick->attr('data-reveal-confirm'));
         $label = trim($crawler->filter('label[for="online-control-reveal"]')->text());
         $name = trim($crawler->filter('label[for="online-control-reveal"] strong')->text());
         self::assertNotSame('', $name);
         self::assertSame('Reveal ' . $name . ' at GO', $label);
-        self::assertSame('Test run: the puzzle stays secret', trim($crawler->filter('.online-control-reveal-test')->text()));
+        self::assertSame('Reveal ' . $name . ' at GO? Once out, it can never be hidden again.', $tick->attr('data-reveal-confirm'));
+        self::assertCount(0, $crawler->filter('.online-control-reveal-test'), 'the "(test run)" on the buttons replaces the amber line');
+        // "(test run)" on both start buttons, hidden while the tick is on
+        foreach (['[data-action="online-control#startInTen"]', 'form.online-control-start-at button[type="submit"]'] as $button) {
+            $mark = $crawler->filter($button . ' [data-online-control-test-run]');
+            self::assertCount(1, $mark, $button);
+            self::assertSame('(test run)', trim($mark->text()));
+            self::assertNotNull($mark->attr('hidden'), $button);
+        }
         self::assertStringContainsString('can never be hidden again', $crawler->filter('#online-control-reveal-help')->text());
+        self::assertStringContainsString('Test start', $crawler->filter('#online-control-reveal-help')->text());
     }
 
     public function testAnOrganiserWithoutCompetitionEditIsRefusedAndOneWithItOpensIt(): void

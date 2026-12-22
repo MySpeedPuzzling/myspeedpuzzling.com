@@ -1,0 +1,12 @@
+{#
+    "Ask to the stage" in the lounge's moderation lists (venue-parts.md §3 "People on the stage") - its own route
+    (OnlineStageGuestFormController), sent as JSON by the moderation page's script like the lists' own forms. Only on a
+    day with live video (nobody could be seen or heard on a day without). Variables: competition, day, participantId.
+#}
+<form method="post" action="{{ path('online_stage_guest_form', {competitionId: competition.id}) }}" class="d-inline" data-online-messages-answer>
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <input type="hidden" name="day" value="{{ day.scope }}">
+    <input type="hidden" name="act" value="ask_guest">
+    <input type="hidden" name="participant_id" value="{{ participantId }}">
+    <button type="submit" class="btn btn-sm btn-outline-secondary" data-moderation-ask-stage><i class="bi bi-person-video3 me-1" aria-hidden="true"></i>{{ 'online_stage.guests.ask'|trans }}</button>
+</form>

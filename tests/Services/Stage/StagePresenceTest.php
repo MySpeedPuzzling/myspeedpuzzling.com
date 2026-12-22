@@ -56,6 +56,29 @@ final class StagePresenceTest extends TestCase
     }
 
     /**
+     * One host, two pages (a laptop with the camera, a phone without): each page keeps its own field, so their beats
+     * never overwrite each other - the host stays "with a camera" while any of their pages has one (no flapping speaker,
+     * no signal to every phone at each beat), and leaving one page keeps the other
+     */
+    public function testOneHostOnTwoDevicesIsOneSteadyPresence(): void
+    {
+        $presence = new StagePresence(new InMemoryOnlinePresence(), new NullLogger());
+
+        for ($at = 0; $at <= 60_000; $at += StagePresence::BEAT_MS) {
+            $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_000 + $at, device: 'laptop-1');
+            $presence->beat(self::EVENT, self::DAY, self::ANNA, false, true, 1_500 + $at, device: 'phone-2');
+            self::assertSame([strtolower(self::ANNA) => ['seenMs' => 1_500 + $at, 'camera' => true, 'microphone' => false, 'screen' => true, 'away' => false, 'goneAtMs' => 1_500 + $at + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, 1_600 + $at));
+        }
+
+        $presence->left(self::EVENT, self::DAY, self::ANNA, 70_000, device: 'laptop-1');
+        self::assertSame([strtolower(self::ANNA) => ['seenMs' => 61_500, 'camera' => false, 'microphone' => false, 'screen' => true, 'away' => false, 'goneAtMs' => 61_500 + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, 70_001), 'the phone is still there');
+
+        // An old page sends no device: its own field, as before
+        $presence->beat(self::EVENT, self::DAY, self::BEN, true, false, 70_002);
+        self::assertSame([strtolower(self::ANNA), self::BEN], array_keys($presence->presentOn(self::EVENT, self::DAY, 70_003)));
+    }
+
+    /**
      * A reload of a host on air ("As built: the host stays on air"): the page says `away` as it goes, the host keeps
      * their camera and microphone for AWAY_GRACE_MS, the first beat of the page back ends the grace - and only an asked
      * "Leave" is gone at once

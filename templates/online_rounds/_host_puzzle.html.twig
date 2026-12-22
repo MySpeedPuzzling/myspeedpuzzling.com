@@ -1,0 +1,14 @@
+{#
+    The round's puzzle as its puzzlers see it, on the hosts' video pages (the control room's camera view, the stage tab -
+    join-link.md "As built: the puzzle card on the hosts' pages"): the compete page's card (compete/_round_puzzle.html.twig),
+    painted by assets/online/host_puzzle.js from the public rule only - the control room reads `online_watch_puzzle`, the
+    stage tab gets it with its state (StageHostView `puzzle`). A host may share the page's screen, so it never shows more
+    than a puzzler sees. Hidden while there is no card (several or no puzzles).
+    Variables: zone (the round's zone - the reveal line names the viewer's when it differs), url (the read, control room
+    only; the stage tab has none), reserved (the server sees a card now, OnlineRoundPuzzleNow::showsCard(): its room is
+    kept from the first paint, an empty card until the first read paints it - nothing beside or under it moves; the card
+    has one fixed height, so a reveal or a long name never changes it either).
+#}
+<div class="online-host-puzzle{{ (reserved ?? false) ? ' online-host-puzzle--reserved' }}" data-host-puzzle data-host-puzzle-zone="{{ zone }}" data-host-puzzle-url="{{ url|default('') }}" data-host-puzzle-texts="{{ include('online_rounds/_puzzle_texts.html.twig')|e('html_attr') }}">
+    {{- include('compete/_round_puzzle.html.twig', {variant: 'card'}) -}}
+</div>

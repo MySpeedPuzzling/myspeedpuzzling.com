@@ -2,7 +2,8 @@
     JS texts of the watch page (assets/controllers/online_watch_controller.js): one JSON object, keys = what the JS asks
     for. A curtain is `<key>` + `<key>_text` (watch_view.js curtainFor()), the clock `clock_<state>` (clockLine()). Plain
     texts with |trans (their %placeholders% filled in the browser), the plural text with browser_translation()
-    (chosen by translation_choice.js). Pinned by tests/OnlineWatchTextsTest.php.
+    (chosen by translation_choice.js). Pinned by tests/OnlineWatchTextsTest.php. `puzzle_*`: the puzzle card's words -
+    the compete page's own keys (round_puzzle.js puzzleCardLines(), assets/online/watch_puzzle.js).
 #}
 {{- {
     connecting: 'online_rounds.watch.curtain.connecting'|trans,
@@ -34,4 +35,15 @@
     clock_running: 'online_rounds.watch.clock.running'|trans,
     clock_ended: 'online_rounds.watch.clock.ended'|trans,
     clock_left: 'online_rounds.watch.clock.left'|trans,
+    puzzle_secret: 'compete.puzzle.secret'|trans,
+    puzzle_reveal_go: 'compete.puzzle.reveal_go'|trans,
+    puzzle_reveal_at: 'compete.puzzle.reveal_at'|trans,
+    puzzle_reveal_later: 'compete.puzzle.reveal_later'|trans,
+    puzzle_picture_go: 'compete.puzzle.picture_go'|trans,
+    puzzle_picture_at: 'compete.puzzle.picture_at'|trans,
+    puzzle_picture_later: 'compete.puzzle.picture_later'|trans,
+    puzzle_pieces: 'compete.puzzle.pieces'|trans,
+    puzzle_time_in_zone: 'compete.puzzle.time_in_zone'|trans,
+    puzzle_time_in_zone_next_day: 'compete.puzzle.time_in_zone_next_day'|trans,
+    puzzle_time_in_zone_previous_day: 'compete.puzzle.time_in_zone_previous_day'|trans,
 }|json_encode|raw -}}

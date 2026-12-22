@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use League\Flysystem\Filesystem;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PictureTurn;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -131,6 +133,70 @@ final class SubmitPuzzleChangeRequestHandlerTest extends KernelTestCase
 
         self::assertSame($expectedPath, $changeRequest->proposedImage);
         self::assertTrue($this->filesystem->fileExists($expectedPath));
+    }
+
+    /**
+     * The red left half of a landscape picture ends up at the top after a turn to the right, at the bottom after one to
+     * the left - and the puzzle's own picture stays as it is until the proposal is approved.
+     */
+    #[DataProvider('provideTurns')]
+    public function testTheCurrentPictureTurnedIsTheProposedOne(PictureTurn $turn, bool $landscape, bool $redFirst): void
+    {
+        $puzzle = $this->puzzleRepository->get(PuzzleFixture::PUZZLE_500_01);
+        $picture = 'turn-test-' . Uuid::uuid7()->toString() . '.png';
+        $puzzle->image = $picture;
+        $this->filesystem->write($picture, $this->redAndBluePicture());
+        $changeRequestId = Uuid::uuid7()->toString();
+        $this->filesToCleanup = [$picture, "proposal-{$changeRequestId}.png"];
+
+        $this->messageBus->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: $changeRequestId,
+            puzzleId: PuzzleFixture::PUZZLE_500_01,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            proposedName: $puzzle->name,
+            proposedBrand: ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+            proposedPiecesCount: 500,
+            proposedEans: $puzzle->eans(),
+            proposedBrandCodes: $puzzle->brandCodes(),
+            proposedPhoto: null,
+            originalAlternativeNames: new PuzzleNames(),
+            originalNameLanguage: null,
+            turnCurrentPicture: $turn,
+        ));
+
+        $changeRequest = $this->changeRequestRepository->get($changeRequestId);
+        self::assertSame("proposal-{$changeRequestId}.png", $changeRequest->proposedImage);
+        self::assertSame($picture, $changeRequest->originalImage);
+        self::assertSame($landscape ? 2.0 : 0.5, $changeRequest->proposedImageRatio);
+
+        $turned = imagecreatefromstring($this->filesystem->read("proposal-{$changeRequestId}.png"));
+        self::assertNotFalse($turned);
+        $first = imagecolorsforindex($turned, (int) imagecolorat($turned, 2, 2));
+        self::assertSame($redFirst, $first['red'] > $first['blue']);
+
+        self::assertSame($this->redAndBluePicture(), $this->filesystem->read($picture));
+    }
+
+    /**
+     * @return iterable<string, array{PictureTurn, bool, bool}>
+     */
+    public static function provideTurns(): iterable
+    {
+        yield 'right' => [PictureTurn::Right, false, true];
+        yield 'upside down' => [PictureTurn::UpsideDown, true, false];
+        yield 'left' => [PictureTurn::Left, false, false];
+    }
+
+    private function redAndBluePicture(): string
+    {
+        $image = imagecreatetruecolor(40, 20);
+        assert($image !== false);
+        imagefilledrectangle($image, 0, 0, 19, 19, (int) imagecolorallocate($image, 255, 0, 0));
+        imagefilledrectangle($image, 20, 0, 39, 19, (int) imagecolorallocate($image, 0, 0, 255));
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
     }
 
     public function testSubmittingChangeRequestWithoutManufacturerChange(): void

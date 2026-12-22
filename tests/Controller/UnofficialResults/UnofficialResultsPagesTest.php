@@ -60,6 +60,16 @@ final class UnofficialResultsPagesTest extends WebTestCase
         self::assertSame('noindex', $this->browser->getResponse()->headers->get('X-Robots-Tag'));
         self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
         self::assertStringContainsString('Online Round', $crawler->filter('[data-unofficial-round]')->text());
+        // The deadline in the round's zone, named - not the server's Prague - with the visitor's own time filled in
+        // beside it by the browser (event_local_time_controller.js)
+        $this->database->executeStatement("UPDATE competition_round SET timezone = 'America/Toronto' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);
+        $crawler = $this->browser->request('GET', self::SEND);
+        $until = $crawler->filter('[data-unofficial-until]');
+        self::assertSame('America/Toronto', $until->filter('time[data-event-time]')->attr('data-event-zone'));
+        self::assertStringContainsString('Toronto Time', $until->text());
+        self::assertStringStartsWith('Until ', $until->text());
+        self::assertCount(1, $until->filter('.ev-time [data-local-time][hidden]'));
+        self::assertSame('event-local-time', $crawler->filter('[data-venue-state="send-time"]')->attr('data-controller'));
         self::assertSame('multipart/form-data', $crawler->filter('[data-unofficial-send-form]')->attr('enctype'));
         self::assertCount(1, $crawler->filter('[data-turnstile-target="widget"]'));
 

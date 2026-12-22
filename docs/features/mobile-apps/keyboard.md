@@ -228,6 +228,10 @@ disconnect. Selected by the classes the templates already carry: the web's HTML 
 (`KeyboardFocus` + Chromium do it; the walk found its composers fine). Tests: `NativeKeyboardKeepScriptTest` (jsdom, a
 fake visual viewport).
 
+**Any other short form (2026-12-22):** the admin pages' two-factor field and button stayed under the keyboard in the iOS
+app, with nothing to scroll (Jan, on his phone) - the same cause. A form that ends a page of its own gets the class
+`keyboard-keep`; `NativeKeyboardKeepScriptTest::testAMarkedFormComesUpWithItsButton`.
+
 **Device re-check 2026-12-12** (iOS 27.2 simulator, Debug build, local dev at e7b46cd06): composer, edit, answer, ask and
 tip all clear the bar (18-39 pt), no spacer left after the keyboard closes, the web modal unchanged - pass.
 
@@ -363,3 +367,55 @@ what is left above the keyboard and the picture gives up the height. The puzzle 
 (`fitAboveKeyboard()`), the chat follows the visual viewport, the composers are in the page's flow; the other bars hold
 buttons only. Organiser-only and unsure: the participants sheet's person editor on phones (a full-screen `<dialog>`,
 its note textarea). Not walked on a simulator.
+
+## 2026-12-22: the scanner's not-found sheet above the keyboard (iOS)
+
+Reported by the same player with a video (iPhone app 1.3.0): scanner → a code the catalogue does not know → "Puzzle not
+found" → "Find it in the catalogue". The keyboard covered the search field and its results, so the name was typed blind;
+only now and then did iOS pan the page far enough to show it.
+
+**Why the two fixes above missed it.** The multiscan tray's sheets (`.multiscan-sheet` in `_multiscan.scss`: the
+not-found sheet, the action sheet, the skip confirmation) are its own `position: fixed; bottom: 0` boxes, not Bootstrap
+modals, so the `.modal` rule never reached them. And the 12-19 sweep looked for bars, not sheets, and passed this one.
+
+**Fix** (website only, iOS app only, like the sheets above):
+
+| Where | What |
+|---|---|
+| `_native-app.scss` | With `native-keyboard-up`, `.multiscan-sheet` sits on the keyboard (`top` = `--native-viewport-top` + `--native-viewport-height`, `translateY(-100%)`) and is at most as high as what is left, less 12 px (as the dvh sheets). Its body scrolls. The opening animation moves `translate` now (`_multiscan.scss`), so it never fights this `transform` and nothing replays when the keyboard goes. Skip / Remove (the footer) wait until the keyboard is down, so the room goes to the results. The white strip behind the keyboard's bar applies to it as well. Tablets keep their centred card, 24 px above the keyboard. |
+| `native_keyboard_keep.js` `OWN_SCROLLER` | `.modal, .multiscan-sheet`: a focused field in the sheet is scrolled into view in the sheet's body (`reveal()`), never the page, and the brand picker of the quick add is measured against the sheet (`fit()`). |
+
+Tests: `NativeKeyboardKeepScriptTest` (`sheet` scenario, scanner part + the style rule).
+
+**Walked** in simulator Safari (iPhone 17 Pro, iOS 26.1, XCUITest key taps), on a static copy of the sheet with
+`html.native-app` and the keyboard controller in `keep` mode, main's build against this one. Safari pans the page for the
+focused field, so main showed the field there too: Safari is no reproduction of the app, where real key taps pan nothing.
+The branch: the sheet on the keyboard, the field and about three result rows in sight while typing (Safari's address pill
+takes some 40 px the app does not have), the sheet back at the bottom with its footer once the keyboard is down, no
+replayed opening animation. Not walked in the app itself.
+
+**Checked for the same gap:** the boxes the 12-19 sweep would list (`position: fixed` with a `bottom` in
+`assets/styles`) that are sheets - the insights line-up sheet, the Home feed sheet, the recap sheet - and the selection
+bars hold no text fields. Not checked: boxes placed with `inset`, `<dialog>` elements (the participants sheet's person
+editor stays open from 12-19).
+
+### The from list behind the camera (2026-12-22, follow-up)
+
+The same player, the same day, after the fix above (video, iPhone app): the not-found sheet works, but the tray bar's
+"from" picker now opens its list into the camera. Docked on the keyboard (12-19), the bar sits high on the screen and its
+list opens upwards over the camera card. The camera's layers carry their own `z-index` (`app.scss`: video 20, read
+overlay 30; `_multiscan.scss`: flash 35, buttons 40), and the viewfinder makes no stacking context, so they stacked with
+the page above the fixed bar (9) and its list: only the options below the camera could be read. Before the dock the bar
+stayed at the screen's bottom and the list seldom reached the camera.
+
+**Fix:** `.multiscan-scanner { isolation: isolate; }` (`_multiscan.scss`). The camera card keeps its layers in their
+order among themselves and sits under the bar as a whole, on the web too, where a page scrolled under the fixed bar no
+longer shows the camera over it. Test: `NativeKeyboardKeepScriptTest::testTheTrayBarsListsOpenOverTheCamera` (the rule;
+jsdom has no layout). Checked in headless Chrome on a static copy of the card and the bar with its list open over the
+camera (`elementFromPoint` on every option): main's CSS - the first five options under the video, the sixth under the
+zoom pill, as in the video; with the rule - none. Stacking is plain CSS, the same in WebKit; not walked in the app.
+
+Every other camera (`_barcode_scanner_viewfinder.html.twig`: the add form, the scanner panel, the site and global
+search, the puzzle search, the improvement list, adding to an event or shared collection) has the same layers in the
+page's stacking. Not checked whether one of those pages has a fixed bar or list that can meet the camera; none was
+reported.

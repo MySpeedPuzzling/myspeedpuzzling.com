@@ -74,6 +74,7 @@ use SpeedPuzzling\Web\Message\StartImportFromGoogleSheet;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Message\WarmAnalyticsStudioPredictions;
 use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use SpeedPuzzling\Web\Message\RemoveFromLoungeTables;
 use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 use SpeedPuzzling\Web\Message\SyncRevenue;
@@ -94,6 +95,9 @@ return App::config([
                         // Outside the transaction (and the locks) on purpose: the live bell publishes the counts of
                         // the players whose bell rows changed only after the outermost message committed
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\PublishNotificationCountsMiddleware',
+                        // Outside the transaction on purpose: "Your event is live" forgets the players whose participant
+                        // rows changed only after the outermost message committed
+                        'SpeedPuzzling\Web\Services\MessengerMiddleware\ForgetLiveEventShortcutsMiddleware',
                         // Outside doctrine_transaction on purpose: the per-key lock of a
                         // SerializedByLock message is released only after the commit.
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\LockUntilCommittedMiddleware',
@@ -195,6 +199,8 @@ return App::config([
                 RemoveNewsletterSubscriberFromListmonk::class => 'async',
                 // Amazon SES events: the endpoint answers SNS at once (docs/features/mass-mailing/README.md)
                 ProcessSesEvent::class => 'async',
+                // Lounge tables' video rooms (F3): a RealtimeKit call per member never waits in a phone's venue read
+                RemoveFromLoungeTables::class => 'async',
                 // The revenue ledger: a webhook only queues it, Stripe is read in the worker (docs/features/revenue.md)
                 SyncRevenue::class => 'async',
                 // Object storage calls after an account deletion - never in the way of the deletion

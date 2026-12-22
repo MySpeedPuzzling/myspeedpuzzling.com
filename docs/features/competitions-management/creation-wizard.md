@@ -265,7 +265,7 @@ Stream W"). The two ways are radios written by hand (one label each, the Beta ba
 2026-12-12, `EventWizardOnlineTimingTest`). In an organisation with an online venue the switch is off as well,
 but behind it the camera, automatic results and live video are proposed (`OnlineRoundSettingsFormData::proposed()`, the
 same as on "Online timing for all dates"), and the row also asks how results are confirmed and - with the camera, while
-the server has live video (`LiveVideoSettings`) - "Live video" (on) and "Participants see each other" (off). The switch
+the server has live video (`LiveVideoSettings`) - "Live video" (on) and "Participants see each other" (on - Jan, 2026-12-20: the lounge's puzzle wall; the organiser can untick it). The switch
 does not start on: the wizard stores nothing about a visited step, so somebody who switched it off would get it back on
 the next visit (`EventWizardExtrasState::$hasVenue`; venue-parts.md "As built: season").
 

@@ -13,12 +13,14 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
  * A token's `room: "hall" | "studio"` (LiveVideoRoomKind) picks one for the round it is asked for.
  *
  * The hall of a day is also its lounge (docs/features/online-competitions/venue-parts.md §4): the lounge's voices, hands,
- * chat and switches are keyed by the hall's value. Tables (F3) add `table:{id}`.
+ * chat and switches are keyed by the hall's value. A table of the lounge (F3) is `table:{id}` - a meeting of its own, its
+ * chat keyed by it too (LoungeTables, venue-parts.md §4 "As built: F3").
  */
 final readonly class LiveVideoScope
 {
     public const string HALL = 'hall';
     public const string STUDIO = 'studio';
+    public const string TABLE = 'table';
 
     private function __construct(
         public string $value,
@@ -55,7 +57,27 @@ final readonly class LiveVideoScope
     {
         $value = strtolower($value);
 
-        return new self($value, str_starts_with($value, self::STUDIO . ':') ? self::STUDIO : self::HALL);
+        return new self($value, match (true) {
+            str_starts_with($value, self::STUDIO . ':') => self::STUDIO,
+            str_starts_with($value, self::TABLE . ':') => self::TABLE,
+            default => self::HALL,
+        });
+    }
+
+    /**
+     * A table of a lounge (F3): its own meeting of at most 8 people, everybody there heard by everybody
+     */
+    public static function table(string $tableId): self
+    {
+        return new self(self::TABLE . ':' . strtolower($tableId), self::TABLE);
+    }
+
+    /**
+     * The table a scope is of - null for a hall or a studio
+     */
+    public function tableId(): null|string
+    {
+        return $this->kind === self::TABLE ? substr($this->value, strlen(self::TABLE) + 1) : null;
     }
 
     /**

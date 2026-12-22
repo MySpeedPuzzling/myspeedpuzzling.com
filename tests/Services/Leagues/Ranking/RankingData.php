@@ -108,6 +108,16 @@ final readonly class RankingData
     }
 
     /**
+     * The round's puzzles on record (what counts as one competition, GetRankingRounds::sqlCountKey())
+     */
+    public function puzzles(string $roundId, string ...$puzzleIds): void
+    {
+        foreach ($puzzleIds as $puzzleId) {
+            $this->database->executeStatement('INSERT INTO competition_round_puzzle (id, round_id, puzzle_id) VALUES (:id, :round, :puzzle)', ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'puzzle' => $puzzleId]);
+        }
+    }
+
+    /**
      * @param array<string, int|array<string, mixed>> $results a name written twice in one round carries a `#2` behind it
      *
      * @return array{array<string, string>, array<string, string>} entries and participants by name

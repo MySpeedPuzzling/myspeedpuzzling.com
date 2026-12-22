@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use ApiPlatform\OpenApi\Model\Response as OpenApiResponse;
 use SpeedPuzzling\Web\Results\PlayerConnection;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 
 /**
  * The token owner's favorites link in either direction: the players they
@@ -24,8 +25,8 @@ use SpeedPuzzling\Web\Results\PlayerConnection;
                 tags: ['My Profile'],
                 summary: 'Players you follow',
                 description: 'The players on your favorites list, by name. is_mutual tells whether the player has you '
-                    . 'in their favorites too. A private player is masked as everywhere in the API: name, avatar and '
-                    . 'country are null, is_private is true - clients render the "Secret puzzler #CODE" label from '
+                    . 'in their favorites too. A private player is masked as everywhere in the API: name, avatar, '
+                    . 'avatar_url and country are null, is_private is true - clients render the "Secret puzzler #CODE" label from '
                     . 'is_private and code. Private players come last, ordered by code.',
                 responses: [
                     '401' => new OpenApiResponse(description: 'Missing, invalid or expired token.'),
@@ -43,7 +44,7 @@ use SpeedPuzzling\Web\Results\PlayerConnection;
                 summary: 'Players following you',
                 description: 'The players who have you on their favorites list, by name. is_mutual tells whether you '
                     . 'follow the player back. A follower with a private profile is counted and listed, but masked as '
-                    . 'everywhere in the API: name, avatar and country are null, is_private is true - their favorites '
+                    . 'everywhere in the API: name, avatar, avatar_url and country are null, is_private is true - their favorites '
                     . 'list is hidden on the website, so the API does not identify them either. Private players come '
                     . 'last, ordered by code.',
                 responses: [
@@ -75,12 +76,15 @@ final class PlayerConnectionsResponse
     /**
      * @param list<PlayerConnection> $connections
      */
-    public static function fromConnections(string $playerId, array $connections): self
+    public static function fromConnections(string $playerId, array $connections, ApiImageUrl $imageUrl): self
     {
         return new self(
             playerId: $playerId,
             count: count($connections),
-            items: array_map(PlayerConnectionResponse::fromConnection(...), $connections),
+            items: array_map(
+                static fn (PlayerConnection $connection): PlayerConnectionResponse => PlayerConnectionResponse::fromConnection($connection, $imageUrl),
+                $connections,
+            ),
         );
     }
 }

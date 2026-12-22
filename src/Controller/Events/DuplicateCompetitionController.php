@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetPreviousEditionDay;
 use SpeedPuzzling\Web\Query\GetRoundsUsingOnlineTiming;
 use SpeedPuzzling\Web\Results\CompetitionRoundForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Services\EventDateShift;
@@ -63,6 +64,7 @@ final class DuplicateCompetitionController extends AbstractController
         readonly private FormFactoryInterface $formFactory,
         readonly private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         readonly private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
+        readonly private OnlineSlideRepository $onlineSlideRepository,
     ) {
     }
 
@@ -187,6 +189,8 @@ final class DuplicateCompetitionController extends AbstractController
             'has_rounds' => $rounds !== [],
             // Their settings come along, what belongs to the one event does not (venue-parts.md "As built: season")
             'online_rounds' => $rounds !== [] ? $this->getRoundsUsingOnlineTiming->ofCompetition($competitionId) : [],
+            // The stage's slide deck comes along with files of its own (DuplicateCompetitionHandler::copySlides())
+            'has_slides' => $this->onlineSlideRepository->countOf($competitionId) > 0,
             'marked_rounds' => array_map(
                 fn (CompetitionRoundForManagement $round): array => ['id' => $round->id, 'line' => $this->puzzleMarksLine($round)],
                 $markedRounds,

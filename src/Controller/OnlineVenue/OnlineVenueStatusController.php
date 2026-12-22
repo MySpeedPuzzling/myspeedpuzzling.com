@@ -48,6 +48,9 @@ final class OnlineVenueStatusController extends AbstractController
 
         $status = match (true) {
             $checkIn === null, $venue === null, $checkIn->venue->id->equals($venue->id) === false => 'none',
+            // A guest's request at a door that takes accounts only since: no host can say yes any more - the page
+            // loads again and says so (OnlineVenueController withdraws it there)
+            $checkIn->isPending() && $checkIn->player === null && $venue->doorOf($checkIn->competition)->takesGuests() === false => 'answered',
             $checkIn->isPending() => 'pending',
             default => 'answered',
         };

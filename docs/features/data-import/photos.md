@@ -21,7 +21,9 @@ It works for imports made before this was built too - the links were always stor
   puzzle is the very one or it came from an earlier import - somebody who typed everything by hand gets the photos too.
 - **For a puzzle the player only owns**, as a photo of their copy (`AddCopyPhoto`) - of the item in the main collection,
   also one that came there when an unlisted puzzle was matched.
-- **Not for a puzzle kept as unlisted**: it has no place for a photo. The link stays with the row, and once the puzzle is
+- **Also of a row added before the link was read**: a row something was made of is never parsed again, so after a re-read its
+  link is in `cells` only. The query takes `parsed.pictureUrl`, else the cell that holds an own upload; the row is not touched.
+- **Not for a puzzle kept as unlisted**: it has no place for a photo; the card says how many wait and links to the list. The link stays with the row, and once the puzzle is
   matched with one of the catalogue the photo comes by itself. Not for an event's imported result either (nobody but the
   organiser changes it).
 - **Never where a photo is already** (`has_photo`) - asked right before each photo and again when it is stored

@@ -27,6 +27,8 @@
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
 import { hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
+import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
+import { isMobileDevice } from './mobile_device.js';
 import {
     CLIENT_INITIATED,
     hallPeople,
@@ -49,6 +51,8 @@ export const PUBLISH_RETRY_MS = 5000;
 export const LOUNGE_CAMERA_SIZE = Object.freeze({ width: 640, height: 360 });
 // Leaving a room is waited for this long at most before the next one is joined
 export const LEAVE_WAIT_MS = 3000;
+// The page shown again: its voice context resumes by itself within this (puzzler_away.js) - not "held back" meanwhile
+export const AUDIO_RESUME_GRACE_MS = 1500;
 
 // The lounge's tiles without a picture (watchPictures()): looked at this often, subscribed to again after this long without
 // a frame - 6, 9 and 13.5 s, 20 s after the last try the name stands alone; a picture that lasted starts the count over
@@ -414,6 +418,7 @@ export class ParticipantVideo {
      * @param {function(): void} [options.onChange]         something the page shows changed
      * @param {function(): void} [options.onOwnConnection]  this device's camera goes out into the hall: ownConnection() says as what
      * @param {function(): number} [options.serverNow]      the server's time, as the page knows it
+     * @param {function(): boolean} [options.isPhone]       mobile_device.js - a page made hidden on a phone starts away
      * @param {function(object): void} [options.onStudio]   {type: connected | refused_studio {code} | left {reason}}
      */
     constructor({
@@ -432,6 +437,7 @@ export class ParticipantVideo {
         onStudio = () => {},
         onOwnConnection = () => {},
         serverNow = now,
+        isPhone = () => isMobileDevice(),
     }) {
         this.requestToken = requestToken;
         this.people = people;
@@ -449,6 +455,12 @@ export class ParticipantVideo {
         this.onStudio = onStudio;
         this.onOwnConnection = onOwnConnection;
         this.serverNow = serverNow;
+        // The page hidden on a phone (pageAway()): every microphone stopped; the lounge's held after a long while away
+        // until a tap. Made while the page is hidden (the video's chunk came late): away from the start
+        this.away = !this.isVisible() && isPhone();
+        this.loungeMicHeld = false;
+        // Shown again: the voice context resumes by itself a moment later - no "Tap to hear" for that moment
+        this.audioGraceUntilMs = 0;
 
         this.closed = false;
         this.plan = {
@@ -596,6 +608,7 @@ export class ParticipantVideo {
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
             && previous.loungeTiles === next.loungeTiles
+            && previous.table === next.table
             && !this.publishRetryDue()
         ) {
             return;
@@ -609,7 +622,8 @@ export class ParticipantVideo {
 
         const role = next.studio ? null : next.hall;
 
-        if (role !== this.hall.role) {
+        // A table of the lounge (F3) takes the hall's place: the same role at another room is a room of its own
+        if (role !== this.hall.role || (role !== null && (this.hall.table ?? null) !== tableOf(next))) {
             this.closeHall();
 
             if (role !== null) {
@@ -631,13 +645,27 @@ export class ParticipantVideo {
 
     openHall(role) {
         const hall = this.emptyRoom(role);
+        // A lounge table (F3, plan.table) instead of the day's hall: its own key (only while the person sits there), never
+        // asked again after a refusal or a removal - `not_at_table` is the end of it: the page goes back to the hall
+        const table = tableOf(this.plan);
+        hall.table = table;
         this.hall = hall;
         hall.status = 'connecting';
         hall.link = new RoomLink({
-            requestToken: () => this.requestToken('hall', role),
+            requestToken: () => (table === null ? this.requestToken('hall', role) : this.requestToken('table', role, table)),
             // Right after "I'm ready" the server may not have stored the claim yet - asked again shortly
-            retryOn: ['not_active_device'],
-            rejoinAfterRemoval: true,
+            retryOn: table === null ? ['not_active_device'] : [],
+            rejoinAfterRemoval: table === null,
+            onRefused: (code) => {
+                if (table !== null && this.hall === hall) {
+                    this.tableRefused?.(table, code);
+                }
+            },
+            onEnded: () => {
+                if (table !== null && this.hall === hall) {
+                    this.tableRefused?.(table, 'ended');
+                }
+            },
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
@@ -1008,6 +1036,19 @@ export class ParticipantVideo {
             }
         }
 
+        // People on the stage (venue-parts.md §3 "People on the stage"): a guest's camera in the stage's own element, as a
+        // host's - only cameras the stage's answer lists (the server shows nobody solving, so a page that solves has no
+        // stage and receives none of them)
+        for (const person of hall.people.allCameras ?? []) {
+            if (this.isOnStage(person.identity)) {
+                subscribe(person.camera);
+                sized(person.camera, SPOTLIGHT_LAYER);
+                const key = `${person.identity}:stage-camera`;
+                wanted.add(key);
+                this.ensureTile(hall, key, person, person.camera, session, this.stageContainer);
+            }
+        }
+
         // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
         const waiting = this.plan.strip && this.plan.cameras === null ? hall.people.unvouched : [];
 
@@ -1024,7 +1065,7 @@ export class ParticipantVideo {
                 const key = `${person.identity}:camera`;
                 wanted.add(key);
                 this.ensureTile(hall, key, person, person.camera, session, this.containers.strip);
-            } else if (!loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity)) {
+            } else if (!loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity) && !this.isOnStage(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
@@ -1032,7 +1073,7 @@ export class ParticipantVideo {
         // Off the strip while their camera still goes out (they solve another round now, people.js onStrip()): let go, not
         // only hidden
         for (const person of hall.people.allCameras ?? []) {
-            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity)) {
+            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity) && !this.isOnStage(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
@@ -1045,7 +1086,10 @@ export class ParticipantVideo {
         const heard = new Set();
 
         for (const person of hall.people.voices ?? []) {
-            if (!this.plan.hear || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
+            // A guest on the stage is heard with the stage on air, as its hosts (a voice the server lists all the same)
+            const onAir = this.plan.stage?.live === true && this.isOnStage(person.identity);
+
+            if ((!this.plan.hear && !onAir) || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
                 continue;
             }
 
@@ -1375,9 +1419,20 @@ export class ParticipantVideo {
             && this.plan.speakAsOfMs >= hall.joinedAtMs;
     }
 
+    /** The lounge's microphone open now: the server lets this person speak, the page is shown, not held after a long while away */
+    loungeMicWanted(hall) {
+        return this.speaksNow(hall) && !this.away && !this.loungeMicHeld;
+    }
+
     async syncLoungeMicrophone(hall) {
         const session = hall.session;
-        const wanted = this.speaksNow(hall);
+
+        // The server closed the voice meanwhile: the next Microphone tap asks it again, nothing is held for it
+        if (!this.plan.speak) {
+            this.loungeMicHeld = false;
+        }
+
+        const wanted = this.loungeMicWanted(hall);
 
         if (session === null || hall.micBusy) {
             return;
@@ -1401,6 +1456,11 @@ export class ParticipantVideo {
                 hall.micPublished = false;
                 hall.micBusy = false;
                 this.changed();
+
+                // Wanted again while it was being unpublished (hidden and shown again quickly, the voice opened again)
+                if (this.hall === hall && this.loungeMicWanted(hall)) {
+                    this.syncLoungeMicrophone(hall);
+                }
             }
 
             return;
@@ -1417,7 +1477,7 @@ export class ParticipantVideo {
                 const stream = await this.getMicrophone();
                 const track = stream?.getAudioTracks?.()[0] ?? null;
 
-                if (this.hall !== hall || !this.speaksNow(hall)) {
+                if (this.hall !== hall || !this.loungeMicWanted(hall)) {
                     track?.stop?.();
                 } else {
                     hall.mic = track;
@@ -1444,10 +1504,81 @@ export class ParticipantVideo {
 
         this.changed();
 
-        // The plan moved on meanwhile (closed again)
-        if (this.hall === hall && this.speaksNow(hall) !== (hall.mic !== null)) {
+        // The plan moved on meanwhile (closed again, the page hidden)
+        if (this.hall === hall && this.loungeMicWanted(hall) !== (hall.mic !== null)) {
             this.syncLoungeMicrophone(hall);
         }
+    }
+
+    /**
+     * The page hidden (`hidden`) or shown again after `awayMs` (puzzler_away.js): on a phone (`microphones`; a computer's
+     * hidden tab keeps them) every open microphone of this page is stopped at once - the track, not a mute (nothing of
+     * the pocket is heard, the phone may let the page sleep). Back
+     * within BACK_BY_ITSELF_MS they open again by themselves as they were (the studio's muted stays muted); later -
+     * iOS would ask again without a tap - one tap: the lounge's Microphone (resumeLoungeMicrophone()), the studio's
+     * Unmute (toggleMicrophone()). What the server decided meanwhile (62 s without the page: the voice closed, the guest
+     * ended) wins as ever.
+     */
+    pageAway(hidden, awayMs = 0, { microphones = true } = {}) {
+        if (hidden === true) {
+            // A computer's hidden tab keeps its microphone, as hosts' pages and calls do (Jan, 2026-12-22)
+            if (this.away || !microphones) {
+                return;
+            }
+
+            this.away = true;
+            const hall = this.hall;
+
+            if (hall.mic !== null) {
+                // Stopped in this very task; unpublished by the sync (the page may sleep before an await comes back)
+                hall.mic.stop?.();
+                this.loungeMicHeld = true;
+                this.syncLoungeMicrophone(hall);
+            }
+
+            this.stopStudioMicrophone();
+            this.changed();
+
+            return;
+        }
+
+        // Every platform: the voice context resumes by itself a moment later
+        this.audioGraceUntilMs = this.now() + AUDIO_RESUME_GRACE_MS;
+
+        if (!this.away) {
+            this.changed();
+
+            return;
+        }
+
+        this.away = false;
+
+        if (Number.isFinite(awayMs) && awayMs <= BACK_BY_ITSELF_MS) {
+            this.loungeMicHeld = false;
+
+            if (this.studio !== null && this.studio.micHeld) {
+                this.studio.micHeld = false;
+                this.askStudioMicrophone(this.studio);
+            }
+        } else if (this.studio?.micHeld === true) {
+            // Muted on air until the tap: the hosts see a muted guest, never one who seems to talk
+            this.studio.micMuted = true;
+        }
+
+        this.syncLoungeMicrophone(this.hall);
+        this.changed();
+    }
+
+    /** The lounge's Microphone tapped while it is held after a long while away - inside the tap (the browser may ask) */
+    resumeLoungeMicrophone() {
+        this.loungeMicHeld = false;
+        this.hall.micError = null;
+        this.syncLoungeMicrophone(this.hall);
+    }
+
+    /** A microphone of this page captures now (the audio session's `play-and-record`, puzzler_away.js) */
+    microphoneOpen() {
+        return this.hall.mic !== null || (this.studio?.mic ?? null) !== null;
     }
 
     /**
@@ -1466,8 +1597,13 @@ export class ParticipantVideo {
         showCamera = false,
         cameraAsOfMs = null,
         tiles = [],
+        // F3: the lounge table this person sits at (its id) - the video is there instead of the hall; `onTableRefused` when
+        // its key was refused or the room ended them (the page reads the venue and goes back to the hall)
+        table = null,
+        onTableRefused = null,
     } = {}) {
         this.loungeJoined = typeof onHallJoined === 'function' ? onHallJoined : null;
+        this.tableRefused = typeof onTableRefused === 'function' ? onTableRefused : null;
         const loungeTiles = Array.isArray(tiles) ? tiles.filter((tile) => typeof tile?.identity === 'string' && tile.element) : [];
         this.apply({
             voices: Array.isArray(voices) ? [...voices] : null,
@@ -1481,6 +1617,7 @@ export class ParticipantVideo {
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
             // The same tiles again keep the same plan (apply() compares by reference)
             loungeTiles: sameTiles(this.plan.loungeTiles, loungeTiles) ? this.plan.loungeTiles : loungeTiles,
+            table: typeof table === 'string' && table !== '' ? table : null,
         });
     }
 
@@ -1509,14 +1646,23 @@ export class ParticipantVideo {
     loungeStatus() {
         return {
             inHall: this.hall.role !== null && this.hall.session !== null,
+            // F3: this device has a part in the room (hall or table) - joining it may only take a moment. Without one (a
+            // second screen, not ready) the video never comes here: a table is a chat
+            videoRole: this.hall.role !== null,
             // video_reach.js: the server could not be reached UNREACHABLE_AFTER times in a row
             unreachable: this.hall.status === 'unreachable',
             micOn: this.hall.micPublished,
+            // Stopped while the page was away a long while, the server still lets them speak: one tap opens it again
+            micHeld: this.loungeMicHeld && this.plan.speak === true,
             micError: this.hall.micError,
             // F2: the camera goes out now (the round's or the lounge's), this device may show it to the lounge (it holds the
             // camera in the hall), and the lounge's is on
             publishing: this.hall.published !== null,
             canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
+            // F3: the round's camera goes out (Get ready between rounds): no table room meanwhile - the table is a chat
+            roundCamera: this.plan.publish === true,
+            // F3: hosts in the table's room now - "A moderator is here" also before the venue says so
+            tableModerators: this.hall.table !== null && this.hall.session !== null ? this.hall.people.moderators.length : 0,
             cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
             // Whose picture did not come (watchPictures()): their tiles show the name alone
             withoutPicture: [...this.hall.loungeTiles.values()].filter((tile) => tile.withoutPicture).map((tile) => tile.identity),
@@ -1591,7 +1737,7 @@ export class ParticipantVideo {
         }
     }
 
-    /** Does the stage show this host's camera now? */
+    /** Does the stage show this camera now - a host's, or a guest's (People on the stage)? */
     isOnStage(identity) {
         return this.stageContainer !== null && this.plan.stage?.cameras.includes(identity) === true;
     }
@@ -1671,6 +1817,8 @@ export class ParticipantVideo {
             micPublished: null,
             micMuted: this.studioStartsMuted,
             micError: null,
+            // Stopped while the page was hidden (pageAway()): asked again on return, or by the Unmute tap
+            micHeld: false,
             asking: false,
             stopped: false,
         };
@@ -1727,16 +1875,31 @@ export class ParticipantVideo {
         this.studioEvent({ type: 'connected' });
         this.syncStudio();
 
-        // The microphone - asked for now, once; the camera is the one already open, never asked for again
-        if (studio.mic === null && !studio.asking && studio.micError === null) {
+        // The microphone - asked for now; the camera is the one already open, never asked for again
+        await this.askStudioMicrophone(studio);
+    }
+
+    /** The studio's microphone asked for - once on joining, again after the page was hidden (pageAway()) */
+    async askStudioMicrophone(studio) {
+        // Asked while the page is hidden: asked on return instead (the return path asks what is held)
+        if (this.away && studio.mic === null && studio.micError === null && !studio.stopped) {
+            studio.micHeld = true;
+        }
+
+        if (studio.mic === null && !studio.asking && studio.micError === null && !studio.micHeld && !this.away) {
             studio.asking = true;
 
             try {
                 const stream = await this.getMicrophone();
                 const track = stream?.getAudioTracks?.()[0] ?? null;
 
-                if (this.studio !== studio || studio.stopped) {
+                if (this.studio !== studio || studio.stopped || this.away || studio.micHeld) {
                     track?.stop?.();
+
+                    // Came while the page was hidden: thrown away now, asked for again on return
+                    if (this.studio === studio && !studio.stopped) {
+                        studio.micHeld = true;
+                    }
                 } else {
                     studio.mic = track;
                 }
@@ -1749,6 +1912,32 @@ export class ParticipantVideo {
 
         this.syncStudio();
         this.changed();
+    }
+
+    /** The page hidden: the studio's microphone stopped in this very task and unpublished - asked again on return */
+    stopStudioMicrophone() {
+        const studio = this.studio;
+
+        if (studio === null || studio.stopped) {
+            return;
+        }
+
+        // Still being asked for: what comes is thrown away (askStudioMicrophone()) and asked for again on return
+        if (studio.mic === null) {
+            studio.micHeld = studio.micHeld || studio.asking;
+
+            return;
+        }
+
+        const track = studio.mic;
+        studio.mic = null;
+        studio.micHeld = true;
+        track.stop?.();
+
+        if (studio.micPublished !== null) {
+            studio.micPublished = null;
+            studio.room.session?.unpublish?.(track)?.catch?.(() => {});
+        }
     }
 
     studioLost(studio) {
@@ -1776,8 +1965,12 @@ export class ParticipantVideo {
             studio.micPublishing = true;
             // Muted before a rejoin: silent from the first moment, not once the publishing is done - it may be on the stream
             studio.mic.enabled = !studio.micMuted;
-            session.publish(studio.mic, { source: SOURCE_MICROPHONE }).then((publication) => {
-                if (studio.room.session === session) {
+            const track = studio.mic;
+            session.publish(track, { source: SOURCE_MICROPHONE }).then((publication) => {
+                // Stopped meanwhile (the page hidden): the publication of a dead track goes
+                if (studio.mic !== track) {
+                    session.unpublish?.(track)?.catch?.(() => {});
+                } else if (studio.room.session === session) {
                     studio.micPublished = publication;
 
                     // Pressed while it was being published
@@ -1789,6 +1982,12 @@ export class ParticipantVideo {
                 studio.micError = studio.micError ?? 'PublishError';
             }).finally(() => {
                 studio.micPublishing = false;
+
+                // A new microphone came while the old one was being published (back from the background)
+                if (studio.mic !== null && studio.mic !== track && this.studio === studio) {
+                    this.syncStudio();
+                }
+
                 this.changed();
             });
         }
@@ -1845,6 +2044,16 @@ export class ParticipantVideo {
         const studio = this.studio;
 
         if (studio === null) {
+            return false;
+        }
+
+        // Stopped while the page was away a long while: this tap asks for it again (the browser may ask too) - unmuted
+        if (studio.micHeld && studio.mic === null) {
+            studio.micHeld = false;
+            studio.micMuted = false;
+            studio.micError = null;
+            this.askStudioMicrophone(studio);
+
             return false;
         }
 
@@ -1995,7 +2204,8 @@ export class ParticipantVideo {
             return false;
         }
 
-        const contextStopped = this.audioContext !== null && this.audioContext.state !== 'running';
+        // Shown again a moment ago: the context resumes by itself (puzzler_away.js) - no "Tap to hear" for that moment
+        const contextStopped = this.audioContext !== null && this.audioContext.state !== 'running' && this.now() >= this.audioGraceUntilMs;
         const roomBlocked = [this.hall, this.studio?.room].some((room) => room?.session?.room?.canPlaybackAudio === false);
 
         return contextStopped || roomBlocked;
@@ -2056,6 +2266,14 @@ export class ParticipantVideo {
         this.letGo(hall);
         await hall.link?.close();
     }
+}
+
+/**
+ * F3: the lounge table the video is at by this plan - never while the round's camera goes out (`publish`, Get ready
+ * between rounds): the round's plan always wins, the table is a chat meanwhile
+ */
+function tableOf(plan) {
+    return plan.publish !== true && typeof plan.table === 'string' && plan.table !== '' ? plan.table : null;
 }
 
 function sameTiles(a, b) {

@@ -467,6 +467,83 @@ only** - a host may share the page's screen, so the card never shows more than a
   e.g. the reveal list, so only the card's answers are checked), `OnlineWatchTextsTest` (the hosts' words = the watch
   page's in all six locales), two scenarios in `tests/online-watch-harness.mjs`.
 
+## As built: the puzzler's page in the background (2026-12-22, branch `online-puzzler-away`)
+
+What the compete page does when the phone switches apps, is locked or the tab is hidden - the puzzler's half of the iOS
+background research of 2026-12-22 (the hosts' half: venue-parts.md §3 "As built: the host stays on air", #1138). The
+platforms: iOS mutes the camera of a hidden page (the others get black frames) and may suspend the page within seconds,
+Safari keeps an open microphone capturing (the page then stays awake), Android releases the camera and freezes the page
+after a minute. One module decides: `assets/online/puzzler_away.js` (`PuzzlerAway`, the controller is its host - no DOM,
+timers and navigator injected); the controller only calls it.
+
+- **Away at once:** on `visibilitychange` to hidden and on `pagehide` (once per hiding) the page sends one heartbeat
+  with `visible: false` as a `keepalive` request, in that very task (the page may never run again before the person is
+  back). Its body is the controller's `heartbeatBody()` - the same builder `beat()` uses, so the characterisation-pinned
+  key set stays exactly as it was (no new key). It goes beside the one-beat-at-a-time guard and its answer is ignored.
+  The control room shows "page hidden" from it at once, instead of "solving, camera ok" until the beats stop (45 s →
+  offline, unchanged).
+- **On a phone every open microphone stops** (`mobile_device.js` `isMobileDevice()`; the track stopped in that task,
+  then unpublished - not a mute, so nothing of the pocket is heard and the phone may let the page sleep): the lounge's
+  Microphone and the studio on air (`compete_video_runtime.js` `pageAway(…, {microphones})`). **A computer's hidden tab
+  keeps its microphone**, as the hosts' pages and calls do (Jan, 2026-12-22). Back within `BACK_BY_ITSELF_MS` (50 s -
+  iOS asks again for a capture idle over a minute, plus the 2 s recheck; the twin of host_away.js `AUTO_BACK_MS`) they
+  open again by themselves as they were - a muted studio guest from the first moment muted; a microphone asked for
+  while hidden, or arriving then, is thrown away and asked again on return (`studio.micHeld`), and one wanted again
+  while its unpublish is still under way opens once that is done. Later one tap - **in our apps too** (nothing prompts
+  there, but a microphone opening by itself in a pocket is worse than a tap): the lounge shows its Microphone off with
+  "Your microphone turned off while you were in another app. Tap Microphone to talk again." (`compete.lounge.mic_held`;
+  the tap opens it again without asking the server, `resumeLoungeMicrophone()`), the studio shows the guest muted (the
+  hosts never see one who seems to talk) and Unmute asks for the microphone inside the tap. The server's rules are
+  unchanged: a page silent for 62 s loses its lounge voice and camera place, a studio guest is ended - then the page
+  shows what the server says, nothing is held for it. A video runtime made while the page is hidden on a phone starts
+  away.
+- **The camera back:** the 600 ms reopen of an `idle` / `ended` camera stays; new: a camera still `muted`
+  `CAMERA_RECHECK_MS` (2 s) after the page shows is taken again (iOS regressions left it muted). For those 2 s the red
+  camera banner waits while the camera was not tried again yet - `muted` (iOS mostly gives it back at once), `ended` /
+  `idle` (Android let it go; reopened after 600 ms) - a red flash would only frighten; a reopen tried and failed is red
+  at once, a camera still gone after the recheck too. Back after a long while (not in the apps, where nothing prompts and the camera comes back by itself) no
+  camera is opened by itself (`ensureCamera()` waits for a tap - a prompt nobody tapped for is a surprise), and the
+  existing camera banner says calmly **"Tap to turn your camera back on"** (`compete.screen.camera_back`, info colours,
+  no pulse, no red frame); also while iOS still holds it after the recheck. A reopen that failed (refused, busy, gone,
+  unavailable) is the red "The camera is off" as ever. Its tap is the banner's own (`restartCamera`), on Get ready the
+  camera row's Try again. One banner, never two. A camera that unmutes by itself ends it all. The red frame is
+  `.compete:has(banner):not(:has(calm variant))` - never a `:has()` inside a `:has()`, which browsers drop whole
+  (`NestedHasSelectorTest`).
+- **Sound back:** on return the beeps' context (`Beeps.resume()`, byte-identical with #1138's) and the voice context
+  resume where the browser lets them without a tap (`suspended`, WebKit's `interrupted`); a context that never had its
+  tap waits for "Tap here once" as ever; a countdown scheduled on a context that stood still is dropped and planned
+  again from the server's clock once the context's resume has resolved (that render; `PuzzlerAway.countdown()` puts
+  nothing on a context that is not running). For 1.5 s after the return the video's "Tap to hear"
+  waits (`AUDIO_RESUME_GRACE_MS`: the resume is under way). While hidden **on a phone** (`mobile_device.js`
+  `isMobileDevice()`, byte-identical with #1138's) the voice context is suspended - the lounge, the talk, the host's
+  voice; behind a computer's tab they play on. The beeps keep their context: GO and time's up are heard from the pocket.
+- **Silent switch (Jan, 2026-12-22): only around GO and time's up.** `navigator.audioSession.type = 'playback'` from
+  `LOUD_BEFORE_MS` (2 s) before the countdown's first beep until `LOUD_AFTER_MS` (1.5 s) after GO's tone, and for the
+  time's-up alarm (its tones + 1.5 s) - `PuzzlerAway.countdown()` / `alarm()`, which the controller calls instead of
+  the beeps' own (practice too) - then the default (`auto`, what the site had) right after. Each window ends by itself
+  (a cancelled countdown ends its own at once, never a sounding alarm's); hiding the page ends any window whose end has
+  passed while its timer stood still. A countdown meeting a context stopped without a hiding (a call, Siri) asks it to
+  run again and is planned by the render after. `play-and-record` only if a microphone is open during such a window (`AudioSessionHold`, told by
+  the video page's tick). The rest of the time the page follows the switch and mixes with the puzzler's own music: the
+  hosts' voices, the lounge, the talk. Nothing where the browser has none (Chrome, Firefox, iOS before 16.4; the effect
+  on the switch from iOS 17), nothing while the beeps are not unlocked. The Beeps switch stays.
+- **Voice context helpers** moved to `assets/online/page_voice.js` (`createVoiceContext`, `unlockVoiceContext`,
+  `resumeContext`) - `compete_controller.js` did not grow.
+- **Only a real phone can tell:** whether iOS suspends at once or keeps the page awake, whether a muted camera counts as
+  idle for the re-prompt, Control Center / App Switcher (probably no visibilitychange), whether `playback` set 2 s ahead
+  really plays the beeps through the switch (and the music ducks only for those seconds), whether the switch of the
+  category mid-page glitches a tone, Android Chrome's background microphone, the Android app's tab switch (no
+  visibilitychange there - native-chrome.md). Checklist: the research's §"Real-iPhone checklist".
+- **Tests:** `tests/online-compete-harness.mjs` (the module: one away beat with the pinned keys, the microphones told,
+  a computer's kept, the voice paused on a phone only, the sound resumed and the countdown planned after it, the camera
+  rechecked / held for a tap / in the apps by itself, a failed reopen red, the silent switch's windows),
+  `tests/online-compete-page-harness.mjs` (the real controller, emulated visibility and track mute: the keepalive beat,
+  the 2 s recheck, the calm banner and its tap), `tests/online-compete-video-harness.mjs` (the lounge's and the studio's
+  microphones stopped at once, back by themselves or by a tap, an unpublish under way, a studio microphone asked or
+  arriving while hidden, a computer's kept, a runtime made hidden, "Tap to hear" held for the resume),
+  `tests/online-lounge-panel-harness.mjs` (the held microphone's line and tap), `NestedHasSelectorTest`. The lobby's "Planned start"
+  reads two-digit hours (`plannedStartText()`, English in 24 hours: "06:28").
+
 ## As built: Stream C (the join link)
 
 - **Organiser:** the "Join link" card on the Online timing page (`templates/online_rounds/_join_link_card.html.twig`,

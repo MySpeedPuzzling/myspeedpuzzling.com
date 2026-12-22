@@ -234,13 +234,13 @@ changing behaviour; update both when behaviour changes.
   `no-store`; others: shared by the owner - off by default -, results published, public event, not private, no block
   either way; download = owner only); results page partial `round_results/_timelapse_videos.html.twig`. In the Blocklist,
   PrivateProfile and Draft canaries (`OnlineTimelapseScene`).
-- **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part (stage, board, result
-  window, lounge, messages, winner, advance) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
+- **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part is
+  `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
   mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that
   element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
   caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`. A panel that reads goes through
   `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
-  `resumed()` (page shown / online again).
+  `resumed()` (page shown / online again). Hidden page, silent switch (GO/time's up only): `puzzler_away.js`.
 - **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
   /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s - every
   answer shared by an event's pages goes through `SharedAnswers`, read its rule first; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).

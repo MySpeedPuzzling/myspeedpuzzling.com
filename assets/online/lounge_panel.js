@@ -822,7 +822,19 @@ export function createLoungePanel({
         draw();
     };
 
-    const micPressed = () => voice(voiceView(answer).state === 'speaking' ? 'stop' : 'open');
+    // The microphone stopped while the page was away a long while (compete_video_runtime.js pageAway()), the voice still
+    // open on the server: shown off, and the one tap opens it again - nothing is asked of the server
+    const micHeld = () => context.video?.()?.loungeStatus?.()?.micHeld === true;
+    const micPressed = () => {
+        if (voiceView(answer).state === 'speaking' && micHeld()) {
+            context.video?.()?.resumeLoungeMicrophone?.();
+            draw();
+
+            return;
+        }
+
+        voice(voiceView(answer).state === 'speaking' ? 'stop' : 'open');
+    };
     const handPressed = () => voice(voiceView(answer).state === 'in_line' ? 'stop' : 'hand');
 
     // F2: the person's camera for the lounge - the server decides; `auto` = "camera as it was" (asked once, by itself)
@@ -1210,6 +1222,8 @@ export function createLoungePanel({
             line = refusalText(view.reason);
         } else if (view.state === 'chat_only') {
             line = answer.me.roundVideo === true ? context.t('lounge_chat_only_here') : context.t('lounge_chat_only');
+        } else if (view.state === 'speaking' && micHeld()) {
+            line = context.t('lounge_mic_held');
         } else if (view.state === 'speaking') {
             line = context.t('lounge_speaking');
         } else if (view.state === 'in_line') {
@@ -1232,7 +1246,7 @@ export function createLoungePanel({
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
-        const micOn = view.state === 'speaking';
+        const micOn = view.state === 'speaking' && !micHeld();
         const micIcon = element.ownerDocument.createElement('i');
         micIcon.className = `bi ${micOn ? 'bi-mic-fill' : 'bi-mic-mute'} me-1`;
         micIcon.setAttribute('aria-hidden', 'true');

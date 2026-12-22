@@ -369,8 +369,18 @@ html:has(.compete) body {
     animation: compete-pulse 1.4s ease-in-out infinite;
 }
 
-.compete:has(.compete-banner--camera:not([hidden])) {
+// The red frame: the camera alert shown, not its calm variant. Never a :has() inside a :has() - browsers drop the
+// whole rule (NestedHasSelectorTest)
+.compete:has(.compete-banner--camera:not([hidden])):not(:has(.compete-banner--camera > [data-compete-show='cameraAlertBack']:not([hidden]))) {
     box-shadow: inset 0 0 0 6px #b42318;
+}
+
+// Back from the background and the camera not back by itself (puzzler_away.js): calm - one tap, nothing went wrong
+.compete-banner--camera:has(> [data-compete-show='cameraAlertBack']:not([hidden])) {
+    background: var(--compete-info-bg);
+    color: var(--compete-info);
+    animation: none;
+    cursor: pointer;
 }
 
 .compete-banner--notice {

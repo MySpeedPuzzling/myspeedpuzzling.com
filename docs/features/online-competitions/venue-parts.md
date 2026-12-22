@@ -1801,6 +1801,11 @@ row).
   open camera. Portrait only, no sheet added (the chat stays the non-modal dialog Back closes).
 - **Not built**: the tile's time, "Paused" while iOS holds the camera in the background (the tile just freezes), the
   stage tile of Part E (Speaker shows hosts and voices until the stage exists), applause.
+- **The page in the background** (2026-12-22, join-link.md "As built: the puzzler's page in the background"): the
+  lounge's Microphone and the studio on air are stopped while the page is hidden on a phone (the track, not a mute; a
+  computer's hidden tab keeps them) and come back
+  by themselves within 50 s, later by one tap (the lounge's line `compete.lounge.mic_held`, the studio's Unmute); on a
+  phone the lounge's and the talk's sound pauses while hidden; the page tells the hosts at once (one keepalive beat).
 - **Tests**: `LoungeCamerasTest` (shown / hidden, refusals, Hands only, stop is sticky + allow, take out and ban, block,
   the secret rule, prune, solving again, a row following a new page, an unknown person fails closed),
   `ApiLoungeControllerTest` (no video = `not_in_room`, still solving, stop / allow through the moderation page,

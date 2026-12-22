@@ -29,6 +29,8 @@ import { BURST_CONTENT_TYPE, createFrameBuffer } from '../online/frame_buffer.js
 import { Camera } from '../online/camera.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { Beeps } from '../online/beeps.js';
+import { PuzzlerAway } from '../online/puzzler_away.js';
+import { createVoiceContext, unlockVoiceContext } from '../online/page_voice.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
 import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
@@ -449,6 +451,8 @@ export default class extends Controller {
         this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.requestRender() }).attach();
         this.beeps = new Beeps();
+        // The page in the background: away at once, microphones stopped, camera and sound back (puzzler_away.js)
+        this.away = new PuzzlerAway({ host: this });
 
         // Loaded again after "I'm ready" (a reload, a discarded tab): the screen lock at once where a browser grants it
         // without a tap (Chrome); Safari waits for the first tap, the sound everywhere - "Tap here once" asks for it
@@ -520,6 +524,7 @@ export default class extends Controller {
         this.wakeLock.release();
         this.wakeLock.detach();
         this.beeps.close();
+        this.away.close();
         this.clock.close();
         this.eventsOutbox?.close();
         this.mediaOutbox?.close();
@@ -1767,7 +1772,10 @@ export default class extends Controller {
         this.onOnline = () => this.cameOnline();
         this.onFirstTap = () => this.anyTap();
         this.onTapOver = () => this.tapOver();
-        this.onPageHide = () => markAlive(this.storage, this.participantId, this.roundId, Date.now());
+        this.onPageHide = () => {
+            markAlive(this.storage, this.participantId, this.roundId, Date.now());
+            this.away.hidden();
+        };
         this.onBeforeUnload = createBeforeUnloadHandler(() => this.hasUnsent()
             || (this.competesHere() && !this.preview && COMPETING_SCREENS.includes(this.screen)));
 
@@ -2290,9 +2298,43 @@ export default class extends Controller {
         this.beat();
     }
 
+    // A beat's keys (pinned exactly) - also puzzler_away.js's away beat; null: no beat. Not entered in the round shown:
+    // beats too - the start of their own round comes with the answer
+    heartbeatBody() {
+        if (this.closed || this.preview || this.linkDead || !this.state?.round) {
+            return null;
+        }
+
+        const quality = this.clock.quality();
+        const settings = this.camera.settings();
+
+        return {
+            deviceId: this.deviceId,
+            roundId: this.state.round.id,
+            visible: document.visibilityState !== 'hidden',
+            camera: {
+                ok: this.camera.status === 'live',
+                w: settings.width ?? null,
+                h: settings.height ?? null,
+                fps: settings.frameRate ?? null,
+                facing: this.camera.facing,
+            },
+            detector: this.detectorTelemetry(),
+            clock: { offsetMs: quality.offsetMs, rttMs: quality.rttMs },
+            outbox: { events: this.eventsOutbox?.pendingCount() ?? 0, media: this.mediaOutbox?.pendingCount() ?? 0 },
+            // The start this page counts down to (or runs from) - "have the start" in the control room
+            startedAtMs: readClock(this.state)?.startedAtMs ?? null,
+            ready: this.progress.ready === true,
+            screen: this.screen,
+            // {id, sinceMs}, null while this page sends no camera into the video hall
+            connection: this.videoPage?.ownConnection?.() ?? null,
+        };
+    }
+
     async beat() {
-        // Not entered in the round shown: beats too - the start of their own round comes with the answer
-        if (this.closed || this.preview || this.linkDead || !this.state?.round || this.beating) {
+        const body = this.heartbeatBody();
+
+        if (body === null || this.beating) {
             return;
         }
 
@@ -2311,31 +2353,9 @@ export default class extends Controller {
         markAlive(this.storage, this.participantId, this.roundId, Date.now());
 
         try {
-            const quality = this.clock.quality();
-            const settings = this.camera.settings();
             const sentAt = Date.now();
             const sentServerMs = this.clock.serverNow();
-            const answer = await this.api.heartbeat({
-                deviceId: this.deviceId,
-                roundId: this.state.round.id,
-                visible: document.visibilityState !== 'hidden',
-                camera: {
-                    ok: this.camera.status === 'live',
-                    w: settings.width ?? null,
-                    h: settings.height ?? null,
-                    fps: settings.frameRate ?? null,
-                    facing: this.camera.facing,
-                },
-                detector: this.detectorTelemetry(),
-                clock: { offsetMs: quality.offsetMs, rttMs: quality.rttMs },
-                outbox: { events: this.eventsOutbox?.pendingCount() ?? 0, media: this.mediaOutbox?.pendingCount() ?? 0 },
-                // The start this page counts down to (or runs from) - "have the start" in the control room
-                startedAtMs: readClock(this.state)?.startedAtMs ?? null,
-                ready: this.progress.ready === true,
-                screen: this.screen,
-                // {id, sinceMs}, null while this page sends no camera into the video hall
-                connection: this.videoPage?.ownConnection?.() ?? null,
-            });
+            const answer = await this.api.heartbeat(body);
 
             if (this.closed || answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
                 return;
@@ -2867,7 +2887,8 @@ export default class extends Controller {
             return;
         }
 
-        if (!force && document.visibilityState === 'hidden') {
+        // Hidden, or back after a long while away (iOS would ask again without a tap): a tap opens it
+        if (!force && (document.visibilityState === 'hidden' || this.away?.camerasByItself() === false)) {
             return;
         }
 
@@ -2907,6 +2928,7 @@ export default class extends Controller {
         }
 
         this.element.dataset.facing = this.camera.facing;
+        this.away?.cameraChanged(this.camera.status);
 
         if (this.camera.status === 'live' && this.cameraLostRecorded) {
             this.cameraLostRecorded = false;
@@ -3008,7 +3030,8 @@ export default class extends Controller {
             this.notify(this.t('hidden_warning', { time: formatClock(hiddenMs) }), 'warning');
         }
 
-        // iOS unmutes the camera by itself; an ended one is opened again
+        // iOS unmutes the camera by itself; an ended one is opened again - one still muted later, the sound (puzzler_away.js)
+        this.away.shown(hiddenMs);
         window.setTimeout(() => this.ensureCamera(), REOPEN_DELAY_MS);
         this.requestRender();
     }
@@ -3244,9 +3267,9 @@ export default class extends Controller {
         } else if (view.screen === 'countdown' && screen === 'countdown') {
             // One device of a pairing has the sound (venue.md §4) - and its "Beeps before the start" is on (round_settings.js)
             if (startBeepsHere(this.deviceStorage, this.soundsHere())) {
-                this.beeps.scheduleCountdown(view.startedAtMs, serverNow);
+                this.away.countdown(view.startedAtMs, serverNow);
             } else {
-                this.beeps.cancelCountdown();
+                this.away.cancelCountdown();
             }
 
             this.once(`countdown:${startKey}`, () => this.record('countdown.seen', {
@@ -3254,7 +3277,7 @@ export default class extends Controller {
                 startedAtMs: view.startedAtMs,
             }));
         } else if (view.screen === 'waiting' || view.screen === 'scheduled') {
-            this.beeps.cancelCountdown();
+            this.away.cancelCountdown();
         }
 
         if (view.screen === 'running' && COMPETING_SCREENS.includes(screen) && !this.followsTeam()) {
@@ -3273,7 +3296,7 @@ export default class extends Controller {
         if (view.screen === 'ended' && this.sawRunning !== null && this.sawRunning === startKey) {
             this.once(`end:${startKey}`, () => {
                 if (screen === 'timeup' && this.soundsHere()) {
-                    this.beeps.alarm();
+                    this.away.alarm();
                 }
 
                 if (screen === 'timeup') {
@@ -3375,13 +3398,13 @@ export default class extends Controller {
         if (view.screen === 'countdown') {
             // The practice sounds as the real start will: "Beeps before the start" (round_settings.js)
             if (startBeepsHere(this.deviceStorage, true)) {
-                this.beeps.scheduleCountdown(practice.startedAtMs, serverNow);
+                this.away.countdown(practice.startedAtMs, serverNow);
             } else {
-                this.beeps.cancelCountdown();
+                this.away.cancelCountdown();
             }
         } else if (view.screen === 'ended' && practice.finishMs === null && !practice.alarmed) {
             practice.alarmed = true;
-            this.beeps.alarm();
+            this.away.alarm();
         }
     }
 
@@ -3625,7 +3648,10 @@ export default class extends Controller {
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
-        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !this.cameraSwitching && !['live', 'opening'].includes(this.camera.status));
+        const cameraBack = this.away.cameraBanner(this.camera.status);
+        this.setShown('cameraAlert', cameraBack !== 'wait' && competing && this.withCamera() && screen !== 'timeup' && !this.cameraSwitching && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraAlertBack', cameraBack === 'back');
+        this.setShown('cameraAlertOff', cameraBack !== 'back');
         this.setShown('cameraSwitchInRound', this.showsSwitchInRound(screen));
         this.setDisabled('cameraSwitchInRound', this.cameraSwitching);
         // Ready by itself before its clock synced (ready-step.md) - until the sync that keeps going comes
@@ -3849,7 +3875,7 @@ export default class extends Controller {
         }
 
         this.setShown('readyFilm', blocker === 'partner' && this.filmAsk === null);
-        this.setShown('cameraRetry', ['denied', 'unavailable', 'busy', 'error', 'ended', 'idle'].includes(this.camera.status));
+        this.setShown('cameraRetry', ['denied', 'unavailable', 'busy', 'error', 'ended', 'idle'].includes(this.camera.status) || this.away.cameraBanner(this.camera.status) === 'back');
         this.setShown('cameraSwitch', this.camera.status === 'live' && this.camera.offersSwitch());
         this.setShown('emptyMatButton', !this.progress.emptyMat && this.camera.status === 'live' && this.mayRecord());
     }
@@ -4014,43 +4040,19 @@ export default class extends Controller {
         this.secondScreen = this.videoConfig !== null && !this.preview && loadSecondScreen(this.storage, this.participantId);
     }
 
-    /**
-     * The host's voice plays through this page's own AudioContext (`roomOptions.webAudioMix`) - created and resumed inside
-     * a tap ("I'm ready", "Tap here once", Join, any tap while it is held back): browsers start sound only from one.
-     */
+    /** The host's voice plays through this page's own AudioContext - created and resumed inside a tap (page_voice.js) */
     voiceUnlock() {
         if (this.videoConfig === null || !videoOn(this.state)) {
             return;
         }
 
+        this.voiceContext ??= createVoiceContext(window);
+        unlockVoiceContext(this.voiceContext);
+
         try {
-            if (this.voiceContext === null) {
-                this.createVoiceContext();
-            }
-
-            const context = this.voiceContext;
-
-            if (context !== null && context.state !== 'running') {
-                context.resume?.()?.catch?.(() => {});
-                // iOS unlocks on a sound started by the tap itself
-                const source = context.createBufferSource();
-                source.buffer = context.createBuffer(1, 1, 22050);
-                source.connect(context.destination);
-                source.start(0);
-            }
-
             this.videoPage?.unlockAudio();
         } catch (e) {
             // Asked again with the next tap
-        }
-    }
-
-    createVoiceContext() {
-        try {
-            const AudioContextClass = window.AudioContext ?? window.webkitAudioContext ?? null;
-            this.voiceContext = AudioContextClass === null ? null : new AudioContextClass();
-        } catch (e) {
-            this.voiceContext = null;
         }
     }
 
@@ -4125,10 +4127,8 @@ export default class extends Controller {
                 return;
             }
 
-            if (this.voiceContext === null) {
-                // After a reload: created now, held until the first tap ("Tap here once")
-                this.createVoiceContext();
-            }
+            // After a reload: created now, held until the first tap ("Tap here once")
+            this.voiceContext ??= createVoiceContext(window);
 
             this.videoPage = new CompeteVideoPage({
                 api: this.api,

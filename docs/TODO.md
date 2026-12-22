@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
+- [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
+  the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
+- [ ] Real iPhone, silent switch on: the 3 beeps, GO and time's up heard (`audioSession` `playback` from 2 s before the
+  first beep / for the alarm only), the host's voice silent; the puzzler's own music keeps playing outside those seconds;
+  no tone cut by the category switch
+- [ ] Android Chrome: the microphone silent or live in the background; the Android app's tab switch (no
+  visibilitychange - a hidden signal from the shell, native-chrome.md)
+
 ## "Your event is live" pill (`docs/features/live-event-shortcut.md`, 2026-12-21, #1135)
 - [ ] Walk it on devices: the real list tap, Esc on the web, system Back closing the list in the Android app, the iOS sheet, above both tab bars
 - [ ] An event edited (moved, published, rejected, rounds, a stopwatch started early or late, a new maintainer or team member) reaches the pill only after its 3 minutes - participant changes are forgotten after the commit; forget the event's people on those edits too if it matters

@@ -14,6 +14,8 @@ readonly final class AdminQueueCounts
         public int $changeRequests,
         public int $mergeRequests,
         public int $puzzleApprovals,
+        // "Is this one box?" (docs/features/multi-box/README.md)
+        public int $puzzleBoxes,
         public int $timeVerification,
         public null|int $competitionApprovals,
         public null|int $oauth2Requests,

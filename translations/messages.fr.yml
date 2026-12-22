@@ -7633,6 +7633,10 @@ account_activity:
         account_deletion_requested: "Suppression du compte demandée"
         sign_in_code_used: "Connexion avec un code reçu par e-mail"
         sign_in_code_failed: "Code de connexion erroné saisi"
+        admin_two_factor_enabled: "Double authentification administrateur activée"
+        admin_two_factor_passed: "Code de double authentification administrateur accepté"
+        admin_two_factor_failed: "Code de double authentification administrateur erroné saisi"
+        admin_two_factor_reset: "Double authentification administrateur réinitialisée"
 
 account_deletion:
     store_notice:

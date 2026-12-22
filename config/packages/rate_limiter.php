@@ -209,6 +209,13 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
+            // Codes of the admin pages' second factor, per admin (whoever tries is signed in as them already): 240 guesses
+            // a day at most against three valid codes out of a million. A right one gives the tries back
+            'admin_two_factor' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '1 hour',
+            ],
             // The apps' social sign-in (docs/features/mobile-apps/social-sign-in.md): begin (app WebView) and start
             // (system browser) mint a verifier / an OAuth state each. A sign-in is a tap or two; generous for venue NATs
             'native_auth_ip' => [

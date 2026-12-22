@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{# Admin only, English only - docs/features/auth-hardening/admin-two-factor.md #}
+
+{% block title %}Two-factor sign-in{% endblock %}
+
+{# An admin page asked for inside a Turbo frame lands here too: leave the frame, load the whole page #}
+{% block page_stylesheets %}<meta name="turbo-visit-control" content="reload">{% endblock %}
+
+{% block content %}
+    <div class="mx-auto" style="max-width: 26rem">
+        <h1 class="h3">Two-factor sign-in</h1>
+        {% if new_backup_codes %}
+            <div class="alert alert-warning" role="alert">
+                <p class="fw-medium mb-2">Save these backup codes now - they are shown only once.</p>
+                <p class="mb-2">Each one works once, when you do not have your phone.</p>
+                <ul class="list-unstyled font-monospace mb-0">
+                    {% for code in new_backup_codes %}<li>{{ code }}</li>{% endfor %}
+                </ul>
+            </div>
+            <a class="btn btn-primary w-100 mb-4" href="{{ continue_to }}">I saved them, continue</a>
+        {% endif %}
+
+        <p>On since {{ enabled_at|date('j M Y') }}. Backup codes left: {{ backup_codes_left }}.</p>
+
+        <form method="post" action="{{ path('admin_two_factor') }}" class="mb-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <button type="submit" name="action" value="backup_codes" class="btn btn-outline-secondary w-100">Make new backup codes</button>
+        </form>
+        <form method="post" action="{{ path('admin_two_factor') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <button type="submit" name="action" value="reset" class="btn btn-outline-secondary w-100">Set up another authenticator app</button>
+        </form>
+        <p class="fs-sm text-muted mt-2">New backup codes replace the old ones. Another app replaces this one and signs every trusted device out of the admin pages.</p>
+    </div>
+{% endblock %}

@@ -7641,6 +7641,10 @@ account_activity:
         account_deletion_requested: "Žádost o smazání účtu"
         sign_in_code_used: "Přihlášení kódem z e-mailu"
         sign_in_code_failed: "Zadán špatný přihlašovací kód"
+        admin_two_factor_enabled: "Zapnuto dvoufázové ověření správce"
+        admin_two_factor_passed: "Přijat kód dvoufázového ověření správce"
+        admin_two_factor_failed: "Zadán špatný kód dvoufázového ověření správce"
+        admin_two_factor_reset: "Dvoufázové ověření správce zrušeno"
 
 account_deletion:
     store_notice:

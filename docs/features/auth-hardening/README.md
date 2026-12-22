@@ -13,7 +13,7 @@ Status: **planned** (scope confirmed by Jan 2026-07-31). Follow-up to the Auth0 
 | Instagram login | **NO — not technically possible.** Meta shut down the Instagram Basic Display API (Dec 2024); Instagram has no OIDC identity provider. Facebook Login is Meta's offering. |
 | Admin per-user login history view | Not now (future — trivial once audit log exists) |
 | New-device alert emails | Not now |
-| 2FA (TOTP), GeoIP enrichment, HIBP warn-at-login | Not now |
+| 2FA (TOTP) for players, GeoIP enrichment, HIBP warn-at-login | Not now |
 | Storage | **Postgres**, same DB. At ~10k users we expect 1–2k auth events/day — a few MB/year. A plain indexed table + retention prune beats any separate store (ClickHouse/Loki = ops burden for zero benefit at this scale), stays joinable to `user_account`, and rides the existing backup pipeline. |
 
 ## Account e-mail is the single source of truth (2026-09-23)
@@ -63,6 +63,7 @@ patient IP (5 a minute = 7,200 a day). `PasswordGuessGuard` counts **wrong passw
 - New passwords: `NotCommonPassword`, a short fixed list plus one character repeated. No strength estimator, no breach
   lookup (decision of 2026-07-30 stands).
 - Open: `docs/TODO.md` "Password guessing".
+The admin pages also ask for a second factor: [`admin-two-factor.md`](admin-two-factor.md).
 
 ## Workstream A — Auth audit trail
 

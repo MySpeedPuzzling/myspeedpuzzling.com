@@ -8075,6 +8075,10 @@ account_activity:
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
+        admin_two_factor_enabled: "Admin two-factor sign-in turned on"
+        admin_two_factor_passed: "Admin two-factor code accepted"
+        admin_two_factor_failed: "Wrong admin two-factor code entered"
+        admin_two_factor_reset: "Admin two-factor sign-in reset"
 
 account_deletion:
     store_notice:

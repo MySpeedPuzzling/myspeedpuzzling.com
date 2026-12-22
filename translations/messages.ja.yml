@@ -7565,6 +7565,10 @@ account_activity:
         account_deletion_requested: "アカウント削除のリクエスト"
         sign_in_code_used: "メールで届いたコードでサインイン"
         sign_in_code_failed: "誤ったサインインコードの入力"
+        admin_two_factor_enabled: "管理者の2段階認証を有効化"
+        admin_two_factor_passed: "管理者の2段階認証コードを承認"
+        admin_two_factor_failed: "誤った管理者の2段階認証コードの入力"
+        admin_two_factor_reset: "管理者の2段階認証をリセット"
 
 account_deletion:
     store_notice:

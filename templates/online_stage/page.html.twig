@@ -135,6 +135,11 @@
                     </section>
 
                     <aside class="online-stage-side" aria-labelledby="online-stage-slides-title">
+                        {#-
+                            The day's round now: its puzzle as its puzzlers see it, from the state (StageHostView `puzzle`) -
+                            beside the preview, so the scenes, Mute and Off air keep their place on the first screen
+                        -#}
+                        {% if video %}{{ include('online_rounds/_host_puzzle.html.twig', {zone: puzzle_zone, reserved: puzzle_card}, with_context: false) }}{% endif %}
                         <h2 class="h6" id="online-stage-slides-title">{{ 'online_stage.slides.title'|trans }}</h2>
                         <p class="small">{{ 'online_stage.slides.help'|trans }}</p>
                         {# A held slide is free on a day once that day's first round started (StageDays::dayStarted()) - said only where it matters #}

@@ -14,7 +14,8 @@ use Symfony\Component\Process\Process;
  * what each refused token request means, the studio's tiles - a shared screen, the hosts, the guests, each keeping its
  * place - and its sounds, the grid on a phone and a wide screen, the number watching, the curtain, the round's clock
  * and the sound button - and the puzzle card (assets/online/watch_puzzle.js: read at load, on the push, at the reveal
- * moment). Every scenario must report "ok".
+ * moment, on a reopened stream) and its copy on the hosts' pages (assets/online/host_puzzle.js: the control room's
+ * read, the stage tab's state). Every scenario must report "ok".
  */
 final class OnlineWatchScriptTest extends TestCase
 {
@@ -30,7 +31,7 @@ final class OnlineWatchScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(25, count($results));
+        self::assertGreaterThanOrEqual(29, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

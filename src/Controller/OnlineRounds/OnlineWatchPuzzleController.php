@@ -81,11 +81,7 @@ final class OnlineWatchPuzzleController extends AbstractController
         $puzzle = $this->onlineRoundPuzzle->forRound($round->id->toString(), $now);
 
         $response = OfficialResultsApi::json([
-            'round' => [
-                'puzzle' => OnlineRoundPuzzleWire::puzzle($puzzle),
-                'puzzleReveal' => OnlineRoundPuzzleWire::reveal($round, $puzzle, $clock->startedAtMs),
-                'startedAtMs' => $clock->startedAtMs,
-            ],
+            'round' => OnlineRoundPuzzleWire::card($round, $puzzle, $clock->startedAtMs),
             'serverNowMs' => RoundClock::milliseconds($now),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

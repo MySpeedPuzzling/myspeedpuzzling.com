@@ -168,9 +168,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `AnswerVenueCheckInRequest` (`VenueSubstitution`) / `TakeBackVenueCheckIn`; cookies `msp_venue` / `msp_venue_wait`
   (redacted); a double tap = same `form_key` → same outcome; nothing moves under a host's finger (`HeldList`,
   `FreshControls`). In the Draft and HtmlEscaping canaries.
-- **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` (shape `OnlineRoundPuzzleWire`: state + watch
-  read `online_watch_puzzle`) via `OnlineRoundPuzzle` over `RoundPuzzlesVisibleNow` - of a held-back puzzle only its
-  pieces; the hash folds in what is held back + the shown puzzle (a swap refetches), `online.puzzle` push.
+- **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` (`OnlineRoundPuzzleWire`: state, watch read
+  `online_watch_puzzle`, hosts' card `host_puzzle.js`) via `OnlineRoundPuzzle` over `RoundPuzzlesVisibleNow` - held
+  back = only its pieces; the hash folds in what is held back + the shown puzzle, `online.puzzle` push.
 - **Starting the round** = `manage_round_stopwatch`, reached by **"Start timer"** (`online_round_tools()`: the event page,
   Online timing, the compete page's waiting screen - join-link.md "As built: Start timer where…").
 - **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;

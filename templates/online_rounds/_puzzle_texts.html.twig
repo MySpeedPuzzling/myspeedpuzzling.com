@@ -1,0 +1,18 @@
+{#-
+    The puzzle card's words for the hosts' pages (assets/online/host_puzzle.js; the control room's camera view, the stage
+    tab) - the compete page's own keys, the same as `puzzle_*` in watch_texts.html.twig (round_puzzle.js
+    puzzleCardLines()). One JSON object. Pinned by tests/OnlineWatchTextsTest.php.
+-#}
+{{- {
+    puzzle_secret: 'compete.puzzle.secret'|trans,
+    puzzle_reveal_go: 'compete.puzzle.reveal_go'|trans,
+    puzzle_reveal_at: 'compete.puzzle.reveal_at'|trans,
+    puzzle_reveal_later: 'compete.puzzle.reveal_later'|trans,
+    puzzle_picture_go: 'compete.puzzle.picture_go'|trans,
+    puzzle_picture_at: 'compete.puzzle.picture_at'|trans,
+    puzzle_picture_later: 'compete.puzzle.picture_later'|trans,
+    puzzle_pieces: 'compete.puzzle.pieces'|trans,
+    puzzle_time_in_zone: 'compete.puzzle.time_in_zone'|trans,
+    puzzle_time_in_zone_next_day: 'compete.puzzle.time_in_zone_next_day'|trans,
+    puzzle_time_in_zone_previous_day: 'compete.puzzle.time_in_zone_previous_day'|trans,
+}|json_encode|raw -}}

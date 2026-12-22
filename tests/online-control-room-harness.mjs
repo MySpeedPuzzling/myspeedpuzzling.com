@@ -481,6 +481,34 @@ if (pages.talk) {
     results.talk = steps;
 }
 
+// ---------------------------------------------------------------- the puzzle card reads on the stream's first open too
+
+if (pages.talk) {
+    const page = await open(pages.talk);
+    const events = page.controller.events;
+    let signals = 0;
+    const signal = page.controller.puzzle?.signal;
+
+    if (page.controller.puzzle) {
+        page.controller.puzzle.signal = () => {
+            signals++;
+            signal.call(page.controller.puzzle);
+        };
+    }
+
+    const stream = events.stream ?? events.successor;
+    const before = signals;
+
+    // A reveal pushed between the render and this moment is lost - the first open reads again, as the watch page does
+    if (stream) {
+        events.opened(stream);
+    }
+
+    await settle();
+    results.firstOpen = { card: page.controller.puzzle !== null && page.controller.puzzle !== undefined, stream: Boolean(stream), before, afterFirstOpen: signals };
+    page.stop();
+}
+
 if (pages.ended) {
     const page = await open(pages.ended);
     results.ended = holdLook(page);

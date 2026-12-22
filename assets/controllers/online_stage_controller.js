@@ -10,6 +10,7 @@ import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
 import { deviceStorage } from '../online/round_settings.js';
 import { VenueLive } from '../online_venue_live.js';
+import { createHostPuzzle } from '../online/host_puzzle.js';
 import { uuidv7 } from '../uuid_v7.js';
 
 /**
@@ -33,6 +34,8 @@ import { uuidv7 } from '../uuid_v7.js';
  *   Who may be heard comes with the state (`lounge`), which is read again on the lounge's signal too.
  * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
  *   what is secret" stands next to Share.
+ * - **The puzzle** of the day's round now, as its puzzlers see it (with live video): painted from every state's `puzzle`
+ *   (../online/host_puzzle.js; StageHostView, the public rule - a shared screen shows nothing secret).
  * - **Slides**: one picture per upload post (a version 7 id - a resend adds nothing twice), Show, Up / Down, "Not before
  *   the start", Remove.
  */
@@ -94,6 +97,7 @@ export default class extends Controller {
             onError: (key) => this.showError(`error_${key}`),
         });
         this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
+        this.puzzle = createHostPuzzle(this.element);
 
         if (this.hasLoungeSwitchTarget) {
             this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound(), ask: () => this.read() });
@@ -201,6 +205,8 @@ export default class extends Controller {
         const wasMuted = this.micShouldBeMuted();
         this.state = state;
         this.sound?.setLounge(state.lounge, reading);
+        // The day's round now: its puzzle as its puzzlers see it (StageHostView `puzzle`, the public rule)
+        this.puzzle?.took(state);
 
         // The tokens are per day's first round: the hall is joined once the page knows it
         if (this.videoValue && this.link === undefined && typeof state.tokenUrl === 'string') {

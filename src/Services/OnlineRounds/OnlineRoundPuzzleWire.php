@@ -19,6 +19,21 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 final class OnlineRoundPuzzleWire
 {
     /**
+     * The card's `round` as the pages without a participant read it - the watch page (`…/watch/puzzle`) and the hosts'
+     * stage tab (`online_stage_state` `puzzle`, StageHostView): the same keys as the participant's state
+     *
+     * @return array{puzzle: null|array{name: string, brand: null|string, pieces: int, imageUrl: null|string}, puzzleReveal: null|array{held: string, atMs: null|int, atGo: bool, pieces: null|int}, startedAtMs: null|int}
+     */
+    public static function card(CompetitionRound $round, OnlineRoundPuzzleNow $puzzle, null|int $startedAtMs): array
+    {
+        return [
+            'puzzle' => self::puzzle($puzzle),
+            'puzzleReveal' => self::reveal($round, $puzzle, $startedAtMs),
+            'startedAtMs' => $startedAtMs,
+        ];
+    }
+
+    /**
      * @return null|array{name: string, brand: null|string, pieces: int, imageUrl: null|string}
      */
     public static function puzzle(OnlineRoundPuzzleNow $puzzle): null|array

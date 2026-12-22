@@ -82,6 +82,7 @@ final class OnlineControlRoomController extends AbstractController
         // "Reveal the puzzles" next to the start: the round's puzzles waiting for the stopwatch start (organisers see
         // their names), and the list + stopwatch the tick confirms - nothing of it without such a puzzle
         $stopwatchReveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
+        $videoConsole = $this->liveVideoSettings->isAvailable() && $onlineRound->videoEnabled;
 
         $response = $this->render('online_rounds/control.html.twig', [
             'competition' => $round->competition,
@@ -99,7 +100,10 @@ final class OnlineControlRoomController extends AbstractController
             // An unboxed puzzle's picture waits for the results, not for the reveal (spws-demo-ux-leftovers.md §7)
             'stopwatch_reveal_unboxed' => $stopwatchReveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
             // The puzzle cameras, push-to-talk and the studio's invitations (templates/online_rounds/control_video*.html.twig)
-            'video_console' => $this->liveVideoSettings->isAvailable() && $onlineRound->videoEnabled,
+            'video_console' => $videoConsole,
+            // The console's puzzle card keeps its room from the first paint while the round has its one puzzle - a card,
+            // named or held back (its first read paints it); the puzzles are loaded for the reveal above: no statement
+            'host_puzzle_card' => $videoConsole && count($round->roundPuzzles) === 1,
             // The puzzlers' messages to the hosts and the hosts' to everybody (venue-parts.md §2, _messages.html.twig)
             'messages' => $this->getOnlineHostMessages->ofRound($roundId, RoundClock::fromRound($round, $now)->startedAtMs),
             // Who waits at the organisation's check-in (venue.md §3) - null without a venue

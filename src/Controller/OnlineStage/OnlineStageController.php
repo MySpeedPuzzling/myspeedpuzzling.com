@@ -81,9 +81,13 @@ final class OnlineStageController extends AbstractController
 
         $day = $this->stageDays->pick($competitionId, $scope === '' ? null : $scope);
         $video = $day !== null && $this->liveVideoSettings->isAvailable();
+        // With live video, the puzzle card of the day's round now (StageHostView `puzzle` paints it): its round's zone, and
+        // its room kept from the first paint while it shows a card - nothing moves when the first state paints it
+        $now = $this->clock->now();
+        $puzzleRound = $video ? $day->roundNow($now) : null;
         // The hosts' messages box: the round asked for (`?round=`, the box's links on a day of several rounds), else the one
         // that runs, else the last one started - as the counts and the Results preview
-        $messagesRound = $day?->roundNow($this->clock->now());
+        $messagesRound = $day?->roundNow($now);
 
         foreach ($day === null ? [] : $day->rounds as $dayRound) {
             if (strtolower($dayRound->id->toString()) === strtolower($roundId)) {
@@ -96,6 +100,9 @@ final class OnlineStageController extends AbstractController
             'day' => $day,
             'days' => $this->stageDays->allOf($competitionId),
             'video' => $video,
+            'puzzle_zone' => $puzzleRound?->displayTimezone(),
+            // The round's one puzzle = a card, named or held back (several or none: no card)
+            'puzzle_card' => $puzzleRound !== null && count($puzzleRound->roundPuzzles) === 1,
             // Solved in advance and held until a round of the day has ended (venue-parts.md §7) - said beside the scenes
             'advance_held' => $day === null ? 0 : array_sum(array_map($this->getOnlineAdvanceRounds->held(...), $day->roundIds())),
             'topic' => StageSignal::hostsTopic($competitionId),

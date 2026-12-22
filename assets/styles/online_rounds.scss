@@ -2046,3 +2046,45 @@ $online-danger: #b92740;
         overflow-wrap: anywhere;
     }
 }
+
+// ---------------------------------------------------------------- the round's puzzle on the hosts' video pages
+// The compete page's card (templates/online_rounds/_host_puzzle.html.twig) with the compete page's light colours - the
+// control room's camera view and the stage tab. Its own rules first, the hosts' below win at the same specificity.
+
+@import 'round-puzzle-card';
+
+.online-host-puzzle {
+    --compete-bg: #f6f9fc;
+    --compete-surface: #fff;
+    --compete-text: #2b3445;
+    --compete-muted: #4b566b;
+    --compete-border: #dae1e7;
+
+    // One height whatever it says: the picture box or two lines of name + two of meta (the most the card clamps to) and
+    // its padding - a reveal, a long name or a wrapped meta line never moves the controls beside and under it
+    --host-puzzle-height: 6.25rem;
+
+    margin-bottom: 1rem;
+    color: var(--compete-text);
+
+    .compete-puzzle--card {
+        height: var(--host-puzzle-height);
+        overflow: hidden;
+    }
+
+    // No card (several puzzles, none): no gap either
+    &:has(> .compete-puzzle[hidden]) {
+        display: none;
+    }
+}
+
+// The server sees a card now: its room from the first paint, an empty card of the same size until the first read
+// (≈ 100-300 ms) paints it - Talk and the slides never jump down. Kept should the card go later (a puzzle added), rare.
+.online-host-puzzle--reserved:has(> .compete-puzzle[hidden]) {
+    display: block;
+    max-width: 34rem;
+    height: var(--host-puzzle-height);
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+}

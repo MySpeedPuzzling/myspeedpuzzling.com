@@ -37,6 +37,7 @@ import {
 import { deriveView } from '../assets/online/round_state.js';
 import OnlineWatch from '../assets/controllers/online_watch_controller.js';
 import { createWatchPuzzle } from '../assets/online/watch_puzzle.js';
+import { createHostPuzzle } from '../assets/online/host_puzzle.js';
 import { revealClock, zoneWords } from '../assets/online/round_puzzle.js';
 import { fill } from '../assets/online/compete_flow.js';
 
@@ -147,6 +148,19 @@ function watchPuzzleWith(answers, timers) {
     });
 
     return { root, asked, paints, puzzle };
+}
+
+// A hosts' page with the card's box (templates/online_rounds/_host_puzzle.html.twig): the read's url or none (stage tab)
+function hostPage({ url = '', zone = 'Europe/Prague' } = {}) {
+    const root = fakeCard();
+    const attributes = {
+        'data-host-puzzle-url': url,
+        'data-host-puzzle-zone': zone,
+        'data-host-puzzle-texts': JSON.stringify({ ...PUZZLE_TEXTS, puzzle_time_in_zone: '%time% (%zone%)' }),
+    };
+    const box = { getAttribute: (key) => attributes[key] ?? null, querySelector: (selector) => (selector === '[data-puzzle-card="card"]' ? root : null) };
+
+    return { root, page: { querySelector: (selector) => (selector === '[data-host-puzzle]' ? box : null) } };
 }
 
 const scenarios = {
@@ -282,6 +296,87 @@ const scenarios = {
             globalThis.window = before.window;
             globalThis.EventSource = before.EventSource;
         }
+    },
+
+    async 'the control room\'s card reads the public answer, and again on a signal'() {
+        const timers = fakeTimers();
+        const { root, page } = hostPage({ url: '/en/online-rounds/r/watch/puzzle' });
+        const asked = [];
+        const answers = [
+            { round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false, pieces: 1000 }, startedAtMs: null }, serverNowMs: timers.now() },
+            { round: { puzzle: { name: 'Harbour Lights', brand: 'Ravensburger', pieces: 1000, imageUrl: null }, puzzleReveal: null, startedAtMs: null }, serverNowMs: timers.now() },
+        ];
+        let painted = 0;
+        const puzzle = createHostPuzzle(page, {
+            streamLive: () => true,
+            painted: () => { painted += 1; },
+            fetchImpl: async (url) => { asked.push(url); return { ok: true, json: async () => answers.shift() }; },
+            timers: { set: timers.set, clear: timers.clear },
+            now: timers.now,
+            random: () => 0,
+            lang: 'en',
+        });
+
+        puzzle.start();
+        await timers.advance(0);
+        assert.deepEqual(asked, ['/en/online-rounds/r/watch/puzzle']);
+        assert.equal(root.hidden, false);
+        assert.equal(root.parts.name.textContent, 'Secret puzzle');
+        assert.match(root.parts.meta.textContent, /1000 pieces/);
+        // Nothing of the puzzle but its count while it is secret
+        assert.doesNotMatch(JSON.stringify(root.parts), /Harbour|Ravensburger/);
+
+        // The `online.puzzle` push after the host's reveal
+        await timers.advance(3000);
+        puzzle.signal();
+        await timers.advance(5000);
+        assert.equal(asked.length, 2);
+        assert.equal(root.parts.name.textContent, 'Harbour Lights');
+        assert.equal(painted, 2);
+        puzzle.took({ puzzle: null });
+        assert.equal(root.parts.name.textContent, 'Harbour Lights', 'a page with a read never paints from a state');
+        puzzle.stop();
+    },
+
+    'the stage tab\'s card follows its state: the day\'s round now, another round\'s card whole'() {
+        const { root, page } = hostPage();
+        const puzzle = createHostPuzzle(page, { lang: 'en', viewerZone: 'Europe/Prague' });
+        const at = Date.UTC(2026, 11, 22, 19, 21);
+
+        puzzle.start();
+        puzzle.took({ serverNowMs: at - 60_000, puzzle: { roundId: 'r1', round: { puzzle: null, puzzleReveal: { held: 'name', atMs: at, atGo: false, pieces: 500 }, startedAtMs: null } } });
+        assert.equal(root.hidden, false);
+        assert.equal(root.parts.name.textContent, 'Secret puzzle');
+        assert.match(root.parts.meta.textContent, /500 pieces/);
+        assert.match(root.parts.meta.textContent, /Revealed at 20:21$/, 'in the round\'s zone: the time alone');
+
+        // The next round of the day is the round now: its card, nothing of the last one
+        puzzle.took({ serverNowMs: at, puzzle: { roundId: 'r2', round: { puzzle: { name: 'Harbour Lights', brand: 'Ravensburger', pieces: 1000, imageUrl: null }, puzzleReveal: null, startedAtMs: null } } });
+        assert.equal(root.parts.name.textContent, 'Harbour Lights');
+        assert.doesNotMatch(root.parts.meta.textContent, /Secret|500|Revealed/);
+
+        // A state without the key (an old answer) leaves the card; several puzzles = no card
+        puzzle.took({ serverNowMs: at });
+        assert.equal(root.parts.name.textContent, 'Harbour Lights');
+        puzzle.took({ serverNowMs: at, puzzle: { roundId: 'r2', round: { puzzle: null, puzzleReveal: null, startedAtMs: null } } });
+        assert.equal(root.hidden, true);
+
+        // A viewer elsewhere: their own zone named
+        const away = hostPage();
+        const theirs = createHostPuzzle(away.page, { lang: 'en', viewerZone: 'America/New_York' });
+        theirs.took({ serverNowMs: at - 60_000, puzzle: { roundId: 'r1', round: { puzzle: null, puzzleReveal: { held: 'name', atMs: at, atGo: false, pieces: 500 }, startedAtMs: null } } });
+        assert.match(away.root.parts.meta.textContent, /Revealed at 14:21 \(Eastern Time\)$/);
+
+        // The zone of the round shown wins over the element's (the day's first round): a round planned in New York,
+        // the same viewer = the time alone; a viewer in Prague gets their zone named
+        theirs.took({ serverNowMs: at - 60_000, puzzle: { roundId: 'r3', zone: 'America/New_York', round: { puzzle: null, puzzleReveal: { held: 'name', atMs: at, atGo: false, pieces: 500 }, startedAtMs: null } } });
+        assert.match(away.root.parts.meta.textContent, /Revealed at 14:21$/);
+        puzzle.took({ serverNowMs: at - 60_000, puzzle: { roundId: 'r3', zone: 'America/New_York', round: { puzzle: null, puzzleReveal: { held: 'name', atMs: at, atGo: false, pieces: 500 }, startedAtMs: null } } });
+        assert.match(root.parts.meta.textContent, /Revealed at 20:21 \(.+\)$/);
+
+        // A page without the box (no live video): no card, nothing to do
+        assert.equal(createHostPuzzle({ querySelector: () => null }), null);
+        assert.equal(createHostPuzzle(null), null);
     },
 
     'a reveal moment is written as the site writes times: 24 hours in English too'() {

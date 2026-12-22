@@ -108,6 +108,11 @@ final class OnlineWatchTextsTest extends KernelTestCase
 
             self::assertCount(3, array_unique([$words['puzzle_time_in_zone'] ?? '', $words['puzzle_time_in_zone_next_day'] ?? '', $words['puzzle_time_in_zone_previous_day'] ?? '']), "{$locale}: the next and the previous day are said");
             $secrets[$locale] = $words['puzzle_secret'] ?? '';
+
+            // The hosts' pages (online_rounds/_puzzle_texts.html.twig): exactly the same words
+            $hosts = $this->render($locale, 'online_rounds/_puzzle_texts.html.twig');
+            self::assertEqualsCanonicalizing($keys, array_keys($hosts), $locale);
+            self::assertEquals($words, array_intersect_key($hosts, $words), $locale);
         }
 
         self::assertCount(6, array_unique($secrets), 'every locale its own words - or the render never switched the locale');
@@ -116,7 +121,7 @@ final class OnlineWatchTextsTest extends KernelTestCase
     /**
      * @return array<string, mixed>
      */
-    private function render(string $locale = 'en'): array
+    private function render(string $locale = 'en', string $template = 'online_rounds/watch_texts.html.twig'): array
     {
         $container = self::bootKernel()->getContainer();
         $request = Request::create('/' . $locale . '/online-rounds/x/watch');
@@ -125,7 +130,7 @@ final class OnlineWatchTextsTest extends KernelTestCase
         $container->get('router')->getContext()->setParameter('_locale', $locale);
         $container->get('translator')->setLocale($locale);
 
-        $texts = json_decode(self::getContainer()->get(Environment::class)->render('online_rounds/watch_texts.html.twig'), true, flags: JSON_THROW_ON_ERROR);
+        $texts = json_decode(self::getContainer()->get(Environment::class)->render($template), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
 
         /** @var array<string, mixed> $texts */

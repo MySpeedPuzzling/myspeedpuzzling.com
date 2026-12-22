@@ -31,6 +31,10 @@
             facts: [competition.name]|merge(venue is not null ? ['/play/' ~ venue.slug] : []),
         } %}{% endembed %}
 
+        {% if venue is not null %}
+            <p class="small text-muted mb-3" data-venue-door-line>{{ include('online_venue/_door_in_use.html.twig', {venue: venue, competition: competition}, with_context: false) }}</p>
+        {% endif %}
+
         {% if venue is null %}
             <div class="mng-notice mb-3" data-venue-none>
                 <div class="mng-notice-main"><p class="mng-notice-text mb-0">{{ 'online_venue.attendance.no_venue'|trans }}</p></div>

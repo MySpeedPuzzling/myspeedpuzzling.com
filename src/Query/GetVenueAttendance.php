@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueCheckInVia;
 use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
@@ -85,6 +86,17 @@ SELECT
     cp.name,
     cp.checked_in_at,
     cp.player_id IS NOT NULL AS has_account,
+    -- How they got in (venue.md §3 "As built: the door"): their latest check-in that let them in; none = their personal
+    -- link (opened, never through the venue's door); check-ins from before the door's switches say nothing
+    (
+        SELECT r.via
+        FROM online_check_in_request r
+        WHERE r.participant_id = cp.id AND r.status IN ('admitted', 'accepted')
+        ORDER BY r.decided_at DESC NULLS LAST, r.id DESC
+        LIMIT 1
+    ) AS came_via,
+    EXISTS (SELECT 1 FROM online_check_in_request r WHERE r.participant_id = cp.id AND r.status IN ('admitted', 'accepted')) AS came_through_door,
+    cp.online_link_confirmed_at IS NOT NULL AS link_opened,
     (
         cp.source = '{$joinLink}'
         OR cp.connected_via = '{$viaJoinLink}'
@@ -188,7 +200,7 @@ SQL,
         }
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, account_asks: bool, without_partner: null|string} $row */
+            /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, came_via: null|string, came_through_door: bool, link_opened: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, account_asks: bool, without_partner: null|string} $row */
             /** @var list<array{id: string, name: string, startsAt: string, entered: bool}> $alone */
             $alone = $row['without_partner'] !== null ? json_decode($row['without_partner'], true, flags: JSON_THROW_ON_ERROR) : [];
             $withoutPartner = [];
@@ -213,6 +225,12 @@ SQL,
                 cameWith: $row['checked_in_at'] === null ? ($cameWith[strtolower($row['id'])] ?? null) : null,
                 withoutPartner: $withoutPartner,
                 accountAsks: (bool) $row['account_asks'],
+                cameVia: match (true) {
+                    $row['came_via'] !== null => VenueCheckInVia::tryFrom($row['came_via'])?->value,
+                    // Here without the door: their personal link brought them
+                    $row['checked_in_at'] !== null && (bool) $row['came_through_door'] === false && (bool) $row['link_opened'] => VenueAttendanceRow::VIA_PERSONAL_LINK,
+                    default => null,
+                },
             );
         }
 

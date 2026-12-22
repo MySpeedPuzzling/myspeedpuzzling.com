@@ -6,6 +6,8 @@
     for a label also as files and as text with the passcode), the passcode, the address and passcode form, the results link, the events it checks people in to now and next.
     Variables: organization, venue (null|OnlineVenue), address, address_short, qr, results_url, events ({open, next}),
     next_round (null|CompetitionRound), values ({slug, passcode}), errors, slug_min, slug_max, passcode_max, csrf_token_id.
+    The door card (venue.md §3 "As built: the door"): door (VenueDoorPolicy), door_presets, remember_days, door_address +
+    door_qr (the QR code with the door key, null while the door does not let it stand for the passcode).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -57,6 +59,61 @@
                             {{ (venue.isOpen ? 'online_venue.settings.close' : 'online_venue.settings.open_now')|trans }}
                         </button>
                     </form>
+                </div>
+            </section>
+
+            <section class="mng-form-section" data-venue-door-card>
+                {{ include('organizer/_section_head.html.twig', {title: 'online_venue.door_settings.title'|trans, help: 'online_venue.door_settings.help'|trans}, with_context: false) }}
+                <div class="mng-card">
+                    <p class="mb-3" data-venue-door-now>{{ 'online_venue.door_settings.now'|trans({'%preset%': ('online_venue.door_settings.presets.' ~ door.preset.value ~ '.title')|trans}) }}</p>
+                    <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" data-venue-door-form>
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <input type="hidden" name="action" value="door">
+                        {{ include('online_venue/_door_fields.html.twig', {door: door, presets: door_presets, remember_days: remember_days, id_prefix: 'venue-door'}, with_context: false) }}
+                        <button type="submit" class="btn btn-primary" data-venue-door-save>{{ 'online_venue.settings.save'|trans }}</button>
+                    </form>
+
+                    {% if door_qr is not null %}
+                        {# The code that stands for the passcode: its key is a secret like the passcode #}
+                        <div class="border-top pt-3 mt-3" data-venue-door-qr>
+                            <p class="fw-semibold mb-1">{{ 'online_venue.door_settings.qr_title'|trans }}</p>
+                            <p class="mng-section-help mt-0 mb-2">{{ 'online_venue.door_settings.qr_card_help'|trans }}</p>
+                            <div class="d-flex flex-wrap gap-3 align-items-start">
+                                <div class="online-venue-qr" aria-hidden="true">{{ door_qr|raw }}</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span data-controller="online-join-copy" data-online-join-copy-url-value="{{ door_address }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="online-join-copy#copy" data-online-join-copy-target="label" data-venue-door-copy>
+                                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_venue.door_settings.qr_copy'|trans }}
+                                        </button>
+                                    </span>
+                                    {% for format in ['png', 'svg'] %}
+                                        <a href="{{ path('online_venue_qr', {organizationId: organization.id, format: format, door: 1}) }}" class="btn btn-sm btn-outline-secondary" download data-turbo="false" data-venue-door-qr-download="{{ format }}">
+                                            <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_venue.settings.download_qr'|trans({'%format%': format|upper}) }}
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="mt-3" data-mng-confirm="{{ 'online_venue.door_settings.new_qr_question'|trans }}" data-mng-confirm-text="{{ 'online_venue.door_settings.new_qr_text'|trans }}" data-mng-confirm-yes="{{ 'online_venue.door_settings.new_qr'|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <input type="hidden" name="action" value="new_qr">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" data-venue-new-qr>
+                                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'online_venue.door_settings.new_qr'|trans }}
+                                </button>
+                            </form>
+                            <p class="small text-muted mt-2 mb-0">{{ 'online_venue.door_settings.qr_changes'|trans }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if door.remembers %}
+                        <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="border-top pt-3 mt-3" data-mng-confirm="{{ 'online_venue.door_settings.forget_question'|trans }}" data-mng-confirm-text="{{ 'online_venue.door_settings.forget_text'|trans }}" data-mng-confirm-yes="{{ 'online_venue.door_settings.forget'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                            <input type="hidden" name="action" value="forget_devices">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-venue-forget-devices>
+                                <i class="bi bi-phone me-1" aria-hidden="true"></i>{{ 'online_venue.door_settings.forget'|trans }}
+                            </button>
+                            <p class="small text-muted mt-2 mb-0">{{ 'online_venue.door_settings.forget_help'|trans }}</p>
+                        </form>
+                    {% endif %}
                 </div>
             </section>
 

@@ -511,8 +511,7 @@ final class LeagueWizardTest extends WebTestCase
         self::assertSame(18, $this->number('SELECT COUNT(*) FROM competition_round_division crd WHERE crd.round_id IN (SELECT lwr.round_id FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id)', ['id' => $leagueId]));
         // The events' divisions are the league's, by themselves
         self::assertSame(6, $this->number('SELECT COUNT(*) FROM league_division_event_division m JOIN league_division ld ON ld.id = m.league_division_id JOIN competition_division cd ON cd.id = m.competition_division_id WHERE ld.league_id = :id AND ld.name = cd.name', ['id' => $leagueId]));
-        self::assertSame('event', $this->rules($leagueId)['divisionsFrom'] ?? null);
-        self::assertSame('own', $this->rules($leagueId)['sideTables'] ?? null);
+        self::assertSame(['event', 'own'], $this->divisionsAndSides($leagueId));
         self::assertSame(['Harbour Hall', 'Old Mill'], $this->database->fetchFirstColumn('SELECT name FROM league_group WHERE league_id = :id ORDER BY position', ['id' => $leagueId]));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id LEFT JOIN league_group lg ON lg.id = lwr.league_group_id WHERE lw.league_id = :id AND lg.name IS DISTINCT FROM lwr.place', ['id' => $leagueId]));
 
@@ -520,7 +519,7 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/scoring');
         $this->browser->submit($crawler->filter('form[name="league_wizard_scoring_form"]')->form());
         self::assertResponseRedirects();
-        self::assertSame(['event', 'own'], [$this->rules($leagueId)['divisionsFrom'] ?? null, $this->rules($leagueId)['sideTables'] ?? null]);
+        self::assertSame(['event', 'own'], $this->divisionsAndSides($leagueId));
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/puzzles');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Silver', $crawler->filter('form[name="league_wizard_puzzles_form"]')->text());
@@ -1063,6 +1062,14 @@ SQL, ['player' => self::ORGANISER]);
         self::assertStringContainsString('Name at least two groups', $text);
         $this->assertNoInternalWords(new Crawler($text, 'http://localhost'));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
+    }
+
+    /**
+     * @return list<mixed> the stored `divisionsFrom` and `sideTables`
+     */
+    private function divisionsAndSides(string $leagueId): array
+    {
+        return array_values($this->database->fetchAssociative("SELECT rules ->> 'divisionsFrom' AS divisions, rules ->> 'sideTables' AS sides FROM league WHERE id = :id", ['id' => $leagueId]) ?: []);
     }
 
     private function startLeague(string $name, RoundCategory $category): string

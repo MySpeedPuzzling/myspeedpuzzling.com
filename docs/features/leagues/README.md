@@ -16,6 +16,8 @@ vendor is called "the ticketing export", never by name.
 Words people read: team, player, week, night, league, division, side - never "rival", "edition", "leg", "entrant" or
 "standing" in league UI. In code: `LeagueEntrant` = team, `LeagueGroup` = side, `LeagueWeek` = week.
 
+**Sides ranked on their own and a table of everybody:** [side-tables.md](side-tables.md).
+
 ## Decisions (binding)
 
 - **J1** A league is its own object with exactly one home: a series **or** an organization. Existing events, series,

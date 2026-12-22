@@ -5961,6 +5961,7 @@ round_registration:
         wrong_places: "Místa v kole jsou celé číslo od 1, nebo prázdné."
         switch_off_warning: "Někdo čeká na místo v kole. Když tohle vypneš, čekací listiny kol skončí a nikomu o tom nepřijde e-mail. Získaná místa zůstanou; kdo žádné kolo nemá, zůstane na čekací listině události."
         registration_off_warning: "{1}Jeden člověk čeká na místo v kole. Když registraci vypneš, bude se účastnit jako všichni ostatní, ale nebude v žádném kole. E-mail o tom nedostane.|[2,4]%count% lidé čekají na místo v kole. Když registraci vypneš, budou se účastnit jako všichni ostatní, ale nebudou v žádném kole. E-mail o tom nedostanou.|[0,Inf[%count% lidí čeká na místo v kole. Když registraci vypneš, budou se účastnit jako všichni ostatní, ale nebudou v žádném kole. E-mail o tom nedostanou."
+        partly_paid_warning: "{1}Jeden člověk zaplatil jen některá ze svých kol. Když tohle vypneš, událost ho ukáže jako nezaplaceného; platby za kola se vrátí, až to znovu zapneš.|[2,4]%count% lidé zaplatili jen některá ze svých kol. Když tohle vypneš, událost je ukáže jako nezaplacené; platby za kola se vrátí, až to znovu zapneš.|[0,Inf[%count% lidí zaplatilo jen některá ze svých kol. Když tohle vypneš, událost je ukáže jako nezaplacené; platby za kola se vrátí, až to znovu zapneš."
         division: "Ptát se na divizi"
         division_question:
             'off': "Neptat se"

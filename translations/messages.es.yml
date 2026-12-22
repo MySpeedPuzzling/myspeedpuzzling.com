@@ -5896,6 +5896,7 @@ round_registration:
         wrong_places: "Las plazas de una ronda son un número entero desde 1, o vacío."
         switch_off_warning: "Hay personas esperando una ronda. Si lo desactivas, esas listas de espera terminan y nadie recibe un correo. Las plazas dadas se conservan; quien no tiene ronda sigue en la lista de espera del evento."
         registration_off_warning: "{1}Una persona espera una ronda. Si desactivas la inscripción, irá como todos los demás, pero sin ninguna ronda. No recibirá ningún correo.|[0,Inf[%count% personas esperan una ronda. Si desactivas la inscripción, irán como todos los demás, pero sin ninguna ronda. No recibirán ningún correo."
+        partly_paid_warning: "{1}Una persona pagó solo algunas de sus rondas. Si lo desactivas, el evento la muestra como no pagada; los pagos por ronda vuelven cuando lo actives de nuevo.|[0,Inf[%count% personas pagaron solo algunas de sus rondas. Si lo desactivas, el evento las muestra como no pagadas; los pagos por ronda vuelven cuando lo actives de nuevo."
         division: "Preguntar por la división"
         division_question:
             'off': "No preguntar"

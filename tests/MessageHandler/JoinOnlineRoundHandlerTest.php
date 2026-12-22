@@ -509,7 +509,7 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
     {
         $token = $this->enableJoin();
         $taken = self::getContainer()->get(CountCompetitionRegistrations::class)->of(self::COMPETITION)->spotsTaken;
-        $this->database->executeStatement('UPDATE competition SET is_draft = false, approved_at = NOW() WHERE id = :id', ['id' => self::COMPETITION]);
+        $this->database->executeStatement('UPDATE competition SET is_draft = false, approved_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => self::COMPETITION]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->limitByRounds($taken);
         $this->messageBus->dispatch(new ChooseRegistrationRounds(self::COMPETITION, PlayerFixture::PLAYER_WITH_FAVORITES, [self::SOLO]));

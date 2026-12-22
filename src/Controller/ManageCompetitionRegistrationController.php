@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -45,6 +46,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
         private readonly CountCompetitionRegistrations $countCompetitionRegistrations,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly GetRegistrationRounds $getRegistrationRounds,
+        private readonly GetRoundRegistrations $getRoundRegistrations,
         private readonly CompetitionDivisionRepository $competitionDivisionRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
@@ -159,6 +161,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
                 $rounds,
             ),
             'places_error' => $placesError,
+            'partly_paid' => $competition->registrationByRound ? $this->getRoundRegistrations->countPartlyPaid($competitionId) : 0,
             'counts' => $this->countCompetitionRegistrations->of($competitionId),
             'is_publicly_visible' => $isPubliclyVisible,
             // A draft (or an edition of a draft series) says so instead of the approval wording

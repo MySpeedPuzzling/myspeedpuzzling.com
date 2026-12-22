@@ -114,7 +114,8 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         $this->choose(self::REGULAR, [self::SECOND]);
         self::assertSame([self::FIRST => 'paid', self::SECOND => 'reserved'], $this->roundsOf(self::REGULAR));
 
-        // Back: paid for every place = paid
+        // Back: paid for every place = paid - the settings page says for how many it is not
+        self::assertSame(1, self::getContainer()->get(GetRoundRegistrations::class)->countPartlyPaid(self::EVENT));
         $sent = count(self::getMailerMessages());
         $this->byRound(on: false);
         self::assertSame('paid', $this->sheetRow(self::LISTED)->status->value);

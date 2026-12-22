@@ -5952,6 +5952,7 @@ round_registration:
         wrong_places: "Les places d'une manche sont un nombre entier à partir de 1, ou vide."
         switch_off_warning: "Des personnes attendent une manche. Si vous désactivez ce choix, ces listes d'attente prennent fin et personne ne reçoit d'e-mail. Les places attribuées restent ; qui n'a pas de manche reste sur la liste d'attente de l'événement."
         registration_off_warning: "{1}Une personne attend une manche. Si vous désactivez l'inscription, elle participera comme tout le monde, mais sans manche. Elle ne reçoit pas d'e-mail.|[0,Inf[%count% personnes attendent une manche. Si vous désactivez l'inscription, elles participeront comme tout le monde, mais sans manche. Elles ne reçoivent pas d'e-mail."
+        partly_paid_warning: "{1}Une personne n'a payé qu'une partie de ses manches. Si vous désactivez ce choix, l'événement l'affiche comme non payée ; les paiements par manche reviennent quand vous le réactivez.|[0,Inf[%count% personnes n'ont payé qu'une partie de leurs manches. Si vous désactivez ce choix, l'événement les affiche comme non payées ; les paiements par manche reviennent quand vous le réactivez."
         division: "Demander la division"
         division_question:
             'off': "Ne pas demander"

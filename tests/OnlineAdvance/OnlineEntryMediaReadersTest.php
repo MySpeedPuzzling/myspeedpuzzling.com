@@ -68,6 +68,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/UnofficialResults/UnofficialResultRules.php::anyTookPart' => self::LIVE_FACTS . ' An accepted advance run is an official result by then.',
         'Query/GetParticipantOnlineMedia.php::objectKeyPrefixes' => 'Where a participant\'s pictures lie in the store, to delete them all.',
         'Services/CompetitionSelfJoin.php::hasOnlineEntry' => 'Whether a row may be given up: one with a recording may not.',
+        'Services/CompetitionSelfJoin.php::roundsKeptByARecord' => 'Which entries a removed registration keeps when the person registers again: one with a recording, live or in advance, is the organiser\'s record.',
         'Query/GetRoundRegistrations.php::read' => 'Whether somebody may give a round back themselves: a place with a recording, live or in advance, is the organiser\'s to change. It says "ask the organiser" for every such reason, to the person and to the organiser only.',
         'Repository/CompetitionParticipantRoundRepository.php::hasOnlineRecord' => 'The same question for the handler (RoundRegistrations): one refusal for every reason.',
         'Repository/OnlineEntryRepository.php::get' => 'One entry by its id - who asks: ENTRY_CALLERS.',

@@ -1,7 +1,8 @@
 {#
     "People choose their rounds" on the registration settings (docs/features/competitions-management/registration.md "Per
     round"). Variables: form, competition, rounds (list<RegistrationRound>, all of the event), round_places (what was
-    typed, round id => {capacity, offered}), places_error (round id with a wrong number, or null), refused.
+    typed, round id => {capacity, offered}), places_error (round id with a wrong number, or null), partly_paid (people who
+    paid for only some of their rounds), refused.
 #}
 {% set ahead = rounds|filter(round => round.isAhead) %}
 <section class="mng-form-section">
@@ -68,6 +69,9 @@
         </div>
         {% if competition.registrationByRound and rounds|filter(round => round.waiting > 0) is not empty %}
             <p class="form-text mb-0" data-round-waits>{{ 'round_registration.settings.switch_off_warning'|trans }}</p>
+        {% endif %}
+        {% if partly_paid > 0 %}
+            <p class="form-text mt-2 mb-0" data-partly-paid="{{ partly_paid }}">{{ 'round_registration.settings.partly_paid_warning'|trans({'%count%': partly_paid}) }}</p>
         {% endif %}
     </div>
 </section>

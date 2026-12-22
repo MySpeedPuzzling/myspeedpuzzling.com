@@ -5895,6 +5895,7 @@ round_registration:
         wrong_places: "Die Plätze einer Runde sind eine ganze Zahl ab 1 oder leer."
         switch_off_warning: "Einige Leute warten auf eine Runde. Wenn du das ausschaltest, enden diese Wartelisten, und niemand bekommt eine E-Mail darüber. Vergebene Plätze bleiben; wer keine Runde hat, bleibt auf der Warteliste der Veranstaltung."
         registration_off_warning: "{1}Eine Person wartet auf eine Runde. Wenn du die Anmeldung ausschaltest, nimmt sie wie alle anderen teil, ist aber in keiner Runde. Sie bekommt keine E-Mail darüber.|[0,Inf[%count% Personen warten auf eine Runde. Wenn du die Anmeldung ausschaltest, nehmen sie wie alle anderen teil, sind aber in keiner Runde. Sie bekommen keine E-Mail darüber."
+        partly_paid_warning: "{1}Eine Person hat nur einen Teil ihrer Runden bezahlt. Wenn du das ausschaltest, zeigt die Veranstaltung sie als nicht bezahlt; die Zahlungen pro Runde sind wieder da, wenn du es wieder einschaltest.|[0,Inf[%count% Personen haben nur einen Teil ihrer Runden bezahlt. Wenn du das ausschaltest, zeigt die Veranstaltung sie als nicht bezahlt; die Zahlungen pro Runde sind wieder da, wenn du es wieder einschaltest."
         division: "Nach der Division fragen"
         division_question:
             'off': "Nicht fragen"

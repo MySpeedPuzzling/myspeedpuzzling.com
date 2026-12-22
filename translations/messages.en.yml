@@ -6447,6 +6447,7 @@ round_registration:
         wrong_places: "The places of a round are a whole number from 1, or empty."
         switch_off_warning: "Some people wait for a round. If you switch this off, those waitlists end and nobody gets an e-mail about it. The places people have stay; whoever has no round stays on the event's waitlist."
         registration_off_warning: "{1}One person waits for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it.|[0,Inf[%count% people wait for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it."
+        partly_paid_warning: "{1}One person paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again.|[0,Inf[%count% people paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again."
         division: "Ask for the division"
         division_question:
             'off': "Do not ask"

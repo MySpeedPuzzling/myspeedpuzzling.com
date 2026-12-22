@@ -63,6 +63,20 @@ readonly final class GetRoundRegistrations
     }
 
     /**
+     * People who paid for some of their places only - with the choice switched off the event counts them as not paid
+     * (RoundRegistrations::handBackToEvent())
+     */
+    public function countPartlyPaid(string $competitionId): int
+    {
+        return count(array_filter($this->ofCompetition($competitionId), static function (array $registrants): bool {
+            $places = array_filter($registrants, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false);
+            $paid = array_filter($places, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid());
+
+            return $paid !== [] && count($paid) < count($places);
+        }));
+    }
+
+    /**
      * @return list<RoundRegistrant>
      */
     private function read(string $competitionId, null|string $roundId = null, null|string $participantId = null): array

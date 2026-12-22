@@ -204,7 +204,7 @@ before they had a round goes to it. Silently - "Give a place" on the registratio
   (`RoundRegistrations::takeOverFromEvent()`): paid / here at the event becomes paid / here in every round the person is in,
   also rounds still ahead. Somebody paid without a round stays paid, and the rounds they get first are paid (their e-mail does
   not ask for the money again). Off (`handBackToEvent()`): paid = every round of theirs is, here = checked in for any; the
-  rounds keep their own record for the next time. A payment taken back in between is taken back in the rounds too.
+  rounds keep their own record for the next time, and the settings page says how many paid for only some of their rounds. A payment taken back in between is taken back in the rounds too.
 - **Switching the choice off** ends the waits for rounds (nobody is in a round they did not get); whoever had no round at all
   stays on the event's waitlist. Switching registration off makes them going without a round - without the "a spot opened up"
   e-mail, which would be wrong. The settings page says both.

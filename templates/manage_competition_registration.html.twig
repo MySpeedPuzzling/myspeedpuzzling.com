@@ -67,7 +67,7 @@
             </section>
 
             {% if rounds is not empty %}
-                {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, refused: refused}, with_context: false) }}
+                {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, partly_paid: partly_paid, refused: refused}, with_context: false) }}
             {% else %}
                 {% do form.registrationByRound.setRendered %}
             {% endif %}

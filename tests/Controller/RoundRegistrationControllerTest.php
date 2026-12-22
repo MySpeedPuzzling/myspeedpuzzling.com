@@ -206,6 +206,27 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/manage-event-rounds/' . self::NATIONALS);
     }
 
+    public function testTheSettingsSayWhoseRoundPaymentsTheEventCannotShow(): void
+    {
+        $browser = self::createClient();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new ChangeCompetitionRegistrationSettings(CompetitionFixture::COMPETITION_WJPC_2024, true, null, null, null, 'Europe/Prague', null, null, new RoundChoiceSettings(true)));
+        $rounds = [CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, CompetitionRoundFixture::ROUND_WJPC_FINAL];
+        $bus->dispatch(new ChooseRegistrationRounds(CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_WITH_FAVORITES, $rounds));
+        $participantId = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? AND player_id = ?', [CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        self::assertIsString($participantId);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $settings = '/en/manage-event-registration/' . CompetitionFixture::COMPETITION_WJPC_2024;
+
+        $browser->request('GET', $settings);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-partly-paid]');
+
+        $bus->dispatch(new ManageRoundRegistration(CompetitionFixture::COMPETITION_WJPC_2024, $participantId, RoundRegistrationAction::MarkPaid, $rounds[0]));
+        $browser->request('GET', $settings);
+        self::assertSelectorTextContains('[data-partly-paid="1"]', 'One person paid for only some of their rounds.');
+    }
+
     public function testNotOnTheListLeadsToARegistrationOfTheirOwn(): void
     {
         $browser = self::createClient();

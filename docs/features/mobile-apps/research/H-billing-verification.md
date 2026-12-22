@@ -824,6 +824,8 @@ player** and **one writer per membership row** (§10.4).
 
 ### 13.5 Referrals and promo prices
 
+- **Superseded 2026-12-22 (Jan): store payments pay the affiliate too, 10 % of the price paid** -
+  [referral-program.md](../../referral-program.md) "Store payments". The decision for v1 was:
 - Referral payouts stay keyed on Stripe invoices: **no payout for store revenue in v1** (the stores do not tell us who
   referred whom, and the revenue arrives net of fees a month later). The referral page text "10 % of subscription
   revenue" gets "from subscriptions on the website" (6 locales).

@@ -3105,7 +3105,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
     </ul>
     <p>Puedes eliminar o bloquear las cookies en cualquier momento en la configuración de tu navegador; si bloqueas las necesarias, dejará de funcionar el inicio de sesión.</p>
@@ -3276,7 +3276,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
         <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>
@@ -7232,7 +7232,7 @@ official_results:
     "how_it_works_title": "Cómo funciona"
     "how_it_works_step1": "Comparte tu enlace o código de referido con tu comunidad"
     "how_it_works_step2": "Cuando alguien se suscribe usando tu enlace o código, se convierte en tu seguidor"
-    "how_it_works_step3": "Ganas el 10 % de su pago de suscripción mientras siga suscrito"
+    "how_it_works_step3": "Ganas el 10 % de cada pago de su suscripción, sin importar dónde se haya suscrito, mientras siga suscrito"
     "clicks":
       "title": "Clics en el enlace"
       "total": "%count% en total"
@@ -12343,6 +12343,11 @@ online_rounds:
             without: "Sin nuestro cronómetro"
             to_confirm: "{1}1 por confirmar|[0,Inf[%count% por confirmar"
             not_entered: "{1}1 persona que va aún no está en esta ronda|[0,Inf[%count% personas que van aún no están en esta ronda"
+            gap: "{1}1 persona que terminó %earlier% no está en %round%|[0,Inf[%count% personas que terminaron %earlier% no están en %round%"
+            gap_several: "{1}1 persona que terminó hoy una ronda anterior no está en %round%|[0,Inf[%count% personas que terminaron hoy rondas anteriores no están en %round%"
+            gap_of_them: "{1}1 de ellas terminó %earlier%|[0,Inf[%count% de ellas terminaron %earlier%"
+            gap_of_them_several: "{1}1 de ellas terminó hoy una ronda anterior|[0,Inf[%count% de ellas terminaron hoy rondas anteriores"
+            gap_add: "Añadirlas"
             nobody:
                 solo: "Aún no hay nadie en esta ronda"
                 duo: "Aún no hay ninguna pareja en esta ronda"
@@ -12907,18 +12912,18 @@ online_rounds:
                 offline: "Sin conexión: inténtalo de nuevo cuando vuelvas a estar en línea."
                 failed: "No ha funcionado: inténtalo de nuevo."
     studio:
-        title: "Estudio"
-        intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen el estudio. Invita a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
+        title: "Emisión pública"
+        intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen esta emisión. Invita al estudio a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
         control_room: "Sala de control"
         live: "En directo"
         not_live: "No está en directo"
         audience: "{0}Aún no hay espectadores|{1}1 espectador|]1,Inf[%count% espectadores"
         missing:
-            unavailable: "El vídeo en directo aún no está disponible en este servidor, así que el estudio no se puede abrir."
-            "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir el estudio."
+            unavailable: "El vídeo en directo aún no está disponible en este servidor, así que la emisión pública no se puede abrir."
+            "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir la emisión pública."
         stage:
             name_loading: "Cargando el nombre…"
-            title: "En el escenario"
+            title: "En la emisión"
             you: "Tú"
             on_air: "En antena"
             off_air: "Fuera de antena"
@@ -24649,6 +24654,11 @@ online_venue:
         door_none: "No hay nadie en la puerta."
         arrived: "Han llegado (%count%)"
         newcomers: "No están en tu lista (%count%)"
+        new_name: "Nombre nuevo"
+        waiting_help_open: "Revisa estos nombres antes de que jueguen: alguien aquí tiene el mismo nombre o uno parecido, o el enlace no admite a nadie nuevo ahora mismo."
+        account_name_open: "Este nombre es de alguien con cuenta de MySpeedPuzzling. Si es esa persona, pídele que inicie sesión: entonces le basta la contraseña. 'Dejar entrar como persona nueva' añade una segunda persona con ese nombre."
+        alike_open: "Aquí hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
+        instead_no_list: "Nadie puede tomar el relevo: tu evento no tiene lista y nadie aquí se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
         missing: "Faltan (%count%)"
         replaced: "Sustituidos (%count%)"
         replaced_by: "En su lugar juega: %name%"
@@ -24665,6 +24675,7 @@ online_venue:
         round_with: "%round% con %names%"
         round_with_by: "%round% con %names% (según %by%)"
         no_facts: "No hay más datos en tu lista"
+        no_facts_open: "No se sabe nada más"
         alike: "En tu lista hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
         instead_of: "Juega en lugar de: %name%"
         instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
@@ -25583,7 +25594,7 @@ online_stage:
     on_air_badge: "Anfitriones en el aire"
     off_air_badge: "Anfitriones fuera del aire"
     tabs:
-        label: "Estudio"
+        label: "Escenario y emisión pública"
         stage: "Escenario"
         broadcast: "Emisión pública"
     scenes:

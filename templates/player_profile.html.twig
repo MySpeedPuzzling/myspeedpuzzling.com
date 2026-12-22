@@ -292,8 +292,8 @@
             </div>
         </div>
 
-        {# The referral program stays on the web (docs/features/mobile-apps/README.md D5) #}
-        {% if affiliate_supporters is not null and is_web() %}
+        {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
+        {% if affiliate_supporters is not null and shows_referral_program() %}
             <div class="mt-4">
                 <h3>
                     <i class="ci-heart me-1"></i>
@@ -315,10 +315,15 @@
                                 type="text"
                                 readonly
                             >
+                            {% if is_web() %}
                             <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-sm btn-icon btn-primary" type="button">
                                 <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share"></i>
                             </button>
+                            {% endif %}
                         </div>
+                        {% if is_native_app() %}
+                            {{ include('_share_link_button.html.twig', {url: url('homepage', {'_locale': 'en', 'ref': player.code}), title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-sm btn-primary mt-2'}, with_context = false) }}
+                        {% endif %}
                     </div>
                 {% endif %}
 

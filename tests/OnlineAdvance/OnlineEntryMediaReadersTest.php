@@ -58,6 +58,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/OnlineAdvanceSolvers.php::sql' => self::ADVANCE,
         'Query/GetVenueSolvedAhead.php::ofRounds' => self::ADVANCE,
         'Query/GetOnlineCameraDevices.php::ofPeople' => 'Which device of theirs holds the live round\'s camera - a lounge camera of another one is hidden for it, nothing is told.',
+        'Query/GetFinishersMissingFromRounds.php::ofRounds' => self::LIVE_FACTS . ' A count for the hosts\' Online timing page; an advance run counts once it is an official result.',
         'Query/GetOnlineBoardRows.php::entries' => self::LIVE_FACTS,
         'Query/GetOnlineHostMessages.php::toHosts' => self::LIVE_FACTS,
         'Query/GetOnlineMomentVerdicts.php::gapsOfRound' => self::LIVE_FACTS,

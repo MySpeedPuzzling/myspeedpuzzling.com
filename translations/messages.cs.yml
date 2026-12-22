@@ -3169,7 +3169,7 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
     </ul>
     <p>Cookies můžete kdykoli smazat nebo zablokovat v nastavení prohlížeče; zablokováním nezbytných cookies ale přestane fungovat přihlášení.</p>
@@ -3340,7 +3340,7 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookie online soutěže:</strong> když se do online soutěže přihlásíte přes její odkaz bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz, aby vám ho stránka mohla znovu ukázat.</li>
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
         <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>
@@ -7297,7 +7297,7 @@ official_results:
     "how_it_works_title": "Jak to funguje"
     "how_it_works_step1": "Sdílejte svůj doporučovací odkaz nebo kód se svou komunitou"
     "how_it_works_step2": "Když se někdo přihlásí k odběru pomocí vašeho odkazu nebo kódu, stane se vaším podporovatelem"
-    "how_it_works_step3": "Vyděláte 10 % z jeho platby za předplatné po celou dobu, co zůstane předplatitelem"
+    "how_it_works_step3": "Vyděláte 10 % z každé jeho platby za předplatné, ať si ho pořídí kdekoli, po celou dobu, co zůstane předplatitelem"
     "clicks":
       "title": "Kliknutí na odkaz"
       "total": "Celkem %count%"
@@ -12342,6 +12342,11 @@ online_rounds:
             without: "Bez naší časomíry"
             to_confirm: "{1}1 k potvrzení|[0,Inf[%count% k potvrzení"
             not_entered: "{1}1 člověk, který jde, zatím není v tomto kole|[2,4]%count% lidé, kteří jdou, zatím nejsou v tomto kole|[0,Inf[%count% lidí, kteří jdou, zatím není v tomto kole"
+            gap: "{1}1 člověk, který dokončil kolo %earlier%, není v kole %round%|[2,4]%count% lidé, kteří dokončili kolo %earlier%, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dokončili kolo %earlier%, není v kole %round%"
+            gap_several: "{1}1 člověk, který dnes dokončil dřívější kolo, není v kole %round%|[2,4]%count% lidé, kteří dnes dokončili dřívější kola, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dnes dokončili dřívější kola, není v kole %round%"
+            gap_of_them: "{1}1 z nich dokončil kolo %earlier%|[2,4]%count% z nich dokončili kolo %earlier%|[0,Inf[%count% z nich dokončilo kolo %earlier%"
+            gap_of_them_several: "{1}1 z nich dnes dokončil dřívější kolo|[2,4]%count% z nich dnes dokončili dřívější kola|[0,Inf[%count% z nich dnes dokončilo dřívější kola"
+            gap_add: "Přidej je"
             nobody:
                 solo: "V tomto kole zatím nikdo není"
                 duo: "V tomto kole zatím není žádná dvojice"
@@ -12906,18 +12911,18 @@ online_rounds:
                 offline: "Žádné připojení - zkuste to znovu, až budete online."
                 failed: "To se nepovedlo - zkuste to znovu."
     studio:
-        title: "Studio"
-        intro: "Povídejte si ve vysílání s těmi, kdo dokončili - studio vidí a slyší každý, kdo kolo sleduje živě. Do studia je zvete z velínu: objeví se tady, jakmile se připojí."
+        title: "Veřejné vysílání"
+        intro: "Rozhovor ve vysílání s těmi, kdo dokončili - toto vysílání vidí a slyší každý, kdo kolo sleduje živě. Do studia se zvou z velínu a objeví se tady, jakmile se připojí."
         control_room: "Velín"
         live: "Živě"
         not_live: "Nevysílá se"
         audience: "{0}Zatím nikdo nesleduje|{1}Sleduje 1 člověk|[2,4]Sledují %count% lidé|[5,Inf[Sleduje %count% lidí"
         missing:
-            unavailable: "Živé video na tomto serveru zatím není k dispozici, proto studio nelze otevřít."
-            "off": "Živé video je pro toto kolo vypnuté. Zapněte ho v online časomíře kola a pak studio otevřete znovu."
+            unavailable: "Živé video na tomto serveru zatím není k dispozici, proto veřejné vysílání nelze otevřít."
+            "off": "Živé video je pro toto kolo vypnuté. Po zapnutí v online časomíře kola půjde veřejné vysílání otevřít."
         stage:
             name_loading: "Jméno se načítá…"
-            title: "Na scéně"
+            title: "Ve vysílání"
             you: "Vy"
             on_air: "Ve vysílání"
             off_air: "Mimo vysílání"
@@ -24646,6 +24651,11 @@ online_venue:
         door_none: "U dveří nikdo není."
         arrived: "Přišli (%count%)"
         newcomers: "Nejsou na vašem seznamu (%count%)"
+        new_name: "Nové jméno"
+        waiting_help_open: "Zkontroluj tato jména, než budou soutěžit: někdo tady má stejné nebo podobné jméno, nebo odkaz teď nové lidi nebere."
+        account_name_open: "Tohle jméno patří někomu, kdo má účet na MySpeedPuzzling. Pokud je to on, ať se přihlásí: pak mu stačí heslo. 'Pustit jako nového' přidá druhého člověka s tímhle jménem."
+        alike_open: "Lidí se jménem %name% je tady víc (%count%) a nic je od sebe neodlišuje. Zeptej se na něco, co ví jen ten pravý."
+        instead_no_list: "Převzít nemůže nikdo: tvoje akce nemá seznam a nikdo tady se tak nejmenuje. Můžeš ho pustit jako nového, nebo ho nepouštět."
         missing: "Chybí (%count%)"
         replaced: "Nahrazeni (%count%)"
         replaced_by: "Místo nich hraje: %name%"
@@ -24662,6 +24672,7 @@ online_venue:
         round_with: "%round%, spolu s: %names%"
         round_with_by: "%round%, spolu s: %names% (napsal(a) %by%)"
         no_facts: "Na vašem seznamu o nich nic dalšího není"
+        no_facts_open: "Nic dalšího o nich nevíme"
         alike: "Na vašem seznamu jsou lidé se jménem %name% vícekrát (%count%) a nic je od sebe neodlišuje. Zeptejte se na něco, co ví jen ten pravý."
         instead_of: "Hraje místo: %name%"
         instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."
@@ -25580,7 +25591,7 @@ online_stage:
     on_air_badge: "Pořadatelé ve vysílání"
     off_air_badge: "Pořadatelé mimo vysílání"
     tabs:
-        label: "Studio"
+        label: "Scéna a veřejné vysílání"
         stage: "Scéna"
         broadcast: "Veřejné vysílání"
     scenes:

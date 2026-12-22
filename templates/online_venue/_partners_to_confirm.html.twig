@@ -44,7 +44,7 @@
                                 {{ _self.rounds(check_in.roundIds) }}
                                 <input type="hidden" name="decision" value="yes">
                                 <button type="submit" class="btn btn-sm btn-outline-primary" name="{{ field }}" value="{{ candidate.participantId }}"{% if no_place %} disabled{% endif %} aria-describedby="venue-pair-{{ check_in.key }}-{{ loop.index }}" data-venue-confirm-as="{{ candidate.participantId }}">{{ candidate.name }}</button>
-                                <p class="small text-muted mt-1 mb-0" id="venue-pair-{{ check_in.key }}-{{ loop.index }}">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}{% if no_place %}<br>{{ 'online_venue.attendance.teams.unavailable'|trans }}{% endif %}</p>
+                                <p class="small text-muted mt-1 mb-0" id="venue-pair-{{ check_in.key }}-{{ loop.index }}">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null, without_list: without_list ?? false}, with_context: false) }}{% if no_place %}<br>{{ 'online_venue.attendance.teams.unavailable'|trans }}{% endif %}</p>
                             </form>
                         {% endfor %}
                         {% if partner.nameTaken %}
@@ -73,7 +73,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                         {{ _self.rounds(check_in.roundIds) }}
                         <input type="hidden" name="decision" value="yes">
-                        {{ include('online_venue/_request_partners.html.twig', {teams: check_in.teams, facts: facts, id: check_in.key}, with_context: false) }}
+                        {{ include('online_venue/_request_partners.html.twig', {teams: check_in.teams, facts: facts, without_list: without_list ?? false, id: check_in.key}, with_context: false) }}
                         <div class="online-venue-buttons">
                             <button type="submit" class="btn btn-sm btn-primary" data-venue-confirm-all>{{ 'online_venue.attendance.teams.confirm'|trans }}</button>
                             <button type="submit" form="{{ no_form }}" class="btn btn-sm btn-outline-secondary" data-venue-no-partner>{{ no_text }}</button>

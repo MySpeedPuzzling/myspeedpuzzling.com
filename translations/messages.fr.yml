@@ -19826,7 +19826,7 @@ league_manage:
             divisionsFrom: "Changements de division"
             divisionTables: "Tableaux des divisions"
         family_help:
-            everybody: "Classe tous ceux qui jouent dans la ligue dans un seul tableau, toutes divisions et tous camps confondus, à côté des tableaux de la ligue."
+            everybody: "À chaque date, reclasse tout le monde selon les temps, dans un seul tableau, toutes divisions et tous camps confondus. (Le tableau général ci-dessus additionne seulement les résultats des divisions.)"
             overall: "Un tableau de plus qui additionne les résultats de toutes les divisions : pour les ligues où les joueurs changent de division, ou pour classer tout le monde ensemble."
             scoring: "Ce que vaut une semaine pour une équipe et comment les semaines s'additionnent."
             count: "Toutes les semaines ou seulement les meilleures."

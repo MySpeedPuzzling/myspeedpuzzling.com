@@ -348,30 +348,53 @@ $lg-tabs-max: 13;
     }
 }
 
-// One date of the table of everybody
+// One date of the table of everybody: the season table's look, one row a team at every width
 .lg-week-ranking {
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+
     > :not(caption) > * > * {
-        padding: .5rem;
+        padding: .375rem .75rem;
         vertical-align: middle;
     }
 
-    th {
-        color: $lg-muted;
-        font-size: .75rem;
+    > thead > tr > th {
+        background: $lg-coral-ink !important;
+        color: #fff;
+        font-size: .8125rem;
         font-weight: 600;
+
+        abbr {
+            text-decoration: none;
+        }
+    }
+
+    > tbody > tr:nth-of-type(even) > * {
+        background-color: $lg-stripe;
+    }
+
+    > :not(caption) > tr > .lg-col-rank {
+        width: 3rem;
+        padding-right: 0;
+        padding-left: 0;
+        text-align: center;
+    }
+
+    .lg-name {
+        color: $gray-900;
     }
 }
 
-.lg-week-ranking-result,
-.lg-week-ranking-value {
+.lg-week-ranking > :not(caption) > tr > .lg-week-ranking-result,
+.lg-week-ranking > :not(caption) > tr > .lg-week-ranking-value {
     width: 1%;
     text-align: right;
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
 }
 
-.lg-week-ranking-value {
-    font-weight: 600;
+.lg-week-ranking > tbody > tr > .lg-week-ranking-value {
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 // Division tabs: hidden radios first, then the labels, then the panels - the checked radio shows its panel
@@ -1515,10 +1538,17 @@ summary.lg-row-line {
         }
     }
 
-    .lg-week-ranking > :not(caption) > * > * {
-        border-color: rgba(255, 255, 255, .14);
-        background: transparent;
-        color: #e9ecf2;
+    .lg-week-ranking {
+        > tbody > tr > *,
+        > tbody > tr:nth-of-type(even) > * {
+            border-color: rgba(255, 255, 255, .14);
+            background: transparent;
+            color: #e9ecf2;
+        }
+
+        .lg-name {
+            color: #e9ecf2;
+        }
     }
 
     .lg-tabs {

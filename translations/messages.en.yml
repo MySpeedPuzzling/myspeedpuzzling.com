@@ -20087,7 +20087,7 @@ league_manage:
             divisionsFrom: "Moving between divisions"
             divisionTables: "Division tables"
         family_help:
-            everybody: "Ranks everybody who plays in the league in one table, across all divisions and sides - beside the league's own tables."
+            everybody: "Ranks everybody again on every date, by their times, in one table across all divisions and sides. (The overall table above only adds up the results from the divisions.)"
             overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."

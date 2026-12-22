@@ -18,7 +18,7 @@ final readonly class LeagueRoundRankingRowResponse
         public null|int $piecesPlaced,
         public bool $didNotStart,
         public null|int $value,
-        public string $valueText,
+        public null|string $valueText,
     ) {
     }
 }

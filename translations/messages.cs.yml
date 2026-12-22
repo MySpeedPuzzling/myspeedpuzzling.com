@@ -19829,7 +19829,7 @@ league_manage:
             divisionsFrom: "Přestupy mezi divizemi"
             divisionTables: "Tabulky divizí"
         family_help:
-            everybody: "Seřadí všechny hráče ligy v jedné tabulce, napříč divizemi a stranami - vedle vlastních tabulek ligy."
+            everybody: "V každém termínu znovu seřadí všechny podle časů v jedné tabulce, napříč divizemi a stranami. (Celková tabulka výše jen sčítá výsledky z divizí.)"
             overall: "Ještě jedna tabulka, která sčítá výsledky všech divizí - pro ligy, kde se hráči mezi divizemi přesouvají, nebo pro pořadí všech dohromady."
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."

@@ -19830,7 +19830,7 @@ league_manage:
             divisionsFrom: "Wechsel zwischen Divisionen"
             divisionTables: "Tabellen der Divisionen"
         family_help:
-            everybody: "Wertet alle, die in der Liga spielen, in einer Tabelle, über alle Divisionen und Seiten hinweg - neben den eigenen Tabellen der Liga."
+            everybody: "Wertet an jedem Termin alle neu nach ihren Zeiten, in einer Tabelle über alle Divisionen und Seiten hinweg. (Die Gesamttabelle oben zählt nur die Ergebnisse aus den Divisionen zusammen.)"
             overall: "Eine weitere Tabelle, die die Ergebnisse aller Divisionen zusammenzählt - für Ligen, in denen Spieler zwischen Divisionen wechseln, oder um alle gemeinsam zu ranken."
             scoring: "Was eine Woche für ein Team wert ist und wie die Wochen zusammengezählt werden."
             count: "Alle Wochen oder nur die besten."

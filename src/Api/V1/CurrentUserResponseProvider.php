@@ -9,6 +9,7 @@ use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerConnections;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use SpeedPuzzling\Web\Services\Api\ApiTokenOwner;
 use SpeedPuzzling\Web\Services\Api\ProfileInsightsResponseFactory;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -28,6 +29,7 @@ final readonly class CurrentUserResponseProvider implements ProviderInterface
         private ApiTokenOwner $tokenOwner,
         private ProfileInsightsResponseFactory $profileInsights,
         private GetPlayerConnections $getPlayerConnections,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -56,6 +58,7 @@ final readonly class CurrentUserResponseProvider implements ProviderInterface
             email: $canReadEmail ? $profile->email : null,
             code: $profile->code,
             avatar: $profile->avatar,
+            avatarUrl: $this->imageUrl->of($profile->avatar),
             country: $profile->country,
             city: $profile->city,
             bio: $profile->bio,

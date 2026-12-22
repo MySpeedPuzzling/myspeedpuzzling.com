@@ -38,11 +38,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class SellSwapEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
 
     /** @var list<string> */
-    private const array ITEM_KEYS = ['item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'listing_type', 'price', 'currency', 'condition', 'comment', 'is_reserved', 'is_published_on_marketplace', 'added_at', 'photos', ...self::INSIGHT_KEYS];
+    private const array ITEM_KEYS = ['item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'image_url', 'listing_type', 'price', 'currency', 'condition', 'comment', 'is_reserved', 'is_published_on_marketplace', 'added_at', 'photos', ...self::INSIGHT_KEYS];
 
     public function testAuthentication(): void
     {
@@ -107,7 +108,7 @@ final class SellSwapEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 1', $sell['puzzle_name']);
         $this->assertSame('Ravensburger', $sell['manufacturer_name']);
         $this->assertSame(500, $sell['pieces_count']);
-        $this->assertNull($sell['image']);
+        self::assertImage(null, $sell);
         $this->assertSame('sell', $sell['listing_type']);
         $this->assertSame(25.0, $sell['price']);
         $this->assertSame('GBP', $sell['currency']);
@@ -299,8 +300,8 @@ final class SellSwapEndpointTest extends WebTestCase
         $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
         $this->assertResponseIsSuccessful();
         $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 7);
-        $this->assertNull($this->itemOf($items, PuzzleFixture::PUZZLE_1000_03)['image']);
-        $this->assertSame('puzzles/test/other.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_500_01)['image']);
+        self::assertImage(null, $this->itemOf($items, PuzzleFixture::PUZZLE_1000_03));
+        self::assertImage('puzzles/test/other.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_500_01));
     }
 
     /**

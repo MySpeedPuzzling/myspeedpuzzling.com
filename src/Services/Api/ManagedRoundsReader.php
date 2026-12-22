@@ -29,6 +29,7 @@ readonly final class ManagedRoundsReader
         private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private GetRoundPuzzlesForManagement $getRoundPuzzlesForManagement,
         private GetRoundStopwatchState $getRoundStopwatchState,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -89,7 +90,7 @@ readonly final class ManagedRoundsReader
                 asOf: $stopwatch->asOf->format(\DateTimeInterface::ATOM),
             ),
             revealsOnStopwatchStart: self::waiting($puzzles),
-            puzzles: array_map(self::puzzle(...), $puzzles),
+            puzzles: array_map($this->puzzle(...), $puzzles),
             dayKnown: $round->dayKnown,
         );
     }
@@ -119,7 +120,7 @@ readonly final class ManagedRoundsReader
         return $puzzle->hideUntilRoundStarts && $puzzle->revealMode === RoundPuzzleReveal::Stopwatch && $puzzle->hidden;
     }
 
-    private static function puzzle(RoundPuzzleForManagement $puzzle): ManagedRoundPuzzleResponse
+    private function puzzle(RoundPuzzleForManagement $puzzle): ManagedRoundPuzzleResponse
     {
         $status = $puzzle->status;
 
@@ -129,6 +130,7 @@ readonly final class ManagedRoundsReader
             name: $puzzle->puzzleName,
             piecesCount: $puzzle->piecesCount,
             image: $puzzle->puzzleImage,
+            imageUrl: $this->imageUrl->of($puzzle->puzzleImage),
             manufacturerName: $puzzle->manufacturerName,
             position: $puzzle->position,
             label: $puzzle->label,

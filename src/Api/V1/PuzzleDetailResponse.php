@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use ApiPlatform\OpenApi\Model\Response as OpenApiResponse;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 
 /**
  * GET /api/v1/puzzles/{puzzleId} - one puzzle, with exactly the fields of the
@@ -39,7 +41,7 @@ use ApiPlatform\OpenApi\Model\Response as OpenApiResponse;
                     . 'results:read) and "solves" (the token owner\'s own history, PAT or results:read). A '
                     . 'client_credentials token has no player behind it, so it gets null for all three. '
                     . 'An unknown or malformed id is a 404, and so is a secret competition puzzle until it is revealed; '
-                    . 'an embargoed image is null until its release.',
+                    . 'an embargoed image is null until its release, image_url with it.',
                 responses: [
                     '401' => new OpenApiResponse(description: 'Missing, invalid or expired token.'),
                     '404' => new OpenApiResponse(description: 'Unknown or malformed puzzle id, or a secret competition puzzle that has not been revealed yet.'),
@@ -64,7 +66,10 @@ final class PuzzleDetailResponse
         public array $alternativeNames,
         public PuzzleManufacturerResponse $manufacturer,
         public int $piecesCount,
+        #[ApiProperty(description: ApiImageUrl::PATH_DESCRIPTION, deprecationReason: ApiImageUrl::PATH_DEPRECATION)]
         public null|string $image,
+        #[ApiProperty(description: ApiImageUrl::URL_DESCRIPTION)]
+        public null|string $imageUrl,
         public null|string $ean,
         public null|string $identificationNumber,
         public bool $isAvailable,
@@ -91,6 +96,7 @@ final class PuzzleDetailResponse
             manufacturer: $card->manufacturer,
             piecesCount: $card->piecesCount,
             image: $card->image,
+            imageUrl: $card->imageUrl,
             ean: $card->ean,
             identificationNumber: $card->identificationNumber,
             isAvailable: $card->isAvailable,

@@ -21,7 +21,7 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                     . 'editions_count counts its publicly visible editions; next_date / last_date (days, YYYY-MM-DD) are the first day of '
                     . 'the soonest edition starting after today and of the latest edition that is over - an edition held today is in neither. '
                     . 'organization_name is set only for a publicly visible organization. logo is the series\' own; effective_logo is the one '
-                    . 'the website shows - its own, else its publicly visible organization\'s (null for none).',
+                    . 'the website shows - its own, else its publicly visible organization\'s (null for none). logo_url and effective_logo_url are their absolute URLs.',
             ),
             security: "is_granted('IS_AUTHENTICATED_FULLY')",
             provider: SeriesListResponseProvider::class,

@@ -9,6 +9,7 @@ use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -24,6 +25,7 @@ final readonly class PlayerResultsResponseProvider implements ProviderInterface
         private RequestStack $requestStack,
         private GetPlayerProfile $getPlayerProfile,
         private PuzzleResponseFactory $puzzleResponseFactory,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -66,7 +68,7 @@ final readonly class PlayerResultsResponseProvider implements ProviderInterface
             type: $type,
             count: count($results),
             results: array_map(
-                static fn(SolvedPuzzle $puzzle) => new PlayerResultResponse(
+                fn(SolvedPuzzle $puzzle) => new PlayerResultResponse(
                     timeId: $puzzle->timeId,
                     puzzleId: $puzzle->puzzleId,
                     puzzleName: $puzzle->puzzleName,
@@ -76,6 +78,7 @@ final readonly class PlayerResultsResponseProvider implements ProviderInterface
                     finishedAt: $puzzle->finishedAt?->format('c'),
                     firstAttempt: $puzzle->firstAttempt,
                     puzzleImage: $puzzle->puzzleImage,
+                    puzzleImageUrl: $this->imageUrl->of($puzzle->puzzleImage),
                     comment: $puzzle->comment,
                     statistics: $insights->statistics($puzzle->puzzleId),
                     difficulty: $insights->difficulty($puzzle->puzzleId),

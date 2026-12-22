@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class CompetitionDetailEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
+
     public function testWithValidTokenReturnsCompetitionWithRounds(): void
     {
         $response = $this->requestDetail(CompetitionFixture::COMPETITION_WJPC_2024);
@@ -100,6 +102,7 @@ final class CompetitionDetailEndpointTest extends WebTestCase
         // The fixture image must not leak through any other puzzle either.
         $images = array_column($puzzles, 'image');
         $this->assertNotContains(CompetitionApiFixture::IMAGE_HIDDEN_ENTIRELY, $images);
+        $this->assertStringNotContainsString(CompetitionApiFixture::IMAGE_HIDDEN_ENTIRELY, (string) json_encode($puzzles, JSON_UNESCAPED_SLASHES));
     }
 
     public function testImageOnlyHiddenPuzzleHasNullImageBeforeReveal(): void
@@ -110,7 +113,7 @@ final class CompetitionDetailEndpointTest extends WebTestCase
 
         // hideMode = ImageOnly + before reveal → puzzle is present, but image is stripped.
         $this->assertNotNull($hiddenImagePuzzle, 'Image-only hidden puzzle must still be returned.');
-        $this->assertNull($hiddenImagePuzzle['image']);
+        self::assertImage(null, $hiddenImagePuzzle);
 
         // Non-sensitive metadata is still exposed.
         $this->assertSame('API Hidden Image', $hiddenImagePuzzle['name']);
@@ -125,7 +128,7 @@ final class CompetitionDetailEndpointTest extends WebTestCase
         $visiblePuzzle = $this->findPuzzle($puzzles, CompetitionApiFixture::PUZZLE_VISIBLE);
 
         $this->assertNotNull($visiblePuzzle);
-        $this->assertSame(CompetitionApiFixture::IMAGE_VISIBLE, $visiblePuzzle['image']);
+        self::assertImage(CompetitionApiFixture::IMAGE_VISIBLE, $visiblePuzzle);
     }
 
     public function testRevealedPuzzleIsFullyVisibleAfterReveal(): void
@@ -137,7 +140,7 @@ final class CompetitionDetailEndpointTest extends WebTestCase
         // The round started in the past, so a hide-until-round-starts puzzle is now revealed,
         // image included.
         $this->assertNotNull($revealedPuzzle);
-        $this->assertSame(CompetitionApiFixture::IMAGE_PAST, $revealedPuzzle['image']);
+        self::assertImage(CompetitionApiFixture::IMAGE_PAST, $revealedPuzzle);
     }
 
     public function testPlatformEmbargoedPuzzleIsOmitted(): void
@@ -161,7 +164,7 @@ final class CompetitionDetailEndpointTest extends WebTestCase
 
         // hide_image_until embargo → puzzle stays listed, but its image is stripped.
         $this->assertNotNull($puzzle);
-        $this->assertNull($puzzle['image']);
+        self::assertImage(null, $puzzle);
         $this->assertSame('API Platform Image Hidden', $puzzle['name']);
     }
 

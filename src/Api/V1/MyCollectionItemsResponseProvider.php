@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
 use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
@@ -27,6 +28,7 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
         private CollectionRepository $collectionRepository,
         private PuzzleResponseFactory $puzzleResponseFactory,
         private WhoAddedPuzzles $whoAddedPuzzles,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -73,13 +75,14 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
             collectionId: $collectionId,
             count: count($items),
             items: array_map(
-                static fn(CollectionItemOverview $item) => new CollectionItemResponse(
+                fn(CollectionItemOverview $item) => new CollectionItemResponse(
                     collectionItemId: $item->collectionItemId,
                     puzzleId: $item->puzzleId,
                     puzzleName: $item->puzzleName,
                     manufacturerName: $item->manufacturerName,
                     piecesCount: $item->piecesCount,
                     image: $item->image,
+                    imageUrl: $this->imageUrl->of($item->image),
                     comment: $item->comment,
                     addedAt: $item->addedAt->format('c'),
                     copies: $item->copies,

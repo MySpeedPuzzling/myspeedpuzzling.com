@@ -60,10 +60,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class MyCollectionItemsEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use QueryCountAssertions;
 
     /** @var list<string> the item fields before the insight objects were added - must stay byte-identical */
-    private const array ORIGINAL_ITEM_KEYS = ['collection_item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'comment', 'added_at'];
+    private const array ORIGINAL_ITEM_KEYS = ['collection_item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'image_url', 'comment', 'added_at'];
 
     private const array EMPTY_SOLVES_GROUP = ['count' => 0, 'best_time_seconds' => null, 'last_time_seconds' => null, 'first_solved_at' => null, 'last_solved_at' => null];
 
@@ -109,7 +110,7 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 2', $items[0]['puzzle_name']);
         $this->assertSame('Ravensburger', $items[0]['manufacturer_name']);
         $this->assertSame(500, $items[0]['pieces_count']);
-        $this->assertNull($items[0]['image']);
+        self::assertImage(null, $items[0]);
         $this->assertSame('Solved this 3 times, love it!', $items[0]['comment']);
         $this->assertNotFalse(DateTimeImmutable::createFromFormat(DATE_ATOM, $items[0]['added_at']));
 
@@ -118,7 +119,7 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 1', $items[1]['puzzle_name']);
         $this->assertSame('Ravensburger', $items[1]['manufacturer_name']);
         $this->assertSame(500, $items[1]['pieces_count']);
-        $this->assertNull($items[1]['image']);
+        self::assertImage(null, $items[1]);
         $this->assertNull($items[1]['comment']);
         $this->assertGreaterThan(
             new DateTimeImmutable($items[1]['added_at']),
@@ -293,8 +294,8 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $response = $this->decode($browser);
 
-        $this->assertNull($this->item($response, PuzzleFixture::PUZZLE_500_02)['image']);
-        $this->assertSame('puzzles/test/other.jpg', $this->item($response, PuzzleFixture::PUZZLE_500_01)['image']);
+        self::assertImage(null, $this->item($response, PuzzleFixture::PUZZLE_500_02));
+        self::assertImage('puzzles/test/other.jpg', $this->item($response, PuzzleFixture::PUZZLE_500_01));
     }
 
     /**

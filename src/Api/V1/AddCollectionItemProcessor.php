@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
 use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
@@ -35,6 +36,7 @@ final readonly class AddCollectionItemProcessor implements ProcessorInterface
         private PuzzleRepository $puzzleRepository,
         private PuzzleResponseFactory $puzzleResponseFactory,
         private WhoAddedPuzzles $whoAddedPuzzles,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -103,6 +105,7 @@ final readonly class AddCollectionItemProcessor implements ProcessorInterface
             manufacturerName: $item->manufacturerName,
             piecesCount: $item->piecesCount,
             image: $item->image,
+            imageUrl: $this->imageUrl->of($item->image),
             comment: $item->comment,
             addedAt: $item->addedAt->format('c'),
             copies: $item->copies,

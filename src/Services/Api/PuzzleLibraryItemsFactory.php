@@ -46,6 +46,7 @@ final readonly class PuzzleLibraryItemsFactory
         private GetSellSwapListItems $getSellSwapListItems,
         private PuzzleResponseFactory $puzzleResponseFactory,
         private UploaderHelper $uploaderHelper,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -62,13 +63,14 @@ final readonly class PuzzleLibraryItemsFactory
         );
 
         return array_values(array_map(
-            static fn (WishListItemOverview $item): WishlistItemResponse => new WishlistItemResponse(
+            fn (WishListItemOverview $item): WishlistItemResponse => new WishlistItemResponse(
                 wishlistItemId: $item->wishListItemId,
                 puzzleId: $item->puzzleId,
                 puzzleName: $item->puzzleName,
                 manufacturerName: $item->manufacturerName,
                 piecesCount: $item->piecesCount,
                 image: $item->image,
+                imageUrl: $this->imageUrl->of($item->image),
                 addedAt: $item->addedAt->format('c'),
                 statistics: $insights->statistics($item->puzzleId),
                 difficulty: $insights->difficulty($item->puzzleId),
@@ -98,12 +100,13 @@ final readonly class PuzzleLibraryItemsFactory
         );
 
         return array_values(array_map(
-            static fn (UnsolvedPuzzleItem $item): UnsolvedPuzzleResponse => new UnsolvedPuzzleResponse(
+            fn (UnsolvedPuzzleItem $item): UnsolvedPuzzleResponse => new UnsolvedPuzzleResponse(
                 puzzleId: $item->puzzleId,
                 puzzleName: $item->puzzleName,
                 manufacturerName: $item->manufacturerName,
                 piecesCount: $item->piecesCount,
                 image: $item->image,
+                imageUrl: $this->imageUrl->of($item->image),
                 addedAt: $item->addedAt->format('c'),
                 isBorrowed: $item->isBorrowed,
                 statistics: $insights->statistics($item->puzzleId),
@@ -145,6 +148,7 @@ final readonly class PuzzleLibraryItemsFactory
                 manufacturerName: $item->manufacturerName,
                 piecesCount: $item->piecesCount,
                 image: $item->image,
+                imageUrl: $this->imageUrl->of($item->image),
                 counterparty: new LentPuzzleCounterpartyResponse(
                     playerId: $item->currentHolderId,
                     name: $item->currentHolderName,
@@ -167,6 +171,7 @@ final readonly class PuzzleLibraryItemsFactory
                 manufacturerName: $item->manufacturerName,
                 piecesCount: $item->piecesCount,
                 image: $item->image,
+                imageUrl: $this->imageUrl->of($item->image),
                 counterparty: new LentPuzzleCounterpartyResponse(
                     playerId: $item->ownerId,
                     name: $item->ownerName,
@@ -207,13 +212,14 @@ final readonly class PuzzleLibraryItemsFactory
         $uploaderHelper = $this->uploaderHelper;
 
         return array_values(array_map(
-            static fn (SellSwapListItemOverview $item): SellSwapItemResponse => new SellSwapItemResponse(
+            fn (SellSwapListItemOverview $item): SellSwapItemResponse => new SellSwapItemResponse(
                 itemId: $item->sellSwapListItemId,
                 puzzleId: $item->puzzleId,
                 puzzleName: $item->puzzleName,
                 manufacturerName: $item->manufacturerName,
                 piecesCount: $item->piecesCount,
                 image: $item->image,
+                imageUrl: $this->imageUrl->of($item->image),
                 listingType: $item->listingType->value,
                 price: $item->price,
                 currency: $item->price !== null ? $currency : null,

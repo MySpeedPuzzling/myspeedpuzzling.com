@@ -50,6 +50,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class CompetitionManagementApiTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use OpenApiAssertions;
     use ReadsRoundAutomaticReveal;
 
@@ -218,6 +219,8 @@ final class CompetitionManagementApiTest extends WebTestCase
         // The fixture's automatic secret puzzle is listed too, not waiting for the stopwatch
         $names = array_map(static fn (array $p): mixed => $p['name'], $this->puzzles($round));
         self::assertContains(self::FIXTURE_SECRET_NAME, $names);
+        // Its picture too: organisers see it before the reveal, the URL with the path
+        self::assertImage(CompetitionApiFixture::IMAGE_HIDDEN_ENTIRELY, $this->puzzle($round, $this->fixtureSecretRoundPuzzleId()));
     }
 
     public function testAMaintainerWithAnOAuth2TokenAndTheScopeManagesIt(): void
@@ -254,6 +257,7 @@ final class CompetitionManagementApiTest extends WebTestCase
         $puzzle = $this->puzzle($body['round'], $roundPuzzleId);
         self::assertFalse($puzzle['hidden']);
         self::assertSame('revealed', $puzzle['status']);
+        self::assertImage(CompetitionApiFixture::IMAGE_HIDDEN_ENTIRELY, $puzzle);
         $revealedAt = $this->revealAt($roundPuzzleId);
         self::assertNotNull($revealedAt);
 

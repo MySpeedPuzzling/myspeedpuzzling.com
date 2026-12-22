@@ -15,6 +15,7 @@ export function keepRoomForBar(bar, win = window) {
     }
 
     const root = win.document.documentElement;
+    // Called by the observers and on resize
     const measure = () => {
         if (bar.hidden || !bar.isConnected) {
             root.style.removeProperty(ROOM_PROPERTY);
@@ -22,11 +23,15 @@ export function keepRoomForBar(bar, win = window) {
             return;
         }
 
-        // Fixed to the layout viewport: from the bar's top edge to the bottom of the screen
-        const room = Math.max(0, Math.ceil(root.clientHeight - bar.getBoundingClientRect().top));
+        // The bar's own box, never the viewport (a phone's collapsing address bar moves the visible bottom, not the
+        // layout's): its height (its padding over the home indicator included) + how far it floats above the bottom
+        const bottom = Number.parseFloat(win.getComputedStyle(bar).bottom);
+        const room = Math.ceil(bar.offsetHeight + (Number.isFinite(bottom) ? Math.max(0, bottom) : 0));
 
         if (room > 0) {
             root.style.setProperty(ROOM_PROPERTY, `${room}px`);
+        } else {
+            root.style.removeProperty(ROOM_PROPERTY);
         }
     };
     const observer = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(measure) : null;

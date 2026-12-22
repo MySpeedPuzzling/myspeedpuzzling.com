@@ -79,6 +79,9 @@ export default class extends Controller {
         this.session = null;
         this.list = [];
         this.offs = [];
+        // This page's own id, on every act: of two pages of the host (a duplicated tab, the old tab of a reload) only the
+        // one that beat last may say `away` / `left` (StagePresence)
+        this.tabId = uuidv7();
         this.busy = false;
         this.previewTiles = new Map();
         this.lastBeat = null;
@@ -102,8 +105,8 @@ export default class extends Controller {
             publisher: this.publisher,
             isOnAir: () => this.isOnAir() && !this.hidden,
             isHidden: () => document.visibilityState === 'hidden',
-            // A phone: its camera-off or microphone-only host is away on a hidden page too (nothing else tells it)
-            // A phone, never an iPad or a touch laptop (a coarse pointer alone): those keep a host with the camera off on air
+            // A phone: its camera-off or microphone-only host is away on a hidden page too (nothing else tells it) - never
+            // an iPad or a touch laptop (a coarse pointer alone): those keep a host with the camera off on air
             isPhone: () => isMobileDevice(),
             onAway: () => {
                 this.lastBeat = { camera: false, microphone: false, screen: false };
@@ -156,15 +159,18 @@ export default class extends Controller {
         this.onShow = (event) => {
             if (event.persisted) {
                 this.wentAway = false;
-                this.beat();
+
+                // Restored after a Leave's visit: still here, so the guard holds again (and the page beats)
+                if (this.guard?.leaving === true) {
+                    this.guard.stayed();
+                } else {
+                    this.beat();
+                }
             }
         };
         window.addEventListener('pageshow', this.onShow);
 
         // The host stays on air (venue-parts.md §3 "As built: the host stays on air")
-        // This page's own id: of two pages of the host (a duplicated tab, the old tab of a reload) only the one that beat
-        // last may say `away` / `left` (StagePresence)
-        this.tabId = uuidv7();
         this.hidden = false;
         this.leftStage = false;
         this.wentAway = false;
@@ -241,7 +247,8 @@ export default class extends Controller {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
                 credentials: 'same-origin',
-                body: JSON.stringify({ day: this.dayValue, ...body }),
+                // The page's own id on every act (StagePresence: only the page that beat last may go)
+                body: JSON.stringify({ day: this.dayValue, tab: this.tabId, ...body }),
             });
             const data = await response.json().catch(() => null);
 
@@ -302,7 +309,8 @@ export default class extends Controller {
     }
 
     beat() {
-        if (!this.videoValue || this.state === null) {
+        // Asked to leave, the page on its way: the interval's next beat would put the host back on the stage after `left`
+        if (!this.videoValue || this.state === null || this.guard?.leaving === true) {
             return;
         }
 
@@ -317,7 +325,7 @@ export default class extends Controller {
         // Beating = alive: a page brought back (bfcache, a failed Leave) tells its next going again
         this.wentAway = false;
 
-        return this.post({ act: 'beat', camera, microphone, screen, tab: this.tabId });
+        return this.post({ act: 'beat', camera, microphone, screen });
     }
 
     /** The host asked to go ("Leave", the Leave of the page's question): off the stage at once */
@@ -327,7 +335,7 @@ export default class extends Controller {
         }
 
         this.lastBeat = null;
-        this.sendAsPageGoes({ act: 'left', tab: this.tabId });
+        this.sendAsPageGoes({ act: 'left' });
     }
 
     /** The page went by itself (a reload, a crash, a visit nobody asked about): kept on the stage for the grace */
@@ -337,7 +345,7 @@ export default class extends Controller {
         }
 
         this.lastBeat = null;
-        this.sendAsPageGoes({ act: 'away', ...this.sent(), tab: this.tabId });
+        this.sendAsPageGoes({ act: 'away', ...this.sent() });
     }
 
     sendAsPageGoes(body) {
@@ -348,7 +356,7 @@ export default class extends Controller {
                 keepalive: true,
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
                 credentials: 'same-origin',
-                body: JSON.stringify({ day: this.dayValue, ...body }),
+                body: JSON.stringify({ day: this.dayValue, tab: this.tabId, ...body }),
             }).catch(() => {});
         } catch (e) {
             // The beat's age says it after GONE_AFTER

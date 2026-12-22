@@ -2032,6 +2032,8 @@ $online-danger: #b92740;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    // A long German word in a 61 px button breaks with a hyphen ("Stummschal-ten"), never bare
+    hyphens: auto;
 }
 
 // Both icons stand in the markup: the script only sets `is-off`

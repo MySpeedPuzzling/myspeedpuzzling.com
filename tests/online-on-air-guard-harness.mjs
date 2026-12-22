@@ -286,7 +286,8 @@ const scenarios = {
         await open();
         guard.stop();
         window.history.replaceState({ turbo: { restorationIndex: 3 } }, '', '/stage');
-        guard = new OnAirGuard({ win: window, isOnAir: () => live.onAir, ask: async () => { live.asked += 1; return live.answer; }, onLeave: () => { live.left += 1; }, native: false });
+        // The return's wait far away: a stalled runner never turns the return into a second question
+        guard = new OnAirGuard({ win: window, isOnAir: () => live.onAir, ask: async () => { live.asked += 1; return live.answer; }, onLeave: () => { live.left += 1; }, native: false, returnWaitMs: 60_000 });
         const went = [];
         const go = window.history.go;
         window.history.go = (delta) => went.push(delta);
@@ -463,23 +464,27 @@ const scenarios = {
         const listeners = new Map();
         let resized = null;
         let mutated = null;
+        // The iOS bar floats 42 px above the bottom: 120 px high = 162 px of room
+        const bar = { hidden: false, isConnected: true, offsetHeight: 120, bottom: '42px' };
         const fake = {
-            document: { documentElement: { clientHeight: 844, style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
+            document: { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
+            getComputedStyle: (element) => ({ bottom: element.bottom }),
             ResizeObserver: class { constructor(fn) { resized = fn; } observe() {} disconnect() { resized = null; } },
             MutationObserver: class { constructor(fn) { mutated = fn; } observe() {} disconnect() { mutated = null; } },
             addEventListener: (type, fn) => listeners.set(type, fn),
             removeEventListener: (type) => listeners.delete(type),
         };
-        // The iOS bar floats 42 px above the bottom: 120 px high = 162 px of room
-        const bar = { hidden: false, isConnected: true, top: 844 - 162, getBoundingClientRect() { return { top: this.top }; } };
         const stop = keepRoomForBar(bar, fake);
         assert.equal(props.get(ROOM_PROPERTY), '162px');
         // A weak connection's hint on two lines
-        bar.top -= 18;
+        bar.offsetHeight += 18;
         resized();
         assert.equal(props.get(ROOM_PROPERTY), '180px');
-        fake.document.documentElement.clientHeight = 390;
-        bar.top = 390 - 150.4;
+        // The web's and Android's bar sit at the bottom (their padding holds the safe area): their height alone
+        Object.assign(bar, { offsetHeight: 150.4, bottom: '0px' });
+        listeners.get('resize')();
+        assert.equal(props.get(ROOM_PROPERTY), '151px');
+        bar.bottom = 'auto';
         listeners.get('resize')();
         assert.equal(props.get(ROOM_PROPERTY), '151px');
         bar.hidden = true;

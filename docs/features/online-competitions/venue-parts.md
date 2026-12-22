@@ -1059,10 +1059,12 @@ are the next pull request.
   camera off"); off = crossed icon, red-tinted (only "off" is red); Leave a red pill, last. Both icons stand in the
   markup, every button keeps its width: nothing moves when toggling. Web: Meet's dark bar; iOS app: a floating glass bar
   (FaceTime); Android app: a solid bar edge to edge; safe-area aware. **The page keeps room under it**: the bar's
-  measured height from the bottom of the screen (`bar_room.js` → `--online-stage-bar-room`, the safe area and the iOS
-  bar's float included, again on every resize of the bar or the window) + a little air is the body's bottom padding, on
-  the stage and in the control room - at 390 px the camera preview under "Everybody sees what you share…" scrolls above
-  the bar.
+  own box (`bar_room.js` → `--online-stage-bar-room`: its height with the padding over the home indicator + how far the
+  iOS bar floats above the bottom - never the viewport, which a phone's collapsing address bar changes; again on every
+  resize of the bar or the window) + a little air is the body's bottom padding, on the stage and in the control room -
+  at 390 px the camera preview under "Everybody sees what you share…" scrolls above the bar. Walked at 390 px (stage:
+  web, iOS and Android looks, the two-line weak hint; control room with the call open): the end of the page 12 px above
+  the bar every time.
   - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
     off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
     is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
@@ -1088,7 +1090,8 @@ are the next pull request.
   call." - Leave drops the call, never silently.
   **A Leave that does not take the page away** (a form sent offline: `turbo:submit-end` with an error; a visit Turbo
   cancelled: the page still here `LEAVE_WAIT_MS` = 15 s later) holds again and tells the page (`onStay`: the stage beats,
-  back on the stage) - never a page left publishing without its guard; Rejoin and "Go back on air" re-arm it too. A failed
+  back on the stage) - never a page left publishing without its guard; Rejoin and "Go back on air" re-arm it too. While
+  the Leave's page is on its way the 10 s beat stays silent (it would put the host back on the stage after `left`). A failed
   visit is Turbo's full load of the address (the page goes), a refused form (422) is rendered (it goes). The web's Back
   steps forward to this page before asking; a step the browser never makes stops counting after `RETURN_WAIT_MS` (1 s),
   so it never swallows the next real Back.

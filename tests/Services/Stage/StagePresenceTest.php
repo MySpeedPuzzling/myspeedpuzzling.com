@@ -119,6 +119,12 @@ final class StagePresenceTest extends TestCase
         self::assertTrue($presence->left(self::EVENT, self::DAY, self::ANNA, 6_500, tab: $old));
         $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 7_000, tab: $new);
         self::assertTrue($presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 7_500));
+
+        // A beat without a tab after a tabbed one (only a page of the release before sends one: every act of this page
+        // carries its tab) forgets the stored tab - any page's Leave counts again
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 8_000, tab: $new);
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 8_500);
+        self::assertTrue($presence->left(self::EVENT, self::DAY, self::ANNA, 9_000, tab: $old));
     }
 
     public function testInRedisEveryBeatRenewsTheDayAndTwoHostsKeepTheirOwnField(): void

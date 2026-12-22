@@ -1244,7 +1244,9 @@ the live results.
   one ended, "Show the host" before the start - `StageHostView::suggested()`), only while it differs from the scene.
   The preview shows the hosts, up to 9 puzzle cameras (`LoungeWall::forHosts()`: everybody in the round without a
   standing finish, same gate, no viewer filters - but nobody whose camera `AdvanceCamera` keeps off: the hosts' `people`
-  has every video id, and the stage shows to everybody) and the results.
+  has every video id, and the stage shows to everybody) and the results. Beside the preview (atop the side column, with live video) the puzzle
+  card of the day's round now, from the state's `puzzle` by the phones' rule (join-link.md "As built: the puzzle card on
+  the hosts' pages", 2026-12-22) - the control room's console has it too.
 - **Platforms**: the compete page in the apps is the web page - one layout by width, no native part.
 - **Tests**: `online-stage-harness.mjs` (layout, panel, newest, look), `online-compete-video-harness.mjs` (the runtime:
   exactly the shown cameras, small layer, stagger, none without the stage box), `ApiStageControllerTest` (finisher /

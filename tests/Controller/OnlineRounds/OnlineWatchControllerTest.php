@@ -287,6 +287,15 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404, 'a draft');
         self::assertSame('not_found', self::jsonAttribute((string) $browser->getResponse()->getContent())['error'] ?? null);
 
+        // The control room's card reads it too: its organisers see a draft's (the same answer - the public rule)
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful('an organiser of the draft');
+        $round = self::jsonAttribute((string) $browser->getResponse()->getContent())['round'] ?? null;
+        self::assertIsArray($round);
+        self::assertSame(['puzzle', 'puzzleReveal', 'startedAtMs'], array_keys($round));
+        $browser->getCookieJar()->clear();
+
         self::publish($this->connection($browser));
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();

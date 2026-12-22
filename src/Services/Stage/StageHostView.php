@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzleWire;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -46,6 +48,7 @@ final readonly class StageHostView
         private OnlineBoard $onlineBoard,
         private LoungeWall $loungeWall,
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineRoundPuzzle $onlineRoundPuzzle,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
         private StudioInviteRepository $studioInviteRepository,
@@ -110,6 +113,13 @@ final readonly class StageHostView
             'counts' => $this->countsOf($day),
             'guests' => $this->guests($day, $preview['guests'] ?? []),
             'maxGuests' => StageGuests::MAX,
+            // The puzzle card of the day's round now (LoungeDay::roundNow(): running, else the last started, else the first) as its puzzlers see it -
+            // the public rule (OnlineRoundPuzzle, OnlineRoundPuzzleWire::card()), never more because a host asks: the
+            // host may share this page's screen. Its `roundId` lets the page tell a round's change, `zone` is that round's
+            // (the reveal line names the viewer's zone when it differs). Read only where the page shows the card - with live
+            // video (OnlineStageController `video`); kept in no shared cache: nothing tells it of a reveal or a swap, and a
+            // scheduled reveal is a moment of the clock an answer kept a few seconds would outlive
+            'puzzle' => $this->liveVideoSettings->isAvailable() ? $this->puzzle($day) : null,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
         ];
     }
@@ -172,6 +182,22 @@ final readonly class StageHostView
         };
 
         return count($day->rounds) > 1 ? $this->translator->trans('online_stage.counts.of_round', ['%round%' => $round->name, '%line%' => $line]) : $line;
+    }
+
+    /**
+     * @return array{roundId: string, zone: string, round: array{puzzle: null|array{name: string, brand: null|string, pieces: int, imageUrl: null|string}, puzzleReveal: null|array{held: string, atMs: null|int, atGo: bool, pieces: null|int}, startedAtMs: null|int}}
+     */
+    private function puzzle(LoungeDay $day): array
+    {
+        $now = $this->clock->now();
+        $round = $day->roundNow($now);
+        $clock = RoundClock::fromRound($round, $now);
+
+        return [
+            'roundId' => $round->id->toString(),
+            'zone' => $round->displayTimezone(),
+            'round' => OnlineRoundPuzzleWire::card($round, $this->onlineRoundPuzzle->forRound($round->id->toString(), $now), $clock->startedAtMs),
+        ];
     }
 
     /**

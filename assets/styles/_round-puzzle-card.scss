@@ -158,8 +158,9 @@
     font-size: 0.75rem;
 }
 
+// The compete page's dark look only - the hosts' pages stay light (online_rounds.scss), the watch page sets its own
 @media (prefers-color-scheme: dark) {
-    .compete-puzzle {
+    .compete .compete-puzzle {
         box-shadow: none;
         border: 1px solid var(--compete-border);
     }

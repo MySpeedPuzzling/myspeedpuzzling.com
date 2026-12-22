@@ -14,6 +14,19 @@ import { PacedReader, readDelayFor } from './paced_reader.js';
 import { paintPuzzleCard, puzzleCard, puzzleCardLines } from './round_puzzle.js';
 
 /**
+ * Paints one card from an answer `{round: {puzzle, puzzleReveal, startedAtMs}}` - the watch read's, the stage tab's
+ * state `puzzle` - and gives back the answer as read (`{round: null}` for anything else: no card)
+ */
+export function paintCardAnswer(root, answer, { t, time }) {
+    const state = answer !== null && typeof answer === 'object' && answer.round !== null && typeof answer.round === 'object' ? answer : { round: null };
+    const card = puzzleCard(state);
+    const lines = card.kind === 'none' ? null : puzzleCardLines(card, { t, time, startedAtMs: state.round?.startedAtMs ?? null });
+    paintPuzzleCard(root, lines);
+
+    return state;
+}
+
+/**
  * @param {{root: Element|null, url: string, t: function(string, object=): string, time: function(number): string,
  *   streamLive?: function(): boolean, fetchImpl?: function, timers?: object, now?: function(): number, random?: function(): number,
  *   painted?: function(): void}} options - `painted`: after each paint (the card came, went or changed its height - the
@@ -27,10 +40,7 @@ export function createWatchPuzzle({ root, url, t, time, streamLive = () => false
     let readFor = null;
 
     const paint = (answer) => {
-        const state = answer !== null && typeof answer === 'object' && answer.round !== null && typeof answer.round === 'object' ? answer : { round: null };
-        const card = puzzleCard(state);
-        const lines = card.kind === 'none' ? null : puzzleCardLines(card, { t, time, startedAtMs: state.round?.startedAtMs ?? null });
-        paintPuzzleCard(root, lines);
+        const state = paintCardAnswer(root, answer, { t, time });
         painted();
 
         // The reveal's moment: read again just after it (spread), so the picture comes without a push too - once per

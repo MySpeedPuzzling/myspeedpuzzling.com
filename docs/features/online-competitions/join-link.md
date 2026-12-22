@@ -424,7 +424,48 @@ Jan: "definitely spectators must have it".
   modes), `DraftCanaryTest::testTheWatchPageOfADraftIsNotThere`, `OnlineWatchTextsTest` (the card's words in all six
   locales), scenarios in `tests/online-watch-harness.mjs` (load, moment once, push, a reveal during a reconnect, no
   card, 24 hours, the viewer's zone named).
-- **Not yet:** the card on the hosts' pages (control room, stage tab) and on the venue stage.
+- **Not yet:** the studio page (Public broadcast tab) and the venue stage on the phones.
+
+## As built: the puzzle card on the hosts' pages (2026-12-22, branch `online-puzzle-card-hosts`)
+
+The hosts see what their puzzlers are solving next to the cameras: the same card, the same words, **by the public rule
+only** - a host may share the page's screen, so the card never shows more than a puzzler's phone, even of a draft.
+
+- **Where:** only on the video pages - the control room's camera view (the console card, `control_video.html.twig`,
+  under its intro) and the stage tab (atop the side column beside the preview, only with live video - in the main
+  column it pushed the scenes, Mute and Off air further down; on a phone the column follows the controls). Not on the control room without video,
+  the studio page or the venue stage. Partial `online_rounds/_host_puzzle.html.twig` = the card
+  (`compete/_round_puzzle.html.twig`, `card`) + its words (`online_rounds/_puzzle_texts.html.twig`, the watch page's
+  `puzzle_*` keys) + the round's zone (the reveal line names the viewer's zone when it differs) on its element.
+- **Control room:** reads `online_watch_puzzle` (its gate admits the event's editors on a draft - the same answer)
+  through the watch page's reader (`assets/online/host_puzzle.js` → `createWatchPuzzle`): at once, on `online.puzzle`
+  (the control room's stream already follows `/round-stopwatch/{roundId}`), on a clock change, on every stream open -
+  the first one too (`OfficialResultsEvents` `refreshOnFirstOpen` + `onOpenAgain`: a reveal pushed between the render
+  and the first stream is never lost) -, on "shown again", every 20 s without a live stream, right after a reveal moment.
+- **Stage tab:** a day has several rounds, so the card comes with the state - `online_stage_state` `puzzle` =
+  `{roundId, zone, round: OnlineRoundPuzzleWire::card(…)}` of `LoungeDay::roundNow()` (running, else the last started,
+  else the first); `zone` = that round's (the day's rounds may be planned in different zones), the page's element has
+  the same round's at render. Read only with live video (no card without it: `puzzle` null) and kept in no shared
+  cache: nothing tells a cache of a reveal or a swap, and a scheduled reveal is a moment of the clock an answer kept a few
+  seconds would outlive (one statement per state read per host). The state is read every 5 s and on every hosts'
+  signal, so no reader of its own; every state paints the round now, another round's card replaces the last one whole.
+  The stage tab's stream is the hosts' topic, not the round's stopwatch - a manual reveal shows within one state read.
+- **Nothing moves:** the card has one height on the hosts' pages (`--host-puzzle-height`: two lines of name + two of
+  meta), and while the round has its one puzzle (`count(roundPuzzles) === 1`, the control room's loaded already - no
+  statement) the box is `online-host-puzzle--reserved`: its room, an empty white card, from the first paint until the
+  first read paints it (Talk and the slides never jump down).
+- **One shape:** `OnlineRoundPuzzleWire::card()` builds `{puzzle, puzzleReveal, startedAtMs}` for the watch read and
+  the stage state; `watch_puzzle.js` `paintCardAnswer()` paints it for both pages.
+- **Styles:** `online_rounds.scss` imports `_round-puzzle-card.scss` before its own rules and sets the compete page's
+  light `--compete-*` colours on `.online-host-puzzle` (no gap while hidden). The card's dark look is the compete page's
+  only now (`.compete .compete-puzzle`) - the hosts' pages stay light, the watch page sets its own.
+- **Tests:** `OnlineControlRoomVideoTest` (the card in the console, its read and words, nothing of it without video),
+  `OnlineStageEndpointsTest` (the card on the tab, the state's `puzzle` before and while the round runs, a round of
+  another zone, nothing read without live video), `OnlineControlRoomScriptTest` (the read on the first open),
+  `OnlineWatchControllerTest` (an organiser reads a draft's), `SecretPuzzleRoutesTest` (the stage state's card and the
+  read as a host: no secret before the start, the name at it - the rest of those pages may name the puzzle to a host,
+  e.g. the reveal list, so only the card's answers are checked), `OnlineWatchTextsTest` (the hosts' words = the watch
+  page's in all six locales), two scenarios in `tests/online-watch-harness.mjs`.
 
 ## As built: Stream C (the join link)
 

@@ -343,6 +343,10 @@
   }
 
   > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
     @media (max-width: 575.98px) {
       width: 100%;
       min-height: 2.75rem;

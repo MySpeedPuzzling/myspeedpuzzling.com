@@ -42,7 +42,8 @@
              data-action="submit->round-stopwatch-reveal#submit"
              data-round-stopwatch-reveal-hash-value="{{ stopwatch_reveal_hash }}"
              data-round-stopwatch-reveal-confirm-value="{{ (round.stopwatchRevealDelayMinutes > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.confirm' : 'competition_toolkit.reveal_stopwatch.confirm')|trans({'%count%': stopwatch_reveal|length, '%minutes%': round.stopwatchRevealDelayMinutes}) }}"
-             data-round-stopwatch-reveal-suffix-value="{{ 'competition_toolkit.reveal_stopwatch.button_suffix'|trans({'%count%': stopwatch_reveal|length}) }}"{% endif %}
+             data-round-stopwatch-reveal-suffix-value="{{ 'competition_toolkit.reveal_stopwatch.button_suffix'|trans({'%count%': stopwatch_reveal|length}) }}"
+             data-round-stopwatch-reveal-preticked-value="{{ online_timing and phase == 'idle' ? 'true' : 'false' }}"{% endif %}
         >
             <div class="round-clock-card-head">
                 <p class="round-clock-state" data-stopwatch-status>
@@ -111,6 +112,7 @@
                     start_phases: online_timing ? ['idle'] : ['idle', 'stopped'],
                     phase: phase,
                     round: round,
+                    online_timing: online_timing,
                 }) }}
                 <div class="round-clock-actions">
                     {# Start now - a resumed start for a stopped clock (in person: stopped = paused). Not for a round with
@@ -134,7 +136,17 @@
                             <input type="hidden" name="countdown" value="10">
                             <button type="submit" class="btn {{ online_timing ? 'btn-primary' : 'btn-outline-primary' }}">{{ 'competition.stopwatch.start_in_10'|trans }}</button>
                         </form>
-                    </div>
+                    </div>{% if online_timing and stopwatch_reveal is not empty %}
+
+                    {# "Test start" (B3 of the February plan): never carries the reveal (no data-stopwatch-reveal-start), asks
+                       first; a start form like the others (data-stopwatch-start: the press's clicked_at) #}
+                    <div data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>
+                        <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" data-stopwatch-start data-stopwatch-test-start data-mng-confirm="{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': stopwatch_reveal|length}) }}" data-mng-confirm-text="{{ 'competition_toolkit.reveal_stopwatch.control.test_confirm'|trans({'%count%': stopwatch_reveal|length}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <input type="hidden" name="countdown" value="10">
+                            <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': stopwatch_reveal|length}) }}</button>
+                        </form>
+                    </div>{% endif %}
 
                     <div data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>
                         <form method="post" action="{{ path('cancel_round_start', {'roundId': round.id}) }}">

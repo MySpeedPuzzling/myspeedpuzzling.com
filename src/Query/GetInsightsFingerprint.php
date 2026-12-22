@@ -61,11 +61,12 @@ readonly final class GetInsightsFingerprint
                     WHERE me.player_id = :playerId AND pst.player_id <> :playerId
                 ) AS together,
                 (
-                    SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(concat_ws('|', ptm.team_id, pt.name, ptm.member_key, ptm.player_id, member.name, member.code, {$isPrivate}))), 0)
+                    SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(concat_ws('|', ptm.team_id, pt.name, ptm.member_key, ptm.player_id, member.name, member.code, {$isPrivate}, archive.id))), 0)
                     FROM puzzling_team_member me
                     JOIN puzzling_team pt ON pt.id = me.team_id
                     JOIN puzzling_team_member ptm ON ptm.team_id = me.team_id
                     LEFT JOIN player member ON member.id = ptm.player_id
+                    LEFT JOIN puzzling_team_archive archive ON archive.team_id = me.team_id AND archive.player_id = me.player_id
                     WHERE me.player_id = :playerId
                 ) AS teams,
                 (

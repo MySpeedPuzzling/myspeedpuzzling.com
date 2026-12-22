@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Insights;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetLineUpSynergyInputs;
 use SpeedPuzzling\Web\Results\Insights\GroupResultMember;
@@ -46,11 +47,24 @@ readonly final class LineUpSynergies
     ) {
     }
 
+    /**
+     * One pair/team of the viewer - its own page. Null for somebody else's, one with a blocked member, or without a fit.
+     */
+    public function forTeam(string $viewerId, string $teamId): null|LineUpSynergy
+    {
+        return $this->load($viewerId, $teamId)->all()[0] ?? null;
+    }
+
     public function forViewer(string $viewerId): LineUpSynergyList
+    {
+        return $this->load($viewerId, null);
+    }
+
+    private function load(string $viewerId, null|string $teamId): LineUpSynergyList
     {
         $viewerId = strtolower($viewerId);
         $now = $this->clock->now();
-        $rows = $this->getLineUpSynergyInputs->rows($viewerId, $now, GroupPredictionModel::MODEL_VERSION);
+        $rows = $this->getLineUpSynergyInputs->rows($viewerId, $now, GroupPredictionModel::MODEL_VERSION, $teamId);
 
         if ($rows === []) {
             return LineUpSynergyList::none();
@@ -179,6 +193,8 @@ readonly final class LineUpSynergies
                 earlyRead: $earlyRead,
                 ruleSeconds: $ruleSeconds,
                 piecesCount: $pieces,
+                lastTogetherAt: $row['last_together_at'] !== null ? new DateTimeImmutable($row['last_together_at']) : null,
+                archived: $row['archived'],
             );
 
             if ($size === 2) {
@@ -196,20 +212,71 @@ readonly final class LineUpSynergies
     }
 
     /**
-     * Most faster together first; then the ones without a number - not sure yet before no solo pace - by results
+     * What the solo paces of these people predict together: a first try of an average puzzle of $pieces pieces, in
+     * seconds - the same rule part as every row's ruleSeconds. Null when somebody has no pace or there is no fit.
+     *
+     * @param list<string> $playerIds everybody, the viewer included
+     */
+    public function combinedPace(array $playerIds, int $pieces): null|int
+    {
+        $playerIds = array_values(array_unique(array_map(strtolower(...), $playerIds)));
+        $now = $this->clock->now();
+        $row = count($playerIds) >= 2 ? $this->getLineUpSynergyInputs->ofPlayers($playerIds, $now, GroupPredictionModel::MODEL_VERSION) : null;
+
+        if ($row === null) {
+            return null;
+        }
+
+        /** @var array<mixed> $fit */
+        $fit = json_decode($row['fit_parameters'], true, flags: JSON_THROW_ON_ERROR);
+        $parameters = GroupModelParameters::fromArray($fit);
+
+        if ($parameters->modelVersion !== GroupPredictionModel::MODEL_VERSION) {
+            return null;
+        }
+
+        [$timeline, $memberStates] = $this->groupForwardInputs->membersOf($row['members'], (float) $row['scaling_exponent']);
+        $at = (float) $now->getTimestamp();
+        [$rate, $rateWithoutDrift, $known] = GroupResultSetLoader::rates($timeline, $playerIds, $pieces, $at, $at);
+
+        if ($known !== count($playerIds) || $rate <= 0.0) {
+            return null;
+        }
+
+        return (int) round(exp(GroupPredictionModel::predictRow($parameters, new GroupRowInputs(
+            at: $at,
+            members: count($playerIds),
+            unknown: 0,
+            rate: $rate,
+            rateWithoutDrift: $rateWithoutDrift,
+            first: true,
+            knowers: 0,
+            competition: false,
+            k: 0,
+            sumLog: 0.0,
+            score: null,
+            imageLog: null,
+            experience: 0,
+            teamWeights: 0.0,
+            teamSum: 0.0,
+            teamLast: $at,
+            memberStates: array_map(static fn (string $playerId): array => $memberStates[$playerId] ?? [0, 0.0, 0, 0.0], $playerIds),
+            ownEarlier: null,
+            puzzleWeight: 0.0,
+            puzzleSum: 0.0,
+            puzzleLast: $at,
+        ), withWindows: false)->base));
+    }
+
+    /**
+     * The latest together first (Jan 2026-12-22: the people you puzzle with now, not the one-off line-ups of years
+     * ago), whatever the comparison says; the ones the viewer archived last
      */
     private static function order(LineUpSynergy $a, LineUpSynergy $b): int
     {
-        if ($a->effect !== null && $b->effect !== null) {
-            return $a->effect <=> $b->effect ?: strcmp($a->teamId, $b->teamId);
-        }
-
-        if ($a->effect !== null || $b->effect !== null) {
-            return $a->effect !== null ? -1 : 1;
-        }
-
-        $rank = static fn (LineUpSynergy $lineUp): int => $lineUp->verdict === SynergyVerdict::NoSoloPace ? 1 : 0;
-
-        return $rank($a) <=> $rank($b) ?: $b->resultsTogether <=> $a->resultsTogether ?: strcmp($a->teamId, $b->teamId);
+        return $a->archived <=> $b->archived
+            ?: $b->lastTogetherAt <=> $a->lastTogetherAt
+            ?: $b->resultsTogether <=> $a->resultsTogether
+            ?: strcmp($a->teamId, $b->teamId);
     }
 }

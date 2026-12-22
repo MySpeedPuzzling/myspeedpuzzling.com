@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Query\GetImportAddScreen;
 use SpeedPuzzling\Web\Results\ImportAddRow;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAnswers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,6 +59,8 @@ final class ImportNotAddedRowsController extends AbstractController
             $requestIds[$row->rowId] = Uuid::uuid7()->toString();
         }
 
+        $withoutPeople = $this->getImportAddScreen->rowsWithoutPeople($importId, $player->playerId, $batchId, ImportRowAnswers::MAX_ROWS);
+
         return $this->render('data_import/not_added_rows.html.twig', [
             'import' => $import,
             'batch_id' => $batchId,
@@ -69,7 +70,9 @@ final class ImportNotAddedRowsController extends AbstractController
             // The results a "similar result" / "somebody else's result" question is about, beside their rows
             'beside' => $this->getImportAddScreen->resultsBeside($importId, $player->playerId, array_values(array_map(static fn (ImportAddRow $row): string => $row->rowId, array_filter($rows, static fn (ImportAddRow $row): bool => in_array($row->failure, ['similar_result_exists', 'somebody_elses_result'], true))))),
             // One answer for all rows that say pair or team and name nobody
-            'people_rows' => count($this->getImportAddScreen->rowIdsNotAddedFor($importId, $player->playerId, ImportRowRefusal::PeopleDoNotFitType->value, $batchId, ImportRowAnswers::MAX_ROWS)),
+            'people_rows' => count($withoutPeople->rowIds),
+            // Those of them "I will add the names later" is for
+            'names_later_rows' => $withoutPeople->unnamedCount(),
             'people_request_id' => Uuid::uuid7()->toString(),
             // The groups with one answer for all their rows - on every page of the list, not only the 50 shown
             'reasons' => $this->getImportAddScreen->notAddedByReason($importId, $player->playerId, $batchId)['reasons'],

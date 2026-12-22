@@ -154,7 +154,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Stopwatch | `.claude/rules/features/stopwatch.md` | own stopwatch: names, puzzle, offline taps |
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
-| Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |
+| Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, management, participants sheet, round results, partner finder, results import, events via internal API; registration: `.claude/rules/features/registration.md` |
 | Online competitions | `.claude/rules/features/online-competitions.md` | online timing per round, personal links + compete page, simple timer vs camera, automatic results, pairs/teams captain, join link + team invites, venue check-in, puzzle at GO, review |
 | Online live | `.claude/rules/features/online-live.md` | live video, detection, time-lapse, compete panels, live results, messages, lounge, unofficial results, giveaways, stage + studio, solved in advance |
 | Competition toolkit | `.claude/rules/features/competition-toolkit.md` | pick-K-of-N rounds, reveal at the stopwatch start, standings + bracket, QR tags + competitor pages + time proposals, offline judge page, displays/overlays |

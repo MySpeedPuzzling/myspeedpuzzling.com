@@ -187,17 +187,42 @@ the registrations page is the one that sends the e-mail.
   page says to ask the organiser. Cancelling the last round of an own registration cancels the registration.
 - **Registering again after cancelling everything** starts fresh: the places the removed row still had are not taken back.
 - **Paid and checked in are per round** (`ManageRoundRegistration`). "Mark paid" of a person in the sheet means every round
-  they hold. The event-level messages refuse such an event (`RegistrationIsByRound`).
+  they hold. Whatever acts on one round
+  only (a place, a check-in, one payment) is refused at the event's level with `RoundRegistrationRefused` (409, its reason is
+  the enum `RoundRegistrationRefusal`).
 - **Switching the choice off** ends the waits for rounds (nobody is in a round they did not get); whoever had no round at all
   stays on the event's waitlist. Places, payments and check-ins stay.
 - The online join link of a full round is refused (`OnlineJoinRefusal::RoundFull`).
+- A round somebody asked for is not moved to another event. A copy of an event takes the choice, the division question and the
+  places along, never people.
+
+### Pages
+
+- **Settings** (Registration page, card "Rounds"): the switch "People choose their rounds", places per round with "Same number
+  for every round" and "Can be chosen", the months of a long season folded (the first two open), the division question when a
+  round uses divisions. Sent as `RoundChoiceSettings` inside `ChangeCompetitionRegistrationSettings`.
+- **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, chips by
+  place when the rounds have more than one (the place of a published league's night, `league_week_round.place`), "4 places
+  left" / "Full - waitlist" / the person's own state, a bar at the bottom that says what the button will do. The form sends
+  `rounds[]` (ticked) and `had[]` (what the page showed as theirs); the difference is the add and the cancel list. Giving back
+  a paid round asks first (`release_paid`). Works without JavaScript (every month open to a click, no chips).
+- **The event's card**: "24 rounds to choose from" + "Choose your rounds"; once registered, "Your rounds" with each state and
+  "Change rounds".
+- **`registrations_by_round`** (organiser, linked from the settings, the sheet's Tools and Participants): places taken, paid and
+  waiting per round; one round = its waitlist in order with "Give a place" (also above the limit) and its people with "Mark
+  paid" (`ManageRoundRegistration`, POST `manage_round_registration`).
+- **Check-in** (`?round=`): a round select, today's or the next round first.
+- **Participants sheet**: each person's `registration.rounds`; the round select has "Waiting for …"; with a round selected the
+  registration column, its filters and actions are of that round, without one only "Mark paid" for all rounds is offered.
+- Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.
 
 ## Import / export
 
 The export of a **managed** event appends `registration_status`, `paid_at`, `checked_in_at` (event's zone) after
 `participant_id`; every other export is byte-for-byte as before. The import knows the three columns and reads nothing
 from them (no warning; "Not imported" on the preview) - statuses change on the site, never through a file, so an
-exported sheet imported back changes nothing and never wipes a payment or a check-in. The statuses are columns of the
+exported sheet imported back changes nothing and never wipes a payment or a check-in. Payments and check-ins of single rounds
+are not in the export. The statuses are columns of the
 spreadsheet's People tab (participants-spreadsheet.md D10, Organiser tools above).
 
 ## Concurrency
@@ -206,7 +231,7 @@ spreadsheet's People tab (participants-spreadsheet.md D10, Organiser tools above
 event's participants, round entries and pairs/teams, and every round change that can delete or invalidate official
 results**: the registration messages (`JoinCompetition`, `LeaveCompetition`,
 `MarkParticipantPaid`, `UnmarkParticipantPaid`, `PromoteParticipantFromWaitlist`, `CheckInParticipant`,
-`UndoParticipantCheckIn`, `ChangeCompetitionRegistrationSettings`), the imports (`ApplyParticipantImport`, the console's
+`UndoParticipantCheckIn`, `ChangeCompetitionRegistrationSettings`, `ChooseRegistrationRounds`, `ManageRoundRegistration`), the imports (`ApplyParticipantImport`, the console's
 `ImportCompetitionParticipants`), the participants spreadsheet (`ApplyParticipantSheetChanges` - every participant,
 round entry and pair/team change it makes), `ConnectCompetitionParticipant`, the round changes
 (`EditCompetitionRound` - category guard, `DeleteCompetitionRound` - incl. the web confirmation's hash check,
@@ -233,7 +258,8 @@ the row, in the player's language, address via `PlayerAccountEmail`, button to `
 that language (an edition's own page). Main's conventions (`email_document`, preheader, generated text part,
 `X-Transport: transactional`). Everything the organiser typed is escaped (`competitionName|e` before the translation's
 markup, fee and instructions autoescaped / `nl2br`), payment instructions are labelled as the organiser's with the
-"does not process payments" line. Texts: `competition_registration.*` in `emails.*.yml`.
+"does not process payments" line. Where people choose rounds one e-mail lists all rounds of a submission with their state
+(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. Texts: `competition_registration.*` in `emails.*.yml`.
 
 ## Edge cases
 

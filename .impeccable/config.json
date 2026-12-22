@@ -129,5 +129,8 @@
       }
     ]
   },
-  "buildPath": "code"
+  "buildPath": "code",
+  "hook": {
+    "quiet": true
+  }
 }

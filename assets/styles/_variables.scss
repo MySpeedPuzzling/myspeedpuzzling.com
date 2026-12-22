@@ -40,9 +40,8 @@ $danger:                #f34770 !default;
 $light:                 $white !default;
 $dark:                  $gray-800 !default;
 
-// The readable inks (DESIGN.md "Colors", docs/design-system/colour-unification.md): the one coral and the one grey for
-// TEXT. $primary (2.82:1 on white) and $gray-600 (3.61:1) fail WCAG AA as text; these pass on white, $gray-200 and the
-// pale coral tint. Never another hand-made darker coral.
+// The one darker coral and the one darker grey, for small text on a tint or a grey surface (DESIGN.md "Colors",
+// docs/design-system/colour-unification.md). Buttons and links stay $primary. Never another hand-made shade.
 $primary-ink:           #c7393b !default;
 $text-soft:             #5b6478 !default;
 

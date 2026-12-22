@@ -80,6 +80,6 @@ own collection are one connected thing: a time means something because others so
 
 ## Accessibility & Inclusion
 
-- **WCAG AA contrast everywhere, reached step by step** (decided 2026-12-22): new and touched screens meet it now, the
-  rest moves over following `docs/design-system/colour-unification.md`.
+- **Text people read meets WCAG AA contrast.** The brand coral is the exception Jan chose on 2026-12-22 after seeing the
+  alternatives: white on coral buttons and coral links stay. So coral never carries information alone.
 - Touch targets of 44 px, visible keyboard focus, meaning never carried by colour alone, reduced motion respected.

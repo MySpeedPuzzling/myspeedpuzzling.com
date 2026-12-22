@@ -4,7 +4,7 @@ Visual identity and style reference for MySpeedPuzzling.com.
 
 > **The rules for screens live in [`DESIGN.md`](../../DESIGN.md)** (colours, type, corners, shadows, components, do's and
 > don'ts) and the product facts in [`PRODUCT.md`](../../PRODUCT.md). Where this page differs, `DESIGN.md` wins. This page
-> stays for the logo, the mood and the artwork. One coral, one ink: [colour-unification.md](colour-unification.md). How we
+> stays for the logo, the mood and the artwork. One coral: [colour-unification.md](colour-unification.md). How we
 > work with the design tool: [impeccable.md](impeccable.md).
 
 ## Color Palette

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T18:32:25Z",
+  "generatedAt": "2026-12-22T18:38:54Z",
   "title": "Design System: MySpeedPuzzling",
   "extensions": {
     "colorMeta": {
@@ -118,7 +118,7 @@
       "refersTo": "button-primary",
       "description": "The one main action of a view.",
       "html": "<button class=\"ds-btn\">Add result</button>",
-      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:.3125rem;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:hover{background:#fe3638}.ds-btn:focus-visible{outline:2px solid #c7393b;outline-offset:2px}"
+      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:.3125rem;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:hover{background:#fe3638}.ds-btn:focus-visible{outline:2px solid #373f50;outline-offset:2px}"
     },
     {
       "name": "Card",
@@ -126,14 +126,14 @@
       "refersTo": "card",
       "description": "White on white, always with the soft shadow.",
       "html": "<div class=\"ds-card\"><b>Today in the community</b><p>The latest solves.</p></div>",
-      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:.75rem;background:#fff;color:#4b566b;box-shadow:0 .125rem .3rem -.0625rem rgba(0,0,0,.03), 0 .275rem .75rem -.0625rem rgba(0,0,0,.06)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#5b6478}"
+      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:.75rem;background:#fff;color:#4b566b;box-shadow:0 .125rem .3rem -.0625rem rgba(0,0,0,.03), 0 .275rem .75rem -.0625rem rgba(0,0,0,.06)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#7d879c}"
     },
     {
       "name": "Puzzle row",
       "kind": "custom",
       "description": "Picture, name, one grey line, one value.",
       "html": "<div class=\"ds-row\"><span class=\"ds-pic\"></span><span class=\"ds-main\"><b>Camp Sight</b><small>Ravensburger · 500 pieces</small></span><span class=\"ds-val\">1:02:14</span></div>",
-      "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.75rem;padding:.625rem 0;border-bottom:1px solid #e3e9ef;color:#373f50}.ds-pic{width:56px;height:42px;border-radius:4px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:.9375rem}.ds-main small{font-size:.8125rem;color:#5b6478}.ds-val{font-weight:500;font-variant-numeric:tabular-nums}"
+      "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.75rem;padding:.625rem 0;border-bottom:1px solid #e3e9ef;color:#373f50}.ds-pic{width:56px;height:42px;border-radius:4px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:.9375rem}.ds-main small{font-size:.8125rem;color:#7d879c}.ds-val{font-weight:500;font-variant-numeric:tabular-nums}"
     },
     {
       "name": "Result pills",
@@ -148,7 +148,7 @@
       "kind": "input",
       "description": "Label above, hint below.",
       "html": "<label class=\"ds-field\">Puzzle name<input placeholder=\"Name, code, EAN\"></label>",
-      "css": ".ds-field{font-family:Rubik,sans-serif;display:block;font-size:.875rem;color:#373f50}.ds-field input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:.25rem;padding:.625rem 1rem;border:1px solid #dae1e7;border-radius:.3125rem;font:inherit;font-size:1rem;color:#4b566b}.ds-field input::placeholder{color:#5b6478}.ds-field input:focus-visible{outline:none;border-color:#c7393b}"
+      "css": ".ds-field{font-family:Rubik,sans-serif;display:block;font-size:.875rem;color:#373f50}.ds-field input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:.25rem;padding:.625rem 1rem;border:1px solid #dae1e7;border-radius:.3125rem;font:inherit;font-size:1rem;color:#4b566b}.ds-field input::placeholder{color:#7d879c}.ds-field input:focus-visible{outline:none;border-color:#fe696a}"
     }
   ],
   "narrative": {
@@ -163,8 +163,8 @@
     ],
     "rules": [
       {
-        "name": "The One Coral, One Ink Rule",
-        "body": "There is exactly one coral and one coral ink. Never a new darker red, never a hex typed into a template: 78 different reds came from that.",
+        "name": "The One Coral Rule",
+        "body": "Coral looks the same on every page: white on coral, coral on white. Never dark text on coral, never a new darker red, never a hex typed into a template: 78 different reds came from that.",
         "section": "colors"
       },
       {

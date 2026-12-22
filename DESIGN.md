@@ -129,10 +129,10 @@ White and blue-grey carry the page, coral points, the photos do the rest.
 
 ### Primary
 
-- **Coral** (`coral`): the brand. Icons, the selected state, outlines, tints, charts, filled primary buttons. Never the
-  colour of small text.
-- **Coral ink** (`coral-ink`, Sass `$primary-ink`): the same hue, dark enough to read (5.15:1 on white, 4.65:1 on our palest coral tint).
-  Every coral *text* and link on a new or touched screen.
+- **Coral** (`coral`, Sass `$primary`): the brand. Filled buttons with a **white** label, links, outlines, the selected state,
+  icons, tints, charts.
+- **Coral ink** (`coral-ink`, Sass `$primary-ink`): small coral text on a coral tint, such as an event pill. The only darker
+  coral there is; never a button fill.
 
 ### Secondary
 
@@ -141,9 +141,9 @@ White and blue-grey carry the page, coral points, the photos do the rest.
 ### Neutral
 
 - **Heading** (`gray-800`), **body** (`gray-700`), **strongest** (`gray-900`).
-- **Soft ink** (`soft-ink`, Sass `$text-soft`): secondary text - brand, pieces, dates, hints (5.93:1).
-- **Borders** (`gray-300`), **grey fills** (`gray-100`, `gray-200`), **disabled and decoration** (`gray-400` - `gray-600`;
-  `gray-600` is too light for text).
+- **Secondary text** (`gray-600`): brand, pieces, dates, hints. Something a person must read to act is body text (`gray-700`).
+- **Soft ink** (`soft-ink`, Sass `$text-soft`): secondary text on a grey or tinted surface.
+- **Borders** (`gray-300`), **grey fills** (`gray-100`, `gray-200`), **disabled and decoration** (`gray-400`, `gray-500`).
 
 ### State
 
@@ -152,8 +152,8 @@ White and blue-grey carry the page, coral points, the photos do the rest.
 
 ### Named Rules
 
-**The One Coral, One Ink Rule.** There is exactly one coral and one coral ink. Never a new darker red, never a hex typed
-into a template: 78 different reds came from that.
+**The One Coral Rule.** Coral looks the same on every page: white on coral, coral on white. Never dark text on coral, never a
+new darker red, never a hex typed into a template: 78 different reds came from that.
 
 **The Colour On The Icon Rule.** When coral text would be faint, keep the words neutral and dark and put the coral on the
 icon next to them.
@@ -220,8 +220,7 @@ or 10 px. Puzzle pieces are drawn from our approved geometry only, never a squar
 
 One filled coral button per view, the rest outline or plain text. The label says what happens ("Add result", not
 "Submit"). 44 px high on touch. The rare way out ("None of these") is a small grey button with an icon: always there,
-never loud. Today's white-on-coral label is below AA; the change is decided centrally (`colour-unification.md`), never per
-page.
+never loud. The coral button has a white label, everywhere.
 
 ### Cards / Containers
 
@@ -240,7 +239,7 @@ grey text after it. Always through the shared partial (`docs/features/result-bad
 
 ### Inputs / Fields
 
-Label above, hint below in soft ink, error under the field saying what to do. Switches save at once, typed text waits for
+Label above, hint below in secondary text, error under the field saying what to do. Switches save at once, typed text waits for
 Save. One date picker everywhere.
 
 ### Navigation

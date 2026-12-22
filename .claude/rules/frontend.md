@@ -10,15 +10,17 @@ paths:
 # Frontend: Turbo, Stimulus, Live Components
 
 ## Design work (`docs/design-system/impeccable.md`)
-- **A new or visibly changed screen starts with `PRODUCT.md` (who comes first) and `DESIGN.md` (the standard)** in the root,
-  then the shared partial it should reuse. Bigger than a tweak: skill `impeccable`, command `shape`, before any code.
-- **One coral, one ink**: coral text and links = `$primary-ink`, secondary text = `$text-soft`; `$primary` and `$gray-600` are
-  not for text. Never a new hand-typed red or grey, never another button colour on one page
-  (`docs/design-system/colour-unification.md`).
-- **Look at the rendered page before you call it done**, at 390 px and wide: `~/.claude/skills/impeccable/scripts/impeccable
-  detect --viewport 390x844 <dev url>` and `… shot <dev url>`. The hook's scan of a Twig file does not see our stylesheet.
-- A hook finding in lines you touched is fixed; a false alarm gets `hooks ignore-value … --file … --reason`; an old finding
-  elsewhere never widens the PR.
+Jan does not type design commands: pick the step by the size of the change and just do it. He sees the result, not the process.
+- **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
+- **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
+  fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
+  `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
+- **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at
+  the end; `critique` first when an existing page is redesigned. Ask Jan only what changes the result, in one round.
+- **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
+  contrast findings about coral or `$gray-600` are settled (`docs/design-system/colour-unification.md`).
+- A real finding in lines you touched is fixed; a false alarm gets `hooks ignore-value ... --file ... --reason`; old findings
+  elsewhere never widen the PR. Mention findings to Jan only when he has to decide.
 
 ## Turbo Configuration
 - **Turbo Drive is globally enabled** for SPA-like forward navigation

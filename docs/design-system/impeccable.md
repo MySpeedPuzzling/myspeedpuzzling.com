@@ -14,13 +14,18 @@ files after every edit.
 | `.impeccable/design.json` | shadows, motion, breakpoints and component samples for the tool's own panel |
 | `.impeccable/critique/ignore.md` | decisions a review must not raise again |
 
-The hook itself is installed for the user (`~/.claude/settings.json`), so it runs in every worktree. After an edit it reports
-clear mistakes only (contrast, tiny text, missing pictures); the taste rules come once at the end of a turn. **Twig files
-are checked only because `detector.extensions` lists `.html.twig`.**
+The hook itself is installed for the user (`~/.claude/settings.json`), so it runs in every worktree. It says nothing when an
+edit is clean (`hook.quiet`), names clear mistakes at once (contrast, tiny text, missing pictures) and the taste rules once at
+the end of a turn. **Twig files are checked only because `detector.extensions` lists `.html.twig`.**
 
-## Which command when
+## Nobody has to type a command
 
-| Situation | Command |
+`.claude/rules/frontend.md` "Design work" loads by itself with any template or stylesheet and tells the session what to do by
+the size of the change. The table says which part of the skill fits; a session uses it on its own.
+
+## Which part when
+
+| Situation | Part of the skill |
 |---|---|
 | A new screen or a bigger change, before any code | `/impeccable shape <feature>` - questions, then a short brief to agree on |
 | "This page feels cluttered" | `/impeccable distill <page>` |

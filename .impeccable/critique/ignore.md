@@ -1,6 +1,6 @@
 # Settled - do not raise again
 
-- Coral text, white on coral buttons and grey #7d879c below WCAG AA on existing screens: known, being fixed centrally in steps (docs/design-system/colour-unification.md). Do raise it on code the current change adds.
+- White on coral #fe696a, coral links and outlines, grey #7d879c for secondary text: Jan compared alternatives on 2026-12-22 and kept them, new screens included. Never propose dark text on coral or a darker button.
 - Rubik as the only font family, no dark mode.
 - Dense ranking rows and tables: puzzlers compare numbers; 11 px result pills are the agreed minimum (docs/features/result-badges.md).
 - Placeholder pictures and tiny numbers on the dev site: test data, not the design.

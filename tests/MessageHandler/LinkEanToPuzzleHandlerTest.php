@@ -129,6 +129,29 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
         self::assertSame([['status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_2000]], $rows, 'a retry must not queue a second proposal');
     }
 
+    public function testProposeOnlyNeverWritesACode(): void
+    {
+        // Nobody has the code; PUZZLE_9000 has none, PUZZLE_300 has another one. EAN_PUZZLE_2000 got onto a puzzle meanwhile
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_300, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_PUZZLE_2000, proposeOnly: true));
+
+        self::assertNull($this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean);
+        self::assertSame(PuzzleFixture::EAN_PUZZLE_300, $this->puzzles->get(PuzzleFixture::PUZZLE_300)->ean);
+
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT puzzle_id, status, proposed_ean, reviewed_by_id FROM puzzle_change_request WHERE puzzle_id IN (:none, :other) AND reporter_id = :player AND proposed_ean IS NOT NULL ORDER BY submitted_at, id',
+            ['none' => PuzzleFixture::PUZZLE_9000, 'other' => PuzzleFixture::PUZZLE_300, 'player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+
+        self::assertSame([
+            ['puzzle_id' => PuzzleFixture::PUZZLE_9000, 'status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_UNKNOWN, 'reviewed_by_id' => null],
+            ['puzzle_id' => PuzzleFixture::PUZZLE_300, 'status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_300 . ', ' . PuzzleFixture::EAN_UNKNOWN, 'reviewed_by_id' => null],
+            ['puzzle_id' => PuzzleFixture::PUZZLE_9000, 'status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_2000, 'reviewed_by_id' => null],
+        ], $rows);
+    }
+
     public function testInvalidCodeIsRefused(): void
     {
         try {

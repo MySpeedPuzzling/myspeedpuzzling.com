@@ -35,6 +35,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *                                  said the box is a different puzzle (`alsoOnOtherPuzzles`): then a pending change
  *                                  request proposes the shared code, never written at once (a wrong pick would send
  *                                  everybody's scans of that box to a chooser)
+ *  - `proposeOnly`               → always a pending change request, whatever the puzzle or another one carries
  */
 #[AsMessageHandler]
 readonly final class LinkEanToPuzzleHandler
@@ -95,7 +96,7 @@ readonly final class LinkEanToPuzzleHandler
                 throw new PuzzleNotFound();
             }
 
-            if ($message->alsoOnOtherPuzzles === false) {
+            if ($message->alsoOnOtherPuzzles === false && $message->proposeOnly === false) {
                 throw new EanAlreadyAssigned();
             }
 
@@ -105,7 +106,7 @@ readonly final class LinkEanToPuzzleHandler
             return;
         }
 
-        if ($currentEans->isEmpty()) {
+        if ($currentEans->isEmpty() && $message->proposeOnly === false) {
             // The audit keeps what was stored - a placeholder like "-" too
             $storedEan = $puzzle->ean;
             $puzzle->updateProductIdentifiers($scanned, $puzzle->brandCodes());

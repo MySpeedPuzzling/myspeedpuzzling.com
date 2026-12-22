@@ -120,6 +120,9 @@ suggest, the long message turns into one line - "EAN … isn't in our catalogue 
 The form's markup only gains data values on the controller element (`_solving_time_form.html.twig`, only while no
 puzzle is preset). Works the same in the iOS and Android shells (plain `fetch`, no native bridge needed).
 
+**An existing puzzle picked by name instead** gets the code as a change request, and typing a number works like a scan:
+`typed-barcode.md` (2026-12-22).
+
 ## 4. In multiscan
 
 The "not found" sheet lists the same brand-code suggestions above its search ("Is it this one?", tag "Brand code

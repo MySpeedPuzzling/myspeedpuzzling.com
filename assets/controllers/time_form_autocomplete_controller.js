@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -57,6 +58,9 @@ export default class extends Controller {
         suggestionTexts: { type: Object, default: {} },
         // One barcode on several puzzles (brands reuse codes): absent = switched off, a scan fills the pickers as before
         sharedCodeTexts: { type: Object, default: {} },
+        // A code no puzzle has, kept for the puzzle picked by name (docs/features/barcode-scanner/typed-barcode.md):
+        // absent = switched off, a missed scan is forgotten with the pick as before
+        missedCodeTexts: { type: Object, default: {} },
         // The event creation wizard: a picker left empty is "Decide later" - the form goes out without a puzzle
         optional: { type: Boolean, default: false },
         // The edit form: the result's own puzzle ({brand, option}) stays selectable where its brand's list leaves it
@@ -93,6 +97,9 @@ export default class extends Controller {
     _brandChanging = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
+    // The last looked up code no puzzle has - {ean, suggested}: an existing puzzle picked by name gets it proposed.
+    // `suggested`: the puzzle taken from "Is it this one?", which has its own link
+    _missedCode = null;
 
     initialize() {
         this._onBrandConnect = this._onBrandConnect.bind(this);
@@ -792,6 +799,7 @@ export default class extends Controller {
         }
 
         const askedForName = this._sharedCodePuzzleChanged(value);
+        this._missedCodePuzzleChanged(value);
 
         // The cross on a scanned puzzle opened the picker for the right name
         if (!askedForName) {
@@ -1326,13 +1334,32 @@ export default class extends Controller {
         this._searchPuzzleByEan(code);
     }
 
-    async _searchPuzzleByEan(ean) {
+    // "Type it" (typed_barcode_controller.js): a right number goes the way of a scan
+    lookUpTyped(event) {
+        this._searchPuzzleByEan(event.detail.code, true);
+    }
+
+    // The barcode reader's "Type the number instead": the sheet goes, the field beside the scan button opens
+    typeInstead() {
+        const open = () => document.dispatchEvent(new CustomEvent('typed-barcode:open'));
+
+        // Once more when the sheet is gone: it keeps the focus while it is shown
+        this.scannerModalTarget.addEventListener('hidden.bs.modal', open, { once: true });
+        this._closeScanner();
+        open();
+    }
+
+    async _searchPuzzleByEan(ean, typed = false) {
         if (!this.hasEanSearchUrlValue) {
             console.error('EAN search URL not configured');
             return;
         }
 
-        const url = this.eanSearchUrlValue.replace('__EAN__', encodeURIComponent(ean));
+        let url = this.eanSearchUrlValue.replace('__EAN__', encodeURIComponent(ean));
+
+        if (typed) {
+            url += `${url.includes('?') ? '&' : '?'}input=typed`;
+        }
 
         // The camera stopped with the read: the sheet closes now, not once the lookup has answered - it stayed open and
         // empty meanwhile, and for good when the lookup failed (no connection), whatever scan button was tapped again
@@ -1356,7 +1383,7 @@ export default class extends Controller {
             clearTimeout(spinner);
             if (current()) {
                 console.error('Error searching puzzle by EAN:', error);
-                this._showEanLookupFailed(ean);
+                this._showEanLookupFailed(ean, typed);
             }
             return;
         }
@@ -1385,6 +1412,9 @@ export default class extends Controller {
             } else if (data.puzzles.length > 1) {
                 // Multiple puzzles found - let user choose from dropdown
                 this._handleMultiplePuzzlesFound(data.puzzles, data.brands, ean);
+            } else if (this._missedCodeOn(ean) && this.puzzleTarget.value !== '') {
+                // What the player chose or typed stays, brand included - the code only joins it
+                this._keepPuzzleWithMissedCode(ean);
             } else if (data.brands.length === 1) {
                 // No puzzle but single brand found - auto-select brand
                 this._handlePuzzleNotFound(ean, data.brands[0]);
@@ -1397,6 +1427,7 @@ export default class extends Controller {
             }
 
             if (data.puzzles.length === 0) {
+                this._rememberMissedCode(ean, typed);
                 this._offerMissSuggestions(ean, data);
             }
         } catch (error) {
@@ -1556,8 +1587,79 @@ export default class extends Controller {
     _clearMissSuggestions() {
         this._missGeneration++;
         this._pendingLink = null;
+        this._missedCode = null;
         this._clearSharedCode();
         this.element.querySelector('[data-scan-suggestions]')?.remove();
+    }
+
+    // ---- A code no puzzle has (docs/features/barcode-scanner/typed-barcode.md): it stays with whatever puzzle the player
+    // comes to - in a new one's EAN field, or proposed to the moderators for an existing one.
+
+    _missedCodeOn(ean) {
+        return this.allowNewValue && this.hasEanInputTarget && this.hasSuggestionLinkUrlValue
+            && Boolean(this.missedCodeTextsValue.proposed) && checkTypedBarcode(ean).state === 'complete';
+    }
+
+    _keepPuzzleWithMissedCode(ean) {
+        this._fillCode(ean);
+
+        if (!this.uuidRegex.test(this.puzzleTarget.value)) {
+            this._showScanStatus(this.notFoundMessageValue.replace('%ean%', ean));
+        }
+    }
+
+    _rememberMissedCode(ean, typed) {
+        if (!this._missedCodeOn(ean)) {
+            return;
+        }
+
+        this._missedCode = { ean, suggested: null };
+
+        if (typed && this.hasScannerMessageTarget && this.scannerMessageTarget.textContent !== '') {
+            const change = this._sharedButton('changeNumber', 'btn btn-link shared-code__link d-block', () => {
+                document.dispatchEvent(new CustomEvent('typed-barcode:open', { detail: { number: ean } }));
+            });
+            change.textContent = this.missedCodeTextsValue.changeNumber ?? '';
+            this.scannerMessageTarget.append(change);
+        }
+
+        this._missedCodePuzzleChanged(this.puzzleTarget.value);
+    }
+
+    // The pick changed after a missed code: an existing puzzle gets it proposed, said right under the puzzle
+    _missedCodePuzzleChanged(value) {
+        const missed = this._missedCode;
+
+        if (!missed) {
+            return;
+        }
+
+        const existing = this.uuidRegex.test(value);
+        const suggested = existing && value === missed.suggested;
+        this._pendingLink = suggested ? { puzzleId: value, ean: missed.ean } : null;
+        this._clearSharedCode();
+
+        // "No puzzle has it, search by name" is answered once an existing puzzle is picked
+        if (this.hasScannerMessageTarget && this.scannerMessageTarget.textContent !== '') {
+            this.scannerMessageTarget.classList.toggle('d-none', existing && !suggested);
+        }
+
+        // The EAN field says something else by now: the player did not mean this code
+        const kept = typedDigits(this.eanInputTarget.value).replace(/^0+/, '') === missed.ean.replace(/^0+/, '');
+
+        if (!existing || suggested || !kept) {
+            return;
+        }
+
+        this._pendingLink = { puzzleId: value, ean: missed.ean, proposeOnly: true };
+        const text = this.missedCodeTextsValue.proposed.replace('%ean%', missed.ean);
+        this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'missed-code-proposed').append(this._sharedLine(text, 'small text-muted'));
+        this._saySharedCode(text);
+    }
+
+    // An existing puzzle is the player's answer: Open Icecat has nothing to add
+    _missedCodeAnswered() {
+        return this._missedCode !== null && this.uuidRegex.test(this.puzzleTarget.value);
     }
 
     async _offerMissSuggestions(ean, data) {
@@ -1575,7 +1677,7 @@ export default class extends Controller {
             return;
         }
 
-        if (!this.hasIcecatUrlValue || this.icecatUrlValue === '') {
+        if (!this.hasIcecatUrlValue || this.icecatUrlValue === '' || this._missedCodeAnswered()) {
             return;
         }
 
@@ -1583,7 +1685,7 @@ export default class extends Controller {
         const timeout = setTimeout(() => abort.abort(), ICECAT_TIMEOUT_MS);
         let spinner = null;
         const spinnerTimer = setTimeout(() => {
-            if (generation === this._missGeneration) {
+            if (generation === this._missGeneration && !this._missedCodeAnswered()) {
                 spinner = this._spinnerLine();
                 this._missPanel().append(spinner);
             }
@@ -1614,7 +1716,7 @@ export default class extends Controller {
 
         spinner?.remove();
 
-        if (!answer || answer.found !== true || !answer.product) {
+        if (this._missedCodeAnswered() || !answer || answer.found !== true || !answer.product) {
             const panel = this.element.querySelector('[data-scan-suggestions]');
             if (panel && panel.childElementCount === 0) {
                 panel.remove();
@@ -1678,12 +1780,12 @@ export default class extends Controller {
         wrapper.append(title);
 
         const list = document.createElement('div');
-        list.className = 'd-flex flex-column gap-1';
+        list.className = 'shared-code__list';
 
         suggestions.forEach((suggestion) => {
             const row = document.createElement('button');
             row.type = 'button';
-            row.className = 'btn btn-light btn-sm text-start d-flex align-items-center gap-2 py-1 w-100';
+            row.className = 'shared-code__row small';
             row.dataset.puzzleId = suggestion.id;
 
             const image = document.createElement('img');
@@ -1707,7 +1809,7 @@ export default class extends Controller {
             text.append(name, details);
 
             const action = document.createElement('span');
-            action.className = 'small text-primary text-nowrap fw-medium';
+            action.className = 'shared-code__action text-nowrap';
             action.textContent = this._text('thisOne');
 
             row.append(image, text, action);
@@ -1728,6 +1830,11 @@ export default class extends Controller {
             return;
         }
 
+        if (this._missedCode) {
+            this._missedCode.suggested = suggestion.id;
+            this._missedCodePuzzleChanged(suggestion.id);
+        }
+
         this._pendingLink = { puzzleId: suggestion.id, ean };
 
         // The picked row stays, marked; the others go - the picker above now shows the puzzle
@@ -1736,7 +1843,7 @@ export default class extends Controller {
                 row.remove();
             } else {
                 row.disabled = true;
-                row.classList.replace('btn-light', 'btn-outline-success');
+                row.classList.add('shared-code__row--picked');
             }
         });
 
@@ -1865,11 +1972,11 @@ export default class extends Controller {
 
     // A card asking which puzzle it is: the question, the puzzles (five, the rest behind one tap), the way out
     _sharedCard(panel, title, puzzles, onPick, wayOut) {
-        panel.classList.add('shared-code--card', 'card', 'card-body', 'p-3', 'mb-3', 'shadow-sm');
+        panel.classList.add('shared-code--question', 'mb-3');
         panel.setAttribute('aria-label', title);
         panel.append(this._sharedLine(title, 'fw-semibold mb-2'));
         const list = document.createElement('div');
-        list.className = 'd-flex flex-column gap-2 mb-2';
+        list.className = 'shared-code__list';
         const add = (some) => some.forEach((puzzle) => list.append(this._sharedRow(puzzle, () => onPick(puzzle))));
         add(puzzles.slice(0, SHARED_CODE_ROWS));
         panel.append(list);
@@ -2151,7 +2258,7 @@ export default class extends Controller {
                 Accept: 'application/json',
                 'X-CSRF-Token': this.suggestionLinkTokenValue,
             },
-            body: JSON.stringify({ ean: pending.ean, ...(pending.alsoOnOtherPuzzles ? { alsoOnOtherPuzzles: true } : {}) }),
+            body: JSON.stringify({ ean: pending.ean, ...(pending.alsoOnOtherPuzzles ? { alsoOnOtherPuzzles: true } : {}), ...(pending.proposeOnly ? { proposeOnly: true } : {}) }),
         }).catch(() => {});
     }
 
@@ -2257,7 +2364,7 @@ export default class extends Controller {
     }
 
     // No answer: the code stays in the message and one tap asks again - the camera is not needed for that
-    _showEanLookupFailed(ean) {
+    _showEanLookupFailed(ean, typed = false) {
         if (!this.hasScannerMessageTarget) {
             return;
         }
@@ -2269,7 +2376,7 @@ export default class extends Controller {
         again.className = 'btn btn-sm btn-outline-secondary d-block mt-2';
         again.dataset.testid = 'scan-lookup-try-again';
         again.textContent = this._text('tryAgain');
-        again.addEventListener('click', () => this._searchPuzzleByEan(ean), { once: true });
+        again.addEventListener('click', () => this._searchPuzzleByEan(ean, typed), { once: true });
         this.scannerMessageTarget.append(again);
     }
 

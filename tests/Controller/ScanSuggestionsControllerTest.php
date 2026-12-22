@@ -173,6 +173,25 @@ final class ScanSuggestionsControllerTest extends WebTestCase
         self::assertNull($this->storedEan($puzzle));
     }
 
+    /**
+     * A code no puzzle has, the puzzle then picked by name (docs/features/barcode-scanner/typed-barcode.md)
+     */
+    public function testACodeNobodyHasIsOnlyProposedForThePuzzlePickedByName(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $puzzle = $this->puzzle('Dunster, Somerset');
+
+        self::assertTrue($this->link($puzzle, self::SCANNED, proposeOnly: true)['linked']);
+        self::assertNull($this->storedEan($puzzle), 'a moderator decides, although the puzzle has no code');
+        $proposals = self::getContainer()->get(EntityManagerInterface::class)->getRepository(PuzzleChangeRequest::class)->findBy(['puzzle' => $puzzle]);
+        self::assertCount(1, $proposals);
+        self::assertSame([self::SCANNED, PuzzleReportStatus::Pending], [$proposals[0]->proposedEan, $proposals[0]->status]);
+
+        $data = $this->link(Uuid::uuid7()->toString(), self::SCANNED, proposeOnly: true);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('not_suggested', $data['error'] ?? null);
+    }
+
     public function testTheLinkNeedsItsToken(): void
     {
         $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');
@@ -231,10 +250,10 @@ final class ScanSuggestionsControllerTest extends WebTestCase
     /**
      * @return array{linked: bool, error?: string}
      */
-    private function link(string $puzzleId, string $ean, bool $alsoOnOtherPuzzles = false): array
+    private function link(string $puzzleId, string $ean, bool $alsoOnOtherPuzzles = false, bool $proposeOnly = false): array
     {
         /** @var array{linked: bool, error?: string} $data */
-        $data = $this->json('POST', "/en/scan-suggestion/{$puzzleId}/link", (string) json_encode(['ean' => $ean] + ($alsoOnOtherPuzzles ? ['alsoOnOtherPuzzles' => true] : [])), [
+        $data = $this->json('POST', "/en/scan-suggestion/{$puzzleId}/link", (string) json_encode(['ean' => $ean] + ($alsoOnOtherPuzzles ? ['alsoOnOtherPuzzles' => true] : []) + ($proposeOnly ? ['proposeOnly' => true] : [])), [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ORIGIN' => 'http://localhost',
             'HTTP_X_CSRF_TOKEN' => 'csrf-token',

@@ -118,7 +118,7 @@ const COMPETITIONS = {
     optgroups: [],
 };
 
-const world = { fetched: [], answers: {} };
+const world = { fetched: [], answers: {}, links: [] };
 
 // The harness lets time pass (the player waits); `delay` is a stand-in's own wait, on the same clock
 const wait = (ms = 0) => clock.advance(ms);
@@ -134,6 +134,12 @@ async function settle(rounds = 8) {
 globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     world.fetched.push(target.replace('https://example.test', ''));
+
+    // What the form sends beside the save (link_suggested_puzzle_ean)
+    if (target.includes('scan-suggestion')) {
+        world.links.push({ puzzle: target.split('/').at(-2), ...JSON.parse(init.body) });
+        return { ok: true, status: 200, json: async () => ({ linked: true }) };
+    }
 
     // A scanned code's lookup (puzzle_by_ean_search): {network}, {hang} (only the page's abort ends it), {html} (a page
     // instead of the answer), {status, body, delayMs}
@@ -212,6 +218,8 @@ globalThis.fetch = async (url, init = {}) => {
 const { Application, Controller } = await import(stimulusUrl);
 const { default: TimeFormAutocompleteController } = await import('../assets/controllers/time_form_autocomplete_controller.js');
 const { default: CompetitionPickerController } = await import('../assets/controllers/competition_picker_controller.js');
+const { default: TypedBarcodeController } = await import('../assets/controllers/typed_barcode_controller.js');
+const { checkTypedBarcode } = await import('../assets/typed_barcode.js');
 const { default: EventWizardPuzzlesController } = await import('../assets/controllers/event_wizard_puzzles_controller.js');
 
 // What Symfony UX Autocomplete does for an <input> with local options
@@ -239,18 +247,30 @@ function attribute(value) {
 // `scanner`: the add form's barcode sheet (_solving_time_form.html.twig) - its button, the sheet, the message line and the EAN field
 const SCANNER_TEXTS = { eanLookingUp: 'Looking up %ean% …', eanLookupFailed: 'Could not look up %ean%.', tryAgain: 'Try again' };
 const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %count%', none: 'None', showAll: 'Show all %count%', alsoOn: 'Also on', alsoOnSeveral: 'Also on these', keepMine: 'Keep mine', kept: 'Kept', searchName: 'Search name', chooseBrand: 'Choose brand', backTo: 'Back to %puzzle%', proposed: 'Proposed' };
-function scannerParts(shared) {
+// `typed`: "Type it" beside the scan button and the texts of a code no puzzle has (docs/features/barcode-scanner/typed-barcode.md)
+const TYPED_TEXTS = { start: 'Start', wrong: 'Wrong', length: 'Length %count%', complete: 'Complete' };
+const MISSED_TEXTS = { proposed: 'Suggest %ean%', changeNumber: 'Change' };
+const TYPED_VALUES = ` data-time-form-autocomplete-suggestion-link-url-value="/en/scan-suggestion/__PUZZLE__/link" data-time-form-autocomplete-missed-code-texts-value="${attribute(MISSED_TEXTS)}"`;
+const TYPED_ROW = `<div id="entry" tabindex="-1" data-controller="typed-barcode" data-typed-barcode-texts-value="${attribute(TYPED_TEXTS)}" data-action="typed-barcode:open@document->typed-barcode#open typed-barcode:found->time-form-autocomplete#lookUpTyped">
+    <div id="entry-buttons" data-typed-barcode-target="buttons"><button type="button" id="type-it" data-action="click->typed-barcode#open"></button></div>
+    <div id="entry-typing" class="d-none" data-typed-barcode-target="typing">
+        <input type="text" id="number" form="" data-typed-barcode-target="input" data-action="input->typed-barcode#type change->typed-barcode#keepInside keydown->typed-barcode#key">
+        <button type="button" id="find" data-action="click->typed-barcode#find"></button>
+        <div id="hint" data-typed-barcode-target="hint"></div>
+    </div>
+</div>`;
+function scannerParts(shared, typed) {
     return {
-        values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"${shared ? ` data-time-form-autocomplete-shared-code-texts-value="${attribute(SHARED_TEXTS)}"` : ''}`,
-        markup: `<div id="message" class="alert alert-warning d-none" data-time-form-autocomplete-target="scannerMessage"></div>
+        values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"${shared ? ` data-time-form-autocomplete-shared-code-texts-value="${attribute(SHARED_TEXTS)}"` : ''}${typed ? TYPED_VALUES : ''}`,
+        markup: `${typed ? TYPED_ROW : ''}<div id="message" class="alert alert-warning d-none" data-time-form-autocomplete-target="scannerMessage"></div>
             <button type="button" id="scan" data-action="click->time-form-autocomplete#openScanner"></button>
-            <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button></div>`,
+            <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button><button type="button" id="type-instead" data-action="click->time-form-autocomplete#typeInstead"></button></div>`,
         ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput">',
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false }) {
-    const scan = scanner ? scannerParts(sharedCode) : { values: '', markup: '', ean: '' };
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false }) {
+    const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
         <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
             ${scan.markup}
@@ -435,6 +455,10 @@ async function sharedCodeScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const facts = { name: item.name, steps: [] };
     const errors = []; const realError = console.error; console.error = (...args) => errors.push(args.map(String).join(' '));
+    // Saves that got through, and what the form's own listeners heard from the number field
+    let saves = 0; let formEvents = 0;
+    form.addEventListener('submit', (event) => { saves += event.defaultPrevented ? 0 : 1; event.preventDefault(); });
+    for (const name of ['input', 'change', 'keydown']) { form.addEventListener(name, (event) => { formEvents += event.target.id === 'number' ? 1 : 0; }); }
     await wait(400);
 
     for (const step of item.steps) {
@@ -443,6 +467,17 @@ async function sharedCodeScenario(item, form, application) {
             await wait(400);
             window.document.dispatchEvent(new CustomEvent('barcode-scanner:scanned', { detail: { code: step.scan } }));
         }
+        if (step.type !== undefined) {
+            const number = form.querySelector('#number');
+            if (form.querySelector('#entry-typing').classList.contains('d-none')) { form.querySelector('#type-it').click(); }
+            number.value = step.type;
+            number.dispatchEvent(new window.Event('input', { bubbles: true }));
+        }
+        if (step.click) { form.querySelector(step.click).click(); }
+        if (step.enter) { form.querySelector('#number').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
+        if (step.ean !== undefined) { form.querySelector('#ean').value = step.ean; }
+        if (step.suggested) { form.querySelector(`[data-scan-suggestions] [data-puzzle-id="${step.suggested}"]`).click(); }
+        if (step.save) { form.requestSubmit(); }
         if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }
         if (step.row) { form.querySelector(`[data-shared-code] [data-puzzle-id="${step.row}"]`).click(); }
         if (step.wait) { await wait(1500); }
@@ -463,6 +498,18 @@ async function sharedCodeScenario(item, form, application) {
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             options: Object.keys(tom('puzzle').options),
             puzzleFocused: focused,
+            message: form.querySelector('#message').classList.contains('d-none') ? null : form.querySelector('#message').textContent.trim(),
+            ...(item.page.typed ? {
+                typing: !form.querySelector('#entry-typing').classList.contains('d-none'),
+                number: form.querySelector('#number').value,
+                hint: form.querySelector('#hint').textContent,
+                invalid: form.querySelector('#number').classList.contains('is-invalid'),
+                active: window.document.activeElement?.id ?? null,
+            } : {}),
+            sheetOpen: form.querySelector('#sheet').classList.contains('show'),
+            links: [...world.links],
+            lookups: world.fetched.filter((url) => url.includes('puzzle-by-ean-search')),
+            saves, formEvents,
         });
     }
 
@@ -474,7 +521,9 @@ async function sharedCodeScenario(item, form, application) {
 }
 
 async function scenario(item) {
+    if (item.check) { return item.check.map((text) => checkTypedBarcode(text)); }
     freshWindow();
+    world.links = [];
     world.realDisconnect = !!item.reconnectAtMs;
     world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.eanAnswers = [...(item.eanAnswers ?? [])];
     world.answers = {
@@ -504,6 +553,7 @@ async function scenario(item) {
 
     const application = Application.start(window.document.documentElement);
     application.register('time-form-autocomplete', TimeFormAutocompleteController);
+    application.register('typed-barcode', TypedBarcodeController);
     application.register('competition-picker', CompetitionPickerController);
     application.register('event-wizard-puzzles', EventWizardPuzzlesController);
     await settle();

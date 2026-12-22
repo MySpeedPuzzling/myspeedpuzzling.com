@@ -216,6 +216,72 @@ the registrations page is the one that sends the e-mail.
   registration column, its filters and actions are of that round, without one only "Mark paid" for all rounds is offered.
 - Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.
 
+## Without an account: "Allow registration without an account"
+
+Switch `competition.registration_without_account`, **off by default**, only while registration is managed. Off = no
+statement, page or e-mail differs from before. A guest gives a **name and an e-mail** (country optional); nothing else is
+asked or kept (no IP address either).
+
+### The way in
+
+1. The event's card shows visitors "Register without an account" under the normal button. The form (`guest_registration`)
+   offers signing in first, then name, e-mail, country and - where people choose rounds - the rounds and the division. It
+   says: the place counts only once the link in the e-mail is confirmed, the link lasts 24 hours, the name is on the event's
+   list of participants, the e-mail is seen by the organiser only.
+2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed
+   stranger is in no list, no count and no waitlist - and mails the link. The answer is always the same page: "We sent an
+   e-mail to …".
+3. The link (`guest_registration_link`, `/registration/{token}`) opens the registration's own page. Opening it changes nothing
+   (mail scanners open links); the button "Confirm my registration" does (`ConfirmGuestRegistration`, under the event's
+   lock): only now a participant row is made and the place or the waitlist decided - first come, first served by the moment of
+   the confirmation. Rounds that started or left the offer meanwhile are left out; none left = refused, with the reason.
+4. The same link later shows, changes and cancels the registration (name, country, rounds).
+
+### Data model: `guest_registration`
+
+`id`, `competition_id` (cascade), `participant_id` (null until confirmed, unique, cascade), `name`, `country`, `email`
+(canonical), `locale`, `token` (`OnlineToken`, unique), `round_ids` (jsonb) and `division_id` (what was asked for, cleared at
+the confirmation), `created_at`, `confirmed_at`. Not confirmed after 24 hours = the link is dead whether or not the row still
+exists; the cron deletes it.
+
+The confirmed participant is `self_joined`, without a player: every existing rule for a person's own row fits it. The address
+is also put on `competition_participant.email` (the organiser's column, erased with the others); **the site itself writes only
+to `guest_registration.email`** - what the organiser types in the sheet never receives the personal link nor proves an account.
+
+### Nobody learns whether an address is registered
+
+- The form answers the same for a new, a waiting and a registered address, with one e-mail each time. The same address **and
+  name** registered at this event already gets "You are registered already" with their own link instead of a second row; another
+  name on the same address is another person of the family.
+- The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver
+  somebody's text): only the event, the rounds, and "if this was not you, ignore it - we delete it within a day".
+- Confirming needs the mailbox. One address holds at most 8 people at one event.
+
+### Bots and floods
+
+In this order: honeypot (answered like a success), CSRF, the fields (a name with a web address in it is refused, a mistyped or
+mail-less domain is pointed out), Turnstile (`guest_registration` action, off without its keys), then the limits: 5 e-mails per
+address in 24 hours over the whole site, 30 per IP in 10 minutes, 600 per event in 10 minutes. The page of the link has the claim page's
+limits.
+
+### Connecting it to an account
+
+Never by itself and never by name:
+- the registration's page offers "Connect it to my profile": the existing claim link page (`participant_claim`) with the
+  participant's `claim_token`, made at the confirmation - its rules, its switch, its dispute;
+- a signed-in player whose **verified** account e-mail is the confirmed address sees on the event page "You registered here
+  as …" with the same link.
+- A name picked from the list ("Is this you?", "This is me") that belongs to a guest is always a request to the organiser,
+  whatever the event's claim policy: a stranger must not take over a place somebody confirmed.
+- Once connected the account manages it; the guest's link only says so. Disconnected again, the link works as before.
+
+### Deleting
+
+`myspeedpuzzling:prune-guest-registrations` (hourly): not confirmed for 24 hours → deleted. `erase-participant-emails` (daily, exists) also
+deletes the guest registrations of events that ended more than 60 days ago; the participant's name stays with the results as everybody's.
+Cancelling deletes the row and the address at once; the participant row is soft-deleted like any own registration (a payment
+the organiser holds stays on record). Account deletion deletes the guest registrations of the account's rows.
+
 ## Import / export
 
 The export of a **managed** event appends `registration_status`, `paid_at`, `checked_in_at` (event's zone) after

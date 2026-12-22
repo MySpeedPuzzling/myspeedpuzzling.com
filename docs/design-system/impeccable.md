@@ -53,7 +53,7 @@ landing page or a celebration. `live` writes a script into `base.html.twig`: onl
 
    Both open the page as a guest. Pages behind the sign-in: a browser that is signed in on dev.
 5. Fix what is real in the lines you touched. An old finding elsewhere is no reason to widen the PR.
-6. Bigger change: before / after pictures in the PR.
+6. A look changed: before / after pictures in the PR, and it waits for Jan's yes ([page-review.md](page-review.md)).
 
 ## Exceptions
 

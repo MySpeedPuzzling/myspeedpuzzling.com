@@ -11,6 +11,10 @@ paths:
 
 ## Design work (`docs/design-system/impeccable.md`)
 Jan does not type design commands: pick the step by the size of the change and just do it. He sees the result, not the process.
+- **Every change of a look waits for Jan's yes** (2026-12-22: "users are already used to our design"): before / after pictures at
+  390 px and wide, and the apps where they differ, in the PR; no merge before. Never restyle as a side effect.
+- **You touched a page: review it** against `DESIGN.md` with the list in `docs/design-system/page-review.md`. Fix small gaps in what
+  you touched, write bigger ones into its table; the add-result form only with its own PR.
 - **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
 - **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
   fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,

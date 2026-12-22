@@ -1,285 +1,197 @@
 ---
 name: MySpeedPuzzling
-description: White pages, one coral, puzzle photos as the colour - compact, warm and easy to read
+description: Quiet white screens where the puzzle picture and the time stand out, and one coral shows what to do
 colors:
   coral: "#fe696a"
   coral-ink: "#c7393b"
-  accent-indigo: "#4e54c8"
+  coral-tint: "#ffeded"
+  ink: "#2b3445"
+  text: "#4b566b"
+  quiet: "#7d879c"
+  soft: "#5b6478"
+  line: "#e3e9ef"
+  ground: "#f3f5f9"
+  white: "#ffffff"
+  success: "#42d697"
   info: "#69b3fe"
   info-ink: "#0f65bd"
-  success: "#42d697"
   warning: "#fea569"
   warning-ink: "#aa4d0e"
   danger: "#f34770"
-  white: "#ffffff"
-  gray-100: "#f6f9fc"
-  gray-200: "#f3f5f9"
-  gray-300: "#e3e9ef"
-  gray-400: "#dae1e7"
-  gray-500: "#aeb4be"
-  gray-600: "#7d879c"
-  soft-ink: "#5b6478"
-  gray-700: "#4b566b"
-  gray-800: "#373f50"
-  gray-900: "#2b3445"
 typography:
-  headline:
-    fontFamily: "Rubik, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 500
   title:
     fontFamily: "Rubik, sans-serif"
-    fontSize: "1.25rem"
+    fontSize: "1.5rem"
     fontWeight: 500
-  subtitle:
+    lineHeight: 1.2
+  heading:
     fontFamily: "Rubik, sans-serif"
-    fontSize: "1.0625rem"
+    fontSize: "1.125rem"
     fontWeight: 500
   body:
     fontFamily: "Rubik, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 400
+    fontSize: "1rem"
     lineHeight: 1.5
-  small:
+  row:
     fontFamily: "Rubik, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
+    fontSize: "0.9375rem"
   meta:
     fontFamily: "Rubik, sans-serif"
     fontSize: "0.8125rem"
-    fontWeight: 400
-  caption:
+  tiny:
     fontFamily: "Rubik, sans-serif"
     fontSize: "0.75rem"
-    fontWeight: 400
   pill:
     fontFamily: "Rubik, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 500
-    lineHeight: 1.2
 rounded:
-  xs: "4px"
-  control: "5px"
-  sm: "8px"
+  control: "8px"
   card: "12px"
   sheet: "16px"
   pill: "999px"
 spacing:
-  xs: "0.25rem"
-  sm: "0.5rem"
-  md: "1rem"
-  lg: "1.5rem"
-  xl: "3rem"
+  hair: "0.25rem"
+  inside: "0.5rem"
+  row: "0.75rem"
+  between: "1rem"
+  section: "1.5rem"
+  chapter: "3rem"
 components:
   button-primary:
     backgroundColor: "{colors.coral}"
     textColor: "{colors.white}"
+    typography: "{typography.row}"
     rounded: "{rounded.control}"
-    padding: "0.625rem 1.375rem"
+  button-secondary:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    typography: "{typography.row}"
+    rounded: "{rounded.control}"
   card:
     backgroundColor: "{colors.white}"
-    textColor: "{colors.gray-700}"
     rounded: "{rounded.card}"
     padding: "1rem"
-  result-pill:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.gray-700}"
-    typography: "{typography.pill}"
+  switch:
+    backgroundColor: "{colors.ground}"
+    textColor: "{colors.text}"
+    typography: "{typography.meta}"
     rounded: "{rounded.pill}"
-    padding: "1px 6px"
-  result-pill-first-try:
-    textColor: "{colors.info-ink}"
-    typography: "{typography.pill}"
-    rounded: "{rounded.pill}"
-    padding: "1px 6px"
-  result-pill-unboxed:
-    textColor: "{colors.warning-ink}"
-    typography: "{typography.pill}"
-    rounded: "{rounded.pill}"
-    padding: "1px 6px"
 ---
 
 # Design System: MySpeedPuzzling
 
 ## Overview
 
-**Creative North Star: "The Sorted Table"**
+**Creative North Star: "One glance, one tap"**
 
-A puzzler's table once the pieces are sorted: a light surface, everything in its group, and the only loud thing on it is
-the picture on the box. The interface is the table. Puzzle photos bring the colour; one coral shows where to act.
+A puzzler opens a screen with one question: how fast was I, what do I solve next, is this puzzle good? One glance answers
+it, one tap does the next thing. Whatever does neither moves lower, folds away or goes.
 
-Screens are compact and full of facts, yet calm. Density comes from good grouping and short words, not from small type or
-from boxes inside boxes. A puzzler should recognise every pattern from apps they already use, and still know the page is
-ours by its coral, its rounded Rubik and its real data.
+The look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the
+time stand out. This is where we are going, not a record of today; a page moves here when we work on it, and only after
+Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics, the organiser pages; the order and
+density of the Home feed. **Draft:** the looks of the feed, puzzle rows, buttons and switches are being picked in the design lab.
 
-This file is the standard for new and touched screens. Older screens still differ, mostly in colours and corner sizes;
-bring over what you touch, do not repaint the rest on the side (`docs/design-system/colour-unification.md`).
+**The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
+one sentence says what gets easier. Calm a page down; do not reinvent it.
 
-**Key Characteristics:**
+**The One Question Rule.** Write down the question the screen answers. The answer is in the first phone screen (390 x 700),
+above everything that explains, advertises or configures.
 
-- White page, soft shadows, one accent colour
-- Real puzzle photos, never decoration in their place
-- Lists and rows before grids of cards
-- Short plain sentences, names always readable in full
-- Native habits on iOS and Android
+**The Say It Once Rule.** One fact, one control, one place per screen.
 
 ## Colors
 
-White and blue-grey carry the page, coral points, the photos do the rest.
+**The Coral Points Rule.** Coral has four jobs: the main action and links, what is selected, *you* among others (your row,
+your bar), and a small icon that leads a row or a button. Never on table heads, ⋯ buttons, plain numbers or frames.
 
-### Primary
+- White on `coral`; small coral words on `coral-tint` are `coral-ink`. Never dark text on coral, never a new red.
+- `ink`: titles, names, numbers. `text`: sentences. `quiet`: the second line. `soft`: the second line on grey or a tint.
+- `success`, `info`, `warning`, `danger` only say a state: an icon or a tint with dark words. Never orange words on orange.
+- A colour that means nothing (another tile colour per list) goes.
 
-- **Coral** (`coral`, Sass `$primary`): the brand. Filled buttons with a **white** label, links, outlines, the selected state,
-  icons, tints, charts.
-- **Coral ink** (`coral-ink`, Sass `$primary-ink`): small coral text on a coral tint, such as an event pill. The only darker
-  coral there is; never a button fill.
-
-### Secondary
-
-- **Indigo** (`accent-indigo`): list markers and rare second accents. Not a second button colour.
-
-### Neutral
-
-- **Heading** (`gray-800`), **body** (`gray-700`), **strongest** (`gray-900`).
-- **Secondary text** (`gray-600`): brand, pieces, dates, hints. Something a person must read to act is body text (`gray-700`).
-- **Soft ink** (`soft-ink`, Sass `$text-soft`): secondary text on a grey or tinted surface.
-- **Borders** (`gray-300`), **grey fills** (`gray-100`, `gray-200`), **disabled and decoration** (`gray-400`, `gray-500`).
-
-### State
-
-- **Info, success, warning, danger** keep their meaning and are used as outlines, tints and icons. Text in them uses the
-  ink of the hue (`info-ink`, `warning-ink`).
-
-### Named Rules
-
-**The One Coral Rule.** Coral looks the same on every page: white on coral, coral on white. Never dark text on coral, never a
-new darker red, never a hex typed into a template: 78 different reds came from that.
-
-**The Colour On The Icon Rule.** When coral text would be faint, keep the words neutral and dark and put the coral on the
-icon next to them.
+**The Own Colour Rule** (in the lab). Colour and character come from the puzzle: its picture may sit on a pale tint of its own
+main colour (`puzzle_image_analysis`, `colors`), always equally light, never as text and never as a control.
 
 ## Typography
 
-**Font:** Rubik (self-hosted), falling back to the system sans-serif.
+**The Six Sizes Rule.** Rubik in six sizes, and the pill. `title` once per page, and for the one big number. `heading` for
+sections and cards. `body` for sentences and fields, `row` for lists and buttons (names 500), `meta` for the second line,
+`tiny` for dates and axis labels. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
 
-**Character:** One rounded, friendly family for everything. Hierarchy comes from weight and size, not from a second font.
+**The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they never end in "…". No room?
+Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
 
-### Hierarchy
-
-- **Headline** (500, 1.75rem): the page title, once. Short: a phone shows it on one or two lines.
-- **Title** (500, 1.25rem): a section.
-- **Subtitle** (500, 1.0625rem): a card or a row's main name where it needs more weight.
-- **Body** (400, 0.9375rem, line-height 1.5): text; prose at most 70 characters a line.
-- **Small / Meta** (0.875rem / 0.8125rem): rows, secondary facts.
-- **Caption** (0.75rem): dates and hints. **Pill** (500, 0.6875rem): result pills only - nothing on a screen is smaller.
-
-Sizes are in rem: the root grows to 106 % from 768 px and 112.5 % from 1200 px. Numbers in columns use tabular figures.
-
-### Named Rules
-
-**The Full Name Rule.** Player names, puzzle names, brands and piece counts wrap; they never end in "…". Only side
-information such as "2 h ago" may be cut or pinned. Two agreed exceptions: a puzzle's second name on its card and the
-compact bar repeating a header.
-
-**The No Kicker Rule.** No small label above a heading. The heading says it.
+**The Plain Heading Rule.** Sentence case, no small label above it, no icon beside it. No capitals for style.
 
 ## Layout
 
-- Phone first at 360-390 px, then the wide layout. A wide screen restructures (two columns, a side list), it does not
-  stretch.
-- Bootstrap's grid and spacing steps (`spacing`). Tight inside a group, `lg` between groups, more space above a heading
-  than below.
-- **First screen:** the title, the thing people came for, one main action. Filters fold away on a phone.
-- **Section heading outside, content inside:** the title and its filters sit on the page, only the list is in the card.
-- Never force equal heights; an almost empty stretched card looks broken.
-- A list of similar things is a list of rows with dividers. Cards are for things that stand alone.
+**The Three Distances Rule.** `inside` a group, `between` neighbours, `section` between sections. `hair` and `row` are for the
+inside of a row, `chapter` for long pages. No other gaps.
+
+**The One Notice Rule.** At most one banner, hint or promotion above the content. The next one waits its turn.
+
+**The Free View Rule.** At most one floating thing, and it never covers data: the list ends above it.
+
+- Order on a phone: title, answer, main action, choices, list, the rest. Help stands last or folds.
+- Wide screens restructure: a side column, or two columns that both have content. Forms stay within 39rem, prose within 70
+  characters. Never force equal heights.
+- A section's heading and choices stand on the page, only its content is in the card.
 
 ## Elevation & Depth
 
-White on white needs an edge, so depth is soft and always there, never dramatic. Exact values: Sass `$box-shadow-sm`,
-`$box-shadow`, `$box-shadow-lg`.
-
-- **Card at rest:** `$box-shadow-sm`.
-- **Raised:** `$box-shadow` for something above its neighbours.
-- **Over the page** (sheet, menu, dialog): `$box-shadow-lg`.
-
-### Named Rules
-
-**The White On White Rule.** A white card on the white page always has the soft shadow. A grey-filled tile needs none.
-Pick the shadow or a border, not both at full strength.
+**The One Box Rule.** A white card with the soft shadow (`$box-shadow-sm`) and at most a hairline edge; inside it nothing is
+boxed again except fields and grey tiles. No coloured frames. Buttons have no shadow. Menus, sheets and dialogs:
+`$box-shadow-lg`.
 
 ## Shapes
 
-Gently rounded, in few steps: `xs` for thumbnails, `control` for buttons and fields, `sm` for tiles and small panels,
-`card` for cards, `sheet` for bottom sheets and large panels, `pill` for pills and chips, a circle for avatars. No 6, 7, 9
-or 10 px. Puzzle pieces are drawn from our approved geometry only, never a square with knobs.
+Four corners: `control` (buttons, fields, tiles, pictures), `card`, `sheet`, `pill` (chips, switches, pills). Avatars are round.
 
 ## Components
 
-### Buttons
+**The Big Moment Rule** (in the lab). A list of equals is dull. What is worth a look (a record, a personal best, a photo) gets the
+big picture; everything else stays one compact line. The order stays newest first.
 
-One filled coral button per view, the rest outline or plain text. The label says what happens ("Add result", not
-"Submit"). 44 px high on touch. The rare way out ("None of these") is a small grey button with an icon: always there,
-never loud. The coral button has a white label, everywhere.
+**The Result Line Rule.** Our signature: the picture left in its own proportions (56-64 px), the name,
+one `meta` line of facts, the time right in `ink`. Pills stand under the name, at most three. The whole line opens; other
+actions wait behind one grey ⋯. Rankings put the place first and the player's face where the picture is.
 
-### Cards / Containers
+**The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with a grey
+edge, dark words and at most a coral icon; the quietest is plain text. 44 px to touch (48 on Android). The label says what happens.
 
-White, `card` corners, soft shadow, `md` padding. Never a card inside a card, never a coloured bar down one side - use a
-tint, a full border or an icon.
+**The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track with a white thumb on the web and
+iOS, Material chips on Android. *Sister pages*: underlined tabs. *Narrowing a list*: chips, the chosen one tinted; more than
+three wait behind "Filters". *Many options*: a select or a sheet.
 
-### Lists and rows
-
-Picture, name, one grey line of facts, one value on the right, at most one visible action (others behind ⋯). The picture
-keeps the box's own proportions.
-
-### Result pills
-
-What a result *is* (1st try, Unboxed, Relax …) is a pill, first. What it *achieved* (rank, personal best) is an icon and
-grey text after it. Always through the shared partial (`docs/features/result-badges.md`).
-
-### Inputs / Fields
-
-Label above, hint below in secondary text, error under the field saying what to do. Switches save at once, typed text waits for
-Save. One date picker everywhere.
-
-### Navigation
-
-Web: the site header. Apps: the native bars; the page's own back link is hidden there. Tabs and segmented switches for
-views of the same thing, never for steps.
-
-### Loading, empty, error
-
-A placeholder of the final height, so nothing jumps. An empty state says what will be here and offers the one action that
-fills it. No spinner that flashes for a moment.
-
-### Icons
-
-Bootstrap Icons, one weight; the puzzle piece through `_puzzle_icon.html.twig`. No emoji as icons.
-
-### Motion
-
-150-250 ms, only to show a change. Celebration belongs to one place: the moment after a finished puzzle. Everything
-respects reduced motion.
+- **Pills** say what a thing is, in one or two words (`docs/features/result-badges.md`). What it is *to you* (solved, on your
+  wishlist) is one grey line with icons, never a row of coloured pills.
+- **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
+  says what to do. Rare fields fold behind "More details".
+- **Numbers** come with a comparison (last month, the median). **Charts:** you in coral, others grey-blue, labels on the chart.
+- **Tables:** a small grey head, dividers, no stripes.
+- **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.
+- **Motion:** 150-250 ms, only to show a change. The celebration belongs to the moment after a finished puzzle.
+- **Apps:** the shells draw the bars, Back and search. Never a web copy of a native part.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** look for the shared partial first (`templates/_*.html.twig`) and extend it.
-- **Do** design with real content: the longest German label, a puzzle with two names, a player without a name, no photo,
-  the first result ever.
-- **Do** give a number meaning: a comparison with last month or with others, not a bare tile.
-- **Do** cut words before shrinking type.
-- **Do** compare a redesign with the old page before replacing it. "Clean" must not lose what helped.
+- **Do** take something away before you add something.
+- **Do** change a shared part for every page at once, never on one page only.
+- **Do** design with real content: long German, two names, no photo, no results yet, 500 results.
+- **Do** write like a friend who puzzles: short, warm, never blaming.
 
 ### Don't:
 
-- **Don't** build a page from equal cards of icon, heading and sentence.
-- **Don't** use gradient text, purple gradients, glowing shadows, glass as decoration or floating blobs.
-- **Don't** put 3D props, invented scenes or jigsaw patterns behind the product. Show the real screen.
-- **Don't** open a page with a wall of text, or explain a control that explains itself.
-- **Don't** add a colour, font, corner size or shadow that is not in this file.
-- **Don't** write like an advert: no "seamless", "elevate", "unlock", no "Not just X, but Y".
+- **Don't** ship a visible change Jan has not seen before and after.
+- **Don't** lose what helped people on the old page.
+- **Don't** build a page of equal cards with icon, heading and sentence.
+- **Don't** decorate with gradients, glow, glass, blobs, 3D props or jigsaw patterns.
+- **Don't** explain a control; make it clear.
+- **Don't** shrink type to fit; cut words.
 
-**Own worlds:** stage displays, the result picture editor, the Puzzled story, badges and printed sheets have their own
-fonts, sizes and colours on purpose. E-mails follow the colours here within what mail clients can do.
+**Own worlds:** stage displays, picture editors, Puzzled, badges and printed sheets have their own look. E-mails follow the
+colours.

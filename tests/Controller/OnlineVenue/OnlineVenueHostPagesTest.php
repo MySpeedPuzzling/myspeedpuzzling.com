@@ -6,14 +6,17 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeOnlineRoundJoining;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -452,6 +455,54 @@ final class OnlineVenueHostPagesTest extends WebTestCase
             [OnlineVenueScene::SOLO],
             $this->database->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]),
         );
+    }
+
+    /**
+     * An open link and nobody on the organiser's list (venue.md §3 "As built: an event without a list"): who walked in has
+     * arrived, "Not on your list" is said of a waiting new name only, and a substitute finds nobody to take over from
+     */
+    public function testAnEventWithAnOpenLinkAndNoListUsesNoListWords(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $this->messageBus->dispatch(new ChangeOnlineRoundJoining(OnlineVenueScene::COMPETITION, OnlineVenueScene::SOLO, true, OnlineJoinCloses::AtStart));
+        // Everybody of the fixture came by the join link: the organiser has no list
+        $this->database->executeStatement("UPDATE competition_participant SET source = 'join_link' WHERE competition_id = :id", ['id' => OnlineVenueScene::COMPETITION]);
+
+        // A walk-in joins at once by the open link
+        $this->messageBus->dispatch(new CheckInToVenue(Uuid::uuid7()->toString(), $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Zoe Walkin', null, OnlineToken::generate()));
+        $zoe = $this->database->fetchOne("SELECT id FROM competition_participant WHERE name = 'Zoe Walkin'");
+        self::assertIsString($zoe);
+
+        // The round takes nobody new any more: a new name waits, and so does somebody playing instead of a stranger
+        $this->messageBus->dispatch(new ChangeOnlineRoundJoining(OnlineVenueScene::COMPETITION, OnlineVenueScene::SOLO, false, OnlineJoinCloses::AtStart));
+        $late = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($late, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Liam Late', null, OnlineToken::generate()));
+        $standIn = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($standIn, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Mia Standin', 'Nobody Known', OnlineToken::generate()));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertResponseIsSuccessful();
+
+        self::assertCount(1, $crawler->filter('[data-venue-group="arrived"] [data-venue-person="' . strtolower($zoe) . '"]'));
+        self::assertCount(0, $crawler->filter('[data-venue-group="newcomers"]'));
+        self::assertStringContainsString('somebody here has the same or a similar name', $crawler->filter('#venue-waiting')->text());
+        self::assertSame('Not on your list', $crawler->filter('[data-venue-waiting="' . $late . '"] [data-venue-not-on-list]')->text());
+        self::assertCount(0, $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-not-on-list]'));
+        self::assertStringStartsWith('Nobody can take over: your event has no list', $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-instead-unknown]')->text());
+        // The same in the live refresh
+        $list = $this->browser->request('GET', $attendance . '?part=list');
+        self::assertCount(1, $list->filter('[data-venue-group="arrived"] [data-venue-person="' . strtolower($zoe) . '"]'));
+        self::assertCount(0, $list->filter('[data-venue-group="newcomers"]'));
+
+        // One person on the organiser's list: the list words are back
+        OnlineVenueScene::addParticipant($this->database, 'Lena Listed');
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertCount(1, $crawler->filter('[data-venue-group="newcomers"] [data-venue-person="' . strtolower($zoe) . '"]'));
+        self::assertCount(0, $crawler->filter('[data-venue-not-on-list]'));
+        self::assertStringStartsWith('Nobody on the list has that name', $crawler->filter('[data-venue-waiting="' . $standIn . '"] [data-venue-instead-unknown]')->text());
     }
 
     /**

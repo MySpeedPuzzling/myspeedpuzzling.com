@@ -34,7 +34,9 @@
             {% if event_round.entries > 0 %}<li>{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': event_round.entries}) }}</li>{% endif %}
             {% if not work %}<li class="mng-below-lg">{{ state|striptags }}</li>{% endif %}
             {#- What stands in the way of the next start, where it is mended: the sheet's people who are not in this round, the links below -#}
-            {% if item.isEmpty %}<li class="mng-fact-warn mng-fact-line" data-online-round-empty><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('online_rounds.links.rounds.nobody.' ~ round.category.value)|trans }}</a></li>
+            {#- Who finished an earlier round of the day and is not here says the most, so it stands alone (B4) -#}
+            {% if item.gap is not null %}<li class="mng-fact-warn mng-fact-line" data-online-round-gap="{{ item.gap.count }}">{{ include('online_rounds/_round_gap.html.twig', {gap: item.gap, round_name: round.name, add_url: path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back))}, with_context: false) }}</li>
+            {% elseif item.isEmpty %}<li class="mng-fact-warn mng-fact-line" data-online-round-empty><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('online_rounds.links.rounds.nobody.' ~ round.category.value)|trans }}</a></li>
             {% elseif item.notEntered > 0 %}<li class="mng-fact-warn mng-fact-line" data-online-round-not-entered="{{ item.notEntered }}"><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: 'people', filter: 'out:' ~ round.id}|merge(back)) }}">{{ 'online_rounds.links.rounds.not_entered'|trans({'%count%': item.notEntered}) }}</a></li>{% endif %}
             {% if missing > 0 and event_round.today and phase in ['due', 'counting_down', 'running'] %}<li class="mng-fact-warn mng-fact-line" data-online-round-missing-links><a href="#online-links-missing" data-action="organizer-landing#show">{{ 'online_rounds.links.rounds.no_link'|trans({'%count%': missing}) }}</a></li>{% endif %}
         </ul>

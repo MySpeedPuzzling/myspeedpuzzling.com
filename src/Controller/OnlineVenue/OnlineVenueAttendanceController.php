@@ -69,8 +69,12 @@ final class OnlineVenueAttendanceController extends AbstractController
         // Who gave every round to a substitute is neither here nor missing
         $replaced = array_values(array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced()));
         $people = array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced() === false);
-        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList === false));
-        $newcomers = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList));
+        // An open link and no list (venue.md §3 "As built: an event without a list"): everybody came by the link, so
+        // whoever is here has arrived - "not on your list" is said only of a request that waits
+        $withoutList = $competition->onlineJoinToken !== null
+            && array_all($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->notOnList);
+        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && ($row->notOnList === false || $withoutList)));
+        $newcomers = $withoutList ? [] : array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList));
         $missing = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() === false));
 
         $response = $this->render($request->query->getString('part') === 'list' ? 'online_venue/_attendance_list.html.twig' : 'online_venue/attendance.html.twig', [
@@ -84,6 +88,7 @@ final class OnlineVenueAttendanceController extends AbstractController
             'newcomers' => $newcomers,
             'missing' => $missing,
             'replaced' => $replaced,
+            'without_list' => $withoutList,
             'without_partner' => self::withoutPartner($people),
             'facts' => $attendance['facts'],
             'changes_at' => $attendance['changesAtMs'],

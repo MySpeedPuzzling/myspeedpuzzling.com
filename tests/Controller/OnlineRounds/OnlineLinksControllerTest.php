@@ -118,6 +118,44 @@ final class OnlineLinksControllerTest extends WebTestCase
     }
 
     /**
+     * B4 "no silent gaps": the next round says who finished the earlier one today and is not in it - a count, the way to
+     * its tab of the participants sheet, and it stands alone (no "not entered" beside it)
+     */
+    public function testTheNextRoundSaysWhoFinishedTheEarlierOneAndIsNotInIt(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $connection = $this->connection($browser);
+        $first = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+        $pairs = '018d0050-0000-0000-0000-0000000007a1';
+        $connection->executeStatement(
+            "UPDATE competition_round SET starts_at = " . TestClock::SQL_NOW . " - INTERVAL '2 hours', stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '2 hours' WHERE id = :id",
+            ['id' => $first],
+        );
+        $connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category, timezone) SELECT :id, competition_id, 'Pairs 1', 60, " . TestClock::SQL_NOW . " + INTERVAL '2 hours', 'pairs-1', 'duo', timezone FROM competition_round WHERE id = :first",
+            ['id' => $pairs, 'first' => $first],
+        );
+        $connection->executeStatement(
+            'INSERT INTO online_round SELECT (jsonb_populate_record(o, jsonb_build_object(\'id\', CAST(:new AS text), \'round_id\', CAST(:round AS text)))).* FROM online_round o WHERE o.round_id = :first',
+            ['new' => '018d0050-0000-0000-0000-0000000007a2', 'round' => $pairs, 'first' => $first],
+        );
+        // Olivia and Arthur have official times of the solo round
+        $connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 3000 WHERE round_id = :id', ['id' => $first]);
+
+        $crawler = $browser->request('GET', self::LINKS);
+        $row = $crawler->filter('[data-online-round="' . $pairs . '"]');
+
+        self::assertSame('2', $row->filter('[data-online-round-gap]')->attr('data-online-round-gap'));
+        self::assertSame('2 people who finished Online Round are not in Pairs 1 · Add them', trim($row->filter('[data-online-round-gap]')->text()));
+        parse_str((string) parse_url((string) $row->filter('[data-online-round-gap-add]')->attr('href'), PHP_URL_QUERY), $query);
+        self::assertSame($pairs, $query['tab'] ?? null);
+        // One line: the gap, not also "N people going are not entered"
+        self::assertCount(0, $row->filter('[data-online-round-not-entered], [data-online-round-empty]'));
+        // The earlier round says nothing of it
+        self::assertCount(0, $crawler->filter('[data-online-round="' . $first . '"] [data-online-round-gap]'));
+    }
+
+    /**
      * Nobody is going: getting people in is the solid button, the start stays possible. And the event's join link is named
      * here, with the way to where it is changed
      */

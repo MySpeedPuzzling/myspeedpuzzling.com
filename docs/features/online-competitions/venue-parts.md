@@ -889,7 +889,10 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   once: while the call is open, their stage microphone plays at volume 0. A host not on the stage is muted on its page.
 - **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
   `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
-  round, unchanged, with the same tabs). The control room's "Stage" links (its ways row, and ⋯ with video - "Studio" until 2026-12-21) and the moderation page lead here. JSON
+  round, with the same tabs). The control room's "Stage" links (its ways row, and ⋯ with video - "Studio" until 2026-12-21) and the moderation page lead here.
+  **One name each** (B4, 2026-12-22): the broadcast page's title, crumb and h1 say "Public broadcast" like its tab (they said
+  "Studio"), the tabs' label is "Stage and public broadcast"; "studio" stays the guest's word only ("Invite to the studio",
+  "In the studio") - `OnlineTimingMenusTest::testTheStageAndThePublicBroadcastHaveOneNameEach`. JSON
   `…/stage/state`, `…/stage/act` (field `act`; 409 = refusal + the state as it is now), `…/stage/slides` (one file per
   POST, header CSRF, 422 refusals). Lazy `online_stage_controller.js`: preview through the same `stageLayout()`, scenes,
   Go live / Off air, Join / Leave the stage, microphone (muted whenever off air), camera, Share my screen (only where

@@ -105,11 +105,14 @@ final class WishlistCollectionTest extends WebTestCase
         self::assertStringContainsString('Lighthouse at Dusk', $sheet->text());
         self::assertStringNotContainsString('Harbour at Dawn', $sheet->text());
 
-        // The handler checks it again
+        // The handler checks again what the friend has and shows (asking for it takes no wish: wishlist-availability.md
+        // "From a favorite's collection")
+        $notTheirs = $this->seedPuzzle(500, 'Not in their collection');
+        $this->seedWished($this->wisher, $notTheirs);
         $this->browser->request('POST', '/en/borrow-requests/send', [
             '_token' => 'csrf-token',
             'sendId' => Uuid::uuid7()->toString(),
-            'assignments' => [$this->friend => [$this->lighthouse, $this->gotIt]],
+            'assignments' => [$this->friend => [$this->lighthouse, $notTheirs]],
         ], server: self::FRAME);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('action="refresh"', (string) $this->browser->getResponse()->getContent());

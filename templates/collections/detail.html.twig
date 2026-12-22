@@ -228,6 +228,7 @@
                     team_lends: is_team ? organization : null,
                     asks_club: asks_club|default(false) ? organization : null,
                     viewer_puzzle_statuses: viewer_puzzle_statuses,
+                    borrowable: borrowable|default(null),
                     owner_solved: owner_solved|default(null),
                     practice_times: practice_times|default(null),
                     owner_name: organization is null ? player_display_name(player.playerName, player.code) : null,

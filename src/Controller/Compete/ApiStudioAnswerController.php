@@ -12,10 +12,12 @@ use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\LeaveStudio;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioGuestsLeftAlone;
 use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
+use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,6 +44,7 @@ final class ApiStudioAnswerController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly MessageBusInterface $messageBus,
         private readonly StudioLiveUpdates $studioLiveUpdates,
+        private readonly StudioGuestsLeftAlone $studioGuestsLeftAlone,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -114,6 +117,11 @@ final class ApiStudioAnswerController extends AbstractController
             assert($result instanceof StudioInvite);
             $invite = $result;
             $this->studioLiveUpdates->answered($invite);
+
+            // On air: their stage read asks whether a host is still in the studio (StudioGuestsLeftAlone)
+            if ($invite->status === StudioInviteStatus::Joined) {
+                $this->studioGuestsLeftAlone->joined($invite);
+            }
         }
 
         return $this->api->json([

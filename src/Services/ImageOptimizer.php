@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services;
 use Imagick;
 use ImagickException;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\PictureTurn;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 
 final readonly class ImageOptimizer
@@ -217,6 +218,38 @@ final readonly class ImageOptimizer
             ImageMetadata::strip($imagick);
             $imagick->setImageFormat('jpeg');
             $imagick->setImageDepth(8);
+            $imagick->setImageCompressionQuality($quality);
+
+            return $imagick->getImageBlob();
+        } finally {
+            $imagick->clear();
+            $imagick->destroy();
+        }
+    }
+
+    /**
+     * The same image turned clockwise, in its own format and at its own quality.
+     *
+     * @throws ImagickException when it is no image Imagick can read
+     */
+    public function turned(string $imageContent, PictureTurn $turn): string
+    {
+        $imagick = new Imagick();
+
+        try {
+            $imagick->readImageBlob($imageContent);
+            $quality = $this->sourceQuality($imagick);
+
+            if ($quality === self::LOSSLESS) {
+                $imagick->setOption('webp:lossless', 'true');
+            }
+
+            // As it is seen: an orientation in its EXIF first, then the turn
+            $imagick->autoOrient();
+            $imagick->rotateImage('none', $turn->value);
+            // A turned image keeps its old canvas otherwise (PNG, WebP)
+            $imagick->setImagePage(0, 0, 0, 0);
+            ImageMetadata::strip($imagick);
             $imagick->setImageCompressionQuality($quality);
 
             return $imagick->getImageBlob();

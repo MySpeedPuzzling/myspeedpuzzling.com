@@ -41,8 +41,10 @@
              data-online-studio-urls-value="{{ {
                  token: path('online_video_token', {roundId: round_id}),
                  people: path('online_live_people', {roundId: round_id}),
-                 studio: path('online_studio', {roundId: round_id}),
+                 studio: path('online_studio', {roundId: round_id, page: 'studio'}),
                  end: path('online_studio_end', {roundId: round_id, inviteId: invite_placeholder}),
+                 ban: path('online_live_video_ban', {roundId: round_id}),
+                 voice: path('online_live_video_voice', {roundId: round_id}),
              }|json_encode|e('html_attr') }}"
              data-online-studio-placeholder-value="{{ invite_placeholder }}"
              data-online-studio-csrf-token-value="{{ csrf_token('official_results') }}"

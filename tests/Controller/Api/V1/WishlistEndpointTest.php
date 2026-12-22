@@ -35,11 +35,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class WishlistEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
 
     /** @var list<string> */
-    private const array ITEM_KEYS = ['wishlist_item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'added_at', ...self::INSIGHT_KEYS];
+    private const array ITEM_KEYS = ['wishlist_item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'image_url', 'added_at', ...self::INSIGHT_KEYS];
 
     public function testAuthentication(): void
     {
@@ -97,7 +98,7 @@ final class WishlistEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 4', $item['puzzle_name']);
         $this->assertSame('Trefl', $item['manufacturer_name']);
         $this->assertSame(500, $item['pieces_count']);
-        $this->assertNull($item['image']);
+        self::assertImage(null, $item);
         $this->assertIsString($item['added_at']);
         $this->assertNotFalse(DateTimeImmutable::createFromFormat(DATE_ATOM, $item['added_at']));
 
@@ -285,8 +286,8 @@ final class WishlistEndpointTest extends WebTestCase
         $browser->request('GET', $this->myPath());
         $this->assertResponseIsSuccessful();
         $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 3);
-        $this->assertNull($this->itemOf($items, PuzzleFixture::PUZZLE_9000)['image']);
-        $this->assertSame('puzzles/test/other.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_3000)['image']);
+        self::assertImage(null, $this->itemOf($items, PuzzleFixture::PUZZLE_9000));
+        self::assertImage('puzzles/test/other.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_3000));
     }
 
     /**

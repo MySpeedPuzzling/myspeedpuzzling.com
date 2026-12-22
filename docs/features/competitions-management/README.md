@@ -75,6 +75,10 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
 - every round's online timing **settings** (`OnlineRound::copyTo()`; every column decided in
   [venue-parts.md](../online-competitions/venue-parts.md) "As built: season") - the duplicate page says so for an event
   that uses online timing;
+- the online stage's slide deck (since 2026-12-21, `copySlides()`): every slide in its order with its "Not before the
+  start" mark, the picture copied to the copy's own `private/online-slides/<id>/` folder (a picture missing from the
+  storage is left out, warning in the log); never the stage itself (what was on air) - the duplicate page says so for an
+  event with slides ([venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: E");
 - every round: name, start + zone, time limit, category, team size, reveal delay, badge colours, "no table numbers",
   slug (unique per competition, so the same one);
 - the event's own page content sections (public-page.md) with their order and visibility. Every section type is

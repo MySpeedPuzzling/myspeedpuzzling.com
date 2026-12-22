@@ -128,19 +128,31 @@
                 {% endif %}
         {% endset %}
 
+        {#- "Ask puzzlers to tap I'm ready" (online-competitions/ready-step.md): on by default, never a gate - in "More
+            options" of an online event (Jan, 2026-12-21), shown only while the event's rounds get online timing -#}
+        {% set asks_ready_row %}
+            {% if form.onlineAsksReady is defined %}
+                <li class="wz-extra" data-event-wizard-extra="online_asks_ready" data-organizer-form-target="part" data-show-field="onlineTiming" data-show-values="1"{{ form.onlineTiming.vars.checked ? '' : ' hidden' }}>
+                    <div class="form-switch wz-switch">{{ form_row(form.onlineAsksReady, {row_attr: {class: 'mb-0'}}) }}</div>
+                </li>
+            {% endif %}
+        {% endset %}
+
         <div class="mng-card mng-card--list">
             <ul class="wz-extras">
                 {% if extras.isOnline %}
                     {{ online_row }}
                     {{ judges_row }}
                     {#- Registration rows folded, open while one is on (or the step was refused) -#}
-                    {%- set more_on = form.registration.vars.checked or form.elsewhere.vars.checked or (form.vars.submitted and not form.vars.valid) -%}
+                    {%- set asks_ready_off = form.onlineAsksReady is defined and not form.onlineAsksReady.vars.checked -%}
+                    {%- set more_on = form.registration.vars.checked or form.elsewhere.vars.checked or asks_ready_off or (form.vars.submitted and not form.vars.valid) -%}
                     <li class="wz-extra wz-extra--more">
                         <details class="mng-more"{{ more_on ? ' open' }} data-event-wizard-more-options>
-                            <summary>{{ 'event_wizard.extras.more_options'|trans }} <span class="mng-more-now">{{ 'event_wizard.extras.registration'|trans }} · {{ 'event_wizard.extras.elsewhere'|trans }}</span></summary>
+                            <summary>{{ 'event_wizard.extras.more_options'|trans }} <span class="mng-more-now">{{ 'event_wizard.extras.registration'|trans }} · {{ 'event_wizard.extras.elsewhere'|trans }}{% if form.onlineAsksReady is defined %} · {{ 'online_rounds.settings.ready_step.title'|trans }}{% endif %}</span></summary>
                             <ul class="wz-extras">
                                 {{ registration_row }}
                                 {{ elsewhere_row }}
+                                {{ asks_ready_row }}
                             </ul>
                         </details>
                     </li>
@@ -149,6 +161,7 @@
                     {{ elsewhere_row }}
                     {{ judges_row }}
                     {{ online_row }}
+                    {{ asks_ready_row }}
                 {% endif %}
             </ul>
         </div>

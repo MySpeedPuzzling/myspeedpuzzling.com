@@ -37,11 +37,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class LendBorrowEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
 
     /** @var list<string> */
-    private const array ITEM_KEYS = ['lent_puzzle_id', 'direction', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'counterparty', 'lent_at', 'notes', ...self::INSIGHT_KEYS];
+    private const array ITEM_KEYS = ['lent_puzzle_id', 'direction', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'image_url', 'counterparty', 'lent_at', 'notes', ...self::INSIGHT_KEYS];
 
     public function testAuthentication(): void
     {
@@ -99,7 +100,7 @@ final class LendBorrowEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 3', $items[0]['puzzle_name']);
         $this->assertSame('Ravensburger', $items[0]['manufacturer_name']);
         $this->assertSame(500, $items[0]['pieces_count']);
-        $this->assertNull($items[0]['image']);
+        self::assertImage(null, $items[0]);
         $this->assertSame(['player_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'name' => 'Michael Johnson'], $items[0]['counterparty']);
         $this->assertSame('For testing purposes', $items[0]['notes']);
 
@@ -246,9 +247,9 @@ final class LendBorrowEndpointTest extends WebTestCase
         $browser->request('GET', $this->myPath());
         $this->assertResponseIsSuccessful();
         $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6);
-        $this->assertNull($this->itemOf($items, PuzzleFixture::PUZZLE_500_03)['image']);
-        $this->assertNull($this->itemOf($items, PuzzleFixture::PUZZLE_3000)['image']);
-        $this->assertSame('puzzles/test/visible.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_2000)['image']);
+        self::assertImage(null, $this->itemOf($items, PuzzleFixture::PUZZLE_500_03));
+        self::assertImage(null, $this->itemOf($items, PuzzleFixture::PUZZLE_3000));
+        self::assertImage('puzzles/test/visible.jpg', $this->itemOf($items, PuzzleFixture::PUZZLE_2000));
     }
 
     /**

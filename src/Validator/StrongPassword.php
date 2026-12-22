@@ -11,9 +11,10 @@ use Symfony\Component\Validator\Constraints\Compound;
 
 /**
  * The password rules for every place a user picks a password: at least 8
- * characters, nothing more (product decision 2026-07-30 - the entropy
- * estimator and the breach-corpus lookup rejected passwords users considered
- * fine, and the friction outweighed the benefit).
+ * characters and not one of the few passwords everybody guesses first
+ * (NotCommonPassword). Nothing more: the entropy estimator and the breach-corpus
+ * lookup rejected passwords users considered fine, and the friction outweighed
+ * the benefit (product decision 2026-07-30).
  */
 #[Attribute(Attribute::TARGET_PROPERTY)]
 final class StrongPassword extends Compound
@@ -30,6 +31,7 @@ final class StrongPassword extends Compound
         return [
             new Assert\NotBlank(message: 'auth.password_required'),
             new Assert\Length(min: self::MINIMUM_LENGTH, minMessage: 'auth.password_too_short'),
+            new NotCommonPassword(),
         ];
     }
 }

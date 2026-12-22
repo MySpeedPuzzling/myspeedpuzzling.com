@@ -23,7 +23,12 @@ SQL `sqlWithinClasses()` to filter - index-friendly BETWEENs - and `sqlClassOf()
 param is the range (`495-505`); an old `?pieces=500` link still filters exactly 500.
 **The Times boards (Leaderboards → Records, `GetFastestPlayers/Pairs/Groups`) rank the class too** (since
 2026-12-15, `PiecesRange::classParameters()`: JIGZUP's maker found it missing from the 500 board) - a 504-piece
-time counts on the 500 board. **The MSP rating, skill tiers, predictions and every insight keep the exact count** -
+time counts on the 500 board. **So does everything that names a size** (since 2026-12-22, a player's 25 JIGZUP solves
+were no Muscle Memory): the Speed Demon and Muscle Memory achievements (`badges.md`), the month recap's and Puzzled's
+fastest 500, the community pulse's fastest 500, best/median 500 and 1000 of `community_player_stats` (partner finder,
+profile card), the event page's participants chart, the seating proposal's own-times fallback and the guides'
+solve-time distribution. What only repeats a puzzle's own count (personal bests per piece count, the statistics page's
+sizes, the average-time chart) keeps the printed count. **The MSP rating, skill tiers, predictions and every insight keep the exact count** -
 a 504-piece time is not compared with 500-piece times there (the "Rating grind" picker preset stays exact 500 too).
 Measured on the dev copy of prod data (2026-10-18): see "Performance" below.
 

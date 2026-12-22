@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\PiecesRange;
 
 /**
  * The MySpeedPuzzling times a seating proposal orders entrants by ("fastest at table 1",
@@ -90,7 +91,7 @@ LEFT JOIN LATERAL (
         AND pst.puzzling_type = 'solo'
         AND pst.seconds_to_solve IS NOT NULL
         AND pst.suspicious = false
-        AND puzzle.pieces_count = :piecesCount
+        AND puzzle.pieces_count BETWEEN :piecesMin AND :piecesMax
         AND COALESCE(pst.finished_at, pst.tracked_at) >= :since
 ) recent ON true
 WHERE p.id IN (:playerIds)
@@ -98,6 +99,7 @@ SQL,
             [
                 'playerIds' => $playerIds,
                 'piecesCount' => $piecesCount,
+                ...PiecesRange::classParameters(PiecesRange::classOf($piecesCount)),
                 'since' => $this->since(),
             ],
             [
@@ -150,13 +152,13 @@ INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
 WHERE pt.composition_key IN (:keys)
     AND pst.seconds_to_solve IS NOT NULL
     AND pst.suspicious = false
-    AND puzzle.pieces_count = :piecesCount
+    AND puzzle.pieces_count BETWEEN :piecesMin AND :piecesMax
     AND COALESCE(pst.finished_at, pst.tracked_at) >= :since
 GROUP BY pt.composition_key
 SQL,
             [
                 'keys' => $compositionKeys,
-                'piecesCount' => $piecesCount,
+                ...PiecesRange::classParameters(PiecesRange::classOf($piecesCount)),
                 'since' => $this->since(),
             ],
             [

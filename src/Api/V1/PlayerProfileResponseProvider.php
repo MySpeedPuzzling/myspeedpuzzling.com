@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Api\V1;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use SpeedPuzzling\Web\Services\Api\ApiTokenOwner;
 use SpeedPuzzling\Web\Services\Api\ProfileInsightsResponseFactory;
 
@@ -30,6 +31,7 @@ final readonly class PlayerProfileResponseProvider implements ProviderInterface
         private GetPlayerProfile $getPlayerProfile,
         private ApiTokenOwner $tokenOwner,
         private ProfileInsightsResponseFactory $profileInsights,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -54,6 +56,7 @@ final readonly class PlayerProfileResponseProvider implements ProviderInterface
             name: $profile->playerName,
             code: $profile->code,
             avatar: $profile->avatar,
+            avatarUrl: $this->imageUrl->of($profile->avatar),
             country: $profile->country,
             city: $profile->city,
             bio: $profile->bio,

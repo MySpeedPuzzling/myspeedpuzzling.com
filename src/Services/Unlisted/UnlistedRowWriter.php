@@ -19,7 +19,7 @@ use SpeedPuzzling\Web\Repository\DataImportRowRepository;
 use SpeedPuzzling\Web\Repository\UnlistedPuzzleRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAnswers;
 use SpeedPuzzling\Web\Services\DataImport\ImportedResultWriter;
-use SpeedPuzzling\Web\Services\DataImport\ImportRowAdder;
+use SpeedPuzzling\Web\Services\DataImport\ImportRowPeople;
 use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
 use SpeedPuzzling\Web\Value\DataImportRowKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
@@ -50,6 +50,7 @@ readonly final class UnlistedRowWriter
         private UnlistedPuzzleRepository $unlistedRepository,
         private DataImportRowRepository $rowRepository,
         private EntityManagerInterface $entityManager,
+        private ImportRowPeople $rowPeople,
     ) {
     }
 
@@ -67,7 +68,7 @@ readonly final class UnlistedRowWriter
         $isOwned = in_array($row->kind, [DataImportRowKind::Owned, DataImportRowKind::Both], true);
         $isWish = $row->kind === DataImportRowKind::WishList;
         $comment = self::text($parsed['comment'] ?? null);
-        $said = $hasResult ? self::resultSaid($row) : null;
+        $said = $hasResult ? $this->resultSaid($row) : null;
 
         if ($hasResult && $said === null) {
             return self::answer(refused: ImportRowRefusal::NotReady->value);
@@ -165,7 +166,7 @@ readonly final class UnlistedRowWriter
                 solvedOn: $said['solvedOn'],
                 datePrecision: $said['precision'],
                 puzzlingType: $said['type'],
-                people: ImportRowAdder::people($parsed['people'] ?? null),
+                people: $said['people'],
                 firstAttempt: is_bool($parsed['firstTry'] ?? null) ? $parsed['firstTry'] : null,
                 comment: $comment,
                 importRowId: $row->id,
@@ -257,11 +258,12 @@ readonly final class UnlistedRowWriter
     }
 
     /**
-     * What the row says of its result - **as it says it**: a day known to the month or the year only stays that.
+     * What the row says of its result - **as it says it**: a day known to the month or the year only stays that. Only
+     * whoever the importing player said is themself is not among the people (ImportRowPeople::guestsWithoutMe()).
      *
-     * @return null|array{solvedOn: null|string, precision: null|string, seconds: null|int, type: PuzzlingType, sourceKey: string}
+     * @return null|array{solvedOn: null|string, precision: null|string, seconds: null|int, type: PuzzlingType, sourceKey: string, people: list<string>}
      */
-    private static function resultSaid(DataImportRow $row): null|array
+    private function resultSaid(DataImportRow $row): null|array
     {
         $parsed = $row->parsed ?? [];
         $keys = is_array($parsed['keys'] ?? null) ? $parsed['keys'] : [];
@@ -276,18 +278,20 @@ readonly final class UnlistedRowWriter
         $precision = $solvedOn !== null && is_string($parsed['datePrecision'] ?? null) && in_array($parsed['datePrecision'], ['day', 'month', 'year'], true)
             ? $parsed['datePrecision']
             : null;
+        $people = $this->rowPeople->guestsWithoutMe($row, is_array($parsed['people'] ?? null) ? $parsed['people'] : [], $type);
 
         return [
             'solvedOn' => $precision === null ? null : $solvedOn,
             'precision' => $precision,
             'seconds' => is_int($parsed['seconds'] ?? null) && $parsed['seconds'] > 0 ? $parsed['seconds'] : null,
-            'type' => $type,
+            'type' => $people['type'],
             'sourceKey' => $sourceKey,
+            'people' => $people['people'],
         ];
     }
 
     /**
-     * @param array{solvedOn: null|string, precision: null|string, seconds: null|int, type: PuzzlingType, sourceKey: string} $said
+     * @param array{solvedOn: null|string, precision: null|string, seconds: null|int, type: PuzzlingType, sourceKey: string, people: list<string>} $said
      *
      * @return null|array{how: string, timeId: null|string}
      */

@@ -7,9 +7,16 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
+use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineDetectionMode;
+use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
+use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -24,7 +31,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
 {
     /** The same in the copy */
     private const array COPIED = [
-        'camera_mode', 'confirmation', 'publishes_itself', 'unofficial_days', 'join_closes', 'detection_mode',
+        'camera_mode', 'confirmation', 'publishes_itself', 'asks_ready', 'unofficial_days', 'join_closes', 'detection_mode',
         'video_enabled', 'participants_see_each_other', 'studio_enabled', 'recording_enabled', 'unfinished_measure',
         'missing_piece_rule', 'advance_access', 'advance_limit',
     ];
@@ -76,7 +83,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     {
         // Every column away from its default, so a forgotten one shows
         $this->database->executeStatement(
-            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, unofficial_days = 21,
+            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, asks_ready = false, unofficial_days = 21,
                 join_open = true, join_closes = 'round_end', detection_mode = 'shadow', video_enabled = true, participants_see_each_other = true,
                 studio_enabled = true, recording_enabled = true, unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s',
                 advance_access = 'link', advance_limit = 12, advance_ever_allowed = true, advance_token = 'TheAddressOfTheFirst', advance_from = '2031-04-28',
@@ -119,6 +126,42 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame($source, $this->onlineRounds(self::COMPETITION)[0]);
     }
 
+    /**
+     * The rehearsal's case (before #1102 a copy had no online timing at all): a camera round with live video and automatic
+     * results, set the way its settings page sets it (UpdateOnlineRoundSettings), not by SQL - and duplicated
+     */
+    public function testACameraRoundWithLiveVideoAndAutomaticResultsSetOnItsPageComesAlong(): void
+    {
+        $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
+            roundId: OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            detectionMode: OnlineDetectionMode::Off,
+            videoEnabled: true,
+            participantsSeeEachOther: true,
+            studioEnabled: false,
+            recordingEnabled: false,
+            unfinishedMeasure: OnlineUnfinishedMeasure::PiecesLeft,
+            missingPieceRule: OnlineMissingPieceRule::CompleteRequired,
+            cameraMode: OnlineCameraMode::Required,
+            confirmation: OnlineConfirmation::Automatic,
+            publishesItself: true,
+            unofficialDays: 14,
+        ));
+        $source = $this->onlineRounds(self::COMPETITION)[0];
+        self::assertSame('required', $source['camera_mode']);
+        self::assertSame('automatic', $source['confirmation']);
+        self::assertTrue($source['video_enabled']);
+
+        $copies = $this->onlineRounds($this->duplicate(new DateTimeImmutable('2031-06-05')));
+
+        self::assertCount(1, $copies);
+        self::assertSame('required', $copies[0]['camera_mode']);
+        self::assertSame('automatic', $copies[0]['confirmation']);
+        self::assertTrue($copies[0]['video_enabled']);
+        self::assertTrue($copies[0]['participants_see_each_other']);
+        self::assertTrue($copies[0]['publishes_itself']);
+        self::assertSame(14, $copies[0]['unofficial_days']);
+    }
+
     public function testASimpleTimerRoundStaysOneAndARoundWithoutOnlineTimingStaysWithout(): void
     {
         // Solving in advance was allowed once and is off again: nobody could have used it in the copy
@@ -134,6 +177,41 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame('none', $copies[0]['camera_mode']);
         self::assertSame('automatic', $copies[0]['confirmation']);
         self::assertFalse($copies[0]['advance_ever_allowed']);
+    }
+
+    /**
+     * The slide deck belongs to the event and comes along (venue-parts.md §3 "Showing something to everybody"): every
+     * slide in its order, held back as it was, its picture copied to the copy's own folder - never the same file, so
+     * either event deletes its deck without touching the other's. Nothing of the stage itself (what was on air) comes along
+     */
+    public function testTheSlideDeckComesAlongWithItsOwnFiles(): void
+    {
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $insert = 'INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (gen_uuid_v7(), :c, :p, :held, :path, :bytes, 1280, 720, :at)';
+
+        foreach ([[0, false, 'welcome'], [1, true, 'puzzle'], [2, false, 'gone']] as [$position, $held, $name]) {
+            $path = 'private/online-slides/' . self::COMPETITION . '/' . $name . '.jpg';
+            $this->database->executeStatement($insert, ['c' => self::COMPETITION, 'p' => $position, 'held' => $held ? 'true' : 'false', 'path' => $path, 'bytes' => 100 + $position, 'at' => '2026-10-01 10:00:00']);
+
+            if ($name !== 'gone') {
+                $filesystem->write($path, 'jpeg of ' . $name);
+            }
+        }
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2031-06-05'));
+
+        $slides = $this->database->fetchAllAssociative('SELECT * FROM online_slide WHERE competition_id = :c ORDER BY position', ['c' => $copyId]);
+        self::assertSame([[0, false, 100], [1, true, 101]], array_map(static fn (array $slide): array => [$slide['position'], $slide['not_before_start'], $slide['bytes']], $slides), 'a slide whose picture is gone stays behind');
+
+        foreach ($slides as $index => $slide) {
+            self::assertIsString($slide['path']);
+            self::assertStringStartsWith('private/online-slides/' . $copyId . '/', $slide['path']);
+            self::assertSame('jpeg of ' . ['welcome', 'puzzle'][$index], $filesystem->read($slide['path']));
+        }
+
+        self::assertSame(3, $this->database->fetchOne('SELECT COUNT(*) FROM online_slide WHERE competition_id = :c', ['c' => self::COMPETITION]), 'the first keeps its deck');
+        self::assertTrue($filesystem->fileExists('private/online-slides/' . self::COMPETITION . '/welcome.jpg'));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_stage WHERE competition_id = :c', ['c' => $copyId]));
     }
 
     private function duplicate(DateTimeImmutable $dateFrom): string

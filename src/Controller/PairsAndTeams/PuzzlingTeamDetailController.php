@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzlingTeamDetail;
 use SpeedPuzzling\Web\Results\PuzzlingTeamTime;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\Insights\LineUpSynergies;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +26,7 @@ final class PuzzlingTeamDetailController extends AbstractController
         readonly private GetPuzzlingTeamDetail $getPuzzlingTeamDetail,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private HiddenPlayers $hiddenPlayers,
+        readonly private LineUpSynergies $lineUpSynergies,
     ) {
     }
 
@@ -40,12 +42,18 @@ final class PuzzlingTeamDetailController extends AbstractController
         $team = $this->getPuzzlingTeamDetail->byId($teamId, $viewer?->playerId);
         $times = $this->getPuzzlingTeamDetail->times($teamId);
 
+        // Their own pair/team only, with the membership (the Insights rule)
+        $ownForMember = $viewer !== null && $viewer->activeMembership && $team->hasMember($viewer->playerId);
+
         return $this->render('pairs_and_teams/team_detail.html.twig', [
             'team' => $team,
             'times' => $times,
             'related_teams' => $this->getPuzzlingTeamDetail->relatedTeams($team, $viewer?->playerId),
             'is_member' => $team->hasMember($viewer?->playerId),
             'stats' => $viewer !== null && $viewer->activeMembership ? $this->stats($times) : null,
+            'synergy' => $ownForMember && $times !== [] ? $this->lineUpSynergies->forTeam($viewer->playerId, $team->teamId) : null,
+            // The Puzzle Picker's "Who's solving" reads the members' predictions
+            'can_pick_puzzle' => $ownForMember && $times !== [] && $viewer->timePredictionsOptedOut === false,
             'comparison' => $this->comparison($team, $viewer),
             'comparison_ref' => ComparisonSubjectRef::team($team->teamId)->toString(),
         ]);

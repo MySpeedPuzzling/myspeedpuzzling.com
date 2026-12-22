@@ -24,14 +24,19 @@ export const SELF_SETTLE_MS = 4000;
 
 /**
  * What the lobby says: the read's count, with this device counted while the read may not hold it yet (never over the
- * total). The next read started after SELF_SETTLE_MS corrects it.
+ * total). The next read started after SELF_SETTLE_MS corrects it. `selfHere`: this page stands in the lobby of a round
+ * without the "I'm ready" step - it has joined, so never "Joined: 0 of 6" while a read from before its first contact
+ * is the latest (the next read counts it among the others).
  */
-export function shownCount(count, selfPending) {
+export function shownCount(count, selfPending, selfHere = false) {
     if (count === null) {
         return null;
     }
 
-    return { ready: Math.min(count.total, count.ready + (selfPending ? 1 : 0)), total: count.total };
+    const ready = Math.min(count.total, count.ready + (selfPending ? 1 : 0));
+    const joined = Math.min(count.total, Math.max(ready, count.joined ?? count.ready, selfHere ? 1 : 0));
+
+    return { ready, joined, total: count.total };
 }
 
 /**
@@ -45,8 +50,10 @@ export function readyCount(answer) {
     }
 
     const ready = Number.isInteger(counts.ready) ? Math.max(0, Math.min(counts.ready, counts.total)) : 0;
+    // Who opened the page (OnlineBoard `joined`) - never fewer than the ready ones; an answer of before has only those
+    const joined = Number.isInteger(counts.joined) ? Math.max(ready, Math.min(counts.joined, counts.total)) : ready;
 
-    return { ready, total: counts.total };
+    return { ready, joined, total: counts.total };
 }
 
 /**
@@ -67,6 +74,8 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
     let count = null;
     let unit = 'people';
     let roundId = null;
+    // The round asks for "I'm ready" (compete_flow.js asksReadyOf(), ready-step.md)
+    let asksReady = true;
     let tappedAt = null;
     let selfPending = false;
     let settleTimer = null;
@@ -78,10 +87,20 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             return;
         }
 
-        const shown = shownCount(count, selfPending);
+        const shown = shownCount(count, selfPending, !asksReady);
 
         if (shown === null) {
             line.textContent = '';
+        } else if (!asksReady) {
+            // Without the "I'm ready" step every page is ready by itself on its way into the lobby: who came, not who is ready
+            // - a page still waiting for its camera has come too (`joined`)
+            if (unit === 'pairs') {
+                line.textContent = context.tc('lobby_joined_pairs', shown.total, { ready: shown.joined });
+            } else if (unit === 'teams') {
+                line.textContent = context.tc('lobby_joined_teams', shown.total, { ready: shown.joined });
+            } else {
+                line.textContent = context.tc('lobby_joined', shown.total, { ready: shown.joined });
+            }
         } else if (unit === 'pairs') {
             line.textContent = context.tc('lobby_ready_pairs', shown.total, { ready: shown.ready });
         } else if (unit === 'teams') {
@@ -147,6 +166,12 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
 
         update(state) {
             const nextRoundId = typeof state?.round?.id === 'string' ? state.round.id.toLowerCase() : null;
+            const nextAsksReady = state?.round?.settings?.asksReady !== false;
+
+            if (nextAsksReady !== asksReady) {
+                asksReady = nextAsksReady;
+                draw();
+            }
 
             if (roundId !== null && nextRoundId !== roundId) {
                 count = null;
@@ -181,6 +206,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             count = null;
             unit = 'people';
             roundId = null;
+            asksReady = true;
         },
     };
 }

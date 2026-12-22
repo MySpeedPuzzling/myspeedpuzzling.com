@@ -90,8 +90,8 @@ final class OnlineStudioEndController extends AbstractController
         $ended = $envelope->last(HandledStamp::class)?->getResult();
         assert($ended instanceof EndedStudioGuest);
 
-        // Committed - the guest goes off air
-        $this->studioLiveUpdates->ended($ended->invite);
+        // Committed - the guest goes off air; a repeat ended nothing: its guest may be back on air with another invitation
+        $this->studioLiveUpdates->ended($ended->invite, $ended->wasOnAir);
 
         return OfficialResultsApi::json(['invite' => StudioInviteState::of($ended->invite, $this->clock->now())->toArray()]);
     }

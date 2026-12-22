@@ -320,6 +320,31 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
     }
 
     /**
+     * The "I'm ready" step (ready-step.md): a line of its own, on for every round, turned off and on again
+     */
+    public function testTheReadyStepSwitchIsSaved(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $asks = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT asks_ready FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
+
+        $crawler = $browser->request('GET', self::url(self::ROUND));
+        self::assertCount(1, $crawler->filter('#setting-ready-step .form-switch input[name="online_round_settings_form[asksReady]"][checked]'));
+        self::assertStringContainsString('Puzzlers tap “I\'m ready”', $crawler->filter('#setting-ready-step')->text());
+        self::assertTrue($asks());
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[asksReady]' => false]);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertFalse($asks());
+
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('input[name="online_round_settings_form[asksReady]"]:not([checked])'));
+        self::assertStringContainsString('Straight to the waiting room', $crawler->filter('#setting-ready-step')->text());
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[asksReady]' => true]);
+        self::assertTrue($asks());
+    }
+
+    /**
      * Without a media server the switches are not shown - and saving the page keeps what they hold
      */
     public function testWithoutAMediaServerTheVideoSwitchesAreHiddenAndKept(): void

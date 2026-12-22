@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "assets/styles/_live-event-pill.scss"
+        ],
+        "createdAt": "2026-12-21T21:53:46.690Z",
+        "reason": "Claude: the flagged rule is a 1px grey hairline divider between the live pill's link and its dismiss button inside a fully rounded pill (::before, top/bottom 25%), not an accent bar on a box"
+      }
+    ]
+  }
+}

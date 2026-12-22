@@ -13,7 +13,8 @@
  *   scene,           // 'host' | 'presentation' | 'results' | 'break' | 'live' | null
  *   main,            // {kind: 'video', video} | {kind: 'slide', slide} | {kind: 'results'} | {kind: 'break'} | {kind: 'logo'}
  *                    // | {kind: 'live'} (the hosts' tiles, the puzzle cameras and the live results together)
- *   tiles,           // [{key, video}] - the smaller cameras beside the main part, the main one never twice
+ *   tiles,           // [{key, video, guest?}] - the smaller cameras beside the main part (hosts', then the spotlight's
+ *                    //   guests - `guest: true`), the main one never twice
  *   puzzles,         // [{key, video}] - Live only: the puzzle cameras of people still solving, at most `puzzleSlots`
  *   videos,          // {cameras: [ids], screen: id|null} - what the page's video should receive for this layout
  *   line,            // null | 'video_down' - "Video can't be reached. Slides and messages still work."
@@ -34,6 +35,8 @@
 export const MAX_TILES = 4;
 export const LIVE_PUZZLES_PHONE = 4;
 export const LIVE_PUZZLES_COMPUTER = 9;
+// "At most 4 people beside the hosts" (§3 "People on the stage", StageGuests::MAX)
+export const MAX_GUESTS = 4;
 
 const KINDS = ['participant', 'host', 'camera'];
 
@@ -135,10 +138,16 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
     }
 
     // The break shows no cameras; elsewhere every visible camera but the one already in the main part
-    const tiles = scene === 'break' ? [] : cameras
-        .filter((ref) => ref.video !== mainVideo)
-        .slice(0, MAX_TILES)
-        .map((ref) => ({ key: `${ref.kind}:${ref.video}`, video: ref.video }));
+    // People on the stage (§3): the spotlight's guests beside the hosts, at most MAX_GUESTS - the server lists only who
+    // stands there now (nobody solving) and only while on air
+    const guests = (Array.isArray(stage.spotlight) ? stage.spotlight : [])
+        .map(refOf)
+        .filter((ref) => ref !== null && ref.kind === 'participant' && visible(ref))
+        .slice(0, MAX_GUESTS);
+    const tiles = scene === 'break' ? [] : [
+        ...cameras.filter((ref) => ref.video !== mainVideo).slice(0, MAX_TILES),
+        ...guests.filter((ref) => ref.video !== mainVideo),
+    ].map((ref) => ({ key: `${ref.kind}:${ref.video}`, video: ref.video, ...(ref.kind === 'participant' ? { guest: true } : {}) }));
     // The puzzle cameras: the Live scene's alone - and never of a camera the hall does not have
     const puzzles = scene === 'live' ? puzzlesOf(wall, video, puzzleSlots) : [];
     needsVideo ||= tiles.length > 0 || puzzles.length > 0;

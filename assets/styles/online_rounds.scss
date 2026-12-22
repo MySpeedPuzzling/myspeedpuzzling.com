@@ -1244,16 +1244,11 @@ $online-danger: #b92740;
     }
 }
 
-// While it is unticked: a test run, said in amber - gone the moment the box is ticked (no script)
-.online-control-reveal-test {
-    margin: .25rem 0 0;
-    font-size: .875rem;
-    font-weight: 600;
-    color: shade-color($warning, 60%);
-
-    .form-check-input:checked ~ & {
-        display: none;
-    }
+// "(test run)" after "Start in 10 s" / "Schedule" while the tick is off: the button lays out its parts as flex items,
+// which drop a leading space - the gap is a margin, and the words never break apart
+.online-control-test-run {
+    margin-left: .3em;
+    white-space: nowrap;
 }
 
 .online-control-reveal-help {
@@ -2026,4 +2021,28 @@ $online-danger: #b92740;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: 0.25rem 1rem;
+}
+
+// F3: a host's visit to a lounge table (online_table_visit_controller.js) - its people's cameras
+.online-table-visit__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: 0.5rem;
+}
+
+.online-table-visit__tile {
+    margin: 0;
+    min-width: 0;
+
+    video {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 0.375rem;
+        background: #000;
+    }
+
+    figcaption {
+        overflow-wrap: anywhere;
+    }
 }

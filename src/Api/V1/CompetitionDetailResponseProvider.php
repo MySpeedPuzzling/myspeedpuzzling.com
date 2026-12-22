@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 
 /**
  * @implements ProviderInterface<CompetitionDetailResponse>
@@ -24,6 +25,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
         private GetEditionRounds $getEditionRounds,
         private GetCompetitionSeries $getCompetitionSeries,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -73,6 +75,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             shortcut: $competition->shortcut,
             slug: $competition->slug,
             logo: $competition->logo,
+            logoUrl: $this->imageUrl->of($competition->logo),
             description: $competition->description,
             location: $competition->location,
             countryCode: $competition->locationCountryCode?->name,
@@ -85,6 +88,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             rounds: $rounds,
             series: $series,
             effectiveLogo: $competition->effectiveLogo?->path,
+            effectiveLogoUrl: $this->imageUrl->of($competition->effectiveLogo?->path),
         );
     }
 
@@ -108,6 +112,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             name: $puzzle->puzzleName,
             piecesCount: $puzzle->piecesCount,
             image: $puzzle->puzzleImage,
+            imageUrl: $this->imageUrl->ofPuzzle($puzzle->puzzleImage),
             manufacturerName: $puzzle->manufacturerName,
         );
     }

@@ -9,11 +9,15 @@ import { createRequire } from 'node:module';
 import {
     personDecision,
     answerReach,
+    asksReadyOf,
+    AUTO_READY_CLOCK_WAIT_MS,
     autoConfirmOf,
+    autoReadyStep,
     buildEvent,
     CAMERA_NONE,
     CAMERA_REQUIRED,
     cameraModeOf,
+    othersMayWatch,
     cameraWanted,
     CHECK_CODES,
     checklistRows,
@@ -128,7 +132,7 @@ function progress(overrides = {}) {
     return { ...emptyProgress(), ...overrides };
 }
 
-function screenAt(roundState, serverNowMs, { consent = true, ready = true, finishes = [], pieces = null, takenOver = false, linkDead = false } = {}) {
+function screenAt(roundState, serverNowMs, { consent = true, ready = true, finishes = [], pieces = null, takenOver = false, linkDead = false, heldElsewhere = false } = {}) {
     return screenFor({
         state: roundState,
         view: deriveView(roundState, serverNowMs),
@@ -136,6 +140,26 @@ function screenAt(roundState, serverNowMs, { consent = true, ready = true, finis
         progress: progress({ ready, finishes, pieces }),
         takenOver,
         linkDead,
+        asksReady: asksReadyOf(roundState),
+        heldElsewhere,
+    });
+}
+
+/**
+ * autoReadyStep() of a page in `roundState` at `serverNowMs` (ready-step.md): a solo device that finished the welcome, a
+ * heartbeat answered with nobody else holding the entry, the clock synced - unless the case says otherwise.
+ */
+function autoReadyAt(roundState, serverNowMs, overrides = {}) {
+    return autoReadyStep({
+        asksReady: asksReadyOf(roundState),
+        view: deriveView(roundState, serverNowMs),
+        ready: false,
+        welcomeDone: true,
+        hasEntry: roundState.entry !== null,
+        holderKnown: true,
+        heldElsewhere: false,
+        clockSynced: true,
+        ...overrides,
     });
 }
 
@@ -437,6 +461,121 @@ const scenarios = {
         assert.ok(UNDO_GUARD_MS < UNDO_WINDOW_MS / 2, 'the guard leaves most of the window');
         // The button is offered all the while - only the tap's own click is not taken
         assert.ok(undoLeftMs(tap, tap.momentMs + 50) > 0);
+    },
+
+    async 'with the "I\'m ready" step: never tapped, the page gets ready by itself at the countdown - no camera needed, the clock waited for briefly (ready-step.md)'() {
+        const waiting = state();
+        const counting = state({ startedAtMs: START });
+        const countdown = START - 5_000;
+
+        // The step is asked for: a missing key is every round of before
+        assert.equal(asksReadyOf(waiting), true);
+        assert.equal(asksReadyOf(state({ round: { settings: { asksReady: true } } })), true);
+        assert.equal(asksReadyOf(state({ round: { settings: { asksReady: false } } })), false);
+        assert.equal(asksReadyOf(null), true);
+
+        // Before the start nothing happens by itself: the Get ready screen informs and asks
+        assert.equal(autoReadyAt(waiting, START), null);
+        assert.equal(screenAt(waiting, START, { ready: false }), 'checklist');
+
+        // The countdown and the running round: ready now - the GO comes to everybody who never tapped
+        assert.equal(autoReadyAt(counting, countdown), 'now');
+        assert.equal(autoReadyAt(counting, START + 30_000), 'now');
+        // ... and once ready, the countdown and the clock, never the checklist again
+        assert.equal(screenAt(counting, countdown, { ready: true }), 'countdown');
+        assert.equal(screenAt(counting, START + 30_000, { ready: true }), 'running');
+
+        // A camera round: with the camera on, at once
+        assert.equal(autoReadyAt(counting, countdown, { withCamera: true, cameraLive: true }), 'now');
+        // No camera at GO (dead, refused, still opening): a few seconds for one that is opening, then ready all the same -
+        // the tap needs it, the start never does; the camera bar asks for it on the running screen and the review holds
+        // the result for a host (`no_camera`: the ready says it came by itself without a camera)
+        assert.equal(readiness({ status: 'denied' }, { synced: true }).canBeReady, false);
+        assert.equal(autoReadyAt(counting, countdown, { withCamera: true, cameraLive: false }), 'wait');
+        assert.equal(autoReadyAt(counting, countdown, { withCamera: true, cameraLive: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+        assert.equal(autoReadyAt(counting, START + 30_000, { withCamera: true, cameraLive: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+
+        // The clock still syncing: waits a few seconds for it, then goes on without it (the page warns)
+        assert.equal(autoReadyAt(counting, countdown, { clockSynced: false }), 'wait');
+        assert.equal(autoReadyAt(counting, countdown, { clockSynced: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS - 1 }), 'wait');
+        assert.equal(autoReadyAt(counting, countdown, { clockSynced: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+
+        // Not by itself: ready already, the welcome not done, no entry, a preview, a dead link, a second screen, the end
+        assert.equal(autoReadyAt(counting, countdown, { ready: true }), null);
+        assert.equal(autoReadyAt(counting, countdown, { welcomeDone: false }), null);
+        assert.equal(autoReadyAt(state({ startedAtMs: START, entry: null }), countdown), null);
+        assert.equal(autoReadyAt(counting, countdown, { preview: true }), null);
+        assert.equal(autoReadyAt(counting, countdown, { linkDead: true }), null);
+        assert.equal(autoReadyAt(counting, countdown, { secondScreen: true }), null);
+        assert.equal(autoReadyAt(state({ startedAtMs: START, minutesLimit: 1 }), START + 2 * MINUTE), null);
+    },
+
+    async 'without the "I\'m ready" step: from the welcome straight to the lobby, ready by itself once the clock is synced (ready-step.md)'() {
+        const settings = { detection: 'off', video: false, seeEachOther: false, studio: false, unfinishedMeasure: 'left', asksReady: false };
+        const waiting = state({ round: { settings } });
+        const counting = state({ startedAtMs: START, round: { settings } });
+
+        // Never the Get ready screen: the welcome, then the lobby
+        assert.equal(screenAt(waiting, START, { consent: false, ready: false }), 'welcome');
+        assert.equal(screenAt(waiting, START, { ready: false }), 'waiting');
+        assert.equal(screenAt(waiting, START, { ready: true }), 'waiting');
+
+        // Ready in the lobby, as soon as the clock is synced and a heartbeat said who holds the entry
+        assert.equal(autoReadyAt(waiting, START), 'now');
+        assert.equal(autoReadyAt(waiting, START, { clockSynced: false }), 'wait');
+        assert.equal(autoReadyAt(waiting, START, { holderKnown: false }), 'wait');
+        assert.equal(autoReadyAt(waiting, START, { welcomeDone: false }), null);
+        // A camera round: the lobby starts the camera by itself and waits for it as long as it takes - a ready without
+        // it is held for a host; at the start it goes on without it after a few seconds
+        assert.equal(autoReadyAt(waiting, START, { withCamera: true, cameraLive: true }), 'now');
+        assert.equal(autoReadyAt(waiting, START, { withCamera: true, cameraLive: false, waitedMs: 10 * MINUTE }), 'wait');
+        assert.equal(autoReadyAt(counting, START - 5_000, { withCamera: true, cameraLive: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+
+        // A start that came before the page was ready: GO, never a Finished button of a page that is not ready
+        assert.equal(screenAt(counting, START + 30_000, { ready: false }), 'countdown');
+        assert.equal(screenAt(counting, START - 5_000, { ready: false }), 'countdown');
+        assert.equal(autoReadyAt(counting, START + 30_000, { clockSynced: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+    },
+
+    async 'ready by itself never takes the entry from the phone that competes: a pair\'s other phone gives way, the person chooses (ready-step.md)'() {
+        const off = { detection: 'off', video: false, seeEachOther: false, studio: false, unfinishedMeasure: 'left', asksReady: false };
+
+        for (const settings of [undefined, off]) {
+            const round = settings === undefined ? {} : { settings };
+            const waiting = state({ round });
+            const counting = state({ startedAtMs: START, round });
+
+            // Another device holds the entry (the partner's phone, the person's other device): not by itself, at no point
+            assert.equal(autoReadyAt(waiting, START, { heldElsewhere: true }), null);
+            assert.equal(autoReadyAt(counting, START - 5_000, { heldElsewhere: true }), null);
+            assert.equal(autoReadyAt(counting, START + 30_000, { heldElsewhere: true }), null);
+            // Nobody answered yet who holds it: wait - in the lobby as long as it takes, once the round starts the same 4 s
+            // as for the clock, then on (heartbeats failing at GO never keep a puzzler from starting; the server keeps
+            // such a ready from a held entry)
+            assert.equal(autoReadyAt(waiting, START, { holderKnown: false, waitedMs: 10 * MINUTE }), settings === undefined ? null : 'wait');
+            assert.equal(autoReadyAt(counting, START - 5_000, { holderKnown: false }), 'wait');
+            assert.equal(autoReadyAt(counting, START - 5_000, { holderKnown: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+            assert.equal(autoReadyAt(counting, START + 30_000, { holderKnown: false, waitedMs: AUTO_READY_CLOCK_WAIT_MS }), 'now');
+        }
+
+        // Without the step the phone that does not hold it says so - "Use this device instead" stays the person's choice;
+        // with the step it keeps the Get ready screen with its "in use on another device", as before
+        const offWaiting = state({ round: { settings: off } });
+        assert.equal(screenAt(offWaiting, START, { ready: false, heldElsewhere: true }), 'taken_over');
+        assert.equal(screenAt(state({ startedAtMs: START, round: { settings: off } }), START + 30_000, { ready: false, heldElsewhere: true }), 'taken_over');
+        assert.equal(screenAt(state(), START, { ready: false, heldElsewhere: true }), 'checklist');
+
+        // Two phones ready by themselves at the same moment: neither made a claim, so the one the server did not keep
+        // believes the first answer naming the other and gives way at once - only one competes
+        assert.deepEqual(takeoverVerdict({ activeDevice: 'phone-a', deviceId: 'phone-b', ready: true, takenOver: false, claim: null, beatSentAt: START }), { otherDeviceActive: true, takenOver: true, recheckAt: null });
+        assert.deepEqual(takeoverVerdict({ activeDevice: 'phone-a', deviceId: 'phone-a', ready: true, takenOver: false, claim: null, beatSentAt: START }), { otherDeviceActive: false, takenOver: false, recheckAt: null });
+
+        // The Done button of a pairing never takes the entry: it goes on while the filming device holds it, waits for
+        // one to film before the start, and goes on at the start (the review holds what nobody filmed)
+        const counting = state({ startedAtMs: START });
+        assert.equal(autoReadyAt(offWaiting, START, { controls: true, heldElsewhere: true }), 'now');
+        assert.equal(autoReadyAt(offWaiting, START, { controls: true, cameraMissing: true }), 'wait');
+        assert.equal(autoReadyAt(counting, START - 5_000, { controls: true, cameraMissing: true }), 'now');
     },
 
     async '"I\'m ready" needs the camera on and the clock synced'() {
@@ -1445,6 +1584,17 @@ Object.assign(scenarios, {
         assert.equal(cameraModeOf(state({ round: { settings: { camera: 'none' } } })), CAMERA_NONE);
         assert.equal(cameraModeOf(state({ round: { settings: { camera: 'something new' } } })), CAMERA_REQUIRED);
         assert.equal(cameraModeOf(null), CAMERA_REQUIRED);
+    },
+
+    async 'get ready: "people who have finished can watch your camera" only with live video, seeing each other and the camera'() {
+        const settings = (values) => state({ round: { settings: { video: true, seeEachOther: true, ...values } } });
+        assert.equal(othersMayWatch(settings({})), true, 'no camera key = a camera round');
+        assert.equal(othersMayWatch(settings({ camera: 'required', autoConfirm: true })), true);
+        assert.equal(othersMayWatch(settings({ seeEachOther: false })), false);
+        assert.equal(othersMayWatch(settings({ video: false })), false);
+        assert.equal(othersMayWatch(settings({ camera: 'none' })), false, 'the simple timer films nothing');
+        assert.equal(othersMayWatch({ round: null }), false);
+        assert.equal(othersMayWatch(null), false);
     },
 
     async 'the simple timer: ready needs the synced clock only, the camera round still needs both'() {

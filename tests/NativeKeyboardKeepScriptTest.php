@@ -82,6 +82,8 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([], $facts['pageScrolls'], 'never the page behind the sheet');
         self::assertSame([-68], $facts['scrollsToAFieldAbove'], 'the next field, no resize: down into view');
         self::assertSame('200px', $facts['listHeight'], 'a picker\'s list ends 8 px above the sheet\'s end');
+        self::assertSame([58], $facts['scannerSheetScrolls'], 'the scanner\'s "Puzzle not found" sheet brings its search field up inside its body, 8 px above its end');
+        self::assertSame([], $facts['scannerPageScrolls'], 'never the page behind the scanner\'s sheet');
         self::assertFalse($facts['down'], 'the keyboard is gone: the sheet is as it was');
         self::assertFalse($facts['zoomed']);
         self::assertFalse($facts['cached'], 'never in a copy kept for Back');
@@ -119,6 +121,20 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertStringContainsString('height: var(--native-viewport-height, 100%)', $rules);
         self::assertStringContainsString('#dynamic-modal-container:has(.modal-sheet-sm-down)', $rules, 'the dvh sheets too');
         self::assertStringContainsString('top: var(--native-viewport-page-bottom, 100%)', $rules);
+        self::assertMatchesRegularExpression('/\n    \.multiscan-sheet \{[^}]*translateY\(-100%\)/', $rules, 'the scanner\'s own sheets sit on the keyboard (no Bootstrap modal)');
+    }
+
+    /**
+     * The tray bar's pickers open upwards; docked on the keyboard their list reaches the camera, whose layers (video 20,
+     * overlay 30, buttons 40) stacked above the bar (9) until the card got a stacking context of its own
+     */
+    public function testTheTrayBarsListsOpenOverTheCamera(): void
+    {
+        $styles = file_get_contents(__DIR__ . '/../assets/styles/_multiscan.scss');
+        self::assertIsString($styles);
+
+        self::assertMatchesRegularExpression('/\n\.multiscan-scanner \{[^}]*isolation: isolate;/', $styles, 'the camera card keeps its layers under the tray bar');
+        self::assertMatchesRegularExpression('/\n\.multiscan-action-bar \{[^}]*z-index: 9;/', $styles, 'the bar itself still stacks with the page');
     }
 
     public function testAndroidIsLeftToItsShell(): void

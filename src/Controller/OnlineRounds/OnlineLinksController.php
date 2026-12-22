@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimingRounds;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -55,6 +56,7 @@ final class OnlineLinksController extends AbstractController
         private readonly CountOnlineJoiners $countOnlineJoiners,
         private readonly OnlineAdvancePermissionRepository $advancePermissionRepository,
         private readonly CompetitionParticipantRoundRepository $participantRoundRepository,
+        private readonly VenueDoor $venueDoor,
     ) {
     }
 
@@ -103,6 +105,8 @@ final class OnlineLinksController extends AbstractController
             // The event's join link is turned on and off in the settings of any of its online rounds
             'join_link_round' => $onlineRoundIds[0] ?? null,
             'joined_count' => $usesOnlineTiming && $competition->onlineJoinToken !== null ? $this->countOnlineJoiners->of($competitionId) : 0,
+            // The venue's door rules the join link too (`online_rounds.join_link.<note>`)
+            'join_link_door_note' => $venue !== null && $competition->onlineJoinToken !== null ? $this->venueDoor->joinLinkNote($competition) : null,
             'event_is_online' => $isOnline,
             'rounds' => $isOnline ? $this->onlineTimingRounds->of($competition, $onlineRoundIds) : [],
             'uses_online_timing' => $usesOnlineTiming,

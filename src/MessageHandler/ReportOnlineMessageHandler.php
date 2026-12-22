@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageReportRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
+use SpeedPuzzling\Web\Repository\OnlineTableRepository;
 use SpeedPuzzling\Web\Value\ContentReportReason;
 use SpeedPuzzling\Web\Value\ReportedContentType;
 use SpeedPuzzling\Web\Value\ReportStatus;
@@ -53,6 +54,7 @@ readonly final class ReportOnlineMessageHandler
         private CompetitionParticipantRepository $participantRepository,
         private ContentReportRepository $contentReportRepository,
         private ClockInterface $clock,
+        private OnlineTableRepository $onlineTableRepository,
     ) {
     }
 
@@ -65,7 +67,8 @@ readonly final class ReportOnlineMessageHandler
         $onlineMessage = $this->messageRepository->getLoungeMessage($message->competitionId, $message->messageId);
         $reporter = $this->participantRepository->getOfCompetition($message->competitionId, $message->reporterParticipantId);
 
-        if ($onlineMessage->deletedAt !== null || $onlineMessage->scope === null || strtolower($onlineMessage->scope) !== strtolower($message->scope)) {
+        // A line of the day's chat or of one of its tables (F3)
+        if ($onlineMessage->deletedAt !== null || !$this->onlineTableRepository->isOfDay($onlineMessage->scope, $message->scope)) {
             throw new OnlineMessageNotFound();
         }
 

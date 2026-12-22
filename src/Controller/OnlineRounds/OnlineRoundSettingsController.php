@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
@@ -100,6 +101,7 @@ final class OnlineRoundSettingsController extends AbstractController
         private readonly NameTagQrCode $qrCode,
         private readonly AdvanceSolving $advanceSolving,
         private readonly OnlineRoundSetUp $onlineRoundSetUp,
+        private readonly VenueDoor $venueDoor,
     ) {
     }
 
@@ -204,6 +206,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         confirmation: $data->confirmation,
                         publishesItself: $data->publishesItself,
                         unofficialDays: $data->unofficialDays,
+                        asksReady: $data->asksReady,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -317,6 +320,7 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
             $before->videoEnabled !== $after->videoEnabled,
             $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            $before->asksReady !== $after->asksReady => 'setting-ready-step',
             $before->publishesItself !== $after->publishesItself => 'setting-publishing',
             $before->unofficialDays !== $after->unofficialDays => 'setting-unofficial-days',
             default => 'setting-camera-mode',
@@ -373,7 +377,7 @@ final class OnlineRoundSettingsController extends AbstractController
      * The "Join link" card (docs/features/online-competitions/join-link.md §3.4): the event's link (null = off), its QR,
      * how many joined through it, and this round's offering
      *
-     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string, round_closed: bool}
+     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string, round_closed: bool, door_note: null|string}
      */
     private function joinLinkCard(Competition $competition, OnlineRound $onlineRound): array
     {
@@ -388,6 +392,8 @@ final class OnlineRoundSettingsController extends AbstractController
             'round_open' => $onlineRound->joinOpen,
             'round_closes' => $onlineRound->joinCloses->value,
             'round_closed' => OnlineJoinWindow::clockAllows($onlineRound, $this->clock->now()) === false,
+            // The venue's door rules the link too: only its list = nobody joins by it, accounts only = guests sign in
+            'door_note' => $this->venueDoor->joinLinkNote($competition),
         ];
     }
 }

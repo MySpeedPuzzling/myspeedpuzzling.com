@@ -35,6 +35,15 @@ readonly final class CompetitionRepository
     }
 
     /**
+     * Read the row again - under the event's lock, after the same request loaded it before taking the lock (its own
+     * venue door may have changed meanwhile)
+     */
+    public function refresh(Competition $competition): void
+    {
+        $this->entityManager->refresh($competition);
+    }
+
+    /**
      * The event behind a join link (docs/features/online-competitions/join-link.md §3.4) - a draft too: the token is the
      * right, like a personal link. Null for an unknown, switched-off or replaced link.
      */

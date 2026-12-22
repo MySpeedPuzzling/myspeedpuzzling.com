@@ -79,6 +79,16 @@ class OnlineRound
     public bool $publishesItself = false;
 
     /**
+     * "Ask puzzlers to tap I'm ready" (docs/features/online-competitions/ready-step.md, Jan 2026-12-21): on = the Get ready
+     * checklist with its "I'm ready" before the lobby, as every round had it - informative only, a page that never tapped
+     * it gets ready by itself at the countdown; off = the puzzler goes from the welcome straight to the lobby and the page
+     * says it is ready by itself. Every older round keeps the database default
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => true])]
+    public bool $asksReady = true;
+
+    /**
      * For how many days after the round's end somebody who did not take part live may send a time, an unofficial result
      * beside the ranking (docs/features/online-competitions/venue-parts.md §5 "Rules") - 0 = not offered: every older
      * round keeps the database default, nothing opens by a deploy; a round set up while the organisation has a venue
@@ -196,6 +206,7 @@ class OnlineRound
         // Offered once the copy has a join link of its own (EnableOnlineJoin)
         $copy->changeJoining(false, $this->joinCloses);
         $copy->changePublishing($this->publishesItself);
+        $copy->changeReadyStep($this->asksReady);
         $copy->changeUnofficialDays($this->unofficialDays);
         $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit);
 
@@ -358,6 +369,14 @@ class OnlineRound
     public function changePublishing(bool $publishesItself): void
     {
         $this->publishesItself = $publishesItself;
+    }
+
+    /**
+     * Whether the puzzlers are asked to tap "I'm ready" (ready-step.md) - phones read it from the state's `round.settings`
+     */
+    public function changeReadyStep(bool $asksReady): void
+    {
+        $this->asksReady = $asksReady;
     }
 
     /**

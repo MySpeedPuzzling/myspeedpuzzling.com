@@ -43,7 +43,7 @@ use Symfony\Component\Validator\Constraints\Type;
                     . 'tolerated, never a part of a longer code) and cannot be combined with the other filters. '
                     . '"brand" filters by a brand - its id from GET /api/v1/brands, or its exact name ("manufacturer" is its older name). '
                     . '"artist" filters by an artist of the picture (its id, artists[].id on a card); "query" finds a puzzle by an artist\'s name too (3+ characters). '
-                    . 'Secret competition puzzles are never returned and an embargoed image is null until its release. '
+                    . 'Secret competition puzzles are never returned and an embargoed image is null until its release, image_url with it. '
                     . 'Every card carries three insight objects that are always present and null when the token is not '
                     . 'entitled to them: "difficulty" (token owner must be a member), "prediction" (member who has not '
                     . 'opted out of time predictions, with a PAT or results:read) and "solves" (the token owner\'s own '

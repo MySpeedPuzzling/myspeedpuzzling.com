@@ -30,6 +30,10 @@
            fails - wrong password, unknown address - so it never signals whether
            an account exists #}
         {{ include('_login_failure_helper.html.twig', {throttled: failure_kind == 'throttled', return_params: return_params}) }}
+    {% elseif failure_kind == 'check' %}
+        <div class="alert alert-warning" role="alert">
+            {{ 'auth.login.check_needed'|trans }}
+        </div>
     {% elseif error and failure_kind != 'incomplete' %}
         <div class="alert alert-danger" role="alert">
             {{ error.messageKey|trans(error.messageData, 'security') }}
@@ -40,7 +44,14 @@
 
     {# novalidate: an empty field is answered by the server, translated, under the field
        (LoginFormIncomplete) - not by the browser's own bubble #}
-    <form action="{{ path('login') }}" method="post" id="login-form" novalidate data-last-sign-in-method="password" data-action="submit->last-sign-in#remember">
+    <form action="{{ path('login') }}" method="post" id="login-form" novalidate data-last-sign-in-method="password" data-action="submit->last-sign-in#remember"
+        {% if turnstile_site_key %}
+        data-controller="turnstile"
+        data-turnstile-site-key-value="{{ turnstile_site_key }}"
+        data-turnstile-action-value="{{ turnstile_action }}"
+        data-turnstile-language-value="{{ app.request.locale }}"
+        {% endif %}
+    >
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         {# Where the visitor was headed before being asked to sign in. Put here
            by LoginEntryPoint as ?return=; echoed back so the destination survives
@@ -93,7 +104,7 @@
                     required
                     {# After a failed attempt the address is still there - the
                        password is what needs retyping #}
-                    {% if failure_kind == 'credentials' or (password_missing and not email_missing) %}autofocus{% endif %}
+                    {% if failure_kind in ['credentials', 'check'] or (password_missing and not email_missing) %}autofocus{% endif %}
                     {% if password_missing %}aria-invalid="true" aria-describedby="login-password-error"{% endif %}
                 >
                 {{ include('_password_toggle.html.twig', {input_id: 'login-password'}) }}
@@ -103,7 +114,14 @@
             {% endif %}
         </div>
 
-        <button type="submit" class="btn btn-primary w-100" data-turbo-submits-with="{{ 'auth.login.submitting'|trans }}">
+        {# Many wrong passwords for this address or from this connection (PasswordGuessGuard): the button waits for the
+           check. When it cannot load, the sign-in code below still works #}
+        {% if turnstile_site_key %}
+            <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
+            <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'auth.login.check_not_loaded'|trans }}</p>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary w-100"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-turbo-submits-with="{{ 'auth.login.submitting'|trans }}">
             {{ 'auth.login.submit'|trans }}
         </button>
     </form>

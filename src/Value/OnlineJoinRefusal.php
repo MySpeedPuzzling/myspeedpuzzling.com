@@ -23,6 +23,10 @@ enum OnlineJoinRefusal: string
     case RegistrationClosed = 'registration_closed';
     // The joiner is already entered in the round - the page shows their link instead
     case AlreadyJoined = 'already_joined';
+    // The organisation's venue door (venue.md §3 "As built: the door") asks for an account: a guest signs in first
+    case AccountRequired = 'account_required';
+    // The venue door lets only the people on the organiser's list in: nobody joins by the link
+    case ListOnly = 'list_only';
     // The form's own mistakes
     case NameMissing = 'name_missing';
     case NameTooLong = 'name_too_long';
@@ -37,7 +41,7 @@ enum OnlineJoinRefusal: string
     public function isAboutTheForm(): bool
     {
         return match ($this) {
-            self::LinkOff, self::NotOnline, self::RoundNotOpen, self::JoiningClosed, self::RegistrationClosed, self::AlreadyJoined => false,
+            self::LinkOff, self::NotOnline, self::RoundNotOpen, self::JoiningClosed, self::RegistrationClosed, self::AlreadyJoined, self::AccountRequired, self::ListOnly => false,
             default => true,
         };
     }

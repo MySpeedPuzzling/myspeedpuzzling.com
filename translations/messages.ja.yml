@@ -24661,7 +24661,17 @@ organization_collection:
         attach: "コレクションは団体のものになりました。"
         detach: "コレクションは管理者自身のものに戻りました。"
         hand_over: "引き継ぎました。"
+    visibility:
+        private: "チームだけ"
+        shared: "チームと選んだ人"
+        public: "全員"
+        people_help: "選んだ人とチームだけが見られます。追加しても本人には通知されません。"
     lend:
+        who: "誰が借りますか？"
+        who_help: "アカウントがない人は、名前を入力してください。"
+        as_typed: "入力した内容を使う"
+        myself: "自分で借りる"
+        borrowed_flash: "%organization% からパズルを借りました。"
         returned_flash: "%organization%のコレクションに戻りました。"
         returned_button: "返却済み"
         title: "%organization% として貸し出す"

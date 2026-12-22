@@ -24961,7 +24961,17 @@ organization_collection:
         attach: "The collection belongs to the organization now."
         detach: "The collection is its keeper's own again."
         hand_over: "Handed over."
+    visibility:
+        private: "Only the team"
+        shared: "The team and people we choose"
+        public: "Everybody"
+        people_help: "They and the team see it, nobody else. Nobody is told when you add them."
     lend:
+        who: "Who borrows it?"
+        who_help: "Somebody without an account? Just type their name."
+        as_typed: "Use what I typed"
+        myself: "Borrow it myself"
+        borrowed_flash: "It's yours to puzzle - borrowed from %organization%."
         returned_flash: "Back in the collection of %organization%."
         returned_button: "Returned"
         title: "Lend for %organization%"

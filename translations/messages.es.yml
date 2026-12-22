@@ -24700,7 +24700,17 @@ organization_collection:
         attach: "La colección pertenece ahora a la organización."
         detach: "La colección vuelve a ser de quien la guarda."
         hand_over: "Hecho."
+    visibility:
+        private: "Solo el equipo"
+        shared: "El equipo y las personas que elijamos"
+        public: "Todos"
+        people_help: "La ven ellas y el equipo, nadie más. No se avisa a nadie cuando se le añade."
     lend:
+        who: "¿Quién se lo lleva prestado?"
+        who_help: "¿Alguien sin cuenta? Escribe su nombre."
+        as_typed: "Usar lo que he escrito"
+        myself: "Me lo llevo yo"
+        borrowed_flash: "Ahora lo tienes tú, prestado por %organization%."
         returned_flash: "De vuelta en la colección de %organization%."
         returned_button: "Devuelto"
         title: "Prestar en nombre de %organization%"

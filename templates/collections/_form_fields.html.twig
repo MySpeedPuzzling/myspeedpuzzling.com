@@ -2,8 +2,11 @@
     The collection form's fields (docs/features/collections/types-and-look.md): name, type cards, icon, colour, who can see
     it with the people right there, default. Shared by the create/edit page and modal. The type, look and people are
     members only (CollectionFormType `with_look`, `with_people`).
-    Parameters: form, sharing_url (the sharing page - without a membership the people are chosen there; null on create).
+    Parameters: form, sharing_url (the sharing page - without a membership the people are chosen there; null on create),
+    organization_name (an organization's collection: its type is fixed and "me" is the team - organization-collections.md
+    O1, O21; else null).
 #}
+{% set organization_name = organization_name|default(null) %}
 {% set has_look = form.type is defined %}
 {% set shared_value = constant('SpeedPuzzling\\Web\\Value\\CollectionVisibility::Shared').value %}
 <div class="collection-form"
@@ -31,7 +34,17 @@
         {{ form_row(form.name, {attr: {'data-collection-form-target': 'name', 'data-action': 'input->collection-form#update'}}) }}
     </div>
 
-    {% if has_look %}
+    {% if has_look and organization_name is not null %}
+        {# "My puzzles - I have them at home" is a player's word: the club's collection says whose it is, nothing to pick #}
+        <p class="small text-muted mb-4" data-testid="collection-form-organization">
+            <input type="hidden" name="{{ form.type.vars.full_name }}" value="{{ form.type.vars.value }}">
+            <i class="bi bi-people me-1" aria-hidden="true"></i><span data-collection-form-target="typeName">{{ 'organization_collection.belongs_to'|trans({'%organization%': organization_name}) }}</span>
+        </p>
+        {% do form.type.setRendered %}
+        {{ form_errors(form.type) }}
+
+        {{ include('collections/_look_fields.html.twig', {form: form, look: look}) }}
+    {% elseif has_look %}
         <fieldset class="mb-4">
             <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.type'|trans }}</legend>
             <div class="collection-type-cards">
@@ -68,7 +81,7 @@
                            class="form-check-input" {{ choice.vars.checked ? 'checked' }}
                            data-collection-form-target="visibility" data-action="change->collection-form#visibilityChanged">
                     <span class="min-w-0">
-                        <span class="d-block fw-medium" data-collection-form-target="visibilityName"><i class="bi bi-{{ value == 'private' ? 'lock' : (value == 'public' ? 'eye' : 'people') }} me-1" aria-hidden="true"></i>{{ choice.vars.label|trans }}</span>
+                        <span class="d-block fw-medium" data-collection-form-target="visibilityName"><i class="bi bi-{{ value == 'private' ? 'lock' : (value == 'public' ? 'eye' : 'people') }} me-1" aria-hidden="true"></i>{{ (organization_name is null ? choice.vars.label : 'organization_collection.visibility.' ~ value)|trans }}</span>
                     </span>
                 </label>
                 {% do choice.setRendered %}
@@ -80,7 +93,7 @@
             {# Drawn only once "Only people I choose" is picked: TomSelect loads only then (ux-autocomplete is lazy) #}
             {% set people_field %}
                 <div class="mt-3" data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}" data-testid="collection-form-people">
-                    {{ form_row(form.players) }}
+                    {{ form_row(form.players, organization_name is null ? {} : {help: 'organization_collection.visibility.people_help'}) }}
                 </div>
             {% endset %}
             {% if form.visibility.vars.data is not null and form.visibility.vars.data.value == shared_value %}

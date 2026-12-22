@@ -76,8 +76,8 @@
                         <span class="text-muted px-2">•</span>
                     {% endif %}
                 {% endif %}
-                {% if collection.collectionId is not null and collection.type is not null and not (own_collection_page and collection.countsAsOwned) %}
-                    {# The type in words, never by colour alone #}
+                {% if collection.collectionId is not null and collection.type is not null and organization is null and not (own_collection_page and collection.countsAsOwned) %}
+                    {# The type in words, never by colour alone - an organization's collection says whose it is instead #}
                     <span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>
                     <span class="text-muted px-2">•</span>
                 {% endif %}

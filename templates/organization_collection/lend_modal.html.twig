@@ -1,7 +1,9 @@
 {#
     A team member lends a puzzle of an organization's collection (OrganizationCollectionLendController,
-    organization-collections.md O7). The form leaves the modal for the whole page: the collection page is drawn again with
-    the club's loan on it. Variables: form, puzzle, collection_id, organization_name, list_url
+    organization-collections.md O7, O20). The form leaves the modal for the whole page: the collection page is drawn again
+    with the club's loan on it. "Who borrows it?" is multiscan's person picker: favourites at once, players while typing,
+    anything else typed is a #code or the name of somebody without an account.
+    Variables: form, puzzle, collection_id, organization_name, favorite_players
 #}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
@@ -17,11 +19,26 @@
             action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}),
             attr: {'data-turbo-frame': '_top'}
         }) }}
-        <div class="mb-3">
-            {{ form_label(form.borrowerCode) }}
-            {{ form_widget(form.borrowerCode) }}
-            <small class="form-text text-muted">{{ 'lend_borrow.form.borrower_code_help'|trans }}</small>
-            {{ form_errors(form.borrowerCode) }}
+        <div class="mb-3" data-testid="organization-collection-borrower">
+            {% set borrower = form.borrowerCode.vars %}
+            <label class="form-label required" for="{{ borrower.id }}">{{ 'organization_collection.lend.who'|trans }}</label>
+            <select id="{{ borrower.id }}" name="{{ borrower.full_name }}" class="form-select" required
+                    data-controller="multiscan-picker"
+                    data-multiscan-picker-mode-value="person"
+                    data-multiscan-picker-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
+                    data-multiscan-picker-create-label-value="{{ 'organization_collection.lend.as_typed'|trans }}"
+                    data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.person_no_results'|trans }}">
+                <option value="">{{ 'multiscan.field.person_placeholder'|trans }}</option>
+                {% if favorite_players is not empty %}
+                    <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
+                        {% for favorite in favorite_players %}
+                            <option value="#{{ favorite.playerCode|upper }}" data-data="{{ {code: favorite.playerCode|upper, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ player_display_name(favorite.playerName, favorite.playerCode) }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endif %}
+            </select>
+            {% do form.borrowerCode.setRendered %}
+            <small class="form-text text-muted">{{ 'organization_collection.lend.who_help'|trans }}</small>
         </div>
         <div class="mb-4">
             {{ form_row(form.notes) }}
@@ -30,7 +47,10 @@
             <button type="submit" class="btn btn-primary flex-grow-1" data-testid="organization-collection-lend-submit">
                 <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> {{ 'lend_borrow.lend.button'|trans }}
             </button>
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            {# After "Lend", which is what Enter presses; it needs nobody picked #}
+            <button type="submit" name="{{ constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::MYSELF') }}" value="1" class="btn btn-outline-primary" formnovalidate data-testid="organization-collection-borrow-myself">
+                {{ 'organization_collection.lend.myself'|trans }}
+            </button>
         </div>
         {{ form_end(form) }}
     </div>

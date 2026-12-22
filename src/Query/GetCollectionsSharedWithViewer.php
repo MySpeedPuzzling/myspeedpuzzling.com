@@ -39,6 +39,9 @@ readonly final class GetCollectionsSharedWithViewer
         }
 
         $counts = CollectionAccess::sqlViewerRowCounts('cv', ':viewerId');
+        // An organization's collection while the organization is publicly visible, under its name - never its holder's
+        // (organization-collections.md O12, O13)
+        $organizationShown = '(c.organization_id IS NULL OR ' . IsOrganizationPubliclyVisible::SQL_CONDITION . ')';
 
         $level = CollectionAccess::sqlLevel('cv');
 
@@ -52,6 +55,7 @@ SELECT
     owner.name AS owner_name,
     owner.country AS owner_country,
     owner.avatar AS owner_avatar,
+    o.name AS organization_name,
     cv.collection_id,
     {$level} AS level,
     c.name AS collection_name,
@@ -71,8 +75,10 @@ SELECT
 FROM collection_viewer cv
 INNER JOIN player owner ON owner.id = cv.owner_id
 LEFT JOIN collection c ON c.id = cv.collection_id
+LEFT JOIN organization o ON o.id = c.organization_id
 WHERE cv.viewer_id = :viewerId
     AND {$counts}
+    AND {$organizationShown}
 ORDER BY cv.added_at DESC, cv.id
 SQL;
 
@@ -86,6 +92,7 @@ SQL;
              *     owner_name: null|string,
              *     owner_country: null|string,
              *     owner_avatar: null|string,
+             *     organization_name: null|string,
              *     collection_id: null|string,
              *     level: string,
              *     collection_name: null|string,
@@ -107,6 +114,7 @@ SQL;
                 itemCount: (int) $row['item_count'],
                 look: CollectionLook::fromStored($row['collection_type'], $row['collection_icon'], $row['collection_color']),
                 level: CollectionLevel::from($row['level']),
+                organizationName: $row['organization_name'],
             );
         }, $rows);
     }
@@ -124,10 +132,13 @@ SQL;
         }
 
         $counts = CollectionAccess::sqlViewerRowCounts('cv', ':viewerId');
+        // An organization's collection while the organization is publicly visible, under its name - never its holder's
+        // (organization-collections.md O12, O13)
+        $organizationShown = '(c.organization_id IS NULL OR ' . IsOrganizationPubliclyVisible::SQL_CONDITION . ')';
         $level = CollectionAccess::sqlLevel('cv');
         $open = OpenCollectionItem::joinedCondition('ci', 'c');
 
-        /** @var list<array{collection_id: string, collection_name: string, owner_name: null|string, owner_code: string, type: string, icon: null|string, color: null|string, has_puzzle: bool, added_by_viewer: bool}> $rows */
+        /** @var list<array{collection_id: string, collection_name: string, owner_name: null|string, owner_code: string, organization_name: null|string, type: string, icon: null|string, color: null|string, has_puzzle: bool, added_by_viewer: bool}> $rows */
         $rows = $this->database
             ->executeQuery(
                 <<<SQL
@@ -136,6 +147,7 @@ SELECT
     c.name AS collection_name,
     owner.name AS owner_name,
     owner.code AS owner_code,
+    o.name AS organization_name,
     c.type,
     c.icon,
     c.color,
@@ -144,11 +156,13 @@ SELECT
 FROM collection_viewer cv
 INNER JOIN collection c ON c.id = cv.collection_id
 INNER JOIN player owner ON owner.id = cv.owner_id
+LEFT JOIN organization o ON o.id = c.organization_id
 LEFT JOIN collection_item ci ON ci.collection_id = c.id AND ci.puzzle_id = :puzzleId AND {$open}
 WHERE cv.viewer_id = :viewerId
     AND cv.level <> 'see'
     AND {$level} <> 'see'
     AND {$counts}
+    AND {$organizationShown}
 ORDER BY LOWER(c.name), c.id
 SQL,
                 [...$this->parameters($viewerId), 'puzzleId' => $puzzleId],
@@ -163,6 +177,7 @@ SQL,
             look: CollectionLook::fromStored($row['type'], $row['icon'], $row['color']),
             hasPuzzle: $row['has_puzzle'],
             addedByViewer: $row['added_by_viewer'],
+            organizationName: $row['organization_name'],
         ), $rows);
     }
 

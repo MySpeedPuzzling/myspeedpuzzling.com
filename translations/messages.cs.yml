@@ -24697,7 +24697,17 @@ organization_collection:
         attach: "Kolekce teď patří organizaci."
         detach: "Kolekce je zase vlastní kolekcí svého držitele."
         hand_over: "Předáno."
+    visibility:
+        private: "Jen tým"
+        shared: "Tým a lidé, které vybereme"
+        public: "Všichni"
+        people_help: "Uvidí ji oni a tým, nikdo jiný. Nikdo se o přidání nedozví."
     lend:
+        who: "Kdo si puzzle půjčuje?"
+        who_help: "Někdo bez účtu? Stačí napsat jméno."
+        as_typed: "Použít, co je napsané"
+        myself: "Půjčím si je"
+        borrowed_flash: "Puzzle máš teď u sebe. Půjčuje: %organization%."
         returned_flash: "Puzzle je zpátky v kolekci %organization%."
         returned_button: "Vráceno"
         title: "Půjčit za %organization%"

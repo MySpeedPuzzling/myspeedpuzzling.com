@@ -17,6 +17,9 @@
            always holds the owner's puzzles - "Default" says it, and the line fits a phone in every language #}
         {% set type = collection.type.value|default('owned') %}
         {% set type_name = (isOwnProfile and not is_default) or type != 'owned' ? ('collections.type.' ~ type ~ '.name')|trans : null %}
+        {# An organization's collection, listed to its holder: whose it is, not "My puzzles" (organization-collections.md O21) -
+           last on the line, so a long name is what gets cut on a phone, not who can see it #}
+        {% if collection.belongsToOrganization %}{% set type_name = null %}{% endif %}
         {% if type_name or is_shared or isOwnProfile %}
             <span class="library-meta">
                 {% if type_name %}<span data-testid="library-collection-type">{{ type_name }}</span>{{ isOwnProfile or is_shared ? ' · ' }}{% endif %}
@@ -24,11 +27,12 @@
                     {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
                     <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-primary text-decoration-none" data-testid="library-shared-with"><i class="bi bi-people" aria-hidden="true"></i> {{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
                 {% elseif isOwnProfile %}
-                    <i class="bi bi-{{ collection.isPublic ? 'eye' : 'lock' }}" aria-hidden="true"></i> {{ ('collections.visibility.' ~ (collection.isPublic ? 'public' : 'private'))|trans }}
+                    <i class="bi bi-{{ collection.isPublic ? 'eye' : 'lock' }}" aria-hidden="true"></i> {{ (collection.belongsToOrganization and not collection.isPublic ? 'organization_collection.visibility.private' : 'collections.visibility.' ~ (collection.isPublic ? 'public' : 'private'))|trans }}
                 {% elseif is_shared %}
                     {# Only a chosen viewer is ever shown a shared collection here (CollectionAccess) #}
                     <span class="text-primary" data-testid="library-shared-with-you"><i class="bi bi-people" aria-hidden="true"></i> {{ 'collection_sharing.shared_with_you'|trans }}</span>
                 {% endif %}
+                {% if collection.belongsToOrganization %} · <span data-testid="library-collection-type">{{ collection.organizationName }}</span>{% endif %}
                 {% if is_default %}<span class="badge bg-primary rounded-pill fw-normal" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>{% endif %}
             </span>
         {% endif %}

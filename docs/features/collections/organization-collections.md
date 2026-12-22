@@ -57,6 +57,9 @@ this"), and nobody else of the club can add, lend or record a return.
 | O17 | An organization with collections or club loans can not be deleted (it is not empty, P4 of the organizations README): detach and record the returns first. | Nothing goes missing by accident. |
 | O18 | Loans of the club send **no notifications** in this step (lent to you, returned…): the hand-over happens in person; the borrower sees the loan in Borrowed as "from <organization>". | Every lending notification names a player as the owner; a club variant is a step of its own. |
 | O19 | API v1: attached collections are left out of every other player's lists; the holder's own reads follow the same visibility rule (O12). An `organization` field (`{id, name, slug}`) for the holder is left for a later step - no client asks for it yet. | Consistent with O13, nothing new to keep stable. |
+| O20 | **A team member may borrow a club puzzle themselves** (2026-12-22): "Borrow it myself" beside "Lend to player". Only a club's loan: `LendBorrowParticipantParser::parseAnybody()`; every personal lend, borrow and pass keeps `parse()`, which refuses oneself. | The lender is the club, so whoever records the loan can be the borrower. |
+| O21 | **No player's words on a club's collection** (2026-12-22): never "My puzzles - I have them at home". Its page, form and the holder's library row say "Collection of <organization>" / the organization's name in place of the type; "Only me" reads "Only the team", "Only people I choose" reads "The team and people we choose". | The type is fixed and says nothing there (O1); "me" would be the holder. |
+| O22 | "Our puzzles" stands **right under the organization's description**, before its events (2026-12-22); outside the team a collection without puzzles is left out, and with none the section is not there. | The shelf is what members come for; an empty one offers nothing. |
 
 ## Open questions (for Jan)
 
@@ -66,7 +69,7 @@ this"), and nobody else of the club can add, lend or record a return.
 - Moving between a club collection and the holder's own collections, and between club collections of different holders,
   is not offered (O5) - remove and add instead.
 
-## As built (2026-12-18)
+## As built (2026-12-18, words, lending and page place 2026-12-22)
 
 **Data.** `collection.organization_id`, `lent_puzzle.organization_id` (unique with `puzzle_id`), `lent_puzzle_transfer.organization_id`
 (SET NULL), `borrow_request.organization_id` + `borrow_request_item.organization_id` (CASCADE with the organization),
@@ -117,8 +120,11 @@ borrow), puzzle statuses of the club (`GetOrganizationCollectionLoans::teamStatu
 "collection not found" redirect as any other (no private page naming the holder). `organization_collection`
 (`/en/collection/{id}/organization`): attach (what it does, loans moving, listings), manage (who keeps it - team only,
 hand over, take out). `organization_collection_lend`, `organization_collection_return`, `organization_collection_ask`
-(modals, `data-turbo-frame="_top"` so the page reloads). Edit form: "Belongs to an organization…" link. Organization
-page: section "Our puzzles" (`organization/_collections.html.twig`) - the collections ride on the `bySlug()` statement
+(modals, `data-turbo-frame="_top"` so the page reloads). **Who borrows it?** in the lend modal is multiscan's person
+picker (`multiscan_picker_controller.js`, mode `person`): the team member's favourites at once, players while typing
+(`player_search_autocomplete`), anything else typed is a #code or the name of somebody without an account; "Borrow it
+myself" is a second submit button (`borrow_myself`), for which the controller puts the team member in the picker's place. Edit form: "Belongs to an organization…" link. Organization
+page: section "Our puzzles" (`organization/_collections.html.twig`, in `.ev-org-intro` with About) - the collections ride on the `bySlug()` statement
 as JSON (`OrganizationCollectionLink`), filtered by `canView()` in PHP: **no statement more** for a guest or a page
 without collections.
 
@@ -129,5 +135,6 @@ answer yet (left for a later step, O19).
 **Tests.** `OrganizationCollectionHandlersTest` (attach, team adds/removes free, lend + return by another team member,
 loans moving both ways, hand-over, holder leaving, delete refusals, asking + answering), `OrganizationCollectionCanaryTest`
 (guest / stranger / team on the organization page, collection page, holder's library, API v1; draft organization;
-team-only collection), guard tests `OwnedCollectionItemTest`, `CollectionItemReadersAreClassifiedTest`,
+team-only collection; a chosen person's "Shared with you", which names the organization and never the holder),
+`OrganizationCollectionLendTest` (picker, typed code and name, borrowing it oneself), `LendBorrowParticipantParserTest`, guard tests `OwnedCollectionItemTest`, `CollectionItemReadersAreClassifiedTest`,
 `PuzzlesOnAListAreNotOwnedTest`.

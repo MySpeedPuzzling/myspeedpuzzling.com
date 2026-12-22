@@ -172,6 +172,7 @@ final class EditCollectionController extends AbstractController
         return $this->render($template, [
             'form' => $form,
             'collection' => $collectionOverview,
+            'organization_name' => $collection->organization?->name,
             'sharing_url' => $this->generateUrl('collection_sharing', ['collectionId' => $collectionId]),
             'player' => $player,
             'cancelUrl' => $cancelUrl,

@@ -24697,7 +24697,17 @@ organization_collection:
         attach: "Die Sammlung gehört jetzt zur Organisation."
         detach: "Die Sammlung gehört wieder der Person, die sie führt."
         hand_over: "Übergeben."
+    visibility:
+        private: "Nur das Team"
+        shared: "Das Team und Personen, die wir auswählen"
+        public: "Alle"
+        people_help: "Sie und das Team sehen die Sammlung, sonst niemand. Niemand erfährt, dass du ihn hinzufügst."
     lend:
+        who: "Wer leiht das Puzzle aus?"
+        who_help: "Jemand ohne Konto? Gib einfach den Namen ein."
+        as_typed: "Eingabe übernehmen"
+        myself: "Selbst ausleihen"
+        borrowed_flash: "Das Puzzle ist jetzt bei dir – ausgeliehen von %organization%."
         returned_flash: "Wieder in der Sammlung von %organization%."
         returned_button: "Zurückbekommen"
         title: "Für %organization% verleihen"

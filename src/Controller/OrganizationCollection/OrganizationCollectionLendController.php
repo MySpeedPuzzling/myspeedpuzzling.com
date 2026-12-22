@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OrganizationCollection;
 
-use SpeedPuzzling\Web\Exceptions\CannotLendToSelf;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\FormData\LendPuzzleFormData;
 use SpeedPuzzling\Web\FormType\LendPuzzleFormType;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
+use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
@@ -27,10 +27,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A team member lends a puzzle of an organization's collection - a club loan (organization-collections.md O7). Free,
- * the same form as a player's own lend; the club's loan is listed on the collection page for the team.
+ * the same form as a player's own lend; the club's loan is listed on the collection page for the team. The lender is the
+ * club, so the team member may borrow it themselves ("Borrow it myself", O20).
  */
 final class OrganizationCollectionLendController extends AbstractController
 {
+    public const string MYSELF = 'borrow_myself';
+
     public function __construct(
         readonly private CollectionRepository $collectionRepository,
         readonly private CollectionAccess $collectionAccess,
@@ -38,6 +41,7 @@ final class OrganizationCollectionLendController extends AbstractController
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private LendBorrowParticipantParser $participantParser,
+        readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -74,6 +78,15 @@ final class OrganizationCollectionLendController extends AbstractController
         $listUrl = $this->generateUrl('collection_detail', ['collectionId' => $collection->id->toString()]);
 
         $form = $this->createForm(LendPuzzleFormType::class, new LendPuzzleFormData());
+
+        // "Borrow it myself": the team member stands in for whatever the picker holds
+        if ($request->request->has(self::MYSELF)) {
+            $request->request->set($form->getName(), [
+                ...$request->request->all($form->getName()),
+                'borrowerCode' => '#' . $player->code,
+            ]);
+        }
+
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -82,7 +95,7 @@ final class OrganizationCollectionLendController extends AbstractController
             assert($data->borrowerCode !== null);
 
             try {
-                $borrower = $this->participantParser->parse($data->borrowerCode, $player->playerId);
+                $borrower = $this->participantParser->parseAnybody($data->borrowerCode);
 
                 $this->messageBus->dispatch(new LendOrganizationPuzzles(
                     actingPlayerId: $player->playerId,
@@ -92,9 +105,9 @@ final class OrganizationCollectionLendController extends AbstractController
                     borrowerName: $borrower->playerName,
                     notes: $data->notes,
                 ));
-                $this->addFlash('success', $this->translator->trans('lend_borrow.flash.lent'));
-            } catch (CannotLendToSelf) {
-                $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.cannot_lend_to_self'));
+                $this->addFlash('success', $borrower->playerId === $player->playerId
+                    ? $this->translator->trans('organization_collection.lend.borrowed_flash', ['%organization%' => $organization->name])
+                    : $this->translator->trans('lend_borrow.flash.lent'));
             } catch (PlayerNotFound) {
                 $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
             } catch (OrganizationCollectionNotPossible $refusal) {
@@ -120,7 +133,7 @@ final class OrganizationCollectionLendController extends AbstractController
             'puzzle' => $puzzle,
             'collection_id' => $collection->id->toString(),
             'organization_name' => $organization->name,
-            'list_url' => $listUrl,
+            'favorite_players' => $this->getFavoritePlayers->forPlayerId($player->playerId),
         ]);
     }
 }

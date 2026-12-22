@@ -24693,7 +24693,17 @@ organization_collection:
         attach: "La collection appartient maintenant à l'organisation."
         detach: "La collection redevient celle de la personne qui la garde."
         hand_over: "Confiée."
+    visibility:
+        private: "Seulement l'équipe"
+        shared: "L'équipe et les personnes choisies"
+        public: "Tout le monde"
+        people_help: "Elles et l'équipe la voient, personne d'autre. Personne n'est prévenu de son ajout."
     lend:
+        who: "Qui emprunte ce puzzle ?"
+        who_help: "Une personne sans compte ? Tapez simplement son nom."
+        as_typed: "Utiliser ce que j’ai saisi"
+        myself: "L'emprunter moi-même"
+        borrowed_flash: "Ce puzzle est chez vous – emprunté à %organization%."
         returned_flash: "De retour dans la collection de %organization%."
         returned_button: "Rendu"
         title: "Prêter pour %organization%"

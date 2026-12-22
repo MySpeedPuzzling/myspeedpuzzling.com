@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -52,8 +53,34 @@ final class OrganizationPageTest extends WebTestCase
         self::assertStringContainsString('The puzzle association of Riverbend Valley.', $crawler->filter('[data-org-about]')->text());
         self::assertCount(1, $crawler->filter('[data-org-about] br'), 'line breaks kept');
 
+        // No collections here: no "Our puzzles"
+        self::assertCount(0, $crawler->filter('[data-org-collections]'));
+
         // No team list on the public page (D19)
         self::assertStringNotContainsString('data-org-team', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * "Our puzzles" stands right under the description, before the events; a collection with nothing in it is only the
+     * team's to see.
+     */
+    public function testItsCollectionsComeRightAfterTheDescription(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+
+        $html = $this->page($browser, self::RIVERBEND)->html();
+        $places = array_map(static fn (string $part): false|int => strpos($html, $part), ['data-org-about', 'data-org-collections', 'data-org-coming', 'data-org-run']);
+        self::assertNotContains(false, $places);
+        $sorted = $places;
+        sort($sorted);
+        self::assertSame($sorted, $places);
+
+        $database->executeStatement('DELETE FROM collection_item WHERE collection_id = :id', ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        self::assertCount(0, $this->page($browser, self::RIVERBEND)->filter('[data-org-collections]'));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertCount(1, $this->page($browser, self::RIVERBEND)->filter('[data-org-collections]'));
     }
 
     public function testComingUpListsTheRowsOfItsSeriesAndEventsWithTheirTags(): void

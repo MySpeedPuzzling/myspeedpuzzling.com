@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -62,6 +63,8 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
             self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $collection);
             $this->assertNoTeam($collection, "collection page for {$who}");
             self::assertStringNotContainsString('collection-added-by', $collection);
+            // "My puzzles" is a player's word, never the club's (O21)
+            self::assertStringNotContainsString('My puzzles', $collection);
 
             $library = $this->page($browser, self::LIBRARY_URL);
             self::assertStringNotContainsString(self::COLLECTION_NAME, $library, "The holder's library lists the organization's collection to {$who}.");
@@ -100,8 +103,51 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         self::assertStringContainsString(self::TEAM_NAME, $collection);
         self::assertStringContainsString('/en/collection/' . self::COLLECTION . '/organization', $collection);
 
-        // The holder's own library still has it, naming the organization
-        self::assertStringContainsString(self::COLLECTION_NAME, $this->page($browser, self::LIBRARY_URL));
+        // The holder's own library still has it, as the organization's - not as "My puzzles" (O21)
+        $row = (new Crawler($this->page($browser, self::LIBRARY_URL)))->filter('[data-collection="' . self::COLLECTION . '"]');
+        self::assertStringContainsString(self::COLLECTION_NAME, $row->text());
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $row->filter('[data-testid="library-collection-type"]')->text());
+
+        // Its form: no "My puzzles - I have them at home" to pick, and "Only me" is the team; saving keeps the type
+        $form = new Crawler($this->page($browser, '/en/edit-collection/' . self::COLLECTION), 'http://localhost/en/edit-collection/' . self::COLLECTION);
+        $words = $form->filter('form[name="collection_form"]')->text();
+        self::assertStringContainsString('Collection of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $words);
+        self::assertStringContainsString('Only the team', $words);
+        self::assertStringNotContainsString('My puzzles', $words);
+        self::assertStringNotContainsString('Only me', $words);
+        $browser->submit($form->filter('form[name="collection_form"]')->form(['collection_form[name]' => 'Club shelf']));
+        self::assertResponseRedirects(self::COLLECTION_URL);
+        self::assertSame(['name' => 'Club shelf', 'type' => 'owned'], $this->database()->fetchAssociative('SELECT name, type FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
+    }
+
+    /**
+     * Somebody the team chose for a shared collection finds it under "Shared with you" - as the organization's, never as
+     * its holder's, and not at all while the organization is a draft (O12, O13).
+     */
+    public function testAChosenPersonReadsTheOrganizationUnderSharedWithYou(): void
+    {
+        $browser = self::createClient();
+        $this->attach(OrganizationFixture::ORGANIZATION_RIVERBEND);
+        $this->database()->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => self::COLLECTION]);
+        $this->database()->executeStatement(
+            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, level, added_at) VALUES (:id, :owner, :collection, :viewer, 'add', " . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::HOLDER, 'collection' => self::COLLECTION, 'viewer' => self::STRANGER],
+        );
+        $library = '/en/puzzle-library/' . self::STRANGER;
+        $window = '/en/collections/' . PuzzleFixture::PUZZLE_500_01 . '/add';
+
+        $this->signIn($browser, self::STRANGER);
+        $shared = (new Crawler($this->page($browser, $library)))->filter('[data-testid="library-shared-with-you-section"]');
+        self::assertStringContainsString(self::COLLECTION_NAME, $shared->text());
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $shared->text());
+        $this->assertNoTeam($shared->html(), '"Shared with you" on the library');
+        $inWindow = (new Crawler($this->page($browser, $window)))->filter('[data-testid="add-to-shared-collections"]');
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $inWindow->text());
+        $this->assertNoTeam($inWindow->html(), '"Add to collection" window');
+
+        $this->attach(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT);
+        self::assertStringNotContainsString(self::COLLECTION, $this->page($browser, $library));
+        self::assertStringNotContainsString(self::COLLECTION, $this->page($browser, $window));
     }
 
     public function testADraftOrganizationAndATeamOnlyCollectionStayWithTheTeam(): void

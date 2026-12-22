@@ -96,6 +96,9 @@ export default class extends Controller {
 
             if (type) {
                 parts.push(this._text(type.closest('label')?.querySelector('[data-collection-form-target="typeName"]')));
+            } else if (this.hasTypeNameTarget) {
+                // An organization's collection: no type to pick, one line says whose it is
+                parts.push(this._text(this.typeNameTarget));
             }
 
             if (visibility) {

@@ -454,18 +454,19 @@ export const BULK_ACTIONS = ['markPaid', 'checkIn'];
 
 /**
  * Who of `people` the action applies to (their registration allows it now), who is left out, and how many e-mails it
- * sends: Mark paid sends the payment confirmation to every person linked to a MySpeedPuzzling account (the mailer skips
- * the others), Check in sends none.
+ * sends: Mark paid sends the payment confirmation to every person linked to a MySpeedPuzzling account and to everybody
+ * who registered without one (`guest`) - the mailer skips the others -, Check in sends none.
  *
  * @param {object[]} people
  * @param {string} action markPaid | checkIn
  * @param {{checkIn?: boolean}} [options] checkIn = false for an online event
- * @returns {{eligible: string[], skipped: string[], emails: number}}
+ * @returns {{eligible: string[], skipped: string[], emails: number, guests: number}} guests = how many of the e-mails
  */
 export function bulkRegistrationPlan(people, action, { checkIn = true } = {}) {
     const eligible = [];
     const skipped = [];
     let emails = 0;
+    let guests = 0;
 
     for (const person of people) {
         if (BULK_ACTIONS.includes(action) && allowedActions(person, { checkIn }).includes(action)) {
@@ -473,13 +474,16 @@ export function bulkRegistrationPlan(people, action, { checkIn = true } = {}) {
 
             if (action === 'markPaid' && person.player !== null && person.player !== undefined) {
                 emails++;
+            } else if (action === 'markPaid' && person.guest === true) {
+                emails++;
+                guests++;
             }
         } else {
             skipped.push(person.id);
         }
     }
 
-    return { eligible, skipped, emails };
+    return { eligible, skipped, emails, guests };
 }
 
 /**

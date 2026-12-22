@@ -41,11 +41,14 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
         // The personal link (docs/features/online-competitions/) - only on an event with a round using online timing;
         // null leaves `online` out of the JSON, so every other event's state is what it always was
         public null|ParticipantsSheetOnlineLink $online = null,
+        // Registered without an account and not connected to one: gets the e-mails of the registration at the confirmed
+        // address (registration.md "Without an account") - out of the JSON for everybody else
+        public bool $isGuest = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink}
+     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guest?: true}
      */
     public function jsonSerialize(): array
     {
@@ -69,6 +72,10 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
 
         if ($this->online !== null) {
             $json['online'] = $this->online;
+        }
+
+        if ($this->isGuest) {
+            $json['guest'] = true;
         }
 
         return $json;

@@ -5830,8 +5830,10 @@ guest_registration:
     settings:
         title: "Ohne Konto"
         switch: "Anmeldung ohne Konto erlauben"
-        help: "Die Leute geben Namen und E-Mail an und bestätigen über den Link, den wir ihnen schicken. Bis dahin haben sie keinen Platz. Du siehst ihre E-Mail in der Teilnehmertabelle, sonst niemand."
+        help: "Die Leute geben Namen und E-Mail an und bestätigen über den Link, den wir ihnen schicken. Bis dahin haben sie keinen Platz. Du siehst ihre E-Mail in der Teilnehmertabelle (Spalten, E-Mail), sonst niemand."
         needs_date: "Diese Veranstaltung hat noch kein Datum. Die Anmeldung ohne Konto startet, sobald es eines gibt: Wir löschen die E-Mail-Adressen 60 Tage nach der Veranstaltung."
+    sheet:
+        bulk_emails: "1 Zahlungsbestätigung wird per E-Mail gesendet.|%count% Zahlungsbestätigungen werden per E-Mail gesendet – je eine an alle, die mit einem Konto verknüpft oder ohne Konto angemeldet sind."
     card:
         no_account: "Kein Konto?"
         register: "Ohne Konto anmelden"

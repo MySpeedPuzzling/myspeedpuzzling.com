@@ -5896,8 +5896,10 @@ guest_registration:
     settings:
         title: "Bez účtu"
         switch: "Povolit registraci bez účtu"
-        help: "Lidé zadají jméno a e-mail a registraci potvrdí odkazem, který jim pošleme. Do té doby nemají žádné místo. Jejich e-mail vidíš v tabulce účastníků, nikdo jiný ho nevidí."
+        help: "Lidé zadají jméno a e-mail a registraci potvrdí odkazem, který jim pošleme. Do té doby nemají žádné místo. Jejich e-mail vidíš v tabulce účastníků (Sloupce, E-mail), nikdo jiný ho nevidí."
         needs_date: "Akce zatím nemá datum. Registrace bez účtu začne fungovat, až ho doplníš: e-mailové adresy mažeme 60 dní po akci."
+    sheet:
+        bulk_emails: "{1}Odejde 1 e-mail s potvrzením platby.|[2,4]Odejdou %count% e-maily s potvrzením platby - každému propojenému s účtem i registrovanému bez účtu.|[0,Inf[Odejde %count% e-mailů s potvrzením platby - každému propojenému s účtem i registrovanému bez účtu."
     card:
         no_account: "Nemáš účet?"
         register: "Zaregistruj se bez něj"

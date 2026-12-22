@@ -5831,8 +5831,10 @@ guest_registration:
     settings:
         title: "Sin cuenta"
         switch: "Permitir la inscripción sin cuenta"
-        help: "La gente da su nombre y su correo y confirma con el enlace que le enviamos. Hasta entonces no tiene plaza. Tú ves su correo en la hoja de participantes; nadie más lo ve."
+        help: "La gente da su nombre y su correo y confirma con el enlace que le enviamos. Hasta entonces no tiene plaza. Tú ves su correo en la hoja de participantes (Columnas, Correo); nadie más lo ve."
         needs_date: "Este evento aún no tiene fecha. La inscripción sin cuenta empieza cuando la tenga: borramos los correos 60 días después del evento."
+    sheet:
+        bulk_emails: "Se envía 1 correo de confirmación de pago.|Se envían %count% correos de confirmación de pago, uno a cada persona vinculada a una cuenta o inscrita sin ella."
     card:
         no_account: "¿No tienes cuenta?"
         register: "Inscríbete sin ella"

@@ -6382,8 +6382,10 @@ guest_registration:
     settings:
         title: "Without an account"
         switch: "Allow registration without an account"
-        help: "People give their name and e-mail and confirm by the link we send them. Until then they hold no place. You see their e-mail in the participants sheet; nobody else does."
+        help: "People give their name and e-mail and confirm by the link we send them. Until then they hold no place. You see their e-mail in the participants sheet (Columns, E-mail); nobody else does."
         needs_date: "This event has no date yet. Registration without an account starts once it has one: we delete the e-mail addresses 60 days after the event."
+    sheet:
+        bulk_emails: "1 payment confirmation e-mail goes out.|%count% payment confirmation e-mails go out - one to each person linked to an account or registered without one."
     card:
         no_account: "No account?"
         register: "Register without one"

@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\PruneGuestRegistrations;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Query\GetGuestRegistration;
+use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -94,6 +95,10 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $this->participantOf('Robin Reed')));
         self::assertSame(self::EMAIL, array_last($this->mails())->getTo()[0]->getAddress());
         self::assertGreaterThan(4, count($this->mails()));
+
+        // ... and the organiser's sheet knows it, so it says how many e-mails "Mark paid" sends
+        $person = self::getContainer()->get(GetParticipantsSheetState::class)->person(self::EVENT, $this->participantOf('Robin Reed'), null);
+        self::assertTrue($person->isGuest);
     }
 
     public function testRoundsAreGivenByTheConfirmationAndChangedByTheLink(): void

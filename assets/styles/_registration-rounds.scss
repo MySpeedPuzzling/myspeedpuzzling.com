@@ -359,4 +359,22 @@
     &[open] {
         padding-bottom: 1rem;
     }
+
+    // The rounds sit in a card inside this one: on a phone the room goes to their names
+    @media (max-width: 575.98px) {
+        padding-inline: .625rem;
+
+        > summary {
+            padding-inline: .375rem;
+        }
+
+        .rr-row {
+            gap: .5rem;
+            padding-inline: .5rem;
+        }
+
+        .rr-name {
+            overflow-wrap: break-word;
+        }
+    }
 }

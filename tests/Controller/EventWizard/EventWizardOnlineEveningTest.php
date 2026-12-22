@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "An online evening" (creation-wizard.md "An online evening"): the entry's card for the team of an organisation with an
@@ -207,7 +208,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertStringContainsString('skipped or repeated', $rows->eq(1)->text());
         self::assertNotNull($rows->eq(0)->filter('[data-evening-next-day]')->attr('hidden'));
         self::assertNull($rows->eq(1)->filter('[data-evening-next-day]')->attr('hidden'));
-        self::assertStringContainsString('next day', $rows->eq(1)->filter('[data-evening-next-day]')->text());
+        self::assertStringContainsString(self::getContainer()->get(TranslatorInterface::class)->trans('event_wizard_evening.next_day', [], null, 'en'), $rows->eq(1)->filter('[data-evening-next-day]')->text());
 
         $this->browser->request('POST', self::URL, $this->fields($draftId, [
             $row('22:00'),

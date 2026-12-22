@@ -20031,10 +20031,10 @@ league_manage:
         team_of: "The team of %home%"
         change_team: "Change the team"
         nobody: "Nobody yet"
-        help_manager: "You manage this league: its rules, teams and weeks, and the results of its nights. The events, where the league belongs and who manages it are up to the team."
+        help_manager: "You manage this league: its rules, its teams and the results of its nights. The events, where the league belongs and who manages it are up to the team."
         this_league: "Manages this league only"
         add_label: "Add managers of this league"
-        add_help: "Search by name or #code - they need a MySpeedPuzzling account. A manager looks after this league: rules, teams, weeks, publishing, and the results of its nights. They cannot edit your events, delete the league or add other managers. The results of nights at somebody else's event stay with its organisers."
+        add_help: "Search by name or #code - they need a MySpeedPuzzling account. A manager looks after this league: rules, teams, publishing, and the results of its nights. They cannot edit your events, delete the league or add other managers. The results of nights at somebody else's event stay with its organisers."
         add: "Add as managers"
         nothing_added: "Choose somebody to add first."
         outcome:

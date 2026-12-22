@@ -19770,10 +19770,10 @@ league_manage:
         team_of: "L'équipe de %home%"
         change_team: "Modifier l'équipe"
         nobody: "Personne pour l'instant"
-        help_manager: "Vous gérez cette ligue : ses règles, ses équipes, ses semaines et les résultats de ses soirées. Les événements, le rattachement de la ligue et la liste de ses gestionnaires relèvent de l'équipe."
+        help_manager: "Vous gérez cette ligue : ses règles, ses équipes et les résultats de ses soirées. Les événements, le rattachement de la ligue et la liste de ses gestionnaires relèvent de l'équipe."
         this_league: "Gère uniquement cette ligue"
         add_label: "Ajouter des gestionnaires de cette ligue"
-        add_help: "Recherchez par nom ou #code - ils doivent avoir un compte MySpeedPuzzling. Un gestionnaire s'occupe de cette ligue : règles, équipes, semaines, publication et résultats de ses soirées. Il ne peut ni modifier vos événements, ni supprimer la ligue, ni ajouter d'autres gestionnaires. Les résultats des soirées d'un événement organisé par d'autres restent à ses organisateurs."
+        add_help: "Recherchez par nom ou #code - ils doivent avoir un compte MySpeedPuzzling. Un gestionnaire s'occupe de cette ligue : règles, équipes, publication et résultats de ses soirées. Il ne peut ni modifier vos événements, ni supprimer la ligue, ni ajouter d'autres gestionnaires. Les résultats des soirées d'un événement organisé par d'autres restent à ses organisateurs."
         add: "Ajouter comme gestionnaires"
         nothing_added: "Choisissez d'abord qui ajouter."
         outcome:

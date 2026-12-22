@@ -19774,10 +19774,10 @@ league_manage:
         team_of: "Das Team von „%home%“"
         change_team: "Team ändern"
         nobody: "Noch niemand"
-        help_manager: "Du verwaltest diese Liga: ihre Regeln, Teams und die Ergebnisse ihrer Abende. Um die Veranstaltungen, die Zuordnung der Liga und ihre Verwalter kümmert sich das Team."
+        help_manager: "Du verwaltest diese Liga: ihre Regeln, Teams und die Ergebnisse ihrer Abende. Um die Events, die Zuordnung der Liga und ihre Verwalter kümmert sich das Team."
         this_league: "Verwaltet nur diese Liga"
         add_label: "Verwalter für diese Liga hinzufügen"
-        add_help: "Suche nach Name oder #Code - sie brauchen ein MySpeedPuzzling-Konto. Verwalter kümmern sich um diese Liga: Regeln, Teams, Veröffentlichung und die Ergebnisse ihrer Abende. Sie können weder deine Veranstaltungen bearbeiten noch die Liga löschen oder weitere Verwalter hinzufügen. Die Ergebnisse von Abenden bei fremden Veranstaltungen bleiben bei deren Veranstaltern."
+        add_help: "Suche nach Name oder #Code - sie brauchen ein MySpeedPuzzling-Konto. Verwalter kümmern sich um diese Liga: Regeln, Teams, Veröffentlichung und die Ergebnisse ihrer Abende. Sie können weder deine Events bearbeiten noch die Liga löschen oder weitere Verwalter hinzufügen. Die Ergebnisse von Abenden bei fremden Events bleiben bei deren Veranstaltern."
         add: "Als Verwalter hinzufügen"
         nothing_added: "Wähle zuerst jemanden aus."
         outcome:

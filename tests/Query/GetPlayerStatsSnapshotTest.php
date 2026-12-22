@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Query\GetPlayerStatsSnapshot;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
 use SpeedPuzzling\Web\Services\Badges\AchievementFirstMetDates;
@@ -354,6 +355,51 @@ SQL,
 
         // The history replay counts the same rows: it still ends at the snapshot, so the tiers can be dated
         self::assertNotNull(self::getContainer()->get(AchievementFirstMetDates::class)->forPlayer($player));
+    }
+
+    /**
+     * @param array{muscleMemory: bool, best500: bool, best1000: bool} $counts
+     */
+    #[DataProvider('piecesCountsAroundTheClasses')]
+    public function testThe500And1000PieceAchievementsCountTheWholeClass(int $piecesCount, array $counts): void
+    {
+        $player = PlayerFixture::PLAYER_WITH_FAVORITES;
+        $puzzle = PuzzleFixture::PUZZLE_500_04;
+        $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :playerId', ['playerId' => $player]);
+        // A box printed with a few pieces more or less (JIGZUP says 504)
+        $this->database->executeStatement('UPDATE puzzle SET pieces_count = :pieces WHERE id = :id', ['pieces' => $piecesCount, 'id' => $puzzle]);
+
+        $this->insertSolve($player, $puzzle, trackedAt: new DateTimeImmutable('2020-03-01 12:00:00'), seconds: 3000);
+        $this->insertSolve($player, $puzzle, trackedAt: new DateTimeImmutable('2020-03-02 12:00:00'), seconds: 2900, unboxed: true);
+
+        $snapshot = $this->query->forPlayer($player);
+
+        self::assertSame($counts['muscleMemory'] ? 2 : 0, $snapshot->muscleMemorySolves);
+        self::assertSame($counts['muscleMemory'] ? 1 : 0, $snapshot->muscleMemoryUnboxedSolves);
+        self::assertSame($counts['best500'] ? 2900 : null, $snapshot->best500PieceSoloSeconds);
+        self::assertSame($counts['best1000'] ? 2900 : null, $snapshot->best1000PieceSoloSeconds);
+
+        // The history replay (PHP) draws the class at the same counts as the SQL
+        self::assertNotNull(self::getContainer()->get(AchievementFirstMetDates::class)->forPlayer($player));
+    }
+
+    /**
+     * @return iterable<string, array{int, array{muscleMemory: bool, best500: bool, best1000: bool}}>
+     */
+    public static function piecesCountsAroundTheClasses(): iterable
+    {
+        $none = ['muscleMemory' => false, 'best500' => false, 'best1000' => false];
+        $is500 = ['muscleMemory' => true, 'best500' => true, 'best1000' => false];
+        $is1000 = ['muscleMemory' => false, 'best500' => false, 'best1000' => true];
+
+        yield '494' => [494, $none];
+        yield '495' => [495, $is500];
+        yield '504' => [504, $is500];
+        yield '505' => [505, $is500];
+        yield '506' => [506, $none];
+        yield '989' => [989, $none];
+        yield '1008' => [1008, $is1000];
+        yield '1011' => [1011, $none];
     }
 
     public function testNightOwlCountsOwnResultsLoggedAtNightOnTheFinishDayInThePlayersTimeZone(): void

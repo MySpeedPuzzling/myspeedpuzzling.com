@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
 use SpeedPuzzling\Web\Services\Puzzled\RecapFacts;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\Puzzled\MosaicOrder;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
@@ -579,6 +580,7 @@ SQL;
     {
         $notRelay = IsRelayResult::notRelay('pst');
         $pieces = self::SPEED_PIECES;
+        $withinClass = PiecesRange::sqlWithinClasses('p.pieces_count', [$pieces]);
 
         $query = <<<SQL
 WITH timed AS (
@@ -592,7 +594,7 @@ WITH timed AS (
         AND pst.seconds_to_solve > 0
         AND {$notRelay}
         AND pst.created_via IS DISTINCT FROM 'event_import'
-        AND p.pieces_count = {$pieces}
+        AND {$withinClass}
         AND (p.hide_until IS NULL OR p.hide_until <= :now)
         AND COALESCE(pst.finished_at, pst.tracked_at) < :yearEnd
 )

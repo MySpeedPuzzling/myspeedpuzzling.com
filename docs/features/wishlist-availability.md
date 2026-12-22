@@ -53,7 +53,7 @@ to the request; a stream, so the page keeps its place and filters. `ResolveBorro
 favorite's page, none on anybody else's; not on lists of puzzles the owner does not have, nor on an organization's
 collection (it has its own ask). Whatever keeps the viewer from asking gets one and the same answer.
 
-**Before the owner sells it**: the "add to sell/swap" form (modal and page) names whoever has an open ask for that puzzle
+**Before the owner sells it**: the "add to sell/swap" and the "mark as sold" form (modal and page) name whoever has an open ask for that puzzle
 ("Anna would like to borrow this puzzle", link to the request) - `GetBorrowRequests::openAsksOfPuzzle()`, whoever the owner
 blocks left out. It is a notice only; nothing stops the sale.
 

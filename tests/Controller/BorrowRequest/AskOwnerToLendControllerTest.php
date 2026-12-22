@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * "Ask to borrow" on a favorite's collection page (docs/features/wishlist-availability.md "From a favorite's
@@ -75,15 +76,18 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         // The owner goes to sell it - in the modal and on the page
         TestingLogin::asPlayer($this->browser, $this->owner);
 
-        foreach ([['HTTP_TURBO_FRAME' => 'modal-frame'], ['HTTP_TURBO_FRAME' => '']] as $server) {
-            $crawler = $this->browser->request('GET', '/en/sell-swap/' . $this->puzzle . '/add', server: $server);
-            self::assertResponseIsSuccessful();
-            self::assertStringContainsString('Jana <b> would like to borrow this puzzle.', $crawler->filter('[data-testid=sell-borrow-ask]')->text());
-        }
+        $this->assertTheOwnerIsTold('/en/sell-swap/' . $this->puzzle . '/add');
 
         $this->seedBlock($this->owner, $this->asker);
         $crawler = $this->browser->request('GET', '/en/sell-swap/' . $this->puzzle . '/add');
         self::assertCount(0, $crawler->filter('[data-testid=sell-borrow-ask]'), 'A blocked player is named to nobody who blocked them');
+        $this->borrowDatabase()->executeStatement('DELETE FROM user_block WHERE blocked_id = :id', ['id' => $this->asker]);
+
+        // Listed before anybody asked: told when it is marked as sold
+        $this->seedListing($this->owner, $this->puzzle);
+        $listing = $this->borrowDatabase()->fetchOne('SELECT id FROM sell_swap_list_item WHERE player_id = :owner AND puzzle_id = :puzzle', ['owner' => $this->owner, 'puzzle' => $this->puzzle]);
+        self::assertIsString($listing);
+        $this->assertTheOwnerIsTold($this->path('sellswap_mark_sold', ['itemId' => $listing]));
     }
 
     /**
@@ -145,6 +149,23 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         self::assertNotEmpty($toast);
 
         return $modal . '|' . trim((string) preg_replace('/\s+/', ' ', strip_tags($toast[0])));
+    }
+
+    private function assertTheOwnerIsTold(string $url): void
+    {
+        foreach (['modal-frame', ''] as $frame) {
+            $crawler = $this->browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => $frame]);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('Jana <b> would like to borrow this puzzle.', $crawler->filter('[data-testid=sell-borrow-ask]')->text());
+        }
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function path(string $route, array $parameters): string
+    {
+        return self::getContainer()->get(RouterInterface::class)->generate($route, [...$parameters, '_locale' => 'en']);
     }
 
     private function seedPuzzleOfABrand(string $name): string

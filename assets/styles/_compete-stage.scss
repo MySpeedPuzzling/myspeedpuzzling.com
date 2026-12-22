@@ -88,12 +88,6 @@
     order: -2;
 }
 
-// The speaker's camera first among the cameras - the pill (top left) stands on their own tile, never on another host's
-// (stage_panel.js markNamedAbove())
-.compete-live-stage__video .compete-video-tile.is-speaking {
-    order: -1;
-}
-
 .compete-live-stage__video video {
     display: block;
     width: 100%;

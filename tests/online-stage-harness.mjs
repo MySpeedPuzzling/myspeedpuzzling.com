@@ -353,10 +353,11 @@ const scenarios = {
     'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
         const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
         const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });
-        assert.deepEqual(layout.tiles, [
-            { key: 'host:h:ben', video: 'h:ben' },
-            ...[0, 1, 2, 3].map((i) => ({ key: `participant:p:${i}`, video: `p:${i}`, guest: true })),
-        ], 'hosts first, a guest without a camera left out, four guests');
+        // Two hosts are the pair (co-host stage): both in the main part, the guests after them
+        assert.equal(layout.main.kind, 'pair');
+        assert.deepEqual(layout.tiles, [0, 1, 2, 3].map((i) => ({ key: `participant:p:${i}`, video: `p:${i}`, guest: true })), 'a guest without a camera left out, four guests');
+        const one = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }], spotlight: guests })), video: IN_HALL });
+        assert.deepEqual(one.tiles.map((tile) => tile.video), ['h:ben', 'h:cid', 'p:0', 'p:1', 'p:2', 'p:3'], 'three hosts: the others first, then the guests');
         assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
@@ -711,7 +712,8 @@ const scenarios = {
     },
 
     'the panel: the speaker named in the pill loses the name in their own camera tile\'s corner, their shared screen and another host keep theirs': async () => {
-        const setup = setUpPanel({ answers: [{ stage: stage({ cameras: [HOST, CO_HOST] }) }] });
+        // Three hosts: two would be the pair, side by side without a pill (the co-host stage)
+        const setup = setUpPanel({ answers: [{ stage: stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }] }) }] });
         const { panel, element, timers } = setup;
         // The page's video adds its tiles whenever it likes: the panel watches its box
         const observers = [];
@@ -756,10 +758,8 @@ const scenarios = {
         const other = tile(`${CO_HOST.video}:stage-camera`);
         assert.equal(speaker.classList.contains('is-named-above'), true, 'named once, in the pill');
         assert.equal(other.classList.contains('is-named-above'), false, 'the other host keeps their name');
-        assert.equal(speaker.parentNode.classList.contains('is-speaking'), true, 'their camera first, under the pill');
-        assert.equal(other.parentNode.classList.contains('is-speaking'), false);
+        assert.equal(speaker.parentNode.classList.contains('is-speaking'), false, 'the voice ring is the page video\'s, never the pill\'s');
         assert.equal(screen.classList.contains('is-named-above'), false, 'the shared screen keeps its corner label');
-        assert.equal(screen.parentNode.classList.contains('is-speaking'), false, 'the screen keeps its own place before every camera');
         panel.unmount();
         assert.equal(observers.some((one) => one.on), false, 'no watching after unmount');
         delete element.ownerDocument.defaultView;

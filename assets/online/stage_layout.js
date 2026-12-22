@@ -207,7 +207,8 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
     if (main.kind === 'video' && main.screen === false) {
         videoCameras.unshift(main.video);
     } else if (main.kind === 'pair') {
-        videoCameras.push(...main.hosts.map((host) => host.video));
+        // The two hosts first, then the people on the stage (§3) - the page orders the stage's tiles by this list
+        videoCameras.unshift(...main.hosts.map((host) => host.video));
     }
 
     return {

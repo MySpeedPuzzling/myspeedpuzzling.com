@@ -418,10 +418,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 label.classList.toggle('is-named-above', named);
             }
 
-            // Their camera first, under the pill (a shared screen stays before every camera)
-            if (tile?.classList && tile.classList.contains('is-speaking') !== named) {
-                tile.classList.toggle('is-speaking', named);
-            }
+            // Their camera first, under the pill: the stage's camera order does it (compete_video_runtime.js
+            // orderStageTiles() - the speaker leads `videos.cameras`); `is-speaking` is the voice's ring (markSpeaking())
         }
     };
 

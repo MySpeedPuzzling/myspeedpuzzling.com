@@ -3078,6 +3078,10 @@ before the event, which works today.
 
 ### As built (2026-12-20, branch `venue-teams-check-in`)
 
+> Since A1 (venue.md "As built: A1, the venue door", 2026-12-22) the questions are the check-in's own partner step - no
+> folds, and one big "I'll tell the organiser later" (`teams_later`, every round later) instead of the per-round "I don't
+> know yet" box (the server still reads `teams[x][later]`). The rest below holds.
+
 **The form.** `online_venue/_teams_question.html.twig`: one folded `<details>` for each pair and team round that has not
 started ("Who is your partner?" + the round's name), open after an error. The fields are the join page's own, taken out of
 it into `online_join/_partners.html.twig` and `_team_name.html.twig`. "I don't know yet" is in every question; it goes while

@@ -24350,8 +24350,21 @@ online_venue:
         not_let_in: "Pořadatel tě takhle pustit nemohl. Promluv si s ním, nebo se přihlas a zkus to znovu."
         account_now: "Tahle akce teď chce účet MySpeedPuzzling. Přihlas se a pustíme tě dál."
         request_ended: "Tvoje žádost skončila dřív, než ti organizátor odpověděl. Požádej znovu níže."
+    choose:
+        title: "Kterou soutěž jdeš hrát?"
+    more:
+        summary: "Další možnosti"
+        other_event: "Jiná soutěž"
+    partner_step:
+        next: "Dál"
+        later: "Řeknu to pořadateli později"
+    match:
+        title: "Jsi to ty?"
+        help: "Pořadatel má toto jméno na seznamu."
+        help_several: "Pořadatel má tato jména na seznamu."
+        yes: "Ano, jsem %name%"
+        new: "Nic z toho, jsem tu poprvé"
     form:
-        event: "Která soutěž?"
         finished: "skončila"
         earlier: "Tvoje soutěžní stránka: %event%"
         passcode: "Heslo"
@@ -24366,9 +24379,8 @@ online_venue:
         teams:
             question_pair: "Kdo hraje s tebou ve dvojici?"
             question_team: "Kdo je v tvém týmu?"
-            later: "Ještě nevím"
-            help_pair: "Druhý z dvojice se může přihlásit i na svém zařízení. Dvojice od pořadatele zůstane, jak je. Pokud si tě napsal někdo jiný, rozhodne pořadatel."
-            help_team: "Ostatní z týmu se mohou přihlásit i na svých zařízeních. Tým od pořadatele zůstane, jak je. Pokud si tě napsal někdo jiný, rozhodne pořadatel."
+            help_pair: "Druhý z dvojice se může přihlásit i na svém telefonu."
+            help_team: "Ostatní z týmu se mohou přihlásit i na svých telefonech."
             same_pair: "Stejná dvojice jako v kole %round%"
             same_team: "Stejný tým jako v kole %round%"
         submit: "Vstoupit"
@@ -24381,7 +24393,7 @@ online_venue:
         expired: "Stránka byla otevřená příliš dlouho - zkus to prosím znovu."
         name_missing: "Napiš své jméno."
         name_too_long: "To jméno je příliš dlouhé."
-        partner_missing: "Napiš, kdo hraje s tebou, nebo zaškrtni „Ještě nevím“."
+        partner_missing: "Napiš, kdo hraje s tebou, nebo klepni na „Řeknu to pořadateli později“."
         partner_is_you: "To je tvoje vlastní jméno. Napiš, kdo hraje s tebou."
         partner_twice: "Toto jméno je tu dvakrát."
         partner_name_too_long: "To jméno je příliš dlouhé."
@@ -24399,6 +24411,7 @@ online_venue:
         account_required: "Tahle soutěž je jen pro účty MySpeedPuzzling. Přihlas se a pustíme tě dál."
         sign_in_button: "Přihlásit se přes MySpeedPuzzling"
         or_guest: "Nebo přijď jako host"
+        guest_button: "Přijít jako host"
         by_qr: "Přišel(a) jsi přes QR kód pořadatele, takže heslo nepotřebuješ."
         welcome_back: "Vítej zpátky, %name%"
         not_you: "Nejsi %name%?"
@@ -24420,7 +24433,7 @@ online_venue:
                 help: "Jen lidé z tvého seznamu, s účtem na MySpeedPuzzling. Heslo píše každý."
             balanced:
                 title: "Vyvážený"
-                help: "Tvůj seznam a další, až je pustíš. Heslo píše jen ten, koho nepoznáme: přihlášení hráči z tvého seznamu, QR kód místa a zařízení zapamatovaná na %days% dní ho přeskočí."
+                help: "Tvůj seznam a další, až je pustíš - přihlášení hráči si vyberou své jméno, nebo se hned připojí. Heslo píše jen ten, koho nepoznáme: přihlášení hráči z tvého seznamu, QR kód místa a zařízení zapamatovaná na %days% dní ho přeskočí."
             convenient:
                 title: "Nejpohodlnější"
                 help: "Kdokoli s adresou, podle pravidel odkazu pro připojení. Heslo nepíše nikdo. Hosté vítáni."
@@ -24434,6 +24447,11 @@ online_venue:
             list_and_asked: "Můj seznam a lidé, které pustím"
             anyone: "Kdokoli s adresou"
             help: "Někdo nový se připojí hned jen přes odkaz pro připojení k soutěži a sólo kolo otevřené pro připojení. Jinak čeká na tebe."
+        signed_in:
+            label: "Přihlášení, kteří nejsou na mém seznamu"
+            pick: "Vyberou své jméno, nebo se hned připojí"
+            wait: "Počkají na mě"
+            help: "Vyberou si volné jméno z tvého seznamu, které odpovídá jménu v jejich profilu, nebo se připojí jako noví. Soutěž s registrací (třeba placená) vždy čeká na tebe, stejně jako soutěž, jejíž odkaz pro připojení teď nikoho nebere."
         passcode:
             label: "Kdo píše heslo"
             everyone: "Všichni"
@@ -24640,6 +24658,7 @@ online_venue:
             passcode: "heslo"
             open: "otevřený vstup"
             personal_link: "osobní odkaz"
+            picked_name: "vybral/a si své jméno"
     links_card:
         title: "Online místo"
         line: "Lidé vstupují na %address%."

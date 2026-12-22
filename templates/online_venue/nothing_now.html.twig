@@ -1,28 +1,22 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
     The venue when it checks nobody in now (OnlineVenueController): no event of the organisation is in its window
-    (GetVenueEvents). The next date (its first online round, in the round's zone), or nothing planned. Variables: venue,
+    (GetVenueEvents). The next date (its first online round, in the puzzler's own zone - _event_moment.html.twig), or nothing planned. Variables: venue,
     next (null|VenueEvent), next_round (null|CompetitionRound).
 #}
 
-{% set hide_comparison_launcher = true %}
-
 {% block title %}{{ 'online_venue.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     <div class="online-join" data-venue-state="nothing_now">
-        {{ include('online_venue/_head.html.twig') }}
+        {{ include('online_venue/_head.html.twig', {send_link: true}) }}
         <section class="online-join-card text-center">
             <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-calendar-event fs-1"></i></span>
             {% if next is not null and next_round is not null %}
                 <h2 class="h4">{{ 'online_venue.nothing_now.next_title'|trans }}</h2>
                 <p class="mb-1 fw-semibold" data-venue-next>{{ next.name }}</p>
-                <p class="mb-2">{{ zoned_datetime(next_round.startsAt, next_round.displayTimezone, next_round.timezoneAssumed) }}</p>
+                <p class="mb-2" data-controller="venue-own-time" data-venue-next-start>{{ include('online_venue/_event_moment.html.twig', {event: next}, with_context: false) }}</p>
                 <p class="online-join-why mb-0">{{ 'online_venue.nothing_now.opens'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Query\\GetVenueEvents::OPENS_BEFORE_HOURS')}) }}</p>
             {% else %}
                 <h2 class="h4">{{ 'online_venue.nothing_now.title'|trans }}</h2>

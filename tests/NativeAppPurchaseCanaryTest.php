@@ -136,7 +136,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'native/_menu_items.html.twig' => 'the apps\' menu links a member (only) to their status page, membership/native.html.twig',
         'native/more.html.twig' => 'the apps\' More page links a member (only) to their status page, membership/native.html.twig (NativeMorePageTest)',
         'claim_voucher.html.twig' => 'rendered by a #[NotInNativeApp] controller',
-        'affiliate_dashboard.html.twig' => 'rendered by a #[NotInNativeApp] controller',
+        'affiliate_dashboard.html.twig' => 'rendered by a #[NotInNativeApp(exceptReferralProgramApps: true)] controller (ReferralProgramInTheAppsTest)',
         'free_trial_started.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'gift_membership.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'gift_voucher_purchased.html.twig' => 'rendered by a #[NotInNativeApp] controller',
@@ -286,12 +286,12 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
                 continue;
             }
 
-            if (!in_array((new ReflectionClass($class))->getShortName(), NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS, true)) {
+            if (!in_array((new ReflectionClass($class))->getShortName(), NativeAppPurchaseGuardSubscriber::REFERRAL_PROGRAM_LIVE_COMPONENTS, true)) {
                 $unguarded[] = $class;
             }
         }
 
-        self::assertSame([], $unguarded, 'Add them to NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS');
+        self::assertSame([], $unguarded, 'Refuse them in the apps in NativeAppPurchaseGuardSubscriber');
     }
 
     /**
@@ -595,7 +595,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             // with store-subscription); every other purchase piece stays web-only
             $linksOnlyMembership = preg_match(str_replace("membership|buy_membership", "buy_membership", $pattern), $source) !== 1;
 
-            if (!str_contains($source, 'is_web()') && !($linksOnlyMembership && str_contains($source, 'sells_membership()'))) {
+            if (!str_contains($source, 'is_web()') && !str_contains($source, 'shows_referral_program()') && !($linksOnlyMembership && str_contains($source, 'sells_membership()'))) {
                 $ungated[] = $template;
             }
         }

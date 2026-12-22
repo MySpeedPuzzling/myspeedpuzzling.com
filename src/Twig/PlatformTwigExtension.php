@@ -38,6 +38,7 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
             new TwigFunction('sells_membership', $this->platformDetector->sellsMembership(...)),
+            new TwigFunction('shows_referral_program', $this->platformDetector->showsReferralProgram(...)),
             // Is the app in its store - may the website link to it (path('get_app'), web only)?
             new TwigFunction('ios_app_is_public', fn (): bool => $this->appLaunch->isPublic(Platform::Ios)),
             new TwigFunction('android_app_is_public', fn (): bool => $this->appLaunch->isPublic(Platform::Android)),

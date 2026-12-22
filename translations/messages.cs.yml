@@ -5584,6 +5584,7 @@ qr_code:
     "starts_at": "Naplánováno na %time% (%zone%)"
     "start_in_10": "Spustit za 10 s"
     "online_ready": "Připraveno %ready% z %entered%"
+    "online_present": "Stránku má otevřenou %ready% z %entered%"
     "online_missing": "Kdo chybí?"
     "online_ready_checking": "Zjišťujeme, kdo je připravený…"
     "online_ready_lost": "Teď nevidíme, kdo je připravený"
@@ -11559,6 +11560,10 @@ compete:
         ready: "{1}%ready% z 1 člověka je připraven|[2,4]%ready% z %count% lidí je připraveno|[0,Inf[%ready% z %count% lidí je připraveno"
         ready_pairs: "{1}Připraveno: %ready% z 1 dvojice|[2,4]Připraveno: %ready% z %count% dvojic|[0,Inf[Připraveno: %ready% z %count% dvojic"
         ready_teams: "{1}Připraveno: %ready% z 1 týmu|[2,4]Připraveno: %ready% z %count% týmů|[0,Inf[Připraveno: %ready% z %count% týmů"
+        joined: "{1}Připojeno: %ready% z 1 člověka|[2,4]Připojeno: %ready% z %count% lidí|[0,Inf[Připojeno: %ready% z %count% lidí"
+        joined_pairs: "{1}Připojeno: %ready% z 1 dvojice|[2,4]Připojeno: %ready% z %count% dvojic|[0,Inf[Připojeno: %ready% z %count% dvojic"
+        joined_teams: "{1}Připojeno: %ready% z 1 týmu|[2,4]Připojeno: %ready% z %count% týmů|[0,Inf[Připojeno: %ready% z %count% týmů"
+        setup_title: "Před startem se na to podívej"
     practice:
         starts_in: "{1}%round% začíná za 1 minutu.|[2,4]%round% začíná za %count% minuty.|[0,Inf[%round% začíná za %count% minut."
         steps_label: "Krok %step% z %count%"
@@ -11736,6 +11741,7 @@ compete:
         status_problem: "Problém s připojením - zkoušíme znovu"
         status_pending: "{1}1 fotka k odeslání|[2,4]%count% fotky k odeslání|[0,Inf[%count% fotek k odeslání"
         camera_alert: "Kamera je vypnutá - klepnutím sem ji znovu zapnete"
+        clock_alert: "Tvoje hodiny ještě nejsou sladěné s našimi. Nech tuhle stránku otevřenou - Hotovo funguje jako vždy."
         wake_tap: "Klepněte sem jednou - uslyšíte start a obrazovka zůstane zapnutá"
         wake_tap_running: "Klepněte sem jednou - uslyšíte konec času a obrazovka zůstane zapnutá"
         keep_open: "Mějte tuto stránku až do konce otevřenou a na očích."
@@ -12038,6 +12044,12 @@ online_rounds:
             enabled: "Živé video"
             enabled_help: "Telefony účastníků ukazují kameru na puzzle živě ve velíně. Moderátor může mluvit ke všem a zvát do studia ty, kdo dokončili."
             see_each_other: "Účastníci se vidí navzájem"
+        ready_step:
+            title: "Krok Připrav se"
+            is_on: "Soutěžící klepnou na „Jsem připraven/a“"
+            is_off: "Rovnou do čekárny"
+            enabled: "Chtít po soutěžících klepnutí na „Jsem připraven/a“"
+            help: "Zapnuto: po uvítání soutěžící projdou krátkou kontrolu kamery a připojení a klepnou na „Jsem připraven/a“. Nikoho to nezdrží - kdo neklepne, toho stránka připraví sama na startu. Vypnuto: jdou rovnou do čekárny a stejné kontroly tam uvidí jen pro informaci."
         publishing:
             title: "Zveřejnění výsledků"
             is_on: "Samo na konci"
@@ -12172,6 +12184,7 @@ online_rounds:
         message: "Zpráva na obrazovky"
         summary:
             ready: "Připraveno: %count% z %of%"
+            present: "Tady: %count% z %of%"
             finished: "Dokončilo: %count% z %of%"
             offline: "Offline: %count%"
             ahead: "Předem: %count%"
@@ -12356,6 +12369,7 @@ online_rounds:
             start_late: "Start viděl(a) o %seconds% s později"
             clock_ahead: "Klepnutí na Hotovo je o %seconds% s pozdější než jeho příchod - hodiny telefonu šly špatně"
             clock_unsure: "Hodiny telefonu se mohou lišit až o %seconds% s"
+            clock_unsure_none: "Hodiny telefonu se nikdy nesesynchronizovaly - zkontroluj čas"
         detail:
             choose: "Vyberte účastníka."
             loading: "Načítání…"

@@ -41,7 +41,12 @@ globalThis.fetch = async (url, options = {}) => {
         throw new TypeError('offline');
     }
 
-    const participants = Array.from({ length: answer.entered ?? 150 }, (_, i) => ({ readyAtMs: i < answer.ready ? 1000 : null, staysOn: i >= answer.ready && i < answer.ready + (answer.staying ?? 0) ? 'Solo' : null }));
+    // `online`: whose page answered just now (the control room's "online") - nobody's presence when left out
+    const participants = Array.from({ length: answer.entered ?? 150 }, (_, i) => ({
+        readyAtMs: i < answer.ready ? 1000 : null,
+        staysOn: i >= answer.ready && i < answer.ready + (answer.staying ?? 0) ? 'Solo' : null,
+        ...(i < (answer.online ?? 0) ? { presence: { lastSeenMs: 2000 } } : {}),
+    }));
 
     return { ok: answer.status === 200, status: answer.status, json: async () => ({ serverNowMs: 2000, participants, ...(answer.pairs === undefined ? {} : { partnersToConfirm: answer.pairs }), ...(answer.staying === undefined ? {} : { staying: { count: answer.staying, rounds: ['Solo'] } }) }) };
 };
@@ -115,6 +120,25 @@ delete result.last;
 globalThis.setTimeout = stepTimer;
 await step('refused', { status: 403 });
 result.stillAsking = tick !== null;
+
+// A round without the "I'm ready" step (ready-step.md): every page is ready by itself, so the line counts whose page is
+// open now - never "ready", which would say 150 of 150 for pages closed long ago
+const present = window.document.createElement('p');
+present.innerHTML = '<span data-online-ready-target="count">Checking</span><a data-online-ready-target="missing" hidden>Who is missing?</a><b data-online-ready-target="nobody" hidden>Nobody</b>';
+Object.assign(present.dataset, { controller: 'online-ready', onlineReadyUrlValue: '/live.json', onlineReadyTextValue: '%ready% of %entered% here', onlineReadyLostValue: 'Can\'t see', onlineReadyCountValue: 'present' });
+answer = { status: 200, ready: 150, online: 140 };
+window.document.getElementById('place').append(present);
+await settle();
+const seePresent = () => ({ text: [...present.querySelectorAll('span, b')].filter((part) => !part.hidden).map((part) => part.textContent).join(' + '), missing: !present.querySelector('a').hidden });
+result.present = { opened: seePresent() };
+answer = { status: 200, ready: 150, online: 150 };
+tick?.();
+await settle();
+result.present.everybody = seePresent();
+answer = { status: 200, ready: 0, online: 3, entered: 4 };
+tick?.();
+await settle();
+result.present.neverReady = seePresent();
 
 console.log(JSON.stringify(result));
 process.exit(0);

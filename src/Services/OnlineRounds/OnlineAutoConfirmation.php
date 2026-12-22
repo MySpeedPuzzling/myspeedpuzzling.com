@@ -260,9 +260,13 @@ readonly final class OnlineAutoConfirmation
                 return null;
             }
 
-            // A tap later than its own arrival: the phone's clock was wrong; or nobody filmed a round that is filmed - a
-            // person decides
-            if (array_any($entry->flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::CLOCK_AHEAD || $flag->code === OnlineReviewFlag::NO_CAMERA)) {
+            // A tap later than its own arrival: the phone's clock was wrong; a tap on a clock never synced (ready-step.md);
+            // or nobody filmed a round that is filmed - a person decides
+            if (
+                array_any($entry->flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::CLOCK_AHEAD
+                || $flag->code === OnlineReviewFlag::NO_CAMERA
+                || ($flag->code === OnlineReviewFlag::CLOCK_UNSURE && $flag->seconds === null))
+            ) {
                 return null;
             }
 

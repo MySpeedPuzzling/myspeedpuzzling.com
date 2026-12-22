@@ -102,6 +102,13 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertStringStartsWith('More options', trim($more->filter('summary')->text()));
         self::assertCount(1, $more->filter('[data-event-wizard-extra="registration"]'));
         self::assertCount(1, $more->filter('[data-event-wizard-extra="elsewhere"]'));
+        // "Ask puzzlers to tap I'm ready" (ready-step.md): under "More options", on, shown once online timing is on
+        $asksReady = $more->filter('[data-event-wizard-extra="online_asks_ready"]');
+        self::assertCount(1, $asksReady);
+        self::assertNotNull($asksReady->attr('hidden'));
+        self::assertSame('onlineTiming', $asksReady->attr('data-show-field'));
+        self::assertSame('checked', $asksReady->filter('input[name="' . self::FORM . '[onlineAsksReady]"]')->attr('checked'));
+        self::assertStringContainsString('Get ready step', $more->filter('summary')->text());
         self::assertSelectorNotExists('[data-event-wizard-tables-note]');
 
         $this->submit($competitionId, []);
@@ -121,6 +128,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
 
         self::assertSame([$round => ['camera_mode' => 'none', 'confirmation' => 'automatic', 'join_open' => true]], $this->onlineRounds($competitionId));
         self::assertNotNull($this->joinToken($competitionId));
+        self::assertSame([true], $this->asksReady($competitionId), 'the "I\'m ready" step stays on by default');
 
         // Review lists it; coming back it is a line with "Manage" - never switched off from here
         $review = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
@@ -164,13 +172,15 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         // A pick-K-of-N round cannot use online timing (OnlineTimingAvailability) - left as it is
         $pick = $this->copyRound($solo, 'solo', 'Pick round', 2, pick: true);
 
-        $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'required', 'onlineJoin' => false]);
+        $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'required', 'onlineJoin' => false, 'onlineAsksReady' => false]);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
 
         self::assertSame([
             $solo => ['camera_mode' => 'required', 'confirmation' => 'review', 'join_open' => false],
             $team => ['camera_mode' => 'required', 'confirmation' => 'review', 'join_open' => false],
         ], $this->onlineRounds($competitionId));
+        // "Ask puzzlers to tap I'm ready" off: every round the wizard set up (ready-step.md)
+        self::assertSame([false, false], $this->asksReady($competitionId));
         self::assertArrayNotHasKey($pick, $this->onlineRounds($competitionId));
         self::assertNull($this->joinToken($competitionId));
 
@@ -496,6 +506,14 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         }
 
         return $rounds;
+    }
+
+    /**
+     * @return list<mixed> each online round's `asks_ready`, by start
+     */
+    private function asksReady(string $competitionId): array
+    {
+        return $this->database()->fetchFirstColumn('SELECT o.asks_ready FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id ORDER BY cr.starts_at', ['id' => $competitionId]);
     }
 
     /**

@@ -636,7 +636,9 @@ final readonly class OnlineReviewAssessment
 
         $unsureMs = self::clockErrorMs($events, $taps);
 
-        if ($unsureMs !== null) {
+        if (self::tapOnClockNeverSynced($events, $taps)) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_UNSURE);
+        } elseif ($unsureMs !== null) {
             $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_UNSURE, seconds: (int) ceil($unsureMs / 1000));
         }
 
@@ -743,6 +745,55 @@ final readonly class OnlineReviewAssessment
     public static function isClockAhead(int $momentMs, int $receivedAtMs): bool
     {
         return $momentMs - $receivedAtMs >= self::CLOCK_AHEAD_MS;
+    }
+
+    /**
+     * A tap not undone carries no clock measure (`rtt_ms` null: its page never had an answer of the clock's sync) on a
+     * device that said, getting ready by itself, that its clock was not synced (`auto` with `clock.rttMs` null -
+     * ready-step.md: after AUTO_READY_CLOCK_WAIT_MS the page goes on without the sync). How far off that clock is nobody
+     * knows: `clock_unsure` without seconds, never confirmed automatically. A tap without a measure of a page of before
+     * (or one that tapped "I'm ready") stays as it was.
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function tapOnClockNeverSynced(array $events, array $taps): bool
+    {
+        $tapIds = [];
+
+        foreach ($taps as $tap) {
+            if ($tap->undone === false) {
+                $tapIds[$tap->eventId] = true;
+            }
+        }
+
+        if ($tapIds === []) {
+            return false;
+        }
+
+        $unsynced = [];
+
+        foreach ($events as $event) {
+            $clock = $event['payload']['clock'] ?? null;
+
+            if (
+                $event['type'] === OnlineEventType::DeviceReady->value
+                && ($event['payload']['auto'] ?? false) === true
+                && is_array($clock)
+                && array_key_exists('rttMs', $clock)
+                && $clock['rttMs'] === null
+            ) {
+                $unsynced[$event['device_id']] = true;
+            }
+        }
+
+        foreach ($events as $event) {
+            if (isset($tapIds[$event['id']], $unsynced[$event['device_id']]) && $event['rtt_ms'] === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1138,7 +1189,8 @@ final readonly class OnlineReviewAssessment
 
     /**
      * Nobody filmed between two moments of a camera round: devices were ready, and every one that was ready then said it
-     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film.
+     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film. A ready
+     * that says its camera was not on counts as one that does not film (readyWithoutCamera()).
      *
      * @param list<OnlineReviewEventRow> $events by moment
      */
@@ -1147,9 +1199,13 @@ final readonly class OnlineReviewAssessment
         $holder = null;
         $filmed = false;
         $ready = false;
+        $readies = array_filter($events, static fn (array $event): bool => $event['type'] === OnlineEventType::DeviceReady->value && $event['client_ms'] <= $untilMs);
+        // A ready the server kept from the entry (OnlineAutoReadyRule: another device held it) never filmed for it - its
+        // camera being on must not hide that the one holding the entry had none
+        $refused = self::replayReadies($readies, $fromMs)['refused'];
 
-        foreach ($events as $event) {
-            if ($event['type'] !== OnlineEventType::DeviceReady->value || $event['client_ms'] > $untilMs) {
+        foreach ($events as $index => $event) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value || $event['client_ms'] > $untilMs || isset($refused[$index])) {
                 continue;
             }
 
@@ -1159,7 +1215,7 @@ final readonly class OnlineReviewAssessment
                 $filmed = true;
             }
 
-            if (self::saysNoCamera($event) === false) {
+            if (self::saysNoCamera($event) === false && self::readyWithoutCamera($event) === false) {
                 $holder = $event['device_id'];
             } elseif ($holder === $event['device_id']) {
                 $holder = null;
@@ -1180,30 +1236,99 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
+     * A ready that says its camera was not on (`camera.ok` false), whoever sent it: a page ready by itself at the start
+     * (`auto`, ready-step.md), the same page telling its roles again later ("Use as the Done button", the sound, a mode
+     * change), "Use this device instead" whose camera did not open. In a camera round it does not film - a host checks
+     * what was filmed (Jan, 2026-12-21: the result waits for the host's check, it must never confirm by itself). The page
+     * says it, so it is a sign for a host, not a proof. Read for `no_camera` only - a simple timer has no camera; a device
+     * of a pairing that is only the Done button says so by its roles (saysNoCamera()). A ready of before without `ok`
+     * (fixtures) says nothing.
+     *
+     * @param OnlineReviewEventRow $event a `device.ready`
+     */
+    private static function readyWithoutCamera(array $event): bool
+    {
+        $camera = $event['payload']['camera'] ?? null;
+
+        return is_array($camera) && ($camera['ok'] ?? null) === false;
+    }
+
+    /**
      * The devices of the run: the one holding the entry at its start (the last `device.ready` before it) and every
-     * device that sent anything from the start on
+     * device that sent anything from the start on - but not a ready the server kept from the entry (a late phone's ready
+     * by itself mid-run took nothing over: it only follows, no `takeover`)
      *
      * @param list<OnlineReviewEventRow> $events by moment
      * @return list<string>
      */
     private static function devicesOfTheRun(array $events, int $startMs): array
     {
-        $holderAtStart = null;
+        $readies = [];
         $devices = [];
+        $refused = self::replayReadies(array_filter($events, static fn (array $event): bool => $event['type'] === OnlineEventType::DeviceReady->value), $startMs)['refused'];
 
-        foreach ($events as $event) {
+        foreach ($events as $index => $event) {
+            if (isset($refused[$index])) {
+                continue;
+            }
+
             if ($event['client_ms'] >= $startMs) {
                 $devices[$event['device_id']] = true;
             } elseif ($event['type'] === OnlineEventType::DeviceReady->value) {
-                $holderAtStart = $event['device_id'];
+                $readies[] = $event;
             }
         }
+
+        $holderAtStart = self::replayReadies($readies, $startMs)['holder'];
 
         if ($holderAtStart !== null) {
             $devices[$holderAtStart] = true;
         }
 
         return array_keys($devices);
+    }
+
+    /**
+     * The readies replayed as the server took them (RecordOnlineEntryEventsHandler): in the order they reached it (then
+     * the phone's order), the latest ready on the phones' clock (whole seconds - OnlineEntry::$readyAt) takes the entry
+     * and an older one that arrived late does not; a ready the page sent by itself takes it only as OnlineAutoReadyRule
+     * says, "before the start" by both clocks (the phone's and the arrival) - so two pages ready at once raise no
+     * `takeover`, and a ready the server kept never counts as the one filming. `holder` = who holds it after them,
+     * `refused` = the keys of the automatic readies it kept from the entry.
+     *
+     * @param array<int, OnlineReviewEventRow> $readies `device.ready` events, by moment
+     * @return array{holder: null|string, refused: array<int, true>}
+     */
+    private static function replayReadies(array $readies, int $startMs): array
+    {
+        $order = array_keys($readies);
+        usort($order, static fn (int $a, int $b): int => [$readies[$a]['received_at_ms'], $readies[$a]['client_ms'], $a] <=> [$readies[$b]['received_at_ms'], $readies[$b]['client_ms'], $b]);
+        $holder = null;
+        $holderPayload = null;
+        $readySecond = null;
+        $refused = [];
+
+        foreach ($order as $index) {
+            $event = $readies[$index];
+            $second = intdiv($event['client_ms'], 1000);
+            $beforeStart = $event['client_ms'] < $startMs && $event['received_at_ms'] < $startMs;
+
+            if (OnlineAutoReadyRule::isAutomatic($event['payload']) && !OnlineAutoReadyRule::takesTheEntry($holder, $event['device_id'], $event['payload'], $holderPayload, $beforeStart)) {
+                $refused[$index] = true;
+
+                continue;
+            }
+
+            if ($readySecond !== null && $second < $readySecond) {
+                continue;
+            }
+
+            $holder = $event['device_id'];
+            $holderPayload = $event['payload'];
+            $readySecond = $second;
+        }
+
+        return ['holder' => $holder, 'refused' => $refused];
     }
 
     /**

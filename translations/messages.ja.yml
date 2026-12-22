@@ -5508,6 +5508,7 @@ qr_code:
     "starts_at": "%time%に開始予定（%zone%）"
     "start_in_10": "10秒後に開始"
     "online_ready": "%entered%人中%ready%人が準備完了"
+    "online_present": "%entered%人中%ready%人がページを開いています"
     "online_missing": "まだの人を見る"
     "online_ready_checking": "準備状況を確認中…"
     "online_ready_lost": "現在、準備状況を確認できません"
@@ -11551,6 +11552,10 @@ compete:
         ready: "%count%人中%ready%人が準備完了"
         ready_pairs: "%count%ペア中%ready%ペアが準備完了"
         ready_teams: "%count%チーム中%ready%チームが準備完了"
+        joined: "%count%人中%ready%人が参加しています"
+        joined_pairs: "%count%ペア中%ready%ペアが参加しています"
+        joined_teams: "%count%チーム中%ready%チームが参加しています"
+        setup_title: "スタート前に確認しておきましょう"
     practice:
         starts_in: "%round%は%count%分後に始まります。"
         steps_label: "ステップ %step% / %count%"
@@ -11728,6 +11733,7 @@ compete:
         status_problem: "接続に問題があります - 再試行中"
         status_pending: "未送信の写真%count%枚"
         camera_alert: "カメラがオフです - ここをタップしてオンに戻してください"
+        clock_alert: "時計がまだこちらと同期していません。このページを開いたままにしてください。「完成」ボタンはいつも通り使えます。"
         wake_tap: "ここを一度タップしてください - スタートの合図が聞こえ、画面がオンのままになります"
         wake_tap_running: "ここを一度タップしてください - 時間切れの合図が聞こえ、画面がオンのままになります"
         keep_open: "終了まで、このページを開いて画面に表示しておいてください。"
@@ -12030,6 +12036,12 @@ online_rounds:
             enabled: "ライブ映像"
             enabled_help: "参加者のスマートフォンのパズル用カメラの映像が、コントロールルームにライブで表示されます。進行役は全員に話しかけ、完成した参加者をスタジオに招待できます。"
             see_each_other: "参加者同士で映像を見られる"
+        ready_step:
+            title: "「準備」ステップ"
+            is_on: "参加者が「準備完了」をタップ"
+            is_off: "そのまま待合室へ"
+            enabled: "参加者に「準備完了」のタップを求める"
+            help: "オン：ようこそ画面のあと、参加者はカメラと接続を簡単に確認して「準備完了」をタップします。誰かを止めることはありません。タップしなかった人もスタート時に自動で準備完了になります。オフ：そのまま待合室に進み、同じ確認は参考として待合室に表示されます。"
         publishing:
             title: "結果の公開"
             is_on: "終了時に自動で"
@@ -12164,6 +12176,7 @@ online_rounds:
         message: "画面へのメッセージ"
         summary:
             ready: "準備完了：%of%人中%count%人"
+            present: "接続中：%of%人中%count%人"
             finished: "完成：%of%人中%count%人"
             offline: "オフライン：%count%人"
             ahead: "事前の参加：%count%人"
@@ -12348,6 +12361,7 @@ online_rounds:
             start_late: "開始の表示が%seconds%秒遅れました"
             clock_ahead: "「完成」タップの時刻が到着より%seconds%秒後です。スマートフォンの時計がずれていました"
             clock_unsure: "スマートフォンの時計が最大%seconds%秒ずれている可能性があります"
+            clock_unsure_none: "スマートフォンの時計が一度も同期されていません。時間を確認してください"
         detail:
             choose: "参加者を選んでください。"
             loading: "読み込み中…"

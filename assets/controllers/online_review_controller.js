@@ -244,8 +244,9 @@ export default class extends Controller {
     }
 
     flagText(flag) {
-        // "No pictures around the finish - the last one at 00:00:20", or none in the round at all
-        const none = flag.code === 'no_finish_pictures' && !Number.isFinite(flag.seconds);
+        // "No pictures around the finish - the last one at 00:00:20", or none in the round at all; "The phone's clock may
+        // be off by up to 2 s", or a clock never synced (ready-step.md)
+        const none = (flag.code === 'no_finish_pictures' || flag.code === 'clock_unsure') && !Number.isFinite(flag.seconds);
         const key = `flag_${flag.code}${none ? '_none' : ''}`;
 
         if (this.textsValue[key] === undefined) {

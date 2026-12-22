@@ -6069,6 +6069,7 @@ competition:
         starts_at: "Scheduled for %time% (%zone%)"
         start_in_10: "Start in 10 s"
         online_ready: "%ready% of %entered% ready"
+        online_present: "%ready% of %entered% have the page open"
         online_missing: "Who is missing?"
         online_ready_checking: "Checking who is ready…"
         online_ready_lost: "Can't see who is ready right now"
@@ -11806,6 +11807,10 @@ compete:
         ready: "{1}%ready% of 1 person is ready|[0,Inf[%ready% of %count% people are ready"
         ready_pairs: "{1}Ready: %ready% of 1 pair|[0,Inf[Ready: %ready% of %count% pairs"
         ready_teams: "{1}Ready: %ready% of 1 team|[0,Inf[Ready: %ready% of %count% teams"
+        joined: "{1}%ready% of 1 person has joined|[0,Inf[%ready% of %count% people have joined"
+        joined_pairs: "{1}Joined: %ready% of 1 pair|[0,Inf[Joined: %ready% of %count% pairs"
+        joined_teams: "{1}Joined: %ready% of 1 team|[0,Inf[Joined: %ready% of %count% teams"
+        setup_title: "Worth a look before the start"
     practice:
         starts_in: "{1}%round% starts in 1 minute.|[0,Inf[%round% starts in %count% minutes."
         steps_label: "Step %step% of %count%"
@@ -11983,6 +11988,7 @@ compete:
         status_problem: "Connection problem - retrying"
         status_pending: "1 photo to send|%count% photos to send"
         camera_alert: "The camera is off - tap here to turn it back on"
+        clock_alert: "Your clock is not synced with ours yet. Keep this page open - Finished works as always."
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
@@ -12285,6 +12291,12 @@ online_rounds:
             enabled: "Live video"
             enabled_help: "The participants' phones show their puzzle camera live in the control room. The host can talk to everybody and invite finishers to the studio."
             see_each_other: "Participants see each other"
+        ready_step:
+            title: "Get ready step"
+            is_on: "Puzzlers tap “I'm ready”"
+            is_off: "Straight to the waiting room"
+            enabled: "Ask puzzlers to tap “I'm ready”"
+            help: "On: after the welcome, puzzlers go through a short check of their camera and connection and tap “I'm ready”. It never keeps anybody out - whoever has not tapped it is made ready at the start. Off: they go straight to the waiting room, and the same checks show there for information."
         publishing:
             title: "Publishing the results"
             is_on: "By itself at the end"
@@ -12419,6 +12431,7 @@ online_rounds:
         message: "Message on the screens"
         summary:
             ready: "Ready: %count% of %of%"
+            present: "Here: %count% of %of%"
             finished: "Finished: %count% of %of%"
             offline: "Offline: %count%"
             ahead: "In advance: %count%"
@@ -12603,6 +12616,7 @@ online_rounds:
             start_late: "Saw the start %seconds% s late"
             clock_ahead: "Finished tap is %seconds% s later than its arrival - the phone's clock was wrong"
             clock_unsure: "The phone's clock may be off by up to %seconds% s"
+            clock_unsure_none: "The phone's clock was never synced - check the time"
         detail:
             choose: "Choose a participant."
             loading: "Loading…"

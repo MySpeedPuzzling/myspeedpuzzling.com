@@ -21213,6 +21213,13 @@ league_wizard:
         logo_goes_on_series: "Il devient le logo de %name% : chacun de ses événements sans logo propre l'affiche."
         logo_replaces: "Un fichier que vous choisissez le remplace."
     places:
+        ranked_apart: "Chaque lieu a son propre classement"
+        ranked_apart_help: "Pour des lieux dans des villes différentes : chacun est classé seulement avec les personnes du même lieu. Vous pourrez ajouter un classement de tous plus tard, dans les réglages de la ligue."
+        share_round: "Tous les groupes partagent une liste de résultats"
+        share_round_help: "Une liste par soirée au lieu d'une par groupe. Chaque résultat indique son groupe, et les joueurs peuvent changer de groupe pendant la saison."
+        preview_rounds_shared: "{0,1}Groupes : %groups%, ensemble sur %count% liste de résultats.|[0,Inf[Groupes : %groups%, ensemble : %count% listes de résultats en tout, une par soirée."
+        preview_rounds_each: "{0,1}Groupes : %groups%. %count% liste de résultats.|[0,Inf[Groupes : %groups%. %count% listes de résultats en tout : chaque soirée, une par groupe."
+        preview_ranked_apart: "Chaque lieu a son propre classement."
         title: "Où et quand jouez-vous ?"
         where: "Lieux"
         where_help: "Vous jouez deux jours au même endroit ? Ajoutez-le deux fois, une fois par jour."

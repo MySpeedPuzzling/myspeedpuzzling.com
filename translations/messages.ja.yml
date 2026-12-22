@@ -21181,6 +21181,13 @@ league_wizard:
         logo_goes_on_series: "%name% のロゴになります。独自のロゴがないイベントにはすべてこのロゴが表示されます。"
         logo_replaces: "ファイルを選ぶとこのロゴが置き換わります。"
     places:
+        ranked_apart: "会場ごとに順位を付ける"
+        ranked_apart_help: "別々の街の会場向けです。同じ会場の人とだけ順位を比べます。全員の表は、あとからリーグの設定で追加できます。"
+        share_round: "すべてのグループで1つの結果リストを使う"
+        share_round_help: "グループごとではなく、一晩に1つのリストです。結果ごとにグループが示され、シーズン中に別のグループへ移ることもできます。"
+        preview_rounds_shared: "グループ：%groups%。一緒に使う結果リストは全%count%件（一晩に1件）。"
+        preview_rounds_each: "グループ：%groups%。結果リストは全%count%件（毎回グループごとに1件）。"
+        preview_ranked_apart: "会場ごとに順位を付けます。"
         title: "どこで、いつ開催しますか？"
         where: "場所"
         where_help: "同じ場所で2つの曜日に開催しますか？曜日ごとに1回ずつ、2回追加してください。"

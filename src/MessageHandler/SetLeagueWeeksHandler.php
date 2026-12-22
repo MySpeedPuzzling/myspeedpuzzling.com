@@ -134,9 +134,15 @@ readonly final class SetLeagueWeeksHandler
             throw new LeagueInputRefused('weeks', LeagueInputRefused::TOO_MANY);
         }
 
-        $rounds = array_sum(array_map(static fn (LeagueWeekSetting $week): int => count($week->rounds), $weeks));
+        $rounds = [];
 
-        if ($rounds > League::MAX_WEEK_ROUNDS) {
+        foreach ($weeks as $week) {
+            foreach ($week->rounds as $round) {
+                $rounds[strtolower($round->roundId)] = true;
+            }
+        }
+
+        if (count($rounds) > League::MAX_WEEK_ROUNDS) {
             throw new LeagueInputRefused('rounds', LeagueInputRefused::TOO_MANY);
         }
     }

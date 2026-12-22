@@ -47,6 +47,13 @@
                 <p class="mb-1" data-league-wizard-preview-season>
                     <b>{{ 'league_wizard.summary.weeks'|trans({'%count%': plan.weeks}) }}</b> · {{ plan.firstDay|events_date('yMMMEd') }} – {{ plan.lastDay|events_date('yMMMEd') }}
                 </p>
+                {#- How many rounds that makes: with groups, a round for each multiplies them -#}
+                {% if plan.message.divisions is not empty %}
+                    <p class="mb-1" data-league-wizard-preview-rounds>
+                        {{- (plan.message.eventDivisions is not empty ? 'league_wizard.places.preview_rounds_shared' : 'league_wizard.places.preview_rounds_each')|trans({'%count%': plan.message.rounds|length, '%groups%': plan.message.divisions|join(', ')}) -}}
+                    </p>
+                {% endif %}
+                {% if plan.message.sidesRankedApart %}<p class="mb-1" data-league-wizard-preview-apart>{{ 'league_wizard.places.preview_ranked_apart'|trans }}</p>{% endif %}
                 {{ include('league_wizard/_season_notes.html.twig', {skipped: plan.skippedWeeks, awards: plan.awardsNight ? [{name: 'league_wizard.places.awards_week_name'|trans, date: plan.awardsNight}] : []}, with_context = false) }}
             </div>
             {% for event in plan.events %}
@@ -134,6 +141,10 @@
                             </label>
                         </div>
                     {% endfor %}
+                </div>
+                {#- Places that do not compete may still each want a winner of their own (side-tables.md) -#}
+                <div class="wz-part" data-organizer-form-target="part" data-show-field="sides" data-show-values="0" data-league-wizard-ranked-apart{{ sides_on ? ' hidden' }}>
+                    {{ form_row(form.placesRankedApart, {row_attr: {class: 'mb-0'}}) }}
                 </div>
                 {% do form.sides.setRendered %}
                 {{ form_errors(form.sides) }}
@@ -235,6 +246,7 @@
                             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_wizard.places.add_division'|trans }}
                         </button>
                     </div>
+                    <div class="wz-part" data-league-wizard-share-round>{{ form_row(form.groupsShareRound, {row_attr: {class: 'mb-0'}}) }}</div>
                 </div>
             </div>
         </section>

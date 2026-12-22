@@ -21217,6 +21217,13 @@ league_wizard:
         logo_goes_on_series: "Es wird das Logo von %name% – jedes Event dort ohne eigenes Logo zeigt es."
         logo_replaces: "Eine Datei, die du wählst, ersetzt es."
     places:
+        ranked_apart: "Jeder Ort hat seine eigene Wertung"
+        ranked_apart_help: "Für Orte in verschiedenen Städten: Alle werden nur mit den Leuten am selben Ort gewertet. Eine Tabelle für alle kannst du später in den Einstellungen der Liga hinzufügen."
+        share_round: "Alle Gruppen teilen sich eine Ergebnisliste"
+        share_round_help: "Eine Liste pro Abend statt einer für jede Gruppe. Jedes Ergebnis sagt, zu welcher Gruppe es gehört, und Spieler können während der Saison die Gruppe wechseln."
+        preview_rounds_shared: "{1}Gruppen: %groups%, zusammen auf %count% Ergebnisliste.|[0,Inf[Gruppen: %groups%, zusammen: insgesamt %count% Ergebnislisten, eine pro Abend."
+        preview_rounds_each: "{1}Gruppen: %groups%. %count% Ergebnisliste.|[0,Inf[Gruppen: %groups%. Insgesamt %count% Ergebnislisten: jeden Abend eine für jede Gruppe."
+        preview_ranked_apart: "Jeder Ort hat seine eigene Wertung."
         title: "Wo und wann spielt ihr?"
         where: "Orte"
         where_help: "Ihr spielt an einem Ort an zwei Tagen? Füge ihn zweimal hinzu, für jeden Tag einmal."

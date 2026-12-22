@@ -64,6 +64,17 @@ final class LeagueWizardPlacesFormData
 
     public bool $sides = false;
 
+    /**
+     * "Each place has its own ranking" (side-tables.md): places that do not compete, each its own side of the league -
+     * asked only while $sides is off, and nothing with one place alone
+     */
+    public bool $placesRankedApart = false;
+
+    /**
+     * "All groups share one results list": one round a night for every group instead of a round for each
+     */
+    public bool $groupsShareRound = false;
+
     public bool $awardsNight = false;
 
     public null|DateTimeImmutable $awardsDate = null;
@@ -117,6 +128,33 @@ final class LeagueWizardPlacesFormData
     public function sideNames(): array
     {
         return array_values(array_unique(array_filter($this->sideOfPlaces(), static fn (string $side): bool => $side !== '')));
+    }
+
+    /**
+     * The venue of each filled place as its side, in their order (the first spelling) - empty unless every place has its
+     * own ranking and there are at least two of them. One venue on two weekdays is one side.
+     *
+     * @return list<string>
+     */
+    public function rankedApart(): array
+    {
+        if ($this->sides || $this->placesRankedApart === false) {
+            return [];
+        }
+
+        $spelling = [];
+        $venues = array_map(static function (LeagueWizardPlaceFormData $place) use (&$spelling): string {
+            $venue = (string) LeaguePlaceName::normalize($place->name);
+
+            return $spelling[LeaguePlaceName::key($venue)] ??= $venue;
+        }, $this->filledPlaces());
+
+        return count($spelling) > 1 ? $venues : [];
+    }
+
+    public function groupsShareRound(): bool
+    {
+        return $this->groupsShareRound && $this->divisionNames() !== [];
     }
 
     /**
@@ -374,7 +412,7 @@ final class LeagueWizardPlacesFormData
             $context->buildViolation('league_wizard.places.too_many_weeks')->setTranslationDomain('messages')->setParameter('%max%', (string) (League::MAX_WEEKS - 1))->atPath('weeks')->addViolation();
         }
 
-        $nights = ($this->weeks ?? 0) * count($places) * max(1, count($divisions));
+        $nights = ($this->weeks ?? 0) * count($places) * ($this->groupsShareRound() ? 1 : max(1, count($divisions)));
 
         if ($nights > League::MAX_WEEK_ROUNDS) {
             $context->buildViolation('league_wizard.places.too_many_nights')->setTranslationDomain('messages')

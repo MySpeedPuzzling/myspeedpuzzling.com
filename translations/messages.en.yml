@@ -21474,6 +21474,13 @@ league_wizard:
         logo_goes_on_series: "It becomes the logo of %name% - every event in it without its own logo shows it."
         logo_replaces: "A file you choose replaces it."
     places:
+        ranked_apart: "Each place has its own ranking"
+        ranked_apart_help: "For places in different towns: everyone is ranked only against people at the same place. You can add a table of everybody later, in the league's settings."
+        share_round: "All groups share one results list"
+        share_round_help: "One list a night instead of one for each group. Every result says which group it is in, and players can move to another group during the season."
+        preview_rounds_shared: "{1}Groups: %groups%, together on %count% results list.|[0,Inf[Groups: %groups%, together: %count% results lists in all, one a night."
+        preview_rounds_each: "{1}Groups: %groups%. %count% results list.|[0,Inf[Groups: %groups%. %count% results lists in all: each night one for every group."
+        preview_ranked_apart: "Each place has its own ranking."
         title: "Where and when do you play?"
         where: "Places"
         where_help: "Playing at one place on two days? Add it twice, once for each day."

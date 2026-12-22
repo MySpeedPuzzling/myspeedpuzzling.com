@@ -120,7 +120,12 @@ final class LeaguePartsPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
-        $rules = static fn (): string => (string) $connection->fetchOne('SELECT rules::text FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $rules = static function () use ($connection): string {
+            $stored = $connection->fetchOne('SELECT rules::text FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+            self::assertIsString($stored);
+
+            return $stored;
+        };
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', self::MANAGE . '/settings');
@@ -146,8 +151,11 @@ final class LeaguePartsPagesTest extends WebTestCase
         $stored = json_decode($rules(), true);
         self::assertIsArray($stored);
         self::assertSame('own', $stored['sideTables']);
-        self::assertSame('own_points', $stored['everybody']['key']);
-        self::assertSame([60, 40, 20], $stored['everybody']['params']['table']);
+        $everybody = $stored['everybody'] ?? null;
+        self::assertIsArray($everybody);
+        self::assertSame('own_points', $everybody['key']);
+        self::assertIsArray($everybody['params']);
+        self::assertSame([60, 40, 20], $everybody['params']['table']);
 
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('Each side has its own tables', $crawler->filter('#rule-sideTables')->text());
@@ -160,7 +168,7 @@ final class LeaguePartsPagesTest extends WebTestCase
      */
     private static function texts(Crawler $crawler, string $selector): array
     {
-        return array_values($crawler->filter($selector)->each(static fn (Crawler $node): string => trim($node->text())));
+        return $crawler->filter($selector)->each(static fn (Crawler $node): string => trim($node->text()));
     }
 
     /**

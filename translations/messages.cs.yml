@@ -21216,6 +21216,13 @@ league_wizard:
         logo_goes_on_series: "Stane se logem %name% – ukáže se u každé tamní události bez vlastního loga."
         logo_replaces: "Soubor, který vybereš, ho nahradí."
     places:
+        ranked_apart: "Každé místo má vlastní pořadí"
+        ranked_apart_help: "Pro místa v různých městech: každý se řadí jen mezi lidi ze stejného místa. Tabulku všech můžeš přidat později v nastavení ligy."
+        share_round: "Všechny skupiny mají jednu listinu výsledků"
+        share_round_help: "Jedna listina za večer místo jedné pro každou skupinu. U každého výsledku je, do které skupiny patří, a hráči mohou během sezóny přejít do jiné."
+        preview_rounds_shared: "{1}Skupiny: %groups%, společně na %count% listině výsledků.|[2,4]Skupiny: %groups%, společně: celkem %count% listiny výsledků, jedna za večer.|[0,Inf[Skupiny: %groups%, společně: celkem %count% listin výsledků, jedna za večer."
+        preview_rounds_each: "{1}Skupiny: %groups%. %count% listina výsledků.|[2,4]Skupiny: %groups%. Celkem %count% listiny výsledků: každý večer jedna pro každou skupinu.|[0,Inf[Skupiny: %groups%. Celkem %count% listin výsledků: každý večer jedna pro každou skupinu."
+        preview_ranked_apart: "Každé místo má vlastní pořadí."
         title: "Kde a kdy se hraje?"
         where: "Místa"
         where_help: "Hraje se na jednom místě ve dva dny? Přidej ho dvakrát, pro každý den zvlášť."

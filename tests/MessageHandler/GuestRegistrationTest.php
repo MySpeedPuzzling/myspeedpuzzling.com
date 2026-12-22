@@ -212,6 +212,7 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->confirm('Robin Reed');
         $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->idOf('Robin Reed'), 'Robin Reedman', 'ca'));
         self::assertSame(['Robin Reedman' => 'reserved'], $this->statuses());
+        self::assertSame('ca', $this->database->fetchOne("SELECT country FROM competition_participant WHERE name = 'Robin Reedman'"));
 
         // Paid: the organiser keeps the record of the payment, the address goes
         $participantId = $this->participantOf('Robin Reedman');

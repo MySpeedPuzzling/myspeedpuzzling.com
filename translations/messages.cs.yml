@@ -13539,11 +13539,23 @@ insights:
         picker: "Další puzzle k překonání rekordu najdete v „Co skládat dál?“"
         note: "Pravděpodobně = vaše osobní predikce dalšího pokusu, proti vašemu nejlepšímu času na tom puzzle."
     pairs:
-        ask: "S kým skládám nejlépe?"
-        question: "S kým skládám nejlépe?"
+        ask: "S kým skládám?"
+        question: "S kým skládám?"
         title: "Dvojice a týmy"
         none: "V tomto výběru nejsou žádné výsledky dvojic ani týmů."
+        show_more: "Zobrazit další (%count%)"
+        show_fewer: "Zobrazit méně"
+        how_counted: "Jak se to počítá?"
+        find:
+            title: "Najít někoho nebo sestavit tým"
+            placeholder: "Jméno člověka nebo týmu"
+            set_up: "Sestav dvojici nebo tým"
+            no_match: "Nikdo ani žádný tým s tímto jménem."
+        compare:
+            label: "Porovnat se sólo tempy"
+            help: "Jste spolu rychlejší než každý sám?"
         takeaway:
+            often: "{0}Nejčastěji skládáš v této sestavě: %name%.|{1}Nejčastěji skládáš v této sestavě: %name% – 1 společný výsledek.|[2,4]Nejčastěji skládáš v této sestavě: %name% – %count% společné výsledky.|[5,Inf[Nejčastěji skládáš v této sestavě: %name% – %count% společných výsledků."
             free: "{0}V tomto výběru jste nesložili žádné puzzle ve dvojici ani v týmu.|{1}V tomto výběru jste ve dvojici nebo týmu složili <b>1</b> puzzle. Členové uvidí, kdo z vás dostane to nejlepší.|[2,Inf[V tomto výběru jste ve dvojici nebo týmu složili <b>%count%</b> puzzle. Členové uvidí, kdo z vás dostane to nejlepší."
             best: "Nejlépe vám to jde v této sestavě: %name% – společně jste o <b>%percent% % rychlejší</b>, než odpovídá predikci ze sólo temp."
             alone: "To je %times%× rychleji, než byste skládali sami."
@@ -13560,6 +13572,7 @@ insights:
             none: "Jak vám to jde společně se tu ukáže po příštím nočním přepočtu odhadů pro dvojice a týmy."
             results: "{0}Zatím žádný společný výsledek|{1}1 společný výsledek|[2,4]%count% společné výsledky|[5,Inf[%count% společných výsledků"
             paces: "Vaše tempa dohromady: ≈ %time% na průměrné puzzle s %pieces% dílky"
+            pace_short: "≈ %time% na %pieces% dílků"
             early: "první odhad"
             note: "Vaše tempa dohromady = sólo tempa všech sečtená jako rychlosti plus to, co stojí sdílení stolu při prvním pokusu (%costs%, z výsledků všech). Procento říká, o kolik jste společně rychlejší nebo pomalejší, ze všech vašich společných výsledků – nejvíc váží ty nedávné, výsledek starý 6 měsíců napůl. Filtry stránky ho nemění. Pod 5 porovnatelnými výsledky je to zatím nejisté; host nemá sólo tempo, se kterým by šlo porovnávat. Je to stejné číslo, které vstupuje do vašich odhadů pro dvojice a týmy."
             early_note: "První odhad se zatím opírá o to, jak se každému z vás daří v ostatních dvojicích a týmech, a s dalšími společnými výsledky se zpřesní."
@@ -13572,7 +13585,7 @@ insights:
             great_match: "Skvělá souhra"
             as_expected: "Podle očekávání"
             faster_apart: "Lépe zvlášť"
-            not_sure_yet: "Zatím nejisté"
+            not_sure_yet: "Zatím málo výsledků"
             no_solo_pace: "Bez sólo tempa"
         note: "Očekávání = predikce z vašeho sólo tempa a sólo temp vašich parťáků dohromady, každé tak, jak bylo ten den. Hosté sólo tempo nemají, proto jsou jejich dvojice a týmy bez hodnocení. Výsledky dvojic a týmů se nikdy nemíchají do vašich sólo sekcí."
         together:

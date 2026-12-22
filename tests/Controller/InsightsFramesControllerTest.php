@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Controller\Insights\InsightsLineUpPeopleController;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
@@ -154,11 +155,25 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertStringContainsString(self::PAIR_NAME, $together->text());
         self::assertStringContainsString('8 results together', $together->text());
         // The estimate cards' format ("≈ 35min for you two"), never a stopwatch time
-        self::assertMatchesRegularExpression('/Your paces combined: ≈ (\d+h ?)?(\d+min)? for an average \d+-piece puzzle/', $together->filter('[data-testid="insights-together-paces"]')->text());
+        self::assertMatchesRegularExpression('/≈ (\d+h ?)?(\d+min)? for \d+ pieces/', $together->filter('[data-testid="insights-together-paces"]')->text());
         self::assertDoesNotMatchRegularExpression('/\d+:\d{2}/', $together->filter('[data-testid="insights-together-paces"]')->text());
         self::assertNotSame('', trim($together->filter('[data-testid="insights-together-verdict"]')->text()));
         self::assertStringContainsString('pairs +', $pairs->filter('[data-testid="insights-together-note"]')->text(), 'the coordination factor of the sizes listed');
         self::assertCount(1, $pairs->filter('[data-testid="insights-pairs-together"]'), 'together vs. alone stays');
+        // Opens on who they puzzle with; everything that compares waits for the switch, which is off
+        self::assertStringContainsString(self::PAIR_NAME, $pairs->filter('[data-testid="insights-pairs-often"]')->text());
+        self::assertNull($pairs->filter('#insights-pairs-compare')->attr('checked'));
+        self::assertCount(1, $pairs->filter('[data-testid="insights-together-when"][data-plain]'));
+        self::assertNotSame('', trim($pairs->filter('[data-testid="insights-together-people"]')->text()), 'a named pair says who is in it');
+        self::assertStringContainsString('estimates_result=pair', (string) $pairs->filter('[data-testid="insights-pairs-best-pairs"] a')->first()->attr('href'), 'a puzzle done as a pair opens on the pair\'s estimates');
+
+        foreach (['insights-pairs-takeaway', 'insights-together-paces', 'insights-together-verdict', 'insights-together-note'] as $compared) {
+            self::assertCount(1, $pairs->filter('[data-testid="' . $compared . '"][data-compare]'), $compared);
+        }
+
+        self::assertCount(1, $pairs->filter('[data-compare] [data-testid="insights-pairs-together"]'));
+        self::assertNull($pairs->filter('[data-testid="insights-find"]')->attr('open'), 'find someone is folded');
+        self::assertCount(1, $pairs->filter('[data-testid="insights-find"] turbo-frame[loading="lazy"][src="/en/insights/pairs-and-teams/people"]'));
 
         $improvement = $frames['/en/insights/improvement'];
         self::assertCount(1, $improvement->filter('[id^="ins-chart-improvement-"]'), 'pace curve');
@@ -374,6 +389,49 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $improvement->filter('[data-testid="insights-rating-over-time-private"]'));
         self::assertCount(0, $improvement->filter('[id^="ins-chart-rating-"]'));
+    }
+
+    public function testFindSomeoneOrSetUpATeam(): void
+    {
+        $url = '/en/insights/pairs-and-teams/people';
+        $browser = $this->browser(player: self::MEMBER);
+        $this->joinLadder($browser, self::MEMBER);
+
+        $people = $this->frame($browser, $url, InsightsLineUpPeopleController::FRAME_ID);
+        self::assertResponseIsSuccessful();
+        $boxes = $people->filter('[data-testid="insights-people"] input[name="with[]"]');
+        self::assertGreaterThan(0, $boxes->count());
+        self::assertStringNotContainsString(self::ladderPlayer(2), (string) $people->html(), 'codes travel, never player ids');
+
+        $partner = $this->connection($browser)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::ladderPlayer(2)]);
+        self::assertIsString($partner);
+        self::assertContains(strtoupper($partner), $boxes->each(static fn (Crawler $box): string => strtoupper((string) $box->attr('value'))));
+
+        // The pair they have: its results and page, the paces behind the switch
+        $result = $this->frame($browser, $url . '?with[]=' . $partner, InsightsLineUpPeopleController::RESULT_FRAME_ID);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $result->filter('[data-testid="insights-people-result"] a[href*="/en/"][data-turbo-frame="_top"]'));
+        self::assertStringContainsString('8 together', $result->filter('[data-testid="insights-people-result"]')->text());
+        self::assertMatchesRegularExpression('/≈ .+ 500-piece/', $result->filter('[data-testid="insights-people-pace"][data-compare]')->text());
+
+        // Nobody ticked, or a code that is nobody's
+        foreach (['', '?with[]=NOBODY999'] as $query) {
+            $nobody = $this->frame($browser, $url . $query, InsightsLineUpPeopleController::RESULT_FRAME_ID);
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $nobody->filter('[data-testid="insights-people-result"]'));
+        }
+
+        $this->connection($browser)->executeStatement('UPDATE player SET time_predictions_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
+        $withoutPredictions = $this->frame($browser, $url . '?with[]=' . $partner, InsightsLineUpPeopleController::RESULT_FRAME_ID);
+        self::assertCount(1, $withoutPredictions->filter('[data-testid="insights-people-result"]'));
+        self::assertCount(0, $withoutPredictions->filter('[data-testid="insights-people-pace"]'));
+
+        // Opened on its own it is the page; a free player has no such page
+        $browser->request('GET', $url);
+        self::assertResponseRedirects();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->frame($browser, $url, InsightsLineUpPeopleController::FRAME_ID);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testATeamNameIsEscapedOnce(): void

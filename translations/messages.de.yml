@@ -13540,11 +13540,23 @@ insights:
         picker: "Mehr Puzzles für einen neuen Rekord in „Welches Puzzle als Nächstes?“"
         note: "Wahrscheinlich = deine persönliche Vorhersage für den nächsten Versuch, verglichen mit deiner Bestzeit beim Puzzle."
     pairs:
-        ask: "Mit wem puzzle ich am besten?"
-        question: "Mit wem puzzle ich am besten?"
+        ask: "Mit wem puzzle ich?"
+        question: "Mit wem puzzle ich?"
         title: "Paare und Teams"
         none: "Keine Paar- oder Team-Ergebnisse in dieser Auswahl."
+        show_more: "%count% weitere anzeigen"
+        show_fewer: "Weniger anzeigen"
+        how_counted: "Wie wird das berechnet?"
+        find:
+            title: "Jemanden finden oder ein Team zusammenstellen"
+            placeholder: "Name einer Person oder eines Teams"
+            set_up: "Paar oder Team zusammenstellen"
+            no_match: "Keine Person und kein Team mit diesem Namen."
+        compare:
+            label: "Mit euren Solo-Tempos vergleichen"
+            help: "Seid ihr zusammen schneller als allein?"
         takeaway:
+            often: "{0}Am häufigsten puzzelst du mit %name%.|{1}Am häufigsten puzzelst du mit %name%: 1 gemeinsames Ergebnis.|]1,Inf[Am häufigsten puzzelst du mit %name%: %count% gemeinsame Ergebnisse."
             free: "{0}In dieser Auswahl hast du kein Puzzle als Paar oder Team gelegt.|{1}In dieser Auswahl hast du <b>1</b> Puzzle als Paar oder Team gelegt. Mitglieder sehen, wer das Beste aus dir herausholt.|]1,Inf[In dieser Auswahl hast du <b>%count%</b> Puzzles als Paar oder Team gelegt. Mitglieder sehen, wer das Beste aus dir herausholt."
             best: "Am besten passt %name%: Zusammen seid ihr <b>%percent% % schneller</b>, als eure Solo-Tempos vorhersagen."
             alone: "Das ist %times%× so schnell wie du allein."
@@ -13561,6 +13573,7 @@ insights:
             none: "„Wie ihr zusammen abschneidet“ erscheint hier nach der nächsten nächtlichen Aktualisierung der Paar- und Team-Schätzungen."
             results: "{0}Noch keine gemeinsamen Ergebnisse|{1}1 gemeinsames Ergebnis|]1,Inf[%count% gemeinsame Ergebnisse"
             paces: "Eure Tempos zusammen: ≈ %time% für ein durchschnittliches %pieces%-Teile-Puzzle"
+            pace_short: "≈ %time% für %pieces% Teile"
             early: "erster Eindruck"
             note: "Eure Tempos zusammen = die Solo-Tempos aller wie Geschwindigkeiten addiert, plus was das Teilen des Tisches beim ersten Versuch kostet (%costs%, aus den Ergebnissen aller). Die Prozentzahl sagt, wie viel schneller oder langsamer ihr zusammen seid, aus all euren gemeinsamen Ergebnissen – neuere zählen am meisten, ein Ergebnis von vor 6 Monaten halb so viel. Die Filter der Seite ändern sie nicht. Unter 5 vergleichbaren Ergebnissen ist es noch unsicher; ein Gast hat kein Solo-Tempo zum Vergleichen. Es ist dieselbe Zahl, die in eure Paar- und Team-Schätzungen einfließt."
             early_note: "Ein erster Eindruck stützt sich noch darauf, wie es jedem von euch in euren anderen Paaren und Teams geht, und wird mit mehr gemeinsamen Ergebnissen genauer."
@@ -13573,7 +13586,7 @@ insights:
             great_match: "Passt super"
             as_expected: "Wie erwartet"
             faster_apart: "Getrennt besser"
-            not_sure_yet: "Noch unsicher"
+            not_sure_yet: "Zu wenige zum Vergleichen"
             no_solo_pace: "Kein Solo-Tempo"
         note: "Erwartet = was dein Solo-Tempo und die Solo-Tempos deiner Partner zusammen vorhersagen, jeweils so, wie sie an dem Tag waren. Gäste haben kein Solo-Tempo, deshalb stehen ihre Paare und Teams ohne Wertung da. Paar- und Team-Ergebnisse mischen sich nie in deine Solo-Abschnitte."
         together:

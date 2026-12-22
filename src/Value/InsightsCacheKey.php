@@ -15,8 +15,9 @@ readonly final class InsightsCacheKey
      * old format are never asked for again - an older object unserialized into a newer class would miss properties.
      * 2: the residual takes your own repeat gain out, the improvement curve's "on an average puzzle" line (2026-12-12).
      * 3: the pairs frame carries "How you do together" (InsightsPairsFrame), GroupSynergy without the effect (2026-12-12).
+     * 4: LineUpSynergy knows when they last puzzled together and whether the viewer archived them (2026-12-22).
      */
-    public const int FORMAT = 3;
+    public const int FORMAT = 4;
 
     public function __construct(
         public string $playerId,

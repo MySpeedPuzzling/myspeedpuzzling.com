@@ -13787,11 +13787,23 @@ insights:
         picker: "More puzzles to beat your record in the Puzzle Picker"
         note: "Likely = your personal prediction for the next attempt, against your best time on the puzzle."
     pairs:
-        ask: "Who do I solve best with?"
-        question: "Who do I solve best with?"
+        ask: "Who do I puzzle with?"
+        question: "Who do I puzzle with?"
         title: "Pairs and teams"
         none: "No pair or team results in this selection."
+        show_more: "Show %count% more"
+        show_fewer: "Show fewer"
+        how_counted: "How is this counted?"
+        find:
+            title: "Find someone or set up a team"
+            placeholder: "Name of a person or team"
+            set_up: "Set up a pair or team"
+            no_match: "Nobody and no team by that name."
+        compare:
+            label: "Compare with your solo paces"
+            help: "Are you faster together than alone?"
         takeaway:
+            often: "{0}You puzzle most often with %name%.|{1}You puzzle most often with %name%: 1 result together.|]1,Inf[You puzzle most often with %name%: %count% results together."
             free: "{0}No puzzles solved as a pair or team in this selection.|{1}You solved <b>1</b> puzzle as a pair or team in this selection. Members see who brings out your best.|]1,Inf[You solved <b>%count%</b> puzzles as a pair or team in this selection. Members see who brings out your best."
             best: "Your best match is %name%: together you are <b>%percent%% faster</b> than your solo paces predict."
             alone: "That is %times%× as fast as you alone."
@@ -13808,6 +13820,7 @@ insights:
             none: "How you do together shows here after the next nightly update of the pair and team estimates."
             results: "{0}No results together yet|{1}1 result together|]1,Inf[%count% results together"
             paces: "Your paces combined: ≈ %time% for an average %pieces%-piece puzzle"
+            pace_short: "≈ %time% for %pieces% pieces"
             early: "early read"
             note: "Your paces combined = everybody's solo pace added up like speeds, plus what sharing the table costs on a first try (%costs%, from everybody's results). The percent is how much faster or slower you are together than that, from all your results together - recent ones count most, a result from 6 months ago half as much. The page's filters do not change it. Below 5 results that can be compared it is not sure yet; a guest has no solo pace to compare with. It is the same number that goes into your pair and team estimates."
             early_note: "An early read still leans on how each of you does in your other pairs and teams, and firms up with more results together."
@@ -13820,7 +13833,7 @@ insights:
             great_match: "Great match"
             as_expected: "As expected"
             faster_apart: "Better apart"
-            not_sure_yet: "Not sure yet"
+            not_sure_yet: "Too few to compare"
             no_solo_pace: "No solo pace"
         note: "Expected = what your solo pace and your partners' solo paces predict together, each as it was on the day. Guests have no solo pace, so their pairs and teams are listed without a score. Pair and team results never mix into your solo sections."
         together:

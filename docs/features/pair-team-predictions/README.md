@@ -435,7 +435,7 @@ sentence says that instead of the generic one:
     the members' offsets with the fit's κ - shown as e^s − 1 ("6 % faster"). Pinned equal to the synergy inside the
     forward path's estimate of the same line-up (`LineUpSynergiesTest`). Never actual ÷ the full prediction.
 - **Honesty** (`LineUpSynergies::MIN_RESULTS` 5, `AS_EXPECTED` 3 %): below 5 results the model compared no number at all
-  ("Not sure yet", the count) - s would be mostly the members' offsets with other people (D8); from 5 the number, with
+  ("Too few to compare", the count) - s would be mostly the members' offsets with other people (D8); from 5 the number, with
   "early read" while the line-up's own faded weight is below κ (`kappa_known`, 12 on production 2026-12-12) and a note
   that it still leans on the other pairs/teams; ±3 % = "As expected", beyond = "Great match" (green) / "Better apart"
   (calm ink, never red). A guest or a member without a pace: "No solo pace", no rule part, no synergy (s would absorb the
@@ -469,3 +469,26 @@ sentence says that instead of the generic one:
   partner, fails closed, one statement), `InsightsFramesControllerTest` (member rows, free HTML without them, predictions
   off), `InsightsFramesBudgetTest`, `InsightsCacheTest` (a block by somebody else), `PairsTeamsSynergyTest` (reverse
   block), `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the list, both block directions), `MethodologyControllerTest`.
+
+## As built (step 7, 2026-12-22): Insights "Pairs and teams" opens on who you puzzle with
+
+A player with 70+ line-ups got one endless list of "Not sure yet", and percentages few people look for. Now:
+
+- **The list**: `LineUpSynergies` orders by the last time together (`LineUpSynergy::$lastTogetherAt`), the line-ups the
+  viewer archived (`puzzling_team_archive`) last. 5 pairs and 5 teams show, "Show 10 more" opens the next ones - every row
+  is in the page, so search needs no request. The takeaway names who they puzzle with most often (`mostOften()`).
+- **The comparison is a switch**, "Compare with your solo paces", off by default and remembered on the device
+  (`localStorage`, `insights_pairs_controller.js`). It is one class (`.ins-pairs.is-comparing`): `[data-compare]` shows
+  with it (percentages, the paces' time, "Together vs. you alone", best results, notes, the best-match takeaway),
+  `[data-plain]` without it. A new number in this section gets `data-compare`.
+- **"Find someone or set up a team"** is folded. The search looks through the names of every pair/team and everybody in it
+  the viewer may see (`searchText()`: a hidden partner never), accents ignored. Under it `InsightsLineUpPeopleController`
+  (`/{_locale}/insights/pairs-and-teams/people`, members only) lists `ViewerLineUps::peopleToChoose()`; ticking people
+  shows what they did together and `LineUpSynergies::combinedPace()` for 500 pieces - the same rule part as the rows'
+  (pinned by `LineUpSynergiesTest`). Codes travel, never player ids.
+- A pair/team with a name also says who is in it. A puzzle opened from this section or from a pair's/team's page opens its
+  estimates on that kind's tab (`puzzle_path_from_result()`).
+- **Cache**: `InsightsCacheKey::FORMAT` 4; the fingerprint has the viewer's archived teams.
+- **Platforms**: Bootstrap's `form-switch` and `details`, as the apps' other pages use them; no bar button, no app release.
+- **Tests**: `LineUpSynergiesTest` (order, archived last, combined pace), `InsightsFramesControllerTest` (default off, the
+  people frames), `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the people frame).

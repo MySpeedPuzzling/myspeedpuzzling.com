@@ -13540,11 +13540,23 @@ insights:
         picker: "Más puzzles para batir tu récord en «¿Qué puzzle armar ahora?»"
         note: "Probablemente = tu predicción personal para el próximo intento, frente a tu mejor tiempo en el puzzle."
     pairs:
-        ask: "¿Con quién armo mejor?"
-        question: "¿Con quién armo mejor?"
+        ask: "¿Con quién armo puzzles?"
+        question: "¿Con quién armo puzzles?"
         title: "Parejas y equipos"
         none: "No hay resultados en pareja o equipo en esta selección."
+        show_more: "Mostrar %count% más"
+        show_fewer: "Mostrar menos"
+        how_counted: "¿Cómo se calcula?"
+        find:
+            title: "Buscar a alguien o formar un equipo"
+            placeholder: "Nombre de una persona o un equipo"
+            set_up: "Forma una pareja o un equipo"
+            no_match: "Nadie ni ningún equipo con ese nombre."
+        compare:
+            label: "Comparar con los ritmos en solitario"
+            help: "¿Son más rápidos juntos que por separado?"
         takeaway:
+            often: "{0}Con quien más armas es %name%.|{1}Con quien más armas es %name%: 1 resultado juntos.|]1,Inf[Con quien más armas es %name%: %count% resultados juntos."
             free: "{0}En esta selección no armaste ningún puzzle en pareja o equipo.|{1}En esta selección armaste <b>1</b> puzzle en pareja o equipo. Los miembros ven quién saca lo mejor de ti.|]1,Inf[En esta selección armaste <b>%count%</b> puzzles en pareja o equipo. Los miembros ven quién saca lo mejor de ti."
             best: "Tu mejor combinación es %name%: juntos, un <b>%percent% % más rápido</b> de lo que predicen los ritmos en solitario."
             alone: "Eso es %times%× más rápido que tú en solitario."
@@ -13561,6 +13573,7 @@ insights:
             none: "«Cómo rinden juntos» aparecerá aquí tras la próxima actualización nocturna de las estimaciones en pareja y en equipo."
             results: "{0}Aún sin resultados juntos|{1}1 resultado juntos|]1,Inf[%count% resultados juntos"
             paces: "Ritmos combinados: ≈ %time% para un puzzle medio de %pieces% piezas"
+            pace_short: "≈ %time% para %pieces% piezas"
             early: "primera lectura"
             note: "Ritmos combinados = el ritmo en solitario de cada uno sumado como velocidades, más lo que cuesta compartir la mesa en un primer intento (%costs%, con los resultados de todos). El porcentaje indica cuánto más rápido o más lento va todo juntos que eso, con todos los resultados juntos: los recientes cuentan más; uno de hace 6 meses, la mitad. Los filtros de la página no lo cambian. Con menos de 5 resultados comparables aún no está claro; un invitado no tiene ritmo en solitario con el que comparar. Es el mismo número que entra en las estimaciones en pareja y en equipo."
             early_note: "Una primera lectura aún se apoya en cómo le va a cada uno en sus otras parejas y equipos, y se afina con más resultados juntos."
@@ -13573,7 +13586,7 @@ insights:
             great_match: "Gran combinación"
             as_expected: "Como se esperaba"
             faster_apart: "Mejor por separado"
-            not_sure_yet: "Aún no está claro"
+            not_sure_yet: "Muy pocos para comparar"
             no_solo_pace: "Sin ritmo en solitario"
         note: "Esperado = lo que predicen juntos tu ritmo en solitario y el de tus compañeros, cada uno tal como era ese día. Los invitados no tienen ritmo en solitario, así que sus parejas y equipos aparecen sin puntuación. Los resultados en pareja o equipo nunca se mezclan con tus secciones en solitario."
         together:

@@ -71,7 +71,7 @@
                     <li>
                         <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
                         <strong>{{ best.time|puzzlingTime }}</strong>
-                        – <a href="{{ path('puzzle_detail', {puzzleId: best.puzzleId}) }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
+                        – <a href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
                     </li>
                 {% endfor %}
             </ul>
@@ -104,7 +104,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <a href="{{ path('puzzle_detail', {puzzleId: time.puzzleId}) }}">{{ time.manufacturerName }} {{ time.puzzleName }}</a><br>
+                            <a href="{{ puzzle_path_from_result(time.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ time.manufacturerName }} {{ time.puzzleName }}</a><br>
                             <span class="text-muted">{{ 'pieces_count'|trans({'%count%': time.piecesCount})|raw }}</span>
                         </td>
                         <td class="text-end text-nowrap">

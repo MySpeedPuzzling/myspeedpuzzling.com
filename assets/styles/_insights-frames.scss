@@ -415,6 +415,161 @@ a.ins-srow {
     }
 }
 
+// Who you puzzle with (insights_pairs_controller.js): the comparison with the solo paces shows only when switched on
+.ins-pairs {
+    &:not(.is-comparing) [data-compare],
+    &.is-comparing [data-plain] {
+        display: none;
+    }
+
+    // Without the comparison the right column is empty: pairs and teams take the width side by side
+    &:not(.is-comparing) .ins-two {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__lists {
+        display: grid;
+        gap: 0 2rem;
+        align-items: start;
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        &:not(.is-comparing) &__lists {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    // Names decide who a row is: three lines before they are cut
+    .ins-row--together .ins-row__name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        white-space: normal;
+    }
+
+    .ins-row--together .ins-row__meta,
+    .ins-people__result .ins-row__meta {
+        white-space: normal;
+    }
+
+    // A long verdict in words wraps instead of squeezing the name
+    .ins-row--together .ins-row__num small {
+        max-width: 6.5rem;
+        margin-left: auto;
+        white-space: normal;
+    }
+
+    .ins-row__when {
+        font-size: .8125rem;
+        color: $ins-muted;
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+.ins-how {
+    margin-top: .75rem;
+    font-size: .8125rem;
+    color: $ins-muted;
+
+    summary {
+        min-height: 32px;
+        cursor: pointer;
+    }
+}
+
+.ins-find {
+    margin-top: .75rem;
+    border: 1px solid $ins-line;
+    border-radius: 8px;
+
+    summary {
+        display: flex;
+        align-items: center;
+        gap: .625rem;
+        min-height: 44px;
+        padding: 0 .75rem;
+        font-size: .9375rem;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        span {
+            flex: 1;
+        }
+    }
+
+    &[open] &__chevron {
+        transform: rotate(180deg);
+    }
+
+    &__body {
+        padding: 0 .75rem .75rem;
+    }
+
+    .form-control {
+        font-size: 1rem;
+    }
+}
+
+.ins-compare.form-check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 44px;
+    margin: .75rem 0 0;
+    padding: 0;
+
+    small {
+        display: block;
+        font-size: .8125rem;
+        color: $ins-muted;
+    }
+
+    .form-check-input {
+        flex: none;
+        float: none;
+        margin: 0;
+    }
+}
+
+.ins-people {
+    max-height: 16rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        min-height: 44px;
+        cursor: pointer;
+
+        .form-check-input {
+            flex: none;
+            margin: 0;
+        }
+    }
+
+    &__result {
+        display: grid;
+        margin-top: .5rem;
+        padding: .625rem .75rem;
+        border-radius: 8px;
+        background: $ins-surface-2;
+    }
+}
+
 .ins-listh--sub {
     margin-top: .25rem;
     font-weight: 500;

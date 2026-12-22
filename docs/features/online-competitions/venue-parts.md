@@ -124,7 +124,8 @@ review time (days) counts against the dates.
   the web; in the apps the profile opens over the page only after the round, before that the link is not shown). From a
   camera or chat also Report and "Hide this person" (part F). A guest's card has the name and the flag only.
 - **The get-ready page** has the switch "Add my result to my profile", on, with the sentence that the photo goes along
-  (`result_to_profile` of the privacy branch). A guest sees instead: "Sign in and your result goes to your profile."
+  (`result_to_profile` of the privacy branch). A guest sees nothing of it there (since 2026-12-21: the sentence on five
+  screens repeated what the welcome screen's "Sign in to keep this result on your profile" already says).
 - **The window after Done** says what happened: "On your profile" with a link, or "On your profile from 1 March, 18:00 - the
   puzzle is secret until then", or "Waits for the organiser". The same switch is there, so it can still be turned off.
 
@@ -529,7 +530,11 @@ message to the hosts.
   after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
   once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
   A row whose ids are not all in `people` is not drawn, the places stay. A failed read keeps the rows and says "No
-  connection - your time is saved". The panel context gained `people()` and `streamLive()`.
+  connection - your time is saved". The panel context gained `people()` and `streamLive()`. While the host's stage
+  shows its Results or Live scene (both draw the same results) the board folds to its title and line ("Live results ·
+  2 finished") by CSS alone (`compete.scss`, `:has(.compete-live-stage[data-scene="results"])` / `[data-scene="live"]`,
+  2026-12-21): rows and the Hide button go, the switch and the reads stay, the window after Done keeps its list. The
+  speaking pill over the person's own camera gives way to the stage's caption in every scene.
 - **The "Live results" switch**: "Get ready" is not built, so it sits on the board itself (Hide / Show live results),
   kept in `localStorage` `msp:compete:live-results`, default on; off = only the switch, no reads, no names.
 - **Publishing by itself**: `online_round.publishes_itself` (default false; `EnableOnlineRound` turns it on when the
@@ -612,7 +617,7 @@ controller, listed below.
   the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
   `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
-  (open) and `waiting` (folded behind "Change my settings"; the device stays ready, so it never drops out of the ready
+  and `waiting`, both folded behind "Change my settings" (Get ready folded too since 2026-12-21, puzzler quick wins; the device stays ready, so it never drops out of the ready
   count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
   (part B; no fake switch).
 - **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
@@ -632,7 +637,10 @@ controller, listed below.
 - **Beeps before the start**: the controller's countdown beeps (real and practice) play only when `startBeepsHere()`
   (the switch on and `soundsHere()`).
 - **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
-  answer's `counts` - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
+  answer's `counts`; a pairs / teams round counts its pairs / teams and says so - the answer's `unit` (`people` /
+  `pairs` / `teams` from the round's category) picks `compete.lobby.ready_pairs` / `ready_teams` ("Ready: 1 of 6
+  pairs" - a label, so no verb has to agree with a count the plural does not choose by; demo rehearsal 2026-12-21;
+  never "people" for pairs) - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
   `online.board`. Right after "I'm ready" on this page (`readyTappedAt()` in the panel context, set by the tap only)
   the own phone counts at once (+1, never over the total, `shownCount()`) until a read started `SELF_SETTLE_MS` (4 s)
   after the tap - asked for then, so the count is right within seconds, not 20 s. A reload, or the lobby again later,
@@ -664,6 +672,11 @@ controller, listed below.
   window instead of leaving the round. A result that comes a frame after the screen still opens it (it keeps wanting to
   open while on `finished`). "My result" under the screen opens it again (finished and after). "Keep puzzling"
   and the pieces question at time-up are untouched: the window is not on `timeup`, and "Keep puzzling" is under it.
+  Close is a ✕ in the corner (`aria-label` "Close", 2026-12-21); the way on is a full-width **"Go to the lounge"** at the
+  bottom, shown only while the lounge card is on the page and the person may be in it now - never while the lounge is
+  closed, never for somebody taken out or banned (or still solving): the lounge card's `data-lounge-out` (the venue
+  read's refusal, '' when none) is the one signal. It closes the window and, once the window has closed (the lent parts
+  back), brings the lounge into view (same tap guard).
 - **A host's message while the window is open** moves to the bottom of the screen (`compete.scss`,
   `:has(.compete-window[open])`) and the window keeps room under its content - Close and the time at the window's top
   stay free, the notice stays above the window.
@@ -713,6 +726,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
 | Host | the host's camera, with people on the stage beside it | first |
 | Presentation | the slide or the shared screen big, the host small | first |
 | Results | the live results, drawn by the page itself from `board` | first |
+| Live | the hosts' cameras, the puzzle cameras of people still solving (the lounge's Puzzle wall, 4 on a phone / 9 on a computer) and the live results - "As built: Live" | built 2026-12-21 |
 | Puzzle wall | up to 16 puzzle cameras the host picks, or "closest to the end" by hand | second |
 | Side by side, Winner | two cameras with their times; the winner's card and photo | last |
 
@@ -875,7 +889,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   once: while the call is open, their stage microphone plays at volume 0. A host not on the stage is muted on its page.
 - **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
   `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
-  round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
+  round, unchanged, with the same tabs). The control room's "Stage" links (its ways row, and ⋯ with video - "Studio" until 2026-12-21) and the moderation page lead here. JSON
   `…/stage/state`, `…/stage/act` (field `act`; 409 = refusal + the state as it is now), `…/stage/slides` (one file per
   POST, header CSRF, 422 refusals). Lazy `online_stage_controller.js`: preview through the same `stageLayout()`, scenes,
   Go live / Off air, Join / Leave the stage, microphone (muted whenever off air), camera, Share my screen (only where
@@ -975,8 +989,60 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
 - **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
-  winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
-  the R2 store for slides (today the site's bucket, private).
+  winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one is the scene Live below), PDF
+  conversion, counts on the hosts' page, "Duplicate" copying slides, the R2 store for slides (today the site's bucket,
+  private).
+
+### As built: Live (2026-12-21)
+
+One screen like a video call while a round runs: the hosts' cameras, the puzzle cameras of people still solving and
+the live results.
+
+- **The scene** `StageScene::Live` (`live` in the varchar `online_stage.scene`, no migration). `StageOnAir`: always
+  shown, like Results; the hosts' cameras only while on air and present.
+- **Who sees it**: exactly who sees the stage today (`StageAccess`: never somebody still solving, taken out or after
+  the day's end). Somebody solving gets the refusal and no `wall` key at all, so their page asks for no puzzle camera.
+- **Whose cameras**: `GET /api/compete/{token}/stage` adds `wall` (participant ids only) **outside** the shared answer
+  `OnlineStageView::of()` and its fingerprint - it is per viewer. It is `LoungeWall::forViewer()`, the lounge's Puzzle
+  wall (F2) with its rules exactly: the round runs, live video, "Participants see each other", own team left out,
+  blocked either way and private players hidden. Only for a link entered in the round or that solved it in advance and
+  does not film a run in advance now (`mayWatchTheWall()`), and **only while the hosts are on air** (`stage.live`: a Live
+  scene chosen Off air carries `wall: []` on the phones; the hosts' preview keeps it, so a host checks Live before going
+  on air - the page says Off air, and these cameras are the control room's anyway); anybody else gets `wall: []`. In LoungeWall's order
+  (the people directory's). There is no cheap "closest to the end" fact, so the order is not by progress.
+- **Ids to pictures**: the page resolves each id through `people` (`personById(id)?.video`), which gives a video id only
+  for somebody this viewer may watch - a missing one takes no place.
+- **Layout**: `stage_layout.js` stays pure. Input `wall` (typed refs `{kind: 'participant', video}`) and `puzzleSlots`;
+  output `puzzles: [{key, video}]` apart from `videos` (the hosts' cameras, unchanged). At most `LIVE_PUZZLES_PHONE` = 4
+  below 768 px, `LIVE_PUZZLES_COMPUTER` = 9 from 768 px (chosen for the first build: 2×2 is what a phone shows legibly,
+  3×3 beside the results on a computer). Only cameras the hall has; video down = the results alone with the line;
+  every other scene ignores the wall.
+- **Video**: the runtime's `stage({…, puzzles, puzzleContainer})` subscribes exactly the puzzles shown, on the small
+  layer (`STRIP_LAYER`, 320×180), in the lounge's stagger (`LOUNGE_NEW_TILES_PER_STEP` per `LOUNGE_TILE_STEP_MS`, one
+  window for both); one that leaves is let go at once. No stage box (no panel, a refusal, another scene, a device that
+  only films - `filmingOnly()`) = none. The lounge and the stage never unsubscribe each other's tiles.
+- **No new polling**: the stage panel reads the stage again on `online.board` (somebody finished = leaves the grid),
+  when the round's clock changes, and once `END_READ_AFTER_MS` after `round.endsAtMs` (a time limit ends the round with
+  no change in the state - `roundEndsAtMs()`; a state seen past that moment before the timer fired reads at once instead),
+  through its paced reader; the board is read with it. Statements: a warm Live read
+  costs what a Results read costs (7, measured in `ApiStageControllerTest`) - the board (Redis 2 s) and the people
+  directory (3 s) are shared answers; the one request that rebuilds both costs 7 more, once per 2-3 s for the whole
+  event. The hosts' state adds one row read (`online_round`) in Live only.
+- **Results beside the grid** (computer) or under it (phone): `drawStageResults()` with `newest` - the row first seen on
+  a later board is marked (`__result--newest`, `aria-current`), the Results scene draws exactly as before.
+- **Hosts**: a "Live" scene button and one suggestion button ("Show live" while a round runs, "Show the results" after
+  one ended, "Show the host" before the start - `StageHostView::suggested()`), only while it differs from the scene.
+  The preview shows the hosts, up to 9 puzzle cameras (`LoungeWall::forHosts()`: everybody in the round without a
+  standing finish, same gate, no viewer filters - but nobody whose camera `AdvanceCamera` keeps off: the hosts' `people`
+  has every video id, and the stage shows to everybody) and the results.
+- **Platforms**: the compete page in the apps is the web page - one layout by width, no native part.
+- **Tests**: `online-stage-harness.mjs` (layout, panel, newest, look), `online-compete-video-harness.mjs` (the runtime:
+  exactly the shown cameras, small layer, stagger, none without the stage box), `ApiStageControllerTest` (finisher /
+  solver / not entered / waiting for a later round / switch off / Off air, the shared answer holds no wall,
+  statements), `OnlineStageEndpointsTest` (suggestion + host wall, kept Off air), `LoungeVenueQueryCountTest` (who
+  blocked the viewer: one statement per venue / people read - the cameras, the wall and the strip share it), Blocklist / PrivateProfile / Draft
+  canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
+  wall and the strip, both directions).
 
 ## 4. Part F - lounge, chat, tables, moderation
 
@@ -1008,7 +1074,9 @@ until they turn it or switch it off; the page says so in one line the first time
 The rule is venue.md's: freely until 12 microphones are open, then raise a hand.
 
 - "Microphone" asks the server (`AskToSpeak`). Under a lock per event day it counts open voices: fewer than 12 and hands
-  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line".
+  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line". The page says
+  "8 of 12 microphones open" only from 8 open on (`VOICES_COUNTED_FROM`, 2026-12-21), and the button is outlined with a
+  mic-off icon while off (solid while on) - the solid red one read as "danger".
 - The voice is open only when the server says so. A page that unmutes without it is heard by nobody, because nobody
   subscribes to it. The button shows the truth: "Waiting for the host".
 - Turning the microphone off frees the place. A page gone for a minute (heartbeat) frees it too. The first hand in line is
@@ -1420,7 +1488,10 @@ row).
   puzzles against the viewer's rounds not started yet; **a round without puzzles listed counts as any puzzle** - the
   cheapest safe reading). `wall` = the Puzzle wall (`LoungeWall`: exactly the round strip's rule - the link's round,
   running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
-  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
+  line-up, and **a block either way** - whom one blocked and, since 2026-12-21, whoever blocked one, with the rest of
+  their pair or team; one statement, only when somebody is on the wall). The round's strip of "other participants"
+  counts a block both ways too (`OnlinePeople::stripPeopleOf()`: whoever blocked the viewer gets no `strip` mark; one
+  statement only when somebody else could be on it). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
   whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
   as everywhere) - only for a viewer who may be in the lounge now. **The venue answer, not `people`, decides which
   lounge cameras are shown and received** (walk 2 of #1053: a camera turned on showed 20-57 s late - `people` listed the
@@ -1849,7 +1920,9 @@ seen on the same page; a signed-in player also gets a notification.
   action), the venue's stateless CSRF id. 303 to `?sent=1`, a refusal = 422. The browser keeps `msp_unofficial` (venue
   paths, 60 days, redacted like the venue's cookies); "What you sent" lists this browser's / account's rows of the
   organisation's public events with their status and "Change" while not accepted. The venue's pages link it
-  (`_send_time_link.html.twig` in `_head`) only while a round takes one. Native: a form route (no pull-to-refresh).
+  (`_send_time_link.html.twig` in `_head`) only while a round takes one - the check-in form as a small grey link under
+  the form (`send_link_below` / `send_link_quiet`, 2026-12-21: the coloured link above the form read as the way in).
+  Native: a form route (no pull-to-refresh).
 - **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
   results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
   statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:
@@ -2806,6 +2879,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 |---|---|---|
 | `camera_mode`, `confirmation` | same | how people take part, how results are confirmed |
 | `publishes_itself`, `unofficial_days` | same | settings of the round |
+| `asks_ready` | same | the "I'm ready" step on or off (`ready-step.md`) |
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |

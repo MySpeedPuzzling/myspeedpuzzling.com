@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\AwardSantaClaus;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\RecalculateFeedPlaces;
 use SpeedPuzzling\Web\Message\NotifyFasterThanYou;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
@@ -278,6 +280,7 @@ return App::config([
                 // "Someone was faster than you", an hour after the finish (DelayStamp) - docs/features/home-feed/phase-3-reactions-share.md
                 NotifyFasterThanYou::class => 'async',
                 BackfillFeedEvents::class => 'imports',
+                RecalculateFeedPlaces::class => 'imports',
                 // The To do lists a result finishes or opens again (docs/features/collections/types-and-look.md) - queued
                 // by the sync result events like the feed, never worked out in the request that saves the result
                 SettleToDoItems::class => 'async',
@@ -307,6 +310,9 @@ return App::config([
                 // once), the job sending itself again - other players' imports take their turns in between
                 ProcessImportBatch::class => 'imports',
                 ProcessImportUndo::class => 'imports',
+                // The photos an import's file links to (docs/features/data-import/photos.md): a few a turn, the job sending
+                // itself again
+                FetchImportPhotos::class => 'imports',
                 // One answer for a whole group of an import's rows (docs/features/data-import/group-answers.md):
                 // chunks that queue themselves again; a small group is handled at once (TransportNamesStamp `sync`)
                 ProcessImportGroupAnswer::class => 'imports',

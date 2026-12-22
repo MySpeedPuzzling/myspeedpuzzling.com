@@ -153,6 +153,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Services/EventResultsImport/EventResultSlotRelease.php' => self::MEMBER_LEFT,
         'MessageHandler/KeepDuplicateCopyHandler.php' => self::COPY_REMOVED,
         'MessageHandler/AutoRemoveCertainDuplicateHandler.php' => self::COPY_REMOVED,
+        'Services/GuestClaimDoubles.php' => self::COPY_REMOVED,
 
         // Values and DTOs of the feature
         'Value/CustomValues.php' => self::NO_QUERY,

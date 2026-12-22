@@ -64,7 +64,9 @@ class FakeMediaStreamTrack {
     }
 
     getSettings() {
-        return { ...(this.cloneOf?.sharesCapture ? this.cloneOf.size : this.size ?? { width: 1280, height: 720 }), deviceId: 'device-of-anna', groupId: 'group-of-anna' };
+        const facing = this.facing ?? this.cloneOf?.facing;
+
+        return { ...(this.cloneOf?.sharesCapture ? this.cloneOf.size : this.size ?? { width: 1280, height: 720 }), deviceId: 'device-of-anna', groupId: 'group-of-anna', ...(facing ? { facingMode: facing } : {}) };
     }
 
     async applyConstraints(constraints) {
@@ -820,6 +822,49 @@ const scenarios = {
         onTrackRelease(stuck, () => {})();
         assert.equal(releaseTrackCopies(stuck), null, 'taken back');
         assert.equal(releaseTrackCopies(null), null);
+    },
+
+    async 'Switch camera on an iPhone while live video sends: the front camera and its copy go first, the SDK then gets a copy of the back camera - also when "ideal" is answered with the camera it had'() {
+        const { meeting, session } = await joined();
+        const opened = [];
+        const holds = (track) => track.readyState === 'live' || liveClones(track).length > 0;
+        let last = null;
+        const camera = new Camera({
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            mediaDevices: {
+                enumerateDevices: async () => [],
+                getUserMedia: async ({ video }) => {
+                    if (opened.some(holds)) {
+                        throw Object.assign(new Error('Could not start video source'), { name: 'NotReadableError' });
+                    }
+
+                    const track = new FakeMediaStreamTrack('video');
+                    track.facing = video.facingMode?.exact ?? last ?? video.facingMode?.ideal;
+                    last = track.facing;
+                    opened.push(track);
+
+                    return { getTracks: () => [track], getVideoTracks: () => [track] };
+                },
+            },
+        });
+
+        assert.equal(await camera.open(), 'live');
+        const front = camera.track;
+        await session.publish(front);
+        assert.equal(liveClones(front).length, 1, 'live video sends a copy');
+
+        assert.equal(await camera.switchFacing(), 'live', 'not "busy": the copy let the front camera go');
+        assert.equal(camera.track.getSettings().facingMode, 'environment');
+        assert.equal(opened.filter(holds).length, 1, 'one camera held');
+
+        // What the runtime does with the page's new track (compete_video_runtime.js syncRoom → replaceTrack)
+        await session.replaceTrack(front, camera.track);
+        const sent = meeting.self.given.at(-1);
+        assert.equal(sent.cloneOf, camera.track, 'the hosts get the back camera');
+        assert.equal(sent.getSettings().facingMode, 'environment');
+        assert.equal(meeting.self.videoEnabled, true);
+        await session.unpublish(camera.track);
+        camera.stop();
     },
 
     async 'another camera: off and on with a clone of the new track'() {

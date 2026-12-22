@@ -37,6 +37,7 @@ use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Clock\MockClock;
@@ -884,6 +885,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], null],
             ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=team&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], null],
             ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []'], null],
+            ['/en/insights/pairs-and-teams/people', ['HTTP_TURBO_FRAME' => 'insights-line-up-people'], null],
             ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for'], null],
             ['/en/wish-list/' . self::BLOCKED, [], '[data-testid="estimates-for-control"], [data-testid="estimate-line"]'],
         ];
@@ -904,6 +906,49 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::BLOCKER, $content, $url);
             self::assertStringNotContainsString($teamId, $content, $url);
         }
+    }
+
+    /**
+     * "Find results with you" (docs/features/pairs-and-teams/guest-claims.md): the guests of a person the player blocks
+     * are not offered, their preview is not found, and nothing on the page names them.
+     */
+    public function testABlockedPersonsGuestIsNotOfferedToTheBlocker(): void
+    {
+        $browser = self::createClient();
+        // The blocked player saved a pair with a guest "Michael" - the blocker is Michael Johnson
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AddPuzzleSolvingTime(
+            timeId: Uuid::uuid7(),
+            userId: PlayerFixture::PLAYER_WITH_STRIPE_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_1500_01,
+            competitionId: null,
+            time: '01:00:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['Michael'],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        $preview = '/en/pairs-and-teams/find-me/' . self::BLOCKED . '?guest=' . urlencode('g:michael');
+
+        // Picked by her code: she is neither the blocker's co-member nor favourite in the fixtures
+        $page = '/en/pairs-and-teams/find-me?person=' . urlencode('#player4');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $page);
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the guest is not offered before the block.');
+        $browser->request('GET', $preview);
+        self::assertResponseIsSuccessful();
+
+        $this->block();
+
+        $browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is offered a guest of a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is offered a guest of a player they blocked.');
+        $browser->request('GET', $preview);
+        self::assertResponseStatusCodeSame(404);
     }
 
     private function block(): void
@@ -3728,5 +3773,106 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('"cameras":[{"kind":"host","video":null,"hidden":true}]', $content);
         self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
+
+    /**
+     * The stage's Live scene (venue-parts.md §3 "As built: Live") shows a finisher the puzzle cameras of those still
+     * solving - the lounge's Puzzle wall: somebody the finisher blocked is not on it, in no form
+     */
+    public function testTheStagesLiveSceneShowsNoPuzzleCameraOfABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', (string) $browser->getResponse()->getContent(), 'the solver is not on the wall before the block - it is no canary.');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
+        );
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"wall":[]', $content, 'the blocker is shown the puzzle camera of a player they blocked');
+        self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
+        self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
+
+    /**
+     * A puzzle camera never crosses a block - either way, like a lounge camera (the coordinator's decision, 2026-12-21): on
+     * the stage's Live wall, the lounge's Puzzle wall (`venue` → `wall`) and the round's strip of "other participants"
+     * (`people` → `strip`). The finisher (PLAYER_REGULAR) and the solver (BLOCKED) - first the finisher blocks, then the
+     * solver blocks the finisher.
+     */
+    public function testAPuzzleCameraNeverCrossesABlockEitherWay(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        OnlineStageScene::seed($container, PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live($container, PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+        $arthur = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+        $database = $container->get(Connection::class);
+        /** @return array{stage: string, venue: string, strip: null|bool} */
+        $read = static function () use ($browser, $container, $arthur): array {
+            $container->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+            $container->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+            OnlineStageScene::forget($container);
+            $answers = [];
+
+            foreach (['stage', 'venue', 'people'] as $endpoint) {
+                $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+                self::assertResponseIsSuccessful($endpoint);
+                $answers[$endpoint] = (string) $browser->getResponse()->getContent();
+            }
+
+            $people = json_decode($answers['people'], true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($people);
+            self::assertIsArray($people['people'] ?? null);
+            $strip = null;
+
+            foreach ($people['people'] as $person) {
+                if (is_array($person) && ($person['id'] ?? null) === $arthur) {
+                    $strip = ($person['strip'] ?? false) === true;
+                }
+            }
+
+            return ['stage' => $answers['stage'], 'venue' => $answers['venue'], 'strip' => $strip];
+        };
+        $onWall = '"wall":[{"kind":"participant","id":"' . $arthur . '"}]';
+
+        $before = $read();
+        self::assertStringContainsString($onWall, $before['stage'], 'The solver is not on the stage\'s wall - no canary.');
+        self::assertStringContainsString($onWall, $before['venue'], 'The solver is not on the lounge\'s wall - no canary.');
+        self::assertTrue($before['strip'], 'The solver is not on the strip - no canary.');
+
+        // The finisher blocked the solver
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
+        );
+        $blocked = $read();
+        self::assertStringContainsString('"wall":[]', $blocked['stage'], 'The stage shows the blocker the camera of whom they blocked.');
+        self::assertStringContainsString('"wall":[]', $blocked['venue'], 'The lounge shows the blocker the camera of whom they blocked.');
+        self::assertNull($blocked['strip'], 'Whom the viewer blocked is in their `people`.');
+
+        // The solver blocked the finisher
+        $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker AND blocked_id = :blocked', ['blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED]);
+        $lifted = $read();
+        self::assertTrue($lifted['strip'], 'The block lifted - no canary.');
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $blocker = $read();
+        self::assertStringContainsString('"wall":[]', $blocker['stage'], 'The stage shows the blocked player the camera of who blocked them.');
+        self::assertStringContainsString('"wall":[]', $blocker['venue'], 'The lounge shows the blocked player the camera of who blocked them.');
+        self::assertNotTrue($blocker['strip'], 'The strip shows the blocked player who blocked them.');
     }
 }

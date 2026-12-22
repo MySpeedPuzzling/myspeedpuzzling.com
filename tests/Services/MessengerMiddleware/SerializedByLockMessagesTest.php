@@ -108,6 +108,7 @@ use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\ChangeRoundTableNumbersUsage;
 use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
+use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
 use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
@@ -149,6 +150,7 @@ use SpeedPuzzling\Web\Message\GoOnWithImport;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\AnswerGuestLink;
 use SpeedPuzzling\Web\Message\KeepDuplicateCopy;
 use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
 use SpeedPuzzling\Web\Message\KeepRankingPeopleApart;
@@ -278,6 +280,14 @@ final class SerializedByLockMessagesTest extends TestCase
      * is only known after asking Stripe) - it stays mutually exclusive with these two only while
      * all three use the very same key.
      */
+    public function testOneChangeOfWhoSolvedManyResultsAtATimePerPlayer(): void
+    {
+        $key = (new ChangeWhoSolvedResults('018D0000-0000-0000-0000-00000000000A', ['one'], ['Sam']))->lockKey();
+
+        self::assertSame($key, (new ChangeWhoSolvedResults('018d0000-0000-0000-0000-00000000000a', ['two'], []))->lockKey());
+        self::assertNotSame($key, (new ChangeWhoSolvedResults('018d0000-0000-0000-0000-00000000000b', ['one'], ['Sam']))->lockKey());
+    }
+
     public function testMembershipMessagesLockTheSubscriptionUnderTheSameKey(): void
     {
         self::assertSame('stripe-subscription-sub_123', (new UpdateMembershipSubscription('sub_123'))->lockKey());
@@ -869,6 +879,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PuzzleMergeReverted::class => 're-links players\' own times to rounds (puzzle_solving_time) - never entries or official results',
         ReconcileRoundResults::class => 'console reconcile of players\' own times and their rounds (puzzle_solving_time) - never entries or official results',
         SeriesEditionsChanged::class => 're-matches players\' series picks to editions and their rounds (puzzle_solving_time) - never entries or official results',
+        ChangeWhoSolvedResults::class => 'who solved many of a player\'s own times: dispatches their EditPuzzleSolvingTime one by one, never for a time of an event - never writes entries or official results',
         EditPuzzleSolvingTime::class => 'a player\'s own time - reads the rounds to link it, never writes entries or official results',
         ChooseSolvingTimeRound::class => 'a player\'s own time placed in a round they pick - reads the rounds to check it is a candidate, never writes entries or official results',
         LinkSolvingTimesToEvent::class => 'players\' own times linked to an event ("Link my results") - reads the rounds to link them, never writes entries or official results',
@@ -883,6 +894,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PublishCompetitionSeries::class => 'creates, approves or publishes an event: WaitingEventLinksApplier links the players\' own times waiting for it (puzzle_solving_time, their rounds read) - never entries, teams or official results',
         EditUnfinishedPuzzleSolvingTime::class => 'a player\'s own unfinished result - reads the rounds for the limit and to link it, never writes entries or official results',
         KeepDuplicateCopy::class => 'a player\'s own times (duplicate results) - reads the rounds to link them, never writes entries or official results',
+        AnswerGuestLink::class => 'a guest becomes a player in pairs/teams: removes the player\'s own copies of solves both saved - never one of an event (GuestClaimDoubles leaves those), never an entry or an official result; moves album entries and event hides like a duplicate',
         UndoAutoRemoval::class => 'a player\'s own time restored (duplicate results) - reads the rounds to link it, never writes entries or official results',
         RemovePuzzleFromCompetitionRound::class => 'removes a puzzle from a round - entries and results are not touched',
         ApprovePuzzleMergeRequest::class => 'merges puzzles - moves round puzzles and players\' own times between puzzles of any event (no single event to lock); never entries, teams or official results',

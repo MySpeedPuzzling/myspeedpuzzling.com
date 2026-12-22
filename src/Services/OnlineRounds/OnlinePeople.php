@@ -86,6 +86,13 @@ final class OnlinePeople implements ResetInterface
      */
     private array $loungeMet = [];
 
+    /**
+     * Who blocked a viewer, for the rest of the request only: the strip and the lounge's cameras ask it once together
+     *
+     * @var array<string, list<string>> viewer player id => blocker ids
+     */
+    private array $blockersOf = [];
+
     public function __construct(
         private readonly OnlinePeopleDirectory $directory,
         private readonly GetOnlinePeople $getOnlinePeople,
@@ -206,6 +213,12 @@ final class OnlinePeople implements ResetInterface
         $self = strtolower($access->participant->id->toString());
         // One statement for the viewer's blocks both ways, their allow lists and follows - read once for the whole answer
         $relations = $viewer === null ? self::NO_RELATIONS : $this->getOnlinePeople->relationsOf(strtolower($viewer));
+
+        // ... who blocked them among it: the strip (stripPeopleOf()) asks it from the same read, no statement more
+        if ($viewer !== null) {
+            $this->blockersOf[strtolower($viewer)] = $relations['blockers'];
+        }
+
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer), $relations);
         ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access, [...$relations['blocked'], ...$relations['blockers']]);
         $cameraOff = $this->cameraStaysOffAmong($access, $self);
@@ -458,6 +471,17 @@ final class OnlinePeople implements ResetInterface
             }
         }
 
+        // A block works both ways on the strip, like a lounge camera (LoungeVenue::forViewer()): whom the viewer blocked is
+        // not in `people` at all, whoever blocked the viewer is not put on it - with the rest of their pair or team, never
+        // the viewer's own. One statement, only when somebody else could be on it
+        $viewer = $access->participant->player?->id->toString();
+
+        if ($others !== [] && $viewer !== null) {
+            $blockers = $this->blockersOf(strtolower($viewer));
+            $blockedBy = $blockers === [] ? [] : self::hiddenParticipants($people, $round, strtolower($viewer), $blockers);
+            $others = array_values(array_filter($others, static fn (string $id): bool => !isset($blockedBy[$id])));
+        }
+
         $day = $others === [] ? null : $this->loungeDays->ofRound($round);
         $boardsAsOfMs = $day === null ? null : $this->loungeAccess->boardsAsOfMs($day);
         $solving = $day === null ? [] : $this->loungeAccess->solvingRoundsAmong($day, $others);
@@ -524,6 +548,15 @@ final class OnlinePeople implements ResetInterface
     public function reset(): void
     {
         $this->loungeMet = [];
+        $this->blockersOf = [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function blockersOf(string $viewer): array
+    {
+        return $this->blockersOf[$viewer] ??= $this->getOnlinePeople->blockersOf($viewer);
     }
 
     /**

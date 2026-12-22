@@ -10,20 +10,50 @@ import { Controller } from '@hotwired/stimulus';
  * - "+ another puzzle" shows the row's next picker (a `<template>` - not even connected before it is wanted) and the
  *   row's "each competitor solves K"; once no picker is left it submits as it does without JavaScript (the grid is
  *   saved, then shown again at the row).
+ * - "The automatic reveal of this round: 22:40" stands under a round only while its puzzles are revealed automatically -
+ *   the round's own choice, else the one chosen above (the server renders the same rule, puzzles.html.twig).
  */
 export default class extends Controller {
-    static values = { brands: Array };
+    static values = { brands: Array, secretField: String, revealField: String };
 
     initialize() {
         this.onPreConnect = this.onPreConnect.bind(this);
+        this.onChange = this.onChange.bind(this);
     }
 
     connect() {
         this.element.addEventListener('autocomplete:pre-connect', this.onPreConnect);
+        this.element.addEventListener('change', this.onChange);
+        this.showAutomaticTimes();
     }
 
     disconnect() {
         this.element.removeEventListener('autocomplete:pre-connect', this.onPreConnect);
+        this.element.removeEventListener('change', this.onChange);
+    }
+
+    onChange() {
+        this.showAutomaticTimes();
+    }
+
+    showAutomaticTimes() {
+        if (this.secretFieldValue === '') {
+            return;
+        }
+
+        const fields = [...this.element.querySelectorAll('input')];
+        const secret = fields.find((field) => field.name === this.secretFieldValue);
+        const chosen = fields.find((field) => field.name === this.revealFieldValue && field.checked);
+        const above = secret?.checked ? (chosen?.value ?? '') : 'public';
+
+        for (const row of this.element.querySelectorAll('[data-event-wizard-puzzles-row]')) {
+            const line = row.querySelector('[data-event-wizard-puzzles-automatic-at]');
+            const own = row.querySelector('[data-event-wizard-puzzles-override-choice]')?.value ?? '';
+
+            if (line) {
+                line.hidden = (own !== '' ? own : above) !== 'automatic';
+            }
+        }
     }
 
     onPreConnect(event) {

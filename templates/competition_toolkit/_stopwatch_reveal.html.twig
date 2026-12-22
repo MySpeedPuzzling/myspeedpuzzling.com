@@ -3,8 +3,12 @@
     A-round-formats.md §4.3) - only for a round with puzzles waiting for the stopwatch start (RoundPuzzleReveal::Stopwatch).
     Variables: reveal (SecretRevealPreview::byStopwatchStart() - organisers see the names), start_phases, phase, round,
     stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds()).
-    The box is UNTICKED on every load (round_stopwatch_reveal_controller.js unticks a restored form too): a test run
-    reveals nothing, a forgotten tick leaves the puzzles hidden ("Reveal now" fixes it).
+    In person the box is UNTICKED on every load (round_stopwatch_reveal_controller.js unticks a restored form too): a
+    test run reveals nothing, a forgotten tick leaves the puzzles hidden ("Reveal now" fixes it). With online timing
+    (the section's `preticked` value: online timing and the page drawn before the start - its hash is of that state) the
+    controller ticks it on connect, like the control room's, and "Test start" beside "Start in 10 s" is the test run (B3
+    of the February plan, 2026-12-21). Never drawn ticked here: the forms post by themselves and only the (lazy)
+    controller adds the reveal - a box shown ticked before it connects would start without what it says.
     The round's stopwatch reveal delay (CompetitionRound::$stopwatchRevealDelayMinutes) > 0: the texts say the puzzles
     come out that many minutes after the start; 0 renders exactly what the page said before the delay existed.
 #}
@@ -22,7 +26,7 @@
             <li data-stopwatch-reveal-item>{{ item.name }} – <span class="text-muted">{{ ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
         {% endfor %}
     </ul>
-    <div class="form-text mt-0">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.help' : 'competition_toolkit.reveal_stopwatch.help')|trans({'%count%': reveal|length, '%minutes%': delay}) }}</div>
+    <div class="form-text mt-0">{{ ('competition_toolkit.reveal_stopwatch.' ~ (delay > 0 ? 'delayed.' : '') ~ (online_timing|default(false) ? 'help_preticked' : 'help'))|trans({'%count%': reveal|length, '%minutes%': delay}) }}</div>
 </div>
 
 {# A countdown: whether it reveals - it does only when it was started with the box ticked #}

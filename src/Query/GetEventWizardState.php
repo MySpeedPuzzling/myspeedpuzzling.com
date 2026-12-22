@@ -62,6 +62,9 @@ SELECT
         OR c.qr_tag_mode IS NOT NULL
         OR EXISTS (SELECT 1 FROM competition_referee r WHERE r.competition_id = c.id)
         OR EXISTS (SELECT 1 FROM competition_display d WHERE d.competition_id = c.id)
+        OR EXISTS (SELECT 1 FROM online_round o INNER JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = c.id)
+        OR EXISTS (SELECT 1 FROM competition_standing s WHERE s.competition_id = c.id)
+        OR EXISTS (SELECT 1 FROM competition_round cr WHERE cr.competition_id = c.id AND cr.table_labels IS NOT NULL)
     ) AS extras_on,
     (SELECT COUNT(*) FROM competition_round cr WHERE cr.competition_id = c.id AND NOT EXISTS (SELECT 1 FROM competition_round_puzzle crp WHERE crp.round_id = cr.id)) AS rounds_without_puzzle,
     (c.event_types <> '[]'::jsonb AND NOT c.event_types @> '["competition"]'::jsonb) AS calendar_event

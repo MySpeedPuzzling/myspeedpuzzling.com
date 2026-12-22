@@ -33,7 +33,7 @@ that everything per-player is computed live off an index (no counters, no materi
 | D9 | Choosing co-puzzlers **must never disturb the add form**: no submit, no re-render, no navigation, no lost field values. |
 | D10 | Performance is a requirement: a solo add-form render costs **zero** additional queries; existing pages do not get slower. |
 | D11 | **Archive** (added 2026-09-21): one member keeps a pair/team out of *their own* shortcuts (picker + top of the manage page; for a pair the person too). Nothing else changes - results, team page, name, other members - and puzzling with the same people again brings it back on its own, inside the resolver's lookup (no extra query). It is the answer to "how do I delete this team" for a team that has results. |
-| D12 | **Guests** (added 2026-09-21): a guest's name can be fixed (typo teams merge), and a guest can become a registered player - **only with that player's consent** (`GuestLinkRequest`: asked → notification → page → accept/decline). Results never land in somebody's history without their yes; a player who blocks the asker is never asked, and the asker cannot tell. |
+| D12 | **Guests** (added 2026-09-21): a guest's name can be fixed (typo teams merge), and a guest can become a registered player - **only with that player's consent** (`GuestLinkRequest`: asked → notification → page → accept/decline). Results never land in somebody's history without their yes; a player who blocks the asker is never asked, and the asker cannot tell. **Since 2026-12-20 the player can start it too** ("Find results with you", the member whose results they are confirms; one copy per solve both saved): [guest-claims.md](guest-claims.md). |
 
 ### Why exact-set and not rosters (D1)
 

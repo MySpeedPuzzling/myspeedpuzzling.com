@@ -204,6 +204,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         confirmation: $data->confirmation,
                         publishesItself: $data->publishesItself,
                         unofficialDays: $data->unofficialDays,
+                        asksReady: $data->asksReady,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -317,6 +318,7 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
             $before->videoEnabled !== $after->videoEnabled,
             $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            $before->asksReady !== $after->asksReady => 'setting-ready-step',
             $before->publishesItself !== $after->publishesItself => 'setting-publishing',
             $before->unofficialDays !== $after->unofficialDays => 'setting-unofficial-days',
             default => 'setting-camera-mode',

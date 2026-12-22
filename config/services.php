@@ -575,6 +575,12 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([HttpClient::class, 'create'])
         ->args([['max_redirects' => 0]]);
 
+    // A photo a player uploaded to Puzzle Tracker (ImportPhotoFile; tests swap it, config/services_test.php): the address is
+    // the key to the photo, so a client of its own - no request log, no HTTP span ever sees it
+    $services->set('data_import.photo_http_client', HttpClientInterface::class)
+        ->factory([HttpClient::class, 'create'])
+        ->args([['max_redirects' => 0]]);
+
     // Cloudflare's siteverify for the Turnstile check (tests swap it, config/services_test.php)
     $services->set('turnstile.http_client', HttpClientInterface::class)
         ->factory([HttpClient::class, 'create'])

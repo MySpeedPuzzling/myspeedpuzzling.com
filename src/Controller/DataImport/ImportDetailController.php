@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\DataImport;
 use SpeedPuzzling\Web\Exceptions\DataImportNotFound;
 use SpeedPuzzling\Web\Query\GetDataImports;
 use SpeedPuzzling\Web\Query\GetImportAddScreen;
+use SpeedPuzzling\Web\Query\GetImportPhotos;
 use SpeedPuzzling\Web\Query\GetImportPairing;
 use SpeedPuzzling\Web\Query\GetImportPeople;
 use SpeedPuzzling\Web\Services\DataImport\ImportFlow;
@@ -37,6 +38,7 @@ final class ImportDetailController extends AbstractController
         readonly private GetDataImports $getDataImports,
         readonly private GetImportPairing $getImportPairing,
         readonly private GetImportAddScreen $getImportAddScreen,
+        readonly private GetImportPhotos $getImportPhotos,
         readonly private GetImportPeople $getImportPeople,
         readonly private TranslatorInterface $translator,
     ) {
@@ -107,6 +109,8 @@ final class ImportDetailController extends AbstractController
             'sheets' => $sheets,
             'import_flow' => $flow,
             'add' => $add,
+            // Offered once their results are there (docs/features/data-import/photos.md)
+            'photos' => $add->hasAdded() || $add->onProfileAlready() > 0 ? $this->getImportPhotos->ofImport($importId, $player->playerId) : null,
             // A finished import can be gone on with while its rows still hold what the spreadsheet said
             'can_go_on' => $add->wiped === false,
             'live' => $live,

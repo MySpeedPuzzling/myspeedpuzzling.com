@@ -2182,4 +2182,27 @@ final class DraftCanaryTest extends WebTestCase
             self::assertStringContainsString('"stage":null', (string) $browser->getResponse()->getContent(), $read);
         }
     }
+
+    /**
+     * The stage's Live scene of a draft event: no stage, so no puzzle camera either (venue-parts.md §3 "As built: Live")
+     */
+    public function testADraftEventsLiveSceneGivesNoPuzzleCamera(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertStringContainsString('"wall":[{"kind":"participant"', (string) $browser->getResponse()->getContent(), 'published, the wall shows - else no canary');
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineStageScene::COMPETITION]);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        OnlineStageScene::forget(self::getContainer());
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"stage":null', $content);
+        self::assertStringNotContainsString('"wall"', $content);
+        self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
+    }
 }

@@ -27,12 +27,14 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
+use SpeedPuzzling\Web\Value\OnlineAutoReadyRule;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
@@ -59,7 +61,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   two devices **paired with a code** (venue.md §4, OnlineDevicePairs - the server's record decides, the page's own
  *   `paired` is never believed) the device's row (OnlineEntryDevice) and its `roles` - a device without the camera role
  *   never takes the entry (activeDeviceId stays the camera device), a device taking the camera or the sound takes it
- *   from the others; a device that is not paired takes the entry with every ready, exactly as it always did;
+ *   from the others; a device that is not paired takes the entry with every ready, exactly as it always did - except a
+ *   ready the page sent by itself (`auto`, ready-step.md), which takes it from another device that holds it only as
+ *   OnlineAutoReadyRule says (before the start, its camera on against a holder ready by itself without one);
  *   `device.unpaired` ("Use only this device") → the codes that paired the device with others are gone
  *   (OnlineDevicePairs), up to its moment: devices paired again later stay so; the rows of who filmed stay for the review;
  *   `timeup.pieces` → the reported pieces and measure (the round's when none is named) - the latest report of the
@@ -77,7 +81,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *
  * Two requests storing the same new event at the same time: the later commit fails on the primary key, the controller
  * answers a retryable error, and the phone is acknowledged when it sends again. Nothing of the participants lock: the
- * entry's own rows only.
+ * entry's own rows only - a batch with a `device.ready` locks the online entry's row first (OnlineEntryRepository::
+ * lockForUpdate()), so two devices' readies at the same moment are decided one after the other.
  */
 #[AsMessageHandler]
 readonly final class RecordOnlineEntryEventsHandler
@@ -86,6 +91,7 @@ readonly final class RecordOnlineEntryEventsHandler
         private CompetitionParticipantRepository $competitionParticipantRepository,
         private OnlineEntryResolver $onlineEntryResolver,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
+        private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryMediaRepository $onlineEntryMediaRepository,
         private OnlineEntryDeviceRepository $onlineEntryDeviceRepository,
         private OnlinePairingCodeRepository $onlinePairingCodeRepository,
@@ -168,8 +174,30 @@ readonly final class RecordOnlineEntryEventsHandler
         $unpaired = [];
         $now = $this->clock->now();
 
+        /** @var array<string, true> $readyRounds round id => a `device.ready` of this batch is for it */
+        $readyRounds = [];
+
         foreach ($new as $input) {
-            $onlineEntry = $entries[$input->roundId] ??= $this->onlineEntryOf($participant, $input->roundId);
+            if ($input->type === OnlineEventType::DeviceReady) {
+                $readyRounds[$input->roundId] = true;
+            }
+        }
+
+        foreach ($new as $input) {
+            if (array_key_exists($input->roundId, $entries) === false) {
+                $entries[$input->roundId] = $this->onlineEntryOf($participant, $input->roundId);
+
+                // Who holds the entry is decided one batch after the other (two phones of a pair ready at the same
+                // moment, OnlineAutoReadyRule) - locked before anything of it changes
+                if ($entries[$input->roundId] instanceof OnlineEntry && isset($readyRounds[$input->roundId])) {
+                    $this->onlineEntryRepository->lockForUpdate($entries[$input->roundId]);
+                    // ... and stamped once the lock is held: the order of the stamps is the order the batches were
+                    // decided in (the review replays the readies by it - OnlineReviewAssessment::replayReadies())
+                    $receivedAtMs = max($receivedAtMs, RoundClock::milliseconds($this->clock->now()));
+                }
+            }
+
+            $onlineEntry = $entries[$input->roundId];
 
             if (is_string($onlineEntry)) {
                 $refused[] = ['id' => $input->id, 'reason' => $onlineEntry];
@@ -230,9 +258,28 @@ readonly final class RecordOnlineEntryEventsHandler
                 // whatever it says it is, it never takes the entry from the device that holds it; only a choice of the
                 // person does ("Use this device instead", `takeover`)
                 $letGo = $input->paired() && !$input->takesOver() && $pairs->partnersOf($message->deviceId) === [];
+                $heldElsewhere = $onlineEntry->activeDeviceId !== null && $onlineEntry->activeDeviceId !== $message->deviceId;
 
                 // ... from another device that holds it - its own ready (a newer clock) and an entry nobody holds go on as before
-                $keptFromIt = $letGo && $onlineEntry->activeDeviceId !== null && $onlineEntry->activeDeviceId !== $message->deviceId;
+                $keptFromIt = $heldElsewhere && $letGo;
+
+                // ... nor does a ready the page sent by itself (ready-step.md, OnlineAutoReadyRule): the first device of a
+                // pair/team recorded holds the entry, the other phone follows - the entry's row is locked, so of two such
+                // readies at once one is taken after the other; before the start one with the camera on takes it from a
+                // holder that got ready by itself without it. A person's tap ("I'm ready", "Use this device instead")
+                // still takes it. "Before the start" by both clocks: the phone's alone could be a clock never synced, seconds
+                // behind - its ready arriving after GO would take the entry from the one solving
+                if ($heldElsewhere && !$keptFromIt && $input->isAutomaticReady() && !$input->takesOver()) {
+                    $runStartedAtMs = RoundClock::fromRound($onlineEntry->entry->round, $now)->startedAtMs;
+                    $holder = (string) $onlineEntry->activeDeviceId;
+                    $keptFromIt = !OnlineAutoReadyRule::takesTheEntry(
+                        $holder,
+                        $message->deviceId,
+                        $input->data,
+                        $this->onlineEntryEventRepository->lastReadyOf($entryId, $holder),
+                        $runStartedAtMs === null || ($input->clientMs < $runStartedAtMs && $receivedAtMs < $runStartedAtMs),
+                    );
+                }
 
                 if (!$keptFromIt && $this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
                     $activeDeviceChanged = true;

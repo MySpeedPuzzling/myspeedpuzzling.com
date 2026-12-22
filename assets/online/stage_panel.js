@@ -16,14 +16,21 @@
  *   messages go on, with "Video can't be reached. Slides and messages still work."
  * - **Where**: before the start, after Done, after the round, without an entry (SCREENS) - never while solving, never on
  *   a device that only films (context.device().look === 'camera').
+ * - **Live** (venue-parts.md §3 "As built: Live"): the hosts' cameras, the puzzle cameras of the answer's `wall` (ids -
+ *   their video ids from `people`, which gives one only to a viewer who may watch them) and the live results with the
+ *   newest finish marked. LIVE_PUZZLES_PHONE puzzle cameras on a phone, LIVE_PUZZLES_COMPUTER from WIDE_QUERY on; the page's
+ *   video receives exactly those, at the small layer, in the panel's own puzzle box. A board signal reads the stage (the
+ *   wall: who finished leaves it) and the board again, paced like every signal; so does the round's clock changing
+ *   (the round ended: nobody solves), and so does a time limit running out (one read END_READ_AFTER_MS after
+ *   `round.endsAtMs` - nothing in the state changes then). No poll of its own. A device that only films asks for none.
  * - Typed text (names) is set as textContent only. No DOM at import; reading and timers are injected
  *   (tests/online-stage-harness.mjs).
  */
 
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
-import { stageLayout } from './stage_layout.js';
-import { drawStageResults, stageResults } from './stage_results.js';
+import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
+import { drawStageResults, newestRow, stageResults } from './stage_results.js';
 
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
 export const STAGE_MESSAGE = 'online.stage';
@@ -31,6 +38,27 @@ export const URL_ATTRIBUTE = 'data-compete-stage-url';
 export const POLL_MS = 30_000;
 // Read this long after `changesAtMs`: the server's answer is kept 1 s
 export const CHANGE_READ_AFTER_MS = 1200;
+// Live: the wall is read this long after a time limit ended the round (the server's clock says ended by then)
+export const END_READ_AFTER_MS = 1000;
+// From here on the Live scene has room for LIVE_PUZZLES_COMPUTER puzzle cameras (the lounge's computer breakpoint)
+export const WIDE_QUERY = '(min-width: 768px)';
+
+function wideByDefault() {
+    try {
+        return globalThis.matchMedia?.(WIDE_QUERY)?.matches === true;
+    } catch (e) {
+        return false;
+    }
+}
+
+/**
+ * What of the page's state says the round's clock changed (it ended, a Reset): the Live scene's wall changes with it
+ */
+export function clockKey(state) {
+    const round = state?.round ?? null;
+
+    return JSON.stringify([round?.id ?? null, round?.stopwatchStatus ?? round?.status ?? null, round?.startedAtMs ?? null, round?.stoppedAtMs ?? null]);
+}
 
 /**
  * In how long the page reads again for the answer's `changesAtMs` - null: nothing to wait for, or no clock yet
@@ -41,6 +69,21 @@ export function changeReadDelayMs(stage, serverNowMs) {
     }
 
     return Math.max(0, stage.changesAtMs - serverNowMs) + CHANGE_READ_AFTER_MS;
+}
+
+/**
+ * The moment a time limit ends the round by itself - nothing changes in the state then (the clock was not stopped), so
+ * the Live scene's wall would stay until the next read: null without a limit, once stopped, or long past
+ */
+export function roundEndsAtMs(state, serverNowMs) {
+    const round = state?.round ?? null;
+    const endsAtMs = round?.endsAtMs;
+
+    if (!Number.isFinite(endsAtMs) || Number.isFinite(round?.stoppedAtMs) || !Number.isFinite(serverNowMs) || endsAtMs + END_READ_AFTER_MS <= serverNowMs) {
+        return null;
+    }
+
+    return endsAtMs;
 }
 
 /**
@@ -72,17 +115,25 @@ export async function readStage(url, { fetch: request = (...args) => globalThis.
     }
 }
 
-export function createStagePanel({ fetch: request, readerOptions = {}, timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } } = {}) {
+export function createStagePanel({ fetch: request, readerOptions = {}, timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, wide = wideByDefault } = {}) {
     let context = null;
     let element = null;
     let parts = null;
     let reader = null;
     let poll = null;
     let change = null;
+    // Live: one read at the moment a time limit ends the round (roundEndsAtMs()), for that moment only
+    let ending = null;
+    let endsAt = null;
     let refused = null;
     let access = null;
+    let clock = null;
     let stage = null;
+    let wall = [];
     let board = null;
+    // The Live scene's newest finish: the result rows met since the first board (who → in which board)
+    let seenRows = null;
+    let boards = 0;
     let boardAsked = false;
     let offPeople = null;
     let people = null;
@@ -136,8 +187,13 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         // The page's video puts the stage's tiles here (compete_video_page.js stage()) - one box, moved, never rebuilt
         const videoBox = make('div', 'compete-live-stage__video');
+        // The Live scene: the hosts' box, the puzzle cameras' own box and the results - built once, only the results redrawn
+        const live = make('div', 'compete-live-stage__live');
+        const puzzleBox = make('div', 'compete-live-stage__puzzles');
+        puzzleBox.setAttribute('aria-label', t('stage_live_puzzles'));
+        const liveResults = make('section', 'compete-live-stage__live-results');
 
-        return { card, main, tiles, caption, line, videoBox, mainKey: null };
+        return { card, main, tiles, caption, line, videoBox, live, puzzleBox, liveResults, mainKey: null, resultsKey: null };
     };
 
     const hostName = (ref) => {
@@ -155,11 +211,33 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         const page = video();
         const status = page?.loungeStatus?.() ?? null;
-        const layout = stageLayout({ stage, video: status === null ? null : { inHall: status.inHall === true, unreachable: status.unreachable === true } });
+        const isLive = stage?.scene === 'live';
+        const videoState = status === null ? null : {
+            inHall: status.inHall === true,
+            unreachable: status.unreachable === true,
+            // Live only: whose camera the hall has now - a puzzle camera that is not there takes no place in the grid
+            ...(isLive ? { cameras: hallCameras(page) } : {}),
+        };
+        const layout = stageLayout({
+            stage,
+            video: videoState,
+            // `people` gives a video id only to a viewer who may watch that person - nobody else's picture is asked for
+            wall: isLive ? wall.map((ref) => ({ kind: ref.kind, video: people?.personById?.(ref.id)?.video ?? null })) : [],
+            puzzleSlots: safeWide() ? LIVE_PUZZLES_COMPUTER : LIVE_PUZZLES_PHONE,
+        });
+        // A device that only films shows no stage: nothing of the wall is asked for there either
+        const puzzles = filmingOnly() ? [] : layout.puzzles.map((tile) => tile.video);
 
         // The page's video receives what the layout shows - and whether the hosts are heard, even when nothing shows
         try {
-            page?.stage?.({ cameras: layout.videos.cameras, screen: layout.videos.screen, live: stage?.live === true, container: parts.videoBox });
+            page?.stage?.({
+                cameras: layout.videos.cameras,
+                screen: layout.videos.screen,
+                live: stage?.live === true,
+                container: parts.videoBox,
+                puzzles,
+                puzzleContainer: puzzles.length > 0 ? parts.puzzleBox : null,
+            });
         } catch (e) {
             // The video never breaks the stage
         }
@@ -179,9 +257,19 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         if (mainKey !== parts.mainKey) {
             parts.mainKey = mainKey;
+            parts.resultsKey = null;
             const kind = layout.main?.kind ?? 'logo';
 
-            if (kind === 'video') {
+            if (kind === 'live') {
+                // One structure for the whole scene: the hosts' box and the puzzle box stay (their videos keep playing)
+                if (parts.videoBox.parentNode !== parts.live || parts.puzzleBox.parentNode !== parts.live) {
+                    parts.live.replaceChildren(parts.videoBox, parts.puzzleBox, parts.liveResults);
+                }
+
+                if (parts.live.parentNode !== parts.main) {
+                    parts.main.replaceChildren(parts.live);
+                }
+            } else if (kind === 'video') {
                 parts.main.replaceChildren(parts.videoBox);
             } else if (kind === 'slide') {
                 const img = make('img', 'compete-live-stage__slide');
@@ -216,8 +304,16 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             }
         }
 
+        if (layout.main?.kind === 'live') {
+            drawLive(layout);
+        } else {
+            parts.videoBox.hidden = false;
+        }
+
         // The small cameras stand in the video box too (the page's video puts its tiles there) - only the box moves
-        if (layout.main?.kind !== 'video' && layout.tiles.length > 0) {
+        if (layout.main?.kind === 'live') {
+            parts.tiles.replaceChildren();
+        } else if (layout.main?.kind !== 'video' && layout.tiles.length > 0) {
             if (parts.videoBox.parentNode !== parts.tiles) {
                 parts.tiles.replaceChildren(parts.videoBox);
             }
@@ -231,17 +327,72 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         parts.line.hidden = layout.line === null;
         parts.line.textContent = layout.line === null ? '' : t('stage_video_down');
 
-        // The results scene reads the board once it shows
-        if (layout.scene === 'results' && !boardAsked) {
+        // The results scene (and Live) reads the board once it shows
+        if ((layout.scene === 'results' || layout.scene === 'live') && !boardAsked) {
             boardAsked = true;
             readBoard();
+        }
+    };
+
+    const hallCameras = (page) => {
+        try {
+            const list = page?.loungeCameras?.();
+
+            return Array.isArray(list) ? list.map((entry) => entry?.identity).filter((identity) => typeof identity === 'string') : undefined;
+        } catch (e) {
+            return undefined;
+        }
+    };
+
+    const safeWide = () => {
+        try {
+            return wide() === true;
+        } catch (e) {
+            return false;
+        }
+    };
+
+    // The Live scene: the boxes say what they hold (the page's CSS lays them out), the results under or beside them
+    const drawLive = (layout) => {
+        parts.live.dataset.hosts = String(layout.tiles.length);
+        parts.live.dataset.puzzles = String(layout.puzzles.length);
+        parts.videoBox.hidden = layout.tiles.length === 0;
+        parts.puzzleBox.hidden = layout.puzzles.length === 0;
+
+        const rows = stageResults(board, (id) => people?.personById?.(id) ?? null);
+        const newest = newestRow(rows, seenRows);
+        const key = JSON.stringify([rows, newest]);
+
+        if (key === parts.resultsKey) {
+            return;
+        }
+
+        parts.resultsKey = key;
+        const title = make('h2', 'compete-live-stage__title');
+        title.textContent = t('stage_results');
+        parts.liveResults.replaceChildren(title, drawStageResults(element.ownerDocument, rows, { block: 'compete-live-stage', empty: t('stage_no_results'), newest }));
+    };
+
+    // Which rows this page met in which board - the first board's are nobody's news
+    const meetRows = () => {
+        boards += 1;
+        seenRows ??= new Map();
+
+        for (const row of stageResults(board, (id) => people?.personById?.(id) ?? null)) {
+            if (!seenRows.has(row.who)) {
+                seenRows.set(row.who, boards === 1 ? 0 : boards);
+            }
         }
     };
 
     const readBoard = async () => {
         try {
             const read = await context?.api?.board?.();
-            board = read?.kind === 'ok' ? read.data : board;
+
+            if (read?.kind === 'ok') {
+                board = read.data;
+                meetRows();
+            }
         } catch (e) {
             // The last answer stays
         }
@@ -279,7 +430,12 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             stage = null;
             refused = null;
             access = null;
+            clock = null;
+            endsAt = null;
+            wall = [];
             board = null;
+            seenRows = null;
+            boards = 0;
             boardAsked = false;
             parts = build();
             parts.card.hidden = true;
@@ -291,13 +447,17 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                     if (read !== null) {
                         stage = read.stage ?? null;
                         refused = typeof read.refused === 'string' ? read.refused : null;
+                        // The Live scene's puzzle cameras - each answer says them anew, none with a refusal or another scene
+                        wall = stage?.scene === 'live' && refused === null && Array.isArray(read.wall)
+                            ? read.wall.filter((ref) => ref?.kind === 'participant' && typeof ref.id === 'string').map((ref) => ({ kind: 'participant', id: ref.id.toLowerCase() }))
+                            : [];
                     }
 
                     // Before drawing: whatever happens there, the page asks again
                     arm();
 
                     if (read !== null) {
-                        if (stage?.scene !== 'results') {
+                        if (stage?.scene !== 'results' && stage?.scene !== 'live') {
                             boardAsked = false;
                         }
 
@@ -320,6 +480,42 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             }
 
             access = key;
+
+            // Live: the round's clock changed (it ended - nobody solves now): its wall, paced like a signal
+            const nextClock = clockKey(state);
+
+            if (clock !== null && nextClock !== clock && stage?.scene === 'live') {
+                reader?.signal();
+            }
+
+            clock = nextClock;
+
+            // ... and a time limit ends it with no change in the state: one read just after that moment
+            const nextEnd = roundEndsAtMs(state, serverNow());
+
+            if (nextEnd !== endsAt) {
+                const now = serverNow();
+                // An update seen past the end before the timer fired (a late timer, a throttled tab) still reads
+                const endPassed = ending !== null && nextEnd === null && endsAt !== null && Number.isFinite(now) && endsAt + END_READ_AFTER_MS <= now;
+                timers.clear(ending);
+                ending = null;
+                endsAt = nextEnd;
+
+                if (endPassed && stage?.scene === 'live') {
+                    reader?.signal();
+                }
+
+                if (nextEnd !== null && Number.isFinite(now)) {
+                    ending = timers.set(() => {
+                        ending = null;
+
+                        if (stage?.scene === 'live') {
+                            reader?.signal();
+                        }
+                    }, Math.max(0, nextEnd - now) + END_READ_AFTER_MS);
+                }
+            }
+
             draw();
         },
 
@@ -330,7 +526,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         received(data) {
             if (data?.type === STAGE_MESSAGE) {
                 reader?.signal();
-            } else if (data?.type === 'online.board' && stage?.scene === 'results') {
+            } else if (data?.type === 'online.board' && (stage?.scene === 'results' || stage?.scene === 'live')) {
                 boardAsked = false;
                 reader?.signal();
             } else if (data?.type === 'online.board' && refused === 'still_solving') {
@@ -348,8 +544,11 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             reader = null;
             timers.clear(poll);
             timers.clear(change);
+            timers.clear(ending);
             poll = null;
             change = null;
+            ending = null;
+            endsAt = null;
             offPeople?.();
             offPeople = null;
 
@@ -365,7 +564,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             context = null;
             people = null;
             stage = null;
+            wall = [];
             board = null;
+            seenRows = null;
         },
 
         /** For the harness: whether the stage shows now */

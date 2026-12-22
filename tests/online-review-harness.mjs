@@ -32,7 +32,7 @@ import {
     lookLine,
     mainConfirmation,
 } from '../assets/online/review_logic.js';
-import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
+import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, endedLeadsTo, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
 import {
     agoParts,
     countsOf,
@@ -788,10 +788,17 @@ scenarios['control room: the number beside the clock and "Review · N"'] = () =>
     assert.deepEqual(summaryOf(counts, 'waiting', views), { key: 'ready', count: 20, of: 24, ahead: 0, offline: 2 });
     assert.deepEqual(summaryOf(counts, 'scheduled', views), { key: 'ready', count: 20, of: 24, ahead: 0, offline: 2 });
     assert.deepEqual(summaryOf(counts, 'running', views), { key: 'finished', count: 9, of: 24, ahead: 0, offline: 2 });
+    // Without the "I'm ready" step (ready-step.md) every page is ready by itself: before the start, who is here now
+    assert.deepEqual(summaryOf(counts, 'waiting', views, { asksReady: false }), { key: 'present', count: 19, of: 24, ahead: 0, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'scheduled', views, { asksReady: false }), { key: 'present', count: 19, of: 24, ahead: 0, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'running', views, { asksReady: false }), { key: 'finished', count: 9, of: 24, ahead: 0, offline: 2 });
     assert.equal(summaryOf(counts, 'ended', views).offline, 0, 'after the end nobody is chased');
     assert.equal(summaryOf(counts, 'running').offline, 0);
     assert.equal(waitingForReview([{ finished: true, confirmed: false }, { finished: true, confirmed: true }, { finished: false, confirmed: false }]), 1);
     assert.equal(waitingForReview(null), 0);
+    // After the end the solid button is "Publish results" once nothing waits for a review
+    assert.equal(endedLeadsTo(0), 'publish');
+    assert.equal(endedLeadsTo(1), 'review');
 };
 
 scenarios['control room: whoever solved the round in advance is nobody to wait for - no alarm, counted apart'] = () => {

@@ -108,7 +108,9 @@ final class ApiVenueController extends AbstractController
             'ageMs' => $ageMs,
             'lounge' => $lounge,
             // The Puzzle wall (F2): those of the link's round still solving, whose camera this viewer may watch
-            'wall' => $this->loungeWall->forViewer($access, $blocked),
+            // ... who blocked the player: read with their other relations above, one statement for the cameras, the tables
+            // and the wall together
+            'wall' => $this->loungeWall->forViewer($access, $blocked, static fn (): array => $blockers),
             'me' => [
                 'id' => $self,
                 'refused' => $refusal,

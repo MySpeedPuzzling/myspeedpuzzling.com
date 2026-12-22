@@ -5,8 +5,9 @@
  * - **Get ready** (checklist, waiting): the switch, on at first. The server keeps it
  *   (`competition_participant.online_result_to_profile`; never answered counts as on - Jan, 2026-12-18 - and the
  *   server answers it as on): nothing is stored until the person taps it.
- *   A guest, or a name merely picked from the list, gets one sentence instead
- *   (results go to a profile only for somebody taking part with their account).
+ *   A guest, or a name merely picked from the list, gets nothing on any screen (results go to a profile only for
+ *   somebody taking part with their account - the welcome screen's "Sign in to keep this result" says it; until
+ *   2026-12-21 the panel repeated a sentence about it on five screens).
  * - **After Done** (finished, time up, after - lent into the result window by result_panel.js): what became of the
  *   result (on the profile + its link / shown at the reveal / why not / on its way), the switch, "Was this your first
  *   try?" with Yes and No - **nothing preselected**, never assumed - and the finish photo that goes with it (the
@@ -286,12 +287,11 @@ export function createProfilePanel({
             const box = document.createElement('div');
             box.className = 'compete-profile';
 
+            // A guest (or a name merely picked from the list): nothing here (2026-12-21) - the same 18 words in a card on
+            // every screen, the moment of finishing too, said nothing new: the welcome screen's "Sign in to keep this
+            // result on your profile" already says it
             if (this.answer.offered !== true) {
-                const line = document.createElement('p');
-                line.className = 'compete-profile__guest form-text';
-                line.textContent = t('profile_guest');
-                box.append(line);
-                this.element.replaceChildren(box);
+                this.element.replaceChildren();
 
                 return;
             }

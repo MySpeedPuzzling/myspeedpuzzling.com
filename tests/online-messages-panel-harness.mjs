@@ -477,6 +477,49 @@ const scenarios = {
         assert.equal(polling.reads.length, 3, 'nothing after unmount');
     },
 
+    "after a recorded finish no \"I'm done\" - the round still runs, the page holds the person's own time": async () => {
+        const scene = setUp();
+        scene.context.result = () => ({ seconds: 147, caption: 'saved' });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'finished' });
+        linkButton(scene.element).click();
+        const box = scene.element.children[3];
+        assert.equal(box.open, true);
+        assert.equal(box.children.find((node) => node._text?.startsWith("I'm done")), undefined, 'no second time report');
+        assert.ok(box.children.find((node) => node._text === TEXTS.messages_problem), '"I have a problem" stays');
+        assert.ok(box.find((node) => node.tagName === 'textarea'), 'and the text field');
+        box.find((node) => node._text === TEXTS.messages_cancel).click();
+
+        // Undone, or "Keep puzzling": back on `running` - the result painted before may still be there, the chip and
+        // its time claim are exactly as before
+        scene.panel.update(running(), { screen: 'running' });
+        linkButton(scene.element).click();
+        const done = box.children.find((node) => node._text?.startsWith("I'm done"));
+        assert.equal(done?._text, "I'm done - my time is 00:12:34", 'after an undo: the chip with the time at the tap');
+        done.click();
+        await scene.timers.advance(0);
+        assert.deepEqual(scene.sent, [{ id: scene.sent[0].id, roundId: ROUND, kind: 'done', text: null, claimedMs: STARTED_AT + 754_321 }]);
+        scene.panel.unmount();
+    },
+
+    'one sheet at a time: opening "Message the hosts" closes the lounge\'s open chat': async () => {
+        const scene = setUp();
+        const chat = { open: true, close() { this.open = false; } };
+        const asked = [];
+        scene.doc.querySelectorAll = (selector) => {
+            asked.push(selector);
+
+            return selector === 'dialog.compete-lounge__box[open]' && chat.open ? [chat] : [];
+        };
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        linkButton(scene.element).click();
+        assert.equal(scene.element.children[3].open, true, 'the hosts\' sheet is open');
+        assert.equal(chat.open, false, 'the chat went');
+        assert.deepEqual(asked, ['dialog.compete-lounge__box[open]']);
+        scene.panel.unmount();
+    },
+
     "the link shows where a puzzler needs it, never in a preview, and keeps the tap's moment and time": async () => {
         const scene = setUp();
         scene.panel.mount(scene.element, scene.context);

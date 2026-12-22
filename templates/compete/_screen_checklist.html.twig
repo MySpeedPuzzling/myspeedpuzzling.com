@@ -36,24 +36,7 @@
 
     <ul class="compete-checks">
         {% for row in check_rows %}
-            <li class="compete-check" data-compete-check="{{ row.name }}" data-level="warn"{% if row.camera_only ?? false %} data-camera-only{% endif %}>
-                <i class="bi {{ row.icon }} compete-check-icon" aria-hidden="true"></i>
-                <div class="compete-check-body">
-                    <span class="compete-check-label">{{ row.label|trans }}</span>
-                    <span class="compete-check-detail" data-compete-check-detail></span>
-                    {% if row.name == 'camera' %}
-                        <span class="compete-check-actions">
-                            <button type="button" class="btn btn-sm btn-primary" data-compete-show="cameraRetry" data-action="compete#restartCamera" hidden>{{ 'compete.checklist.camera_try_again'|trans }}</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
-                        </span>
-                    {% elseif row.name == 'emptyMat' %}
-                        <span class="compete-check-hint">{{ 'compete.checklist.empty_mat_hint'|trans }}</span>
-                        <span class="compete-check-actions">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-compete-show="emptyMatButton" data-action="compete#takeEmptyMat" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
-                        </span>
-                    {% endif %}
-                </div>
-            </li>
+            {{ include('compete/_check_row.html.twig', {row: row}, with_context = false) }}
         {% endfor %}
         {%~ if detection is defined and detection is not null %}
         {{ include('compete/_detection_check.html.twig') }}

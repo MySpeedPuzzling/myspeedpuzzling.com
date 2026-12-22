@@ -22,7 +22,7 @@
 
 {% block content %}
     <div class="online-join" data-venue-state="form">
-        {{ include('online_venue/_head.html.twig') }}
+        {{ include('online_venue/_head.html.twig', {send_link_below: true}) }}
 
         {% if notice %}
             <div class="alert alert-light border" role="status" data-venue-notice>{{ notice|trans }}</div>
@@ -132,5 +132,8 @@
                 <a href="{{ login_url }}">{{ 'online_venue.sign_in'|trans }}</a>
             </p>
         {% endif %}
+
+        {# Under the form, quiet: who came to compete live never wonders whether they are "not there live" #}
+        {{ include('online_venue/_send_time_link.html.twig', {send_link_quiet: true}) }}
     </div>
 {% endblock %}

@@ -713,6 +713,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
             'choose people, pairs' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser']],
             'choose people, team' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=team&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser']],
             'choose people in the apps' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []', 'HTTP_TURBO_FRAME' => 'line-up-chooser']],
+            'insights, set up a team' => ['/en/insights/pairs-and-teams/people', ['HTTP_TURBO_FRAME' => 'insights-line-up-people']],
+            'insights, a team with her code' => ['/en/insights/pairs-and-teams/people?with[]=PLAYER2', ['HTTP_TURBO_FRAME' => 'insights-line-up-result']],
             'estimates for' => ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for']],
             'list with the pair stored' => ['/en/wish-list/' . $viewer, []],
         ];
@@ -3903,6 +3905,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Find results with you" (docs/features/pairs-and-teams/guest-claims.md): a private player's guests are offered
+     * only to the people on her allow list - for anybody else she is not there, and her preview is not found.
+     */
+    public function testAPrivatePlayersGuestsAreOfferedOnlyToHerAllowList(): void
+    {
+        $browser = self::createClient();
+        // Jane saved pairs with "Michael" (her friend's first name) and "John" (a stranger's)
+        foreach ([['Michael', '01:00:00'], ['John', '01:10:00']] as [$guest, $time]) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AddPuzzleSolvingTime(
+                timeId: Uuid::uuid7(),
+                userId: PlayerFixture::PLAYER_PRIVATE_USER_ID,
+                puzzleId: PuzzleFixture::PUZZLE_1500_01,
+                competitionId: null,
+                time: $time,
+                comment: null,
+                finishedPuzzlesPhoto: null,
+                groupPlayers: [$guest],
+                finishedAt: null,
+                firstAttempt: false,
+                unboxed: false,
+            ));
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $browser->request('GET', '/en/pairs-and-teams/find-me?person=' . urlencode('#player2'));
+        self::assertStringContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), 'No canary: her guest is not offered to her friend.');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/en/pairs-and-teams/find-me?person=' . urlencode('#player2'));
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::OWNER_NAME, $content, 'A private player is offered to somebody not on her allow list.');
+        self::assertStringNotContainsString(self::OWNER, $content, 'A private player\'s id is on the page of somebody not on her allow list.');
+        $browser->request('GET', '/en/pairs-and-teams/find-me/' . self::OWNER . '?guest=' . urlencode('g:john'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
      * Giveaways of an online event (venue-parts.md §6): a private winner keeps the name the event's list has (as the
      * official results show it) and nothing of the profile - no link, no id - except for the friend on the allow list
      */
@@ -3963,6 +4003,34 @@ final class PrivateProfileCanaryTest extends WebTestCase
             foreach ([self::OWNER, self::OWNER_NAME, 'player2', '_player'] as $needle) {
                 self::assertStringNotContainsStringIgnoringCase($needle, $content, "{$read}: {$needle}");
             }
+        }
+    }
+
+    /**
+     * The stage's Live scene (venue-parts.md §3 "As built: Live") follows the lounge's Puzzle wall: a public puzzler still
+     * solving is on a finisher's wall by the event's participant id only; a private one the finisher may not see is not
+     * on it at all - nor their player id, name or code
+     */
+    public function testTheStagesLiveSceneCarriesNothingOfAPrivatePuzzler(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', (string) $browser->getResponse()->getContent(), 'a public solver is not on the wall - it is no canary.');
+
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::OWNER, version: 3);
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"scene":"live"', $content);
+        self::assertStringContainsString('"wall":[]', $content, 'a private puzzler is on the wall of somebody not on their allow list');
+
+        foreach ([self::OWNER, self::OWNER_NAME, 'player2', '_player', OnlineRoundsFixture::PARTICIPANT_ANONYMOUS] as $needle) {
+            self::assertStringNotContainsStringIgnoringCase($needle, $content, $needle);
         }
     }
 }

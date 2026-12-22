@@ -90,7 +90,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   start, 6 h, or its countdown (writes the host's moment too). State `nextRound` / `earlierRounds`, only then; panels
   `next_round`, `earlier_rounds` (the link's own entries only); messages of both rounds; hosts see `staying`.
 - Simple-timer rounds (`camera_mode` none): control room and review get `camera=false` and show nothing of a camera; nor
-  do the intros (`*.intro_simple`; the links page while no round of the event films).
+  does the links page's intro (`*.intro_simple` while no round of the event films).
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
   shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
   `state_catch_up.js`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
@@ -296,9 +296,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
 - **Stage and studio** (venue-parts.md §3 "As built: E" - read it first): `online_stage` per event day (typed source
-  refs), `stage_layout.js` pure, participant read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit only. A host's microphone
-  is the stage's or a call (`h:…call`, always heard): `host_voices.js` alone decides. Never style `.compete-stage` (the
-  compete page's layout) - the card is `.compete-live-stage`; a RealtimeKit page back under a new peer id must rejoin.
+  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab. Live:
+  `wall` = `LoungeWall` per viewer, not in `OnlineStageView`. Host's microphone
+  is the stage's or a call (`h:…call`, always heard): `host_voices.js` decides. Never style `.compete-stage` (the
+  page's layout) - the card is `.compete-live-stage`; a page back under a new peer id must rejoin.
   A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
   video as well: `LeftStudios`); a host's change of the own
   result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.

@@ -1,0 +1,492 @@
+// The control room of an online round as the server rendered it (on stdin: a JSON object of pages by scenario), its real
+// Stimulus controller (assets/controllers/online_control_controller.js) connected in jsdom - for
+// tests/Controller/OnlineRounds/OnlineControlRoomScriptTest.php. The stopwatch's routes answer what the harness says,
+// nothing else is answered (the polls and the stream stay pending). Prints what each step left on the page, as JSON.
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM, VirtualConsole } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const bootstrapStub = 'data:text/javascript,export const Modal = { getOrCreateInstance: () => ({ show() {}, hide() {} }) };';
+// The live video console (its own chunk, RealtimeKit behind it): only what the controller calls
+const consoleStub = 'data:text/javascript,export class ConsoleVideo { start() {} close() {} received() {} arrange(shown) { return shown; } dropTile() {} afterGrid() {} updateTile() {} }';
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        if (specifier === 'bootstrap') return { url: bootstrapStub, format: 'module', shortCircuit: true };
+        if (specifier === '../online/console_video.js') return { url: consoleStub, format: 'module', shortCircuit: true };
+
+        return nextResolve(specifier, context);
+    },
+});
+
+const pages = JSON.parse(readFileSync(0, 'utf8'));
+const errors = [];
+const results = {};
+const { Application } = await import(stimulusUrl);
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/**
+ * One page in its own window: the controller connected, `answer(url, body)` deciding what the stopwatch's routes say
+ */
+async function open(html, { prepareState = null } = {}) {
+    const { window } = new JSDOM(html, { url: 'https://msp.test/en/online-rounds/r/control', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+
+    // The page's own state changed before the controller reads it (the server's clock is the test clock, this one is not)
+    if (prepareState !== null) {
+        const script = window.document.querySelector('[data-online-control-target="initialState"]');
+        script.textContent = JSON.stringify(prepareState(JSON.parse(script.textContent)));
+    }
+
+    for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData', 'getComputedStyle']) {
+        globalThis[name] = name === 'window' ? window : window[name];
+    }
+
+    window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    window.confirm = () => true;
+    window.HTMLElement.prototype.scrollIntoView = () => {};
+    globalThis.EventSource = window.EventSource = class { addEventListener() {} removeEventListener() {} close() {} };
+    window.addEventListener('error', (event) => errors.push(String(event.error ?? event.message)));
+
+    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }) };
+    const room = window.document.querySelector('[data-controller~="online-control"]');
+    const urls = JSON.parse(room.dataset.onlineControlUrlsValue);
+    const routes = new Map([[urls.schedule, 'schedule'], [urls.cancel, 'cancel'], [urls.stop, 'stop']]);
+
+    globalThis.fetch = window.fetch = async (url, options = {}) => {
+        const route = routes.get(String(url));
+
+        if (route === undefined) {
+            return new Promise(() => {});
+        }
+
+        const body = Object.fromEntries(new URLSearchParams(String(options.body)));
+        page.posts.push({ route, body });
+        const { status, body: answer } = page.answer(route, body);
+
+        return { ok: status < 300, status, type: 'basic', json: async () => answer };
+    };
+
+    const { default: OnlineControlController } = await import('../assets/controllers/online_control_controller.js');
+    const application = new Application(window.document.documentElement);
+    application.handleError = (error, message) => errors.push(`${message}: ${error?.stack ?? error}`);
+    application.register('online-control', OnlineControlController);
+    await application.start();
+    await settle();
+
+    page.room = room;
+    page.controller = application.getControllerForElementAndIdentifier(room, 'online-control');
+    page.state = JSON.parse(room.querySelector('[data-online-control-target="initialState"]').textContent);
+    page.stop = () => application.stop();
+
+    return page;
+}
+
+/**
+ * The round's clock as the stopwatch's routes and its push say it - newer each time
+ */
+let asOf = 0;
+function clock(page, status, startedAtMs = null, stoppedAtMs = null) {
+    asOf = Math.max(asOf, page.state.asOfMs ?? 0) + 1000;
+
+    // Both forms of the times, as RoundStopwatchState says them
+    const atom = (ms) => (ms === null ? null : new Date(ms).toISOString());
+
+    return { roundId: page.state.round.id, status, startedAt: atom(startedAtMs), stoppedAt: atom(stoppedAtMs), startedAtMs, stoppedAtMs, minutesLimit: page.state.round.minutesLimit ?? 30, asOfMs: asOf };
+}
+
+// ---------------------------------------------------------------- "Reveal … at GO" before, during and after a start
+
+if (pages.reveal) {
+    const page = await open(pages.reveal);
+    const doc = page.window.document;
+    const tick = doc.querySelector('#online-control-reveal');
+    const shown = () => !doc.querySelector('[data-online-control-reveal]').hidden;
+    const mainButton = doc.querySelector('[data-action="online-control#startInTen"]');
+    const scheduleButton = doc.querySelector('form.online-control-start-at button[type="submit"]');
+    const testButton = doc.querySelector('[data-action="online-control#testStart"]');
+    // The buttons say "(test run)" while the start would reveal nothing
+    const testRun = (button) => {
+        const mark = button.querySelector('[data-online-control-test-run]');
+
+        return mark !== null && !mark.hidden;
+    };
+    const look = () => ({ shown: shown(), checked: tick.checked, disabled: tick.disabled, mainSaysTestRun: testRun(mainButton), scheduleSaysTestRun: testRun(scheduleButton), screen: page.room.dataset.screen });
+    const startInTen = () => mainButton.click();
+    const testStart = () => testButton.click();
+    const cancel = () => doc.querySelector('[data-action="online-control#cancelStart"]').click();
+    const startAt = () => doc.querySelector('form.online-control-start-at').dispatchEvent(new page.window.Event('submit', { bubbles: true, cancelable: true }));
+    // Every question the page asks, and the answer the harness gives
+    const asked = [];
+    let answerYes = true;
+    page.window.confirm = (text) => {
+        asked.push(text);
+
+        return answerYes;
+    };
+    const name = doc.querySelector('label[for="online-control-reveal"] strong').textContent;
+    const question = () => {
+        const text = asked.at(-1) ?? '';
+
+        return { namesPuzzle: text.includes(name), isTestRun: text === testButton.dataset.confirm };
+    };
+    const steps = { loaded: look(), testButton: { label: testButton.textContent.trim(), solid: testButton.classList.contains('btn-primary') } };
+    const lastPost = () => {
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { route, reveal: body?.reveal ?? null, hashSent: body?.reveal_hash === tick.dataset.revealHash, countdown: body?.countdown ?? null };
+    };
+    const scheduleIn = (ms) => (route) => (route === 'schedule' ? { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + ms) } } : { status: 200, body: { stopwatch: clock(page, null) } });
+
+    // Ticked on load, the solid button started: the reveal goes with it, the question names the puzzle; counting
+    // down the tick is away (and not usable)
+    page.answer = scheduleIn(9000);
+    startInTen();
+    await settle();
+    steps.mainStart = { ...look(), sent: lastPost(), asked: question() };
+
+    // "Cancel the start": the tick is back, ticked
+    cancel();
+    await settle();
+    steps.cancelled = { ...look(), sent: lastPost() };
+
+    // "Test start": asks its own question, sends no reveal whatever the tick says; cancelled elsewhere (the Round
+    // Stopwatch, another tab) it is back ticked by the push
+    testStart();
+    await settle();
+    steps.testStart = { ...look(), sent: lastPost(), asked: question() };
+    page.controller.received(clock(page, null));
+    await settle();
+    steps.cancelledElsewhere = look();
+
+    // "Test start" answered No: nothing goes
+    const postsBefore = page.posts.length;
+    answerYes = false;
+    testStart();
+    await settle();
+    steps.testDeclined = { ...look(), posted: page.posts.length - postsBefore };
+    answerYes = true;
+
+    // Unticked by hand: both buttons say "(test run)" and the start sends no reveal - and asks nothing
+    tick.click();
+    await settle();
+    steps.unticked = look();
+    const askedBefore = asked.length;
+    startInTen();
+    await settle();
+    steps.untickedStart = { ...look(), sent: lastPost(), asked: asked.length - askedBefore };
+    cancel();
+    await settle();
+    steps.untickedCancelled = look();
+
+    // "Start at" with the tick: the tick goes while the start is scheduled and comes back ticked after its cancel
+    page.answer = scheduleIn(3_600_000);
+    startAt();
+    await settle();
+    steps.scheduledAt = { ...look(), sent: lastPost() };
+    cancel();
+    await settle();
+    steps.scheduleCancelled = look();
+
+    // A ticked start lost on the way (offline): the tick stays as it was, the retry sends the same reveal and list
+    page.answer = () => {
+        throw new TypeError('Failed to fetch');
+    };
+    startInTen();
+    await settle();
+    steps.offline = { ...look(), sent: lastPost() };
+    page.answer = scheduleIn(9000);
+    startInTen();
+    await settle();
+    steps.offlineRetry = { ...look(), sent: lastPost() };
+    cancel();
+    await settle();
+
+    // A start the server refuses for another reason (offline, a moment in the past): the tick stays as it was - the
+    // retry is the real start again, never a test run by accident
+    page.answer = () => ({ status: 422, body: { error: 'start_in_the_past' } });
+    startAt();
+    await settle();
+    steps.failedStart = look();
+
+    // A test run that ran, then Reset (on the Round Stopwatch): waiting again - ticked again, its hash holds (a reset
+    // brings the stopwatch back to the state the page was drawn in; a list that changed meanwhile is refused)
+    page.controller.received(clock(page, 'running', Date.now() - 60_000));
+    await settle();
+    page.controller.received(clock(page, null));
+    await settle();
+    steps.resetAfterRun = look();
+
+    // A list changed meanwhile: refused - the tick stays off until a reload, a cancelled start later included
+    page.answer = () => ({ status: 409, body: { error: 'reveal_changed_meanwhile' } });
+    startInTen();
+    await settle();
+    steps.refused = { ...look(), sent: lastPost() };
+    page.answer = scheduleIn(9000);
+    startInTen();
+    await settle();
+    cancel();
+    await settle();
+    steps.refusedThenCancelled = look();
+
+    page.stop();
+    results.reveal = steps;
+}
+
+// ---------------------------------------------------------------- a ticked start that revealed, then Reset
+
+// The puzzle is out once the clock passed start + the round's reveal delay: back in `waiting` (a Reset on the Round
+// Stopwatch) nothing is left to reveal - no tick, no "Test start", no "(test run)", as a reload draws it; the next start
+// sends no reveal. Stopped within a delay the reveal is taken back: ticked again. A start another page made is known
+// only by the server's `reveal_not_allowed`: then the same.
+if (pages.reveal) {
+    const lookOf = (page) => {
+        const doc = page.window.document;
+        const tick = doc.querySelector('#online-control-reveal');
+        const mark = doc.querySelector('[data-action="online-control#startInTen"] [data-online-control-test-run]');
+
+        return {
+            shown: !doc.querySelector('[data-online-control-reveal]').hidden,
+            testStart: !doc.querySelector('[data-online-control-test-start]').hidden,
+            checked: tick.checked,
+            disabled: tick.disabled,
+            mainSaysTestRun: !mark.hidden,
+            screen: page.room.dataset.screen,
+        };
+    };
+    const sentOf = (page) => {
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { route, reveal: body?.reveal ?? null };
+    };
+    const openCounting = async (html) => {
+        const page = await open(html);
+        page.asked = [];
+        page.window.confirm = (text) => {
+            page.asked.push(text);
+
+            return true;
+        };
+        page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+
+        return page;
+    };
+    const press = async (page) => {
+        page.window.document.querySelector('[data-action="online-control#startInTen"]').click();
+        await settle();
+    };
+    const push = async (page, ...clockArgs) => {
+        page.controller.received(clock(page, ...clockArgs));
+        await settle();
+    };
+    const steps = {};
+
+    // Ticked start, GO, a minute running, End, Reset
+    {
+        const page = await openCounting(pages.reveal);
+        await press(page);
+        steps.tickedStart = { ...lookOf(page), sent: sentOf(page) };
+        await push(page, 'running', Date.now() - 60_000);
+        steps.running = lookOf(page);
+        await push(page, 'stopped', Date.now() - 60_000, Date.now() - 1000);
+        steps.ended = lookOf(page);
+        await push(page, null);
+        steps.reset = lookOf(page);
+        const asked = page.asked.length;
+        await press(page);
+        steps.nextStart = { ...lookOf(page), sent: sentOf(page), asked: page.asked.length - asked };
+        page.stop();
+    }
+
+    // The round reveals 5 minutes after the start: ended after one minute, the reveal was taken back - ticked again
+    {
+        const page = await openCounting(pages.reveal.replace('data-reveal-delay-minutes="0"', 'data-reveal-delay-minutes="5"'));
+        await press(page);
+        await push(page, 'running', Date.now() - 60_000);
+        await push(page, 'stopped', Date.now() - 60_000, Date.now() - 1000);
+        await push(page, null);
+        steps.resetWithinDelay = lookOf(page);
+        await press(page);
+        steps.resetWithinDelayStart = { ...lookOf(page), sent: sentOf(page) };
+        page.stop();
+    }
+
+    // Another page's ticked start revealed it (this page only heard the clock): its ticked start is refused as nothing
+    // waits any more - the tick and "Test start" go, the next press starts without a reveal
+    {
+        const page = await openCounting(pages.reveal);
+        await push(page, 'running', Date.now() - 60_000);
+        await push(page, null);
+        steps.elsewhereReset = lookOf(page);
+        page.answer = () => ({ status: 409, body: { error: 'reveal_not_allowed' } });
+        await press(page);
+        steps.elsewhereRefused = { ...lookOf(page), sent: sentOf(page) };
+        page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+        const asked = page.asked.length;
+        await press(page);
+        steps.elsewhereNextStart = { sent: sentOf(page), asked: page.asked.length - asked };
+        page.stop();
+    }
+
+    results.revealedRun = steps;
+}
+
+// ---------------------------------------------------------------- a page opened during a ticked start's countdown
+
+// Its reveal hash is of the scheduled state, which no start after the cancel matches (SecretRevealPreview::
+// stopwatchStartHash() folds in the stopwatch and the rows' reveal moments). Its own cancel answers the hash of the
+// round after it; a cancel it only hears of keeps the tick off with "Reload the page" - the page never reloads itself.
+if (pages.scheduled) {
+    const inAnHour = (state) => {
+        const startsAtMs = Date.now() + 3_600_000;
+        const round = { ...state.round, startedAtMs: startsAtMs };
+
+        if (typeof round.startedAt === 'string') {
+            round.startedAt = new Date(startsAtMs).toISOString();
+        }
+
+        return { ...state, round };
+    };
+    const lookOf = (page) => {
+        const doc = page.window.document;
+        const tick = doc.querySelector('#online-control-reveal');
+
+        const shown = !doc.querySelector('[data-online-control-reveal]').hidden;
+
+        return {
+            shown,
+            checked: tick.checked,
+            disabled: tick.disabled,
+            // Seen: the hint and the tick's part around it
+            reload: shown && !doc.querySelector('[data-online-control-reveal-reload]').hidden,
+            screen: page.room.dataset.screen,
+        };
+    };
+    const sentOf = (page) => {
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { route, reveal: body?.reveal ?? null, hash: body?.reveal_hash ?? null };
+    };
+    const steps = {};
+
+    // Its own "Cancel the start" - the server's real answer (asOfMs moved on: the server's clock is the test clock)
+    {
+        const page = await open(pages.scheduled, { prepareState: inAnHour });
+        const doc = page.window.document;
+        steps.loaded = { ...lookOf(page), hash: doc.querySelector('#online-control-reveal').dataset.revealHash };
+        page.answer = (route) => {
+            if (route === 'cancel') {
+                const answer = structuredClone(pages.cancelAnswer);
+                answer.stopwatch.asOfMs = clock(page, null).asOfMs;
+
+                return { status: 200, body: answer };
+            }
+
+            return { status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } };
+        };
+        doc.querySelector('[data-action="online-control#cancelStart"]').click();
+        await settle();
+        steps.cancelled = lookOf(page);
+        doc.querySelector('#online-control-reveal').checked = true;
+        doc.querySelector('[data-action="online-control#startInTen"]').click();
+        await settle();
+        steps.tickedStart = { ...lookOf(page), sent: sentOf(page) };
+        page.stop();
+    }
+
+    // A cancel it only hears of (the Round Stopwatch, another device): no hash comes with the push
+    {
+        const page = await open(pages.scheduled, { prepareState: inAnHour });
+        const doc = page.window.document;
+        page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+        page.controller.received(clock(page, null));
+        await settle();
+        steps.cancelledElsewhere = lookOf(page);
+        doc.querySelector('[data-action="online-control#startInTen"]').click();
+        await settle();
+        steps.startAfterwards = { ...lookOf(page), sent: sentOf(page) };
+        page.stop();
+    }
+
+    results.scheduled = steps;
+}
+
+// ---------------------------------------------------------------- the Round Stopwatch of the same round: its own box
+
+// Only its reveal controller (assets/controllers/round_stopwatch_reveal_controller.js): ticked on connect when the page
+// was drawn before the start, the start forms carry the reveal, "Test start" never does
+if (pages.stopwatch) {
+    const { window } = new JSDOM(pages.stopwatch, { url: 'https://msp.test/en/manage-round-stopwatch/r', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+
+    for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent']) {
+        globalThis[name] = name === 'window' ? window : window[name];
+    }
+
+    window.confirm = () => true;
+    const doc = window.document;
+    const box = doc.querySelector('#round-stopwatch-reveal');
+    // Before the (lazy) controller connects: never shown ticked - the start would carry no reveal
+    const beforeConnect = box.checked;
+    // As a restored form would have it: the controller decides
+    box.checked = false;
+    const { default: RevealController } = await import('../assets/controllers/round_stopwatch_reveal_controller.js');
+    const application = new Application(doc.documentElement);
+    application.handleError = (error, message) => errors.push(`${message}: ${error?.stack ?? error}`);
+    application.register('round-stopwatch-reveal', RevealController);
+    await application.start();
+    await settle();
+
+    // A submit as the browser sends it - kept from leaving the page; what the form carries then
+    const submit = (form) => {
+        form.addEventListener('submit', (event) => event.preventDefault(), { once: true });
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+
+        return Object.fromEntries(new window.FormData(form));
+    };
+    const startInTen = doc.querySelector('form[data-stopwatch-reveal-start] input[name="countdown"]').form;
+    const testStart = doc.querySelector('form[data-stopwatch-test-start]');
+    const sentOf = (fields) => ({ countdown: fields.countdown ?? null, reveal: fields.reveal ?? null, hash: typeof fields.reveal_hash === 'string' });
+    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
+    steps.startInTen = sentOf(submit(startInTen));
+    steps.testStart = sentOf(submit(testStart));
+    box.click();
+    steps.unticked = { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null, sent: sentOf(submit(startInTen)) };
+    application.stop();
+    results.stopwatch = steps;
+}
+
+// ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")
+
+const holdLook = (page) => {
+    const hold = page.window.document.querySelector('[data-online-console="hold"]');
+
+    return { solid: hold.classList.contains('btn-danger'), outline: hold.classList.contains('btn-outline-danger'), screen: page.room.dataset.screen };
+};
+
+if (pages.talk) {
+    const page = await open(pages.talk);
+    const steps = {};
+    page.controller.received(clock(page, 'running', Date.now() - 60_000));
+    await settle();
+    steps.running = holdLook(page);
+    page.controller.received(clock(page, 'stopped', Date.now() - 60_000, Date.now() - 1000));
+    await settle();
+    steps.ended = holdLook(page);
+    page.stop();
+    results.talk = steps;
+}
+
+if (pages.ended) {
+    const page = await open(pages.ended);
+    results.ended = holdLook(page);
+    page.stop();
+}
+
+results.errors = errors;
+process.stdout.write(JSON.stringify(results));
+process.exit(0);

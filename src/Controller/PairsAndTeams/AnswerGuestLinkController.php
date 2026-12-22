@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\PairsAndTeams;
 
 use SpeedPuzzling\Web\Message\AnswerGuestLink;
+use SpeedPuzzling\Web\Repository\GuestLinkRequestRepository;
+use SpeedPuzzling\Web\Value\GuestLinkAskedBy;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +23,7 @@ final class AnswerGuestLinkController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GuestLinkRequestRepository $guestLinkRequestRepository,
     ) {
     }
 
@@ -41,10 +44,15 @@ final class AnswerGuestLinkController extends AbstractController
         assert($player !== null);
 
         $accept = $request->request->getString('answer') === 'accept';
+        // Who asked decides the words: the member answering a claim adds nothing to their own history
+        $claim = $this->guestLinkRequestRepository->get($requestId)->askedBy === GuestLinkAskedBy::Guest;
 
         $this->messageBus->dispatch(new AnswerGuestLink($requestId, $player->playerId, $accept));
 
-        $this->addFlash($accept ? 'success' : 'warning', $this->translator->trans($accept ? 'pairs_and_teams.guest_link.flash.accepted' : 'pairs_and_teams.guest_link.flash.declined'));
+        $flash = $claim
+            ? ($accept ? 'pairs_and_teams.guest_claims.flash.confirmed' : 'pairs_and_teams.guest_claims.flash.refused')
+            : ($accept ? 'pairs_and_teams.guest_link.flash.accepted' : 'pairs_and_teams.guest_link.flash.declined');
+        $this->addFlash($accept ? 'success' : 'warning', $this->translator->trans($flash));
 
         return $this->redirectToRoute($accept ? 'pairs_and_teams' : 'notifications');
     }

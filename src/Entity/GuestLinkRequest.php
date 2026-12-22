@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\GuestLinkAskedBy;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -17,9 +18,14 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 
 /**
- * "This guest of mine is you": a player asks a registered player to take the place of a guest (a name
- * without an account) in the pairs/teams they share. Nothing changes until the asked player agrees -
- * accepting puts those results into their own history (docs/features/pairs-and-teams/README.md).
+ * "This guest is that player": a guest (a name without an account) in the pairs/teams of `requester` is the
+ * registered player `target`. Either side may start it (`askedBy`, docs/features/pairs-and-teams/guest-claims.md):
+ *
+ * - the member ("They have an account now") - the player answers;
+ * - the player themselves ("Find results with you") - the member answers, because the results are theirs.
+ *
+ * Nothing changes until whoever was asked agrees - accepting puts those results into the player's own history.
+ * `requester` is always the member whose pairs/teams hold the guest, whoever asked.
  */
 #[Entity]
 #[Index(columns: ['requester_id', 'guest_key'])]
@@ -55,7 +61,26 @@ class GuestLinkRequest
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $requestedAt,
+        #[Immutable]
+        #[Column(type: Types::STRING, length: 10, enumType: GuestLinkAskedBy::class, options: ['default' => 'member'])]
+        public GuestLinkAskedBy $askedBy = GuestLinkAskedBy::Member,
     ) {
+    }
+
+    /**
+     * Who may answer: whoever did not ask.
+     */
+    public function answerer(): Player
+    {
+        return $this->askedBy === GuestLinkAskedBy::Guest ? $this->requester : $this->target;
+    }
+
+    /**
+     * Who is told about a yes: whoever asked.
+     */
+    public function asker(): Player
+    {
+        return $this->askedBy === GuestLinkAskedBy::Guest ? $this->target : $this->requester;
     }
 
     public function isPending(): bool

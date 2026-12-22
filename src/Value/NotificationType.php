@@ -40,10 +40,17 @@ enum NotificationType: string
 
     // A pair/team the player belongs to was named or renamed by another member
     case PuzzlingTeamRenamed = 'PuzzlingTeamRenamed';
+    // Another player put the player on many of their results at once - one per pair/team, whatever the number of results
+    // (docs/features/my-data.md "Many at once: who solved them")
+    case ResultsSharedWithYou = 'ResultsSharedWithYou';
 
     // "This guest of mine is you" - asked, and agreed to (GuestLinkRequest)
     case GuestLinkRequested = 'GuestLinkRequested';
     case GuestLinkAccepted = 'GuestLinkAccepted';
+    // "That guest was me" - the player asks the member who saved the results, and the member agreed
+    // (docs/features/pairs-and-teams/guest-claims.md)
+    case GuestClaimRequested = 'GuestClaimRequested';
+    case GuestClaimAccepted = 'GuestClaimAccepted';
 
     // A round's official results were published for the first time and the player has a finished result in it
     case OfficialResultPublished = 'OfficialResultPublished';

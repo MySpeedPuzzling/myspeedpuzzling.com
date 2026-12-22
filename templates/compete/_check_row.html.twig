@@ -1,0 +1,22 @@
+{#
+    One row of the set-up checks (README §5.5, compete_flow.js checklistRows()) - on the Get ready screen, and in the lobby
+    of a round that does not ask for "I'm ready" (_lobby_setup.html.twig, ready-step.md). The page paints every copy.
+#}
+<li class="compete-check" data-compete-check="{{ row.name }}" data-level="warn"{% if row.camera_only ?? false %} data-camera-only{% endif %}>
+    <i class="bi {{ row.icon }} compete-check-icon" aria-hidden="true"></i>
+    <div class="compete-check-body">
+        <span class="compete-check-label">{{ row.label|trans }}</span>
+        <span class="compete-check-detail" data-compete-check-detail></span>
+        {% if row.name == 'camera' %}
+            <span class="compete-check-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-compete-show="cameraRetry" data-action="compete#restartCamera" hidden>{{ 'compete.checklist.camera_try_again'|trans }}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
+            </span>
+        {% elseif row.name == 'emptyMat' %}
+            <span class="compete-check-hint">{{ 'compete.checklist.empty_mat_hint'|trans }}</span>
+            <span class="compete-check-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-compete-show="emptyMatButton" data-action="compete#takeEmptyMat" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
+            </span>
+        {% endif %}
+    </div>
+</li>

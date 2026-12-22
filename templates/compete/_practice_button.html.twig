@@ -1,13 +1,8 @@
 {#
-    The practice round's way in (README §5.5 "Practice mode") - shown while nothing real is coming. The after screen
-    passes `practice_hint: false`: the round is over, "any time before the round" would read wrong there (stream RP) - the
-    practice screen itself says nothing is sent. Once the round is over the script takes the hint away elsewhere too.
+    The practice round's way in (README §5.5 "Practice mode") - shown while nothing real is coming. A quiet text link
+    (2026-12-21, puzzler quick wins): it must never compete with "I'm ready", and the practice screen itself says
+    nothing is sent. Not on the after screen: the round is over, a practice makes no sense there.
 #}
 <div class="compete-practice-entry" data-compete-show="practiceButton">
-    <button type="button" class="btn btn-outline-secondary" data-action="compete#startPractice">
-        <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'compete.page.practice_button'|trans }}
-    </button>
-    {%~ if practice_hint ?? true %}
-    <p class="small text-muted mb-0" data-compete-show="practiceHint"{% if (state.round.status ?? null) == 'ended' %} hidden{% endif %}>{{ 'compete.page.practice_hint'|trans }}</p>
-    {%~ endif %}
+    <button type="button" class="btn btn-link btn-sm compete-practice-entry__link" data-action="compete#startPractice">{{ 'compete.page.practice_button'|trans }}</button>
 </div>

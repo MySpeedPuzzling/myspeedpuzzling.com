@@ -43,6 +43,9 @@ final class OnlineRoundSettingsFormData
     // The round publishes its results by itself at the end (venue-parts.md §2 "Publishing")
     public bool $publishesItself = false;
 
+    // "Ask puzzlers to tap I'm ready" (ready-step.md) - on for every new round
+    public bool $asksReady = true;
+
     // Days for sending in an unofficial result after the round (venue-parts.md §5), 0 = none
     #[Assert\NotNull]
     #[Assert\Range(min: 0, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
@@ -80,6 +83,7 @@ final class OnlineRoundSettingsFormData
         $data->videoEnabled = $onlineRound->videoEnabled;
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
         $data->publishesItself = $onlineRound->publishesItself;
+        $data->asksReady = $onlineRound->asksReady;
         $data->unofficialDays = $onlineRound->unofficialDays;
 
         return $data;

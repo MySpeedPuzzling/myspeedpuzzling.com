@@ -66,6 +66,8 @@ const VOICES_TRUSTED_LONGER_MS = 6000;
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered', ...SETTING_UP]);
 // F2: the views of the cameras, the tiles of one page, how often the cameras of the room are looked at again
 export const TABS = Object.freeze(['speaker', 'everyone', 'wall']);
+// "8 of 12 microphones open" is said from this many on - below it nobody needs the count (2026-12-21)
+export const VOICES_COUNTED_FROM = 8;
 export const PAGE_TILES_WIDE = 16;
 export const PAGE_TILES_NARROW = 4;
 export const WIDE_QUERY = '(min-width: 768px)';
@@ -510,7 +512,8 @@ export function createLoungePanel({
         line.setAttribute('role', 'status');
 
         const voice = make('div', 'compete-lounge__voice');
-        const mic = make('button', 'btn btn-primary btn-sm compete-lounge__mic');
+        // Outlined like the other controls (a solid red Microphone read as "danger / do this now"), solid only while on
+        const mic = make('button', 'btn btn-outline-primary btn-sm compete-lounge__mic');
         mic.type = 'button';
         mic.addEventListener('click', () => micPressed());
         const hand = make('button', 'btn btn-outline-secondary btn-sm compete-lounge__hand');
@@ -584,6 +587,11 @@ export function createLoungePanel({
         openChat.type = 'button';
         openChat.addEventListener('click', () => {
             if (!box.open) {
+                // One sheet at a time: "Message the hosts" goes (its own close listener keeps the typed text)
+                for (const sheet of element.ownerDocument.querySelectorAll?.('dialog.compete-messages__box[open]') ?? []) {
+                    sheet.close();
+                }
+
                 box.show();
                 text.focus?.();
             }
@@ -608,7 +616,11 @@ export function createLoungePanel({
         send.type = 'submit';
         const close = make('button', 'btn btn-link btn-sm', context.t('lounge_close'));
         close.type = 'button';
-        close.addEventListener('click', () => box.close());
+        close.addEventListener('click', () => {
+            box.close();
+            // A closed lounge's card goes with its last open chat
+            draw();
+        });
         const refusal = make('p', 'small mb-0 compete-lounge__said');
         refusal.setAttribute('role', 'status');
         // Why there is no Send box (taken out, banned, the lounge closed): the lines read so far stay above it
@@ -1204,18 +1216,31 @@ export function createLoungePanel({
             line = context.tc('lounge_in_line', view.place);
         } else if (view.state === 'forced') {
             line = context.t('lounge_hands_only');
-        } else {
+        } else if (lounge.voices.length >= VOICES_COUNTED_FROM) {
+            // "0 of 12 microphones open" meant nothing to anybody while it was low - said only once it matters
             line = context.tc('lounge_voices', lounge.voices.length, { max: lounge.maxVoices });
         }
 
         parts.line.textContent = said !== '' ? `${line} ${said}` : line;
-        parts.card.hidden = lounge === null;
-
+        // A closed lounge is not a box that says "nothing here" on the lobby: the card waits hidden until it opens. Its
+        // chat ends with it (the server refuses every line) - but a chat box open when it closed stays, with the lines
+        // read and the calm line why there is no Send box, until the person closes it
+        parts.card.hidden = lounge === null || (view.state === 'off' && view.reason === 'closed' && parts.box.open !== true);
+        // Why this person may not be in now (closed, taken_out = also a ban, still_solving), '' while the lounge lets them
+        // in - the result window's "Go to the lounge" reads it (result_panel.js openLounge())
+        parts.card.setAttribute('data-lounge-out', view.state === 'off' ? String(view.reason ?? 'off') : '');
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
-        parts.mic.textContent = view.state === 'speaking' ? context.t('lounge_mic_stop') : context.t('lounge_mic');
-        parts.mic.setAttribute('aria-pressed', view.state === 'speaking' ? 'true' : 'false');
+        const micOn = view.state === 'speaking';
+        const micIcon = element.ownerDocument.createElement('i');
+        micIcon.className = `bi ${micOn ? 'bi-mic-fill' : 'bi-mic-mute'} me-1`;
+        micIcon.setAttribute('aria-hidden', 'true');
+        const micWords = element.ownerDocument.createElement('span');
+        micWords.textContent = micOn ? context.t('lounge_mic_stop') : context.t('lounge_mic');
+        parts.mic.replaceChildren(micIcon, micWords);
+        parts.mic.className = `btn ${micOn ? 'btn-primary' : 'btn-outline-primary'} btn-sm compete-lounge__mic`;
+        parts.mic.setAttribute('aria-pressed', micOn ? 'true' : 'false');
         parts.mic.disabled = busy || down;
         parts.mic.hidden = view.state === 'forced' || view.state === 'in_line';
         parts.hand.textContent = view.state === 'in_line' ? context.t('lounge_hand_down') : context.t('lounge_hand');

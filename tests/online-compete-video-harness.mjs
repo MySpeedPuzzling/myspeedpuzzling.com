@@ -899,6 +899,39 @@ const scenarios = {
         assert.equal(rooms.sessions.length, 1);
     },
 
+    async 'Switch camera during the round: the publication waits for the other camera and gets its track - never unpublished, never published anew'() {
+        const { video, rooms } = runtime();
+        const front = new FakeTrack('video');
+        const back = new FakeTrack('video');
+
+        video.apply({ ...HALL_CAMERA, camera: front });
+        await settle();
+        const [session] = rooms.sessions;
+        const calls = session.calls.length;
+
+        // The page's camera is opening (camera.js has no track while it does)
+        video.apply({ ...HALL_CAMERA, camera: null, publish: false, holdCamera: true });
+        await settle();
+        assert.deepEqual(session.calls.slice(calls), [], 'the hosts\' tile stays');
+        assert.equal(video.snapshot().publishing, true);
+
+        video.apply({ ...HALL_CAMERA, camera: back, holdCamera: true });
+        await settle();
+        assert.deepEqual(session.calls.slice(calls), [['replaceTrack', front, back]]);
+        video.apply({ ...HALL_CAMERA, camera: back, holdCamera: false });
+        await settle();
+        assert.deepEqual(session.calls.slice(calls), [['replaceTrack', front, back]]);
+
+        // No camera came at all: once the switch is over, the publication goes
+        video.apply({ ...HALL_CAMERA, camera: null, publish: false, holdCamera: true });
+        await settle();
+        video.apply({ ...HALL_CAMERA, camera: null, publish: false, holdCamera: false });
+        await settle();
+        assert.deepEqual(session.calls.at(-1), ['unpublish', back]);
+        assert.equal(rooms.sessions.length, 1);
+        assert.equal(front.stops + back.stops, 0);
+    },
+
     async 'another lens is the same publication with the new track; a camera off is unpublished'() {
         const { video, rooms } = runtime();
         const front = new FakeTrack('video');
@@ -1171,6 +1204,58 @@ const scenarios = {
         assert.equal(camera.isDesired, false);
     },
 
+    async 'the stage\'s Live scene: exactly the puzzle cameras it shows, small layer, in its own box, a few at a time - none without the stage, none left behind'() {
+        const { video, rooms, timers } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false });
+        await settle();
+        const [session] = rooms.sessions;
+        const ids = Array.from({ length: 6 }, (_, i) => `018d0060-0000-0000-0000-0000000004${String(i).padStart(2, '0')}`);
+        const people = ids.map((id, i) => participantCamera(id, `P${i}`, { strip: false }));
+        session.setList([moderator(), ...people]);
+        await settle();
+        const received = () => people.map((person) => person.camera.isDesired);
+        const box = new FakeElement('div');
+        const puzzleBox = new FakeElement('div');
+
+        // Somebody solving: no stage panel, so no box - whatever a call says, no puzzle camera is received
+        video.stage({ cameras: [], screen: null, live: true, container: null, puzzles: ids.map((id) => `p:${id}`), puzzleContainer: puzzleBox });
+        await settle();
+        assert.ok(received().every((value) => value === false), 'no stage box: nothing received');
+        assert.equal(puzzleBox.children.length, 0);
+
+        // A finisher's Live scene: four of the six, the first LOUNGE_NEW_TILES_PER_STEP at once, the rest a step later
+        video.stage({ cameras: [], screen: null, live: true, container: box, puzzles: ids.slice(0, 5).map((id) => `p:${id}`), puzzleContainer: puzzleBox });
+        await settle();
+        assert.equal(received().filter(Boolean).length, LOUNGE_NEW_TILES_PER_STEP, 'never all at once');
+        await timers.advance(LOUNGE_TILE_STEP_MS);
+        await settle();
+        assert.deepEqual(received(), [true, true, true, true, true, false], 'exactly the ones shown');
+        assert.ok(people.slice(0, 5).every((person) => person.camera.dimensions === STRIP_LAYER), 'the small layer (180p)');
+        assert.deepEqual(puzzleBox.children.map((tile) => tile.attributes['data-tile']), ids.slice(0, 5).map((id) => `p:${id}:stage-puzzle`));
+        assert.equal(box.children.length, 0, 'not in the hosts\' box');
+
+        // Somebody finished: they leave the grid and are let go at once
+        video.stage({ cameras: [], screen: null, live: true, container: box, puzzles: ids.slice(1, 5).map((id) => `p:${id}`), puzzleContainer: puzzleBox });
+        await settle();
+        assert.deepEqual(received(), [false, true, true, true, true, false]);
+        assert.equal(puzzleBox.children.length, 4);
+
+        // Another scene: no puzzle box - every puzzle camera let go
+        video.stage({ cameras: [], screen: null, live: true, container: box });
+        await settle();
+        assert.ok(received().every((value) => value === false), 'another scene: none received');
+        assert.equal(puzzleBox.children.length, 0);
+
+        // Back in Live, then the panel goes (the page moves to a running round): nothing left
+        video.stage({ cameras: [], screen: null, live: true, container: box, puzzles: [`p:${ids[0]}`], puzzleContainer: puzzleBox });
+        await settle();
+        assert.equal(people[0].camera.isDesired, true);
+        video.stage({ live: true });
+        await settle();
+        assert.ok(received().every((value) => value === false), 'the stage gone: none received');
+        assert.equal(puzzleBox.children.length, 0);
+    },
+
     async 'as what this page\'s camera is in the hall: only while it sends one, since when by the server\'s clock - told once each time it goes out, never from the studio'() {
         const { video, rooms, events, timers } = runtime();
         const camera = new FakeTrack();
@@ -1227,6 +1312,27 @@ const scenarios = {
         video.apply({ ...HALL_CAMERA, camera: lens });
         await settle();
         assert.deepEqual(events.own.map(({ id }) => id), ['hall-4']);
+    },
+
+    async 'Switch camera on air in the studio: the broadcast keeps the guest\'s publication and gets the new track - no blink'() {
+        const { video, rooms } = runtime();
+        const front = new FakeTrack('video');
+        const back = new FakeTrack('video');
+        video.apply({ ...HALL_CAMERA, camera: front, hall: null, publish: false, studio: true });
+        await settle();
+        const studio = rooms.sessions.at(-1);
+        assert.deepEqual(studio.published()[0], { track: front, source: 'camera' }, 'on air - no test otherwise');
+        const calls = studio.calls.length;
+
+        // The other camera opening (camera.js has no track meanwhile)
+        video.apply({ ...HALL_CAMERA, camera: null, hall: null, publish: false, studio: true, holdCamera: true });
+        await settle();
+        assert.deepEqual(studio.calls.slice(calls).filter(([name]) => ['unpublish', 'publish', 'replaceTrack'].includes(name)), [], 'the broadcast keeps the tile');
+
+        video.apply({ ...HALL_CAMERA, camera: back, hall: null, publish: false, studio: true, holdCamera: false });
+        await settle();
+        assert.deepEqual(studio.calls.slice(calls).filter(([name]) => ['unpublish', 'publish', 'replaceTrack'].includes(name)), [['replaceTrack', front, back]]);
+        assert.equal(rooms.sessions.length, 1, 'the same studio session');
     },
 
     async 'the studio: the hall left first, the token right before, the same camera and a microphone, "Thank you", back'() {
@@ -1698,8 +1804,14 @@ const scenarios = {
         assert.equal(page.page.plan(finished), false, 'the round screens hold the camera themselves');
         page.page.tick();
         assert.deepEqual(page.applied.at(-1), {
-            hall: 'camera', publish: true, camera: finished.cameraTrack, strip: false, hostVideo: false, studio: false, voiceVolume: 1,
+            hall: 'camera', publish: true, camera: finished.cameraTrack, holdCamera: false, strip: false, hostVideo: false, studio: false, voiceVolume: 1,
         });
+        // Switch camera during the round: the controller's `cameraSwitching` reaches the runtime as `holdCamera`
+        page.page.plan({ ...finished, cameraSwitching: true });
+        page.page.tick();
+        assert.equal(page.applied.at(-1).holdCamera, true);
+        page.page.plan(finished);
+        page.page.tick();
 
         page.page.heartbeat({ studioInviteId: INVITE }, page.now());
         page.page.plan(finished);
@@ -2091,7 +2203,11 @@ const scenarios = {
         assert.equal(now.applied.camera, camera);
         now = step(on('waiting', { seeEachOther: true }));
         assert.equal(now.applied.strip, true);
-        assert.equal(page.shown.get('videoStrip'), true);
+        assert.equal(page.shown.get('videoStrip'), false, 'no other camera yet: no empty box saying so');
+        page.snapshot.cameras = 1;
+        now = step(on('waiting', { seeEachOther: true }));
+        assert.equal(now.applied.strip, true);
+        assert.equal(page.shown.get('videoStrip'), true, 'the strip once it has a camera');
         now = step(on('waiting', { seeEachOther: false }));
         assert.equal(now.applied.strip, false);
         assert.equal(page.shown.get('videoStrip'), false);

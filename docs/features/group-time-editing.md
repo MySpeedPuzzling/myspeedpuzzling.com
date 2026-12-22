@@ -20,3 +20,10 @@ Enforced in `EditPuzzleSolvingTimeHandler`, `EditTimeController` (403) and `Upda
 Any edit of a group time records `GroupSolvingTimeEdited` (async). `NotifyWhenGroupSolvingTimeEdited` notifies every registered member **before or after** the edit except the editor (`NotificationType::GroupSolvingTimeEdited`), skipping members who still hold an unread one for the same time and editor.
 
 The editor is stored in `notification.actor_player_id` (nullable, cascade). `GetNotifications` joins the "target player" as `COALESCE(actor_player_id, puzzle_solving_time.player_id)`, so for this type the target player is the editor.
+
+## Switching a pair or team to solo
+
+The Solo option of the picker leaves no `group_players[]` input in the form. `EditTimeController` therefore reads the
+people from the request whenever the edit form itself was sent; the stored people only fill the form when it opens. Until
+2026-12-22 a missing `group_players` meant "use the stored ones": the edit said "saved" and the result stayed a pair
+(`EditTimeControllerTest::testPairSwitchedToSoloIsSavedAsSolo`).

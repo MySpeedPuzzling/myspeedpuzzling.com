@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetCompetitionParticipants
@@ -101,6 +102,7 @@ SQL;
             return [];
         }
 
+        $is500 = PiecesRange::sqlWithinClasses('puzzle.pieces_count', [500]);
         $query2 = <<<SQL
 SELECT
     puzzle_solving_time.player_id,
@@ -124,7 +126,7 @@ WHERE
     puzzle_solving_time.player_id IN (:playerIds)
     AND puzzle_solving_time.puzzling_type = 'solo'
     AND puzzle_solving_time.suspicious = false
-    AND puzzle.pieces_count = 500
+    AND {$is500}
 SQL;
 
         if ($firstTryOnly) {

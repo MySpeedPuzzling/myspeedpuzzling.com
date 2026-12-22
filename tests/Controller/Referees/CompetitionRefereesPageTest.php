@@ -88,6 +88,10 @@ final class CompetitionRefereesPageTest extends WebTestCase
         $this->browser->request('GET', '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/more');
 
         self::assertSelectorExists('a[data-referees-link][href^="' . self::PAGE . '"]');
+
+        // An event in a hall keeps the row on its Overview too (only an online one without referees leaves it out)
+        $this->browser->request('GET', '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP);
+        self::assertSelectorExists('a[data-referees-link][href^="' . self::PAGE . '"]');
     }
 
     public function testTheOrganiserAddsAReferee(): void

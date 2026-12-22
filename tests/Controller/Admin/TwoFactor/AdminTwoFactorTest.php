@@ -106,6 +106,32 @@ final class AdminTwoFactorTest extends WebTestCase
         self::assertStringStartsWith('/admin/two-factor/setup', (string) $browser->getResponse()->headers->get('Location'));
     }
 
+    public function testNewBackupCodesReplaceTheOldOnesAndAnotherAppStartsOver(): void
+    {
+        $browser = $this->adminBrowser();
+        $crawler = $browser->request('GET', '/admin/two-factor/setup');
+        $this->submitCode($browser, $crawler, 'Turn on', $this->codeOf($this->secretOn($crawler)));
+        $old = $browser->followRedirect()->filter('.alert-warning li')->first()->text();
+
+        $browser->submit($browser->getCrawler()->selectButton('Make new backup codes')->form(), [], ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects('/admin/two-factor');
+        $codes = $browser->followRedirect()->filter('.alert-warning li');
+        self::assertCount(10, $codes);
+        $new = $codes->first()->text();
+
+        $this->forgetDevice($browser);
+        $this->submitCode($browser, $browser->request('GET', '/admin/two-factor/code'), 'Continue', $old);
+        self::assertResponseStatusCodeSame(422);
+        $this->submitCode($browser, $browser->getCrawler(), 'Continue', $new);
+        self::assertResponseStatusCodeSame(303);
+
+        $crawler = $browser->request('GET', '/admin/two-factor');
+        $browser->submit($crawler->selectButton('Set up another authenticator app')->form(), [], ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects('/admin/two-factor/setup');
+        $browser->request('GET', self::ADMIN_PAGE);
+        self::assertStringStartsWith('/admin/two-factor/setup', (string) $browser->getResponse()->headers->get('Location'));
+    }
+
     public function testTooManyCodesStopEvenTheRightOne(): void
     {
         $browser = $this->adminBrowser();

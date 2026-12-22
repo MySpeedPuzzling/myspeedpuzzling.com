@@ -20,7 +20,7 @@
   &__button {
     position: relative;
     align-self: flex-start;
-    margin-top: .5rem;
+    margin-top: .75rem;
     padding: .375rem .75rem;
     border: 1px solid #c9d0db;
     border-radius: .5rem;
@@ -53,19 +53,42 @@
     align-items: center;
     gap: .5rem;
     width: 100%;
-    min-height: 48px;
-    padding: .35rem .75rem;
-    border: 1px solid var(--cz-border-color, #e3e9ef);
-    border-radius: .5rem;
-    background: #fff;
-    box-shadow: 0 .125rem .375rem rgba(43, 52, 69, .08);
-    color: inherit;
+    min-height: 52px;
+    padding: .5rem 0;
+    border: 0;
+    border-bottom: 1px solid rgba(#373f50, .14);
+    background: none;
+    // Its own color: a list inside the yellow "not found" message must not take that text's
+    color: var(--cz-heading-color, #373f50);
     text-align: start;
 
     &:hover,
     &:focus-visible {
-      border-color: var(--cz-primary);
+      .shared-code__action {
+        color: var(--cz-primary);
+      }
     }
+  }
+
+  // "Is it this one?" answered: only the picked puzzle is left, there is nothing more to tap
+  &__row--picked {
+    opacity: 1;
+
+    .shared-code__action {
+      display: none;
+    }
+  }
+
+  // A question inside the form's own card: lines between the puzzles, no card and no boxes of its own (Jan, 2026-12-22)
+  &--question {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid rgba(#373f50, .14);
   }
 
   &__puzzle {

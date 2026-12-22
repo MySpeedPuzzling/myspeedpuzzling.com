@@ -26,7 +26,7 @@ final class NativeAccountMenuParityTest extends WebTestCase
     /** Route => why the web dropdown has it and the apps' surface does not */
     private const array WEB_ONLY = [
         'my_profile' => 'the player row (of the "You" page / the More page) opens the profile (is_web())',
-        'affiliate_dashboard' => 'the referral program - a purchase path (D5, is_web())',
+        'affiliate_dashboard' => 'the referral program - only app versions reviewed with it (shows_referral_program(), ReferralProgramInTheAppsTest)',
         'logout' => 'the "You" page and the More page end with their own Log out button',
     ];
 

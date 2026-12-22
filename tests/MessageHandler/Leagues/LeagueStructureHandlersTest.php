@@ -42,7 +42,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
             new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Casual'),
             new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, ' Competitive '),
             new LeagueNamedItem(null, 'Juniors'),
-        ]));
+        ], actingPlayerId: null));
 
         self::assertSame(
             [['name' => 'Casual', 'position' => 1], ['name' => 'Competitive', 'position' => 2], ['name' => 'Juniors', 'position' => 3]],
@@ -63,7 +63,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
             ] as $reason => $divisions
         ) {
             try {
-                $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_RIVERBEND, $divisions));
+                $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_RIVERBEND, $divisions, actingPlayerId: null));
                 self::fail('LeagueInputRefused expected: ' . $reason);
             } catch (LeagueInputRefused $exception) {
                 self::assertSame($reason, $exception->reason);
@@ -78,7 +78,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         $keepCompetitive = [new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'Competitive')];
 
         try {
-            $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, $keepCompetitive));
+            $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, $keepCompetitive, actingPlayerId: null));
             self::fail('LeagueDivisionsInUse expected');
         } catch (LeagueDivisionsInUse $exception) {
             self::assertSame(LeagueDivisionsInUse::IN_USE, $exception->reason);
@@ -88,7 +88,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         }
 
         $this->clear();
-        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, $keepCompetitive, confirmClearing: true));
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, $keepCompetitive, actingPlayerId: null, confirmClearing: true));
 
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
         self::assertSame(3, $this->rows('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND division_id IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]));
@@ -97,7 +97,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
 
     public function testTheFirstDivisionOfALeagueWithRoundsNeedsAConfirmation(): void
     {
-        $unlinked = $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [], confirmClearing: true))->last(HandledStamp::class)?->getResult();
+        $unlinked = $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [], actingPlayerId: null, confirmClearing: true))->last(HandledStamp::class)?->getResult();
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
         // Sam plays for Tea & Tiles and stands in for Sky Pieces; both now share "no division" - his own team keeps him
         self::assertSame([LeagueFixture::PARTICIPANT_A_SUB_SAM], $unlinked);
@@ -113,7 +113,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         ], $this->weeksVersion(LeagueFixture::LEAGUE_PAIRS), null));
 
         try {
-            $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [new LeagueNamedItem(null, 'Open')]));
+            $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [new LeagueNamedItem(null, 'Open')], actingPlayerId: null));
             self::fail('LeagueDivisionsInUse expected');
         } catch (LeagueDivisionsInUse $exception) {
             self::assertSame(LeagueDivisionsInUse::UNMAPPED_ROUNDS, $exception->reason);

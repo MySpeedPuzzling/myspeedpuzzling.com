@@ -189,7 +189,7 @@ final class ManageLeagueDivisionsController extends AbstractController
 
         try {
             if ($list === 'divisions') {
-                $envelope = $this->messageBus->dispatch(new SetLeagueDivisions($league->id->toString(), $items, $request->request->getBoolean('confirm_clearing'), $this->retrieveLoggedUserProfile->getProfile()?->playerId));
+                $envelope = $this->messageBus->dispatch(new SetLeagueDivisions($league->id->toString(), $items, $this->retrieveLoggedUserProfile->getProfile()?->playerId, $request->request->getBoolean('confirm_clearing')));
                 /** @var list<string> $unlinked */
                 $unlinked = $envelope->last(HandledStamp::class)?->getResult() ?? [];
             } else {

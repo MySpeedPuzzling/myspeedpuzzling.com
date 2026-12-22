@@ -45,7 +45,8 @@ final class PutLeagueDivisionsController extends AbstractController
         $dispatched = LeagueApiRefusal::dispatch($this->messageBus, new SetLeagueDivisions(
             $league->id->toString(),
             LeagueApiBody::namedItems($body, 'divisions'),
-            $confirmClearing,
+            actingPlayerId: null,
+            confirmClearing: $confirmClearing,
         ));
 
         if ($dispatched instanceof JsonResponse) {

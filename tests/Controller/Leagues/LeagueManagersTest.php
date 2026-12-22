@@ -436,7 +436,7 @@ final class LeagueManagersTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::MANAGER);
         $page = $this->browser->request('GET', self::MANAGE . '/weeks');
         $token = $page->filter('#league-night-results input[name="_token"]')->attr('value');
-        $publish = function () use ($roundId, $token): string {
+        $publish = function () use ($roundId, &$token): string {
             $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => '1']);
             self::assertResponseRedirects(self::MANAGE . '/weeks', 303);
 
@@ -445,6 +445,17 @@ final class LeagueManagersTest extends WebTestCase
 
         self::assertStringContainsString('This night is timed online and not everything is decided yet.', $publish());
         self::assertFalse($this->isPublished($roundId));
+
+        // An organiser of its event publishes at any time, as on the Results desk
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $this->browser->request('GET', self::MANAGE . '/weeks');
+        $ownersToken = $this->browser->getCrawler()->filter('#league-night-results input[name="_token"]')->attr('value');
+        $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $ownersToken, 'publish' => '1']);
+        self::assertResponseRedirects(self::MANAGE . '/weeks', 303);
+        self::assertTrue($this->isPublished($roundId));
+        $this->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => $roundId]);
+        TestingLogin::asPlayer($this->browser, self::MANAGER);
+        $token = $this->browser->request('GET', self::MANAGE . '/weeks')->filter('#league-night-results input[name="_token"]')->attr('value');
 
         $times = static fn (int $startedAgo, int $stoppedAgo): array => ['started' => TestClock::now()->modify("-{$startedAgo} minutes")->format('Y-m-d H:i:s'), 'stopped' => TestClock::now()->modify("-{$stoppedAgo} minutes")->format('Y-m-d H:i:s'), 'id' => $roundId];
         $end = "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = :started, stopwatch_stopped_at = :stopped WHERE id = :id";
@@ -474,7 +485,7 @@ final class LeagueManagersTest extends WebTestCase
         foreach ([self::OWNER => true, self::MANAGER => false] as $playerId => $told) {
             TestingLogin::asPlayer($this->browser, $playerId);
 
-            foreach (['', '/weeks', '/teams', '/divisions', '/puzzles', '/puzzle-plan'] as $path) {
+            foreach (['', '/weeks', '/teams', '/divisions', '/puzzles', '/puzzle-plan', '/puzzle-plan/print', '/puzzle-plan/print?part=season', '/puzzle-plan/print?part=cards'] as $path) {
                 $page = $this->browser->request('GET', self::MANAGE . $path);
                 self::assertResponseIsSuccessful($path);
                 $html = (string) $this->browser->getResponse()->getContent();
@@ -571,13 +582,19 @@ final class LeagueManagersTest extends WebTestCase
         $refused('/divisions', $values);
         $refused('/divisions', [...$values, 'confirm_clearing' => '1']);
 
-        // The first division of a league without any: nights at two events, then at one
+        // The first division of a league without any: nights at two events, one of them theirs to edit or not, then at one
         $this->database->executeStatement('UPDATE league_week_round SET league_division_id = NULL');
         $this->database->executeStatement('UPDATE league_entrant SET division_id = NULL');
         $this->database->executeStatement('DELETE FROM league_division');
 
-        foreach ([null, LeagueFixture::VENUE_B] as $without) {
-            $this->database->executeStatement('DELETE FROM league_week_round WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id::text = :id)', ['id' => (string) $without]);
+        $edits = fn (string $competitionId): int|string => $this->database->insert('competition_maintainer', ['competition_id' => $competitionId, 'player_id' => self::MANAGER]);
+
+        foreach (['two events', 'two events, one theirs', 'one event'] as $case) {
+            match ($case) {
+                'two events' => null,
+                'two events, one theirs' => $edits(LeagueFixture::VENUE_B),
+                'one event' => $this->database->executeStatement('DELETE FROM league_week_round WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = :id)', ['id' => LeagueFixture::VENUE_B]),
+            };
             $nights = $this->nights();
             self::assertGreaterThan(0, $nights);
             $page = $this->browser->request('GET', self::MANAGE . '/divisions');
@@ -590,7 +607,7 @@ final class LeagueManagersTest extends WebTestCase
         }
 
         // Somebody who edits the event of every night puts them back themselves: asked, then done, as always
-        $this->database->insert('competition_maintainer', ['competition_id' => LeagueFixture::VENUE_A, 'player_id' => self::MANAGER]);
+        $edits(LeagueFixture::VENUE_A);
         $page = $this->browser->request('GET', self::MANAGE . '/divisions');
         self::assertCount(0, $page->filter('[data-league-kept-by-nights]'));
         $this->browser->request('POST', self::MANAGE . '/divisions', [...$values, 'items' => [['name' => 'Gold']], 'confirm_clearing' => '1']);
@@ -603,6 +620,31 @@ final class LeagueManagersTest extends WebTestCase
     /**
      * Who is on which team: a manager says it of people entered in the league's nights, not of the rest of an event's list
      */
+    public function testAnAdminOnNoTeamTakesNightsOutAsBefore(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $this->browser->request('GET', self::MANAGE . '/weeks');
+        self::assertCount(5, $page->filter('[data-league-week-remove]'));
+        self::assertCount(0, $page->filter('[data-league-kept-by-nights]'));
+        /** @var array{weeks: array<int, array<string, mixed>>} $values */
+        $values = $page->filter('[data-league-weeks-save]')->form()->getPhpValues();
+        $values['weeks'][0]['remove'] = '1';
+        $nights = $this->nights();
+        $this->browser->request('POST', self::MANAGE . '/weeks', $values);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($nights - 4, $this->nights());
+
+        $page = $this->browser->request('GET', self::MANAGE . '/divisions');
+        self::assertCount(2, $page->filter('[data-league-list-form="divisions"] [data-league-list-remove]'));
+        self::assertCount(0, $page->filter('[data-league-kept-by-nights]'));
+        /** @var array{items: array<int, array<string, string>>} $values */
+        $values = $page->filter('[data-league-list-save="divisions"]')->form()->getPhpValues();
+        $values['items'][0]['name'] = '';
+        $this->browser->request('POST', self::MANAGE . '/divisions', [...$values, 'confirm_clearing' => '1']);
+        self::assertResponseRedirects(self::MANAGE . '/divisions', 303);
+        self::assertLessThan($nights - 4, $this->nights());
+    }
+
     public function testAManagerLinksOnlyPeopleOfTheLeaguesNights(): void
     {
         $this->addTheManager();

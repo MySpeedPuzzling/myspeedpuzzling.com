@@ -20,8 +20,8 @@ readonly final class SetLeagueDivisions implements SerializedByLock
     public function __construct(
         public string $leagueId,
         public array $divisions,
+        public null|string $actingPlayerId,
         public bool $confirmClearing = false,
-        public null|string $actingPlayerId = null,
     ) {
     }
 

@@ -80,8 +80,8 @@ const NOT_TALK_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'rang
 
 /**
  * Does this key event hold (or let go of) push-to-talk? The Space key, without a modifier, unless it types into a field
- * - a text input, a text area, a select, an editable element. On a button it talks too (its click is kept from
- * happening by the console).
+ * - a text input, a text area, a select, an editable element - or picks an item of an open menu (the bar's ▾,
+ * call_devices_ui.js). On a button it talks too (its click is kept from happening by the console).
  *
  * @param {{key?: string, code?: string, altKey?: boolean, ctrlKey?: boolean, metaKey?: boolean, target?: object}} event
  */
@@ -98,6 +98,10 @@ export function spaceTalks(event = {}) {
     const tag = typeof target?.tagName === 'string' ? target.tagName.toUpperCase() : '';
 
     if (target?.isContentEditable === true || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return false;
+    }
+
+    if (typeof target?.closest === 'function' && target.closest('[role="menu"]') !== null) {
         return false;
     }
 

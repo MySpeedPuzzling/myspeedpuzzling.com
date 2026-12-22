@@ -203,7 +203,7 @@ changing behaviour; update both when behaviour changes.
   trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
   `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
-- **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18; **behind
+- **Time-lapse + the venue's own bucket** (venue.md §5/§6 "As built", 2026-12-18; **behind
   `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
   full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
   (`dropTimelapse()`), switch API 404, chunks refused; the own bucket set only in part = critical log once, evidence to
@@ -251,10 +251,8 @@ changing behaviour; update both when behaviour changes.
   `PublishOnlineRoundWhenDone` from 5 min after the end: publishes once nothing waits for a host, at 30 min regardless; never after an unpublish or in review mode.
 - **Messages** (venue-parts.md §2 "As built: messages"): `online_message` (`to_hosts` / `to_all`, ≤ 300 characters, the
   tap's `claimed_ms` + the server's `received_at`; never a result). Phone: panel `messages_panel.js` → `POST/GET
-  /api/compete/{token}/messages` (refusals answer 200; reads personal, paced like the board, cursor = `seq` taken under
-  the round's lock; the sheet a `<dialog>` Back closes, brought into view on opening; the notice = newest + "+N more",
-  bounded; OK answers all up to the newest shown, kept per device; only news
-  since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
+  /api/compete/{token}/messages` (refusals answer 200; reads paced like the board, cursor = `seq` under the round's
+  lock; sheet, notice and OK: the doc; sound only where `devicePlan().sound`). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
 - **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one per event day
   (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
@@ -301,6 +299,9 @@ changing behaviour; update both when behaviour changes.
   A host on air is asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air
   by a tap only (reload = "Go back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's
   change of the own result reaches the page by the board (`boardDiffers()`), never the player's Done.
+  Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
+  per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
+  control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every

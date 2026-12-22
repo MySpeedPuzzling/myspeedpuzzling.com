@@ -1383,6 +1383,89 @@ are the next pull request.
   quality, keys, the question), `online-stage-harness.mjs` (publisher: mute instead of unpublish, ended / muted tracks,
   pause / resume, two resumes at once; the `person` layout and panel).
 
+### As built: choose camera and microphone (2026-12-22)
+
+Jan asked for Meet or Zoom quality: "mute, choose camera, choose microphone". The stage's bar and the control room's
+call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same module on both (`call_devices_ui.js`):
+
+- **A small ▾ on the Mic and Camera circles** (a badge, no width taken, its tap area 44 px) opens Meet's menu above
+  the bar: the cameras; the microphones and, where the browser can send sound to another device, the speakers. A pick
+  switches **without leaving the air**: the page opens the device itself and the new track takes the old one's place in
+  the room (`HostPublisher.useDevice()` → the session's `replaceTrack()`: the same publication, watchers keep their
+  subscription, a muted microphone stays unheard, a camera turned off or held stays dark); the old track is stopped
+  after. A phone opens one camera at a time (`NotReadableError`): the old one stops first, a blink of black instead of
+  a refusal (only on a phone - a computer's camera busy in another app is a refusal and the working one stays; the
+  SDK's clone lets the lens go first, `releaseTrackCopies()`). A device that will not open: "That device could not
+  start - you're still on the one before." - said only while the one before still works: a phone whose new and old
+  camera both fail gets `camera_lost` ("No camera - tap the camera to try again"; out of the room, the beat says no
+  camera, the Camera button opens one again), the text always chosen from what is on now (`failedText()`). A Leave,
+  away or a new session while the room takes the new track (`replaceTrack()` moved the old one's entry to it): the new
+  track is unpublished and stopped, `{ok: false, error: null}`, nothing said; away, the old camera goes out again on
+  the way back. A pick while a switch is under way: "One moment…", then that pick (the last one wins). The control
+  room has no camera and plays no voices: the microphones only (`console_video.js` `useMicrophone()`; the session
+  refusing the swap = out, then published from nothing, silent; refused again = the call's microphone goes as when its
+  device ends); Space on a menu item picks it there, never talks (`spaceTalks()`).
+- **The menu** (a11y): `role="menu"` holding one `role="group"` per section named by its title (`aria-labelledby`, the
+  title itself `aria-hidden`), `menuitemradio` items with a ✓ (while away: the remembered one); arrows, Home / End;
+  Escape closes back to the ▾, Tab closes and steps on from it. The hint and notices are for the eyes
+  (`aria-hidden`); a screen reader hears them through one live region the bar keeps (`announce()`).
+- **Why not RealtimeKit's own device API** (`meeting.self.setDevice()`, `getAllDevices()`…): the SDK runs on a quiet
+  `navigator` on purpose (`realtimekit_navigator.js`: one nameless device per kind) and gets our tracks as nameless
+  clones (`track_copies.js`), so it neither knows our devices nor their names. The lists come from the page's own
+  `navigator.mediaDevices.enumerateDevices()` (`call_devices.js`), shown in our menu only; what reaches the SDK is
+  still a clone without label or device id (pinned in `OnlineRealtimeKitScriptTest`).
+- **Names**: Chrome's "default" entry reads "System default (MacBook Pro Microphone)", its Windows "communications"
+  twin is left out; a device without a name gets "Camera 2" / "Microphone 2". **The apps**: a camera that says which
+  way it faces (capabilities, Android's "camera2 1, facing front") is "Front camera" / "Back camera"; a phone whose
+  cameras have no names at all (a web view before the camera is allowed) gets those two as choices by `facingMode`.
+  The own preview is mirrored (never a back camera, never the stage preview or what the watchers get).
+- **Remembered per browser** by device id (localStorage `msp:call:devices`) and asked **exactly** at every start and
+  return (Chrome leaves an `ideal` device id aside and opens the system's default - measured in the walk); gone or busy
+  = whatever the browser gives (`HostPublisher.open()`), never a refusal - **per kind**: the error does not say which
+  device failed, so with both remembered each is asked alone and only the failing one relaxed (a gone microphone never
+  costs the remembered camera). The control room asks its microphone alone.
+- **Unplugged** = the call's device is no longer listed (`devicechange`, or its track `ended` - an ended track whose
+  device is still listed is read again 1 s later; still listed = taken by another app, no unplug: the page goes on as
+  before), or the system's default ended (opened again: the default is another device now). On a page in front → the
+  system's default (else the first left), said for 6 s with the name of the device that really opened: "Microphone
+  unplugged - using MacBook Pro Microphone". Both signals of one unplug make one switch (the second gets the first
+  one's answer - the control room would drop the call on a refusal). A hidden page never moves (a phone's camera
+  "ends" in the background - `host_away.js` decides there); **in front again** (`visibilitychange`) the lists are read
+  and an ended track gets its move then - away on the stage has no track to move (`track()` is null while paused), so
+  it never races the way back; the control room keeps an ended microphone while hidden and decides once in front. The
+  choice stays, so the device is used again once it is back at the next start.
+- **The level on Mic** (`mic_meter.js`): a soft green ring that grows with the voice while the host is heard; it reads
+  its own clone of the call's microphone (always enabled, never sent, stopped with the call's track - never a
+  microphone held open by the meter; let go at once when the page hides). **"You're muted - press ⌘D to talk"**
+  (phones: "tap the microphone") above the bar after about 1.5 s of talking into a muted microphone (pauses between
+  words count, gone when unmuted or after 4 s of quiet) - on the stage only for the host's own mute where they would
+  be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22): at
+  push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;
+  only **"Hold Space to talk"**, once a page, when another host on the call spoke in the last 10 s (they may be
+  answering; `hintKind()`, not on a phone - the Hold button is in sight). After the host shut the latch themselves (⌘D,
+  Mic, "Stop talking"; never the pocket rule's latch) Meet's hint applies until they are on air again.
+- **Speaker** (the stage only): only where `setSinkId` exists and not Safari or iOS (none there, or a question for
+  each change); every `<audio>` / `<video>` under the page plays on it - the lounge's voices (`lounge_sound.js`, plain
+  `<audio>` elements, no AudioContext) - voices that join later too (a MutationObserver, only while a speaker is
+  chosen). Walked: a voice element's `sinkId` follows the pick, a later one too, back to the default.
+- Texts `online_stage.devices.*` (6 locales) on the bar's `data-call-devices-texts`
+  (`online_stage/_device_texts.html.twig`).
+- **The walk** (headless Chrome, `--use-fake-device-for-media-stream=device-count=2`, a continuous tone as the
+  microphone, `--mute-audio`, RealtimeKit's dev app): two cameras listed, a switch keeps the puzzler's frames coming
+  (11-14 frames/s before, during and after), the remembered microphone after a reload, the hint after ~1.8 s, an
+  unplugged microphone (emulated: `enumerateDevices` without it + `devicechange`) → the default + the notice, the control
+  room's switch then on air; 390 px web, iOS and Android looks (unnamed cameras → Front / Back, no speaker on iOS).
+- Tests: `OnlineCallDevicesScriptTest` (lists, names, constraints, memory, speaker, `useDevice()` with a fake session,
+  the phone's one camera, the meter's clone, the hint's timing, the ▾ menu, unplugged in both orders, still listed,
+  the default ended, hidden, the speaker on every player; review round: one remembered device gone, away / Leave during
+  the swap, both cameras failing, the menu's groups and keys, a pick during a switch, the failed pick's words, the
+  remembered ✓, unplugged behind another tab, the control room's hints), `OnlineRealtimeKitScriptTest` (the switch
+  against the real adapter: one publication, muted stays muted, a nameless clone, an unplugged microphone back in the
+  same place, away during the swap = nothing heard or left running), `OnlineConsoleScriptTest` (the control room's
+  switch and unplug, hidden until in front, a refused swap, the hint rules, Space in the menu).
+- **Open**: a real iPhone / Android walk of the menu (a web view's real labels and facings); the ▾ marks no camera when
+  a phone does not report its `facingMode`; the speech threshold (0.12) was tried with a synthetic tone only.
+
 ## 4. Part F - lounge, chat, tables, moderation
 
 ### Who gets in

@@ -113,6 +113,7 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     birth_year?: null|int|string,
  *     default_collection_id?: null|string,
  *     show_new_result_photos?: bool,
+ *     show_partners_photos_on_profile?: bool,
  *     has_hidden_results?: bool,
  *     artist_pages?: null|string,
  *     has_profile_galleries?: bool,
@@ -301,6 +302,11 @@ readonly final class PlayerProfile
          * others" switch of a new result's photos (docs/features/result-photos.md)
          */
         public bool $showNewResultPhotos = false,
+        /**
+         * The signed-in player's own profile only: "Show my partners' photos on my profile" (Settings → Privacy,
+         * docs/features/result-photos.md). What others are shown is decided by GetSharedResultPhotos, never from here
+         */
+        public bool $showPartnersPhotosOnProfile = true,
         // The signed-in player's own profile only: a hidden result of theirs - or one they are in - waits to be shown
         // (docs/features/hidden-results.md)
         public bool $hasHiddenResults = false,
@@ -582,6 +588,7 @@ readonly final class PlayerProfile
             birthYear: isset($row['birth_year']) ? (int) $row['birth_year'] : null,
             defaultCollectionId: $row['default_collection_id'] ?? null,
             showNewResultPhotos: (bool) ($row['show_new_result_photos'] ?? false),
+            showPartnersPhotosOnProfile: (bool) ($row['show_partners_photos_on_profile'] ?? true),
             hasHiddenResults: (bool) ($row['has_hidden_results'] ?? false),
             artistPages: MaintainedArtistPage::listFromJson($row['artist_pages'] ?? null),
             hasProfileGalleries: ($row['has_profile_galleries'] ?? false) === true,

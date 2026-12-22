@@ -263,9 +263,9 @@ SQL;
      * member of (custom_pst_team_puzzlers_gin - only its containment form uses it, docs/database-indexes.md). Bind
      * playerParameters(). Public for PhotoWallSource: the photo wall is exactly these results.
      *
-     * `hidden_from_profile`: the player hid a pair/team result somebody else added from their profile
-     * (docs/features/result-photos.md "Hide from my profile") - the profile's lists keep it only for the people in the
-     * result (playerListing()), the photo wall never.
+     * `hidden_from_profile`: the player hid a pair/team result somebody else added from their profile - that one with
+     * the eye, or all of them with "Show my partners' photos on my profile" off (docs/features/result-photos.md "Hide from my
+     * profile") - the profile's lists keep it only for the people in the result (playerListing()), the photo wall never.
      */
     public static function sqlPlayerResults(): string
     {
@@ -275,9 +275,15 @@ FROM puzzle_solving_time pst
 WHERE pst.player_id = :playerId
     AND pst.finished_puzzle_photo IS NOT NULL
 UNION
-SELECT pst.id, EXISTS (
-        SELECT 1 FROM profile_hidden_result_photos hidden
-        WHERE hidden.player_id = CAST(:playerId AS UUID) AND hidden.puzzle_solving_time_id = pst.id
+SELECT pst.id, (
+        EXISTS (
+            SELECT 1 FROM player owner
+            WHERE owner.id = CAST(:playerId AS UUID) AND owner.show_partners_photos_on_profile = false
+        )
+        OR EXISTS (
+            SELECT 1 FROM profile_hidden_result_photos hidden
+            WHERE hidden.player_id = CAST(:playerId AS UUID) AND hidden.puzzle_solving_time_id = pst.id
+        )
     ) AS hidden_from_profile
 FROM puzzle_solving_time pst
 WHERE pst.team IS NOT NULL

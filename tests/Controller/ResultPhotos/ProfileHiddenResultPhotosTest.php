@@ -103,11 +103,59 @@ final class ProfileHiddenResultPhotosTest extends WebTestCase
         self::assertSame(0, $query->summaryOfPlayer(self::MICHAEL)->count);
         self::assertSame(2, $query->summaryOfPlayer(self::JOHN)->count);
 
-        $wall = $this->connection()->fetchOne(
-            'SELECT COUNT(*) FROM (' . new PhotoWallSource()->candidates() . ') wall_rows',
-            GetSharedResultPhotos::playerParameters(self::MICHAEL),
-        );
-        self::assertSame(0, is_numeric($wall) ? (int) $wall : null, 'The photo link of Michael leaves it out');
+        self::assertSame(0, $this->onThePhotoLink(self::MICHAEL), 'The photo link of Michael leaves it out');
+    }
+
+    /**
+     * "Show my partners' photos on my profile" on Settings → Privacy: off = as if each were hidden with the eye. It wins
+     * over the eye while it is off; what was hidden one by one is hidden again once it is on.
+     */
+    public function testTheSettingHidesAllOfThemAndKeepsWhatWasHiddenOneByOne(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        $michaelsProfile = '/en/player-profile/' . self::MICHAEL;
+
+        // On from the start; the note under Michael's photos leads to the switch
+        TestingLogin::asPlayer($browser, self::MICHAEL);
+        $crawler = $this->page($browser, $michaelsProfile);
+        self::assertSame('/en/settings/privacy#partners-photos', $crawler->filter('[data-testid="result-photos-partners-setting"]')->attr('href'));
+        $this->switchPartnersPhotos($browser, from: true, to: false);
+
+        // Michael and John - the people of the result - still see it there, marked; the eye would change nothing now
+        $crawler = $this->page($browser, $michaelsProfile);
+        self::assertSame(['john-cover', 'john-second'], $this->tiles($crawler));
+        self::assertCount(2, $crawler->filter('[data-testid="result-photos-hidden"]'));
+        self::assertCount(0, $crawler->filter('.rp-tile-hide'));
+        self::assertStringContainsString('hidden from everybody else', $crawler->filter('[data-testid="result-photos-hide-note"]')->text());
+        TestingLogin::asPlayer($browser, self::JOHN);
+        self::assertCount(2, $this->page($browser, $michaelsProfile)->filter('[data-testid="result-photos-hidden"]'));
+
+        // Anybody else: not on Michael's profile, still on John's
+        TestingLogin::asPlayer($browser, self::ADMIN);
+        self::assertSame([], $this->tiles($this->page($browser, $michaelsProfile)));
+        self::assertSame([], $this->tiles($this->page($browser, $michaelsProfile . '/photos')));
+        self::assertSame(['john-cover', 'john-second'], $this->tiles($this->page($browser, '/en/player-profile/' . self::JOHN)));
+        self::assertSame(0, $this->onThePhotoLink(self::MICHAEL));
+        self::assertSame(1, $this->onThePhotoLink(self::JOHN), 'What John added himself stays on his own link');
+
+        // On again: the result hidden with the eye meanwhile stays hidden, the switch wrote no such row itself
+        self::assertSame(0, $this->hiddenRows());
+        $this->hide(self::MICHAEL);
+        TestingLogin::asPlayer($browser, self::MICHAEL);
+        $this->switchPartnersPhotos($browser, from: false, to: true);
+        self::assertCount(2, $this->page($browser, $michaelsProfile)->filter('[data-testid="result-photos-show-on-profile"]'));
+        self::assertSame(0, $this->onThePhotoLink(self::MICHAEL));
+        $this->connection()->executeStatement('DELETE FROM profile_hidden_result_photos');
+        self::assertSame(1, $this->onThePhotoLink(self::MICHAEL));
+
+        // A wrong token, then a guest
+        $browser->request('POST', '/en/photos-on-my-profile/partners', ['_token' => 'nope', 'show_partners_photos' => '0']);
+        self::assertResponseStatusCodeSame(403);
+        $browser->getCookieJar()->clear();
+        $browser->request('POST', '/en/photos-on-my-profile/partners', ['show_partners_photos' => '0']);
+        self::assertResponseRedirects();
+        self::assertSame(1, $this->onThePhotoLink(self::MICHAEL));
     }
 
     public function testOnlyAPartnerWhoDidNotAddItMayHideIt(): void
@@ -151,6 +199,35 @@ final class ProfileHiddenResultPhotosTest extends WebTestCase
         }
 
         self::assertSame(1, $this->hiddenRows());
+    }
+
+    private function switchPartnersPhotos(KernelBrowser $browser, bool $from, bool $to): void
+    {
+        $crawler = $this->page($browser, '/en/settings/privacy');
+        $switch = $crawler->filter('#partners-photos input[type="checkbox"]');
+        self::assertSame($from, $switch->attr('checked') !== null);
+        $form = $crawler->filter('[data-testid="settings-partners-photos-form"]')->form();
+        $values = $form->getPhpValues();
+        $values['show_partners_photos'] = $to ? '1' : '0';
+
+        // The way the switch saves itself (settings_autosave_controller.js)
+        $browser->request('POST', $form->getUri(), $values, server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('true', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * How many results the player's photo link starts from
+     */
+    private function onThePhotoLink(string $playerId): int
+    {
+        $count = $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM (' . new PhotoWallSource()->candidates() . ') wall_rows WHERE wall_rows.id = CAST(:result AS UUID)',
+            [...GetSharedResultPhotos::playerParameters($playerId), 'result' => self::RESULT],
+        );
+        self::assertTrue(is_numeric($count));
+
+        return (int) $count;
     }
 
     private function hiddenRows(): int

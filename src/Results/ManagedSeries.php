@@ -17,6 +17,10 @@ readonly final class ManagedSeries
         public int $datesCount,
         public bool $isDraft,
         public bool $isApproved,
+        // "An online evening" offers only the online series of its organisation (an edition is online, and belongs to an
+        // organisation, by its series)
+        public null|string $organizationId = null,
+        public bool $isOnline = false,
     ) {
     }
 }

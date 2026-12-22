@@ -15,7 +15,8 @@
 {% endblock %}
 
 {#- One round: its row (each its own start-time hint - its field + its night alert, as the series' rows) and its puzzle -#}
-{% macro round(round, hint) %}
+{#- later = how many days after the evening's day the row starts (a start earlier than the row before = the next day) -#}
+{% macro round(round, hint, later = 0) %}
     {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
     {%- set team = round.category.vars.value == 'team' -%}
     {#- Labels as the series' round rows: short, no "Required" marks - every field of a row is needed -#}
@@ -26,7 +27,8 @@
                 {{ form_widget(round.category) }}
             </div>
             <div class="ev-round-row-time" data-controller="datepicker">
-                <label class="form-label" for="{{ round.startTime.vars.id }}">{{ 'event_wizard.basics.start_time'|trans }}</label>
+                <label class="form-label" for="{{ round.startTime.vars.id }}">{{ 'event_wizard.basics.start_time'|trans }}
+                    <span class="fw-normal text-muted" data-evening-next-day{% if later == 0 %} hidden{% endif %}>· {{ later > 1 ? 'event_wizard_evening.later_days'|trans({'%days%': later}) : 'event_wizard_evening.next_day'|trans }}</span></label>
                 {{ form_widget(round.startTime) }}
             </div>
             <div class="ev-round-row-limit">
@@ -96,9 +98,10 @@
                     {% endif %}
                 </div>
             </div>
-            <div data-online-evening-target="list">
+            <div data-online-evening-target="list" data-action="change->online-evening#refresh input->online-evening#refresh"
+                 data-online-evening-next-day="{{ 'event_wizard_evening.next_day'|trans }}" data-online-evening-later-days="{{ 'event_wizard_evening.later_days'|trans }}">
                 {% for round in form.rounds %}
-                    {{ _self.round(round, start_hint) }}
+                    {{ _self.round(round, start_hint, later_days[round.vars.name] ?? 0) }}
                 {% endfor %}
             </div>
             <template data-online-evening-target="template">{{ _self.round(form.rounds.vars.prototype, start_hint) }}</template>

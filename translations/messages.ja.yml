@@ -18702,6 +18702,8 @@ event_wizard_evening:
     more_later: "ロゴやリンクなどは、イベントの編集ページで設定できます。"
     day_past: "今日以降の日を選んでください。"
     start_past: "この開始時刻はすでに過ぎています。もっと後の時刻を選んでください。"
+    next_day: "翌日"
+    later_days: "%days%日後"
     entry:
         title: "オンラインイベント"
         card: "オンライン大会の夜"

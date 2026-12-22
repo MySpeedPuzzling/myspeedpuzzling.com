@@ -18738,6 +18738,8 @@ event_wizard_evening:
     more_later: "Logo, Links und alles Weitere finden Sie auf der Bearbeitungsseite der Veranstaltung."
     day_past: "Wählen Sie heute oder einen späteren Tag."
     start_past: "Dieser Start ist bereits vorbei - wählen Sie eine spätere Uhrzeit."
+    next_day: "am nächsten Tag"
+    later_days: "%days% Tage später"
     entry:
         title: "Ihre Online-Veranstaltungen"
         card: "Ein Online-Abend"

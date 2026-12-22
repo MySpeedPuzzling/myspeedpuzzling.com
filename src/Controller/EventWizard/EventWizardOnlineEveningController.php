@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
 use SpeedPuzzling\Web\Exceptions\PuzzleAlreadyInCompetitionRound;
 use SpeedPuzzling\Web\Exceptions\PuzzleHiddenByHand;
 use SpeedPuzzling\Web\Exceptions\PuzzleNameAlreadyPublic;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\FormData\OnlineEveningFormData;
 use SpeedPuzzling\Web\FormData\OnlineEveningRoundFormData;
 use SpeedPuzzling\Web\FormData\OnlineRoundSettingsFormData;
@@ -135,10 +136,28 @@ final class EventWizardOnlineEveningController extends AbstractController
             static fn (ManagedSeries $series): bool => $series->organizationId === $organization->id && $series->isOnline,
         ));
 
-        // The new event's id travels with the page: a second submit of it creates nothing twice
+        // The new event's id travels with the page: a second submit of it creates nothing twice. An id of an event that
+        // exists is taken only as the player's own resend (they may edit it) - anybody else's event id is never the page's
         $sent = $request->request->all()[self::FORM] ?? null;
         $sentId = is_array($sent) && is_string($sent['draftId'] ?? null) && Uuid::isValid($sent['draftId']) ? strtolower($sent['draftId']) : null;
+
+        if ($sentId !== null && $this->competitionRepository->has(Uuid::fromString($sentId))) {
+            // The same page sent again (a double tap, a resend) after its first submit made the event: "All set", whatever
+            // the page says now (its day may have passed meanwhile)
+            if ($this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $sentId)) {
+                return $this->redirectToRoute('event_wizard_done', ['competitionId' => $sentId], Response::HTTP_SEE_OTHER);
+            }
+
+            $sentId = null;
+        }
+
         $competitionId = $sentId ?? Uuid::uuid7()->toString();
+
+        // A page that sent no usable id (or somebody else's) goes on with the fresh one, also in its hidden field
+        if (is_array($sent) && $sentId === null) {
+            $sent['draftId'] = $competitionId;
+            $request->request->set(self::FORM, $sent);
+        }
 
         $form = $this->formFactory->createNamed(self::FORM, OnlineEveningFormType::class, self::startingData($competitionId, $prefill, $country, $askZone), [
             'action' => $this->generateUrl('event_wizard_online_evening', ['organization' => $organization->id]),
@@ -176,7 +195,7 @@ final class EventWizardOnlineEveningController extends AbstractController
                         throw $failure;
                     }
 
-                    return $this->page($form, $organization, $prefill, $zone, $competitionId);
+                    return $this->page($form, $organization, $prefill, $zone);
                 }
 
                 if ($draft === false) {
@@ -190,7 +209,7 @@ final class EventWizardOnlineEveningController extends AbstractController
 
         $zone = $askZone ? (is_string($form->getData()->timezone) && LeagueWizardTimezones::isZone($form->getData()->timezone) ? $form->getData()->timezone : RoundTimezone::FALLBACK) : RoundTimezone::resolve(null, $country);
 
-        return $this->page($form, $organization, $prefill, $zone, $competitionId);
+        return $this->page($form, $organization, $prefill, $zone);
     }
 
     /**
@@ -203,10 +222,21 @@ final class EventWizardOnlineEveningController extends AbstractController
         $data->draftId = $competitionId;
         $data->cameraMode = OnlineRoundSettingsFormData::proposed(true)->cameraMode ?? OnlineCameraMode::Required;
 
+        if ($askZone) {
+            $zones = LeagueWizardTimezones::ofCountry($country);
+            $data->timezone = $prefill !== null && ($zones === [] || in_array($prefill->timezone, $zones, true))
+                ? $prefill->timezone
+                : LeagueWizardTimezones::defaultOf($country) ?? RoundTimezone::FALLBACK;
+        }
+
+        // The last evening's starts said in the zone this one uses: by the rows' order, the rounds after midnight come back
+        // as the next day's (laterDays())
+        $zone = $askZone ? (string) $data->timezone : RoundTimezone::resolve(null, $country);
+
         foreach (array_slice($prefill->rounds ?? [], 0, OnlineEveningFormData::MAX_ROUNDS) as $round) {
             $row = new OnlineEveningRoundFormData();
             $row->category = $round->category;
-            $row->startTime = $round->startTime;
+            $row->startTime = $round->startTimeIn($zone);
             $row->minutesLimit = $round->minutesLimit ?? EventWizardDefaults::MINUTES_LIMIT;
             $row->teamSize = $round->teamSize ?? EventWizardDefaults::TEAM_SIZE;
             $data->rounds[] = $row;
@@ -215,13 +245,6 @@ final class EventWizardOnlineEveningController extends AbstractController
         // No evening before: one solo round ("+ Add a round" adds more from the form's prototype)
         if ($data->rounds === []) {
             $data->rounds[] = new OnlineEveningRoundFormData();
-        }
-
-        if ($askZone) {
-            $zones = LeagueWizardTimezones::ofCountry($country);
-            $data->timezone = $prefill !== null && ($zones === [] || in_array($prefill->timezone, $zones, true))
-                ? $prefill->timezone
-                : LeagueWizardTimezones::defaultOf($country) ?? RoundTimezone::FALLBACK;
         }
 
         return $data;
@@ -244,15 +267,24 @@ final class EventWizardOnlineEveningController extends AbstractController
             $form->get('day')->addError(new FormError($this->translator->trans('event_wizard_evening.day_past')));
         }
 
+        $laterDays = self::laterDays($data);
+
         foreach ($data->rounds as $index => $round) {
-            // Another organiser's secret puzzle is not theirs to use (the picker never offers it) - as the Puzzles step
+            $row = $form->get('rounds')->get((string) $index);
+
+            // Another organiser's secret puzzle is not theirs to use (the picker never offers it) - said as any missing
+            // puzzle, so the page tells nothing about it
             $puzzleId = $round->puzzle->catalogueId();
             if ($puzzleId !== null) {
-                $this->secretPuzzleAccess->assertVisible($puzzleId, alsoWhileImageHidden: true);
+                try {
+                    $this->secretPuzzleAccess->assertVisible($puzzleId, alsoWhileImageHidden: true);
+                } catch (PuzzleNotFound) {
+                    $row->get('puzzle')->get('puzzle')->addError(new FormError($this->translator->trans('organizer_form.puzzle_required', [], 'validators')));
+                }
             }
 
             $startTime = EventWizardBasicsFormType::startTime((string) $round->startTime);
-            $field = $form->get('rounds')->get((string) $index)->get('startTime');
+            $field = $row->get('startTime');
 
             if ($startTime === null) {
                 $field->addError(new FormError($this->translator->trans('organizer_form.start_time_invalid', [], 'validators')));
@@ -261,7 +293,8 @@ final class EventWizardOnlineEveningController extends AbstractController
             }
 
             try {
-                $startsAt = RoundTimezone::toInstant($day . ' ' . $startTime, $zone);
+                // A round after midnight is the next day's (laterDays())
+                $startsAt = RoundTimezone::toInstant($data->day->modify('+' . ($laterDays[$index] ?? 0) . ' days')->format('Y-m-d') . ' ' . $startTime, $zone);
             } catch (InvalidLocalTime) {
                 $field->addError(new FormError($this->translator->trans('competition.round.form.invalid_local_time')));
 
@@ -279,6 +312,36 @@ final class EventWizardOnlineEveningController extends AbstractController
         }
 
         return $form->getErrors(true)->count() === 0 ? $starts : null;
+    }
+
+    /**
+     * How many days after the evening's day each row starts, in the rows' order: a start earlier than the row before it
+     * is the next day (19:00, 20:30, 00:30 = the last one after midnight). A row without a readable time changes nothing.
+     * The page shows it beside the time (online_evening_controller.js decides the same while typing).
+     *
+     * @return array<int, int> per round row
+     */
+    private static function laterDays(OnlineEveningFormData $data): array
+    {
+        $laterDays = [];
+        $later = 0;
+        $previous = null;
+
+        foreach ($data->rounds as $index => $round) {
+            $startTime = EventWizardBasicsFormType::startTime((string) $round->startTime);
+
+            if ($startTime !== null) {
+                if ($previous !== null && $startTime < $previous) {
+                    $later++;
+                }
+
+                $previous = $startTime;
+            }
+
+            $laterDays[$index] = $later;
+        }
+
+        return $laterDays;
     }
 
     /**
@@ -454,7 +517,7 @@ final class EventWizardOnlineEveningController extends AbstractController
     /**
      * @param FormInterface<OnlineEveningFormData> $form
      */
-    private function page(FormInterface $form, OnlineEveningOrganization $organization, null|OnlineEveningPrefill $prefill, string $zone, string $competitionId): Response
+    private function page(FormInterface $form, OnlineEveningOrganization $organization, null|OnlineEveningPrefill $prefill, string $zone): Response
     {
         return $this->render('event_wizard/online_evening.html.twig', [
             'form' => $form,
@@ -464,8 +527,11 @@ final class EventWizardOnlineEveningController extends AbstractController
             'zone_assumed' => $form->has('timezone') === false && RoundTimezone::isAssumed(null, CountryCode::fromCode($organization->countryCode)?->name),
             'max_rounds' => OnlineEveningFormData::MAX_ROUNDS,
             'approved_at_once' => $organization->isApproved || $this->isGranted(AdminAccessVoter::ADMIN_ACCESS),
-            // The brands of every picker, handed over once (event_wizard_puzzles_controller.js)
-            'brand_choices' => $this->roundPuzzleFormType->brandChoices($competitionId),
+            // The brands of every picker, handed over once (event_wizard_puzzles_controller.js) - a new evening has no
+            // secret puzzles of its own to count (only the player's own, as everywhere)
+            'brand_choices' => $this->roundPuzzleFormType->brandChoices(null),
+            // Per row: how many days after the evening's day it starts (the rows' order - starts_at() decides the same)
+            'later_days' => self::laterDays($form->getData()),
         ]);
     }
 }

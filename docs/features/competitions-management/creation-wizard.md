@@ -488,13 +488,20 @@ For an organisation with an online venue a whole online evening is one page (`ev
   wizard's state). Publish (the solid button, also Enter) publishes it at once; Keep as draft leaves an ordinary wizard
   draft that "Continue where you left off" resumes at Review (all its steps are done). Nothing is written before the page
   is valid, so there is no half-made evening.
-- **A resend creates nothing twice:** the page carries the event's UUIDv7 (`draftId`); the handler does nothing when the
-  event exists and the page goes to "All set".
+- **A resend creates nothing twice:** the page carries the event's UUIDv7 (`draftId`); an id of an event that exists and
+  the player may edit goes to "All set" before anything is checked (its day may have passed meanwhile), and the handler
+  does nothing when the event exists.
 - **Refusals come back on the page (422):** a day or a start already past (the row's start field), a puzzle twice, a
   changed automatic reveal, a hidden or public-named puzzle, an organisation no longer managed, a series that refuses.
 - **"All set"** of every wizard event with online timing now has "Online timing" (`online_links`) beside Manage.
-- A start after midnight (00:30) is on the evening's day, before its 19:00, never the next day. The page only shows the
-  start-time hint's usual night alert ("Starting at 0:30 in the early hours? …"); no special rule for evenings.
+- **After midnight = the next day, by the rows' order** (`laterDays()`, twin in `online_evening_controller.js`): a start
+  earlier than the row before it is one day later (19:00, 20:30, 00:30 = the last one after midnight), said beside its
+  start ("· next day"); a time the clocks skip that night is the row's mistake. The prefill comes back the same way.
+- **The prefill's times are moments, not numbers:** said in the zone the new evening uses (the last evening's own zone
+  when the country has it, else the country's default) - never the old wall clock under another zone.
+- **The page's id is only ever a new event's or the player's own:** an id of an existing event the player may not edit is
+  replaced by a fresh one (also in the hidden field), and the brand list counts no event's secret puzzles
+  (`brandChoices(null)`). Another organiser's secret puzzle sent by id = "Choose a puzzle." on the row (422).
 
 ## Click counts (browser-walked, from "Add event" to published)
 S1 one round, one puzzle: 5 (was 8-10) · S2 12 monthly dates with a round each: 6 (was ~77) · S3 groups → semis → final:

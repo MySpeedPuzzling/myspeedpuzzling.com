@@ -86,9 +86,48 @@ export default class extends Controller {
         if (this.hasAddTarget) {
             this.addTarget.hidden = rows.length >= this.maxValue;
         }
+
+        this.showLaterDays(rows);
+    }
+
+    /**
+     * The server's rule (EventWizardOnlineEveningController::laterDays()): in the rows' order, a start earlier than the
+     * row before is the next day - said beside the row's start. A row without a readable time changes nothing.
+     */
+    showLaterDays(rows) {
+        let later = 0;
+        let previous = null;
+
+        rows.forEach((row) => {
+            const time = clockTime(row.querySelector('[data-evening-field="startTime"]')?.value ?? '');
+
+            if (time !== null) {
+                if (previous !== null && time < previous) {
+                    later += 1;
+                }
+
+                previous = time;
+            }
+
+            const note = row.querySelector('[data-evening-next-day]');
+
+            if (note) {
+                note.hidden = later === 0;
+                note.textContent = later === 0 ? '' : `· ${later > 1
+                    ? (this.listTarget.dataset.onlineEveningLaterDays ?? '').replace('%days%', String(later))
+                    : (this.listTarget.dataset.onlineEveningNextDay ?? '')}`;
+            }
+        });
     }
 
     rows() {
         return [...this.listTarget.querySelectorAll(':scope > [data-evening-round]')];
     }
+}
+
+// "19:30" / "9:05" as minutes of the day - what EventWizardBasicsFormType::startTime() reads; null for anything else
+function clockTime(value) {
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
+
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 }

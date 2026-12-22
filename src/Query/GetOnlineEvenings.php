@@ -101,10 +101,9 @@ SQL;
         $rounds = [];
 
         foreach ($rows as $row) {
-            $zone = RoundTimezone::resolve($row['timezone'], $row['location_country_code'], $row['series_country_code']);
             $rounds[] = new OnlineEveningPrefillRound(
                 category: RoundCategory::tryFrom($row['category']) ?? RoundCategory::Solo,
-                startTime: $row['start_time_known'] ? RoundTimezone::toLocal(new DateTimeImmutable($row['starts_at'], new \DateTimeZone('UTC')), $zone)->format('H:i') : null,
+                startsAt: $row['start_time_known'] ? new DateTimeImmutable($row['starts_at'], new \DateTimeZone('UTC')) : null,
                 minutesLimit: $row['minutes_limit'],
                 teamSize: $row['team_size'],
             );

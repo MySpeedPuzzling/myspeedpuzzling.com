@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\EventWizard;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
+use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -156,6 +157,97 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM competition WHERE name = 'Friday Puzzle Evening'"));
         self::assertSame(2, $this->rowCount('SELECT COUNT(*) FROM competition_round WHERE competition_id = :id', ['id' => $draftId]));
         self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM puzzle WHERE name = 'Evening Lighthouse'"));
+
+        // Sent again once its day has passed: still "All set", never the page's "this day has passed"
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [
+            ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
+        ], day: TestClock::now()->modify('-3 days')->format('d.m.Y')));
+        self::assertResponseRedirects('/en/new-event/' . $draftId . '/done', 303);
+    }
+
+    /**
+     * The page's id is the new event's - an id of somebody else's event is never taken: the page gets a fresh one, and
+     * the brands it offers never count that event's secret puzzles (Season One's next round hides PUZZLE_500_03)
+     */
+    public function testAnotherOrganisersEventIdIsNeverTaken(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::TEAM);
+        $this->setUpVenue();
+        $crawler = $this->browser->request('GET', self::URL);
+        $brands = (string) $crawler->filter('[data-event-wizard-puzzles-brands-value]')->attr('data-event-wizard-puzzles-brands-value');
+        self::assertNotSame('', $brands);
+
+        $this->browser->request('POST', self::URL, $this->fields(EventsPageFixture::EDITION_SPRINT_SEASON, [
+            ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => '', 'puzzle' => '', 'piecesCount' => ''],
+        ]));
+        self::assertResponseStatusCodeSame(422);
+        $page = $this->browser->getCrawler();
+        self::assertNotSame(EventsPageFixture::EDITION_SPRINT_SEASON, $page->filter('input[name="' . self::FORM . '[draftId]"]')->attr('value'));
+        self::assertTrue(Uuid::isValid((string) $page->filter('input[name="' . self::FORM . '[draftId]"]')->attr('value')));
+        self::assertSame($brands, $page->filter('[data-event-wizard-puzzles-brands-value]')->attr('data-event-wizard-puzzles-brands-value'), 'no secret puzzle of that event counted');
+        self::assertStringNotContainsString(EventsPageFixture::EDITION_SPRINT_SEASON, (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * Rounds go in the rows' order: a start earlier than the row before is the next day ("next day" beside it) - also on
+     * the night the clocks go forward (US, 12 March 2028 at 2:00 - later than every fixture event of the organisation, so
+     * the next evening starts as this one): 22:00 EST, then 01:30 EST and 03:30 EDT the next day; a time the clocks skip
+     * is the row's mistake. The next evening starts with the same rows, the next-day ones marked.
+     */
+    public function testARoundAfterMidnightIsTheNextDayAlsoOnTheNightTheClocksChange(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::TEAM);
+        $this->setUpVenue();
+        $draftId = Uuid::uuid7()->toString();
+        $row = static fn (string $time): array => ['category' => 'solo', 'startTime' => $time, 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''];
+
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [$row('22:00'), $row('02:30')], day: '11.03.2028'));
+        self::assertResponseStatusCodeSame(422);
+        $rows = $this->browser->getCrawler()->filter('[data-online-evening-target="list"] > [data-evening-round]');
+        self::assertStringContainsString('skipped or repeated', $rows->eq(1)->text());
+        self::assertNotNull($rows->eq(0)->filter('[data-evening-next-day]')->attr('hidden'));
+        self::assertNull($rows->eq(1)->filter('[data-evening-next-day]')->attr('hidden'));
+        self::assertStringContainsString('next day', $rows->eq(1)->filter('[data-evening-next-day]')->text());
+
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [
+            $row('22:00'),
+            ['category' => 'duo', 'startTime' => '01:30', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'piecesCount' => ''],
+            ['category' => 'team', 'startTime' => '03:30', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => 'Clock Change Puzzle', 'piecesCount' => '500'],
+        ], day: '11.03.2028'));
+        self::assertResponseRedirects('/en/new-event/' . $draftId . '/done', 303);
+        self::assertSame(
+            ['2028-03-12 03:00', '2028-03-12 06:30', '2028-03-12 07:30'],
+            $this->database()->fetchFirstColumn("SELECT to_char(starts_at, 'YYYY-MM-DD HH24:MI') FROM competition_round WHERE competition_id = :id ORDER BY starts_at", ['id' => $draftId]),
+        );
+
+        $crawler = $this->browser->request('GET', self::URL);
+        $rows = $crawler->filter('[data-online-evening-target="list"] > [data-evening-round]');
+        self::assertSame(['22:00', '01:30', '03:30'], $rows->each(static fn ($row): string => (string) $row->filter('input[name$="[startTime]"]')->attr('value')));
+        self::assertSame([true, false, false], $rows->each(static fn ($row): bool => $row->filter('[data-evening-next-day]')->attr('hidden') !== null));
+    }
+
+    /**
+     * The last evening's zone is not one the new evening can use (not the country's): its starts come over as the same
+     * moments in the new evening's zone, never its wall-clock numbers under another zone
+     */
+    public function testTheLastEveningsTimesComeOverInTheNewEveningsZone(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::TEAM);
+        $this->setUpVenue();
+        $draftId = Uuid::uuid7()->toString();
+        $day = TestClock::now()->modify('+400 days');
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [
+            ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
+            ['category' => 'solo', 'startTime' => '20:30', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'piecesCount' => ''],
+        ], day: $day->format('d.m.Y')));
+        self::assertResponseRedirects('/en/new-event/' . $draftId . '/done', 303);
+        // The same moments, said in a zone the organisation's country does not have (London = 00:00 and 01:30)
+        $this->database()->executeStatement("UPDATE competition_round SET timezone = 'Europe/London' WHERE competition_id = :id", ['id' => $draftId]);
+
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertSame('America/New_York', $crawler->filter('select[name="' . self::FORM . '[timezone]"] option[selected]')->attr('value'));
+        $rows = $crawler->filter('[data-online-evening-target="list"] > [data-evening-round]');
+        self::assertSame(['19:00', '20:30'], $rows->each(static fn ($row): string => (string) $row->filter('input[name$="[startTime]"]')->attr('value')));
     }
 
     public function testMistakesAnswer422AndKeepAsDraftResumesAtReview(): void
@@ -283,7 +375,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
      * @param list<array<string, string>> $rounds
      * @return array<string, mixed> as the page posts them (nested, as PHP reads the field names)
      */
-    private function fields(string $draftId, array $rounds, null|string $day = null, string $action = 'publish', string $series = ''): array
+    private function fields(string $draftId, array $rounds, null|string $day = null, string $action = 'publish', string $series = '', string $timezone = 'America/New_York'): array
     {
         if ($this->token === null) {
             $crawler = $this->browser->request('GET', self::URL);
@@ -296,7 +388,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
             'draftId' => $draftId,
             'name' => 'Friday Puzzle Evening',
             'day' => $day ?? $this->day()->format('d.m.Y'),
-            'timezone' => 'America/New_York',
+            'timezone' => $timezone,
             'cameraMode' => 'required',
             'description' => '',
             'series' => $series,

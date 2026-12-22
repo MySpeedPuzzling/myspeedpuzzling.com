@@ -63,13 +63,19 @@
                                     readonly
                                     data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent"
                                 >
+                                {% if is_web() %}
                                 <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }}
                                         class="btn btn-primary"
                                         type="button">
                                     <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share"></i>
                                     {{ 'referral.dashboard.copy_link'|trans }}
                                 </button>
+                                {% endif %}
                             </div>
+                            {# The apps: the system share sheet (it has Copy too) under the full-width link #}
+                            {% if is_native_app() %}
+                                {{ include('_share_link_button.html.twig', {url: referralUrl, title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-primary w-100 mt-2'}, with_context = false) }}
+                            {% endif %}
                         </div>
 
                         <div class="mt-3 p-3 bg-light rounded">

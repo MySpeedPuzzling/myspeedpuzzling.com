@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\EventSubscriber;
 
+use DateTimeImmutable;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\RecordReferralClick;
+use SpeedPuzzling\Web\Message\RememberReferral;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\LinkPreviewBot;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Value\ReferralCookie;
+use SpeedPuzzling\Web\Value\ReferralSource;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -19,14 +24,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ReferralCookieSubscriber implements EventSubscriberInterface
 {
-    public const string COOKIE_NAME = 'referral_ref';
-    private const int COOKIE_LIFETIME_DAYS = 30;
+    /** An app's page answers as usual - its cookie joins that answer */
+    private const string APP_COOKIE_ATTRIBUTE = '_msp_referral_cookie';
 
     public function __construct(
         private PlayerRepository $playerRepository,
@@ -35,6 +41,7 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         private MessageBusInterface $messageBus,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private LoggerInterface $logger,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -45,6 +52,7 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
     {
         return [
             KernelEvents::REQUEST => ['onKernelRequest', 0],
+            KernelEvents::RESPONSE => ['onKernelResponse', 0],
         ];
     }
 
@@ -55,12 +63,6 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         }
 
         $request = $event->getRequest();
-
-        // No referral program in the native apps (docs/features/mobile-apps/README.md D5): it rewards paid web
-        // subscriptions, so `?ref=` neither says "referred by" nor sets the cookie there
-        if (PlatformDetector::fromRequest($request)->isNativeApp()) {
-            return;
-        }
 
         $refCode = $request->query->get('ref');
 
@@ -78,7 +80,18 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
             return;
         }
 
-        $this->countClick($request, $player->id->toString(), $player->code);
+        $now = $this->clock->now();
+        $visitorId = $this->visitorId();
+        $this->countClick($request, $visitorId, $player->id->toString(), $player->code);
+        $this->rememberOnAccount($visitorId, $player->code, $now);
+        $cookie = ReferralCookie::create($player->code, $now);
+
+        // The apps remember it silently: no message about subscribing, no extra redirect on the way to the page
+        if (PlatformDetector::fromRequest($request)->isNativeApp()) {
+            $request->attributes->set(self::APP_COOKIE_ATTRIBUTE, $cookie);
+
+            return;
+        }
 
         // Add flash message
         $playerName = PlayerDisplayName::of($player->name, $player->code);
@@ -105,18 +118,47 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         }
 
         $response = new RedirectResponse($cleanUrl);
-        $response->headers->setCookie(
-            Cookie::create(self::COOKIE_NAME)
-                ->withValue($player->code)
-                // Real time: the browser expires the cookie on its own clock
-                // @phpstan-ignore clock.systemTime (cookie expiry: the browser judges it on its own real clock)
-                ->withExpires(new \DateTimeImmutable('+' . self::COOKIE_LIFETIME_DAYS . ' days'))
-                ->withPath('/')
-                ->withHttpOnly(true)
-                ->withSameSite('lax'),
-        );
+        $response->headers->setCookie($cookie);
 
         $event->setResponse($response);
+    }
+
+    public function onKernelResponse(ResponseEvent $event): void
+    {
+        $cookie = $event->getRequest()->attributes->get(self::APP_COOKIE_ATTRIBUTE);
+
+        if ($event->isMainRequest() && $cookie instanceof Cookie) {
+            $event->getResponse()->headers->setCookie($cookie);
+        }
+    }
+
+    private function visitorId(): null|string
+    {
+        try {
+            return $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        } catch (\Throwable $e) {
+            // Who is looking must never break the landing page
+            $this->logger->warning('Could not tell who opened a referral link', ['exception' => $e]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Signed in: the account remembers it at once, so it counts in the apps and on every other device too. A guest's
+     * cookie is copied when they sign in (ReferralOnLoginSubscriber).
+     */
+    private function rememberOnAccount(null|string $visitorId, string $code, DateTimeImmutable $now): void
+    {
+        if ($visitorId === null) {
+            return;
+        }
+
+        try {
+            $this->messageBus->dispatch(new RememberReferral($visitorId, $code, ReferralSource::Link, $now));
+        } catch (\Throwable $e) {
+            $this->logger->warning('A referral link could not be saved to the account', ['exception' => $e]);
+        }
     }
 
     /**
@@ -124,13 +166,13 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
      * clicks"): the same device opening the same link again - tomorrow too - still holds the code and is not counted.
      * Link-preview fetchers (chat apps keep no cookies) and the affiliate opening their own link are not counted either.
      */
-    private function countClick(Request $request, string $affiliatePlayerId, string $affiliateCode): void
+    private function countClick(Request $request, null|string $visitorId, string $affiliatePlayerId, string $affiliateCode): void
     {
         if (!$request->isMethod('GET')) {
             return;
         }
 
-        if ($request->cookies->get(self::COOKIE_NAME) === $affiliateCode) {
+        if (ReferralCookie::fromRequest($request)?->code === $affiliateCode) {
             return;
         }
 
@@ -138,11 +180,11 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
             return;
         }
 
-        try {
-            if ($this->retrieveLoggedUserProfile->getProfile()?->playerId === $affiliatePlayerId) {
-                return;
-            }
+        if ($visitorId === $affiliatePlayerId) {
+            return;
+        }
 
+        try {
             $this->messageBus->dispatch(new RecordReferralClick($affiliatePlayerId));
         } catch (\Throwable $e) {
             // A lost click must never break the landing page

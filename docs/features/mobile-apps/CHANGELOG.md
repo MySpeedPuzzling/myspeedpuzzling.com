@@ -24,6 +24,11 @@ request moves its item from here to the version's lines below when it merges; a 
 - **The next release, whichever it is:** the bundled path configuration knows the address of "Same box", the third tab of
   "Suggest changes". It loads inside that sheet, nobody opens it, so an installed version with the older copy does nothing
   different; the server's rules bring it anyway *(both)* - [README.md](../multi-box/README.md)
+- **The next version after 1.3.0 (its builds are sent):** the referral program in the apps - "Know someone who sent you
+  here?" on the paywall, the Referral Program page and its menu item, the supporters on the profile. The pages come from the
+  server and appear from version 1.3.1 on (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; if the next number is another
+  one, change it there); the version's Notes for Review describe it (`ios/fastlane/metadata/review_information/notes.txt`)
+  *(both)* - [referral-program.md](../referral-program.md) "In the apps"
 - **The next version after 1.3.0 (its builds are sent):** the bundled path configuration knows the pages of a solve recorded
   in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
   the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to

@@ -55,6 +55,7 @@
                                             <i class="bi bi-megaphone me-1"></i> {{ 'menu.referral_program'|trans }}
                                         </a>
                                     </li>
+                                    {% elseif shows_referral_program() %}{{ account_menu.item(account_menu_mode, {href: path('affiliate_dashboard'), icon: 'bi-megaphone', label: 'menu.referral_program'|trans, active: currentRoute == 'affiliate_dashboard'}) }}
                                     {% endif %}
                                     {{ account_menu.item(account_menu_mode, {href: path('settings'), icon: 'bi-gear', label: 'settings.title'|trans, active: currentRoute starts with 'settings' or currentRoute in ['edit_profile', 'push_notification_settings']}) }}
                                     {{ account_menu.item(account_menu_mode, {href: path('getting_started'), icon: 'bi-signpost-2', label: 'onboarding.guide.link'|trans, group: 'learn', active: currentRoute == 'getting_started'}) }}

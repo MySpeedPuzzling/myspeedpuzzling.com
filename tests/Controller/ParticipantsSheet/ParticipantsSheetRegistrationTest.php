@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Controller\ParticipantsSheet\ParticipantsSheetRegistrationController;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
@@ -19,8 +20,11 @@ use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\RoundChoiceSettings;
+use SpeedPuzzling\Web\Value\RoundPlaces;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -330,6 +334,38 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
     }
 
     /**
+     * People choose their rounds (registration.md "Per round"): a place and a check-in name their round, the state carries
+     * each person's rounds, and the version moves with them.
+     */
+    public function testWherePeopleChooseTheirRoundsAnActionIsOfOneRound(): void
+    {
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $this->manage(capacity: 5, roundChoice: new RoundChoiceSettings(true, places: [new RoundPlaces($round, 1, false)]));
+        $this->messageBus()->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_REGULAR, [$round]));
+        $this->messageBus()->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_WITH_FAVORITES, [$round]));
+        $waiting = $this->participantIdOf(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->signInAs(PlayerFixture::PLAYER_ADMIN);
+        $version = self::getContainer()->get(GetParticipantsSheetVersion::class)->ofCompetition(self::NATIONALS);
+
+        $this->post(['participant' => $waiting, 'action' => 'promote']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('round_needed', $this->json()['error']);
+
+        $this->post(['participant' => $waiting, 'action' => 'promoteAndMarkPaid', 'round' => $round]);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json();
+        self::assertNotSame($version, $answer['version']);
+        self::assertIsArray($answer['person']);
+        self::assertIsArray($answer['person']['registration']);
+        self::assertSame('paid', $answer['person']['registration']['status']);
+        self::assertIsArray($answer['person']['registration']['rounds']);
+        self::assertIsArray($answer['person']['registration']['rounds'][0]);
+        self::assertSame($round, $answer['person']['registration']['rounds'][0]['round']);
+        self::assertSame('paid', $answer['person']['registration']['rounds'][0]['status']);
+        self::assertCount(1, $this->emailsOfLastPost());
+    }
+
+    /**
      * @return list<RawMessage>
      */
     private function emailsOfLastPost(): array
@@ -359,7 +395,7 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
         return $decoded;
     }
 
-    private function manage(int $capacity): void
+    private function manage(int $capacity, null|RoundChoiceSettings $roundChoice = null): void
     {
         $this->messageBus()->dispatch(new ChangeCompetitionRegistrationSettings(
             competitionId: self::NATIONALS,
@@ -370,6 +406,7 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
             timezone: 'Europe/Prague',
             entryFeeText: null,
             paymentInstructions: null,
+            roundChoice: $roundChoice,
         ));
     }
 

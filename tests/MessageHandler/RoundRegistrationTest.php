@@ -31,6 +31,8 @@ use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
+use SpeedPuzzling\Web\Value\SheetChange;
+use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -211,7 +213,7 @@ final class RoundRegistrationTest extends KernelTestCase
         $this->choose(PlayerFixture::PLAYER_ADMIN, [self::FIRST]);
 
         $this->messageBus->dispatch(new ApplyParticipantSheetChanges(self::EVENT, PlayerFixture::PLAYER_ADMIN, Uuid::uuid7()->toString(), [
-            ['op' => 'place', 'participant' => $this->rowOf(PlayerFixture::PLAYER_ADMIN), 'round' => self::FIRST, 'from' => 'out', 'to' => 'in'],
+            new SheetChangeGroup('g1', [SheetChange::place($this->rowOf(PlayerFixture::PLAYER_ADMIN), self::FIRST, 'out', 'in')]),
         ]));
 
         self::assertSame([self::FIRST => 'reserved'], $this->roundsOf(PlayerFixture::PLAYER_ADMIN));
@@ -237,7 +239,7 @@ final class RoundRegistrationTest extends KernelTestCase
 
         $division = Uuid::uuid7()->toString();
         $this->database->insert('competition_division', ['id' => $division, 'competition_id' => self::EVENT, 'name' => 'Juniors', 'position' => 1, 'created_at' => $this->now()->format('Y-m-d H:i:s')]);
-        $this->database->insert('competition_round_division', ['round_id' => self::FIRST, 'division_id' => $division]);
+        $this->database->insert('competition_round_division', ['id' => Uuid::uuid7()->toString(), 'round_id' => self::FIRST, 'division_id' => $division]);
 
         $this->assertRefused(RoundRegistrationRefusal::DivisionMissing, new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [self::FIRST]));
         $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [self::FIRST], divisionId: $division));

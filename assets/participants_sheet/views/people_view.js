@@ -294,13 +294,13 @@ export function matchesFilter(model, person, filter, duplicateKeys = null) {
 }
 
 /**
- * `in:<roundId>` / `out:<roundId>` / `wait:<roundId>` (the round select) → {roundId, inRound, waiting}, else null (any
+ * `in:<roundId>` / `out:<roundId>` / `wait:<roundId>` (the round select) → {roundId, inRound, waiting?}, else null (any
  * round).
  */
 export function parseRoundFilter(value) {
     const match = /^(in|out|wait):(.+)$/.exec(String(value ?? ''));
 
-    return match ? { roundId: match[2], inRound: match[1] === 'in', waiting: match[1] === 'wait' } : null;
+    return match ? { roundId: match[2], inRound: match[1] === 'in', ...(match[1] === 'wait' ? { waiting: true } : {}) } : null;
 }
 
 /**

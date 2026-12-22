@@ -130,10 +130,22 @@ Entities:
 - **`/admin/referrals/{playerId}`** — affiliate detail: contact info, per-currency totals, referred players (with subscription status), full commission list per Stripe invoice, suspend/unsuspend button (the former `/admin/affiliates` page was consolidated into this section)
 - **Flash message** — shown on `?ref=` visit after redirect
 
-**Not in the native apps** (2026-12-01, docs/features/mobile-apps/README.md D5 - it rewards paid web subscriptions):
-`/referral-program` answers 404 to the apps (`#[NotInNativeApp]`), so does the `ReferralCodeInput` live component
-(`NativeAppPurchaseGuardSubscriber::GUARDED_LIVE_COMPONENTS`); both menu links and the profile's supporters section are
-web-only; `?ref=` opened in the apps is remembered silently. `NativeAppPurchaseCanaryTest`.
+## In the apps
+
+Links, codes and store payments count in every app version ("Remembered on the account" above). What a player **sees** in an
+app is new business, so it comes with a reviewed version (D7, [README.md](mobile-apps/README.md)): Twig
+`shows_referral_program()` = the web, or an app that sells membership from version
+`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION` (1.3.1) on. There:
+
+- the paywall has the code field "Know someone who sent you here?" under the plans. It changes no price and unlocks nothing.
+- the menu (You page), the profile's ⋯ menu and the own supporters section lead to `/referral-program`; the link is shared
+  with the system share sheet instead of the copy button. "Become a member" there opens the paywall.
+- Never a web price, a discount or the website as a place to buy; no reward for installing the app or rating it (Apple
+  3.2.2, 5.6.3).
+
+An older app gets 404 for the page (`#[NotInNativeApp(exceptReferralProgramApps: true)]`) and for the live component
+(`NativeAppPurchaseGuardSubscriber::REFERRAL_PROGRAM_LIVE_COMPONENTS`) and no link to them.
+`ReferralProgramInTheAppsTest`, `NativeAppPurchaseCanaryTest`.
 
 ## Race Condition: First Payment
 

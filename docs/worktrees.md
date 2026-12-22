@@ -59,7 +59,7 @@ background, waits until the first page has answered (10-30 s, the container is c
 
 ```bash
 bin/worktree serve                                        # the database of the .env files
-bin/worktree serve --database sp_my_feature_walk_test     # an own copy of the data, for a walk that writes
+bin/worktree serve --database sp_<slug>_test_walk   # an own copy of the data for a walk that writes; `cleanup` drops it
 bin/worktree serve -e APP_DEBUG=0 -e MAILER_DSN=null://null
 bin/worktree serve stop
 ```

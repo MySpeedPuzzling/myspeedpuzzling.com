@@ -1,0 +1,10 @@
+{#-
+    "Until <deadline>" of a round on the send-your-time page (venue-parts.md §5): the deadline in the round's zone, the zone
+    named (zoned_datetime(), as the venue's other pages), and the visitor's own time and zone beside it when it differs -
+    filled by event_local_time_controller.js on the page root, as on the join link's "You're in". Variable: round
+    (UnofficialResultRound). Our own text: every value put in by hand is escaped.
+-#}
+{%- set deadline -%}
+<span class="ev-time"><time datetime="{{ round.closesAt|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" data-event-time data-event-zone="{{ round.timezone }}">{{ zoned_datetime(round.closesAt, round.timezone, round.timezoneAssumed) }}</time> <span class="online-joined-yours" data-local-time data-unofficial-until-yours hidden></span></span>
+{%- endset -%}
+{{- 'unofficial_results.send.until'|trans({'%date%': deadline}, 'messages')|raw -}}

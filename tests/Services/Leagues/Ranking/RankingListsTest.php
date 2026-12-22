@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Results\League\Ranking\RankingPersonView;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingImportPreviewer;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingReader;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
@@ -99,6 +100,25 @@ final class RankingListsTest extends KernelTestCase
         $this->data->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => $cup['round']]);
         $this->countRound($ranking, $cup['round']);
         self::assertSame(['Robin Vale 40 (1)', 'Kim Marsh 30 (1)', 'Sam Reed 20 (1)'], $this->totals($ranking));
+    }
+
+    public function testAListBesideAnEventOfTwoSoloRoundsWithOtherPuzzlesKeepsBothRounds(): void
+    {
+        // Each solo round with a puzzle of its own counts (2026-12-20), also when a list has the same event
+        $cup = $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $this->data->puzzles($cup['round'], PuzzleFixture::PUZZLE_500_01);
+        $afternoon = $this->data->round($cup['event'], 'Afternoon', '2026-03-07 15:00:00');
+        $this->data->puzzles($afternoon, PuzzleFixture::PUZZLE_500_02);
+        $this->data->results($cup['event'], $afternoon, ['Robin Vale' => ['participant' => $cup['participants']['Robin Vale'], 'seconds' => 1700]]);
+        $ranking = $this->data->ranking(RankingData::rules(needed: 2));
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Sam Reed', 'Spring Cup', '2026-03-07', 20)]);
+
+        // The published results win: both of Robin's rounds count and make the minimum; Sam is only in the list
+        self::assertSame(['Robin Vale 3 (2)'], $this->totals($ranking));
+
+        // "My list counts": the list's one line stands for the event
+        $this->answer($ranking, RankingPairAnswer::Brought);
+        self::assertSame([], $this->totals($ranking));
     }
 
     public function testResultsFirstAndTheListLaterIsTheSame(): void

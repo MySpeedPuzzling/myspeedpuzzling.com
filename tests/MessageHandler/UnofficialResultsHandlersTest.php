@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\UnofficialResultRefused;
 use SpeedPuzzling\Web\Message\AddUnofficialResult;
 use SpeedPuzzling\Web\Message\AnswerUnofficialResult;
+use SpeedPuzzling\Web\Message\DeleteUnofficialResults;
 use SpeedPuzzling\Web\Message\PruneUnofficialResults;
 use SpeedPuzzling\Web\Message\RemoveUnofficialResult;
 use SpeedPuzzling\Web\Message\SendUnofficialResult;
@@ -350,14 +351,72 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
 
         // Ended 100 days ago + 14 days for sending = closed 86 days ago: kept
         UnofficialResultsScene::ended($this->database, daysAgo: 100);
-        self::assertSame(['rows' => 0, 'objects' => 0], $this->prune());
+        self::assertSame(['rows' => 0, 'kept' => 0, 'objects' => 0], $this->prune());
         self::assertSame(1, $this->rowCount());
 
         // Ended 105 days ago = closed 91 days ago: the row and its photo go
         UnofficialResultsScene::ended($this->database, daysAgo: 105);
-        self::assertSame(['rows' => 1, 'objects' => 0], $this->prune());
+        self::assertSame(['rows' => 1, 'kept' => 0, 'objects' => 0], $this->prune());
         self::assertSame(0, $this->rowCount());
         self::assertFalse($filesystem->fileExists($photo));
+    }
+
+    /**
+     * Jan, 2026-12-20: an accepted unofficial result is kept like an official one - the public results keep showing it.
+     * At the 90 days it loses only what the public never sees: the note, the photo, the sending browser's key.
+     */
+    public function testAnAcceptedOneStaysWithWhatThePublicSeesAndARefusedOneGoes(): void
+    {
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        self::assertNull($this->send(['Zoe Zed'], key: 'key-zoe', playerId: PlayerFixture::PLAYER_WITH_STRIPE, photo: $this->picture()));
+        self::assertNull($this->send(['Other Person'], seconds: 3700, key: 'key-other'));
+        $rows = $this->database->fetchAllKeyValue('SELECT names::text, id FROM round_unofficial_result');
+        $accepted = $rows['["Zoe Zed"]'];
+        $refused = $rows['["Other Person"]'];
+        self::assertIsString($accepted);
+        self::assertIsString($refused);
+        $this->database->executeStatement("UPDATE round_unofficial_result SET note = 'For the hosts only' WHERE id = :id", ['id' => $accepted]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->bus->dispatch(new AnswerUnofficialResult($accepted, self::COMPETITION, self::ROUND, PlayerFixture::PLAYER_ADMIN, UnofficialResultAnswer::Accept));
+        $this->bus->dispatch(new AnswerUnofficialResult($refused, self::COMPETITION, self::ROUND, PlayerFixture::PLAYER_ADMIN, UnofficialResultAnswer::Refuse));
+        $photo = $this->database->fetchOne('SELECT photo_path FROM round_unofficial_result WHERE id = :id', ['id' => $accepted]);
+        self::assertIsString($photo);
+
+        UnofficialResultsScene::ended($this->database, daysAgo: 105);
+        self::assertSame(['rows' => 1, 'kept' => 1, 'objects' => 0], $this->prune());
+
+        /** @var array{status: string, names: string, seconds: int, player_id: string, note: null|string, photo_path: null|string, sender_key_hash: null|string, decided_by_id: string} $row */
+        $row = $this->database->fetchAssociative('SELECT status, names::text AS names, seconds, player_id, note, photo_path, sender_key_hash, decided_by_id FROM round_unofficial_result');
+        self::assertSame(1, $this->rowCount(), 'the refused one is gone');
+        self::assertSame('accepted', $row['status']);
+        self::assertSame('["Zoe Zed"]', $row['names']);
+        self::assertSame(3600, $row['seconds']);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $row['player_id']);
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $row['decided_by_id']);
+        self::assertNull($row['note']);
+        self::assertNull($row['photo_path']);
+        self::assertNull($row['sender_key_hash']);
+        self::assertFalse($filesystem->fileExists($photo), 'its photo is deleted');
+
+        // Years later it is still there, and the next prune has nothing to do
+        UnofficialResultsScene::ended($this->database, daysAgo: 800);
+        self::assertSame(['rows' => 0, 'kept' => 0, 'objects' => 0], $this->prune());
+        self::assertSame(1, $this->rowCount());
+    }
+
+    public function testARowAcceptedAfterThePruneReadItIsNotDeleted(): void
+    {
+        // The prune read it while it waited; a host accepted it before the delete ran - kept like an official result
+        self::assertNull($this->send(['Zoe Zed'], key: 'key-zoe'));
+        $id = $this->database->fetchOne('SELECT id FROM round_unofficial_result');
+        self::assertIsString($id);
+        $this->bus->dispatch(new AnswerUnofficialResult($id, self::COMPETITION, self::ROUND, PlayerFixture::PLAYER_ADMIN, UnofficialResultAnswer::Accept));
+
+        $deleted = $this->bus->dispatch(new DeleteUnofficialResults([$id]))->last(HandledStamp::class)?->getResult();
+
+        self::assertSame(0, $deleted, 'only rows really deleted are counted');
+        self::assertSame(1, $this->rowCount());
+        self::assertSame('accepted', $this->database->fetchOne('SELECT status FROM round_unofficial_result'));
     }
 
     public function testThePruneSweepsPhotosNoRowHolds(): void
@@ -377,20 +436,20 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         $fresh = $directory . 'fresh.jpg';
         $filesystem->write($fresh, 'jpeg', ['timestamp' => TestClock::now()->modify('-1 hour')->getTimestamp()]);
 
-        self::assertSame(['rows' => 0, 'objects' => 1], $this->prune());
+        self::assertSame(['rows' => 0, 'kept' => 0, 'objects' => 1], $this->prune());
         self::assertFalse($filesystem->fileExists($orphan));
         self::assertTrue($filesystem->fileExists($held));
         self::assertTrue($filesystem->fileExists($fresh));
     }
 
     /**
-     * @return array{rows: int, objects: int}
+     * @return array{rows: int, kept: int, objects: int}
      */
     private function prune(): array
     {
         $handled = $this->bus->dispatch(new PruneUnofficialResults())->last(HandledStamp::class);
         self::assertNotNull($handled);
-        /** @var array{rows: int, objects: int} $result */
+        /** @var array{rows: int, kept: int, objects: int} $result */
         $result = $handled->getResult();
 
         return $result;

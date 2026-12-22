@@ -16,6 +16,8 @@ readonly final class RankingRound
         public string $day,
         public null|int $minutesLimit,
         public bool $leftOut,
+        // What counts as one competition (GetRankingRounds::sqlCountKey()): the event and the round's puzzles
+        public string $countKey = '',
     ) {
     }
 }

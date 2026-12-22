@@ -45,6 +45,28 @@ SQL;
     }
 
     /**
+     * What counts as one competition toward the minimum when "a competition counts once" (RankingEventCounts::Once, Jan
+     * 2026-12-20): the event and the round's set of puzzles - every solo round with a set of its own is one (sets {A,B} and
+     * {A,C} are two), two rounds of an event with the same set (a qualifier and its final) are one. A round without a
+     * puzzle on record adds no competition: it takes the first set (in text order) of its event's solo rounds, and only
+     * in an event without any puzzle on record is it the event alone. Needs `cr` (round) and `c` (its event); a text.
+     */
+    public static function sqlCountKey(): string
+    {
+        return <<<SQL
+(c.id::text || COALESCE(':' || COALESCE(
+    (SELECT string_agg(crp.puzzle_id::text, ',' ORDER BY crp.puzzle_id::text) FROM competition_round_puzzle crp WHERE crp.round_id = cr.id),
+    (SELECT MIN(sets.puzzles) FROM (
+        SELECT string_agg(crp2.puzzle_id::text, ',' ORDER BY crp2.puzzle_id::text) AS puzzles
+        FROM competition_round cr2 INNER JOIN competition_round_puzzle crp2 ON crp2.round_id = cr2.id
+        WHERE cr2.competition_id = c.id AND cr2.category = 'solo'
+        GROUP BY cr2.id
+    ) sets)
+), ''))
+SQL;
+    }
+
+    /**
      * @param null|list<string> $roundIds null = every round
      *
      * @return array<string, RankingRound> round id (lower case) => round, the newest first; the left out ones are marked
@@ -53,11 +75,13 @@ SQL;
     {
         $inRanking = self::sqlInRanking();
         $leftOut = self::sqlLeftOut();
+        $countKey = self::sqlCountKey();
         $only = $roundIds !== null ? 'AND cr.id IN (:roundIds)' : '';
 
-        /** @var list<array{id: string, name: string, event_name: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, minutes_limit: null|int, left_out: bool}> $rows */
+        /** @var list<array{id: string, name: string, event_name: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, minutes_limit: null|int, left_out: bool, count_key: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT cr.id, cr.name, c.name AS event_name, cr.starts_at, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country, cr.minutes_limit, {$leftOut} AS left_out
+SELECT cr.id, cr.name, c.name AS event_name, cr.starts_at, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country, cr.minutes_limit, {$leftOut} AS left_out,
+    {$countKey} AS count_key
 FROM league l
 INNER JOIN competition c ON c.series_id = l.series_id OR c.organization_id = l.organization_id OR c.series_id IN (SELECT hs.id FROM competition_series hs WHERE hs.organization_id = l.organization_id)
 LEFT JOIN competition_series cs ON cs.id = c.series_id
@@ -76,6 +100,7 @@ SQL, ['leagueId' => $leagueId, 'roundIds' => $roundIds === [] ? ['00000000-0000-
                 (new DateTimeImmutable($row['starts_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone(RoundTimezone::resolve($row['timezone'], $row['country'], $row['series_country'])))->format('Y-m-d'),
                 $row['minutes_limit'],
                 $row['left_out'],
+                strtolower($row['count_key']),
             );
         }
 

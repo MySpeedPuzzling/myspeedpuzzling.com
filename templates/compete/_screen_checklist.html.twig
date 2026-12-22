@@ -32,6 +32,9 @@
        puzzle camera - our pages only choose what they show, so the page never promises "only the hosts" #}
     {%~ if video is defined and video is not null %}
     <p class="compete-camera-seen compete-intro small" data-camera-only>{{ 'compete.checklist.camera_seen'|trans }}</p>
+    {#- The lounge's puzzle wall (venue-parts.md §4, Jan 2026-12-20): only where the round shows it - compete_flow.js
+        othersMayWatch() on the state of the round shown, before "I'm ready", never later as a surprise -#}
+    <p class="compete-others-watch compete-intro small fw-semibold" data-compete-show="othersWatch" hidden><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'compete.checklist.others_watch'|trans }}</p>
     {%~ endif %}
 
     <ul class="compete-checks">

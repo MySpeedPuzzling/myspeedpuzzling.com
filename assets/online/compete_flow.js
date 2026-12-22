@@ -1446,6 +1446,17 @@ export function cameraModeOf(state) {
 }
 
 /**
+ * Whether people who have finished can watch this puzzler's camera on the lounge's puzzle wall (venue-parts.md §4,
+ * LoungeWall): a camera round with live video and "Participants see each other" on - Get ready says so before "I'm
+ * ready" (Jan, 2026-12-20), read from the state of the round shown, so a round without it never says it.
+ */
+export function othersMayWatch(state) {
+    const settings = state?.round?.settings ?? null;
+
+    return settings?.video === true && settings?.seeEachOther === true && cameraModeOf(state) === CAMERA_REQUIRED;
+}
+
+/**
  * Whether a Finished tap becomes the result by itself once its undo window has passed (join-link.md §3.2) - the
  * state's `round.settings.autoConfirm`, missing = no (the organiser's review).
  */

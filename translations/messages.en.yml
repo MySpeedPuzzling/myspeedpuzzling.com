@@ -3947,7 +3947,8 @@ privacy_policy:
                 <tr><td>Live video (puzzle camera, studio, lounge)</td><td>Not recorded</td></tr>
                 <tr><td>The random number that stands for you in the live video, at Cloudflare</td><td>From 7 days after the end of the event on, as soon as nobody is in the video room any more; the data Cloudflare keeps about past calls with that number we cannot delete (it states 6 months for statistics, no period for the rest)</td></tr>
                 <tr><td>Data about the round, official results</td><td>Kept with your entry in the competition</td></tr>
-                <tr><td>Unofficial results and the photos sent with them</td><td>90 days after the time for sending them in has ended</td></tr>
+                <tr><td>Unofficial results the organisers did not accept, and the photos sent with them</td><td>90 days after the time for sending them in has ended</td></tr>
+                <tr><td>Unofficial results the organisers accepted</td><td>Kept with the event, like the official results. The photo and the note sent with one are deleted 90 days after the time for sending them in has ended</td></tr>
                 <tr><td>Names entered at check-in, winners of giveaways</td><td>Kept with the event</td></tr>
             </tbody>
         </table>
@@ -11965,6 +11966,7 @@ compete:
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."
     checklist:
         camera_seen: "With live video on, everybody taking part in the event that day can see your puzzle camera - our page shows it to others only if the organiser allows it. It is not recorded."
+        others_watch: "People who have finished can watch your camera."
         title: "Get ready"
         intro: "Put your phone on a stand, pointed at your puzzle area. Every row should turn green."
         timer_intro: "Keep your phone next to your puzzle, where you can reach the Finished button. Every row should turn green."
@@ -20874,7 +20876,7 @@ league_ranking:
         best_average: "Your best event counts.|The number in the table is the average of your best %count% events."
         needed: "You get a place after %count% event.|You get a place after %count% events."
         not_msp_rating: "This is the organiser's own ranking - it has nothing to do with the MSP Rating."
-        event_once: "If an event has several individual rounds, your best one counts."
+        event_once: "Every individual round with a puzzle of its own counts as a competition. Rounds of an event with the same puzzle (a qualifier and its final) count once - your best one."
         event_every_round: "Every individual round of an event counts on its own."
         given: "The organiser brought the points of earlier events and counted them their own way."
         given_too: "Points of some earlier events come from the organiser, counted their own way - the line says so."
@@ -20924,7 +20926,7 @@ league_ranking:
         older_than_period: "Does not count any more - it is too long ago."
         not_among_best: "Does not count - another event was better.|Does not count - it is not among the best %count%."
         partly_counted: "%count% of its %of% events counts.|%count% of its %of% events count."
-        other_round: "Does not count - only your best round of this event counts."
+        other_round: "Does not count - only your best round with this puzzle at this event counts."
         results_count: "Does not count - the published results of this event do."
         brought_counts: "Does not count - the organiser's points for this event do."
         newer_list_counts: "Does not count - a newer list of the organiser has this event too."
@@ -21193,10 +21195,10 @@ league_ranking:
         home_move_refused: "The rest is saved; the ranking stays where it was - you can no longer manage that series or organization."
         event_counts: "What counts as one event"
         event_counts_choice:
-            once: "An event counts once"
+            once: "A puzzle of an event counts once"
             every_round: "Every round counts"
         event_counts_help:
-            once: "An event with several individual rounds gives everybody the points of their best one."
+            once: "Every individual round with a puzzle of its own gives points. Rounds of an event with the same puzzle, like a qualifier and its final, give everybody the points of their best one."
             every_round: "Every individual round gives points of its own, and the two numbers below count rounds."
     settings:
         basics: "The ranking"

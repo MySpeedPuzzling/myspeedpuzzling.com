@@ -32,11 +32,13 @@ use SpeedPuzzling\Web\Value\UnofficialResultWindow;
  * - forHosts(): every row for the results desk, behind COMPETITION_EDIT (the organiser's view: nobody hidden, nothing
  *   masked - they run the event).
  * - ofSender(): the sender's own ones on the venue's page - their account's, or their browser's secret's.
- * - expiredIds(): the rows past their retention, for PruneUnofficialResults.
+ * - expiredIds() / keptToTrimIds(): the rows past their retention, for PruneUnofficialResults.
  */
 readonly final class GetUnofficialRoundResults
 {
-    // venue-parts.md §5 "Retention" (Jan, 2026-12-18): rows and their photos go 90 days after the window closed
+    // venue-parts.md §5 "Retention" (Jan, 2026-12-18 / 2026-12-20): 90 days after the window closed the rows never
+    // accepted go with their photos; an accepted row stays like an official result and loses its photo, note and
+    // browser key
     public const int RETENTION_DAYS = 90;
 
     public function __construct(
@@ -261,13 +263,41 @@ SQL,
     }
 
     /**
-     * The rows whose retention is over (venue-parts.md §5 "Retention"): RETENTION_DAYS after the round's window closed
-     * (UnofficialResultWindow::closingMoment() - the round's end plus its days; 0 days = the end). A round without an end
-     * (never run, or Reset) closes no window - its rows go RETENTION_DAYS after their last change.
+     * The rows whose retention is over (venue-parts.md §5 "Retention"): those never accepted (waiting, refused),
+     * RETENTION_DAYS after the round's window closed (UnofficialResultWindow::closingMoment() - the round's end plus its
+     * days; 0 days = the end). A round without an end (never run, or Reset) closes no window - its rows go RETENTION_DAYS
+     * after their last change. An accepted row stays as long as the round's official results (Jan, 2026-12-20) - only
+     * what the public never sees goes from it at the same moment (keptToTrimIds()).
      *
      * @return list<string>
      */
     public function expiredIds(DateTimeImmutable $now): array
+    {
+        $accepted = UnofficialResultStatus::Accepted->value;
+
+        return $this->pastRetention($now, "urr.status <> '{$accepted}'");
+    }
+
+    /**
+     * The accepted rows past RETENTION_DAYS that still hold something the public results never show - the note, the photo,
+     * the hash of the sending browser's key (RoundUnofficialResult::keepOnlyWhatIsPublic())
+     *
+     * @return list<string>
+     */
+    public function keptToTrimIds(DateTimeImmutable $now): array
+    {
+        $accepted = UnofficialResultStatus::Accepted->value;
+
+        return $this->pastRetention(
+            $now,
+            "urr.status = '{$accepted}' AND (urr.note IS NOT NULL OR urr.photo_path IS NOT NULL OR urr.sender_key_hash IS NOT NULL)",
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function pastRetention(DateTimeImmutable $now, string $condition): array
     {
         $retention = self::RETENTION_DAYS;
 
@@ -279,6 +309,7 @@ SELECT urr.id, urr.updated_at, cr.minutes_limit, cr.stopwatch_status, cr.stopwat
 FROM round_unofficial_result urr
 INNER JOIN competition_round cr ON cr.id = urr.round_id
 LEFT JOIN online_round o ON o.round_id = cr.id
+WHERE {$condition}
 ORDER BY urr.id
 SQL,
         );

@@ -27,6 +27,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
 
 ## Live video without LiveKit (`docs/features/online-competitions/live-video-operations.md`, 2026-12-20)
+- [x] Production switched on 2026-12-20 (own RealtimeKit app, keys in Infisical, roles command run, API checked from the container)
+- [ ] Production: a try with real cameras on two devices (live-video-operations.md §4 step 5) before the February tests
 - [ ] The servers (production, sandbox): remove what LiveKit needed - the list is §5 there
 - [ ] One release later, on the servers: `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*`
 - [ ] One release later, in the database: rows written with LiveKit's identities (`p:{participant id}`, 36 characters) in
@@ -167,6 +169,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
 - [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
+- [ ] Accepted rows kept like official ones (Jan, 2026-12-20): on the merge day set `PrivacyPolicyController::UPDATED_ON` to
+      that day (the pull request says 24 December 2026), the privacy table changes then
+- [ ] The first prune after that merge trims the accepted rows older than 90 days (photo, note, browser key) - check its
+      answer (`kept`) once on production
 
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)

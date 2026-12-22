@@ -19,7 +19,12 @@
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
-    <div class="online-join" data-venue-state="send-time">
+    {#- The deadline in the round's zone, and the visitor's own time beside it when it differs (_send_time_until.html.twig) -#}
+    <div class="online-join" data-venue-state="send-time" data-controller="event-local-time" data-event-local-time-messages-value="{{ {
+        yours: 'event_detail.time.yours'|trans,
+        yours_next_day: 'event_detail.time.yours_next_day'|trans,
+        yours_previous_day: 'event_detail.time.yours_previous_day'|trans,
+    }|json_encode }}">
         {{ include('online_venue/_head.html.twig') }}
 
         <h2 class="h5 mb-1">{{ 'unofficial_results.send.title'|trans }}</h2>
@@ -77,7 +82,7 @@
                                 <input class="form-check-input" type="radio" name="round" id="unofficial-round-{{ loop.index }}" value="{{ round.roundId }}"{% if chosen_round is not null and chosen_round.roundId == round.roundId %} checked{% endif %}>
                                 <label class="form-check-label" for="unofficial-round-{{ loop.index }}">
                                     {{ round.competitionName }} · {{ round.roundName }}
-                                    <span class="small text-muted d-block">{{ 'unofficial_results.send.until'|trans({'%date%': round.closesAt|format_datetime('medium', 'short')}) }}</span>
+                                    <span class="small text-muted d-block" data-unofficial-until>{{ include('online_venue/_send_time_until.html.twig', {round: round}) }}</span>
                                 </label>
                             </div>
                         {% endfor %}
@@ -86,7 +91,7 @@
                 {% else %}
                     <input type="hidden" name="round" value="{{ rounds[0].roundId }}">
                     <p class="fw-semibold mb-0" data-unofficial-round>{{ rounds[0].competitionName }} · {{ rounds[0].roundName }}</p>
-                    <p class="small text-muted mb-3">{{ 'unofficial_results.send.until'|trans({'%date%': rounds[0].closesAt|format_datetime('medium', 'short')}) }}</p>
+                    <p class="small text-muted mb-3" data-unofficial-until>{{ include('online_venue/_send_time_until.html.twig', {round: rounds[0]}) }}</p>
                     {% if errors.round is defined %}<div class="alert alert-warning py-2" role="alert">{{ errors.round|trans }}</div>{% endif %}
                 {% endif %}
 

@@ -1394,7 +1394,9 @@ consent card (`compete.page.consent_*`, `templates/compete/_consent_text.html.tw
 - Retention, one table for code and text: time-lapse pictures 7 days and videos 30 days (of a solve in advance both counted
   from the end of the **round**), messages + the moderation log + the lounge's camera record 30 days, small photos 30 days,
   finish photos 12 months (of a solve in advance from the end of the round), slides 30 days after the event, unofficial
-  results 90 days after the time for sending them in. Change the number in the code and in six languages together.
+  results the organisers did not accept 90 days after the time for sending them in (accepted ones stay with the event
+  like official results; their photo, note and browser key go after the same 90 days - Jan, 2026-12-20). Change the number
+  in the code and in six languages together.
 - Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge are in
   `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.
 - Cloudflare gets a random number for a person, never a name (§2.7); names, flags and pictures come from our `people` read.
@@ -1463,8 +1465,11 @@ State of 2026-12-20, the day the texts go live; the server's part is the orchest
       reference").
 - [x] Crons run daily on production and the sandbox: `prune-live-video-people`, `prune-online-messages`,
       `prune-unofficial-results`, `prune-online-media` and, since 2026-12-20, `prune-online-slides`.
-- [ ] Production: `REALTIMEKIT_*` for the web, the cron and the messenger containers, `myspeedpuzzling:live-video:roles` run once
-      ([live-video-operations.md](live-video-operations.md)), right after the merge.
+- [x] Production: `REALTIMEKIT_*` for the web, the cron and the messenger containers, `myspeedpuzzling:live-video:roles` run once
+      ([live-video-operations.md](live-video-operations.md)) - done 2026-12-20, the API checked from the container.
+- [ ] Production: a try with real cameras on two devices (live-video-operations.md §4 step 5).
+- [ ] Accepted unofficial results kept like official ones (2026-12-20): the privacy table changes, so `UPDATED_ON` moves
+      to the day that change goes live (set in the pull request to 24 December 2026 - put the real day on merge).
 - [ ] Later, with the time-lapse on production: the own bucket with the `eu` jurisdiction, then `ONLINE_TIMELAPSE=1`, and
       `UPDATED_ON` moved.
 

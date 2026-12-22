@@ -297,10 +297,10 @@ changing behaviour; update both when behaviour changes.
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`. Live:
   `wall` = `LoungeWall` per viewer, not in `OnlineStageView`. Host's microphone
   is the stage's or a call (`h:…call`, always heard): `host_voices.js` decides. Never style `.compete-stage` (the
-  page's layout) - the card is `.compete-live-stage`; a page back under a new peer id must rejoin.
-  A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
-  video as well: `LeftStudios`); a host's change of the own
-  result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
+  page's layout) - the card is `.compete-live-stage`; a page back with a new peer id rejoins.
+  A host on air is asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air
+  by a tap only (reload = "Go back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's
+  change of the own result reaches the page by the board (`boardDiffers()`), never the player's Done.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every

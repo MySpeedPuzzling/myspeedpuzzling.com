@@ -93,6 +93,10 @@ final class ProposePuzzleChangesFormType extends AbstractType
                 'attr' => [
                     'accept' => 'image/jpeg,image/png,image/webp',
                 ],
+            ])
+            // The current picture turned (picture_turn_controller.js) - its buttons are drawn by the template
+            ->add('pictureTurn', HiddenType::class, [
+                'required' => false,
             ]);
 
         // A form rendered without the field (before the release that added it) proposes no artists

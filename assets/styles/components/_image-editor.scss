@@ -37,10 +37,31 @@
     max-height: 100%;
 }
 
-// Edit button in file drop area
+// The current picture in "Suggest a change": a square, so the picture fits it whichever way it is turned
+.picture-turn-stage {
+    width: 140px;
+    height: 140px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.picture-turn-image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0.375rem;
+    transition: transform .2s ease;
+}
+
+// What can be done with the chosen photo, next to "Choose file" in a file drop area: Edit, Rotate
 .file-drop-edit-btn {
     position: relative;
     z-index: 3;
+    display: inline-flex;
+    gap: 0.5rem;
     margin-left: 0.5rem;
 }
 

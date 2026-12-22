@@ -4393,6 +4393,8 @@ badges:
     "brand_help": "Nicht in der Liste oder falsch geschrieben? Gib den richtigen Namen der Marke ein, um sie hinzuzufügen."
     "brand_placeholder": "Marke suchen..."
     "current_image": "Aktuelles Bild"
+    "turn_help": "Liegt es auf der Seite? Dreh es hier, ein neues Foto ist nicht nötig."
+    "turned": "Gedreht. Sende deine Änderungen ab, um es vorzuschlagen."
     "duplicate_url": "Duplikat-Puzzle-URL"
     "duplicate_url_help": "Füge die URL des Duplikat-Puzzles ein."
     "duplicate_url_placeholder": "https://www.myspeedpuzzling.com/puzzle/..."

@@ -4394,6 +4394,8 @@ badges:
     "brand_help": "¿No está en la lista o está mal escrita? Escribe el nombre correcto de la marca para añadirla."
     "brand_placeholder": "Buscar marca..."
     "current_image": "Imagen Actual"
+    "turn_help": "¿Está de lado? Gírala aquí, no hace falta otra foto."
+    "turned": "Girada. Envía tus cambios para proponerla."
     "duplicate_url": "URL del Puzzle Duplicado"
     "duplicate_url_help": "Pega la URL del puzzle duplicado."
     "duplicate_url_placeholder": "https://www.myspeedpuzzling.com/puzzle/..."

@@ -4383,6 +4383,8 @@ badges:
     "brand_help": "一覧にない、または綴りが間違っている場合は、正しいブランド名を入力して追加してください。"
     "brand_placeholder": "ブランドを検索..."
     "current_image": "現在の画像"
+    "turn_help": "横向きになっていますか？ここで回転できます。新しい写真は不要です。"
+    "turned": "回転しました。変更を送信すると提案されます。"
     "duplicate_url": "重複パズルのURL"
     "duplicate_url_help": "重複パズルのURLを貼り付けてください。"
     "duplicate_url_placeholder": "https://www.myspeedpuzzling.com/puzzle/..."

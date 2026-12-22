@@ -24281,6 +24281,7 @@ online_venue:
         round_with: "%round% con %names%"
         round_with_by: "%round% con %names% (según %by%)"
         no_facts: "No hay más datos en tu lista"
+        no_facts_open: "No se sabe nada más"
         alike: "En tu lista hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
         instead_of: "Juega en lugar de: %name%"
         instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."

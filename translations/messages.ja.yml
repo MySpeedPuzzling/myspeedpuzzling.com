@@ -24242,6 +24242,7 @@ online_venue:
         round_with: "%round% (%names%さんと一緒)"
         round_with_by: "%round% (%names%さんと一緒、入力: %by%さん)"
         no_facts: "リストにほかの情報はありません"
+        no_facts_open: "ほかの情報はありません"
         alike: "リストに%name%さんという名前の人が%count%人いて、見分ける情報がありません。ご本人しか知らないことを聞いてください。"
         instead_of: "代わりに参加: %name%"
         instead_unknown: "リストにその名前の人はいません。新しい人として入場させるか、入場させないでください。"

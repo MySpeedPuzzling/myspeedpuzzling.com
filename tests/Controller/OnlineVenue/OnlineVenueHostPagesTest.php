@@ -496,6 +496,11 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         $list = $this->browser->request('GET', $attendance . '?part=list');
         self::assertCount(1, $list->filter('[data-venue-group="arrived"] [data-venue-person="' . strtolower($zoe) . '"]'));
         self::assertCount(0, $list->filter('[data-venue-group="newcomers"]'));
+        // No other word of a list the event does not have
+        $words = str_replace('Not on your list', '', $crawler->filter('main')->text() . ' ' . $list->text());
+        foreach (['your list', 'on the list', 'to the list'] as $listWord) {
+            self::assertStringNotContainsStringIgnoringCase($listWord, $words);
+        }
 
         // One person on the organiser's list: the list words are back
         OnlineVenueScene::addParticipant($this->database, 'Lena Listed');

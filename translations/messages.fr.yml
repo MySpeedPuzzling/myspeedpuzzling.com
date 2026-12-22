@@ -24274,6 +24274,7 @@ online_venue:
         round_with: "%round% avec %names%"
         round_with_by: "%round% avec %names% (d'après %by%)"
         no_facts: "Rien de plus sur votre liste"
+        no_facts_open: "Rien de plus n'est connu"
         alike: "Votre liste compte %count% personnes du nom de %name%, et rien ne les distingue. Demandez quelque chose que seule la bonne personne sait."
         instead_of: "Joue à la place de : %name%"
         instead_unknown: "Personne sur la liste ne porte ce nom. Vous pouvez la faire entrer comme nouvelle personne, ou ne pas la faire entrer."

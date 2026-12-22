@@ -740,7 +740,11 @@ the organiser's list and every list word is back.
 - "I'm playing instead of …" with no such name: **"Nobody can take over: your event has no list…"** (`instead_no_list`)
   in place of "Nobody on the list has that name".
 - The waiting help, the account-name help and "nothing tells them apart" drop "your list" (`waiting_help_open`,
-  `account_name_open`, `alike_open`). Left as is: `no_facts` ("Nothing more on your list") of the candidate facts.
+  `account_name_open`, `alike_open`), and a candidate with nothing else to tell is "Nothing more is known"
+  (`no_facts_open`, `without_list` handed down to `_candidate_facts` through every partial that shows one).
+- Kept: "Missing" = going and not checked in at the venue, as with a list - somebody who joined by the link at home has
+  not arrived until they check in. "Name on the list" (the told-apart name of a second person of one name) and "the list
+  has just changed" speak of the page's own list.
 - Pinned by `OnlineVenueHostPagesTest::testAnEventWithAnOpenLinkAndNoListUsesNoListWords` (page and `?part=list`).
 
 ### As built: no silent gaps between rounds (B4, 2026-12-22)

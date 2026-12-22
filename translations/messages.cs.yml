@@ -24278,6 +24278,7 @@ online_venue:
         round_with: "%round%, spolu s: %names%"
         round_with_by: "%round%, spolu s: %names% (napsal(a) %by%)"
         no_facts: "Na vašem seznamu o nich nic dalšího není"
+        no_facts_open: "Nic dalšího o nich nevíme"
         alike: "Na vašem seznamu jsou lidé se jménem %name% vícekrát (%count%) a nic je od sebe neodlišuje. Zeptejte se na něco, co ví jen ten pravý."
         instead_of: "Hraje místo: %name%"
         instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."

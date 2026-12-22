@@ -3,4 +3,4 @@
     round's line while it has not started. A count only, never a name. "Add them" = the participants sheet on that round's
     tab. Variables: gap (OnlineRoundGap), round_name, add_url.
 -#}
-{{ (gap.fromRound is null ? 'online_rounds.links.rounds.gap_several' : 'online_rounds.links.rounds.gap')|trans({'%count%': gap.count, '%earlier%': gap.fromRound, '%round%': round_name}) }} · <a href="{{ add_url }}" data-online-round-gap-add>{{ 'online_rounds.links.rounds.gap_add'|trans }}</a>
+{{ (gap.fromRound is null ? 'online_rounds.links.rounds.gap_several' : 'online_rounds.links.rounds.gap')|trans({'%count%': gap.count, '%earlier%': gap.fromRound ?? '', '%round%': round_name}) }} · <a href="{{ add_url }}" data-online-round-gap-add>{{ 'online_rounds.links.rounds.gap_add'|trans }}</a>

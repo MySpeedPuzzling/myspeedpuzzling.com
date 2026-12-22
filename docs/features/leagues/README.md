@@ -103,7 +103,7 @@ params as they are, and gives a missing family its default - a new setting needs
 | `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60, `substituteNights` counts/not_counted - "Who played") |
 | `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
 | `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week`, `countback`, `median_time`, `fewest_weeks` (equal totals: fewer weeks played goes first) |
-| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
+| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum`, `none` (sides are not compared) |
 | `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | `vs_expected`, `most_improved`, `best_single_week`, `perfect_attendance` |
 | (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
 
@@ -187,7 +187,7 @@ penalty × missing pieces. The league never re-implements it.
    final totals of each side's best K ranked teams, K = the smaller side's ranked team count (capped by `k`); only sides
    with a team in the division take part, and when one of them has no ranked team yet there is no side score (K = 0).
    Each side's top 3 is the calculator's (`LeagueCalculator::topBySide()`, ranked rows in table order, hidden teams
-   skipped). Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set. Side scores are computed
+   skipped). Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set; `none` = no side table. Side scores are computed
    before hidden rows drop (they name nobody).
 8. **Awards**: time against expected (the puzzle's median for the category from `puzzle_statistics`, ≥ 10 times -
    read only when the award is on), most improved (pieces per minute, last vs first finished week, ≥ 2 such weeks),

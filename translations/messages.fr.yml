@@ -19928,7 +19928,7 @@ league_manage:
         divisions_name: "Nom de la division"
         divisions_placeholder: "p. ex. Compétition"
         sides_title: "Camps"
-        sides_help: "Les équipes peuvent aussi jouer pour un camp, par exemple deux villes l'une contre l'autre. Le camp d'une équipe se règle sur la page Équipes, la façon dont les camps marquent dans les paramètres. À partir de deux camps, chacun peut avoir ses propres tableaux : choisis-le dans les réglages."
+        sides_help: "Les équipes peuvent aussi jouer pour un camp, par exemple deux villes l'une contre l'autre. Le camp d'une équipe se règle sur la page Équipes, la façon dont les camps marquent dans les paramètres. À partir de deux camps, chacun peut avoir ses propres tableaux : choisis-le dans les paramètres."
         sides_name: "Nom du camp"
         sides_placeholder: "p. ex. Nord"
         saved_divisions: "Divisions enregistrées."

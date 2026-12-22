@@ -95,6 +95,11 @@ final class LeaguePartsPagesTest extends WebTestCase
         $notices = self::texts($browser->request('GET', self::PAGE . '?table=everybody'), '[data-league-pending]');
         self::assertContains('Week 4 is not in this table yet. It is added once all its nights are played and their results are published.', $notices);
         self::assertStringNotContainsString('Week 4', implode(' ', self::texts($browser->request('GET', self::PAGE . '?table=north'), '[data-league-pending]')));
+
+        // The other side's event is not public: its night is not listed, and the week still waits for it
+        $connection->executeStatement('UPDATE competition SET approved_at = NULL WHERE id = (SELECT competition_id FROM competition_round WHERE id = :round)', ['round' => LeagueFixture::round('b', 'competitive', 4)]);
+        $everybody = $browser->request('GET', self::PAGE . '?table=everybody');
+        self::assertContains('Week 4 is not in this table yet. It is added once all its nights are played and their results are published.', self::texts($everybody, '[data-league-pending]'));
     }
 
     public function testTheFragmentTheEmbedAndTheJsonAnswerThePartAskedFor(): void

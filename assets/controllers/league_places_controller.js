@@ -124,7 +124,7 @@ export default class extends Controller {
             picks: place.querySelector('[data-league-places-target~="picks"]'),
             filled: (place.querySelector('input[name$="[name]"]')?.value.trim() ?? '') !== '',
         }));
-        const venues = new Set(this.placeTargets.map((place) => (place.querySelector('input[name$="[name]"]')?.value.trim() ?? '').toLowerCase()).filter((name) => name !== ''));
+        const venues = new Set(this.placeTargets.map((place) => (place.querySelector('input[name$="[name]"]')?.value.trim().replace(/\s+/g, ' ') ?? '').toLowerCase()).filter((name) => name !== ''));
 
         if (this.hasRankedApartTarget) {
             this.rankedApartTarget.hidden = venues.size < 2;

@@ -13,16 +13,12 @@ import { scrollBehavior } from '../reduced_motion.js';
  *   the ids the rows carry for their linked people. In a block folded under a final table ("Not ranked") it is opened first. The highlight and the button itself are plain CSS of the page.
  */
 export default class extends Controller {
-    static targets = ['grid'];
+    static targets = ['grid', 'dates'];
 
     static values = { player: String };
 
     initialize() {
         this.watched = new Map();
-    }
-
-    connect() {
-        this.showChosenDate();
     }
 
     gridTargetConnected(grid) {
@@ -39,7 +35,6 @@ export default class extends Controller {
      * updates follow it. Not a visit of its own - in the apps every part would be one more screen to go Back from.
      */
     partShown() {
-        this.showChosenDate();
         const part = this.element.querySelector('[data-league-part-table]');
 
         if (part === null) {
@@ -50,7 +45,7 @@ export default class extends Controller {
         history.replaceState(history.state, '', part.dataset.leaguePartPage);
         this.followInLanguageMenus();
         // The link that was pressed is gone with the old content: the keyboard stays where it was
-        const chosen = [...part.querySelectorAll('[aria-current]')];
+        const chosen = [...(this.pressedDate && this.hasDatesTarget ? this.datesTarget : part).querySelectorAll('[aria-current]')];
         const pressed = chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen.at(-1);
 
         if (document.activeElement === document.body) {
@@ -65,6 +60,8 @@ export default class extends Controller {
     partComing(event) {
         const focused = document.activeElement?.closest?.('[data-league-part] a');
         this.pressed = focused?.getAttribute('href') ?? null;
+        // "Season" and the table of everybody are the same address
+        this.pressedDate = Boolean(focused?.closest('[data-league-part-dates]'));
         this.chosenTab = this.element.querySelector('[data-league-tab-input]:checked')?.id ?? this.chosenTab;
         const tab = this.chosenTab ? event.detail.newFrame?.querySelector(`#${CSS.escape(this.chosenTab)}`) : null;
 
@@ -85,11 +82,11 @@ export default class extends Controller {
     }
 
     /**
-     * On a phone the dates are one line that scrolls: it opens at the chosen one.
+     * On a phone the dates are one line that scrolls: it opens at the chosen one - also when another part or a live update
+     * brought it anew.
      */
-    showChosenDate() {
-        const dates = this.element.querySelector('[data-league-part-dates]');
-        const chosen = dates?.querySelector('[aria-current]');
+    datesTargetConnected(dates) {
+        const chosen = dates.querySelector('[aria-current]');
 
         if (chosen) {
             dates.scrollLeft = chosen.offsetLeft - (dates.clientWidth - chosen.offsetWidth) / 2;

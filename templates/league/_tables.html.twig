@@ -232,7 +232,7 @@
             </div>
 
             {% for week in state ? state.playedNotCounted : [] %}
-                {%- set in_one_table = league.part and league.part.kind.value == 'everybody' and (league.weeks|filter(w => w.id == week.id)|first).rounds|filter(r => not r.makeUp)|length > 1 -%}
+                {%- set in_one_table = league.part and league.part.kind.value == 'everybody' and week.waitsForOtherNights -%}
                 <p class="lg-notice" role="status" data-league-pending>
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <span>

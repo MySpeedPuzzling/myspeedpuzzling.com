@@ -256,7 +256,8 @@ $lg-tabs-max: 13;
     display: flex;
 }
 
-.lg-jump-bar > .lg-jump {
+// A league shown in parts: a table of its own heading follows
+.lg-parts ~ * .lg-jump-bar > .lg-jump {
     margin-bottom: .5rem;
 }
 
@@ -1585,9 +1586,11 @@ summary.lg-row-line {
             color: #e9ecf2;
         }
 
-        a:not(.lg-name) {
-            color: #ff8a8b;
-        }
+    }
+
+    // As strong as the light theme's own rule for these links
+    .custom-table-wrapper > .lg-week-ranking.table a:not(.lg-name) {
+        color: #ff8a8b;
     }
 
     .lg-tabs {

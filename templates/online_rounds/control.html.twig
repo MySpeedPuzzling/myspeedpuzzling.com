@@ -15,7 +15,8 @@
     addition is an inline condition that leaves no line behind.
     Variables: competition, round (CompetitionRound), online_round, state (OnlineLiveState), timezone, csrf_token_id,
     start_at_value, start_at_min, video_console, stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
-    for the stopwatch start - "Reveal the puzzles" next to the start, only when there are any), messages
+    for the stopwatch start - "Reveal the puzzles" next to the start, ticked, "Test start" after "Start in 10 s" and the
+    "(test run)" marks, only when there are any), messages
     (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2), check_ins_waiting (people waiting at the
     venue's check-in, null without a venue)
 #}
@@ -99,19 +100,20 @@
             <div class="alert alert-warning py-2" role="status" data-online-control-target="presence" {{ state.presenceAvailable ? 'hidden' }}>{{ 'online_rounds.control.presence_unavailable'|trans }}</div>
 
             {# The actions the clock allows now - each wrapper takes `hidden` (the controller switches them by the screen);
-               "Reveal … at GO" stands first, directly left of "Start in 10 s" #}
+               "Reveal … at GO" stands first, directly left of "Start in 10 s", "Test start" right after it; with the
+               tick off both start buttons say "(test run)" #}
             <div class="online-control-actions">{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: stopwatch_reveal, reveal_hash: stopwatch_reveal_hash, status: status}) }}
                 <div data-online-control-when="waiting" {{ status != 'waiting' ? 'hidden' }}>
                     <button type="button" class="btn btn-primary" data-action="online-control#startInTen" data-online-control-target="actionButton">
-                        <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}
+                        <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_test_run_mark.html.twig', {status: status}, with_context: false) }}
                     </button>
-                </div>
+                </div>{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_test_start.html.twig', {count: stopwatch_reveal|length, status: status}, with_context: false) }}
                 <form class="online-control-start-at" data-online-control-when="waiting" data-action="submit->online-control#scheduleAt" novalidate {{ status != 'waiting' ? 'hidden' }}>
                     <label for="online-control-start-at" class="form-label">{{ 'online_rounds.control.actions.start_at_label'|trans }}</label>
                     <div class="online-control-start-at-fields">
                         <input type="text" id="online-control-start-at" class="form-control date-picker" step="1" value="{{ start_at_value }}" autocomplete="off" aria-describedby="online-control-start-at-help" data-online-control-target="startAt" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i:S', enableTime: true, enableSeconds: true, time_24hr: true, altInput: true, altInputClass: 'form-control', minDate: start_at_min ~ ':00'}|json_encode }}">
                         <button type="submit" class="btn btn-outline-primary" data-online-control-target="actionButton">
-                            <i class="bi bi-alarm me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.schedule'|trans }}
+                            <i class="bi bi-alarm me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.schedule'|trans }}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_test_run_mark.html.twig', {status: status}, with_context: false) }}
                         </button>
                     </div>
                     <div class="form-text" id="online-control-start-at-help">{{ 'online_rounds.control.actions.start_at_help'|trans({'%zone%': timezone_name(timezone, round.timezoneAssumed)}) }}</div>

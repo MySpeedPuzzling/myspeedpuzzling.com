@@ -9,8 +9,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The control room's reveal tick beside "Start in 10 s" (templates/competition_toolkit/_online_control_reveal.html.twig): every
- * text exists in each language on its own (no English fallback) and the label names the puzzle - a host must see
- * which puzzle goes out at GO - and, when delayed, the minutes.
+ * text exists in each language on its own (no English fallback), the label and the real start's question name the
+ * puzzle - a host must see which puzzle goes out at GO - and, when delayed, the minutes; "Test start" and its question
+ * render for one and several puzzles.
  */
 final class OnlineRevealTickTextsTest extends KernelTestCase
 {
@@ -26,8 +27,30 @@ final class OnlineRevealTickTextsTest extends KernelTestCase
         foreach (self::LOCALES as $locale) {
             $catalogue = $translator->getCatalogue($locale);
 
-            foreach (['checkbox', 'checkbox_delayed', 'test_run', 'help', 'help_delayed'] as $key) {
+            foreach (['checkbox', 'checkbox_delayed', 'test_run', 'test_start', 'test_confirm', 'confirm', 'confirm_delayed', 'help', 'help_delayed'] as $key) {
                 self::assertTrue($catalogue->defines(self::PREFIX . $key), sprintf('%s%s missing in %s', self::PREFIX, $key, $locale));
+            }
+
+            foreach (['help_preticked', 'delayed.help_preticked'] as $key) {
+                self::assertTrue($catalogue->defines('competition_toolkit.reveal_stopwatch.' . $key), sprintf('%s missing in %s', $key, $locale));
+            }
+
+            // The real start's question names the puzzle (and, delayed, the minutes)
+            foreach ([1, 2] as $count) {
+                $confirm = $translator->trans(self::PREFIX . 'confirm', ['%puzzles%' => 'Colorful Spices', '%count%' => $count], locale: $locale);
+                self::assertStringContainsString('Colorful Spices', $confirm, $locale);
+                self::assertStringNotContainsString('%', $confirm, $locale);
+                self::assertStringNotContainsString('|', $confirm, $locale);
+                $confirm = $translator->trans(self::PREFIX . 'confirm_delayed', ['%puzzles%' => 'Colorful Spices', '%count%' => $count, '%minutes%' => '7'], locale: $locale);
+                self::assertStringContainsString('Colorful Spices', $confirm, $locale);
+                self::assertStringContainsString('7', $confirm, $locale);
+                self::assertStringNotContainsString('%', $confirm, $locale);
+
+                foreach (['test_start', 'test_confirm'] as $key) {
+                    $text = $translator->trans(self::PREFIX . $key, ['%count%' => $count], locale: $locale);
+                    self::assertStringNotContainsString('|', $text, $locale);
+                    self::assertStringNotContainsString('%', $text, $locale);
+                }
             }
 
             $label = $translator->trans(self::PREFIX . 'checkbox', ['%puzzles%' => 'Colorful Spices'], locale: $locale);

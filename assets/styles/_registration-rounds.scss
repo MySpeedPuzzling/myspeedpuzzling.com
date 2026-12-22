@@ -35,6 +35,25 @@
     }
 }
 
+@mixin rr-fold-mark {
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::after {
+        content: '';
+        flex: none;
+        width: .5rem;
+        height: .5rem;
+        border: solid #7d879c;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg) translate(-2px, -2px);
+        transition: transform .15s ease;
+    }
+}
+
 .rr-month {
     margin-bottom: 1rem;
     border-radius: .75rem;
@@ -48,22 +67,7 @@
         min-height: 3rem;
         padding: .5rem 1rem;
         cursor: pointer;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        &::after {
-            content: '';
-            flex: none;
-            width: .5rem;
-            height: .5rem;
-            border: solid #7d879c;
-            border-width: 0 2px 2px 0;
-            transform: rotate(45deg) translate(-2px, -2px);
-            transition: transform .15s ease;
-        }
+        @include rr-fold-mark;
     }
 
     &[open] > summary::after {
@@ -210,7 +214,37 @@
 }
 
 .rr-setting-offered {
+    grid-row: 2;
     grid-column: 2 / -1;
+}
+
+.rr-setting-places {
+    grid-row: 1;
+    grid-column: 3;
+}
+
+.rr-setting-month {
+    border-top: 1px solid #eceef2;
+
+    > summary {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        gap: .75rem;
+        padding-right: .25rem;
+
+        @include rr-fold-mark;
+
+        .rr-month-count {
+            font-weight: 400;
+        }
+    }
+
+    &[open] > summary::after {
+        transform: rotate(-135deg);
+    }
 }
 
 @media (min-width: 768px) {
@@ -221,6 +255,10 @@
     .rr-setting-offered {
         grid-column: 3;
         grid-row: 1;
+    }
+
+    .rr-setting-places {
+        grid-column: 4;
     }
 }
 
@@ -238,8 +276,13 @@
         display: none;
     }
 
-    .form-control {
+    // The number, its button right beside it - whatever the label's length
+    > div {
         width: 7rem;
+    }
+
+    .form-label {
+        white-space: nowrap;
     }
 }
 

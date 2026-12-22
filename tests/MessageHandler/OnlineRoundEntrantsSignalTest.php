@@ -223,11 +223,11 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
     {
         $found = [];
 
-        foreach (new Finder()->files()->in(__DIR__ . '/../../src')->name('*.php')->contains('/new CompetitionParticipantRound\\(|->assignToTeam\\(|(?:ParticipantImportApplier|OnlineTeamSetUp) \\$/') as $file) {
+        foreach (new Finder()->files()->in(__DIR__ . '/../../src')->name('*.php')->contains('/new CompetitionParticipantRound\\(|->assignToTeam\\(|(?:ParticipantImportApplier|OnlineTeamSetUp) \\$|\\$this->roundRegistrations->(?:apply|enter)\\(/') as $file) {
             $name = $file->getFilenameWithoutExtension();
 
             // These write for whoever uses them (on the list by their name)
-            if (in_array($name, ['ParticipantImportApplier', 'OnlineTeamSetUp'], true)) {
+            if (in_array($name, ['ParticipantImportApplier', 'OnlineTeamSetUp', 'RoundRegistrations'], true)) {
                 continue;
             }
 

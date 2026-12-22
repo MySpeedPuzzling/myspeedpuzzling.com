@@ -46,7 +46,7 @@
                                 <div class="mng-row-title">{{ person.waitlistPosition }}. {{ person.name }}{% if person.country %} <small class="fi fi-{{ person.country.name }}"></small>{% endif %}</div>
                                 {% if person.division %}<ul class="mng-facts mng-facts--small"><li>{{ person.division }}</li></ul>{% endif %}
                             </div>
-                            <div class="mng-row-work"><div class="mng-row-actions">
+                            <div class="mng-row-work"><div></div><div class="mng-row-actions">
                                 {{ rr.action(competition, round, person, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and round.hasPlaceToGive ? 'btn-primary' : 'btn-outline-secondary')) }}
                             </div></div>
                         </li>
@@ -67,7 +67,7 @@
                                 {% if facts %}<ul class="mng-facts mng-facts--small">{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>{% endif %}
                             </div>
                             <div class="mng-row-work">
-                                {% if person.isPaid %}<span class="mng-pill mng-pill--ok">{{ 'round_registration.state.paid'|trans }}</span>{% endif %}
+                                <div>{% if person.isPaid %}<span class="mng-pill mng-pill--ok">{{ 'round_registration.state.paid'|trans }}</span>{% endif %}</div>
                                 <div class="mng-row-actions">
                                     {% if person.isPaid %}
                                         {{ rr.action(competition, round, person, 'unmarkPaid', 'round_registration.manage.take_back'|trans, csrf_id, 'mng-quiet', 'round_registration.manage.take_back_confirm'|trans({'%name%': person.name})) }}

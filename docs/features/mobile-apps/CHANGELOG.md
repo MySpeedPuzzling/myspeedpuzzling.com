@@ -21,6 +21,9 @@ request moves its item from here to the version's lines below when it merges; a 
 - **The next release, whichever it is:** the bundled path configuration knows the address of a puzzler's earlier rounds on the
   personal link. The page reads it itself, nobody opens it, so an installed version with the older copy does nothing
   different; the server's rules bring it anyway *(both)* - [README.md](../online-competitions/README.md) §5.4 "After a round"
+- **The next release, whichever it is:** the bundled path configuration knows "Choose your rounds" of an event's
+  registration - no pull to refresh over ticked rounds. The server's rules bring it to every installed version *(both)* -
+  [registration.md](../competitions-management/registration.md) "Per round"
 - **The next version after 1.3.0 (its builds are sent):** the bundled path configuration knows the pages of a solve recorded
   in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
   the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to

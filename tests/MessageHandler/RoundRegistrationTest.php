@@ -26,7 +26,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
@@ -290,10 +289,14 @@ final class RoundRegistrationTest extends KernelTestCase
     {
         try {
             $this->messageBus->dispatch($message);
-            self::fail('Must be refused: ' . $refusal->value);
-        } catch (RoundRegistrationRefused $refused) {
+        } catch (\Throwable $refused) {
+            self::assertInstanceOf(RoundRegistrationRefused::class, $refused);
             self::assertSame($refusal, $refused->refusal);
+
+            return;
         }
+
+        self::fail('Must be refused: ' . $refusal->value);
     }
 
     private function rowOf(string $playerId): string

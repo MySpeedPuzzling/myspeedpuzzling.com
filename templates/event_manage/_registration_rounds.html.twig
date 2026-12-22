@@ -37,15 +37,14 @@
                             <button type="button" class="btn btn-outline-secondary" data-action="round-places#fill">{{ 'round_registration.settings.same_button'|trans }}</button>
                         </div>
                     {% endif %}
-                    {% set month = null %}
-                    {% for round in ahead %}
+                    {% set months = {} %}
+                    {% for round in ahead %}{% set months = months|merge({(round.month): months[round.month]|default([])|merge([round])}) %}{% endfor %}
+                    {% for month, of_month in months %}
+                    {# A long season shows its next two months; the numbers of a folded one are sent like the others #}
+                    <details class="rr-setting-month"{{ loop.index <= 2 or months|length <= 3 or places_error in of_month|map(round => round.id) ? ' open' }}>
+                        <summary>{{ of_month[0].localStart|events_date('MMMMy') }}<span class="rr-month-count">{{ 'round_registration.page.rounds'|trans({'%count%': of_month|length}) }}</span></summary>
+                        {% for round in of_month %}
                         {% set typed = round_places[round.id]|default(null) %}
-                        {% if round.month != month %}
-                            {% if month is not null %}</div>{% endif %}
-                            {% set month = round.month %}
-                            <h3 class="h6 mt-3 mb-1">{{ round.localStart|events_date('MMMMy') }}</h3>
-                            <div>
-                        {% endif %}
                         <div class="rr-setting" id="round-places-{{ round.id }}">
                             {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
                             <span class="rr-main">
@@ -61,8 +60,9 @@
                                 {% if places_error == round.id %}<span class="invalid-feedback">{{ 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')}, 'validators') }}</span>{% endif %}
                             </span>
                         </div>
+                        {% endfor %}
+                    </details>
                     {% endfor %}
-                    </div>
                 </div>
             {% endif %}
         </div>

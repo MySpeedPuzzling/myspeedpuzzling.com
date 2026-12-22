@@ -295,7 +295,7 @@ export class PeopleListView {
         const rounds = this.model.rounds();
         const roundsHtml = rounds.length === 0 ? '' : [
             `<option value="">${escapeHtml(this.say('round_filter_any'))}</option>`,
-            ...rounds.map((round) => `<option value="in:${escapeHtml(round.id)}"${this.roundFilter === `in:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_in', { round: round.name }))}</option><option value="out:${escapeHtml(round.id)}"${this.roundFilter === `out:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_out', { round: round.name }))}</option>`),
+            ...rounds.map((round) => `<option value="in:${escapeHtml(round.id)}"${this.roundFilter === `in:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_in', { round: round.name }))}</option><option value="out:${escapeHtml(round.id)}"${this.roundFilter === `out:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_out', { round: round.name }))}</option>${this.competition.registrationByRound === true ? `<option value="wait:${escapeHtml(round.id)}"${this.roundFilter === `wait:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_wait', { round: round.name }))}</option>` : ''}`),
         ].join('');
 
         if (this.roundSelect.dataset.html !== roundsHtml && document.activeElement !== this.roundSelect) {

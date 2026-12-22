@@ -378,11 +378,19 @@ modals, so the `.modal` rule never reached them. And the 12-19 sweep looked for 
 
 | Where | What |
 |---|---|
-| `_native-app.scss` | With `native-keyboard-up`, `.multiscan-sheet` sits on the keyboard (`top` = `--native-viewport-top` + `--native-viewport-height`, `translateY(-100%)`) and is at most as high as what is left, less 12 px (as the dvh sheets). Its body scrolls. No opening animation while the keyboard is up (it uses `transform` too). The white strip behind the keyboard's bar applies to it as well. Tablets keep their centred card, 24 px above the keyboard. |
+| `_native-app.scss` | With `native-keyboard-up`, `.multiscan-sheet` sits on the keyboard (`top` = `--native-viewport-top` + `--native-viewport-height`, `translateY(-100%)`) and is at most as high as what is left, less 12 px (as the dvh sheets). Its body scrolls. The opening animation moves `translate` now (`_multiscan.scss`), so it never fights this `transform` and nothing replays when the keyboard goes. Skip / Remove (the footer) wait until the keyboard is down, so the room goes to the results. The white strip behind the keyboard's bar applies to it as well. Tablets keep their centred card, 24 px above the keyboard. |
 | `native_keyboard_keep.js` `OWN_SCROLLER` | `.modal, .multiscan-sheet`: a focused field in the sheet is scrolled into view in the sheet's body (`reveal()`), never the page, and the brand picker of the quick add is measured against the sheet (`fit()`). |
 
-Tests: `NativeKeyboardKeepScriptTest` (`sheet` scenario, scanner part + the style rule). **Not walked on a simulator.**
+Tests: `NativeKeyboardKeepScriptTest` (`sheet` scenario, scanner part + the style rule).
 
-**Sweep again** (every `position: fixed` box with a `bottom` in `assets/styles`, then its template checked for text
-fields): only `.multiscan-sheet` had them. The insights line-up sheet, the Home feed sheet, the recap sheet and the
-selection bars hold no fields.
+**Walked** in simulator Safari (iPhone 17 Pro, iOS 26.1, XCUITest key taps), on a static copy of the sheet with
+`html.native-app` and the keyboard controller in `keep` mode, main's build against this one. Safari pans the page for the
+focused field, so main showed the field there too: Safari is no reproduction of the app, where real key taps pan nothing.
+The branch: the sheet on the keyboard, the field and about three result rows in sight while typing (Safari's address pill
+takes some 40 px the app does not have), the sheet back at the bottom with its footer once the keyboard is down, no
+replayed opening animation. Not walked in the app itself.
+
+**Checked for the same gap:** the boxes the 12-19 sweep would list (`position: fixed` with a `bottom` in
+`assets/styles`) that are sheets - the insights line-up sheet, the Home feed sheet, the recap sheet - and the selection
+bars hold no text fields. Not checked: boxes placed with `inset`, `<dialog>` elements (the participants sheet's person
+editor stays open from 12-19).

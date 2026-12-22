@@ -764,13 +764,18 @@ html.native-app.native-keyboard-up {
     // above never reached them): in "Puzzle not found" the keyboard covered the catalogue search and its results (a
     // player's video, 2026-12-22). The sheet sits on the keyboard and is at most as high as what is left (12 px of the
     // dimmed page above it, as the dvh sheets); its body scrolls the focused field into view (native_keyboard_keep.js
-    // `OWN_SCROLLER`). No opening animation then: it moves the sheet with `transform` too
+    // `OWN_SCROLLER`). Its opening animation moves `translate`, so it never fights this `transform`
     .multiscan-sheet {
         top: calc(var(--native-viewport-top, 0px) + var(--native-viewport-height, 100%));
         bottom: auto;
         max-height: calc(var(--native-viewport-height, 100vh) - 12px);
         transform: translateY(-100%);
-        animation: none;
+
+        // Skip / Remove wait until the keyboard is down: while typing the room goes to the search's results (walked:
+        // one more result row in sight on an iPhone 17 Pro)
+        > .card-footer {
+            display: none !important; // over its `d-flex` utility, itself `!important`
+        }
 
         // Tablets: the centred card keeps its 24 px above the keyboard
         @media (min-width: 768px) {

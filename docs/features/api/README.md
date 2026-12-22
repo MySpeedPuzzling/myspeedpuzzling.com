@@ -533,9 +533,9 @@ Since 2026-12-22 (additive) every field that holds a picture's **storage path** 
 | `logo`, `effective_logo` | `logo_url`, `effective_logo_url` | competitions (list + detail), series |
 
 - **Clients use the `_url` field and treat it as opaque**: do not parse it and do not build one from a path - the host, the format and the size may change.
-- The URL is null exactly when there is no picture to show: none was uploaded, or it is masked - a private player, `hide_image_until`, a round puzzle with `image_only` (with `entirely` the whole puzzle is left out). It is built from the already masked path (`ApiImageUrl::of()`), so it can never show more than the path field does. On `…/manage/…` organisers see their secret puzzles' pictures, path and URL.
+- The URL is null exactly when there is no picture to show: none was uploaded, or it is masked - a private player, `hide_image_until`, a round puzzle with `image_only` (with `entirely` the whole puzzle is left out). It is built from the already masked path (`ApiImageUrl`), so it can never show more than the path field does. On `…/manage/…` organisers see their secret puzzles' pictures, path and URL.
 - The path fields keep their name, value and nullability. They are deprecated in the documentation only (`deprecated: true` in the OpenAPI schema): no response header, no removal date.
-- One size per picture: the `puzzle_small` preset (fits 200×200 px).
+- One size per kind: puzzle pictures (`image_url`, `puzzle_image_url`) fit 400×400 px (`puzzle_medium`, `ApiImageUrl::ofPuzzle()`), avatars and logos 200×200 px (`puzzle_small`, `ApiImageUrl::of()`).
 - `logo_url` of `/brands` and `photos` of a sell/swap item were URLs from the start (the original file) and have no path field.
 - A new response with a picture carries the URL field too, right after the path - `ImageUrlFieldsTest` checks the whole OpenAPI document.
 

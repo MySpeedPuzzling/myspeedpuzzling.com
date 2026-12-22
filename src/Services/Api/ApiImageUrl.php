@@ -23,14 +23,31 @@ readonly final class ApiImageUrl
 
     public const string PATH_DEPRECATION = 'A raw storage path - use the _url field next to it.';
 
+    /** Avatars and logos: fits 200×200 px */
     private const string PRESET = 'puzzle_small';
+
+    /** Puzzle pictures: fits 400×400 px - 200 is too little for a box on a high-density screen */
+    private const string PUZZLE_PRESET = 'puzzle_medium';
 
     public function __construct(
         private ImageThumbnailTwigExtension $imageThumbnail,
     ) {
     }
 
+    /**
+     * An avatar or a logo
+     */
     public function of(null|string $path): null|string
+    {
+        return $this->url($path, self::PRESET);
+    }
+
+    public function ofPuzzle(null|string $path): null|string
+    {
+        return $this->url($path, self::PUZZLE_PRESET);
+    }
+
+    private function url(null|string $path, string $preset): null|string
     {
         if ($path === null || trim($path) === '') {
             return null;
@@ -39,6 +56,6 @@ readonly final class ApiImageUrl
         // Old file names carry spaces and accents; a browser encodes them in an <img src>, an API client does not
         $encodedPath = implode('/', array_map(rawurlencode(...), explode('/', $path)));
 
-        return $this->imageThumbnail->thumbnailUrl($encodedPath, self::PRESET);
+        return $this->imageThumbnail->thumbnailUrl($encodedPath, $preset);
     }
 }

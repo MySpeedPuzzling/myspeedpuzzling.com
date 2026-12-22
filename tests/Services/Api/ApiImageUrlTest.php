@@ -17,6 +17,8 @@ final class ApiImageUrlTest extends TestCase
         $imageUrl = new ApiImageUrl(new ImageThumbnailTwigExtension('https://img.example.com'));
 
         self::assertSame($expected, $imageUrl->of($path));
+        // The same rules for a puzzle's picture, only bigger
+        self::assertSame($expected === null ? null : str_replace('puzzle_small', 'puzzle_medium', $expected), $imageUrl->ofPuzzle($path));
     }
 
     /**

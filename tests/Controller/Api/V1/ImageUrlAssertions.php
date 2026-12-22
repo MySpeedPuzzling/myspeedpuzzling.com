@@ -20,17 +20,20 @@ trait ImageUrlAssertions
         self::assertArrayHasKey($field, $item);
         self::assertArrayHasKey($field . '_url', $item);
         self::assertSame($expectedPath, $item[$field], $field);
-        self::assertSame($expectedPath === null ? null : self::expectedImageUrl($expectedPath), $item[$field . '_url'], $field . '_url');
+        self::assertSame($expectedPath === null ? null : self::expectedImageUrl($expectedPath, $field), $item[$field . '_url'], $field . '_url');
     }
 
     /**
      * Built here on purpose, not by the service under test
      */
-    private static function expectedImageUrl(string $path): string
+    private static function expectedImageUrl(string $path, string $field): string
     {
         $host = self::getContainer()->getParameter('nginxProxyBaseUrl');
         self::assertMatchesRegularExpression('#^https?://#', $host);
 
-        return $host . '/preset:puzzle_small/plain/' . $path;
+        // A puzzle's picture is bigger than an avatar or a logo
+        $preset = in_array($field, ['image', 'puzzle_image'], true) ? 'puzzle_medium' : 'puzzle_small';
+
+        return $host . '/preset:' . $preset . '/plain/' . $path;
     }
 }

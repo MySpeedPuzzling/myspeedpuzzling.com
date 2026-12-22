@@ -105,7 +105,7 @@ final readonly class AddCollectionItemProcessor implements ProcessorInterface
             manufacturerName: $item->manufacturerName,
             piecesCount: $item->piecesCount,
             image: $item->image,
-            imageUrl: $this->imageUrl->of($item->image),
+            imageUrl: $this->imageUrl->ofPuzzle($item->image),
             comment: $item->comment,
             addedAt: $item->addedAt->format('c'),
             copies: $item->copies,

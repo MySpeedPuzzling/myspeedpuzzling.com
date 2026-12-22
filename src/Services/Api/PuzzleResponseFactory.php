@@ -151,7 +151,7 @@ final readonly class PuzzleResponseFactory
                 ),
                 piecesCount: $overview->piecesCount,
                 image: $overview->puzzleImage,
-                imageUrl: $this->imageUrl->of($overview->puzzleImage),
+                imageUrl: $this->imageUrl->ofPuzzle($overview->puzzleImage),
                 // Each barcode as printed - a UPC-A keeps its 12th digit (stored without its leading zero)
                 ean: implode(', ', EanList::fromStored($overview->puzzleEan)->display()) ?: null,
                 identificationNumber: $overview->puzzleIdentificationNumber,

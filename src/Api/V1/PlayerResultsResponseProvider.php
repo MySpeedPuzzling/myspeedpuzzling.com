@@ -78,7 +78,7 @@ final readonly class PlayerResultsResponseProvider implements ProviderInterface
                     finishedAt: $puzzle->finishedAt?->format('c'),
                     firstAttempt: $puzzle->firstAttempt,
                     puzzleImage: $puzzle->puzzleImage,
-                    puzzleImageUrl: $this->imageUrl->of($puzzle->puzzleImage),
+                    puzzleImageUrl: $this->imageUrl->ofPuzzle($puzzle->puzzleImage),
                     comment: $puzzle->comment,
                     statistics: $insights->statistics($puzzle->puzzleId),
                     difficulty: $insights->difficulty($puzzle->puzzleId),

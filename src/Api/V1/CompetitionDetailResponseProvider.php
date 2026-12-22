@@ -112,7 +112,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             name: $puzzle->puzzleName,
             piecesCount: $puzzle->piecesCount,
             image: $puzzle->puzzleImage,
-            imageUrl: $this->imageUrl->of($puzzle->puzzleImage),
+            imageUrl: $this->imageUrl->ofPuzzle($puzzle->puzzleImage),
             manufacturerName: $puzzle->manufacturerName,
         );
     }

@@ -14,7 +14,7 @@
 
 import { joinRoom, keyOptions } from './live_session.js';
 import { officialResultsRequest } from '../official_results_api.js';
-import { mergeInvites, studioPollDelay } from './console_invites.js';
+import { hiddenStudioPollDelay, mergeInvites, studioPollDelay } from './console_invites.js';
 import { isUnreachable } from './video_reach.js';
 
 // Why a session ended - what changes what happens next (realtimekit_session.js)
@@ -256,12 +256,18 @@ export class StudioInvites {
      * @param {function(Map): void} options.onChange
      * @param {function(number, number, number): void} [options.onServerTime]  each answer's serverNowMs with the local
      *        Date.now() before and after the request - a clock sample
+     * @param {boolean} [options.asksWhileHidden]  the host's studio page: keeps asking in a hidden tab while it is in the
+     *        studio room or something is happening (hiddenStudioPollDelay()), and a hint() asks while hidden too - its
+     *        asks are what tells the server the studio page is there
+     * @param {function(): boolean} [options.present]  the page is in the studio room now
      */
-    constructor({ url, serverNow, onChange, onServerTime = null }) {
+    constructor({ url, serverNow, onChange, onServerTime = null, asksWhileHidden = false, present = () => false }) {
         this.url = url;
         this.serverNow = serverNow;
         this.onChange = onChange;
         this.onServerTime = onServerTime;
+        this.asksWhileHidden = asksWhileHidden;
+        this.present = present;
         this.invites = new Map();
         this.polling = false;
         this.closed = false;
@@ -292,23 +298,40 @@ export class StudioInvites {
 
     hint() {
         window.clearTimeout(this.timers.hint);
-        this.timers.hint = window.setTimeout(() => this.refresh(), STUDIO_HINT_MS);
+        // Something changed (a guest came or went): the studio page asks even when hidden
+        this.timers.hint = window.setTimeout(() => this.refresh({ force: this.asksWhileHidden }), STUDIO_HINT_MS);
     }
 
     schedule() {
         window.clearTimeout(this.timers.poll);
 
         if (!this.closed) {
-            this.timers.poll = window.setTimeout(() => this.refresh(), studioPollDelay(this.invites, this.serverNow()));
+            const hiddenDelay = this.hiddenDelay();
+            this.timers.poll = window.setTimeout(() => this.refresh(), hiddenDelay ?? studioPollDelay(this.invites, this.serverNow()));
         }
     }
 
-    async refresh() {
+    /**
+     * The wait of a hidden page that keeps asking - null while shown, or when it does not ask while hidden
+     */
+    hiddenDelay() {
+        if (!this.asksWhileHidden || document.visibilityState === 'visible') {
+            return null;
+        }
+
+        return hiddenStudioPollDelay(this.invites, this.serverNow(), this.present() === true);
+    }
+
+    /**
+     * @param {object} [options]
+     * @param {boolean} [options.force]  ask also in a hidden tab (a hint of the studio page)
+     */
+    async refresh({ force = false } = {}) {
         if (this.closed) {
             return;
         }
 
-        if (this.polling || document.visibilityState !== 'visible') {
+        if (this.polling || (document.visibilityState !== 'visible' && !force && this.hiddenDelay() === null)) {
             this.schedule();
 
             return;
@@ -354,7 +377,7 @@ export function studioRefusal(answer) {
 
     const code = typeof answer?.data?.error === 'string' ? answer.data.error : '';
 
-    return ['already_invited', 'not_entered', 'solved_ahead', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online'].includes(code)
+    return ['already_invited', 'not_entered', 'solved_ahead', 'still_solving', 'taken_out', 'participant_not_found', 'participant_not_in_room', 'video_unavailable', 'invite_not_found', 'round_not_online'].includes(code)
         ? code
         : 'failed';
 }

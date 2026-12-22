@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\LeaveOnlineTable;
 use SpeedPuzzling\Web\Message\StopSpeaking;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -26,6 +28,8 @@ final readonly class LoungeSolvingAgain
         private LoungeAccess $loungeAccess,
         private LoungeSignal $loungeSignal,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
+        private StudioInviteRepository $studioInviteRepository,
+        private StageGuestActs $stageGuestActs,
         private MessageBusInterface $messageBus,
         private LoungeRemoval $loungeRemoval,
         private LoggerInterface $logger,
@@ -42,10 +46,21 @@ final readonly class LoungeSolvingAgain
             }
 
             if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, fresh: true)) {
+                $solvers = $this->solversOf($access);
+
+                // Off the stage first (venue-parts.md §3 "As built: E2"): the invitation ends as by a host's Thank you, so
+                // the next Done never puts them back by itself, and a lounge camera the stage turned on ends as their own
+                // "off" before the line below would forget it
+                foreach ($this->studioInviteRepository->openOnStage($day->roundIds()) as $invite) {
+                    if (in_array(strtolower($invite->participant->id->toString()), array_map(strtolower(...), $solvers), true)) {
+                        $this->stageGuestActs->thank($day, $invite->id->toString(), hostPlayerId: null);
+                    }
+                }
+
                 // Of a pair or team every member is: one took the Done back for all
                 $leftTables = [];
 
-                foreach ($this->solversOf($access) as $participantId) {
+                foreach ($solvers as $participantId) {
                     $this->messageBus->dispatch(new StopSpeaking($access->competition->id->toString(), $day->scope, $participantId));
 
                     // Off their table too (F3) - and out of its video room: nobody solving is heard or seen there

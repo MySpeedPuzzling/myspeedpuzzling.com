@@ -11579,6 +11579,13 @@ compete:
         on_air: "Les animateurs parlent."
         video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
         live_puzzles: "Encore en plein puzzle"
+        invited: "Les hôtes vous invitent sur la scène - tout le monde vous verra et vous entendra."
+        invited_notice: "Les hôtes vous invitent sur la scène. Fermez la fenêtre de votre résultat pour répondre."
+        join: "Rejoindre"
+        not_now: "Pas maintenant"
+        on_stage: "Vous êtes sur la scène - tout le monde vous voit et vous entend."
+        leave: "Quitter la scène"
+        answer_failed: "Cela n'a pas marché - l'invitation a peut-être expiré."
     settings:
         title: "Pendant que j'assemble"
         intro: "Vous pouvez le changer à tout moment."
@@ -12698,8 +12705,15 @@ online_rounds:
             ended: "Est passé(e) à l'antenne"
             lost: "Connexion perdue"
             withdrawn: "Invitation retirée"
+            let_speak: "Laisser parler dans le salon"
+            let_speak_done: "%name% peut parler dans le salon."
+            remove: "Retirer de la vidéo"
+            remove_confirm: "Retirer %name% de la vidéo jusqu'à la fin de l'événement ? La personne quitte le studio, la scène et le salon. Sa manche n'est pas touchée."
             error:
+                participant_not_in_room: "N'est pas dans le salon en ce moment."
                 already_invited: "Déjà invité(e) – en attente de la réponse."
+                still_solving: "Puzzle encore – invitez cette personne après son Terminé."
+                taken_out: "Retiré(e) du salon par un hôte – impossible d'inviter."
                 not_entered: "Pas inscrit(e) dans cette manche – ne peut pas être invité(e)."
                 solved_ahead: "Fait une manche à l'avance – ne peut pas être au studio avant la fin de cette manche."
                 participant_not_found: "Ne participe plus à l'événement."
@@ -12883,6 +12897,7 @@ event_duplicate:
     add_again: "À ajouter de nouveau"
     again_people: "Les participants, les puzzles et les résultats."
     again_rest: "Les arbitres, les photos et le lien vers des résultats sur un autre site."
+    slides_come: "Les diapositives de la scène, dans le même ordre et avec les mêmes marques « Pas avant le départ »."
     online:
         comes: "Le chronométrage en ligne, réglé comme il l'est maintenant pour chaque manche."
         again: "Pour le chronométrage en ligne : les liens personnels, le lien d'inscription, les personnes autorisées à faire la manche à l'avance, le direct YouTube, l'image de référence, les tirages au sort et les messages."
@@ -25342,8 +25357,13 @@ online_stage:
     preview_empty: "Rien sur la scène pour l'instant : les pages ne montrent pas de scène."
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
+    counts:
+        before: "Prêts : %ready% sur %total%"
+        running: "En train de résoudre : %solving% · Terminé : %finished% sur %total%"
+        ended: "Terminé : %finished% sur %total%"
+        of_round: "%round% - %line%"
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
-    held: "Retenue jusqu'à ce que toutes les manches du jour aient commencé."
+    held: "Retenue jusqu'à ce que la première manche du jour ait commencé."
     on_air_badge: "À l'antenne"
     off_air_badge: "Hors antenne"
     tabs:
@@ -25396,6 +25416,7 @@ online_stage:
     slides:
         title: "Diapositives"
         help: "Images, jusqu'à 10 Mo chacune."
+        held_by_day: "Une diapositive retenue s'affiche dès que la première manche du jour a commencé : téléversez les diapositives du puzzle du lendemain ce jour-là."
         add: "Ajouter des diapositives"
         uploading: "Envoi…"
         empty: "Pas encore de diapositives."
@@ -25425,7 +25446,7 @@ online_stage:
         failed: "Ça n'a pas marché. Réessayez."
     refusal:
         outdated: "Un autre animateur vient de changer la scène : voici à quoi elle ressemble. Réessayez."
-        not_before_start: "Cette diapositive est retenue jusqu'à ce que toutes les manches du jour aient commencé."
+        not_before_start: "Cette diapositive est retenue jusqu'à ce que la première manche du jour ait commencé."
         unknown_slide: "Cette diapositive n'existe plus."
         no_slides: "Il n'y a pas encore de diapositives."
         screen_taken: "Un autre animateur partage déjà un écran."
@@ -25434,6 +25455,26 @@ online_stage:
         slide_too_many_pixels: "L'image a trop de pixels. La limite est de %limit% mégapixels : réduisez-la (1920 × 1080 suffit) et ajoutez-la à nouveau."
         slide_not_added: "Cette image n'a pas été ajoutée. Téléversez-la de nouveau."
         unknown_day: "Ce jour n'a plus de manche en ligne."
+    guests:
+        title: "Personnes sur la scène"
+        intro: "Invitez quelqu'un du salon : il vous rejoint avec caméra et micro. Au plus %max% à la fois."
+        empty: "Personne d'autre n'est sur la scène. Invitez quelqu'un depuis les listes du salon."
+        ask: "Inviter sur la scène"
+        asked: "Invitation envoyée. Deux minutes pour rejoindre."
+        waiting: "Invité - en attente de réponse"
+        on_stage: "Sur la scène"
+        thank: "Merci"
+        withdraw: "Annuler"
+        refused:
+            not_found: "Cette personne ne fait plus partie de l'événement."
+            not_in_room: "Cette personne n'est pas dans la vidéo de l'événement - personne ne pourrait la voir ni l'entendre."
+            still_solving: "Cette personne puzzle encore. Invitez-la après son Terminé."
+            closed: "Le salon est fermé."
+            taken_out: "Cette personne a été retirée du salon."
+            solved_ahead: "Sa caméra reste éteinte jusqu'à la fin de la manche résolue à l'avance."
+            stage_full: "La scène est pleine - remerciez d'abord quelqu'un."
+            already_invited: "Cette personne est déjà invitée ou sur la scène."
+            other: "Cela n'a pas marché. Réessayez."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

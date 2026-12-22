@@ -1170,6 +1170,41 @@ const scenarios = {
         assert.equal(camera.isDesired, false);
     },
 
+    async 'people on the stage: a guest\'s camera only while the stage lists it, never on a page without a stage (solving)'() {
+        const { video, rooms } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const [session] = rooms.sessions;
+        const identity = 'h:stagehost0001';
+        const host = { ...moderator({ camera: remotePublication('cam-stage') }), identity };
+        // Not on this page's strip (a camera phone, "see each other" off): the stage alone may show them
+        const guest = participantCamera(OTHER, 'Zoe', { strip: false });
+        const box = new FakeElement('div');
+        session.setList([host, guest]);
+        await settle();
+        assert.equal(guest.camera.isDesired, false, 'nobody on the stage: not received');
+
+        video.stage({ cameras: [identity, guest.identity], screen: null, live: true, container: box });
+        await settle();
+        assert.equal(guest.camera.isDesired, true);
+        assert.deepEqual(guest.camera.dimensions, SPOTLIGHT_LAYER);
+        assert.deepEqual(box.children.map((tile) => tile.attributes['data-tile']).sort(), [`${identity}:stage-camera`, `${guest.identity}:stage-camera`].sort());
+
+        // The server drops the guest (they start solving, Thank you, a block): let go, not only hidden
+        video.stage({ cameras: [identity], screen: null, live: true, container: box });
+        await settle();
+        assert.equal(guest.camera.isDesired, false);
+        assert.deepEqual(box.children.map((tile) => tile.attributes['data-tile']), [`${identity}:stage-camera`]);
+
+        // This page solves: the stage panel hands no stage at all - nothing of the guest, whatever the room holds
+        video.stage({ cameras: [identity, guest.identity], screen: null, live: true, container: box });
+        await settle();
+        video.stage({});
+        await settle();
+        assert.equal(guest.camera.isDesired, false);
+        assert.equal(box.children.length, 0);
+    },
+
     async 'the stage and the lounge on one page: a host both show stays on the stage - large - when their tile in the lounge goes or is small'() {
         const { video, rooms } = runtime();
         video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });

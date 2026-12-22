@@ -11575,6 +11575,13 @@ compete:
         on_air: "主催者が話しています。"
         video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
         live_puzzles: "パズル中"
+        invited: "ホストがあなたをステージに招待しています - 全員があなたを見て、聞くことができます。"
+        invited_notice: "ホストがあなたをステージに招待しています。結果の画面を閉じてから返事をしてください。"
+        join: "参加する"
+        not_now: "今はしない"
+        on_stage: "ステージにいます - 全員があなたを見て、聞いています。"
+        leave: "ステージを離れる"
+        answer_failed: "うまくいきませんでした - 招待の期限が切れたかもしれません。"
     settings:
         title: "パズル中の設定"
         intro: "いつでも変更できます。"
@@ -12694,8 +12701,15 @@ online_rounds:
             ended: "オンエア済み"
             lost: "接続が切れました"
             withdrawn: "招待を取り消しました"
+            let_speak: "ラウンジで話せるようにする"
+            let_speak_done: "%name%さんはラウンジで話せます。"
+            remove: "ビデオから外す"
+            remove_confirm: "イベントが終わるまで%name%さんをビデオから外しますか？スタジオ、ステージ、ラウンジから退出します。ラウンドの記録は変わりません。"
             error:
+                participant_not_in_room: "今はラウンジにいません。"
                 already_invited: "すでに招待済みです。回答を待っています。"
+                still_solving: "まだパズル中です - 完了のあとで招待してください。"
+                taken_out: "ホストがラウンジから外しました - 招待できません。"
                 not_entered: "このラウンドに出場していないため、招待できません。"
                 solved_ahead: "事前に組み立てるラウンドがあるため、そのラウンドが終わるまでスタジオには招待できません。"
                 participant_not_found: "このイベントの参加者ではなくなりました。"
@@ -12879,6 +12893,7 @@ event_duplicate:
     add_again: "もう一度追加するもの"
     again_people: "参加者、パズル、結果。"
     again_rest: "審判、写真、ほかのサイトにある結果へのリンク。"
+    slides_come: "ステージのスライド（同じ順番、「スタート前は表示しない」の設定もそのまま）。"
     online:
         comes: "オンライン計時（各ラウンドの今の設定のまま）。"
         again: "オンライン計時のうち：専用リンク、参加リンク、事前に組んでもよい人、YouTube配信、参照画像、プレゼント抽選、メッセージ。"
@@ -25310,8 +25325,13 @@ online_stage:
     preview_empty: "今はステージに何もありません。ページにステージは表示されません。"
     preview_off_air: "オフエア中です。主催者の声は誰にも聞こえません。スライド、結果、休憩は表示されたままです。"
     results_own_round: "各スマートフォンには、その人のラウンドの結果が表示されます。"
+    counts:
+        before: "準備完了: %total%人中%ready%人"
+        running: "挑戦中: %solving%人 · 完成: %total%人中%finished%人"
+        ended: "完成: %total%人中%finished%人"
+        of_round: "%round% - %line%"
     fallback: "話していた人のカメラが切れたため、別の主催者のカメラを表示しています。"
-    held: "その日のすべてのラウンドが始まるまで表示しません。"
+    held: "その日の最初のラウンドが始まるまで表示しません。"
     on_air_badge: "オンエア"
     off_air_badge: "オフエア"
     tabs:
@@ -25364,6 +25384,7 @@ online_stage:
     slides:
         title: "スライド"
         help: "画像（1枚10 MBまで）"
+        held_by_day: "保留したスライドは、その日の最初のラウンドが始まると表示されます。翌日のパズルのスライドは、その日にアップロードしてください。"
         add: "スライドを追加"
         uploading: "アップロード中…"
         empty: "まだスライドはありません。"
@@ -25393,7 +25414,7 @@ online_stage:
         failed: "うまくいきませんでした。もう一度お試しください。"
     refusal:
         outdated: "別の主催者がステージを変更しました。今の状態を表示しています。もう一度お試しください。"
-        not_before_start: "このスライドは、その日のすべてのラウンドが始まるまで表示できません。"
+        not_before_start: "このスライドは、その日の最初のラウンドが始まるまで表示できません。"
         unknown_slide: "そのスライドはもうありません。"
         no_slides: "まだスライドはありません。"
         screen_taken: "別の主催者が画面を共有しています。"
@@ -25402,6 +25423,26 @@ online_stage:
         slide_too_many_pixels: "画像のピクセル数が多すぎます。上限は%limit%メガピクセルです。小さくして（1920 × 1080で十分です）もう一度追加してください。"
         slide_not_added: "その画像は追加されませんでした。もう一度アップロードしてください。"
         unknown_day: "この日にはもうオンラインラウンドがありません。"
+    guests:
+        title: "ステージの参加者"
+        intro: "ラウンジから誰かを招待できます。カメラとマイクであなたの隣に並びます。同時に最大%max%人まで。"
+        empty: "ほかには誰もステージにいません。ラウンジのリストから招待してください。"
+        ask: "ステージに招待"
+        asked: "ステージに招待しました。参加まで2分あります。"
+        waiting: "招待済み - 返事を待っています"
+        on_stage: "ステージ上"
+        thank: "ありがとう"
+        withdraw: "取り消す"
+        refused:
+            not_found: "この人はもうこのイベントにいません。"
+            not_in_room: "今はイベントのビデオにいません - 誰にも見えず聞こえません。"
+            still_solving: "まだパズル中です。完了のあとで招待してください。"
+            closed: "ラウンジは閉まっています。"
+            taken_out: "この人はラウンジから外されました。"
+            solved_ahead: "事前に解いたラウンドが終わるまで、カメラはオフのままです。"
+            stage_full: "ステージは満員です - 先に誰かにお礼を言ってください。"
+            already_invited: "すでに招待済みか、ステージにいます。"
+            other: "うまくいきませんでした。もう一度お試しください。"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

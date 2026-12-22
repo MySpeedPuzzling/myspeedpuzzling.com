@@ -41,9 +41,31 @@ const POLL_MS = 5000;
 // A read on a connection that broke never ends by itself, and no poll starts before it
 const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 const BEAT_MS = 10_000;
+const DEVICE_KEY = 'msp:stage:device';
+
+/**
+ * This page's own id for the stage's presence (StagePresence): one per browser tab, kept across a reload - a host's
+ * laptop and phone are two pages, never one field overwritten by turns
+ */
+function pageDevice() {
+    try {
+        const kept = window.sessionStorage.getItem(DEVICE_KEY);
+
+        if (kept !== null && /^[a-z0-9-]{1,64}$/.test(kept)) {
+            return kept;
+        }
+
+        const made = uuidv7();
+        window.sessionStorage.setItem(DEVICE_KEY, made);
+
+        return made;
+    } catch (e) {
+        return uuidv7();
+    }
+}
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts'];
 
     static values = {
         urls: Object,
@@ -64,6 +86,7 @@ export default class extends Controller {
         this.busy = false;
         this.previewTiles = new Map();
         this.lastBeat = null;
+        this.device = pageDevice();
         this.publisher = new HostPublisher({
             media: navigator.mediaDevices ?? null,
             session: () => this.session,
@@ -206,7 +229,7 @@ export default class extends Controller {
 
         this.lastBeat = { camera, screen };
 
-        return this.post({ act: 'beat', camera, screen });
+        return this.post({ act: 'beat', camera, screen, device: this.device });
     }
 
     left() {
@@ -215,7 +238,7 @@ export default class extends Controller {
         }
 
         this.lastBeat = null;
-        const body = JSON.stringify({ day: this.dayValue, act: 'left' });
+        const body = JSON.stringify({ day: this.dayValue, act: 'left', device: this.device });
 
         // Beacons can not carry the CSRF header: a plain keepalive fetch
         try {
@@ -585,6 +608,50 @@ export default class extends Controller {
 
         this.renderSlides();
         this.renderPreview();
+        this.renderGuests();
+
+        // Counts of the round now (ready, solving, finished) - worded by the server (StageHostView::countsOf())
+        if (this.hasCountsTarget && this.state) {
+            this.countsTarget.textContent = typeof this.state?.counts === 'string' ? this.state.counts : '';
+        }
+    }
+
+    /**
+     * People on the stage (venue-parts.md §3): asked (waiting for their answer) and on the stage, each with "Take back" /
+     * "Thank you" (act `thank_guest`). Names are the organiser's, set as text only.
+     */
+    renderGuests() {
+        if (!this.hasGuestsTarget) {
+            return;
+        }
+
+        const guests = Array.isArray(this.state?.guests) ? this.state.guests : [];
+        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.name]));
+
+        if (key === this.guestsKey) {
+            return;
+        }
+
+        this.guestsKey = key;
+        this.guestsEmptyTarget.hidden = guests.length > 0;
+        this.guestsTarget.replaceChildren(...guests.map((guest) => {
+            const item = document.createElement('li');
+            item.className = 'd-flex align-items-center gap-2 mb-1';
+            item.dataset.stageGuest = guest.participantId;
+            const name = document.createElement('span');
+            name.textContent = guest.name;
+            const status = document.createElement('span');
+            status.className = 'small text-body-secondary';
+            status.textContent = this.t(guest.onStage ? 'guest_on_stage' : 'guest_waiting');
+            const thank = document.createElement('button');
+            thank.type = 'button';
+            thank.className = 'btn btn-sm btn-outline-secondary ms-auto';
+            thank.textContent = this.t(guest.onStage ? 'guest_thank' : 'guest_withdraw');
+            thank.addEventListener('click', () => this.post({ act: 'thank_guest', inviteId: guest.inviteId }));
+            item.append(name, status, thank);
+
+            return item;
+        }));
     }
 
     renderSlides() {

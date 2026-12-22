@@ -11584,6 +11584,13 @@ compete:
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
         live_puzzles: "Siguen montando"
+        invited: "Los anfitriones te invitan al escenario - todos te verán y te oirán."
+        invited_notice: "Los anfitriones te invitan al escenario. Cierra la ventana con tu resultado para responder."
+        join: "Unirme"
+        not_now: "Ahora no"
+        on_stage: "Estás en el escenario - todos te ven y te oyen."
+        leave: "Salir del escenario"
+        answer_failed: "No ha funcionado - puede que la invitación haya caducado."
     settings:
         title: "Mientras monto"
         intro: "Puedes cambiarlo cuando quieras."
@@ -12703,8 +12710,15 @@ online_rounds:
             ended: "Estuvo en antena"
             lost: "Conexión perdida"
             withdrawn: "Invitación retirada"
+            let_speak: "Dejar hablar en la sala"
+            let_speak_done: "%name% puede hablar en la sala."
+            remove: "Quitar del vídeo"
+            remove_confirm: "¿Quitar a %name% del vídeo hasta el final del evento? Sale del estudio, del escenario y de la sala. Su ronda no cambia."
             error:
+                participant_not_in_room: "No está en la sala ahora mismo."
                 already_invited: "Ya tiene una invitación: esperando la respuesta."
+                still_solving: "Todavía está resolviendo: invítala después de su Terminado."
+                taken_out: "Un anfitrión la retiró de la sala: no se puede invitar."
                 not_entered: "No está inscrito en esta ronda: no se puede invitar."
                 solved_ahead: "Hace una ronda por adelantado: no puede estar en el estudio hasta que termine esa ronda."
                 participant_not_found: "Ya no participa en el evento."
@@ -12888,6 +12902,7 @@ event_duplicate:
     add_again: "Lo añades de nuevo"
     again_people: "Los participantes, los puzzles y los resultados."
     again_rest: "Los árbitros, las fotos y el enlace a resultados en otra web."
+    slides_come: "Las diapositivas del escenario, en el mismo orden y con las mismas marcas \"No antes del inicio\"."
     online:
         comes: "El cronometraje en línea, con los ajustes que tiene ahora cada ronda."
         again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda por adelantado, la emisión de YouTube, la imagen de referencia, los sorteos y los mensajes."
@@ -25349,8 +25364,13 @@ online_stage:
     preview_empty: "Ahora no hay nada en el escenario: las páginas no muestran escenario."
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
+    counts:
+        before: "Listos: %ready% de %total%"
+        running: "Resolviendo: %solving% · Terminados: %finished% de %total%"
+        ended: "Terminados: %finished% de %total%"
+        of_round: "%round% - %line%"
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
-    held: "Reservada hasta que hayan empezado todas las rondas del día."
+    held: "Reservada hasta que haya empezado la primera ronda del día."
     on_air_badge: "En el aire"
     off_air_badge: "Fuera del aire"
     tabs:
@@ -25403,6 +25423,7 @@ online_stage:
     slides:
         title: "Diapositivas"
         help: "Imágenes, de hasta 10 MB cada una."
+        held_by_day: "Una diapositiva reservada se muestra cuando ha empezado la primera ronda del día: sube las diapositivas con el puzzle del día siguiente ese mismo día."
         add: "Añadir diapositivas"
         uploading: "Subiendo…"
         empty: "Aún no hay diapositivas."
@@ -25432,7 +25453,7 @@ online_stage:
         failed: "No ha funcionado. Inténtalo de nuevo."
     refusal:
         outdated: "Otro anfitrión acaba de cambiar el escenario: así se ve ahora. Inténtalo de nuevo."
-        not_before_start: "Esta diapositiva está reservada hasta que hayan empezado todas las rondas del día."
+        not_before_start: "Esta diapositiva está reservada hasta que haya empezado la primera ronda del día."
         unknown_slide: "Esa diapositiva ya no existe."
         no_slides: "Aún no hay diapositivas."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
@@ -25441,6 +25462,26 @@ online_stage:
         slide_too_many_pixels: "La imagen tiene demasiados píxeles. El límite es de %limit% megapíxeles: redúcela (basta con 1920 × 1080) y añádela otra vez."
         slide_not_added: "Esa imagen no se añadió. Súbela de nuevo."
         unknown_day: "Este día ya no tiene ninguna ronda en línea."
+    guests:
+        title: "Personas en el escenario"
+        intro: "Invita a alguien de la sala: se une con cámara y micrófono, a tu lado. Como mucho %max% a la vez."
+        empty: "No hay nadie más en el escenario. Invita a alguien desde las listas de la sala."
+        ask: "Invitar al escenario"
+        asked: "Invitación enviada. Tiene dos minutos para unirse."
+        waiting: "Invitado - esperando su respuesta"
+        on_stage: "En el escenario"
+        thank: "Gracias"
+        withdraw: "Retirar"
+        refused:
+            not_found: "Esa persona ya no está en este evento."
+            not_in_room: "Ahora no está en el vídeo del evento - nadie podría verla ni oírla."
+            still_solving: "Todavía está resolviendo. Invítala después de su Terminado."
+            closed: "La sala está cerrada."
+            taken_out: "Esa persona fue retirada de la sala."
+            solved_ahead: "Su cámara sigue apagada hasta que termine la ronda que resolvió por adelantado."
+            stage_full: "El escenario está lleno - primero da las gracias a alguien."
+            already_invited: "Ya está invitada o en el escenario."
+            other: "No ha funcionado. Inténtalo de nuevo."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

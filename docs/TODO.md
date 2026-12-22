@@ -66,17 +66,26 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Somebody entered into a round that already runs with a microphone open: it is on again by itself after their Done (`LoungeAccess::openedBeforeTheirRound()` knows only the round's start, not the entry's)
 - [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
 
-## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
-- [ ] Slides of an event without rounds and dates are never deleted: `GetExpiredOnlineSlides` finds no end for it, the privacy policy says 30 days after the event
+## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E" + "As built: E2", 2026-12-19/20)
+- [x] Slides of an event without rounds and dates are never deleted - since 2026-12-21 such an event ends when its stage was last touched (newest slide added, stage last changed), its deck goes 30 days later (`GetExpiredOnlineSlides`; the anchor is Jan's to confirm: a deck uploaded to a not-yet-dated event goes 30 days after its last upload, sorting or holding slides is no touch)
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move
   `PrivacyPolicyController::UPDATED_ON` in the same change, the privacy policy says more from then on (venue.md §7)
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
-- [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
+- [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
+- [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
+- [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
+- [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
+- [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days
+- [ ] Held slides: a slide tied to one day or round (today the hosts upload the next day's slides on that day; on a day of several rounds the first start frees every held slide) - only if an organiser asks
+- [x] The studio's own "Remove from video" and "Let speak" buttons (2026-12-21; a removal ends the person's stage and studio invitations - `RemovedGuestsLeave`)
+- [ ] The moderation page's Ban (`TakePersonOutOfVenue`) leaves the person's stage and studio invitations `joined` until a page notices - call `RemovedGuestsLeave` there too (part F's handler)
+- [x] A studio guest left alone when the host's page is gone: ended like a "Thank you" after 3 minutes without the host's studio page (2026-12-21, venue.md §2.6 "A host who is gone") - the threshold and "end, or only say it louder" are Jan's to confirm
+- [x] "Use only this device" ends the old device's studio key (2026-12-21, `StudioGuestTakenOver`: any move of the entry to another device deletes the studio participant, the invitation stays for "Go back to the studio")
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one = scene Live, 2026-12-21), PDF → pictures (pdf.js)
 - [ ] Scene Live: order the puzzle cameras by progress ("closest to the end") once a cheap fact for it exists - today the directory's order (venue-parts.md §3 "As built: Live")
-- [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
-- [ ] "Duplicate" copies the slide deck
+- [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
+- [x] "Duplicate" copies the slide deck (2026-12-21, `DuplicateCompetitionHandler::copySlides()`: own files, order and "Not before the start" kept, the stage itself not)
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
 - [ ] Failed photo uploads count towards an entry's evidence photo limit (`GetOnlineEntryUsage::media()` counts abandoned rows of the evidence, not of the time-lapse) - walk of #1069
 - [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult()); one taken back again is seen within 20 s (`deskPollMs()`)
@@ -378,16 +387,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The cache pools' Redis connection (`cache.app`, framework config) is given up for good after a longer silence of the
   cache Redis, like redis-state's was (`LostRedisConnections` covers redis-state and the rate limits): each FrankenPHP
   worker then runs without its cache until it is restarted. Measured for redis-state on 2026-12-20.
-- [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
-      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
+- [x] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
+      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18). Built 2026-12-21 (`StudioGuestTakenOver`).
 - [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
       has them since F1 (`venue-lounge-voices`).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
 - [ ] Production: its own RealtimeKit app, `REALTIMEKIT_*` only with the privacy texts (#1006), then
   `myspeedpuzzling:live-video:roles` and a check with two devices - `live-video-operations.md` §4 "The switch on
   production". The sandbox has its app and keys.
-- [ ] A host whose page is gone leaves a guest alone in the studio: the guest reads "Waiting for the host…" and can leave, but
-  nobody ends them while they stay (venue.md §2.6 "A guest who is gone"). End them too, or say it louder?
+- [x] A host whose page is gone leaves a guest alone in the studio: ended after 3 minutes (2026-12-21,
+  `StudioGuestsLeftAlone`, venue.md §2.6 "A host who is gone")
 
 ## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
 - [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`

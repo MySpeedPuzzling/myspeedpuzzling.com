@@ -32,6 +32,7 @@
                             <span class="me-2">{{ view.names[participantId] ?? 'online_moderation.unknown'|trans }}</span>
                             {{ moderation.act_form(act, day, 'let_speak', 'online_moderation.hands.let_speak'|trans, {participant_id: participantId}, 'btn-primary') }}
                             {{ moderation.act_form(act, day, 'lower_hand', 'online_moderation.hands.lower'|trans, {participant_id: participantId}) }}
+                            {% if view.canListen %}{{ include('online_stage/_ask_form.html.twig') }}{% endif %}
                         </li>
                     {% endfor %}
                 </ol>
@@ -46,6 +47,7 @@
                         <li class="mb-1" data-moderation-voice="{{ participantId }}">
                             <span class="me-2">{{ view.names[participantId] ?? 'online_moderation.unknown'|trans }}</span>
                             {{ moderation.act_form(act, day, 'mute', 'online_moderation.voices.mute'|trans, {participant_id: participantId}) }}
+                            {% if view.canListen %}{{ include('online_stage/_ask_form.html.twig') }}{% endif %}
                             {# Shown while they speak (online_lounge_sound_controller.js) - its place is always there, nothing moves #}
                             {% if view.canListen %}<span class="online-moderation-speaking small ms-2" data-moderation-speaking><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'online_moderation.voices.speaking'|trans }}</span>{% endif %}
                         </li>
@@ -229,6 +231,7 @@
                     {% for participantId, name in view.people %}
                         <li class="mb-1" data-moderation-person="{{ participantId }}">
                             <span class="me-2">{{ name }}</span>
+                            {% if view.canListen %}{{ include('online_stage/_ask_form.html.twig') }}{% endif %}
                             {{ moderation.act_form(act, day, 'take_out', 'online_moderation.people.take_out'|trans, {participant_id: participantId}) }}
                             {{ moderation.act_form(act, day, 'ban', 'online_moderation.people.ban'|trans, {participant_id: participantId}, 'btn-outline-danger') }}
                         </li>

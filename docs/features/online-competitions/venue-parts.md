@@ -840,7 +840,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
 - **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
   `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
-  another `version` = `outdated`; a held-back slide before **every round of the day started** = `not_before_start`, for
+  another `version` = `outdated`; a held-back slide before **the day's first online round started** (`StageDays::dayStarted()`; see "Jan's decisions") = `not_before_start`, for
   Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
   `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
   a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
@@ -851,7 +851,16 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
   request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
   event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
-  (`GetStoredFileReferences` knows `online_slide`).
+  (`GetStoredFileReferences` knows `online_slide`). An event without a round and without a date ends when its stage was
+  last touched - the newest slide added, a stage last changed (2026-12-21; before, such a deck was kept for ever). So a
+  deck uploaded to a not-yet-dated event goes 30 days after its last upload; sorting or holding slides is no touch. A
+  stage is made only on a day of an online round, so its half of the anchor counts only for rounds deleted since.
+  **"Duplicate" copies the deck** (`DuplicateCompetitionHandler::copySlides()`, 2026-12-21): every slide in its order with
+  its `not_before_start`, the picture copied to the copy's own folder (never the same file, so either event's retention
+  deletes its own); a slide whose picture is gone stays behind (a warning); nothing of `online_stage`. The duplicate page
+  says it in one line, only where there are slides (one COUNT). Tests: `DuplicatedOnlineRoundTest::
+  testTheSlideDeckComesAlongWithItsOwnFiles`, `OnlineStageHandlersTest::
+  testSlidesOfAnEventWithoutRoundsAndDatesGoThirtyDaysAfterTheStageWasLastTouched`.
 - **Presence** = telemetry in redis-state, never Postgres (`StagePresence` over `OnlinePresence`: one hash per event
   day, one field per host, written and its expiry renewed by one atomic call per beat - two hosts beating at once never
   overwrite each other, a long day never expires under the hosts): the stage page beats every 10 s with
@@ -982,16 +991,147 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
 - **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
-- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
+- **Jan's decisions (2026-12-19)**: held slides wait for the day's start - **since 2026-12-21 (coordinator's decision) a
+  held slide is free on a day once the first online round of that day has started** (`StageDays::dayStarted()`). For one
+  day on 2026-12-20 it waited for every online round of the event, because the deck is the event's and "of the day" lets a
+  slide held for day 2 show on day 1 - but waiting for the last day made a held slide useless on day 1. So the hosts
+  upload the next day's puzzle slides on that day; the Slides section says so in one line, only when the event has
+  online rounds on more than one day (`online_stage.slides.held_by_day`). On a day of several rounds the first start
+  frees every held slide - a slide of a later round's puzzle stays the hosts' to keep off air until then (the line
+  before 2026-12-20 read "every round of the day"); no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
   push-to-talk stays audible, also of a host who is on the stage. **Closing
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
-- **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
-  winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one is the scene Live below), PDF
-  conversion, counts on the hosts' page, "Duplicate" copying slides, the R2 store for slides (today the site's bucket,
-  private).
+- **Not built (docs/TODO.md)**: side by side, winner, the "Next" preview, the puzzle wall the host picks by hand (the
+  automatic one is the scene Live below), PDF conversion, counts on the hosts' page, "Duplicate" copying slides, the R2
+  store for slides (today the site's bucket, private). "Ask to the stage": As built: E2.
+
+### As built: E2 - people on the stage (2026-12-20, draft PR #1114, not released before 24 Dec)
+
+- **One invitation, two places**: `studio_invite.place` (`StudioPlace`: `studio` default, `stage`). Every reader and
+  writer of the studio filters `place = studio` (`latestOf`, `isJoinedNow`, `joinedOfForUpdate`, `getInStudioForUpdate`,
+  `GetStudioInvites`, `GetOnlinePeople::guestsOfStudio()`), so a stage invitation never opens the studio or gives a
+  studio key. The stage's own messages are `AskToStage`, `AnswerStageInvite` (`join` / `decline` / `leave`) and
+  `EndStageGuest` (Thank you / withdraw). Each takes `StageLock` first, then `LoungeLock` (`SerializedByLocks`), so the
+  nested voice messages run under the lounge lock already held.
+- **Who may stand** (`StageGuestRules::assertMayStand()`, asked on Ask and again on Join): the lounge's own refusal
+  (`closed`, `taken_out`, `still_solving` with the board read fresh), still solving another round of the day,
+  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`). At most `StageGuests::MAX` = 4
+  people asked or standing beside the hosts (`stage_full`). One open invitation per person (`already_invited`). The
+  invitation runs out after 2 minutes, as the studio's does.
+- **Join** = the invitation `joined`, their voice let in as the asking host's Let speak (`AllowLiveVideoVoice`, logged),
+  a participant ref in `online_stage.spotlight` (`StageSpotlight::add`). Their page turns on their own lounge camera
+  (`stage_panel.js`). The invitation remembers whether that camera was on before (`lounge_camera_before`). **Leave /
+  Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
+  (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
+  (`HideLoungeCamera`, kept as their own "off" so no page turns it on by itself). This happens on the server, so it works with their page closed too.
+- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
+  Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
+  open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
+  invitation; a guest whose voice no longer counts frees the place (`AskToStageHandler` ends such a joined invitation
+  on the next Ask). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
+  with their hall video id. The player ids stay on the server (`_guestPlayers`, `_player`, stripped in
+  `withoutPlayers()`).
+- **Blocks**: a guest the viewer blocked, or who blocked the viewer, is not on that viewer's stage at all (no picture,
+  no id) - as the lounge hides a camera from its blockers. The blockers are read only while somebody stands on the
+  stage. Hosts keep the one-way rule above. A private guest is a participant id + a random video number; the name
+  comes from `people`, masked as everywhere. Canaries: `BlocklistCanaryTest` (both ways), `PrivateProfileCanaryTest`
+  (`OnlineStageScene::standGuest()`).
+- **The invitation reaches the phone** through the stage's read: `me.invite` from Redis (`StageInviteSignal`, key
+  `stage:{scope}`, the invitation's lifetime). No new poll; the page reads the stage at its signal (`online.stage`).
+  `POST /api/compete/{token}/stage/answer` `{inviteId, answer}` (`compete_api_stage_answer`). Leave with an empty
+  `inviteId` finds the open stage invitation itself (a reloaded page). Refusals answer 409 with the reason.
+- **Phones** (`stage_panel.js`, `compete_video_runtime.js`, `stage_layout.js`): the prompt "A host asks you to the stage"
+  with Join / Not now (Not now hides that invitation on this page only), then "You are on the stage" + Leave the stage.
+  A guest's camera is received only while the stage lists it, at `SPOTLIGHT_LAYER`, in the stage's own box (≤ 4
+  guest tiles after the hosts' tiles, `guest: true`). A page with no stage - solving - receives none of it. Their
+  voice is heard with the stage on air when the lounge lists it (`voices`).
+- **Hosts**: "Ask to the stage" in the moderation lists (raised hands, voices, people, only where `view.canListen`;
+  own route `online_stage_guest_form`, so the moderation controller is untouched), the Stage tab's "People on the
+  stage" (asked / on the stage, Withdraw / Thank you, `ask_guest` / `thank_guest` acts of `online_stage_act`). The
+  preview draws the guest tiles like a host's (a guest's picture exists only where their lounge camera publishes - see
+  the walk below).
+- **Statements**: a phone's `/stage` read is 7 statements, 8 while somebody stands on the stage (the viewer's blockers).
+  The shared answer it reads (TTL 1 s, one build for those who ask at once - `SharedAnswers`) costs 10 to build, 15
+  with a guest; it is built at most about once a second per day while phones read. Pinned by
+  `ApiStageControllerTest::testAStageReadCostsFewStatements`.
+- **Review of the stage and studio (2026-12-20)**: a stale or second "Thank you" in the studio deletes the studio
+  participant only when that end took them off air (`wasOnAir`), never the person back on air with a newer
+  invitation. "Invite to the studio" refuses `still_solving` and `taken_out` (the ban for the rest of the event; "Only
+  take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
+  id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
+  Held slides waited for every online round of the event for a day - back to the day's first round since 2026-12-21 (above).
+- **The second review (2026-12-21)**: a stage invitation is never read as the studio's - not by the people answer
+  (`GetOnlinePeople::guestsOnAirOf()`: a stage guest, joined or long ended, was named to everybody of the round, also to
+  those still solving it) nor by a solve in advance (`GetEventsOfAdvanceRun::studioInvitesOpen()`: it was ended as a
+  studio guest, refused, and tried again for ever). Every end of a stage invitation goes through `StageGuestLeaves`: a
+  host's Thank you, the guest's Leave, the next Ask for a guest gone from the stage, the guest taking their Done back
+  (`LoungeSolvingAgain`, before the lounge forgets the camera, so the stage's camera stays their own "off" and the next
+  Done puts nothing back by itself) and a solve in advance (`SignalAdvanceRunMovedHandler`, `EndStageGuest` without a
+  host). Leaving keeps a microphone open before the Join (the voice's `allowed_at` older than the Join's moment; the Join's
+  Let speak leaves such a voice as it is).
+- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). The guest's countdown
+  of the invitation is not shown. The intro text names the 4. **Somebody of a simple-timer round is never asked**: that
+  round has no live video (`OnlineRound::changeSettings()` forces it off without the camera, since the join link), so
+  nobody of it has a number in the hall (`not_in_room`), the lounge offers no camera and the hosts' lists no "Ask to the
+  stage". The first walk below ran such a round with video forced on by SQL - a state the site cannot reach - which is why
+  its guest was heard and never seen (the page opens no camera in a round without one: `compete_controller.js`
+  `cameraIsWanted()`). Not a bug of the lounge (re-checked 2026-12-21).
+- **Walk on RealtimeKit (2026-12-20)**: two hosts (a computer 1280 px with camera on air, a phone 390 px), two puzzlers
+  (phones), a simple-timer round **with live video forced on by SQL** (see above), load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
+  went through 4.6 s later (inside the 10 s undo window - the lounge's rule counts a Done at once; an undo hides the
+  guest again by the read rule). Ask → prompt on the guest's phone: 1.0 s and 2.0 s. A puzzler still solving: no stage,
+  **no subscribe and 0 bytes** for the whole time the guest stood there (voice only); Finished → the stage 0.2 s, the host's
+  picture + both voices (host, guest) 0.6 s - a finished puzzler hears the guest without touching the lounge. Thank you
+  (guest's page closed) → gone: host's desktop 0.2 s, the other puzzler 0.2 s, the phone host 1.4 s; the lounge camera
+  the stage had turned on went off on the server and the reopened page said "Show my camera" (since then it ends as
+  their own "off", so "camera as it was" never turns it on by itself). Fixed after the walk:
+  the Join's camera went off in the same second (a read from before the Join), Leave turned off a camera that was on
+  before (`cameraWasOn` in the Join's answer), and the invitation came under the result's window after Done (now said
+  over it: `stage_invited_notice`).
+- **Counts and messages on the Stage tab (2026-12-21)**: one line under the on-air status, worded on the server
+  (`StageHostView::countsOf()` over `OnlineBoard`, the shared 2 s answer - 0 statements while warm, 2 when the board is
+  built): before the start "Ready: 96 of 150", while running "Solving: 40 · Finished: 110 of 150", after the end
+  "Finished: 148 of 150" (finished = finished + unfinished); on a day of several rounds the round's name first. It rides
+  the stage's own state answer (`counts`), so no new read; cleared when the state has none. Below the stage the control
+  room's `_messages.html.twig` (the hosts' message box: what puzzlers sent + "Message to everybody in the round"), for
+  the round of now - `?round=` picks another of the day ("Messages of" links). Test:
+  `OnlineStageEndpointsTest::testTheStageTabHasTheCountsAndTheHostsMessageBox`.
+- **The studio's own Remove from video and Let speak (2026-12-21)**: the studio page's rows - on air [Thank you, Remove
+  from video], earlier ones (the first per person) [Let speak in the lounge, Remove from video] - post to the control
+  room's JSON endpoints (`online_live_video_ban`, `online_live_video_voice`; refusals in place of the row's line for 8 s:
+  `still_solving`, `taken_out`, `participant_not_in_room`…). **A removal ends every open invitation of the person**
+  (`RemovedGuestsLeave`: the same person's rows of the event, stage ones through `StageGuestActs::thank()`, studio ones
+  `EndStudioGuest` + `StudioLiveUpdates::ended()`), before `RemoveFromLiveVideo` - they were left `joined` before.
+  The moderation page's Ban does not yet (docs/TODO.md). Test:
+  `ApiStageControllerTest::testRemovedFromTheVideoEndsTheirInvitationsToTheStageAndTheStudio`.
+- **Walk of a camera round (2026-12-21)**: RealtimeKit dev app, Camera on the puzzle + live video turned on through the
+  settings page (no SQL for settings), four browsers - a host's computer (Stage tab on air with camera + moderation), two
+  finished phones (one asked to the stage, one watching), one phone that joined by the join link and was solving. Video
+  bytes per producer from `getStats()` (inbound track → the room's participant): the solving phone received **no video
+  at all** - not the guest, not the host, not the other phones - before the Ask, with the guest on the stage, and after
+  "Participants see each other" was turned on (the stage never reads that switch; it gates the strip, never shown while
+  solving - `stripPlan()`); nobody received the solving phone's camera. The hosts' preview had the guest 1.5 s after her
+  Join, the finished phone 2.9 s (≈ 110 KB/s, the stage's size); the solving phone tapped Finished → the stage with host
+  and guest 0.6 s later (the positive control). The solving phone did subscribe to the guest's and the host's voice: the
+  walk's set-up script had ticked every box of Get ready, "Hear the talk" included - sound only, as designed above.
+  Thank you → the stage back to the host on every page, the invitation `ended`.
+- **A guest left alone in the studio (2026-12-21)**: ended like a "Thank you" after 3 minutes without the host's studio
+  page, by the guest's own stage read - venue.md §2.6 "A host who is gone" (`StudioGuestsLeftAlone`). The studio page
+  keeps asking in a hidden tab (every 30 s while it is in the studio room or knows of somebody invited or on air, and at
+  once when a guest comes or goes), so OBS in front never ends a guest. A studio page opened before the deploy of this
+  (no `?page=studio`) is no sign: hosts reload the studio page after a deploy (organizer guide).
+- **Another device takes the entry (2026-12-21)**: "Use only this device", "Use this device instead" and "Film with this
+  device" - any `device.ready` that moves the entry (`activeDeviceChanged`) - delete a studio guest's participant in the
+  studio after the commit (`StudioGuestTakenOver`, beside `LoungeCameraTakenOver` in the events controller; a statement
+  only when the entry moved): the device before is off air at once and its key opens nothing. The invitation stays
+  `joined`, so the device that holds the entry now goes back on air by its own tap ("Go back to the studio") - the
+  participant is per person and room, so there is no taking one device's key alone. Test:
+  `StudioGuestGoneTest::testAnotherDeviceTakingTheEntryEndsTheOldDevicesStudioKey`.
+- **Not built** (docs/TODO.md): side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides
+  to R2.
 
 ### As built: Live (2026-12-21)
 

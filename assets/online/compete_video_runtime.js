@@ -1024,6 +1024,19 @@ export class ParticipantVideo {
             }
         }
 
+        // People on the stage (venue-parts.md §3 "People on the stage"): a guest's camera in the stage's own element, as a
+        // host's - only cameras the stage's answer lists (the server shows nobody solving, so a page that solves has no
+        // stage and receives none of them)
+        for (const person of hall.people.allCameras ?? []) {
+            if (this.isOnStage(person.identity)) {
+                subscribe(person.camera);
+                sized(person.camera, SPOTLIGHT_LAYER);
+                const key = `${person.identity}:stage-camera`;
+                wanted.add(key);
+                this.ensureTile(hall, key, person, person.camera, session, this.stageContainer);
+            }
+        }
+
         // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
         const waiting = this.plan.strip && this.plan.cameras === null ? hall.people.unvouched : [];
 
@@ -1040,7 +1053,7 @@ export class ParticipantVideo {
                 const key = `${person.identity}:camera`;
                 wanted.add(key);
                 this.ensureTile(hall, key, person, person.camera, session, this.containers.strip);
-            } else if (!loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity)) {
+            } else if (!loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity) && !this.isOnStage(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
@@ -1048,7 +1061,7 @@ export class ParticipantVideo {
         // Off the strip while their camera still goes out (they solve another round now, people.js onStrip()): let go, not
         // only hidden
         for (const person of hall.people.allCameras ?? []) {
-            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity)) {
+            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity) && !this.isOnStage(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
@@ -1061,7 +1074,10 @@ export class ParticipantVideo {
         const heard = new Set();
 
         for (const person of hall.people.voices ?? []) {
-            if (!this.plan.hear || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
+            // A guest on the stage is heard with the stage on air, as its hosts (a voice the server lists all the same)
+            const onAir = this.plan.stage?.live === true && this.isOnStage(person.identity);
+
+            if ((!this.plan.hear && !onAir) || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
                 continue;
             }
 
@@ -1620,7 +1636,7 @@ export class ParticipantVideo {
         }
     }
 
-    /** Does the stage show this host's camera now? */
+    /** Does the stage show this camera now - a host's, or a guest's (People on the stage)? */
     isOnStage(identity) {
         return this.stageContainer !== null && this.plan.stage?.cameras.includes(identity) === true;
     }

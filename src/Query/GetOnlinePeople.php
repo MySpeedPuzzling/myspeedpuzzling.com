@@ -324,7 +324,7 @@ SQL,
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            'SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId',
+            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND place = 'studio'",
             ['roundId' => $roundId],
         );
 
@@ -333,7 +333,8 @@ SQL,
 
     /**
      * The participants who went on air in the round's studio (joined, also when it ended since) - shown to the round's
-     * participants whatever else they may see
+     * participants whatever else they may see. Never a stage guest (`place = stage`, venue-parts.md §3 "As built: E2"):
+     * that invitation is not the studio's, and the stage shows a guest only by its own read rule - to nobody still solving
      *
      * @return list<string>
      */
@@ -341,7 +342,7 @@ SQL,
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND status IN ('joined', 'ended')",
+            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND place = 'studio' AND status IN ('joined', 'ended')",
             ['roundId' => $roundId],
         );
 

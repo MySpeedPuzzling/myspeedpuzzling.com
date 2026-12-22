@@ -15,7 +15,7 @@
                 <div class="mng-setting-name">{{ 'league_manage.managers.team_of'|trans({'%home%': team.name}) }}</div>
                 <div class="mng-setting-value{{ team.people is empty ? ' mng-setting-value--none' }}">
                     {%- for person in team.people -%}
-                        <span class="d-inline-block" data-league-managed-by-person="{{ person.code }}">{{ player_display_name(person.name, person.code) }}{% if person.name %} <span class="mng-people-code">#{{ person.code|upper }}</span>{% endif %}</span>{{ loop.last ? '' : ', ' }}
+                        <span class="d-inline-block" data-league-managed-by-person="{{ person.code }}">{{ player_display_name(person.name, person.code) }}{% if person.name %} <span class="mng-people-code">#{{ person.code|upper }}</span>{% endif %}{{ loop.last ? '' : ',' }}</span>{{ loop.last ? '' : ' ' }}
                     {%- else -%}
                         {{ 'league_manage.managers.nobody'|trans }}
                     {%- endfor -%}

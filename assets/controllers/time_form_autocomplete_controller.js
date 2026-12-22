@@ -2144,7 +2144,7 @@ export default class extends Controller {
         this.sameBoxTarget.classList.toggle('d-none', !shown);
         input.disabled = !shown;
 
-        if (!given && sameCode && found.boxes.length === 1 && found.puzzles.every((puzzle) => found.boxes[0].puzzles.concat(found.boxes[0].wholes).some((tile) => tile.id === puzzle.id))) {
+        if (!given && sameCode && found.boxes.length === 1) {
             this.sameBoxLabelTarget.textContent = this._sharedText('inBox', { box: found.boxes[0].name });
         } else if (!given && sameCode && found.puzzles.length === 1) {
             this.sameBoxLabelTarget.textContent = this._sharedText('withPuzzle', { puzzle: found.puzzles[0].name });

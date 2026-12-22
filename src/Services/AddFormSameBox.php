@@ -158,10 +158,11 @@ readonly final class AddFormSameBox
 
         foreach ($eans as $ean) {
             $puzzles = $this->findPuzzlesByScannedEan->byEan($ean)->puzzles;
-            $box = $this->getScannedBarcodeMeaning->of($ean, $puzzles)->theBox();
+            $boxes = $this->getScannedBarcodeMeaning->of($ean, $puzzles)->boxes;
 
-            if ($box !== null) {
-                return $box->puzzleIds();
+            // The box the line named, also when the code is on a puzzle outside it as well
+            if (count($boxes) === 1) {
+                return $boxes[0]->puzzleIds();
             }
 
             if ($puzzles !== []) {

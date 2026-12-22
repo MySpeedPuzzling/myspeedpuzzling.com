@@ -523,6 +523,13 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/puzzles');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Silver', $crawler->filter('form[name="league_wizard_puzzles_form"]')->text());
+
+        // Groups that share only some of their evenings are asked for one by one, as ever
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "DELETE FROM league_week_round WHERE id = (SELECT lwr.id FROM league_week_round lwr JOIN league_week w ON w.id = lwr.week_id JOIN league_division d ON d.id = lwr.league_division_id WHERE w.league_id = :league AND w.position = 1 AND d.name = 'Silver' LIMIT 1)",
+            ['league' => $leagueId],
+        );
+        self::assertStringContainsString('Silver', $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/puzzles')->filter('form[name="league_wizard_puzzles_form"]')->text());
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/review');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Each side is ranked on its own', $crawler->filter('[data-league-wizard-page]')->text());

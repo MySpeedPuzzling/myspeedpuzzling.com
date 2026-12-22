@@ -15,4 +15,6 @@ enum LeaguePartKind: string
     case Side = 'side';
     /** the league's divisions across all sides - beside the table of everybody, while sides are not ranked on their own */
     case Divisions = 'divisions';
+    /** the same in a league without divisions: its one table */
+    case League = 'league';
 }

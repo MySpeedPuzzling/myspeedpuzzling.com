@@ -19,6 +19,8 @@ final readonly class LeagueRoundRankingResponse
         public int $week,
         public string $format,
         array $rows,
+        /** not everybody solved the same puzzle that week: a rank is one among who solved the same */
+        public bool $rankedByPuzzle = false,
     ) {
         $this->rows = $rows;
     }

@@ -185,7 +185,7 @@
         {% set by_kind = by_kind|merge({(warning.kind.value): (by_kind[warning.kind.value] ?? [])|merge([include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels})])}) %}
     {% endfor %}
     {% for kind, texts in by_kind %}
-        {% set route = kind in ['unknown_rule', 'rule_param_dropped', 'rules_newer_version'] ? 'settings' : (kind in ['waiting_for_night', 'different_puzzles', 'unfinished_without_limit', 'round_outside_home'] ? 'weeks' : 'teams') %}
+        {% set route = kind in ['unknown_rule', 'rule_param_dropped', 'rules_newer_version'] ? 'settings' : (kind in ['waiting_for_night', 'different_puzzles', 'unfinished_without_limit', 'round_outside_home', 'night_without_side'] ? 'weeks' : 'teams') %}
         {% set problems = problems|merge([{kind: kind, text: texts|first, more: texts|slice(1), icon: kind == 'waiting_for_night' ? 'bi-hourglass-split' : null, url: path('league_' ~ route, {leagueId: league_id}), link: 'organizer.show'|trans}]) %}
     {% endfor %}
     {% for item in unplaced %}

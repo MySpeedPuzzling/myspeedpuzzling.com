@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use Doctrine\DBAL\Connection;
@@ -248,6 +249,11 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league table fragment - draft member event' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        // The parts of a league (side-tables.md): a side's tables, everybody's and one date of it
+        foreach (['?table=south', '?table=everybody', '?table=everybody&round=1'] as $query) {
+            yield 'league page ' . $query . ' - draft member event' => [...$venueB, $league . $query, null, 'Finn Marsh', null, LeagueReaderPartsTest::sidesByVenueStatements()];
+            yield 'league JSON ' . $query . ' - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS . $query, null, 'Finn Marsh', null, LeagueReaderPartsTest::sidesByVenueStatements()];
+        }
         // The overall table across the divisions (moving-divisions.md Part 3): a draft member event's weeks are in no
         // division's table, so in no overall either
         $overall = ["UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'"];

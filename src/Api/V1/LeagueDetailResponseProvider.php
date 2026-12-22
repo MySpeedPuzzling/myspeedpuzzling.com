@@ -200,6 +200,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                     valueText: LeagueValueText::of($row->value, $table->format),
                 );
             }, $view->weekRanking->rows),
+            rankedByPuzzle: $view->weekRanking->placedByPuzzle,
         );
     }
 

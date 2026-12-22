@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
@@ -343,6 +344,57 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :puzzle', ['puzzle' => $puzzleId]);
         self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
         $assertSecret(true, 'after the reveal');
+    }
+
+    /**
+     * A league with a table for every side (side-tables.md): North has solved the puzzle South still waits for - North's
+     * table keeps it back until South's reveal as well.
+     */
+    public function testASidesTableNeverCarriesThePuzzleAnotherSideStillKeepsSecret(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgs_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-secret')));
+        $puzzleId = $this->secretPuzzle();
+        $connection = self::getContainer()->get(Connection::class);
+        // Only South's night keeps it, not the puzzle's own site-wide hide
+        $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :puzzle', ['puzzle' => $puzzleId]);
+        LeagueReaderPartsTest::puzzleOfVenue($connection, LeagueFixture::VENUE_A, $puzzleId);
+        $connection->executeStatement(
+            'INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES (:id, :week, :round, :division, false)',
+            ['id' => Uuid::uuid7()->toString(), 'week' => LeagueFixture::week(1), 'round' => CompetitionApiFixture::ROUND_FUTURE, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        LeagueReaderPartsTest::sidesByVenue($connection);
+
+        foreach ([false, true] as $revealed) {
+            if ($revealed) {
+                $connection->executeStatement("UPDATE competition_round_puzzle SET reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE puzzle_id = :puzzle AND round_id = :round", ['puzzle' => $puzzleId, 'round' => CompetitionApiFixture::ROUND_FUTURE]);
+            }
+
+            self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+
+            foreach ([null, PlayerFixture::PLAYER_WITH_STRIPE] as $playerId) {
+                $browser->restart();
+                if ($playerId !== null) {
+                    TestingLogin::asPlayer($browser, $playerId);
+                }
+
+                foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                    foreach (['north', 'south', 'everybody'] as $part) {
+                        $browser->request('GET', $url . '?table=' . $part);
+                        self::assertResponseIsSuccessful();
+                        $content = html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+
+                        if ($revealed === false) {
+                            self::assertStringNotContainsString(self::SECRET_NAME, $content, $url . ' ' . $part);
+                            self::assertStringNotContainsString($puzzleId, $content, $url . ' ' . $part);
+                        } elseif ($part === 'north') {
+                            self::assertStringContainsString(self::SECRET_NAME, $content, 'No canary: ' . $url);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /**

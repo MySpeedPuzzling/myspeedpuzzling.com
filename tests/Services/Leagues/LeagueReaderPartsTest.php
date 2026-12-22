@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\League\LeagueSideTables;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRulesResolver;
+use SpeedPuzzling\Web\Services\Leagues\LeagueParts;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\League\LeaguePart;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
@@ -161,20 +166,123 @@ final class LeagueReaderPartsTest extends KernelTestCase
         }
     }
 
+    public function testAWeekOnlyTheOtherSidePlaysIsNoWeekOfThisSidesSeason(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::sidesByVenue($connection);
+        $connection->executeStatement(
+            'DELETE FROM league_week_round lwr USING competition_round r WHERE r.id = lwr.round_id AND lwr.week_id = :week AND r.competition_id = :venueA',
+            ['week' => LeagueFixture::week(2), 'venueA' => LeagueFixture::VENUE_A],
+        );
+        $reader = self::getContainer()->get(LeagueReader::class);
+
+        self::assertNotContains(LeagueFixture::week(2), $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: 'north')->result->tables[0]->seasonWeekIds);
+        self::assertContains(LeagueFixture::week(2), $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: 'south')->result->tables[0]->seasonWeekIds);
+    }
+
+    /**
+     * A side's table is of who plays there: a guest from another side is ranked with the people it sat with, and its own
+     * side's table does not get that night.
+     */
+    public function testATeamOfAnotherSideIsRankedWhereItPlayed(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::sidesByVenue($connection);
+        $connection->executeStatement('UPDATE league_entrant SET group_id = :south WHERE id = :team', ['south' => LeagueFixture::LEAGUE_GROUP_SOUTH, 'team' => LeagueFixture::ENTRANT_CORNER_CREW]);
+        $reader = self::getContainer()->get(LeagueReader::class);
+
+        self::assertContains(LeagueFixture::ENTRANT_CORNER_CREW, self::rankedIn($reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: 'north')->result->tables[0]));
+        self::assertNotContains(LeagueFixture::ENTRANT_CORNER_CREW, self::rankedIn($reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: 'south')->result->tables[0]));
+    }
+
+    public function testADateLeavesOutANightWithASubstituteThatDoesNotCount(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::sidesByVenue($connection);
+        $reader = self::getContainer()->get(LeagueReader::class);
+        $before = $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, week: 1)->weekRanking;
+        self::assertNotNull($before);
+        $winner = $before->rows[0]->entrantId;
+        $connection->executeStatement(
+            "UPDATE league SET rules = jsonb_set(rules, '{count}', '{\"key\": \"best_n\", \"params\": {\"n\": 4, \"substituteNights\": \"not_counted\"}}') WHERE id = :league",
+            ['league' => LeagueFixture::LEAGUE_PAIRS],
+        );
+        self::assertSame(1, $connection->executeStatement(
+            "UPDATE competition_team SET result_line_up = 'substitute' WHERE id IN (SELECT pr.team_id FROM competition_participant_round pr JOIN league_entrant_link k ON k.participant_id = pr.participant_id JOIN league_week_round lwr ON lwr.round_id = pr.round_id WHERE k.entrant_id = :winner AND lwr.week_id = :week)",
+            ['winner' => $winner, 'week' => LeagueFixture::week(1)],
+        ));
+
+        $after = $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, week: 1)->weekRanking;
+        self::assertNotNull($after);
+        self::assertNotContains($winner, array_map(static fn (LeagueWeekRankingRow $row): string => $row->entrantId, $after->rows));
+        self::assertSame($before->rows[1]->entrantId, $after->rows[0]->entrantId);
+        self::assertSame([1, 100], [$after->rows[0]->rank, $after->rows[0]->value], 'the next one is first, with the first place\'s points');
+    }
+
+    public function testWithDifferentPuzzlesAPlaceIsTheOneThePointsAreFor(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::sidesByVenue($connection);
+        self::puzzleOfVenue($connection, LeagueFixture::VENUE_A, PuzzleFixture::PUZZLE_500_01, 1);
+        self::puzzleOfVenue($connection, LeagueFixture::VENUE_B, PuzzleFixture::PUZZLE_500_02, 1);
+        $week = self::getContainer()->get(LeagueReader::class)->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, week: 1)->weekRanking;
+
+        self::assertNotNull($week);
+        self::assertTrue($week->placedByPuzzle);
+        self::assertCount(2, array_filter($week->rows, static fn (LeagueWeekRankingRow $row): bool => $row->rank === 1), 'a first place for each puzzle');
+
+        foreach ($week->rows as $row) {
+            self::assertSame([100, 90, 80, 70, 60, 50][$row->rank - 1] ?? 0, $row->value);
+        }
+    }
+
+    public function testSidesTogetherAreTheDivisionsOrTheLeaguesOneTable(): void
+    {
+        $rules = LeagueRules::fromArray(['v' => 1, 'everybody' => ['key' => 'own_points', 'params' => ['table' => [3, 2, 1]]]]);
+        $resolved = self::getContainer()->get(LeagueRulesResolver::class)->resolve($rules, []);
+        $sides = [['id' => LeagueFixture::LEAGUE_GROUP_NORTH, 'name' => 'League'], ['id' => LeagueFixture::LEAGUE_GROUP_SOUTH, 'name' => 'South']];
+        $keys = static fn (LeagueRules $rules, int $divisions): array => array_map(static fn (LeaguePart $part): string => $part->key, LeagueParts::of($rules, $resolved, $sides, $divisions));
+
+        self::assertEqualsCanonicalizing(['everybody', 'divisions'], $keys($rules, 2));
+        self::assertEqualsCanonicalizing(['everybody', 'league'], $keys($rules, 0));
+        self::assertEqualsCanonicalizing(['everybody', 'league-1', 'south'], $keys($rules->withSideTables(LeagueSideTables::Own), 2), 'a side never takes a key of ours');
+    }
+
     /**
      * Venue A's nights are North's and venue B's South's, every side with tables of its own, everybody with own points.
      */
     public static function sidesByVenue(Connection $connection): void
     {
-        $connection->executeStatement(<<<'SQL'
-UPDATE league_week_round lwr
-SET league_group_id = CASE WHEN r.competition_id = :venueA THEN CAST(:north AS uuid) ELSE CAST(:south AS uuid) END
-FROM competition_round r, league_week w
-WHERE r.id = lwr.round_id AND w.id = lwr.week_id AND w.league_id = :league
-SQL, ['venueA' => LeagueFixture::VENUE_A, 'north' => LeagueFixture::LEAGUE_GROUP_NORTH, 'south' => LeagueFixture::LEAGUE_GROUP_SOUTH, 'league' => LeagueFixture::LEAGUE_PAIRS]);
+        foreach (self::sidesByVenueStatements() as $statement) {
+            $connection->executeStatement($statement);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function sidesByVenueStatements(): array
+    {
+        return [
+            sprintf(
+                "UPDATE league_week_round lwr SET league_group_id = CASE WHEN r.competition_id = '%s' THEN CAST('%s' AS uuid) ELSE CAST('%s' AS uuid) END FROM competition_round r, league_week w WHERE r.id = lwr.round_id AND w.id = lwr.week_id AND w.league_id = '%s'",
+                LeagueFixture::VENUE_A,
+                LeagueFixture::LEAGUE_GROUP_NORTH,
+                LeagueFixture::LEAGUE_GROUP_SOUTH,
+                LeagueFixture::LEAGUE_PAIRS,
+            ),
+            sprintf("UPDATE league SET rules = rules || jsonb_build_object('sideTables', 'own', 'everybody', CAST('%s' AS jsonb)) WHERE id = '%s'", self::POINTS, LeagueFixture::LEAGUE_PAIRS),
+        ];
+    }
+
+    /**
+     * The one puzzle of a venue's league nights (of one week, or of all), open to everybody.
+     */
+    public static function puzzleOfVenue(Connection $connection, string $venue, string $puzzleId, null|int $week = null): void
+    {
         $connection->executeStatement(
-            "UPDATE league SET rules = rules || jsonb_build_object('sideTables', 'own', 'everybody', CAST(:everybody AS jsonb)) WHERE id = :league",
-            ['everybody' => self::POINTS, 'league' => LeagueFixture::LEAGUE_PAIRS],
+            'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT gen_uuid_v7(), n.round_id, :puzzle, false FROM (SELECT DISTINCT lwr.round_id FROM league_week_round lwr JOIN league_week w ON w.id = lwr.week_id JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.competition_id = :venue AND w.position = COALESCE(CAST(:week AS int), w.position)) n',
+            ['week' => $week, 'puzzle' => $puzzleId, 'league' => LeagueFixture::LEAGUE_PAIRS, 'venue' => $venue],
         );
     }
 

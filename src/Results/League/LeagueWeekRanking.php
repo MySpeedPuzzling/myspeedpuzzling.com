@@ -12,11 +12,13 @@ readonly final class LeagueWeekRanking
 {
     /**
      * @param list<LeagueWeekRankingRow> $rows by place
+     * @param bool $placedByPuzzle not everybody solved the same puzzle: a place is one among who solved the same
      */
     public function __construct(
         public string $weekId,
         public int $position,
         public array $rows,
+        public bool $placedByPuzzle = false,
     ) {
     }
 }

@@ -107,6 +107,7 @@ final class LeaguePublicJson
         if ($view->weekRanking !== null) {
             $json['roundRanking'] = [
                 'week' => $view->weekRanking->position,
+                'rankedByPuzzle' => $view->weekRanking->placedByPuzzle,
                 'rows' => array_map(static fn (LeagueWeekRankingRow $row): array => [
                     'rank' => $row->rank,
                     'name' => $teamName($row->entrantId),

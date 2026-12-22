@@ -9,6 +9,7 @@
 {%- set label = week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -%}
 <section data-league-week-ranking="{{ week.position }}">
     <h2 class="h6 mb-2">{{ label }}{% if week.startsOn %} <span class="text-muted fw-normal">· {{ week.startsOn|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}</h2>
+    {% if ranking.placedByPuzzle %}<p class="small text-muted mb-2" data-league-placed-by-puzzle>{{ 'league_public.week_ranking.placed_by_puzzle'|trans }}</p>{% endif %}
     <div class="custom-table-wrapper mb-2">
     <table class="table custom-table lg-week-ranking mb-0">
         <caption class="visually-hidden">{{ label }}</caption>

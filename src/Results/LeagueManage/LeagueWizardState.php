@@ -177,11 +177,20 @@ final readonly class LeagueWizardState
     }
 
     /**
-     * Groups playing in one round (a round of several divisions): its puzzles are set once, for all of them
+     * All groups playing every night in one round: its puzzles are set once, for all of them. A single evening shared by
+     * groups that otherwise play apart is not that
      */
     public function groupsShareRounds(): bool
     {
-        return count(array_unique(array_map(static fn (LeagueWizardNightState $night): string => $night->roundId, $this->nights))) < count($this->nights);
+        $groupsOf = [];
+
+        foreach ($this->nights as $night) {
+            if ($night->makeUp === false && $night->divisionId !== null) {
+                $groupsOf[$night->roundId][$night->divisionId] = true;
+            }
+        }
+
+        return count($this->divisions) >= 2 && $groupsOf !== [] && array_all($groupsOf, fn (array $groups): bool => count($groups) === count($this->divisions));
     }
 
     /**

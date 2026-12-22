@@ -20306,9 +20306,11 @@ league_public:
         label: "Tabulky ligy"
         everybody: "Všichni"
         divisions: "Podle divizí"
+        league: "Tabulka ligy"
         season: "Sezóna"
         dates: "Jeden týden sezóny"
     week_ranking:
+        placed_by_puzzle: "V tomto termínu neskládali všichni stejné puzzle: umístění je mezi těmi, kdo skládali totéž."
         result: "Čas"
         points: "Body"
         placed: "{1}%count% položený dílek|[2,4]%count% položené dílky|[0,Inf[%count% položených dílků"

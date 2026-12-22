@@ -20271,9 +20271,11 @@ league_public:
         label: "リーグの表"
         everybody: "全員"
         divisions: "ディビジョン別"
+        league: "リーグ表"
         season: "シーズン"
         dates: "シーズンの1週"
     week_ranking:
+        placed_by_puzzle: "この開催日は全員が同じパズルを組んだわけではありません。順位は同じパズルを組んだ人の中での順位です。"
         result: "タイム"
         points: "ポイント"
         placed: "%count%ピース配置"

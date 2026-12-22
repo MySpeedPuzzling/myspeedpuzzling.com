@@ -33,6 +33,16 @@ over a filtered season** - never a second calculation. A side's part = its own t
 - Teams are found through the night's real divisions also in everybody (`$identityDivisions`), so a person linked in one
   division is the same team there.
 - A night without a side counts in no side's table: warning `night_without_side`.
+- **A side's table is of who plays there**: a team of another side that comes to one of its nights is ranked with the
+  people it sat with, that night only; its own side's table does not get that night (everybody's does).
+- A week only other sides play is no week of a side's season (else its table never gets final); a week without any night
+  yet stays.
+- A puzzle that any night of the league still keeps secret is left out of **every** part (`LeagueReader::seasonPuzzles()`
+  reads the whole league's rounds, whatever part is shown - `SecretPuzzleRoutesTest`).
+- One date of everybody (`?round=`) is made of the results the table counts (no substitute's night that does not count).
+  Where the puzzles differ the points are given per puzzle (J15), so the place is too: `placedByPuzzle`, a line above the
+  ranking, `rankedByPuzzle` in the JSON / `ranked_by_puzzle` in API v1.
+- Sides together in a league without divisions: the part's key is `league` ("League table"), not `divisions`.
 - Guests' cache (`LeagueSnapshots`): a variant per part and date (`LeagueShown::cacheKey()`). Live updates fetch the part shown.
 - Blocked players: ranked, then left out for the viewer, in every part (`BlocklistCanaryTest`, `LeaguesApiV1Test`).
 

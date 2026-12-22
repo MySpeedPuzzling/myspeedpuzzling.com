@@ -43,7 +43,8 @@ final readonly class LeagueParts
             return [];
         }
 
-        $parts = $sides ? self::sides($groups) : [new LeaguePart(LeaguePartKind::Divisions, LeaguePartKind::Divisions->value)];
+        $whole = $divisions >= 2 ? LeaguePartKind::Divisions : LeaguePartKind::League;
+        $parts = $sides ? self::sides($groups) : [new LeaguePart($whole, $whole->value)];
 
         if ($everybody !== null) {
             $part = new LeaguePart(LeaguePartKind::Everybody, LeaguePartKind::Everybody->value, $everybody->rule->name($everybody->params));
@@ -82,10 +83,14 @@ final readonly class LeagueParts
     public static function structure(LeaguePart $part, array $structure): array
     {
         if ($part->kind === LeaguePartKind::Side) {
+            $playedByAnybody = array_fill_keys(array_column($structure['rounds'], 'week_id'), true);
             $structure['rounds'] = array_values(array_filter(
                 $structure['rounds'],
                 static fn (array $round): bool => $round['side_id'] !== null && strtolower($round['side_id']) === $part->sideId,
             ));
+            $playedHere = array_fill_keys(array_column($structure['rounds'], 'week_id'), true);
+            // A week only other sides play is no week of this side's season; one without any night yet still may be
+            $structure['weeks'] = array_values(array_filter($structure['weeks'], static fn (array $week): bool => isset($playedHere[$week['id']]) || !isset($playedByAnybody[$week['id']])));
             // One side has nobody to compete with as a side
             $structure['groups'] = [];
         }
@@ -116,7 +121,7 @@ final readonly class LeagueParts
     {
         $slugger = new AsciiSlugger();
         $parts = [];
-        $taken = [LeaguePartKind::Everybody->value => true, LeaguePartKind::Divisions->value => true];
+        $taken = [LeaguePartKind::Everybody->value => true, LeaguePartKind::Divisions->value => true, LeaguePartKind::League->value => true];
 
         foreach ($groups as $index => $group) {
             $key = $slugger->slug($group['name'])->lower()->toString();

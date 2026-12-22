@@ -20564,9 +20564,11 @@ league_public:
         label: "Tables of the league"
         everybody: "Everybody"
         divisions: "By division"
+        league: "League table"
         season: "Season"
         dates: "One week of the season"
     week_ranking:
+        placed_by_puzzle: "Not everybody solved the same puzzle on this date: a place is among those who solved the same one."
         result: "Time"
         points: "Points"
         placed: "{1}%count% piece placed|[0,Inf[%count% pieces placed"

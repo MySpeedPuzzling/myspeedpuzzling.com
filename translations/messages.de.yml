@@ -20307,9 +20307,11 @@ league_public:
         label: "Tabellen der Liga"
         everybody: "Alle"
         divisions: "Nach Division"
+        league: "Ligatabelle"
         season: "Saison"
         dates: "Eine Woche der Saison"
     week_ranking:
+        placed_by_puzzle: "An diesem Termin haben nicht alle dasselbe Puzzle gelegt: Der Platz gilt unter denen, die dasselbe gelegt haben."
         result: "Zeit"
         points: "Punkte"
         placed: "{1}%count% Teil gelegt|[0,Inf[%count% Teile gelegt"

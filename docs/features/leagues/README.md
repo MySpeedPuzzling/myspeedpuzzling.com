@@ -289,7 +289,9 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 **Who manages it is said on the league's own pages** (2026-12-22, organiser pages only - a team is not public): the
 overview ends with "Managed by …" (five names, then how many more) and the settings have "Who manages this league" - one
 row per team that may edit it (`GetLeagueHomeTeams`: the series' team, and its organization's; or the organization's), the
-creator first, with "Change the team" for who may (`COMPETITION_SERIES_EDIT` / `ORGANIZATION_EDIT`). Admins are not listed.
+creator first, with "Change the team" for who may (`COMPETITION_SERIES_EDIT` / `ORGANIZATION_EDIT`). Admins are not listed. A person
+with a private profile is named to whom they allowed and to themselves, else shown as `#CODE`; a blocked one stays in the
+list (rights must be seen to be taken away).
 
 ## Contract (what the lanes build on)
 

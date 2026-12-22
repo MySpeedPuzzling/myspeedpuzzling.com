@@ -57,7 +57,8 @@ Admins may do everything. A ranking over time has no managers (nothing there is 
 
 - **Settings → "Who manages this league"** (`#managed-by`): the teams, then each manager with "Remove", and "Add managers of
   this league" (the same picker as an event's team). A manager reads the list and what they may do; "Belongs to" and the
-  logo are locked rows.
+  logo are locked rows. A manager with a private profile is named to whom they allowed (else `#CODE`), as in the picker; a
+  blocked one stays in the list, so their rights can be seen and taken away.
 - **"Your leagues and rankings"** and the menu's link to it: the leagues a player manages are listed.
 - **Weeks and overview:** a manager's night has "Enter times" and "Publish results" / "Unpublish"
   (`league_night_results`, a confirm that says how many results are missing) instead of the Results desk. No day or time

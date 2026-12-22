@@ -239,7 +239,7 @@ final class ManageLeagueSettingsController extends AbstractController
         $response = $this->render('league_manage/settings.html.twig', [
             'league' => $league,
             'form' => $form,
-            'home_teams' => $this->getLeagueHomeTeams->ofLeague($leagueId),
+            'home_teams' => $this->getLeagueHomeTeams->ofLeague($leagueId, $playerId),
             'managers_form' => $onHomeTeam ? $this->createForm(AddLeagueManagersFormType::class, new AddLeagueManagersFormData(), ['action' => $this->generateUrl('league_managers_add', ['leagueId' => $leagueId])]) : null,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
             'current_logo' => $currentLogo,

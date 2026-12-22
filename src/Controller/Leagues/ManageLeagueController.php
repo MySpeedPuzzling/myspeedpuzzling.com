@@ -94,7 +94,7 @@ final class ManageLeagueController extends AbstractController
             'now' => LeagueNightsNow::of($nights),
             'partners_to_link' => count($partners),
             'nights_in_no_week' => count($inNoWeek),
-            'managed_by' => LeagueHomeTeam::people($this->getLeagueHomeTeams->ofLeague($leagueId)),
+            'managed_by' => LeagueHomeTeam::people($this->getLeagueHomeTeams->ofLeague($leagueId, $playerId)),
             'put_back_event' => count($eventsInNoWeek) === 1 ? $eventsInNoWeek[0] : null,
         ]);
         $response->setPrivate();

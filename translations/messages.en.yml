@@ -24612,8 +24612,21 @@ online_venue:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
         account_now: "This event now needs a MySpeedPuzzling account. Sign in to check in."
         request_ended: "Your request ended before an organiser answered. Ask again below."
+    choose:
+        title: "Which one are you here for?"
+    more:
+        summary: "Other options"
+        other_event: "Another competition"
+    partner_step:
+        next: "Next"
+        later: "I'll tell the organiser later"
+    match:
+        title: "Is this you?"
+        help: "The host has this name on the list."
+        help_several: "The host has these names on the list."
+        yes: "Yes, I'm %name%"
+        new: "None of these, I'm new"
     form:
-        event: "Which competition?"
         finished: "finished"
         earlier: "Your competition page: %event%"
         passcode: "Passcode"
@@ -24628,9 +24641,8 @@ online_venue:
         teams:
             question_pair: "Who is your partner?"
             question_team: "Who is on your team?"
-            later: "I don't know yet"
-            help_pair: "Your partner can check in on their own device too. A pair the organiser made stays as it is. If somebody else has named you, the organiser decides."
-            help_team: "Your teammates can check in on their own devices too. A team the organiser made stays as it is. If somebody else has named you, the organiser decides."
+            help_pair: "Your partner can also check in on their own phone."
+            help_team: "Your teammates can also check in on their own phones."
             same_pair: "Same partner as in %round%"
             same_team: "Same team as in %round%"
         submit: "Check in"
@@ -24643,7 +24655,7 @@ online_venue:
         expired: "The page was open for too long. Please try again."
         name_missing: "Type your name."
         name_too_long: "That name is too long."
-        partner_missing: "Type your partner's name, or tick \"I don't know yet\"."
+        partner_missing: "Type your partner's name, or tap \"I'll tell the organiser later\"."
         partner_is_you: "That is your own name. Type your partner's name."
         partner_twice: "You typed this name twice."
         partner_name_too_long: "That name is too long."
@@ -24661,6 +24673,7 @@ online_venue:
         account_required: "This competition is for MySpeedPuzzling accounts. Sign in to check in."
         sign_in_button: "Sign in with MySpeedPuzzling"
         or_guest: "Or check in as a guest"
+        guest_button: "Check in as a guest"
         by_qr: "You came by the organiser's QR code, so no passcode is needed."
         welcome_back: "Welcome back, %name%"
         not_you: "Not %name%?"
@@ -24682,7 +24695,7 @@ online_venue:
                 help: "Only people on your list, with a MySpeedPuzzling account. Everybody types the passcode."
             balanced:
                 title: "Balanced"
-                help: "Your list, and others once you let them in. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
+                help: "Your list, and others once you let them in - signed-in players pick their name or join at once. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
             convenient:
                 title: "Most convenient"
                 help: "Anyone with the address, by the join link's rules. Nobody types a passcode. Guests welcome."
@@ -24696,6 +24709,11 @@ online_venue:
             list_and_asked: "My list, and people I let in"
             anyone: "Anyone with the address"
             help: "Somebody new joins at once only through the competition's join link and a solo round open for joining. Otherwise they wait for you."
+        signed_in:
+            label: "Signed-in people not on my list"
+            pick: "They pick their name or join at once"
+            wait: "They wait for me"
+            help: "They pick a free name on your list that matches their profile name, or join as someone new. A competition with registration (a paid one, for example) always waits for you, and so does one whose join link takes nobody now."
         passcode:
             label: "Who types the passcode"
             everyone: "Everyone"
@@ -24903,6 +24921,7 @@ online_venue:
             passcode: "passcode"
             open: "open door"
             personal_link: "personal link"
+            picked_name: "picked their name"
     links_card:
         title: "Online venue"
         line: "People check in at %address%."

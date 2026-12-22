@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
+use SpeedPuzzling\Web\Value\VenueDoorSignedIn;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -298,11 +299,14 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM online_check_in_request WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
 
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
-        // The Balanced door: not on the list = a host decides, join link or not
+        // Signed-in people not on the list "wait for me": a host decides, join link or not
+        OnlineVenueScene::door($this->messageBus, self::balancedThatWaits());
         self::assertFalse($this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN)->isIn());
         $this->database->executeStatement('DELETE FROM online_check_in_request WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_ADMIN]);
 
-        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
+        // The Balanced door itself: signed-in people pick their name or join - nobody of theirs on the list, in at once
+        // (OnlineVenueSignedInDoorTest has the whole switch)
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::balanced());
         $joined = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN);
         self::assertTrue($joined->isIn());
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->participant((string) $joined->participantId)['player_id']);
@@ -312,6 +316,8 @@ final class OnlineVenueCheckInTest extends KernelTestCase
     {
         OnlineVenueScene::addParticipant($this->database, PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        // At a door whose signed-in people wait for a host (pick their name: OnlineVenueSignedInDoorTest)
+        OnlineVenueScene::door($this->messageBus, self::balancedThatWaits());
 
         $outcome = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertFalse($outcome->isIn());
@@ -421,6 +427,7 @@ final class OnlineVenueCheckInTest extends KernelTestCase
     {
         // The host's yes linked the player to an unlinked row - taking it back undoes that link
         $row = OnlineVenueScene::addParticipant($this->database, PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
+        OnlineVenueScene::door($this->messageBus, self::balancedThatWaits());
         $request = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
         $this->answer($request->checkInId, true, $row);
         self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $this->participant($row)['player_id']);
@@ -429,6 +436,9 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertNull($this->participant($row)['player_id']);
         self::assertNull($this->participant($row)['online_link_confirmed_at']);
         self::assertSame('taken_back', $this->statusOf($request->checkInId));
+
+        // Also where signed-in people pick their name: no "Is this you?", no new place - a host
+        OnlineVenueScene::door($this->messageBus, VenueDoorPolicy::balanced());
 
         $again = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertFalse($again->isIn());
@@ -791,6 +801,17 @@ final class OnlineVenueCheckInTest extends KernelTestCase
     private function statusOf(string $checkInId): string
     {
         return $this->text('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $checkInId]);
+    }
+
+    /**
+     * Balanced, but signed-in people not on the list wait for a host (VenueDoorSignedIn::Wait) - the door these tests had
+     * before the switch
+     */
+    private static function balancedThatWaits(): VenueDoorPolicy
+    {
+        $balanced = VenueDoorPolicy::balanced();
+
+        return new VenueDoorPolicy($balanced->who, $balanced->passcode, $balanced->qrSkipsPasscode, $balanced->rememberDays, $balanced->accountRequired, VenueDoorSignedIn::Wait);
     }
 
     /**

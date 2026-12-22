@@ -36,6 +36,41 @@ readonly final class GetRefusedParticipantLinks
     }
 
     /**
+     * One statement, for every row at once (the online venue's "Is this you?", VenueAccountMatches): the participants the
+     * player is a refused pair with at the event, and how many of the player's links the organiser refused there.
+     *
+     * @return array{participantIds: list<string>, organiserRefusals: int}
+     */
+    public function ofPlayer(string $competitionId, string $playerId): array
+    {
+        $refusing = self::sqlRefusingActions();
+        $declined = ParticipantLinkAction::Declined->value;
+        $notThisPerson = ParticipantLinkAction::NotThisPerson->value;
+
+        /** @var array{participant_ids: null|string, organiser_refusals: int|string} $row */
+        $row = $this->database->fetchAssociative(
+            <<<SQL
+SELECT
+    (
+        SELECT string_agg(DISTINCT l.participant_id::text, ',')
+        FROM participant_link_log l
+        WHERE l.competition_id = :competitionId AND l.player_id = :playerId AND l.action IN ({$refusing})
+    ) AS participant_ids,
+    (
+        SELECT COUNT(*) FROM participant_link_log l
+        WHERE l.competition_id = :competitionId AND l.player_id = :playerId AND l.action IN ('{$declined}', '{$notThisPerson}')
+    ) AS organiser_refusals
+SQL,
+            ['competitionId' => $competitionId, 'playerId' => $playerId],
+        );
+
+        return [
+            'participantIds' => $row['participant_ids'] === null ? [] : explode(',', $row['participant_ids']),
+            'organiserRefusals' => (int) $row['organiser_refusals'],
+        ];
+    }
+
+    /**
      * One statement: is (participant, player) a refused pair, and how many of the player's links the organiser refused at
      * the event.
      *

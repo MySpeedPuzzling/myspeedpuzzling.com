@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
     Coming back to the venue (OnlineVenueController): this browser keeps a guest's personal link of one of the
@@ -8,13 +8,7 @@
     other_event (VenueEvent - another one open now, null), is_guest, form_url.
 #}
 
-{% set hide_comparison_launcher = true %}
-
 {% block title %}{{ 'online_venue.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     <div class="online-join" data-venue-state="welcome_back">

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { scrollBehavior } from '../reduced_motion.js';
 
 // No answer after this long (the connection broke off): the button works again
 const GIVE_UP_MS = 20000;
@@ -11,27 +12,47 @@ function partnersIn(team) {
 }
 
 /**
- * The online venue's check-in form (templates/online_venue/page.html.twig, docs/features/online-competitions/venue.md §3)
- * goes out once: a second tap on "Check in" does nothing while the first one is on its way, and the button says it is
- * working. It works again after the browser's Back, and when no answer came. The server knows a second request of the
+ * The online venue's check-in form (templates/online_venue/page.html.twig, docs/features/online-competitions/venue.md §3
+ * and "As built: A1") goes out once: a second tap does nothing while the first one is on its way, and the button says it
+ * is working. It works again after the browser's Back, and when no answer came. The server knows a second request of the
  * same form anyway (VenueCheckInRepeat) - this only spares the guest the doubt.
- * With several competitions open it shows the partner questions of the chosen one (venue-parts.md §9).
- * A name typed for one round can be taken for a later one of the same size ("Same partner as in Pairs A"), and "I don't
- * know yet" goes while a name stands there: the name is the answer.
- * Turnstile's own controller decides when the button may be pressed at all; its token is used up once sent, so a form
- * that works again asks for a new one.
+ * **Two steps, one form**: for an event with pair or team rounds the check-in step's button ("Next", or "Puzzle as …")
+ * leads to the partner step ("Who is your partner?" + Check in + "I'll tell the organiser later"); one step shows at a time,
+ * the event's name above the partner step goes back. Without this script both steps stand one under the other and the
+ * partner step's buttons send it. An answer about a partner (an error there) opens the partner step at once; Enter on the
+ * check-in step goes to the partner step, never out without it.
+ * A name typed for one round can be taken for a later one of the same size ("Same partner as in Pairs A").
+ * Turnstile's own controller decides when the check-in step's button may be pressed at all; its token is used up once
+ * sent, so a form that works again asks for a new one - from the check-in step, where the check stands.
  */
 export default class extends Controller {
-    static targets = ['submit', 'label', 'busy', 'teams', 'later', 'same', 'passcode'];
+    static targets = ['submit', 'label', 'busy', 'teams', 'same', 'checkIn', 'partnerStep', 'back', 'match'];
 
     connect() {
         this.sent = false;
+        // A guest's robot check: nothing goes out before it passed (turnstile:passed) - also from a partner step a page
+        // opens on (an answer about a partner) while the new check runs in the check-in step
+        this.unchecked = this.element.querySelector('[data-turnstile-target="widget"]') !== null;
+        this.submitter = null;
         this.onPageShow = () => this.unlock();
         window.addEventListener('pageshow', this.onPageShow);
         this.onTyped = () => this.paintTeams();
         // A co-puzzler picked fills the name in a listener further in (online_join_controller.js) - both events pass here after it
         ['input', 'change'].forEach((type) => this.element.addEventListener(type, this.onTyped));
         this.paintTeams();
+
+        if (this.hasMatchTarget) {
+            // "Is this you?": the steps before it are answered - they go along out of sight
+            this.show('match', false);
+        } else if (this.hasPartnerStepTarget) {
+            // The check-in step's button leads to the partner step: only with this script
+            this.submitTarget.hidden = false;
+            this.show(this.partnerStepTarget.hasAttribute('data-venue-partner-error') ? 'partners' : 'check-in', false);
+        }
+
+        if (this.unchecked) {
+            this.paint();
+        }
     }
 
     disconnect() {
@@ -40,31 +61,77 @@ export default class extends Controller {
         clearTimeout(this.timer);
     }
 
-    chooseEvent(event) {
-        this.teamsTargets.forEach((teams) => {
-            teams.hidden = teams.dataset.venueTeams !== event.target.value;
+    /** The check-in step is filled in: on to the partner step (the browser says what is missing first) */
+    next() {
+        if (!this.hasPartnerStepTarget || this.submitTarget.disabled) {
+            return;
+        }
+
+        const missing = [...this.checkInTarget.querySelectorAll('input:not([type="hidden"]), select, textarea')]
+            .find((field) => !field.disabled && !field.checkValidity());
+
+        if (missing) {
+            missing.reportValidity();
+            missing.focus();
+
+            return;
+        }
+
+        this.show('partners', true);
+    }
+
+    back() {
+        this.show('check-in', true);
+    }
+
+    /**
+     * The robot check ran out (or failed) - Turnstile's controller says so (`turnstile:expired`): nothing may go out with
+     * the used token, so the partner step's buttons wait too, and a guest on the partner step is brought back to the
+     * check, where the widget asks again. What they typed stays; "Next" leads on once the check passed again.
+     */
+    checkLost() {
+        this.unchecked = true;
+        this.paint();
+
+        if (this.hasPartnerStepTarget && !this.partnerStepTarget.hidden && !this.sent) {
+            this.show('check-in', true);
+        }
+    }
+
+    checkPassed() {
+        this.unchecked = false;
+        this.paint();
+    }
+
+    show(step, moveFocus) {
+        const partners = step === 'partners';
+        this.checkInTarget.hidden = step !== 'check-in';
+
+        if (this.hasPartnerStepTarget) {
+            this.partnerStepTarget.hidden = !partners;
+        }
+
+        if (this.hasBackTarget) {
+            this.backTarget.hidden = !partners;
+        }
+
+        // "Other options" under the form belong to the check-in step, and so does "Sign in with MySpeedPuzzling" above it
+        document.querySelectorAll('[data-venue-check-in-only]').forEach((element) => {
+            element.hidden = step !== 'check-in';
         });
 
-        // Each event's door decides whether it asks this person for the passcode (VenueDoor) - the server decides again
-        if (this.hasPasscodeTarget) {
-            const asks = this.passcodeTarget.dataset.passcodeEvents.split(' ').includes(event.target.value);
-            const field = this.passcodeTarget.querySelector('input');
-            this.passcodeTarget.hidden = !asks;
-            field.disabled = !asks;
-            field.required = asks;
+        this.element.dataset.venueShownStep = step;
+
+        if (moveFocus) {
+            const first = partners
+                ? this.partnerStepTarget.querySelector('.online-venue-team input[type="text"]:not([disabled])')
+                : this.checkInTarget.querySelector('input:not([type="hidden"]):not([disabled])') ?? this.submitTarget;
+            first?.focus({ preventScroll: true });
+            this.element.scrollIntoView?.({ block: 'start', behavior: scrollBehavior() });
         }
     }
 
     paintTeams() {
-        this.laterTargets.forEach((later) => {
-            const named = partnersIn(later.closest('[data-venue-team]')).length > 0;
-            later.hidden = named;
-
-            if (named) {
-                later.querySelector('input').checked = false;
-            }
-        });
-
         this.sameTargets.forEach((button) => {
             const from = this.namedBefore(button);
             button.hidden = from === null || partnersIn(this.team(button.dataset.into)).length > 0;
@@ -84,7 +151,6 @@ export default class extends Controller {
             return;
         }
 
-        into.open = true;
         const fields = [...into.querySelectorAll(PARTNER)];
 
         partnersIn(from).forEach((partner, index) => {
@@ -109,10 +175,9 @@ export default class extends Controller {
             }
         });
 
-        const summary = into.querySelector('summary');
         this.paintTeams();
         // The button is gone: the keyboard goes on where the names are now
-        summary?.focus();
+        fields[0]?.querySelector('input[type="text"]')?.focus();
     }
 
     /** The nearest earlier question of the same size that has a name */
@@ -125,6 +190,14 @@ export default class extends Controller {
     }
 
     lock(event) {
+        // Enter in a field of the check-in step: on to the partner step, the form stays
+        if (this.hasPartnerStepTarget && this.element.dataset.venueShownStep === 'check-in') {
+            event.preventDefault();
+            this.next();
+
+            return;
+        }
+
         if (this.sent) {
             event.preventDefault();
 
@@ -132,7 +205,9 @@ export default class extends Controller {
         }
 
         this.sent = true;
-        this.paint();
+        this.submitter = event.submitter ?? null;
+        // After the browser has read the form: a button disabled now would leave its own value out ("I'll tell the organiser later")
+        setTimeout(() => this.paint(), 0);
         this.timer = setTimeout(() => this.unlock(), GIVE_UP_MS);
     }
 
@@ -144,18 +219,34 @@ export default class extends Controller {
         }
 
         this.sent = false;
+        this.submitter = null;
         this.paint();
 
         if (this.element.querySelector('[data-turnstile-target="widget"]') && window.turnstile) {
-            this.submitTarget.disabled = true;
+            // Used up: nothing goes out again before the new check passed (turnstile:passed)
+            this.unchecked = true;
+            this.paint();
             window.turnstile.reset();
+
+            // The used check is answered again where it stands
+            if (this.hasPartnerStepTarget) {
+                this.show('check-in', false);
+            }
         }
     }
 
     paint() {
-        this.submitTarget.disabled = this.sent;
+        this.submitTarget.disabled = this.sent || this.unchecked;
         this.submitTarget.setAttribute('aria-busy', this.sent ? 'true' : 'false');
         this.labelTarget.hidden = this.sent;
         this.busyTarget.hidden = !this.sent;
+
+        this.element.querySelectorAll('[data-venue-busy-button]').forEach((button) => {
+            const working = this.sent && button === this.submitter;
+            button.disabled = this.sent || this.unchecked;
+            button.setAttribute('aria-busy', working ? 'true' : 'false');
+            button.querySelector('[data-venue-busy-label]').hidden = working;
+            button.querySelector('[data-venue-busy]').hidden = !working;
+        });
     }
 }

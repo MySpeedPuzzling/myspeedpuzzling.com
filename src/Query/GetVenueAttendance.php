@@ -95,6 +95,13 @@ SELECT
         ORDER BY r.decided_at DESC NULLS LAST, r.id DESC
         LIMIT 1
     ) AS came_via,
+    -- ... and whether a check-in of theirs still in was their own "Yes, I'm …" to a free name of the list
+    -- (VenueDoorSignedIn::PickOrJoin) - a later check-in by their account does not make it less so; a take-back ends it
+    EXISTS (
+        SELECT 1
+        FROM online_check_in_request r
+        WHERE r.participant_id = cp.id AND r.status = 'admitted' AND r.linked_account
+    ) AS picked_their_name,
     EXISTS (SELECT 1 FROM online_check_in_request r WHERE r.participant_id = cp.id AND r.status IN ('admitted', 'accepted')) AS came_through_door,
     cp.online_link_confirmed_at IS NOT NULL AS link_opened,
     (
@@ -200,7 +207,7 @@ SQL,
         }
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, came_via: null|string, came_through_door: bool, link_opened: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, account_asks: bool, without_partner: null|string} $row */
+            /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, came_via: null|string, picked_their_name: bool, came_through_door: bool, link_opened: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, account_asks: bool, without_partner: null|string} $row */
             /** @var list<array{id: string, name: string, startsAt: string, entered: bool}> $alone */
             $alone = $row['without_partner'] !== null ? json_decode($row['without_partner'], true, flags: JSON_THROW_ON_ERROR) : [];
             $withoutPartner = [];
@@ -231,6 +238,7 @@ SQL,
                     $row['checked_in_at'] !== null && (bool) $row['came_through_door'] === false && (bool) $row['link_opened'] => VenueAttendanceRow::VIA_PERSONAL_LINK,
                     default => null,
                 },
+                pickedTheirName: (bool) $row['picked_their_name'],
             );
         }
 

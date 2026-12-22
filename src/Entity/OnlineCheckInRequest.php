@@ -76,8 +76,9 @@ class OnlineCheckInRequest
     public bool $createdParticipant = false;
 
     /**
-     * The host's yes linked the signed-in player to a participant linked to nobody - taking the check-in back unlinks
-     * them again (TakeBackVenueCheckInHandler); a link the participant had before stays
+     * The host's yes - or the player's own "Yes, I'm …" at a door whose signed-in people pick their name - linked the
+     * signed-in player to a participant linked to nobody: taking the check-in back unlinks them again
+     * (TakeBackVenueCheckInHandler); a link the participant had before stays
      */
     #[Column(options: ['default' => false])]
     public bool $linkedAccount = false;
@@ -256,14 +257,16 @@ class OnlineCheckInRequest
     }
 
     /**
-     * In at once - no host asked ($created: the check-in made the participant)
+     * In at once - no host asked ($created: the check-in made the participant; $linkedAccount: "Yes, I'm …" linked the
+     * signed-in player to that free name - a take-back unlinks them)
      */
-    public function admit(CompetitionParticipant $participant, DateTimeImmutable $at, bool $created = false): void
+    public function admit(CompetitionParticipant $participant, DateTimeImmutable $at, bool $created = false, bool $linkedAccount = false): void
     {
         $this->status = VenueCheckInStatus::Admitted;
         $this->participant = $participant;
         $this->decidedAt = $at;
         $this->createdParticipant = $created;
+        $this->linkedAccount = $linkedAccount;
     }
 
     public function accept(

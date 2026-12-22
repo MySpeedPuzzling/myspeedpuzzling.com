@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormData;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PictureTurn;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Image;
@@ -45,6 +46,9 @@ final class ProposePuzzleChangesFormData
     )]
     public null|UploadedFile $photo = null;
 
+    // The current picture turned, in degrees (PictureTurn) - a hidden field, '' or null = as it is
+    public null|string $pictureTurn = null;
+
     /**
      * The artists in order - ids, or ArtistChoices::NEW_PREFIX + a typed name (ArtistPickerType). Optional: the form
      * opens with the puzzle's, an empty picker proposes "no artist" only when the puzzle has some. Null = the form had
@@ -74,6 +78,14 @@ final class ProposePuzzleChangesFormData
         $data->artists = $record->artists->ids();
 
         return $data;
+    }
+
+    /**
+     * How the current picture is proposed to be turned - a new photo replaces it, so there is nothing to turn then.
+     */
+    public function turnOfCurrentPicture(): null|PictureTurn
+    {
+        return $this->photo === null ? PictureTurn::fromForm($this->pictureTurn) : null;
     }
 
     public function validateEan(ExecutionContextInterface $context): void

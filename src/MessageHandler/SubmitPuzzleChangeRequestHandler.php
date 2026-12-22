@@ -64,7 +64,7 @@ readonly final class SubmitPuzzleChangeRequestHandler
             $message->source,
             $message->sourceImageFingerprint,
             $message->tags,
-            proposesImage: $message->proposedPhoto !== null,
+            proposesImage: $message->proposedPhoto !== null || $message->turnCurrentPicture !== null,
         );
 
         // A typed name no brand matches is a new, unapproved brand right away, like on the add form - it is how a
@@ -100,6 +100,13 @@ readonly final class SubmitPuzzleChangeRequestHandler
             if (is_resource($stream)) {
                 fclose($stream);
             }
+        } elseif ($message->turnCurrentPicture !== null && $puzzle->image !== null) {
+            // A sideways picture: the same one, turned - the player has no better photo to send and needs none
+            $turned = $this->imageOptimizer->turned($this->filesystem->read($puzzle->image), $message->turnCurrentPicture);
+            $extension = pathinfo($puzzle->image, PATHINFO_EXTENSION);
+            $proposedImagePath = "proposal-{$message->changeRequestId}." . ($extension !== '' ? $extension : 'jpg');
+            $proposedImageRatio = $this->imageOptimizer->getImageRatioFromBlob($turned);
+            $this->filesystem->write($proposedImagePath, $turned);
         }
 
         $changeRequest = new PuzzleChangeRequest(

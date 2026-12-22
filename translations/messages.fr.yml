@@ -4450,6 +4450,8 @@ competition_referees:
     "brand_help": "Absente de la liste ou mal orthographiée ? Saisissez le nom correct de la marque pour l'ajouter."
     "brand_placeholder": "Rechercher une marque..."
     "current_image": "Image actuelle"
+    "turn_help": "Elle est de travers ? Tournez-la ici, pas besoin d'une nouvelle photo."
+    "turned": "Tournée. Envoyez vos modifications pour la proposer."
     "duplicate_url": "URL du puzzle en doublon"
     "duplicate_url_help": "Collez l'URL du puzzle en doublon."
     "duplicate_url_placeholder": "https://www.myspeedpuzzling.com/puzzle/..."

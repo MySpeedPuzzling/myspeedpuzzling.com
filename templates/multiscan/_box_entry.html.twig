@@ -9,7 +9,7 @@
     <div class="d-flex align-items-center gap-2">
         <i class="bi-box-seam flex-shrink-0 multiscan-box-icon" aria-hidden="true"></i>
         <div class="flex-grow-1 min-w-0">
-            <div class="fw-medium text-truncate">{{ box.name }}</div>
+            <div class="fw-medium multiscan-two-lines">{{ box.name }}</div>
             <div class="small text-muted" aria-live="polite" data-testid="multiscan-box-count">
                 {%- if entry.ticked == entry.count -%}
                     {{ 'multiscan.box.all'|trans({'%count%': entry.count}) }}
@@ -30,7 +30,7 @@
                         data-action="live#action" data-live-action-param="tick" data-live-row-param="{{ row.key }}">
                     {{ lazy_puzzle_image(row.puzzle.puzzleImage, 'puzzle_small', '', 999, 36, 'rounded-1', 36, row.puzzle.puzzleImageRatio) }}
                     <span class="flex-grow-1 min-w-0">
-                        <span class="d-block text-truncate">{{ row.puzzle.puzzleName }}</span>
+                        <span class="multiscan-two-lines">{{ row.puzzle.puzzleName }}</span>
                         {% if row.isResolved and (row.reason or row.moveFrom or (row.chip and row.chip != 'not_in_library')) %}
                             <span class="d-block small text-muted text-truncate">
                                 {%- if row.moveFrom -%}

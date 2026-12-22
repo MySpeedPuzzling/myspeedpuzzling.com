@@ -166,7 +166,7 @@
                                             {% endfor %}
                                         </span>
                                         <span class="flex-grow-1 min-w-0">
-                                            <span class="d-block text-truncate">{{ box.name }}</span>
+                                            <span class="multiscan-two-lines">{{ box.name }}</span>
                                             <span class="d-block small text-muted">{{ 'puzzle_box.title'|trans({'%count%': box.count}) }}</span>
                                         </span>
                                         <i class="bi-check2"></i>
@@ -177,7 +177,7 @@
                                             data-action="live#action" data-live-action-param="choose" data-live-row-param="{{ row.key }}" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                         {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 36, 'rounded-1', 36, candidate.puzzleImageRatio) }}
                                         <span class="flex-grow-1 min-w-0">
-                                            <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                            <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                             {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
                                             <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
                                         </span>
@@ -517,7 +517,7 @@
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
-                                        <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                        <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
                                         <span class="badge text-bg-success-subtle text-success-emphasis fw-normal">{{ 'scan.suggestions.brand_code_matches'|trans }}{% if candidate.puzzleIdentificationNumber %} · {{ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') }}{% endif %}</span>
                                     </span>
@@ -537,7 +537,7 @@
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
-                                        <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                        <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}{% if candidate.puzzleEan %} · <span class="font-monospace">{{ puzzle_eans(candidate.puzzleEan)|join(', ') }}</span>{% endif %}</span>
                                     </span>

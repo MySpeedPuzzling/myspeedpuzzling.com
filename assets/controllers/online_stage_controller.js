@@ -20,6 +20,8 @@ import { askInDialog } from '../online/leave_question.js';
 import { HostAway } from '../online/host_away.js';
 import { isMobileDevice } from '../online/mobile_device.js';
 import { keepRoomForBar } from '../online/bar_room.js';
+import { facingOfTrack, storedDevices } from '../online/call_devices.js';
+import { CallDevicesUi } from '../online/call_devices_ui.js';
 
 /**
  * The hosts' stage page (docs/features/online-competitions/venue-parts.md §3, templates/online_stage/page.html.twig).
@@ -86,7 +88,7 @@ function pageDevice() {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts'];
 
     static values = {
         urls: Object,
@@ -114,6 +116,9 @@ export default class extends Controller {
         this.publisher = new HostPublisher({
             media: navigator.mediaDevices ?? null,
             session: () => this.session,
+            // The camera and microphone this browser chose last time (call_devices.js)
+            devices: storedDevices(deviceStorage()),
+            phone: () => isMobileDevice(),
             onChange: (what) => {
                 // The platform took the camera of a hidden page (iOS mutes it, Android ends it): away now
                 // (its all-off beat went out in onAway already - not a second time)
@@ -122,6 +127,11 @@ export default class extends Controller {
                 }
 
                 this.afterMedia();
+
+                // Unplugged on a page in front: the system's default, said for a moment (call_devices_ui.js)
+                if (what === 'camera_ended' || what === 'microphone_ended') {
+                    this.devices?.recover(what === 'camera_ended' ? 'camera' : 'microphone');
+                }
             },
             onError: (key) => this.showError(`error_${key}`),
         });
@@ -223,6 +233,33 @@ export default class extends Controller {
         document.addEventListener('keydown', this.onKey);
         // Room under the page's end for the fixed bar, its real height (bar_room.js)
         this.offs.push(keepRoomForBar(this.hasBarTarget ? this.barTarget : null));
+
+        // The bar's ▾ menus, the level on Mic, "You're muted" (call_devices_ui.js) - the page's own navigator
+        if (this.hasBarTarget && this.hasMicDevicesTarget) {
+            this.devices = new CallDevicesUi({
+                bar: this.barTarget,
+                chevrons: { microphone: this.micDevicesTarget, camera: this.hasCameraDevicesTarget ? this.cameraDevicesTarget : null },
+                micIcon: this.muteTarget.querySelector('.online-stage-bar__icon'),
+                hint: this.hasBarHintTarget ? this.barHintTarget : null,
+                notice: this.hasBarNoticeTarget ? this.barNoticeTarget : null,
+                root: this.element,
+                track: (kind) => (this.publisher.paused ? null : this.publisher.track(kind)),
+                use: async (kind, id, options) => {
+                    const used = await this.publisher.useDevice(kind, id, options);
+                    this.afterMedia();
+
+                    return used;
+                },
+                muted: () => this.micShouldBeMuted(),
+                // Only the host's own mute, where they would be heard otherwise - never "press ⌘D" off air
+                hintable: () => this.selfMuted === true && this.state?.live === true && this.state?.me?.onAir === true && !this.hidden && !this.publisher.paused,
+                keyLabel: () => shortcutLabel('D'),
+                phone: isMobileDevice(),
+                storage: deviceStorage(),
+            });
+            this.offs.push(() => this.devices.stop());
+        }
+
         this.read();
     }
 
@@ -1017,7 +1054,11 @@ export default class extends Controller {
         }
 
         this.selfVideoTarget.hidden = track === null;
+        // The host's own preview as in a mirror (Meet, FaceTime) - never a back camera, and never what the others see
+        // (the stage preview and every watcher get the camera as it is)
+        this.selfVideoTarget.classList.toggle('is-mirrored', track !== null && facingOfTrack(track) !== 'environment');
         this.renderQuality();
+        this.devices?.refresh();
 
         // Every change of the host's own buttons: a reload brings it back (stage_memory.js)
         // (not while away: the platform's hold on the camera is no choice of the host)

@@ -715,6 +715,110 @@ const scenarios = {
         assert.equal(meeting.self.given.at(-1), liveClones(lens)[0]);
     },
 
+    async 'another camera or microphone from the bar (HostPublisher.useDevice): the same place in the room, muted stays muted, the SDK never learns the name'() {
+        const { meeting, session } = await joined();
+        const opened = [];
+        const media = {
+            getUserMedia: async (constraints) => {
+                const tracks = [];
+
+                if (constraints.video) {
+                    tracks.push(new FakeMediaStreamTrack('video'));
+                }
+
+                if (constraints.audio) {
+                    tracks.push(new FakeMediaStreamTrack('audio'));
+                }
+
+                opened.push([constraints, tracks]);
+
+                return { getVideoTracks: () => tracks.filter((track) => track.kind === 'video'), getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'), getTracks: () => tracks };
+            },
+        };
+        const publisher = new HostPublisher({ media, session: () => session });
+        await publisher.start({ muted: true });
+        await settle();
+        const camera = publisher.track('camera');
+        const microphone = publisher.track('microphone');
+        const cameraPublication = publisher.local.camera.publication;
+        const micPublication = publisher.local.microphone.publication;
+        assert.equal(meeting.self.audioEnabled, false, 'muted: no microphone at the SDK');
+        const unpublishedBefore = meeting.calls.filter(([call]) => call === 'disableAudio').length;
+
+        assert.deepEqual(await publisher.useDevice('camera', 'cam-2'), { ok: true });
+        await settle();
+        assert.deepEqual(opened.at(-1)[0].video.deviceId, { exact: 'cam-2' });
+        assert.equal(publisher.local.camera.publication, cameraPublication, 'the same publication');
+        assert.equal(camera.readyState, 'ended', 'the old camera stopped');
+        assert.equal(liveClones(camera).length, 0);
+        const given = meeting.self.given.at(-1);
+        assert.equal(given.cloneOf, publisher.track('camera'), 'the SDK films the new camera - a clone of it');
+        assert.equal(meeting.self.videoEnabled, true);
+        assert.deepEqual([given.label, given.getSettings().deviceId], ['camera', undefined], 'no name, no device id');
+
+        assert.deepEqual(await publisher.useDevice('microphone', 'mic-usb'), { ok: true });
+        await settle();
+        assert.equal(publisher.local.microphone.publication, micPublication);
+        assert.equal(micPublication.isMuted, true, 'still muted');
+        assert.equal(meeting.self.audioEnabled, false, 'never heard for a moment');
+        assert.equal(microphone.readyState, 'ended');
+        assert.equal(meeting.calls.filter(([call]) => call === 'enableAudio').length, 0);
+        assert.equal(meeting.calls.filter(([call]) => call === 'disableAudio').length, unpublishedBefore);
+
+        await publisher.setMuted(false);
+        await settle();
+        assert.equal(meeting.self.audioEnabled, true);
+        assert.equal(meeting.self.given.at(-1).cloneOf, publisher.track('microphone'), 'heard: the new microphone');
+
+        // Unplugged while heard: the track ends (the SDK's clone goes with it), the default takes the same place
+        const unplugged = publisher.track('microphone');
+        unplugged.end();
+        await settle();
+        assert.equal(publisher.local.microphone.publication, null);
+        assert.equal(meeting.self.audioEnabled, false, 'nothing heard of an unplugged microphone');
+        assert.deepEqual(await publisher.useDevice('microphone', 'default', { exact: false }), { ok: true });
+        await settle();
+        assert.equal(publisher.local.microphone.publication, micPublication, 'the same place in the room');
+        assert.equal(meeting.self.audioEnabled, true, 'heard again');
+        assert.equal(meeting.self.given.at(-1).cloneOf, publisher.track('microphone'));
+        assert.equal(meeting.calls.filter(([call]) => call === 'disableAudio').length <= unpublishedBefore + 1, true);
+        await session.leave();
+    },
+
+    async 'away while the SDK takes the new microphone (HostPublisher.useDevice): nothing of it heard, nothing of it left running'() {
+        const { meeting, session } = await joined();
+        const opened = [];
+        const media = {
+            getUserMedia: async (constraints) => {
+                const tracks = [...(constraints.video ? [new FakeMediaStreamTrack('video')] : []), ...(constraints.audio ? [new FakeMediaStreamTrack('audio')] : [])];
+                opened.push(tracks);
+
+                return { getVideoTracks: () => tracks.filter((track) => track.kind === 'video'), getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'), getTracks: () => tracks };
+            },
+        };
+        const publisher = new HostPublisher({ media, session: () => session });
+        await publisher.start({ camera: false });
+        await settle();
+        assert.equal(meeting.self.audioEnabled, true, 'heard');
+
+        let answer;
+        meeting.slow = new Promise((resolve) => {
+            answer = resolve;
+        });
+        const switching = publisher.useDevice('microphone', 'mic-usb');
+        await settle();
+        const fresh = opened.at(-1)[0];
+        // The old microphone's entry belongs to the new track now: pause()'s own unpublish finds nothing
+        publisher.pause();
+        answer();
+        assert.deepEqual(await switching, { ok: false, error: null });
+        await settle();
+        assert.equal(fresh.readyState, 'ended', 'the new microphone stopped');
+        assert.equal(liveClones(fresh).length, 0, 'no copy of it at the SDK');
+        assert.equal(meeting.self.audioEnabled, false, 'nothing heard while away');
+        await session.leave();
+    },
+
     async 'an unmute that fails stays muted, the next one speaks'() {
         const { meeting, session } = await joined();
         const microphone = new FakeMediaStreamTrack('audio');
@@ -770,6 +874,58 @@ const scenarios = {
         assert.equal(publication.isMuted, true);
         assert.equal(meeting.self.audioEnabled, false);
         assert.equal(liveClones(microphone).length, 0);
+    },
+
+    async 'a phone\'s other lens from the bar (HostPublisher.useDevice): the SDK\'s clone lets go first, the new camera in the same place; both failing = no video at the SDK'() {
+        const { meeting, session } = await joined();
+        const opened = [];
+        const holds = (track) => track.readyState === 'live' || liveClones(track).length > 0;
+        let broken = false;
+        const media = {
+            getUserMedia: async (constraints) => {
+                const tracks = [];
+
+                if (constraints.video) {
+                    // One lens at a time: busy while the old camera or a copy of it still runs
+                    if (broken || opened.some(holds)) {
+                        throw Object.assign(new Error('Could not start video source'), { name: 'NotReadableError' });
+                    }
+
+                    const track = new FakeMediaStreamTrack('video');
+                    opened.push(track);
+                    tracks.push(track);
+                }
+
+                if (constraints.audio) {
+                    tracks.push(new FakeMediaStreamTrack('audio'));
+                }
+
+                return { getVideoTracks: () => tracks.filter((track) => track.kind === 'video'), getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'), getTracks: () => tracks };
+            },
+        };
+        const publisher = new HostPublisher({ media, session: () => session, phone: () => true });
+        await publisher.start();
+        await settle();
+        const first = publisher.track('camera');
+        const publication = publisher.local.camera.publication;
+        assert.equal(meeting.self.videoEnabled, true);
+
+        assert.deepEqual(await publisher.useDevice('camera', 'facing:environment'), { ok: true }, 'the old lens let go - copies too');
+        await settle();
+        assert.equal(holds(first), false);
+        assert.equal(publisher.local.camera.publication, publication, 'the same place in the room');
+        assert.equal(meeting.self.given.at(-1).cloneOf, publisher.track('camera'), 'the SDK films the other lens');
+        assert.equal(meeting.self.videoEnabled, true);
+        assert.equal(opened.filter(holds).length, 1, 'never two cameras');
+
+        broken = true;
+        const second = publisher.track('camera');
+        assert.deepEqual(await publisher.useDevice('camera', 'facing:user'), { ok: false, error: 'camera_lost' });
+        await settle();
+        assert.equal(holds(second), false);
+        assert.equal(meeting.self.videoEnabled, false, 'no video at the SDK');
+        assert.equal(publisher.sending('camera'), false);
+        await session.leave();
     },
 
     async 'another lens on a phone that holds one camera: the clone lets go before the new one is opened'() {

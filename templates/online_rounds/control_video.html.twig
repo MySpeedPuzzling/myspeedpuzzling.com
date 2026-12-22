@@ -47,13 +47,22 @@
                     microphone open or muted (the latch; Cmd/Ctrl+D) and a red Leave that hangs up; console_video.js
                 #}
                 {% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
-                <div class="online-stage-bar online-stage-bar--{{ platform }}" role="toolbar" aria-label="{{ 'online_rounds.console.talk.title'|trans }}" data-online-console="bar" hidden>
+                <div class="online-stage-bar online-stage-bar--{{ platform }}" role="toolbar" aria-label="{{ 'online_rounds.console.talk.title'|trans }}" data-online-console="bar" data-call-devices-texts="{{ include('online_stage/_device_texts.html.twig')|e('html_attr') }}" hidden>
+                    <div class="online-stage-bar__above">
+                        {#- For the eyes: a screen reader hears both through the bar's live region (call_devices_ui.js) -#}
+                        <span class="online-stage-bar__hint" data-online-console="barHint" aria-hidden="true" hidden></span>
+                        <span class="online-stage-bar__notice" data-online-console="barNotice" aria-hidden="true" hidden></span>
+                    </div>
                     <span class="online-stage-bar__quality" data-online-console="barQuality" role="status" hidden></span>
                     <div class="online-stage-bar__buttons">
-                        <button type="button" class="online-stage-bar__button" data-online-console="barMic">
-                            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-mic-fill is-on-icon"></i><i class="bi bi-mic-mute-fill is-off-icon"></i></span>
-                            <span class="online-stage-bar__label">{{ 'online_stage.me.unmute'|trans }}</span>
-                        </button>
+                        {#- The ▾ beside Mic: the microphones (call_devices_ui.js; no speaker - the control room plays no voices) #}
+                        <div class="online-stage-bar__group">
+                            <button type="button" class="online-stage-bar__button" data-online-console="barMic">
+                                <span class="online-stage-bar__icon online-stage-bar__icon--mic" aria-hidden="true"><i class="bi bi-mic-fill is-on-icon"></i><i class="bi bi-mic-mute-fill is-off-icon"></i></span>
+                                <span class="online-stage-bar__label">{{ 'online_stage.me.unmute'|trans }}</span>
+                            </button>
+                            <button type="button" class="online-stage-bar__more" data-online-console="barMicDevices" data-call-devices="microphone" aria-haspopup="menu" aria-expanded="false" aria-label="{{ 'online_stage.devices.choose_microphone_only'|trans }}" title="{{ 'online_stage.devices.choose_microphone_only'|trans }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+                        </div>
                         <button type="button" class="online-stage-bar__button online-stage-bar__button--leave" data-online-console="barLeave">
                             <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-telephone-x-fill"></i></span>
                             <span class="online-stage-bar__label">{{ 'online_stage.bar.leave'|trans }}</span>

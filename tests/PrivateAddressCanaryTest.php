@@ -41,7 +41,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber type variant version year';
 
     /** The same for `?parameters=` */
-    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back batch
+    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back backup batch
         before below borrower boxes brand by cancel case category change chip choose collection collection_id comment competition
         confirm context count country cursor date day days delete_return division done duplicate_confirmed ean edition entrant
         entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow

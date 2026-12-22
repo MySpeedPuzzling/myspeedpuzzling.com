@@ -108,12 +108,13 @@ announces the story. The switch was never on outside tests; production has no `p
 `puzzled2026Announcement` parameter and binding, the `puzzled.announcement.*` texts in all six locales and the modal's
 cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harmless - nothing reads it.
 
-## The second factor of the admin pages (`ADMIN_TWO_FACTOR_ENABLED`)
+## Two-factor sign-in (`TWO_FACTOR_ENABLED`)
 
 Not a rollout flag: an emergency switch, kept for good. 1 in `.env` (production and the sandbox need no configuration), 0
-in `.env.dev` and `.env.test`. Set to 0 in a server's compose file, everything under `/admin` opens with the sign-in
-alone. Read by `AdminTwoFactorSubscriber` only. One locked-out admin does not need it:
-`myspeedpuzzling:admin-two-factor:reset <email>` (`docs/features/auth-hardening/admin-two-factor.md`).
+in `.env.dev` and `.env.test`. Set to 0 in a server's compose file, nobody is asked for a code (everything
+under `/admin` opens with the sign-in alone) and Settings do not offer it; what is set up stays stored. Read by
+`TwoFactorPending`. Until 2026-12-22 it was `ADMIN_TWO_FACTOR_ENABLED`. One locked-out admin does not need it:
+`myspeedpuzzling:two-factor:reset <email>` (`docs/features/auth-hardening/two-factor.md`).
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 

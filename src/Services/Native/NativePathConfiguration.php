@@ -177,6 +177,9 @@ final readonly class NativePathConfiguration
      * which `native_feel_controller.js` puts on the page once a form on it is touched.
      */
     public const array NO_PULL_TO_REFRESH_EXACT_ROUTES = [
+        // The two-factor code. Not a sheet like the sign-in pages: when the 30 days end every open tab asks for it, and
+        // Android kept the other tabs' sheets after the code was given; a tab's page starts over with the sign-in
+        'two_factor_challenge',
         // A running clock, a live entry, the camera
         'round_stopwatch',
         'manage_round_stopwatch',

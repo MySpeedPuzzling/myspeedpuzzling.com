@@ -3251,6 +3251,7 @@ recap_progress:
         <li>Bezpečí našich uživatelů je pro nás prioritou – servery a databáze jsou chráněny proti neoprávněným přístupům, únikům dat a jiným kybernetickým hrozbám.</li>
         <li>Veškerá komunikace s webem je šifrovaná (HTTPS) a k databázi mají přístup jen lidé, kteří platformu provozují.</li>
         <li>Zachováváme všechny běžné bezpečnostní standardy a na zabezpečení neustále pracujeme.</li>
+        <li><strong>Dvoufázové přihlášení</strong> je dobrovolné: pokud si ho zapnete, ukládáme klíč sdílený s vaší ověřovací aplikací (šifrovaně), záložní kódy (pouze jako hash), datum zapnutí a časové okno naposledy použitého kódu. Údaje smažeme, když ho vypnete nebo smažete účet. Ověřovací aplikaci si volíte sami; nic jí neposíláme.</li>
     </ul>
     <h2>8. Přihlášení přes Google, Microsoft, Apple a Facebook (Meta)</h2>
     <p>Místo hesla se můžete přihlásit svým účtem Google, Microsoft, Apple nebo Facebook. Pokud používáte Instagram, můžete se přihlásit přes facebookový účet, který je s ním propojený v Centru účtů Meta. Tyto způsoby přihlášení jsou zcela dobrovolné – vždy se můžete přihlásit i e-mailem a heslem, případně odkazem, který vám pošleme e-mailem.</p>
@@ -3293,7 +3294,7 @@ recap_progress:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/cz/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Bezpečnostní záznam přihlášení</h2>
-    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu.</p>
+    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu. Do záznamu se ukládá také zapnutí a vypnutí dvoufázového přihlášení a to, zda byl zadaný kód správný – nikdy samotný kód.</p>
     <ul>
         <li>Každý záznam obsahuje druh události, kdy nastala, použitý způsob přihlášení, dotčenou e-mailovou adresu, IP adresu a identifikaci vašeho prohlížeče a zařízení (tzv. user agent).</li>
         <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení.</li>
@@ -3340,6 +3341,7 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
+        <li><strong>Cookie dvoufázového přihlášení</strong> (<code>msp_2fa_…</code>): pokud používáte dvoufázové přihlášení, prohlížeč si 30 dní pamatuje, že jste na tomto zařízení zadali kód (smaže se po 31 dnech); pamatuje si také, že jste se přihlásili přes Google, Microsoft, Apple nebo Facebook, abychom se na kód neptali (nejvýše 400 dní).</li>
         <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookie online soutěže:</strong> když se do online soutěže přihlásíte přes její odkaz bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz, aby vám ho stránka mohla znovu ukázat.</li>
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
@@ -7665,10 +7667,10 @@ account_activity:
         account_deletion_requested: "Žádost o smazání účtu"
         sign_in_code_used: "Přihlášení kódem z e-mailu"
         sign_in_code_failed: "Zadán špatný přihlašovací kód"
-        admin_two_factor_enabled: "Zapnuto dvoufázové ověření správce"
-        admin_two_factor_passed: "Přijat kód dvoufázového ověření správce"
-        admin_two_factor_failed: "Zadán špatný kód dvoufázového ověření správce"
-        admin_two_factor_reset: "Dvoufázové ověření správce zrušeno"
+        admin_two_factor_enabled: "Zapnuto dvoufázové přihlášení"
+        admin_two_factor_passed: "Přijat kód dvoufázového přihlášení"
+        admin_two_factor_failed: "Zadán špatný kód dvoufázového přihlášení"
+        admin_two_factor_reset: "Vypnuto dvoufázové přihlášení"
 
 account_deletion:
     store_notice:
@@ -25976,3 +25978,45 @@ online_advance:
             other_account: "Tenhle člověk má účet a ten, kdo žádá, do něj není přihlášený. Požádej ho, ať se nejdřív přihlásí."
             not_in_round: "V tomhle kole nejsou. Dvojice a týmy se skládají v tabulce účastníků."
             name_taken: "Někdo s tímhle jménem už na akci je. Vyber ho, nebo požádej o delší jméno."
+
+two_factor:
+    title: "Dvoufázové přihlášení"
+    row_help: "Kód z telefonu na každém novém zařízení"
+    social: "Při přihlášení přes Google, Microsoft, Apple nebo Facebook se na něj neptáme."
+    on: "Zapnuto"
+    off: "Vypnuto"
+    turned_off: "Dvoufázové přihlášení je vypnuté."
+    error:
+        empty: "Zadej kód."
+        wrong: "Tenhle kód nefunguje. Zadej ten nejnovější, který aplikace ukazuje."
+        too_many: "Příliš mnoho pokusů. Počkej hodinu a zkus to znovu."
+    challenge:
+        title: "Zadej svůj kód"
+        lead: "Máš zapnuté dvoufázové přihlášení. Otevři ověřovací aplikaci a zadej šestimístný kód. Na tomhle zařízení se pak 30 dní nebudeme ptát."
+        submit: "Pokračovat"
+        backup_code: "Záložní kód"
+        use_backup: "Použít záložní kód"
+        use_app: "Použít kód z aplikace"
+        no_phone: "Nemáš telefon ani záložní kódy? Napiš nám z e-mailové adresy svého účtu."
+        contact: "Napiš nám"
+        log_out: "Odhlásit se"
+    set_up:
+        lead: "Po přihlášení na novém zařízení zadáš ještě kód z aplikace v telefonu. Se samotným heslem se k tobě nikdo nedostane."
+        lead_admin: "Tvůj účet má přístup do administrace, takže potřebuje druhé ověření: kód z aplikace v telefonu."
+        scan: "Naskenuj v ověřovací aplikaci (Google Authenticator, 1Password, Hesla od Applu…):"
+        key: "Jsi na tomhle telefonu? Zkopíruj klíč do aplikace:"
+        copy: "Zkopírovat klíč"
+        copied: "Zkopírováno"
+        password: "Současné heslo"
+        code: "Šestimístný kód z aplikace"
+        submit: "Zapnout"
+    manage:
+        save_codes: "Teď si ulož tyhle záložní kódy"
+        codes_help: "Každý funguje jednou, kdyby se ti ztratil telefon. Znovu je neukážeme."
+        saved: "Mám je uložené, pokračovat"
+        on_since: "Zapnuto od %date%."
+        codes_left: "Zbývá záložních kódů: %count%."
+        code: "Pro jakoukoli změnu zadej kód"
+        new_codes: "Vytvořit nové záložní kódy"
+        turn_off: "Vypnout"
+        another_app: "Nastavit jinou ověřovací aplikaci"

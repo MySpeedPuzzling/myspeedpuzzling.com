@@ -3177,6 +3177,7 @@ badges:
         <li>Die Sicherheit unserer Benutzer hat Priorität - Server und Datenbanken sind gegen unbefugten Zugang, Datenlecks und andere Cyber-Bedrohungen geschützt.</li>
         <li>Die gesamte Kommunikation mit der Website ist verschlüsselt (HTTPS), und Zugriff auf die Datenbank haben nur die Personen, die die Plattform betreiben.</li>
         <li>Wir halten alle Standard-Sicherheitsmaßnahmen ein und arbeiten kontinuierlich daran, unsere Sicherheit zu verbessern.</li>
+        <li>Die <strong>Zwei-Faktor-Anmeldung</strong> ist freiwillig: Wenn Sie sie einschalten, speichern wir den mit Ihrer Authentifizierungs-App geteilten Schlüssel (verschlüsselt), Ihre Backup-Codes (nur als Hash), den Zeitpunkt des Einschaltens und das Zeitfenster des zuletzt verwendeten Codes. Diese Daten werden gelöscht, wenn Sie sie ausschalten oder Ihr Konto löschen. Die App wählen Sie selbst; wir senden ihr nichts.</li>
     </ul>
     <h2>8. Anmeldung mit Google, Microsoft, Apple und Facebook (Meta)</h2>
     <p>Statt mit einem Passwort können Sie sich mit Ihrem Google-, Microsoft-, Apple- oder Facebook-Konto anmelden. Wenn Sie Instagram nutzen, können Sie sich über das Facebook-Konto anmelden, das in der Meta-Kontenübersicht mit Instagram verknüpft ist. Diese Anmeldemethoden sind völlig freiwillig – Sie können sich jederzeit auch mit E-Mail-Adresse und Passwort oder über einen per E-Mail gesendeten Anmeldelink anmelden.</p>
@@ -3219,7 +3220,7 @@ badges:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/de/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Sicherheitsprotokoll der Anmeldungen</h2>
-    <p>Zum Schutz Ihres Kontos protokollieren wir sicherheitsrelevante Ereignisse: erfolgreiche und fehlgeschlagene Anmeldungen, Abmeldungen, Anfragen nach Anmelde- oder Passwort-Reset-Links, Änderungen von Passwort und E-Mail-Adresse, die Registrierung, das Verknüpfen und Trennen von Google, Microsoft, Apple oder Facebook sowie Anträge auf Löschung des Kontos.</p>
+    <p>Zum Schutz Ihres Kontos protokollieren wir sicherheitsrelevante Ereignisse: erfolgreiche und fehlgeschlagene Anmeldungen, Abmeldungen, Anfragen nach Anmelde- oder Passwort-Reset-Links, Änderungen von Passwort und E-Mail-Adresse, die Registrierung, das Verknüpfen und Trennen von Google, Microsoft, Apple oder Facebook sowie Anträge auf Löschung des Kontos. Protokolliert wird auch, wann die Zwei-Faktor-Anmeldung ein- oder ausgeschaltet wird und ob ein eingegebener Code richtig war – nie der Code selbst.</p>
     <ul>
         <li>Jeder Eintrag enthält die Art des Ereignisses, den Zeitpunkt, die verwendete Anmeldemethode, die betroffene E-Mail-Adresse, die IP-Adresse und die Kennung Ihres Browsers und Geräts (den sogenannten User-Agent).</li>
         <li>Wir nutzen das Protokoll, um unbefugte Zugriffe auf Konten zu erkennen und aufzuklären, und um Ihnen Ihren eigenen Verlauf zu zeigen – Sie können ihn jederzeit auf der Seite <strong>Letzte Kontoaktivitäten</strong> in Ihren Einstellungen einsehen.</li>
@@ -3266,6 +3267,7 @@ badges:
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
         <li><strong>Notwendige Cookies</strong> halten Sie angemeldet (bis zu 30 Tage seit Ihrem letzten Besuch), schützen Formulare vor Missbrauch und helfen uns, echte Besucher von Bots zu unterscheiden. Ohne sie funktioniert die Website nicht.</li>
+        <li><strong>Cookie der Zwei-Faktor-Anmeldung</strong> (<code>msp_2fa_…</code>): Wenn Sie die Zwei-Faktor-Anmeldung nutzen, merkt sich Ihr Browser 30 Tage lang, dass Sie den Code auf diesem Gerät eingegeben haben (gelöscht nach 31 Tagen); er merkt sich auch, dass Sie sich mit Google, Microsoft, Apple oder Facebook angemeldet haben, damit wir nicht nach einem Code fragen (höchstens 400 Tage).</li>
         <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden. Wenn Sie angemeldet sind, speichern wir ihn ebenso lange auch in Ihrem Konto.</li>
         <li><strong>Cookie für Online-Wettbewerbe:</strong> Wenn Sie ohne Konto über den Link eines Online-Wettbewerbs beitreten, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang, damit die Seite ihn Ihnen wieder zeigen kann.</li>
         <li><strong>Cookies zum Einchecken bei Online-Veranstaltungen:</strong> Wenn Sie ohne Konto auf der eigenen Seite einer Online-Veranstaltung einchecken, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang (<code>msp_venue</code>), damit die Seite Sie wiedererkennt, wenn Sie zurückkommen. Während Sie darauf warten, dass ein Veranstalter Sie hereinlässt, merkt er sich Ihr Einchecken 1 Tag lang (<code>msp_venue_wait</code>). Wenn Sie den Veranstaltern nach einer Runde Ihre Zeit schicken, merkt er sich das 60 Tage lang (<code>msp_unofficial</code>), damit Sie ihre Antwort sehen und die Zeit ändern können. Nur die Eincheck-Seiten dieser Organisation verwenden diese Cookies; „Nicht Sie?“ löscht dort die ersten beiden.</li>
@@ -7599,10 +7601,10 @@ account_activity:
         account_deletion_requested: "Kontolöschung angefordert"
         sign_in_code_used: "Mit einem per E-Mail gesendeten Code angemeldet"
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
-        admin_two_factor_enabled: "Zwei-Faktor-Anmeldung für Admins aktiviert"
-        admin_two_factor_passed: "Zwei-Faktor-Code für Admins akzeptiert"
-        admin_two_factor_failed: "Falscher Zwei-Faktor-Code für Admins eingegeben"
-        admin_two_factor_reset: "Zwei-Faktor-Anmeldung für Admins zurückgesetzt"
+        admin_two_factor_enabled: "Zwei-Faktor-Anmeldung eingeschaltet"
+        admin_two_factor_passed: "Zwei-Faktor-Code akzeptiert"
+        admin_two_factor_failed: "Falscher Zwei-Faktor-Code eingegeben"
+        admin_two_factor_reset: "Zwei-Faktor-Anmeldung ausgeschaltet"
 
 account_deletion:
     store_notice:
@@ -25976,3 +25978,45 @@ online_advance:
             other_account: "Diese Person hat ein Konto, und wer fragt, ist nicht damit angemeldet. Bitten Sie sie, sich zuerst anzumelden."
             not_in_round: "Die Person ist nicht in dieser Runde. Paare und Teams werden in der Teilnehmertabelle zusammengestellt."
             name_taken: "Jemand mit diesem Namen ist schon bei der Veranstaltung. Wählen Sie die Person aus oder bitten Sie um einen längeren Namen."
+
+two_factor:
+    title: "Zwei-Faktor-Anmeldung"
+    row_help: "Ein Code vom Handy auf jedem neuen Gerät"
+    social: "Bei der Anmeldung mit Google, Microsoft, Apple oder Facebook fragen wir nicht danach."
+    on: "An"
+    off: "Aus"
+    turned_off: "Die Zwei-Faktor-Anmeldung ist aus."
+    error:
+        empty: "Gib den Code ein."
+        wrong: "Dieser Code funktioniert nicht. Gib den neuesten ein, den deine App anzeigt."
+        too_many: "Zu viele Versuche. Warte eine Stunde und versuche es noch einmal."
+    challenge:
+        title: "Gib deinen Code ein"
+        lead: "Bei dir ist die Zwei-Faktor-Anmeldung an. Öffne deine Authentifizierungs-App und gib den 6-stelligen Code ein. Auf diesem Gerät fragen wir dann 30 Tage lang nicht mehr."
+        submit: "Weiter"
+        backup_code: "Backup-Code"
+        use_backup: "Backup-Code verwenden"
+        use_app: "Code aus der App verwenden"
+        no_phone: "Weder Handy noch Backup-Codes? Schreib uns von der E-Mail-Adresse deines Kontos."
+        contact: "Schreib uns"
+        log_out: "Abmelden"
+    set_up:
+        lead: "Nach der Anmeldung auf einem neuen Gerät gibst du noch einen Code aus einer App auf deinem Handy ein. Mit dem Passwort allein kommt niemand hinein."
+        lead_admin: "Dein Konto kann die Admin-Seiten öffnen und braucht deshalb einen zweiten Faktor: einen Code aus einer App auf deinem Handy."
+        scan: "Scanne das mit einer Authentifizierungs-App (Google Authenticator, 1Password, Apple Passwörter…):"
+        key: "Bist du gerade an diesem Handy? Kopiere den Schlüssel in die App:"
+        copy: "Schlüssel kopieren"
+        copied: "Kopiert"
+        password: "Dein aktuelles Passwort"
+        code: "6-stelliger Code aus der App"
+        submit: "Einschalten"
+    manage:
+        save_codes: "Speichere jetzt diese Backup-Codes"
+        codes_help: "Jeder funktioniert einmal, falls du dein Handy verlierst. Sie werden nicht noch einmal angezeigt."
+        saved: "Gespeichert, weiter"
+        on_since: "An seit %date%."
+        codes_left: "Übrige Backup-Codes: %count%."
+        code: "Gib für jede Änderung einen Code ein"
+        new_codes: "Neue Backup-Codes erstellen"
+        turn_off: "Ausschalten"
+        another_app: "Andere Authentifizierungs-App einrichten"

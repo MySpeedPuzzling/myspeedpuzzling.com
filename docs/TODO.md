@@ -34,6 +34,8 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Walk the login form's Turnstile check in both apps on a real device (it shows after 20 wrong passwords in an hour) -
       Turnstile inside the WebViews is not proven yet; the e-mailed sign-in code is the way in if it does not load
+- [ ] Two-factor (`two-factor.md`): walk turning it on inside both apps on a real device (copy the key, switch to the
+      authenticator and back)
 - [ ] Play Console: the pre-launch report's credentials = `play-review@` (`releasing.md`), or the report turned off
 
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)

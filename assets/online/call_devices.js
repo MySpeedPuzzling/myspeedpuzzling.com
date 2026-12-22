@@ -17,6 +17,9 @@
  * - storedDevices() / rememberDevice(): per browser, by deviceId (localStorage `msp:call:devices`).
  * - fallbackFor(): where an unplugged device's call goes - the system's default, else the first one left.
  * - speakerChoosable(): only where `setSinkId` exists and is no Safari / iOS (they have none, or ask for each change).
+ * - looksLikeHeadset() / echoHintWanted(): "Use headphones to avoid echo" (venue-parts.md §3 "As built: two hosts") - a
+ *   guess by the names of the microphone and the speaker the call uses (nothing can know it), shown until dismissed in
+ *   this browser (localStorage `msp:call:echo-hint`).
  */
 
 import { constraintFor, FACING_PREFIX } from './host_publisher.js';
@@ -211,6 +214,41 @@ export function speakerChoosable(win = globalThis) {
     const element = win?.HTMLMediaElement?.prototype;
 
     return !safari && !ios && typeof element?.setSinkId === 'function';
+}
+
+export const ECHO_HINT_KEY = 'msp:call:echo-hint';
+// What headphones, headsets and earbuds call themselves (macOS, Windows, Android, Linux): a Bluetooth audio device is
+// nearly always worn - a Bluetooth speaker is the rare miss, and the hint is only a hint
+const HEADSET = /head\s?(set|phone)|ear\s?(bud|phone|pod)|airpods|buds|bluetooth|hands-?free|bose|jabra|plantronics|sennheiser|beats|wh-1000|wf-1000/i;
+
+/** The microphone or the speaker the call uses has a headset's name (labels of enumerateDevices / the track) */
+export function looksLikeHeadset(labels = []) {
+    return (Array.isArray(labels) ? labels : []).some((label) => typeof label === 'string' && HEADSET.test(label));
+}
+
+/**
+ * "Use headphones to avoid echo": on air with a microphone, no headset by its name, never dismissed in this browser.
+ * A host who has the lounge on their speakers, or two hosts in one room, hear themselves again otherwise - the
+ * browser's echo cancelling (MICROPHONE_CONSTRAINTS) helps, headphones help more
+ */
+export function echoHintWanted({ onAir = false, labels = [], storage = null } = {}) {
+    if (onAir !== true || looksLikeHeadset(labels)) {
+        return false;
+    }
+
+    try {
+        return storage?.getItem(ECHO_HINT_KEY) !== 'dismissed';
+    } catch (e) {
+        return true;
+    }
+}
+
+export function dismissEchoHint(storage) {
+    try {
+        storage?.setItem(ECHO_HINT_KEY, 'dismissed');
+    } catch (e) {
+        // Blocked storage: gone for this page only
+    }
 }
 
 /** The name a notice says: the device itself ("System default (X)" → X) */

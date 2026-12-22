@@ -25415,6 +25415,7 @@ online_stage:
     preview: "Was alle sehen"
     preview_empty: "Gerade ist nichts auf der Bühne - die Seiten zeigen keine Bühne."
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
+    preview_muted: "Stummgeschaltet"
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
     counts:
         before: "Bereit: %ready% von %total%"
@@ -25448,6 +25449,11 @@ online_stage:
         next: "Weiter"
     me:
         start: "Kamera und Mikrofon starten"
+        join_co_host: "Als zweiter Gastgeber beitreten"
+        join_hosts: "Zu den Gastgebern"
+        co_host_line: "Ein anderer Gastgeber ist schon auf der Bühne - Sie kommen dazu, nebeneinander."
+        echo_hint: "Nutzen Sie Kopfhörer, damit es kein Echo gibt."
+        echo_hint_dismiss: "Verstanden"
         join: "Auf die Bühne"
         leave: "Bühne verlassen"
         mute: "Stummschalten"

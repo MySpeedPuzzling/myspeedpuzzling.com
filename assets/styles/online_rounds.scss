@@ -1832,6 +1832,87 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
+// A host's camera in the preview (online_stage_controller.js hostTile()): their name, a crossed microphone while they are
+// muted - so two hosts see each other's state - and a ring while they speak, drawn over the picture (nothing moves)
+.online-stage-preview-host {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border-radius: 0.375rem;
+    overflow: hidden;
+    background: #2a3142;
+}
+
+.online-stage-preview-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.online-stage-preview-host.is-speaking::after {
+    border-color: #4fd18b;
+}
+
+.online-stage-preview-host-name {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    z-index: 1;
+    max-width: calc(100% - 2.75rem);
+    padding: 0 0.375rem;
+    border-radius: 0.375rem;
+    background: rgba(17, 21, 29, 0.8);
+    color: #fff;
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.online-stage-preview-host-mic {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.25rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: #c62f2f;
+    color: #fff;
+    font-size: 0.875rem;
+}
+
+.online-stage-preview-host-name[hidden],
+.online-stage-preview-host-mic[hidden] {
+    display: none;
+}
+
+// Two hosts: two equal tiles side by side, as on every phone held sideways and every computer
+.online-stage-preview-main.is-pair {
+    aspect-ratio: auto;
+    max-width: none;
+}
+
+.online-stage-preview-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    width: 100%;
+    max-width: 40rem;
+    padding: 0.25rem;
+}
+
+.online-stage-preview-pair .online-stage-preview-host {
+    aspect-ratio: 16 / 9;
+}
+
 // Live in the preview: as a computer shows it - the hosts and the puzzle cameras (up to 3 × 3), the results beside them
 .online-stage-live {
     display: grid;
@@ -2310,6 +2391,28 @@ body:has(.online-stage-bar:not([hidden])) {
 }
 
 // After the bar's Leave: a calm card, one way back
+// "Use headphones to avoid echo": a calm card with the way to dismiss it (online_stage_controller.js renderEcho())
+.online-stage-echo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    background: $white;
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    font-size: 0.875rem;
+}
+
+.online-stage-echo > span {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.online-stage-echo[hidden] {
+    display: none;
+}
+
 .online-stage-left {
     margin: 0.75rem 0;
     padding: 1rem;

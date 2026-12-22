@@ -25415,6 +25415,7 @@ online_stage:
     preview: "Co vidí všichni"
     preview_empty: "Na scéně teď nic není - stránky scénu neukazují."
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
+    preview_muted: "Ztlumený mikrofon"
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
     counts:
         before: "Připraveno: %ready% z %total%"
@@ -25448,6 +25449,11 @@ online_stage:
         next: "Další"
     me:
         start: "Zapnout kameru a mikrofon"
+        join_co_host: "Přidat se jako druhý pořadatel"
+        join_hosts: "Přidat se k pořadatelům"
+        co_host_line: "Na scéně už je jiný pořadatel - přidáš se k němu a budete vedle sebe."
+        echo_hint: "Vezmi si sluchátka, ať není slyšet ozvěna."
+        echo_hint_dismiss: "Rozumím"
         join: "Jít na scénu"
         leave: "Odejít ze scény"
         mute: "Ztlumit"

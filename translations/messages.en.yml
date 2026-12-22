@@ -25679,6 +25679,7 @@ online_stage:
     preview: "What everybody sees"
     preview_empty: "Nothing on the stage right now - the pages show no stage."
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
+    preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
     counts:
         before: "Ready: %ready% of %total%"
@@ -25712,6 +25713,11 @@ online_stage:
         next: "Next"
     me:
         start: "Start camera and microphone"
+        join_co_host: "Join as co-host"
+        join_hosts: "Join the hosts"
+        co_host_line: "Another host is on the stage - you join them there, side by side."
+        echo_hint: "Use headphones to avoid echo."
+        echo_hint_dismiss: "Got it"
         join: "Join the stage"
         leave: "Leave the stage"
         mute: "Mute"

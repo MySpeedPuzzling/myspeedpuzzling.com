@@ -31,7 +31,7 @@ final class OnlineCallDevicesScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(32, count($results), 'all 32 scenarios ran');
+        self::assertGreaterThanOrEqual(33, count($results), 'all 33 scenarios ran');
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

@@ -25,10 +25,12 @@
  */
 
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
-import { hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
+import { hostPerson, hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
 import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
+import { streamAnalysers } from './lounge_sound.js';
+import { VoiceActivity } from './voice_activity.js';
 import {
     CLIENT_INITIATED,
     hallPeople,
@@ -438,8 +440,17 @@ export class ParticipantVideo {
         onOwnConnection = () => {},
         serverNow = now,
         isPhone = () => isMobileDevice(),
+        // Who of the stage's hosts speaks (voice_activity.js) - measured in the page's own voice context, read at every
+        // measure: the one a tap unlocked later (iOS) is the one measured in
+        createVoiceActivity = (onSpeaking) => new VoiceActivity({
+            createAnalysers: () => streamAnalysers({ context: () => this.audioContext }),
+            timers: { set: timers.set, clear: timers.clear, now },
+            onChange: onSpeaking,
+        }),
     }) {
         this.requestToken = requestToken;
+        this.createVoiceActivity = createVoiceActivity;
+        this.voiceActivity = null;
         this.people = people;
         this.join = join;
         this.audioContext = audioContext;
@@ -1049,6 +1060,9 @@ export class ParticipantVideo {
             }
         }
 
+        this.orderStageTiles(hall);
+        this.followStageVoices(voices);
+
         // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
         const waiting = this.plan.strip && this.plan.cameras === null ? hall.people.unvouched : [];
 
@@ -1111,6 +1125,59 @@ export class ParticipantVideo {
 
         this.dropUnwanted(hall, wanted);
         this.syncVolume(hall, true);
+    }
+
+    /**
+     * The stage's cameras in the stage's order (stage_layout.js: the speaker first, a pair by their ids) - by CSS order,
+     * never by moving a playing video: a tile made later (a camera off and on) takes its place, not the end
+     */
+    orderStageTiles(hall) {
+        const order = this.plan.stage?.cameras ?? [];
+
+        for (const [key, tile] of hall.tiles) {
+            if (key.endsWith(':stage-camera') && tile.element?.style) {
+                const at = order.indexOf(key.slice(0, -':stage-camera'.length));
+                tile.element.style.order = at < 0 ? '' : String(at);
+            }
+        }
+    }
+
+    /**
+     * Who of the hosts on the stage speaks now (voice_activity.js, by the level of the voices this page plays anyway): their
+     * tile's ring. A host heard by their call is marked on their stage tile (host_voices.js hostPerson()); a voice played
+     * at volume 0 or muted is nobody speaking. Nothing is measured while no host of the stage is heard.
+     */
+    followStageVoices(voices) {
+        const list = [];
+
+        if (this.stageContainer !== null) {
+            for (const [entry, { silent }] of voices) {
+                const person = hostPerson(entry.identity);
+                const track = entry.microphone?.track?.mediaStreamTrack ?? null;
+
+                if (!silent && track && entry.microphone.isMuted !== true && this.isOnStage(person)) {
+                    list.push({ key: person, track });
+                }
+            }
+        }
+
+        if (list.length === 0 && this.voiceActivity === null) {
+            return;
+        }
+
+        this.voiceActivity ??= this.createVoiceActivity(() => this.markSpeaking());
+        this.voiceActivity.follow(list);
+        this.markSpeaking();
+    }
+
+    markSpeaking() {
+        const speaking = this.voiceActivity?.speaking() ?? new Set();
+
+        for (const [key, tile] of this.hall.tiles) {
+            if (key.endsWith(':stage-camera')) {
+                tile.element?.classList?.toggle?.('is-speaking', speaking.has(key.slice(0, -':stage-camera'.length)));
+            }
+        }
     }
 
     /**
@@ -2260,6 +2327,8 @@ export class ParticipantVideo {
         }
 
         this.stopStudio();
+        this.voiceActivity?.stop();
+        this.voiceActivity = null;
         const hall = this.hall;
         this.closed = true;
         this.hall = this.emptyRoom(null);

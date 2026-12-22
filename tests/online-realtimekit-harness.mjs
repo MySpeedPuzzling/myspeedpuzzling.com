@@ -529,6 +529,52 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'who is muted among the hosts (microphoneState): a host\'s page only, also for a host it does not hear - never a puzzler\'s or a spectator\'s page'() {
+        const ME_HOST = 'h:9999eeee8888ffff';
+        const listOf = async (identity, voices) => {
+            const room = await joined({ identity, voices });
+            const box = { list: [] };
+            room.session.onParticipants((entries) => {
+                box.list = entries;
+            });
+
+            return { ...room, box };
+        };
+
+        // A host's page (the stage's preview): the other host's microphone as their page publishes it
+        const own = await listOf(ME_HOST, ['h:*']);
+        own.meeting.add(new FakePeer('host-1', HOST, 'Host').produce('audio'));
+        own.meeting.add(new FakePeer('peer-1', OTHER).produce('audio'));
+        await settle();
+        assert.equal(own.box.list.find((entry) => entry.identity === HOST).microphoneState, 'open');
+        assert.ok(!('microphoneState' in own.box.list.find((entry) => entry.identity === OTHER)), 'a host\'s only');
+        const host = own.meeting.peers.find((peer) => peer.id === 'host-1');
+        host.produce('audio', { pause: true });
+        own.meeting.participants.joined.emit('audioUpdate', host);
+        await settle();
+        assert.equal(own.box.list.find((entry) => entry.identity === HOST).microphoneState, 'paused', 'muted: told again');
+        await own.session.leave();
+
+        // ... also when this page does not hear that host
+        const deaf = await listOf(ME_HOST, [OTHER]);
+        deaf.meeting.add(new FakePeer('host-2', HOST, 'Host').produce('audio', { pause: true }));
+        await settle();
+        assert.deepEqual([deaf.box.list[0].microphone, deaf.box.list[0].microphoneState], [null, 'paused']);
+        await deaf.session.leave();
+
+        // Canary: a puzzler's page and a spectator's (watch) page never get it, heard or not, muted or not
+        for (const viewer of [ME, 's:5555aaaa6666bbbb']) {
+            const page = await listOf(viewer, ['h:*']);
+            page.meeting.add(new FakePeer('host-3', HOST, 'Host').produce('audio'));
+            page.meeting.add(new FakePeer('host-4', 'h:7777abab7777abab', 'Host').produce('audio', { pause: true }));
+            await settle();
+            assert.equal(page.box.list.length, 2, viewer);
+            assert.ok(page.box.list.every((entry) => !('microphoneState' in entry)), `${viewer}: no microphoneState`);
+            assert.notEqual(page.box.list.find((entry) => entry.identity === HOST).microphone, null, `${viewer}: the host is still heard`);
+            await page.session.leave();
+        }
+    },
+
     'identities: participants, hosts as moderators, hidden viewers'() {
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT.toUpperCase()}`), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity(HOST), { kind: 'moderator', id: '0a1b2c3d4e5f6a7b' });

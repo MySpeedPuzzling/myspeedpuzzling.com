@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\CountsAsSolve;
 use SpeedPuzzling\Web\Value\CommunityPeriod;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PiecesRange;
 
 /**
  * Rebuilds community_player_stats, community_scope_stats (docs/features/players-page/README.md) and
@@ -112,6 +113,9 @@ SQL;
         $pieces = CountsAsSolve::piecesPuzzled('r', 'z.pieces_count');
         // Solo = the player's own solo time; a pair/team time is never solo, also for its members
         $isSolo = "r.puzzling_type = 'solo'";
+        // 500 and 1000 are the piece-count classes (495-505, 990-1010), like in every filter
+        $is500 = PiecesRange::sqlWithinClasses('z.pieces_count', [500]);
+        $is1000 = PiecesRange::sqlWithinClasses('z.pieces_count', [1000]);
 
         $monthly = [];
         for ($i = self::MONTHS - 1; $i >= 0; $i--) {
@@ -168,10 +172,10 @@ per_player AS (
         COALESCE(SUM({$pieces}) FILTER (WHERE {$isSolo} AND r.month_at >= :lastMonth AND r.month_at < :thisMonth), 0) AS solo_pieces_last_month,
         COUNT(*) FILTER (WHERE {$solve} AND {$isSolo}) AS solo_solved_total,
         COALESCE(SUM({$pieces}) FILTER (WHERE {$isSolo}), 0) AS solo_pieces_total,
-        MIN(r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND z.pieces_count = 500) AS best500_seconds,
-        MIN(r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND z.pieces_count = 1000) AS best1000_seconds,
-        ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND z.pieces_count = 500))::int AS median500_seconds,
-        ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND z.pieces_count = 1000))::int AS median1000_seconds,
+        MIN(r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND {$is500}) AS best500_seconds,
+        MIN(r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND {$is1000}) AS best1000_seconds,
+        ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND {$is500}))::int AS median500_seconds,
+        ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY r.seconds_to_solve) FILTER (WHERE r.puzzling_type = 'solo' AND {$is1000}))::int AS median1000_seconds,
         MIN(r.solved_at) FILTER (WHERE {$solve}) AS first_solved_at,
         MAX(r.solved_at) FILTER (WHERE {$solve}) AS last_solved_at,
         {$monthlySql} AS monthly_solves

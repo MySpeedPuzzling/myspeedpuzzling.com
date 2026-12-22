@@ -81,6 +81,33 @@
                         <div data-online-lounge-sound-target="room" hidden></div>
                     </div>
                 </div>
+
+                {#- F3: the table this host visits - its room, outside the live lists (swapped every few seconds) -#}
+                <div class="card shadow-sm mb-3 online-table-visit" hidden
+                     data-controller="online-table-visit"
+                     data-online-table-visit-target="card"
+                     data-online-table-visit-token-url-value="{{ path('online_video_token', {roundId: view.day.firstRound.id}) }}"
+                     data-online-table-visit-people-url-value="{{ path('online_live_people', {roundId: view.day.firstRound.id}) }}"
+                     data-online-table-visit-act-url-value="{{ path('online_moderation_act', {competitionId: competition.id}) }}"
+                     data-online-table-visit-csrf-token-value="{{ csrf_token('official_results') }}"
+                     data-online-table-visit-act-token-value="{{ csrf_token('submit') }}"
+                     data-online-table-visit-day-value="{{ view.day.scope }}"
+                     data-online-table-visit-texts-value="{{ {
+                         connecting: 'online_moderation.tables.video.connecting'|trans,
+                         connected: 'online_moderation.tables.video.connected'|trans,
+                         unavailable: 'online_moderation.tables.video.unavailable'|trans,
+                         mic_refused: 'online_moderation.tables.video.mic_refused'|trans,
+                         mic_on: 'online_moderation.tables.video.mic_on'|trans,
+                         mic_off: 'online_moderation.tables.video.mic_off'|trans,
+                     }|json_encode|e('html_attr') }}">
+                    <div class="card-body">
+                        <h2 class="h6">{{ 'online_moderation.tables.video.title'|trans }}</h2>
+                        <p class="small mb-2" role="status" data-online-table-visit-target="line"></p>
+                        <button type="button" class="btn btn-sm btn-outline-primary mb-2" hidden aria-pressed="false" data-online-table-visit-target="mic" data-action="online-table-visit#toggleMicrophone"></button>
+                        <div class="online-table-visit__tiles" data-online-table-visit-target="tiles"></div>
+                        <div hidden data-online-table-visit-target="audio"></div>
+                    </div>
+                </div>
             {% endif %}
 
             <div id="online-moderation-live"

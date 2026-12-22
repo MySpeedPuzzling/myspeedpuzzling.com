@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\MonthRecapSolve;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundedDownCount;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -363,7 +364,7 @@ readonly final class MonthRecapFacts
 
         foreach ($recap->solves as $index => $solve) {
             if (
-                $solve->solo && $solve->pieces === 500 && $solve->seconds !== null
+                $solve->solo && PiecesRange::classOf($solve->pieces) === 500 && $solve->seconds !== null
                 && ($fastest === null || $solve->seconds < $recap->solves[$fastest]->seconds)
             ) {
                 $fastest = $index;

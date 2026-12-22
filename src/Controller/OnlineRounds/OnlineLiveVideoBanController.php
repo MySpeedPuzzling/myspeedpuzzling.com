@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Services\Stage\RemovedGuestsLeave;
@@ -47,6 +48,7 @@ final class OnlineLiveVideoBanController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly LoungeDays $loungeDays,
         private readonly StageSignal $stageSignal,
+        private readonly LoungeSignal $loungeSignal,
         private readonly RemovedGuestsLeave $removedGuestsLeave,
         private readonly LoggerInterface $logger,
     ) {
@@ -129,6 +131,8 @@ final class OnlineLiveVideoBanController extends AbstractController
 
         if ($day !== null) {
             $this->stageSignal->changed($day);
+            // ... and their table seats are gone (F3): the tables' pages read the venue again
+            $this->loungeSignal->venueChanged($day);
         }
 
         return OfficialResultsApi::json(['banned' => true, 'removed' => $removal->removed, 'failed' => $removal->failed]);

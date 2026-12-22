@@ -11,7 +11,14 @@ use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
+use SpeedPuzzling\Web\Message\AnswerTableKnock;
 use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\JoinOnlineTable;
+use SpeedPuzzling\Web\Message\LeaveOnlineTable;
+use SpeedPuzzling\Web\Message\OpenOnlineTable;
+use SpeedPuzzling\Web\Message\TidyOnlineTables;
+use SpeedPuzzling\Web\Message\VisitOnlineTable;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
@@ -101,6 +108,7 @@ use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\ChangeRoundTableNumbersUsage;
 use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
+use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
 use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
@@ -142,6 +150,7 @@ use SpeedPuzzling\Web\Message\GoOnWithImport;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\AnswerGuestLink;
 use SpeedPuzzling\Web\Message\KeepDuplicateCopy;
 use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
 use SpeedPuzzling\Web\Message\KeepRankingPeopleApart;
@@ -271,6 +280,14 @@ final class SerializedByLockMessagesTest extends TestCase
      * is only known after asking Stripe) - it stays mutually exclusive with these two only while
      * all three use the very same key.
      */
+    public function testOneChangeOfWhoSolvedManyResultsAtATimePerPlayer(): void
+    {
+        $key = (new ChangeWhoSolvedResults('018D0000-0000-0000-0000-00000000000A', ['one'], ['Sam']))->lockKey();
+
+        self::assertSame($key, (new ChangeWhoSolvedResults('018d0000-0000-0000-0000-00000000000a', ['two'], []))->lockKey());
+        self::assertNotSame($key, (new ChangeWhoSolvedResults('018d0000-0000-0000-0000-00000000000b', ['one'], ['Sam']))->lockKey());
+    }
+
     public function testMembershipMessagesLockTheSubscriptionUnderTheSameKey(): void
     {
         self::assertSame('stripe-subscription-sub_123', (new UpdateMembershipSubscription('sub_123'))->lockKey());
@@ -779,7 +796,7 @@ final class SerializedByLockMessagesTest extends TestCase
         EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
         RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',
         RecalculateRankingRound::class => 'a ranking over time: one round\'s lines - reads its entries and participants under LeagueLock, writes only league_ranking_* rows',
-        BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
+        BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row and takes the person off the lounge tables through LeaveOnlineTable (F3, the lounge\'s LoungeLock) - never a participant, entry, team or official result',
         RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
         SignalAdvanceRunMoved::class => 'a solve recorded in advance began or ended (venue-parts.md 7): reads in which events the people of the run are and forgets their shared answer, tells the pages only where a lounge shows their camera - nothing is written',
         SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',
@@ -805,6 +822,15 @@ final class SerializedByLockMessagesTest extends TestCase
         ShowLoungeCamera::class => 'the lounge\'s "Camera" (venue-parts.md §4 "As built: F2"): reads the participant and the round only to check they may be in, writes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         StopLoungeCamera::class => 'a host stops a camera in the lounge (F2): reads the participant only to find their camera, writes online_lounge_camera and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         AllowLoungeCamera::class => 'a host allows a stopped camera again (F2): reads the participant only to log it, deletes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        OpenOnlineTable::class => '"Open a table" in the lounge (F3, venue-parts.md §4 "Tables"): reads the participant and the round only to check they may be in, writes online_table / online_table_seat under the lounge\'s LoungeLock (the caps of 25 tables and 8 seats) - never a participant, entry, team or official result',
+        JoinOnlineTable::class => 'sitting down or knocking at a lounge table (F3): reads the participant and the round only to check they may be in, writes online_table_seat under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AnswerTableKnock::class => '"Let in" / "Not now" at a lounge table (F3): reads the participant and the round only to check they may be in, writes one online_table_seat under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        LeaveOnlineTable::class => 'leaving a lounge table (F3): deletes the person\'s online_table_seat rows under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        VisitOnlineTable::class => 'a host visits or leaves a lounge table (F3): writes online_table_seat and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        CallTablesBack::class => 'a host\'s "Call tables back" (F3): writes online_table.called_back_at and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\CloseOnlineTable::class => 'a host\'s Close of one lounge table (F3): writes online_table.closed_at and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\RemoveFromLoungeTables::class => 'table video rooms (F3, outside a transaction): dispatches RemoveFromLiveVideo per table room and ForgetLiveVideoRoom for a closed table\'s room - reads online_table only, never a participant, entry, team or official result',
+        TidyOnlineTables::class => 'the tidy of a lounge\'s tables (F3): closes tables and deletes seats the read rule no longer counts, under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         TakePersonOutOfVenue::class => 'a host takes a person out of the lounge: reads the person\'s participant rows to find them in every room, deletes their voices and hands and may write a live_video_ban, under the lounge\'s LoungeLock - never a participant, entry, team or official result (their round is never touched)',
         DeleteOnlineMessage::class => 'deletes one lounge chat line (soft, online_message.deleted_at): reads the writer\'s participant only to check it is their own - never a participant, entry, team or official result; deleting twice changes nothing',
         ReportOnlineMessage::class => 'a report of a lounge chat line: reads the reporter\'s participant only to check it is somebody else\'s line, writes one online_message_report (unique per message and reporter) - never a participant, entry, team or official result',
@@ -856,6 +882,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PuzzleMergeReverted::class => 're-links players\' own times to rounds (puzzle_solving_time) - never entries or official results',
         ReconcileRoundResults::class => 'console reconcile of players\' own times and their rounds (puzzle_solving_time) - never entries or official results',
         SeriesEditionsChanged::class => 're-matches players\' series picks to editions and their rounds (puzzle_solving_time) - never entries or official results',
+        ChangeWhoSolvedResults::class => 'who solved many of a player\'s own times: dispatches their EditPuzzleSolvingTime one by one, never for a time of an event - never writes entries or official results',
         EditPuzzleSolvingTime::class => 'a player\'s own time - reads the rounds to link it, never writes entries or official results',
         ChooseSolvingTimeRound::class => 'a player\'s own time placed in a round they pick - reads the rounds to check it is a candidate, never writes entries or official results',
         LinkSolvingTimesToEvent::class => 'players\' own times linked to an event ("Link my results") - reads the rounds to link them, never writes entries or official results',
@@ -870,6 +897,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PublishCompetitionSeries::class => 'creates, approves or publishes an event: WaitingEventLinksApplier links the players\' own times waiting for it (puzzle_solving_time, their rounds read) - never entries, teams or official results',
         EditUnfinishedPuzzleSolvingTime::class => 'a player\'s own unfinished result - reads the rounds for the limit and to link it, never writes entries or official results',
         KeepDuplicateCopy::class => 'a player\'s own times (duplicate results) - reads the rounds to link them, never writes entries or official results',
+        AnswerGuestLink::class => 'a guest becomes a player in pairs/teams: removes the player\'s own copies of solves both saved - never one of an event (GuestClaimDoubles leaves those), never an entry or an official result; moves album entries and event hides like a duplicate',
         UndoAutoRemoval::class => 'a player\'s own time restored (duplicate results) - reads the rounds to link it, never writes entries or official results',
         RemovePuzzleFromCompetitionRound::class => 'removes a puzzle from a round - entries and results are not touched',
         ApprovePuzzleMergeRequest::class => 'merges puzzles - moves round puzzles and players\' own times between puzzles of any event (no single event to lock); never entries, teams or official results',

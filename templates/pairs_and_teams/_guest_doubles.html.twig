@@ -1,0 +1,29 @@
+{#
+    "One solve, one result" (guest-claims.md): the solves both people saved. The partner's result stays, the
+    player's own copy is removed - unless it carries something of its own.
+    Inputs: doubles (list<GuestLinkDouble>), own (bool: the viewer is the player whose copies these are),
+            partner (string: the other person's name), player (string: the player's name, when own is false)
+#}
+{% set removable = doubles|filter(d => d.removable) %}
+{% set kept = doubles|filter(d => not d.removable) %}
+{% if doubles is not empty %}
+    <div class="card card-body shadow-sm mb-4" data-testid="guest-doubles">
+        <h2 class="h6 mb-2"><i class="bi bi-intersect me-2"></i>{{ 'pairs_and_teams.guest_claims.doubles.title'|trans({'%count%': doubles|length}) }}</h2>
+        {% if removable is not empty %}
+            <p class="fs-sm mb-2">
+                {{ (own ? 'pairs_and_teams.guest_claims.doubles.removed_own' : 'pairs_and_teams.guest_claims.doubles.removed_other')|trans({'%count%': removable|length, '%player%': own ? partner : player}) }}
+            </p>
+            <ul class="fs-sm text-muted mb-2">
+                {% for double in removable %}
+                    <li>{{ double.puzzleName }} · {{ double.solvedAt|date('j. n. Y') }}{% if double.ownSeconds is not null %} · {{ double.ownSeconds|puzzlingTime }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if kept is not empty %}
+            <p class="fs-sm text-muted mb-0">
+                {{ (own ? 'pairs_and_teams.guest_claims.doubles.kept_own' : 'pairs_and_teams.guest_claims.doubles.kept_other')|trans({'%count%': kept|length}) }}
+                {% if own %}<a href="{{ path('review_results') }}">{{ 'pairs_and_teams.guest_claims.doubles.review_link'|trans }}</a>{% endif %}
+            </p>
+        {% endif %}
+    </div>
+{% endif %}

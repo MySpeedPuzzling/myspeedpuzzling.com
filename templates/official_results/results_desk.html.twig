@@ -49,6 +49,7 @@
              missedReveal: path('official_results_missed_reveal', {roundId: round.id}),
          } : {})|json_encode|e('html_attr') }}"
          data-results-desk-online-timing-value="{{ online_tools ? 'true' : 'false' }}"
+         data-results-desk-nothing-goes-on-value="{{ nothing_goes_on|default(false) ? 'true' : 'false' }}"
          data-results-desk-replace-texts-value="{{ include('official_results/_replace_texts.html.twig')|e('html_attr') }}"
          data-results-desk-texts-value="{{ {
              add_result: 'results_desk.table.add_result'|trans,
@@ -407,13 +408,16 @@
                 {% endif %}
                 <div class="results-desk-list-aside">
                     <span class="mng-pill mng-pill--ok results-desk-sync" role="status" aria-live="polite" data-results-desk-target="syncPill"><i class="bi bi-check-lg" aria-hidden="true"></i><span>{{ 'results_desk.pill.all_saved'|trans }}</span></span>
-                    {% if not overview.isLeagueNight %}
+                    {#- Nobody goes on from a league night, nor from an online event's round without steps or a later round of
+                        its category (`nothing_goes_on`): the marking helpers move into ⋯ -#}
+                    {%- set marking_in_menu = overview.isLeagueNight or nothing_goes_on|default(false) -%}
+                    {% if not marking_in_menu %}
                         <details class="mng-menu mng-menu--button" data-controller="organizer-menu">
                             <summary class="btn btn-outline-secondary">{{ 'official_results.qualified'|trans }}<i class="bi bi-chevron-down ms-1" aria-hidden="true"></i></summary>
                             <ul class="mng-menu-list">{{ marking }}</ul>
                         </details>
                     {% endif %}
-                    {% embed 'organizer/_menu.html.twig' with {label: 'results_desk.overview.menu'|trans, marking: overview.isLeagueNight ? marking : null, round_id: round.id} only %}
+                    {% embed 'organizer/_menu.html.twig' with {label: 'results_desk.overview.menu'|trans, marking: marking_in_menu ? marking : null, round_id: round.id} only %}
                         {% block items %}
                             <li data-results-desk-export><a class="mng-menu-item" href="{{ path('results_desk_export', {roundId: round_id, format: 'xlsx'}) }}" data-turbo="false"><i class="bi bi-download" aria-hidden="true"></i>{{ 'results_desk.export.xlsx'|trans }}</a></li>
                             <li data-results-desk-export><a class="mng-menu-item" href="{{ path('results_desk_export', {roundId: round_id, format: 'csv'}) }}" data-turbo="false"><i class="bi bi-download" aria-hidden="true"></i>{{ 'results_desk.export.csv'|trans }}</a></li>

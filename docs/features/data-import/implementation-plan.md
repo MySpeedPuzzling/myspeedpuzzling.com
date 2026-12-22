@@ -103,7 +103,7 @@ to a pair partner, another player and a guest.
   `from`/`to`, one request in flight, retries, an idempotency id per change) → the existing messages
   (`EditPuzzleSolvingTime`, the collection comment, custom values), answers applied / conflict / refused per change.
   First-try and pace rules answer exactly like the edit form.
-- **2c Many at once** - after stage 6b: the selection bar (set a field for the selected rows, move/copy to a
+- **2c Many at once** (of it, who solved the ticked results: built 2026-12-21, `docs/features/my-data.md`) - after stage 6b: the selection bar (set a field for the selected rows, move/copy to a
   collection, delete) as a `data_change_batch` with its log and Undo. Free, like the rest (Q1).
 
 Exit 2a: the largest account's results (2,456 rows) open in under a second on a mid-range phone; statement count

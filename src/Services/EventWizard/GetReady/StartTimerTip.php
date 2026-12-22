@@ -6,12 +6,11 @@ namespace SpeedPuzzling\Web\Services\EventWizard\GetReady;
 
 use SpeedPuzzling\Web\Results\GetReadyFacts;
 use SpeedPuzzling\Web\Results\GetReadyRow;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundStartPage;
 
 /**
- * "On the day: start the round with Start timer" - an online event whose first round using online timing has a
- * stopwatch nobody has started or scheduled yet. Links that round's stopwatch page, where "Start timer"
- * leads (docs/features/online-competitions/join-link.md "As built: Start timer where organisers look"). Without a tick.
+ * "On the day: start the round in the Control room" - an online event whose first round using online timing has a
+ * stopwatch nobody has started or scheduled yet. Links that round's control room, where its "Start in 10 s" stands -
+ * the page the host runs the round from (host quick wins 2026-12-21; before, the Round Stopwatch). Without a tick.
  */
 readonly final class StartTimerTip implements GetReadyItem
 {
@@ -37,9 +36,10 @@ readonly final class StartTimerTip implements GetReadyItem
             key: 'start_timer',
             labelKey: 'event_wizard.get_ready.start_timer',
             done: null,
-            route: OnlineRoundStartPage::ROUTE,
+            route: 'online_control_room',
             routeParameters: ['roundId' => $onlineRound->roundId],
-            linkKey: 'event_wizard.get_ready.link.stopwatch',
+            // The page's own name (one name per page)
+            linkKey: 'online_rounds.control.title',
         );
     }
 }

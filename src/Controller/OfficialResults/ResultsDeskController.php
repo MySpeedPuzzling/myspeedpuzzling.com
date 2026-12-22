@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetRoundStandingRules;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\AdvancementStepsView;
+use SpeedPuzzling\Web\Results\OfficialResultsRound;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueUnfinishedTimes;
@@ -120,6 +121,17 @@ final class ResultsDeskController extends AbstractController
 
         $isOnlineHost = $this->isGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
 
+        // Nobody goes on from this round: an online event without advancement steps and no later round of its category.
+        // The desk then keeps "Qualified" (column, filter, count, menu) out of sight until somebody is marked, as on a
+        // league night - drawing only, every way to mark stays (host quick wins 2026-12-21)
+        $laterOfCategory = array_filter(
+            $rounds,
+            static fn (OfficialResultsRound $other): bool => $other->id() !== $roundId
+                && $other->overview->category === $overview->category
+                && $other->overview->startsAt >= $overview->startsAt,
+        );
+        $nothingGoesOn = $competition->isOnline && $steps === [] && $laterOfCategory === [];
+
         $response = $this->render('official_results/results_desk.html.twig', [
             'advancement_steps' => $advancementSteps,
             'competition' => $competition,
@@ -149,6 +161,7 @@ final class ResultsDeskController extends AbstractController
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,
+            'nothing_goes_on' => $nothingGoesOn,
             // Solved in advance and held until the round has ended (venue-parts.md §7), for the hosts only: how many, and that
             // the question before publishing does not call them missing
             'advance_held' => $isOnlineHost ? $this->getOnlineAdvanceRounds->heldEntries($roundId) : [],

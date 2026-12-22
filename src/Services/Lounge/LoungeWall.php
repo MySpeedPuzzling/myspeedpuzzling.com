@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Lounge;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -17,10 +21,14 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * viewer's own round (the round of their personal link), only while its clock runs, only with live video and "Participants
  * see each other" on (the get-ready page told them others may watch), only
  * entrants without a standing finish on the live board (OnlineBoard). The viewer solved the same puzzle, so no secret
- * leaks; someone of another round never sees this round's puzzle cameras here. Whom the viewer blocked is left out, with
- * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up. Whose camera
+ * leaks; someone of another round never sees this round's puzzle cameras here. A block works both ways: whom the viewer
+ * blocked and whoever blocked the viewer are left out, with the rest of their pair or team
+ * (OnlinePeople::hiddenParticipants()), and so is the viewer's own line-up. Whose camera
  * stays off for a round solved in advance is listed like everybody whose camera is off: `people` gives no video id for them
  * (OnlinePeople, AdvanceCamera), so the page draws neither - and one missing from the list would say why.
+ *
+ * The stage's Live scene shows the same wall (venue-parts.md §3 "As built: Live"): forViewer() for a phone, forHosts()
+ * for the hosts' preview.
  *
  * Typed source references, like every "who is shown" list (venue-parts.md §3 "Keep the door open").
  */
@@ -29,36 +37,28 @@ final readonly class LoungeWall
     public function __construct(
         private OnlineBoard $onlineBoard,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private AdvanceCamera $advanceCamera,
+        private GetOnlinePeople $getOnlinePeople,
         private ClockInterface $clock,
     ) {
     }
 
     /**
      * @param list<string> $blocked player ids the viewer blocked
+     * @param null|\Closure(): list<string> $blockersOf who blocked the viewer, when the caller asks it for another part of
+     *   the same answer too (the lounge's cameras) - asked once for both
      * @return list<array{kind: string, id: string}>
      */
-    public function forViewer(OnlineAccessContext $access, array $blocked): array
+    public function forViewer(OnlineAccessContext $access, array $blocked, null|\Closure $blockersOf = null): array
     {
         $round = $access->round;
-        $settings = $access->onlineRound;
+        $finished = $this->finishedOf($round, $access->onlineRound);
 
-        if ($round === null || $settings === null || $settings->videoEnabled === false || $settings->participantsSeeEachOther === false) {
-            return [];
-        }
-
-        if (RoundClock::fromRound($round, $this->clock->now())->status !== RoundClock::RUNNING) {
+        if ($round === null || $finished === null) {
             return [];
         }
 
         $roundId = strtolower($round->id->toString());
-        $finished = [];
-
-        foreach ($this->onlineBoard->of($roundId)['rows'] ?? [] as $row) {
-            foreach ($row['ids'] as $id) {
-                $finished[$id] = true;
-            }
-        }
-
         $people = $this->onlinePeopleDirectory->of($access->competition->id->toString())['people'];
         $viewer = $access->participant->player?->id->toString();
         $hidden = OnlinePeople::hiddenParticipants($people, $round, $viewer === null ? null : strtolower($viewer), array_map(strtolower(...), $blocked));
@@ -87,6 +87,76 @@ final readonly class LoungeWall
             $wall[] = ['kind' => 'participant', 'id' => $row['id']];
         }
 
+        if ($wall === [] || $viewer === null) {
+            return $wall;
+        }
+
+        // A block works both ways here, like a lounge camera (LoungeVenue::forViewer()): whoever blocked the viewer is not
+        // shown to them either, with the rest of their pair or team - one statement, only when somebody is on the wall
+        $blockers = $blockersOf !== null ? $blockersOf() : $this->getOnlinePeople->blockersOf(strtolower($viewer));
+
+        if ($blockers === []) {
+            return $wall;
+        }
+
+        $blockedBy = OnlinePeople::hiddenParticipants($people, $round, strtolower($viewer), $blockers);
+
+        return array_values(array_filter($wall, static fn (array $ref): bool => !isset($blockedBy[$ref['id']])));
+    }
+
+    /**
+     * The same wall in the hosts' preview of the stage's Live scene (StageHostView): the round's own rule - its clock runs,
+     * live video and "Participants see each other" on, nobody with a standing finish - without a viewer's filter (a host
+     * sees every camera in the control room anyway), so the preview shows what a finisher's phone shows. The hosts'
+     * `people` answer gives everybody's video id, so whose camera stays off for a round solved in advance (AdvanceCamera:
+     * "whoever looks") is left out here - the stage shows to everybody, and they are not solving it now
+     *
+     * @return list<array{kind: string, id: string}>
+     */
+    public function forHosts(CompetitionRound $round, null|OnlineRound $settings): array
+    {
+        $finished = $this->finishedOf($round, $settings);
+
+        if ($finished === null) {
+            return [];
+        }
+
+        $roundId = strtolower($round->id->toString());
+        $wall = [];
+
+        foreach ($this->onlinePeopleDirectory->of($round->competition->id->toString())['people'] as $row) {
+            if (in_array($roundId, $row['rounds'], true) && !isset($finished[$row['id']]) && $this->advanceCamera->staysOffFor($row) === null) {
+                $wall[] = ['kind' => 'participant', 'id' => $row['id']];
+            }
+        }
+
         return $wall;
+    }
+
+    /**
+     * Who has a standing finish on the round's live board - null: no wall at all (the round does not run, no live video,
+     * "Participants see each other" off)
+     *
+     * @return null|array<string, true>
+     */
+    private function finishedOf(null|CompetitionRound $round, null|OnlineRound $settings): null|array
+    {
+        if ($round === null || $settings === null || $settings->videoEnabled === false || $settings->participantsSeeEachOther === false) {
+            return null;
+        }
+
+        if (RoundClock::fromRound($round, $this->clock->now())->status !== RoundClock::RUNNING) {
+            return null;
+        }
+
+        $finished = [];
+
+        foreach ($this->onlineBoard->of(strtolower($round->id->toString()))['rows'] ?? [] as $row) {
+            foreach ($row['ids'] as $id) {
+                $finished[$id] = true;
+            }
+        }
+
+        return $finished;
     }
 }

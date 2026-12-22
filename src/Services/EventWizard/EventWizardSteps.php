@@ -16,8 +16,9 @@ use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
  *
  * - Basics: the draft exists (it is created by Basics);
  * - Puzzle (one round): the round has a puzzle - "Decide later" leaves it not done, so resuming comes back to it;
- * - Extras: one of its features is on (EventWizardState::$extrasOn) - nothing switched on leaves it not done, so resuming
- *   shows it once more (one click: "Continue");
+ * - Extras: one of its features is on (EventWizardState::$extrasOn - every row the step writes: registration, links,
+ *   referees, competitor pages / QR tags, displays, online timing, standings, table names) - nothing switched on leaves
+ *   it not done, so resuming shows it once more (one click: "Continue");
  * - Structure (several rounds): the draft has its rounds (two or more - "not sure yet" leaves it not done);
  * - Puzzles (several rounds): every round has a puzzle - a row left for later resumes there;
  * - Review: never - publishing ends the wizard.

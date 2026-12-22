@@ -10,8 +10,8 @@ use SpeedPuzzling\Web\Results\GetReadyRow;
 /**
  * Competition toolkit tip: "Test run: start the stopwatch without Reveal" - for whom the toolkit is on, when a round
  * has a secret puzzle (the reveal at the stopwatch start is ticked per start, never by default). Links the stopwatch
- * of the first such round. Without a tick. Never next to OnlineTestRunTip - one test run, whose note then says to leave
- * "Reveal" unticked.
+ * of the first such round. Without a tick. Never next to OnlineTestRunTip - one test run, whose note then says to press
+ * "Test start" (the online pages start with "Reveal" ticked).
  */
 readonly final class StopwatchTestRunTip implements GetReadyItem
 {

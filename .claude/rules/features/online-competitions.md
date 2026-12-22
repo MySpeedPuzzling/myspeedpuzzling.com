@@ -90,7 +90,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   start, 6 h, or its countdown (writes the host's moment too). State `nextRound` / `earlierRounds`, only then; panels
   `next_round`, `earlier_rounds` (the link's own entries only); messages of both rounds; hosts see `staying`.
 - Simple-timer rounds (`camera_mode` none): control room and review get `camera=false` and show nothing of a camera; nor
-  do the intros (`*.intro_simple`; the links page while no round of the event films).
+  does the links page's intro (`*.intro_simple` while no round of the event films).
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
   shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
   `state_catch_up.js`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
@@ -133,7 +133,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
   Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
   20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`
-  (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
+  (`planVideo` input `secondScreen`).
   **Finished is on every device always** (`deviceLook()`: smaller on the filming one while the other answers; a round
   without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
   full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,
@@ -146,18 +146,18 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   automatic result in a camera round must seed `evidence(…, verified: true)`.
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
-  `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a
-  dead link = a neutral 404). `JoinOnlineRound` (event lock, every check before the first write): a guest
+  `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, a draft too - the token is the right; dead
+  link = neutral 404; a venue's door rules it (venue.md): accounts only = sign in, list only = off)
+  `JoinOnlineRound` (event lock, every check before the first write): a guest
   (`ParticipantSource::JoinLink`, Turnstile + rate limits per IP / event / address) or a signed-in player
-  (`SelfJoined` + `connected_via=join_link`); pairs/teams: the joiner is captain and the only one with a personal link,
+  (`SelfJoined` + `connected_via=join_link`); pairs/teams: the joiner is captain, the only one with a personal link,
   partners typed by name get a claim link, partners picked from co-puzzlers get a request (`competition_join_invite`,
-  bell + push + e-mail; `AnswerCompetitionJoinInvite` refuses when the invitee is already in that round or on a team
-  there, and its release only unlinks a row holding entries or a link - never soft-deletes it; every release, the claim
-  flows' too, only unlinks a row whose phone joined an online round, an `online_entry`). Optional e-mail (D7,
-  organiser-private) mails the personal link. Joining closes at the start (`join_closes = at_start`, option `round_end`).
-  Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
-  ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /
-  HtmlEscaping canaries.
+  bell + push + e-mail; `AnswerCompetitionJoinInvite` refuses an invitee already in that round or on a team there,
+  its release only unlinks a row holding entries or a link, never soft-deletes; every release, the claim flows' too,
+  only unlinks a row whose phone joined an online round, an `online_entry`). Optional e-mail (D7, organiser-private)
+  mails the personal link. Joining closes at the start (`join_closes`: `at_start` / `round_end`).
+  Cookie `msp_join` = a **guest's** personal-link token only (join paths, HttpOnly, Secure, Lax, ~60 days; ignored +
+  cleared on a player's row). Join pages: Draft / Blocklist / PrivateProfile / HtmlEscaping canaries.
 - **Online venue - address and check-in** (venue.md §3 "As built: A" - **read it, the full summary is there**):
   `online_venue` (one per organisation, `/play/{slug}` → `online_venue_page`, passcode, `is_open`), `CheckInToVenue` (event
   lock; wrong passcode = closed venue = one 422 `door`; in at once only by a **proven** link or the one free exact name -
@@ -266,8 +266,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
   non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
-- **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`, scheduled ≤ 60 s counts);
-  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; page-enforced, not by RealtimeKit.
+- **Lounge F2 cameras, F3 tables** (venue-parts.md §4 "As built: F2"/"F3"; tables: one read rule `LoungeTables`): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (`stillSolvingAmong()`, scheduled ≤ 60 s counts);
+  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
@@ -295,12 +295,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
-- **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed
-  refs), `stage_layout.js` pure, phones read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit; guests: `studio_invite.place`. A host's microphone
-  is the stage's or a call (`h:…call`, always heard): `host_voices.js` alone decides. Never style `.compete-stage` (the
-  compete page's layout) - the card is `.compete-live-stage`; a RealtimeKit page back under a new peer id must rejoin.
-  A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload and without
-  live video: `LeftStudios`); a host's change of the own
+- **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed source
+  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`. Live:
+  `wall` = `LoungeWall` per viewer, not in `OnlineStageView`. Host's microphone
+  is the stage's or a call (`h:…call`, always heard): `host_voices.js` decides. Never style `.compete-stage` (the
+  page's layout) - the card is `.compete-live-stage`; a page back under a new peer id must rejoin.
+  A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
+  video as well: `LeftStudios`); a host's change of the own
   result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it

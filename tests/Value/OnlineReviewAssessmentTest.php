@@ -147,6 +147,19 @@ final class OnlineReviewAssessmentTest extends TestCase
 
         $unsure = self::assess([self::event('finish.button', $tapMs, rttMs: 2_400.0)]);
         self::assertSame(2, self::flag($unsure, OnlineReviewFlag::CLOCK_UNSURE)?->seconds);
+
+        // A page ready by itself without the clock's sync (ready-step.md), whose tap has no measure either: nobody knows how
+        // far off it is - flagged without seconds. A tap without a measure of any other page stays as it was.
+        $unsynced = self::event('device.ready', self::START - 2_000, ['auto' => true, 'clock' => ['offsetMs' => 0, 'rttMs' => null, 'errorMs' => null]], rttMs: null);
+        $neverSynced = self::assess([$unsynced, self::event('finish.button', $tapMs, rttMs: null)]);
+        self::assertSame([OnlineReviewFlag::CLOCK_UNSURE => null], self::flagCounts($neverSynced));
+        self::assertNull(self::flag($neverSynced, OnlineReviewFlag::CLOCK_UNSURE)?->seconds);
+
+        $syncedLater = self::assess([$unsynced, self::event('finish.button', $tapMs, rttMs: 60.0)]);
+        self::assertSame([], self::flagCounts($syncedLater), 'the sync came before the tap');
+
+        $tapped = self::event('device.ready', self::START - 2_000, ['clock' => ['offsetMs' => 0, 'rttMs' => null, 'errorMs' => null]], rttMs: null);
+        self::assertSame([], self::flagCounts(self::assess([$tapped, self::event('finish.button', $tapMs, rttMs: null)])), 'a page of before');
     }
 
     public function testOutagesCountHowOftenAndHowLongWhileTheRoundRan(): void

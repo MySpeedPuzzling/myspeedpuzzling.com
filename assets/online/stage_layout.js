@@ -8,23 +8,33 @@
  * layout never asks which kind it is to place it - a venue camera (`camera`, reserved) is placed like a host's camera.
  * `video` is the source's id in the day's hall; `hidden` = a host the viewer blocked: their voice stays, no tile.
  *
- * stageLayout({stage, video, results}) → {
+ * stageLayout({stage, video, wall, puzzleSlots}) → {
  *   show,            // false: nothing to show (no stage, Off air without a slide, a draft) - the panel hides
- *   scene,           // 'host' | 'presentation' | 'results' | 'break' | null
+ *   scene,           // 'host' | 'presentation' | 'results' | 'break' | 'live' | null
  *   main,            // {kind: 'video', video} | {kind: 'slide', slide} | {kind: 'results'} | {kind: 'break'} | {kind: 'logo'}
+ *                    // | {kind: 'live'} (the hosts' tiles, the puzzle cameras and the live results together)
  *   tiles,           // [{key, video, guest?}] - the smaller cameras beside the main part (hosts', then the spotlight's
  *                    //   guests - `guest: true`), the main one never twice
+ *   puzzles,         // [{key, video}] - Live only: the puzzle cameras of people still solving, at most `puzzleSlots`
  *   videos,          // {cameras: [ids], screen: id|null} - what the page's video should receive for this layout
  *   line,            // null | 'video_down' - "Video can't be reached. Slides and messages still work."
  *   logo,            // the event's logo (a link) or null
  * }
  *
- * `video` = what the page's video can do: `{inHall: bool, unreachable: bool}` (compete_video_page.js loungeStatus()) or
- * null (no live video on this page) - a layout that needs a camera then shows the logo instead, with the line; slides,
- * results and the break never need it.
+ * `video` = what the page's video can do: `{inHall: bool, unreachable: bool, cameras?: [ids]}` (compete_video_page.js
+ * loungeStatus(); `cameras` = whose camera the hall has now, absent = not known) or null (no live video on this page) - a
+ * layout that needs a camera then shows the logo instead, with the line; slides, results and the break never need it.
+ *
+ * **Live** (venue-parts.md §3 "As built: Live"): `wall` = the puzzle cameras the server lets this viewer watch, typed
+ * references `{kind: 'participant', video}` in the server's order (LoungeWall; `video` null = no picture for this viewer -
+ * left out). The first `puzzleSlots` of them whose camera the hall has fill the grid (LIVE_PUZZLES_PHONE on a phone,
+ * LIVE_PUZZLES_COMPUTER on a computer - the page says which); a camera that is not there takes no slot. Every other
+ * scene ignores `wall`: no puzzle camera is ever received for it. Video down: the results alone, with the line.
  */
 
 export const MAX_TILES = 4;
+export const LIVE_PUZZLES_PHONE = 4;
+export const LIVE_PUZZLES_COMPUTER = 9;
 // "At most 4 people beside the hosts" (§3 "People on the stage", StageGuests::MAX)
 export const MAX_GUESTS = 4;
 
@@ -57,14 +67,40 @@ function slideOf(value) {
 
 const visible = (ref) => ref !== null && ref.hidden === false && ref.video !== null;
 
-export function stageLayout({ stage = null, video = null } = {}) {
-    const empty = { show: false, scene: null, main: null, tiles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
+/**
+ * The Live scene's grid: the wall's cameras this viewer may see, in its order, each once, only those the hall has (when
+ * the page knows), at most `slots`
+ */
+function puzzlesOf(wall, video, slots) {
+    const inHall = Array.isArray(video?.cameras) ? new Set(video.cameras) : null;
+    const max = Number.isInteger(slots) && slots > 0 ? slots : LIVE_PUZZLES_PHONE;
+    const seen = new Set();
+    const puzzles = [];
+
+    for (const ref of (Array.isArray(wall) ? wall : []).map(refOf)) {
+        if (puzzles.length >= max) {
+            break;
+        }
+
+        if (!visible(ref) || ref.kind !== 'participant' || seen.has(ref.video) || (inHall !== null && !inHall.has(ref.video))) {
+            continue;
+        }
+
+        seen.add(ref.video);
+        puzzles.push({ key: `${ref.kind}:${ref.video}`, video: ref.video });
+    }
+
+    return puzzles;
+}
+
+export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots = LIVE_PUZZLES_PHONE } = {}) {
+    const empty = { show: false, scene: null, main: null, tiles: [], puzzles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
 
     if (stage === null || typeof stage !== 'object') {
         return empty;
     }
 
-    const scene = ['host', 'presentation', 'results', 'break'].includes(stage.scene) ? stage.scene : null;
+    const scene = ['host', 'presentation', 'results', 'break', 'live'].includes(stage.scene) ? stage.scene : null;
     const logo = typeof stage.logo === 'string' && stage.logo !== '' ? stage.logo : null;
 
     if (scene === null) {
@@ -90,6 +126,8 @@ export function stageLayout({ stage = null, video = null } = {}) {
         main = { kind: 'results' };
     } else if (scene === 'break') {
         main = { kind: 'break' };
+    } else if (scene === 'live') {
+        main = { kind: 'live' };
     } else if (visible(speaker)) {
         main = { kind: 'video', video: speaker.video, screen: false };
         mainVideo = speaker.video;
@@ -110,7 +148,9 @@ export function stageLayout({ stage = null, video = null } = {}) {
         ...cameras.filter((ref) => ref.video !== mainVideo).slice(0, MAX_TILES),
         ...guests.filter((ref) => ref.video !== mainVideo),
     ].map((ref) => ({ key: `${ref.kind}:${ref.video}`, video: ref.video, ...(ref.kind === 'participant' ? { guest: true } : {}) }));
-    needsVideo ||= tiles.length > 0;
+    // The puzzle cameras: the Live scene's alone - and never of a camera the hall does not have
+    const puzzles = scene === 'live' ? puzzlesOf(wall, video, puzzleSlots) : [];
+    needsVideo ||= tiles.length > 0 || puzzles.length > 0;
 
     if (needsVideo && !videoWorks) {
         return {
@@ -118,6 +158,7 @@ export function stageLayout({ stage = null, video = null } = {}) {
             scene,
             main: main.kind === 'video' ? { kind: 'logo' } : main,
             tiles: [],
+            puzzles: [],
             videos: { cameras: [], screen: null },
             line: 'video_down',
             logo,
@@ -135,6 +176,7 @@ export function stageLayout({ stage = null, video = null } = {}) {
         scene,
         main,
         tiles,
+        puzzles,
         videos: { cameras: videoCameras, screen: main.kind === 'video' && main.screen ? main.video : null },
         line: null,
         logo,

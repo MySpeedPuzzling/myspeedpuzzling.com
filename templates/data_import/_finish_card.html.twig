@@ -13,5 +13,10 @@
     </button>
     {# An import that only kept rows just for the player put nothing on the profile - the sentence does not say it did #}
     {% set nothing_keys = {on_profile: 'data_import.explain.finish_nothing', undone: 'data_import.explain.finish_undone'} %}
-    <p class="fs-sm text-muted mb-0" data-testid="import-finish-explain">{{ (nothing_added|default(false) ? (nothing_keys[nothing_added] ?? 'data_import.explain.finish_none') : (kept_only|default(false) ? 'data_import.explain.finish_kept' : 'data_import.explain.finish'))|trans }}</p>
+    <p class="fs-sm text-muted mb-1" data-testid="import-finish-explain">{{ (nothing_added|default(false) ? (nothing_keys[nothing_added] ?? 'data_import.explain.finish_none') : (kept_only|default(false) ? 'data_import.explain.finish_kept' : 'data_import.explain.finish'))|trans }}</p>
 </form>
+{# Pairs saved by a partner with the player as a guest (guest-claims.md) - the import cannot know them; a link only #}
+<p class="fs-sm text-muted mb-3" data-testid="import-guest-claims">
+    {{ 'pairs_and_teams.guest_claims.import_hint'|trans }}
+    <a href="{{ path('guest_claims') }}">{{ 'pairs_and_teams.guest_claims.entry_title'|trans }}</a>
+</p>

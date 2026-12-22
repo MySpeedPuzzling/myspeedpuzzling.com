@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineVenue;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ChangeOnlineRoundJoining;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueDoor;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
@@ -18,6 +19,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Value\VenueDoorPasscode;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
+use SpeedPuzzling\Web\Value\VenueDoorWho;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -54,6 +58,23 @@ final class OnlineVenueScene
         }
 
         return $venueId;
+    }
+
+    /**
+     * The venue's door (its default is Balanced: a name the list does not have waits for a host)
+     */
+    public static function door(MessageBusInterface $messageBus, VenueDoorPolicy $door): void
+    {
+        $messageBus->dispatch(new ChangeOnlineVenueDoor(self::ORGANIZATION, $door));
+    }
+
+    /**
+     * The door every venue had before its settings (2026-12-21): anybody may come, the passcode from everybody - a name
+     * the list does not have joins by the join link's rules
+     */
+    public static function anyoneWithThePasscode(): VenueDoorPolicy
+    {
+        return new VenueDoorPolicy(VenueDoorWho::Anyone, VenueDoorPasscode::Everyone, false, 0, false);
     }
 
     /**

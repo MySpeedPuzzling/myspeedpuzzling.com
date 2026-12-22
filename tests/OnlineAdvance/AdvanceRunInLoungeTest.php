@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
@@ -291,11 +292,15 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement("INSERT INTO online_entry (id, entry_id, active_device_id, review_status, first_seen_at) SELECT gen_uuid_v7(), id, :device, 'pending', :at FROM competition_participant_round WHERE participant_id = :arthur AND round_id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'device' => 'arthurs-phone', 'arthur' => self::ARTHUR, 'round' => self::MORNING]);
         // He solves this round live: the studio refuses him as anybody still solving (since 2026-12-20, venue-parts.md "As built: E2")
         self::assertSame(['drawn' => true, 'studio' => false, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
+        self::assertContains(self::ARTHUR, $this->stageWallOfTheHosts());
 
         $this->scene->sent();
 
         self::assertSame(['drawn' => false, 'studio' => false, 'organiser' => true, 'hostsOnly' => $this->nameOf(self::LATER)], $this->placesShowingArthur());
         self::assertNotContains(self::ARTHUR, $this->cameras(self::OLIVIA));
+        // The stage's Live scene shows everybody what its preview shows the hosts: never their camera (venue-parts.md §3 "As built: Live")
+        self::assertNotContains(self::ARTHUR, $this->stageWallOfTheHosts());
+        self::assertContains(self::NORA, $this->stageWallOfTheHosts());
     }
 
     /**
@@ -498,6 +503,19 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $bus->dispatch(new AnswerAdvanceRequest(self::EVENT, self::LATER, $request, AdvanceRunScene::HOST, true, self::NORA));
 
         self::assertSame(['online.board', 'online.people', 'online.venue'], $this->signalled());
+    }
+
+    /**
+     * @return list<string> participant ids
+     */
+    private function stageWallOfTheHosts(): array
+    {
+        $container = self::getContainer();
+        $container->get(EntityManagerInterface::class)->clear();
+        $round = $container->get(EntityManagerInterface::class)->find(CompetitionRound::class, self::MORNING);
+        self::assertInstanceOf(CompetitionRound::class, $round);
+
+        return array_column($container->get(LoungeWall::class)->forHosts($round, $container->get(OnlineRoundRepository::class)->ofRound(self::MORNING)), 'id');
     }
 
     /**

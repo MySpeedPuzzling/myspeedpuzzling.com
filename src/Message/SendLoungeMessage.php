@@ -23,6 +23,8 @@ readonly final class SendLoungeMessage implements SerializedByLock
         public null|string $participantId,
         public null|string $hostPlayerId,
         public string $text,
+        // A table's chat (F3): only who sits there or a host visiting it - the line's scope is `table:{id}`
+        public null|string $tableId = null,
     ) {
     }
 

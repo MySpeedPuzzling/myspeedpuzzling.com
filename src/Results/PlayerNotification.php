@@ -458,7 +458,9 @@ readonly final class PlayerNotification
     public function isGuestLinkNotification(): bool
     {
         return $this->notificationType === NotificationType::GuestLinkRequested
-            || $this->notificationType === NotificationType::GuestLinkAccepted;
+            || $this->notificationType === NotificationType::GuestLinkAccepted
+            || $this->notificationType === NotificationType::GuestClaimRequested
+            || $this->notificationType === NotificationType::GuestClaimAccepted;
     }
 
     /**
@@ -474,6 +476,14 @@ readonly final class PlayerNotification
     public function isPuzzlingTeamRenamedNotification(): bool
     {
         return $this->notificationType === NotificationType::PuzzlingTeamRenamed;
+    }
+
+    /**
+     * "<player> added you to results you solved together" - the target is the pair/team they are of now.
+     */
+    public function isResultsSharedNotification(): bool
+    {
+        return $this->notificationType === NotificationType::ResultsSharedWithYou;
     }
 
     public function isOfficialResultNotification(): bool

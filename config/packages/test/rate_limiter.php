@@ -48,6 +48,12 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // Tested with its own addresses (OnlineVenueDoorTest::testOneAddressDoesNotFillTheGuestsQueue)
+            'online_venue_requests' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'online_advance_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

@@ -1,25 +1,48 @@
 {#
     "Reveal the puzzles" in an online round's control room (docs/features/competitions-management/toolkit/
-    A-round-formats.md §4.3) - only for a round with puzzles waiting for the stopwatch start. UNTICKED on every load;
+    A-round-formats.md §4.3) - only for a round with puzzles waiting for the stopwatch start. The first part of the start
+    row, directly left of "Start in 10 s" (host quick wins, 2026-12-21): "Reveal <names> at GO". TICKED on a page drawn in
+    `waiting` and after a cancelled start (B3 of the February plan, 2026-12-21 - forgetting the tick turned the real start
+    into a test run); a test run is "Test start" (_online_control_test_start.html.twig). Never ticked on a page drawn
+    outside `waiting`: its hash is of another stopwatch state. Off by hand, both start buttons say "(test run)".
+    Drawn ticked by the server (no blip): every start of this page is the controller's (Stimulus actions, no form that
+    posts by itself), so before the lazy controller connects nothing can start without the reveal it shows. After a
+    ticked start's reveal (a Reset after the run) the controller hides the box and "Test start", as a reload would.
     online_control_controller.js sends `reveal=1` + `reveal_hash` with "Start in 10 s" / "Start at" when ticked (after a
-    confirm). The list lives in the page only - never in the control state or the public stopwatch topic.
+    confirm naming the puzzles - they can never be hidden again). The list lives in the page only - never in the control
+    state or the public stopwatch topic.
     Variables: reveal (SecretRevealPreview::byStopwatchStart()), reveal_hash, status (the round's screen),
     stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds()),
     round (the CompetitionRound - its stopwatch reveal delay > 0 changes the texts; 0 renders them as before)
 #}
 {% set delay = round.stopwatchRevealDelayMinutes %}
-<div class="border rounded p-3 mb-3" data-online-control-when="waiting" data-online-control-reveal {{ status != 'waiting' ? 'hidden' }}>
-    <div class="form-check mb-1">
+{% set count = reveal|length %}
+{% set names = reveal|map(item => item.name)|join(', ') %}
+{#- The names go in bold, escaped: the text is split at its placeholder, never printed raw -#}
+{% set label = (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.checkbox_delayed' : 'competition_toolkit.reveal_stopwatch.control.checkbox')|trans({'%puzzles%': '%puzzles%', '%minutes%': delay})|split('%puzzles%', 2) %}
+{#- Where each one comes out: once when they share it, else per puzzle -#}
+{% set scopes = [] %}
+{% for item in reveal %}
+    {% set scopes = scopes|merge([{name: item.name, scope: ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans}]) %}
+{% endfor %}
+{% set one_scope = scopes|reduce((carry, row) => carry is same as(null) or carry == row.scope ? row.scope : false, null) %}
+<div class="online-control-reveal" data-online-control-when="waiting" data-online-control-reveal {{ status != 'waiting' ? 'hidden' }}>
+    <div class="form-check mb-0">
         <input class="form-check-input" type="checkbox" id="online-control-reveal" autocomplete="off"
                data-online-control-target="revealCheckbox"
+               data-action="change->online-control#revealChanged"
                data-reveal-hash="{{ reveal_hash }}"
-               data-reveal-confirm="{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.confirm' : 'competition_toolkit.reveal_stopwatch.confirm')|trans({'%count%': reveal|length, '%minutes%': delay}) }}">
-        <label class="form-check-label fw-semibold" for="online-control-reveal">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.checkbox' : 'competition_toolkit.reveal_stopwatch.checkbox')|trans({'%count%': reveal|length, '%minutes%': delay}) }}</label>
+               data-reveal-delay-minutes="{{ delay }}"
+               data-reveal-confirm="{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.confirm_delayed' : 'competition_toolkit.reveal_stopwatch.control.confirm')|trans({'%count%': count, '%minutes%': delay, '%puzzles%': names}) }}"
+               aria-describedby="online-control-reveal-help"{{ status == 'waiting' ? ' checked' }}>
+        <label class="form-check-label" for="online-control-reveal">{{ label[0] }}<strong>{{ names }}</strong>{{ label[1]|default('') }}</label>
     </div>
-    <ul class="small mb-1 ps-4">
-        {% for item in reveal %}
-            <li>{{ item.name }} – <span class="text-muted">{{ ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
-        {% endfor %}
-    </ul>
-    <div class="form-text mt-0">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.help' : 'competition_toolkit.reveal_stopwatch.help')|trans({'%count%': reveal|length, '%minutes%': delay}) }}</div>
+    <p class="online-control-reveal-help" id="online-control-reveal-help">
+        {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
+        <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
+    </p>
+    {#- A start cancelled on another screen while this page shows a list confirmed for another stopwatch state (opened
+        during a countdown, a run), or a list refused: the tick stays off until a reload - never reloaded for the host
+        (live video, mic) -#}
+    <p class="online-control-reveal-reload" data-online-control-reveal-reload role="status" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.reload'|trans({'%count%': count}) }}</p>
 </div>

@@ -64,7 +64,8 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         // The suggested address ends with a whole word
         self::assertStringEndsWith('/play/riverbend-jigsaw', $crawler->filter('[data-venue-address]')->text());
         self::assertSame(6, strlen($crawler->filter('[data-venue-passcode]')->text()));
-        self::assertCount(1, $crawler->filter('.online-venue-qr svg'));
+        // The address's QR code (the door's own, with its key, is another one - OnlineVenueDoorPagesTest)
+        self::assertCount(1, $crawler->filter('.online-venue-qr svg')->reduce(static fn (Crawler $qr): bool => $qr->closest('[data-venue-door-qr]') === null));
         self::assertCount(1, $crawler->filter('dialog'));
 
         // For a label: the address with the passcode as text, the QR code as files
@@ -368,6 +369,12 @@ final class OnlineVenueHostPagesTest extends WebTestCase
                     self::assertSame($isTeam ? [OnlineVenueScene::PASSCODE] : [], $card->filter('[data-get-ready-passcode]')->extract(['data-online-join-copy-url-value']));
                     self::assertSame($isTeam, str_contains((string) $this->browser->getResponse()->getContent(), OnlineVenueScene::PASSCODE));
                     self::assertCount($isTeam ? 1 : 0, $card->filter('a[href^="' . $settings . '"]'));
+
+                    if ($page === $done) {
+                        // "All set": copying the check-in address is the page's one solid button, the rest outlines
+                        self::assertSame(['Copy'], $crawler->filter('main .btn-primary')->each(static fn (Crawler $button): string => trim($button->text())));
+                        self::assertCount(1, $card->filter('[data-get-ready-copy] button.btn-primary'));
+                    }
                 }
 
                 self::assertStringNotContainsString('Once the event is published', $crawler->text(), 'it is published');

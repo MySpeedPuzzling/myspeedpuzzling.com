@@ -205,6 +205,8 @@
         {% endif %}
     {% endif %}
 
+    {{ include('data_import/_photos_card.html.twig', {import_id: import.importId, photos: photos, csrf: csrf}, with_context = false) }}
+
     {# ---- Below a rule: the file, and what can be done with the import itself ---- #}
     <hr class="my-4">
 

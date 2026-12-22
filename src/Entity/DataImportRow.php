@@ -18,6 +18,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\DataImportRowKind;
 use SpeedPuzzling\Web\Value\DataImportRowState;
+use SpeedPuzzling\Web\Value\DataImport\ImportRowPhoto;
 
 /**
  * A row of a sheet of an import (docs/features/data-import/README.md "Data model"). Its key, state and outcomes are
@@ -117,6 +118,11 @@ class DataImportRow
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     public null|array $openQuestions = null;
+
+    /** What came of the photo the row links to (docs/features/data-import/photos.md) - null: not tried */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, nullable: true, enumType: ImportRowPhoto::class)]
+    public null|ImportRowPhoto $photo = null;
 
     #[Column(type: UuidType::NAME, nullable: true)]
     public null|UuidInterface $batchId = null;
@@ -226,6 +232,9 @@ class DataImportRow
     {
         $this->solvingTimeId = $solvingTimeId;
         $this->resultMadeAt = $now;
+        // A photo was for another result: this one may have its own
+        $this->photo = null;
+        $this->import->photosMayWait();
     }
 
     public function isQueuedIn(string $batchId): bool
@@ -324,6 +333,7 @@ class DataImportRow
      */
     public function undone(): void
     {
+        $this->photo = null;
         $this->solvingTimeId = null;
         $this->resultMadeAt = null;
         $this->state = DataImportRowState::Waiting;
@@ -348,6 +358,8 @@ class DataImportRow
     {
         $this->alreadyYoursHow = 'profile';
         $this->alreadyYoursSolvingTimeId = $solvingTimeId;
+        $this->photo = null;
+        $this->import->photosMayWait();
     }
 
     /**
@@ -553,5 +565,25 @@ class DataImportRow
 
         $this->parsed = $parsed;
         $this->sameAsRow = $sameAs;
+    }
+
+    public function photoSettled(ImportRowPhoto $photo, DateTimeImmutable $now): void
+    {
+        $this->photo = $photo;
+        $this->import->photosAlive($now);
+    }
+
+    /** An owned puzzle that was unlisted is in the collection now: a place for its photo */
+    public function unlistedOwnershipIsInCollection(): void
+    {
+        if ($this->solvingTimeId === null) {
+            $this->photo = null;
+            $this->import->photosMayWait();
+        }
+    }
+
+    public function photoTriedAgain(): void
+    {
+        $this->photo = null;
     }
 }

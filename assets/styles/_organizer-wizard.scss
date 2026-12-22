@@ -1416,6 +1416,18 @@ html:has(.wz-bar) {
     }
 }
 
+// An online event's registration rows, folded under "More options" - the rows inside keep the card's line
+.wz-extra--more {
+    padding-top: .25rem;
+    padding-bottom: .25rem;
+
+    .wz-extra {
+        padding-right: 0;
+        padding-left: 0;
+        border-top: 1px solid $mng-line;
+    }
+}
+
 .wz-extra > .wz-switch .form-check-label {
     font-weight: 500;
 }

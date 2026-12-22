@@ -27,8 +27,8 @@
     ]}) }}
 
     <div class="online-rounds-page online-stage pb-5">
-        <h1 class="h2 mb-1">{{ 'online_stage.title'|trans }}</h1>
-        <p class="h5 text-muted mb-2">{{ competition.name }}</p>
+        {#- The event's name: "Stage" is the active tab below (organizer-pages.md rule 4: say a thing once) #}
+        <h1 class="h2 mb-2">{{ competition.name }}</h1>
 
         {% if day is null %}
             <div class="alert alert-info online-rounds-prose" role="status" data-online-stage-missing="no_rounds">{{ 'online_stage.no_rounds'|trans }}</div>
@@ -46,7 +46,6 @@
                 </p>
             {% endif %}
 
-            <p class="online-rounds-prose small">{{ 'online_stage.intro'|trans }}</p>
             {% if not video %}
                 <div class="alert alert-info online-rounds-prose small" role="status" data-online-stage-missing="video">{{ 'online_stage.video_unavailable'|trans }}</div>
             {% endif %}
@@ -79,42 +78,50 @@
                         <div class="online-stage-preview" data-online-stage-target="preview"></div>
                         <p class="small mb-2" data-online-stage-target="previewLine" role="status"></p>
 
+                        {#- What fits now (StageHostView `suggested`) - shown while another scene is on #}
+                        <button type="button" class="btn btn-primary online-stage-suggest" data-online-stage-target="suggest" data-action="online-stage#suggestedScene" hidden></button>
                         <div class="online-stage-scenes" role="group" aria-label="{{ 'online_stage.scenes.label'|trans }}">
-                            {% for scene in ['host', 'presentation', 'results', 'break'] %}
+                            {% for scene in ['host', 'live', 'presentation', 'results', 'break'] %}
                                 <button type="button" class="btn btn-outline-primary" data-online-stage-scene="{{ scene }}" data-action="online-stage#scene" aria-pressed="false">{{ ('online_stage.scenes.' ~ scene)|trans }}</button>
                             {% endfor %}
                         </div>
                         {% if advance_held > 0 %}<p class="small mb-2" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }}</p>{% endif %}
 
+                        {#-
+                            One row in the order of the steps (organizer-pages.md rule 2): the own camera and microphone, then
+                            Go live / Off air - one solid button at a time, the next step (online_stage_controller.js render():
+                            nextStep()); one row keeps Mute and Off air on the first screen
+                        #}
                         <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.controls.label'|trans }}">
-                            <button type="button" class="btn btn-primary" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>
+                            {% if video %}
+                                <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
+                                <button type="button" class="btn btn-outline-primary" data-online-stage-target="join" data-action="online-stage#join" hidden>{{ 'online_stage.me.join'|trans }}</button>
+                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="leave" data-action="online-stage#leave" hidden>{{ 'online_stage.me.leave'|trans }}</button>
+                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="mute" data-action="online-stage#toggleMute" aria-pressed="false" hidden>{{ 'online_stage.me.mute'|trans }}</button>
+                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="camera" data-action="online-stage#toggleCamera" hidden>{{ 'online_stage.me.camera_off'|trans }}</button>
+                            {% endif %}
+                            <button type="button" class="btn {{ video ? 'btn-outline-primary' : 'btn-primary' }}" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>
                             <button type="button" class="btn btn-outline-danger" data-online-stage-target="offAir" data-action="online-stage#offAir" hidden>{{ 'online_stage.controls.off_air'|trans }}</button>
-                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="back" data-action="online-stage#back">{{ 'online_stage.controls.back'|trans }}</button>
-                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="next" data-action="online-stage#next">{{ 'online_stage.controls.next'|trans }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="back" data-action="online-stage#back" hidden>{{ 'online_stage.controls.back'|trans }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="next" data-action="online-stage#next" hidden>{{ 'online_stage.controls.next'|trans }}</button>
+                            {% if video %}
+                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="share" data-action="online-stage#share" hidden>{{ 'online_stage.me.share'|trans }}</button>
+                                <button type="button" class="btn btn-outline-secondary" data-online-stage-target="stopShare" data-action="online-stage#stopShare" hidden>{{ 'online_stage.me.stop_share'|trans }}</button>
+                            {% endif %}
                         </div>
 
                         {% if video %}
-                            <section class="online-stage-me" aria-labelledby="online-stage-me-title">
-                                <h2 class="h6" id="online-stage-me-title">{{ 'online_stage.me.title'|trans }}</h2>
-                                <video class="online-stage-self" data-online-stage-target="selfVideo" muted playsinline autoplay aria-hidden="true" hidden></video>
-                                <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.me.title'|trans }}">
-                                    <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
-                                    <button type="button" class="btn btn-outline-primary" data-online-stage-target="join" data-action="online-stage#join" hidden>{{ 'online_stage.me.join'|trans }}</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="leave" data-action="online-stage#leave" hidden>{{ 'online_stage.me.leave'|trans }}</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="mute" data-action="online-stage#toggleMute" aria-pressed="false" hidden>{{ 'online_stage.me.mute'|trans }}</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="camera" data-action="online-stage#toggleCamera" hidden>{{ 'online_stage.me.camera_off'|trans }}</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="share" data-action="online-stage#share" hidden>{{ 'online_stage.me.share'|trans }}</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="stopShare" data-action="online-stage#stopShare" hidden>{{ 'online_stage.me.stop_share'|trans }}</button>
-                                </div>
+                            <div class="online-stage-me">
                                 <p class="small mb-1" data-online-stage-target="shareNote">{{ 'online_stage.me.share_warning'|trans }}</p>
                                 <p class="small mb-1" data-online-stage-target="noShare" hidden>{{ 'online_stage.me.share_needs_computer'|trans }}</p>
                                 <div class="small mb-1" data-online-stage-target="screenTaken" hidden>
                                     <span>{{ 'online_stage.me.screen_taken'|trans }}</span>
                                     <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-action="online-stage#shareInstead">{{ 'online_stage.me.share_instead'|trans }}</button>
                                 </div>
+                                <video class="online-stage-self" data-online-stage-target="selfVideo" muted playsinline autoplay aria-hidden="true" hidden></video>
                                 {{ include('online_stage/_lounge_sound.html.twig', {controller: 'online-stage', label: 'online_stage.lounge.title'}, with_context: false) }}
                                 <div class="online-stage-room" data-online-stage-target="room" hidden></div>
-                            </section>
+                            </div>
                             {#- People on the stage (venue-parts.md §3): who is asked and who stands there, "Thank you" -
                                 asked from the lounge's lists on the moderation page -#}
                             <section class="online-stage-guests mt-3" aria-labelledby="online-stage-guests-title">

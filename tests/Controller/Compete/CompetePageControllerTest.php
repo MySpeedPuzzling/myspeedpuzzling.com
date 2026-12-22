@@ -109,7 +109,20 @@ final class CompetePageControllerTest extends WebTestCase
         // policy's online competitions section; the participant still confirms it before taking part
         $consent = $crawler->filter('.compete-consent');
         self::assertStringContainsString('You can object by writing to support@myspeedpuzzling.com', $consent->text());
-        self::assertStringContainsString('I understand', $consent->filter('label[for="compete-consent"]')->text());
+        // Layered (2026-12-21): three lines, the full text word for word in a closed fold, the button is the confirmation
+        self::assertCount(3, $consent->filter('.compete-consent-summary > li'));
+        $fold = $consent->filter('details.compete-consent-details');
+        self::assertCount(1, $fold);
+        self::assertNull($fold->attr('open'), 'closed by default');
+        self::assertSame('What exactly is collected', trim($fold->filter('summary')->text()));
+        foreach (['30 days after they were taken', 'You can object by writing to support@myspeedpuzzling.com', 'a small photo every 30 seconds', 'is not recorded'] as $passage) {
+            self::assertStringContainsString($passage, $fold->text());
+        }
+        self::assertCount(0, $consent->filter('input[type="checkbox"]'), 'no box: the button itself confirms');
+        $button = $consent->filter('button[type="submit"][data-compete-target="consentButton"]');
+        self::assertSame('I understand - continue', trim($button->text()));
+        // Disabled until the page's script is there (an early tap would send the form as a plain GET, a reload)
+        self::assertNotNull($button->attr('disabled'));
         // The sentence for a team's phone holder waits hidden - the page may move to a pairs round without a reload
         $forTeams = $consent->filter('[data-compete-show="team"]');
         self::assertCount(1, $forTeams);
@@ -157,19 +170,15 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame("Tap here once - so you hear time's up and the screen stays on", $banner->filter('[data-compete-show="wakeTapTimeUp"]')->text());
         self::assertNotNull($banner->filter('[data-compete-show="wakeTapTimeUp"]')->attr('hidden'));
 
-        $hint = 'Try the set-up on your own any time before the round - nothing is sent.';
-
+        // The practice is a quiet text link (never a second button under "I'm ready") with no hint, and gone after the round
         foreach (['checklist', 'waiting'] as $screen) {
             $practice = $crawler->filter(sprintf('[data-compete-screen="%s"] .compete-practice-entry', $screen));
             self::assertCount(1, $practice, $screen);
-            self::assertStringContainsString($hint, $practice->text(), $screen);
+            self::assertSame('Try it first (1 minute)', trim($practice->text()), $screen);
+            self::assertSame('compete#startPractice', $practice->filter('button.btn-link')->attr('data-action'), $screen);
         }
 
-        $after = $crawler->filter('[data-compete-screen="after"] .compete-practice-entry');
-        self::assertCount(1, $after);
-        self::assertSame('compete#startPractice', $after->filter('button')->attr('data-action'), 'the practice is still there after the round');
-        self::assertStringNotContainsString($hint, $after->text());
-        self::assertCount(0, $after->filter('p'));
+        self::assertCount(0, $crawler->filter('[data-compete-screen="after"] .compete-practice-entry'));
     }
 
     public function testThePageIsNeverStoredIndexedOrPassedOnAndNeverNavigatesWithTurbo(): void

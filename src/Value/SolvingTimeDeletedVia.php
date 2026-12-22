@@ -25,4 +25,7 @@ enum SolvingTimeDeletedVia: string
     // An online round's result that went to the profile by itself, taken off again before the player touched it -
     // "Keep puzzling", the switch turned off, the official result taken back (AddOnlineResultToProfileHandler)
     case OnlineRound = 'online_round';
+    // A guest became the player: the solve both had saved stays once - the partner's result names the player now,
+    // the player's own copy went (docs/features/pairs-and-teams/guest-claims.md "One solve, one result")
+    case GuestLinkKeptPartnersResult = 'guest_link_partners_result';
 }

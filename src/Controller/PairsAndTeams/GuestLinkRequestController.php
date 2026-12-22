@@ -37,7 +37,7 @@ final class GuestLinkRequestController extends AbstractController
         assert($player !== null);
 
         return $this->render('pairs_and_teams/guest_link.html.twig', [
-            'link_request' => $this->getGuestLinkRequests->forTarget($requestId, $player->playerId),
+            'link_request' => $this->getGuestLinkRequests->forAnswerer($requestId, $player->playerId),
         ]);
     }
 }

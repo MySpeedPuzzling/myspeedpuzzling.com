@@ -9,6 +9,10 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineLoungeCamera;
+use SpeedPuzzling\Web\Entity\OnlineTable;
+use SpeedPuzzling\Web\Entity\OnlineTableSeat;
+use SpeedPuzzling\Web\Repository\OnlineTableRepository;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
@@ -50,15 +54,25 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   RealtimeKit a page shows that one only, and none while it is null);
  *   `seen`: the same video ids (`h:*` first - hosts' cameras) for the session's setCameras(): a camera not on it is
  *   neither subscribed nor drawn.
- * Tables (F3) and the stage (E) come here too.
+ * - `tables` (F3, LoungeTables - the read rule): the open tables by number `{id, number, name, knock, seats, knocks, hosts,
+ *   closesAtMs, countdownFromMs}` - `seats` / `knocks` participant ids whose seat counts now (never a name; `name` is the
+ *   opener's text, drawn by `textContent`), `hosts` how many hosts visit (the table says "A moderator is here");
+ *   `tablesOpenable`: whether "Open a table" may be offered (fewer than 25, not called back for a round). A viewer's own
+ *   table, with the video ids of who sits there, is tableOf() - told to them alone.
+ *
+ * The stage (E) comes here too.
  *
  * **Per viewer** (forViewer()): whom they blocked is left out of everything, and a camera that might show a puzzle the
  * viewer has still to solve today is left out of `cameras` and `seen` (cameraHidesASecret()).
  *
  * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string, connection: null|string}
- * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>, builtAtMs: int}
+ * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
+ * @phpstan-type LoungeTableRef array{id: string, number: int, name: null|string, knock: bool, seats: list<string>, knocks: list<string>, hosts: int, closesAtMs: int, countdownFromMs: null|int}
+ * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>, tables: list<LoungeTableRef>, tablesOpenable: bool, maxTables: int, maxSeats: int, builtAtMs: int}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
- * @phpstan-type LoungeCached array{venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
+ * @phpstan-type LoungeTableVideos array<string, string>
+ * @phpstan-type LoungeCached array{venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>, tableVideos: LoungeTableVideos, tablePlayers: array<string, string>, tableTidy: null|string}
+ * @phpstan-type LoungeOwnTable array{id: string, status: string, knocks: list<string>, voices: list<string>, cameras: list<string>, seats: array<string, null|string>, moderator: bool}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
  * reads the day's camera rows once (and the presence of their people: LiveVideoVoices::pagesAreGone(), LoungeCameraDevices::connectionsOf()), and
@@ -67,8 +81,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  */
 final readonly class LoungeVenue
 {
-    // v8: cameras (F2), kept as SharedAnswers does - never read an answer of a release before
-    public const string KEY_PREFIX = 'online_lounge.v8.';
+    // v8: cameras (F2), v9: tables (F3), kept as SharedAnswers does - never read an answer of a release before
+    public const string KEY_PREFIX = 'online_lounge.v9.';
     public const string GENERATION_KEY_PREFIX = 'online_lounge_generation.';
     public const int TTL_SECONDS = 1;
 
@@ -83,8 +97,98 @@ final readonly class LoungeVenue
         private LoungeAccess $loungeAccess,
         private LoungeCameraDevices $loungeCameraDevices,
         private LoungeLapsesTold $loungeLapsesTold,
+        private LoungeTables $loungeTables,
+        private OnlineTableRepository $onlineTableRepository,
         private ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * Something of the tables' rows to tidy (TidyOnlineTables) - a fingerprint of it, null: nothing (LoungeTablesTidy)
+     */
+    public function tableTidyOf(LoungeDay $day): null|string
+    {
+        return $this->cached($day)['tableTidy'];
+    }
+
+    /**
+     * The viewer's own table (F3), told to them alone - null when no seat or knock of theirs counts:
+     * `{id, status: sitting|knocking, knocks, voices, cameras, seats, moderator}`. Only for who sits there: the knocks
+     * waiting for an answer, `voices` (for the session's setVoices(): every host - a visiting one is heard - and the video
+     * ids of the others sitting there, less whom the viewer blocked), `cameras` (setCameras(): of those only a camera the
+     * hall shows this viewer now - `$hallCameras`, forViewer()'s own list, so every rule of the hall's cameras holds), `seats`
+     * (participant id => video id or null: their name comes from `people`; null = no video for them, a chat at the table),
+     * `moderator` = a host visits. A knocker learns only that they knock.
+     *
+     * @param list<string> $blocked player ids the viewer blocked
+     * @param list<LoungeCameraRef> $hallCameras the hall's cameras as forViewer() gives them to this viewer
+     * @param list<string> $blockers player ids who blocked the viewer - at a table a block counts both ways: neither is
+     *                               listed, heard nor seen by the other
+     * @return null|LoungeOwnTable
+     */
+    public function tableOf(LoungeDay $day, string $viewerParticipantId, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId, array $hallCameras = [], array $blockers = []): null|array
+    {
+        $cached = $this->cached($day);
+        $viewerParticipantId = strtolower($viewerParticipantId);
+
+        foreach ($cached['venue']['tables'] as $table) {
+            $knocking = in_array($viewerParticipantId, $table['knocks'], true);
+
+            if ($knocking) {
+                return ['id' => $table['id'], 'status' => 'knocking', 'knocks' => [], 'voices' => [], 'cameras' => [], 'seats' => [], 'moderator' => $table['hosts'] > 0];
+            }
+
+            if (!in_array($viewerParticipantId, $table['seats'], true)) {
+                continue;
+            }
+
+            $eitherWay = array_values(array_unique(array_map(strtolower(...), [...$blocked, ...$blockers])));
+            $hiddenByViewer = $eitherWay === []
+                ? []
+                : $this->hiddenAtTables($cached, $this->onlinePeopleDirectory->of($day->competitionId)['people'], $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId), $eitherWay);
+            $others = array_values(array_filter($table['seats'], static fn (string $id): bool => $id !== $viewerParticipantId && !isset($hiddenByViewer[$id])));
+            // A camera at the table is one the hall would show this viewer - the hall's own list for them (forViewer(): a
+            // host's stop, the person's Off, the connection, blocks both ways, a puzzle still to solve, AdvanceCamera),
+            // never a rule of its own
+            $shownInHall = [];
+
+            foreach ($hallCameras as $camera) {
+                if ($camera['kind'] === 'participant' && $camera['video'] !== null) {
+                    $shownInHall[strtolower($camera['id'])] = $camera['video'];
+                }
+            }
+
+            $voices = [LiveVideoVoices::EVERY_HOST];
+            $cameras = [LiveVideoVoices::EVERY_HOST];
+            $seats = [];
+
+            foreach ($others as $id) {
+                $video = $cached['tableVideos'][$id] ?? null;
+                $seats[$id] = $video;
+
+                if ($video === null) {
+                    continue;
+                }
+
+                $voices[] = $video;
+
+                if (($shownInHall[$id] ?? null) === $video) {
+                    $cameras[] = $video;
+                }
+            }
+
+            return [
+                'id' => $table['id'],
+                'status' => 'sitting',
+                'knocks' => array_values(array_filter($table['knocks'], static fn (string $id): bool => !isset($hiddenByViewer[$id]))),
+                'voices' => $voices,
+                'cameras' => $cameras,
+                'seats' => $seats,
+                'moderator' => $table['hosts'] > 0,
+            ];
+        }
+
+        return null;
     }
 
     /**
@@ -181,6 +285,9 @@ final readonly class LoungeVenue
      *
      * @param list<string> $blocked player ids the viewer blocked
      * @param null|string $viewerParticipantId the link's participant (null: only the blocks count)
+     * @param null|list<string> $blockers player ids who blocked the viewer (GetOnlinePeople::relationsOf() `blockers`;
+     *                                    null: read here) - their cameras are not shown, and at the tables a block counts
+     *                                    both ways
      * @return LoungeVenueAnswer
      */
     public function forViewer(
@@ -189,6 +296,7 @@ final readonly class LoungeVenue
         null|string $viewerParticipantId = null,
         null|CompetitionRound $viewerRound = null,
         null|string $viewerPlayerId = null,
+        null|array $blockers = null,
     ): array {
         $cached = $this->cached($day);
         $venue = $cached['venue'];
@@ -198,9 +306,56 @@ final readonly class LoungeVenue
             $venue = $this->withoutBlocked($day, $venue, $cached['identities'], $blocked, $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId));
         }
 
-        if ($viewerPlayerId !== null && $venue['cameras'] !== []) {
-            $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId));
+        // Who blocked the viewer: handed in (read with the viewer's other relations, no statement more) or read here once
+        // when there is a camera or a table it could hide
+        if ($blockers === null) {
+            $blockers = $viewerPlayerId !== null && ($venue['cameras'] !== [] || $venue['tables'] !== [])
+                ? $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId))
+                : [];
+        }
 
+        $blockers = array_map(strtolower(...), $blockers);
+
+        // Tables (F3): a block counts both ways at a table - whom the viewer blocked and who blocked them is not listed at
+        // any table (the count is of whom they see); the two never sit together (JoinOnlineTableHandler)
+        $eitherWay = array_values(array_unique([...$blocked, ...$blockers]));
+
+        if ($eitherWay !== [] && $venue['tables'] !== []) {
+            $hidden = $this->hiddenAtTables(
+                $cached,
+                $this->onlinePeopleDirectory->of($day->competitionId)['people'],
+                $viewerRound,
+                $viewerPlayerId === null ? null : strtolower($viewerPlayerId),
+                $eitherWay,
+            );
+
+            $self = $viewerParticipantId === null ? null : strtolower($viewerParticipantId);
+            $kept = [];
+
+            foreach ($venue['tables'] as $table) {
+                $seats = array_values(array_filter($table['seats'], static fn (string $id): bool => !isset($hidden[$id])));
+                $knocks = array_values(array_filter($table['knocks'], static fn (string $id): bool => !isset($hidden[$id])));
+                $theirs = $self !== null && (in_array($self, $table['seats'], true) || in_array($self, $table['knocks'], true));
+
+                // A table where somebody blocked either way sits or knocks is not listed at all (a join there is refused
+                // as "full or closed to you" - a listed table of 2 that refuses would hint at a hidden third), unless the
+                // viewer is at it themselves (a block made while both sat there)
+                if (!$theirs && (count($seats) !== count($table['seats']) || count($knocks) !== count($table['knocks']))) {
+                    continue;
+                }
+
+                // A table opened by somebody blocked either way: no name (the page says "Table 3"), as no line of theirs
+                if (isset($hidden['t:' . $table['id']])) {
+                    $table['name'] = null;
+                }
+
+                $kept[] = [...$table, 'seats' => $seats, 'knocks' => $knocks];
+            }
+
+            $venue['tables'] = $kept;
+        }
+
+        if ($viewerPlayerId !== null && $venue['cameras'] !== []) {
             if ($blockers !== []) {
                 $hidden = OnlinePeople::hiddenParticipants(
                     $this->onlinePeopleDirectory->of($day->firstRound()->competition->id->toString())['people'],
@@ -485,7 +640,7 @@ final readonly class LoungeVenue
     /**
      * The shared answer, with the cameras a host stopped and every camera row's video id - from one read of the rows
      *
-     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
+     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>, tableVideos: LoungeTableVideos, tablePlayers: array<string, string>, tableTidy: null|string}
      */
     private function build(LoungeDay $day): array
     {
@@ -547,12 +702,14 @@ final readonly class LoungeVenue
         $seen = array_values(array_unique($seen));
 
         $openVoices = $this->loungeAccess->countingAmong($day, $this->liveVideoVoices->open($day->scope));
+        ['tables' => $tables, 'videos' => $tableVideos, 'players' => $tablePlayers, 'tidy' => $tableTidy, 'changesAtMs' => $tablesChangeAtMs] = $this->tables($day);
+        $changesAtMs = array_filter([$this->loungeAccess->nextChangeAt($day), $tablesChangeAtMs], is_int(...));
 
         $venue = [
             'open' => $open,
             'opensAtMs' => RoundClock::milliseconds($day->opensAt),
             'closesAtMs' => RoundClock::milliseconds($day->closesAt()),
-            'changesAtMs' => $this->loungeAccess->nextChangeAt($day),
+            'changesAtMs' => $changesAtMs === [] ? null : min($changesAtMs),
             'chat' => $day->chat()->value,
             'handsForced' => $day->handsForced(),
             'maxVoices' => LoungeVoices::MAX_OPEN,
@@ -564,6 +721,10 @@ final readonly class LoungeVenue
             'heard' => LiveVideoVoices::listOf($openVoices),
             'cameras' => $cameras,
             'seen' => [LiveVideoVoices::EVERY_HOST, ...$seen],
+            'tables' => $open ? $tables : [],
+            'tablesOpenable' => $open && LoungeTables::countingTowardsTheCap($tables) < LoungeTables::MAX_TABLES && $this->loungeTables->mayOpenNow($day),
+            'maxTables' => LoungeTables::MAX_TABLES,
+            'maxSeats' => LoungeTables::MAX_SEATS,
             'builtAtMs' => $builtAtMs,
         ];
 
@@ -580,7 +741,132 @@ final readonly class LoungeVenue
             }
         }
 
-        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'turnedOff' => $turnedOff, 'identities' => $identities, 'devices' => $devices, 'lapsed' => $this->loungeLapsesTold->untold($day->scope, $lapsed)];
+        return [
+            'venue' => $venue,
+            'stopped' => self::stoppedIn($rows),
+            'turnedOff' => $turnedOff,
+            'identities' => $identities,
+            'devices' => $devices,
+            'lapsed' => $this->loungeLapsesTold->untold($day->scope, $lapsed),
+            'tableVideos' => $tableVideos,
+            'tablePlayers' => $tablePlayers,
+            'tableTidy' => $tableTidy,
+        ];
+    }
+
+    /**
+     * Who at the tables the viewer must not see: the directory's rule (OnlinePeople::hiddenParticipants() - a blocked
+     * person and their pair or team) and, for somebody the directory does not list (an event's person entered in no
+     * round), their player read from their seat - **never listed by a block**, whoever they are
+     *
+     * @param LoungeCached $cached
+     * @param list<OnlinePersonRow> $people
+     * @param list<string> $players player ids (blocked by the viewer, or who blocked the viewer)
+     * @return array<string, true> participant ids
+     */
+    private function hiddenAtTables(array $cached, array $people, null|CompetitionRound $viewerRound, null|string $viewerPlayerId, array $players): array
+    {
+        if ($players === []) {
+            return [];
+        }
+
+        $players = array_map(strtolower(...), $players);
+        $hidden = OnlinePeople::hiddenParticipants($people, $viewerRound, $viewerPlayerId, $players);
+
+        foreach ($cached['tablePlayers'] as $participantId => $playerId) {
+            if (in_array($playerId, $players, true)) {
+                $hidden[$participantId] = true;
+            }
+        }
+
+        return $hidden;
+    }
+
+    /**
+     * The open tables of the shared answer (LoungeTables - two statements, one without tables), the video ids of whoever
+     * sits there (their number of the day, from the event's directory), what of the rows wants tidying and when the tables
+     * change by the clock alone
+     *
+     * @return array{tables: list<LoungeTableRef>, videos: LoungeTableVideos, players: array<string, string>, tidy: null|string, changesAtMs: null|int}
+     */
+    private function tables(LoungeDay $day): array
+    {
+        $worked = $this->loungeTables->worked($day, $this->onlineTableRepository->notClosedOf($day->scope));
+
+        if ($worked['open'] === [] && $worked['due'] === []) {
+            return ['tables' => [], 'videos' => [], 'players' => [], 'tidy' => null, 'changesAtMs' => null];
+        }
+
+        $numbers = [];
+        $dayOfVideo = LiveVideoScope::day($day->firstRound());
+
+        foreach ($this->onlinePeopleDirectory->of($day->competitionId)['people'] as $row) {
+            if (isset($row['numbers'][$dayOfVideo])) {
+                $numbers[$row['id']] = $row['numbers'][$dayOfVideo];
+            }
+        }
+
+        $idsOf = static fn (array $seats): array => array_map(
+            static fn (OnlineTableSeat $seat): string => strtolower((string) $seat->participant?->id->toString()),
+            $seats,
+        );
+        $tables = [];
+        $videos = [];
+        $players = [];
+        $tidy = array_map(static fn (OnlineTable $table): string => 'c' . $table->id->toString(), $worked['due']);
+
+        foreach ($worked['open'] as $open) {
+            $seats = $idsOf($open['seats']);
+
+            foreach ($seats as $id) {
+                if (isset($numbers[$id])) {
+                    $videos[$id] = $numbers[$id];
+                }
+            }
+
+            foreach ([...$open['seats'], ...$open['knocks']] as $seat) {
+                $player = $seat->participant?->player?->id->toString();
+
+                if ($player !== null) {
+                    $players[strtolower($seat->participant->id->toString())] = strtolower($player);
+                }
+            }
+
+            // The table's name is its opener's text: hidden from whoever blocked them, like their chat lines (key `t:{table}`)
+            $opener = $open['table']->openedBy?->player?->id->toString();
+
+            if ($opener !== null) {
+                $players['t:' . $open['table']->id->toString()] = strtolower($opener);
+            }
+
+            foreach ($open['stale'] as $seat) {
+                $tidy[] = 's' . $seat->id->toString();
+            }
+
+            if ($seats === [] && $open['table']->emptySince === null) {
+                $tidy[] = 'e' . $open['table']->id->toString();
+            }
+
+            $tables[] = [
+                'id' => $open['table']->id->toString(),
+                'number' => $open['table']->number,
+                'name' => $open['table']->name,
+                'knock' => $open['table']->knockFirst,
+                'seats' => $seats,
+                'knocks' => $idsOf($open['knocks']),
+                'hosts' => count($open['visits']),
+                'closesAtMs' => $open['closesAtMs'],
+                'countdownFromMs' => $open['countdownFromMs'],
+            ];
+        }
+
+        return [
+            'tables' => $tables,
+            'videos' => $videos,
+            'players' => $players,
+            'tidy' => $tidy === [] ? null : substr(sha1(implode(',', $tidy)), 0, 16),
+            'changesAtMs' => $this->loungeTables->nextChangeAtMs($worked['open']),
+        ];
     }
 
     public function forget(string $scope): void

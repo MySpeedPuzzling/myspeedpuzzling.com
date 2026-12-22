@@ -47,6 +47,12 @@ final class OnlineReadyScriptTest extends TestCase
             ],
             'refused' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 17],
             'stillAsking' => false,
+            // Without the "I'm ready" step (ready-step.md): whose page is open now, whatever "ready" says
+            'present' => [
+                'opened' => ['text' => '140 of 150 here', 'missing' => true],
+                'everybody' => ['text' => '150 of 150 here', 'missing' => false],
+                'neverReady' => ['text' => '3 of 4 here', 'missing' => true],
+            ],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

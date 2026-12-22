@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
+- [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
+- [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)
+- [ ] The data import calling the player back with these candidates
+- [x] "Who solved these?" for many results at once (My data, 2026-12-21)
+- [ ] "Who solved these?": walk it on a phone and in both apps (ticks, bar above the tab bar, the picker)
+- [ ] Puzzle Tracker tags typed together (`#PairsSpeed#SpeedPuzzling`) are read as one tag - split them
+- [ ] Widening the teammates' duplicate detection to near copies (1-10 s apart)
+- [ ] Look at the entry card, the list and the preview on a phone and in both apps
+
 ## Online venue - pairs and teams at check-in (`docs/features/online-competitions/venue-parts.md` §9 "As built", 2026-12-20)
 - [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
 - [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet
@@ -28,7 +38,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - setting an event up (`docs/features/online-competitions/venue.md` §3, 2026-12-20)
 
-- [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first
+- [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first (decided 2026-12-21, B3 of the February plan: preset on the control room and the Round Stopwatch of rounds with online timing, beside a "Test start" button - §4.3; the proposal itself is still open)
 - [ ] Puzzle search understands a brand and a piece count ("ravensburger 500" finds nothing): one place, `PuzzleSearchQuery` / `SearchPuzzle`, for every picker - with ranking and performance tests
 - [ ] A guest's "taken out for the rest of the event" record (`LiveVideoBan`) stays as long as the event: delete it some time after the event's end, then shorten the sentence in the privacy policy
 - [ ] A round added by hand to an event of an organisation with a venue starts as "Simple timer", without camera and live video - the wizard's rounds get the venue's settings (`OnlineRoundSettingsFormData::proposed()`)
@@ -72,7 +82,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The moderation page's Ban (`TakePersonOutOfVenue`) leaves the person's stage and studio invitations `joined` until a page notices - call `RemovedGuestsLeave` there too (part F's handler)
 - [x] A studio guest left alone when the host's page is gone: ended like a "Thank you" after 3 minutes without the host's studio page (2026-12-21, venue.md §2.6 "A host who is gone") - the threshold and "end, or only say it louder" are Jan's to confirm
 - [x] "Use only this device" ends the old device's studio key (2026-12-21, `StudioGuestTakenOver`: any move of the entry to another device deletes the studio participant, the invitation stays for "Go back to the studio")
-- [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
+- [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one = scene Live, 2026-12-21), PDF → pictures (pdf.js)
+- [ ] Scene Live: order the puzzle cameras by progress ("closest to the end") once a cheap fact for it exists - today the directory's order (venue-parts.md §3 "As built: Live")
 - [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
 - [x] "Duplicate" copies the slide deck (2026-12-21, `DuplicateCompetitionHandler::copySlides()`: own files, order and "Not before the start" kept, the stage itself not)
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
@@ -137,7 +148,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
 - [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
 - [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
-- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [x] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - PR #1113, venue-parts.md §4 "As built: F3"
+- [ ] F3: Report / Hide on a table's chat lines and on knock names (the hall chat has both; at a table only Leave and the hosts' Delete)
+- [ ] F3: the device's own "Hide" set of the hall (`hidden`) is not applied to a table's seats, knocks and lines
+- [ ] F3: a host's visit needs live video for the day (the visit card stands under `canListen`); on a day without it the visit is shown to the table, but closing the page does not end it - only Leave the table does
+- [ ] F3: the phone tab row (Lounge / Results / Tables / Chat) of the design - tables are a section of the lounge card until F1/F2 get tabs
+- [ ] F3: a lounge camera at a table shows to the others there ~9 s after they sit down (F2's camera rule: only while the hall answer shows it) - measure on phones, shorten if it matters
+- [ ] F3: walk it in the iOS and Android shells (table microphone, Back while at a table, the keyboard of the table chat)
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
@@ -389,6 +406,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Live results per division (the board ranks the whole round today).
 - [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
       "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A Done on a clock never synced (`clock_unsure` without seconds, `docs/features/online-competitions/ready-step.md`)
+      is never confirmed by itself, but `OnlineWaitsForHost` does not know it (it reads finish events only, no `rtt_ms`
+      nor the device's ready): the board says "just now", the page "saved", until a host decides. Fold it in.
 - [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
       none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
       not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
@@ -2491,6 +2511,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (docs/features/barcode-scanner/README.md §5.12).
 - [ ] Make Notification settings easier to find on desktop: the cog straight in the bell's dropdown, not only after Show
       all. Promised to Sarah (MSP #721, follow-up F362).
+- [x] Home feed: the place on a finish card ("5th of 17") counts players with a private profile, the puzzle page does
+      not - leave them out in FeedFactsCalculator (a pair/team only when every member is private) and recompute the
+      stored rows. Promised to Šárka (MSP #737, follow-up F378).
+- [x] Insights → Pairs and teams: the latest line-ups first, 5 pairs and 5 teams and the rest under "Show 10 more", find
+      someone / set up a team, the comparison with the solo paces behind a switch that is off. Tell Allison once it is
+      live (MSP #753, follow-up F393).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

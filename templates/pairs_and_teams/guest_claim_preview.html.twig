@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'pairs_and_teams.guest_claims.preview_title'|trans({'%guest%': preview.guestName}) }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+{% include '_return_back_button.html.twig' with {fallbackUrl: path('guest_claims'), fallbackTitle: 'pairs_and_teams.guest_claims.title'|trans} %}
+
+<h1 class="h3 mb-2"><i class="bi bi-person-check me-2"></i>{{ 'pairs_and_teams.guest_claims.preview_title'|trans({'%guest%': preview.guestName}) }}</h1>
+<p class="lead fs-6">
+    {{ 'pairs_and_teams.guest_claims.preview_lead'|trans({'%player%': preview.partnerLabel, '%guest%': preview.guestName, '%count%': preview.results|length}) }}
+    <a href="{{ path('player_profile', {playerId: preview.partnerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
+</p>
+
+<div class="alert alert-info fs-sm" data-testid="guest-claim-confirm-note">
+    <i class="bi bi-info-circle me-1"></i>{{ 'pairs_and_teams.guest_claims.confirm_note'|trans({'%player%': preview.partnerLabel}) }}
+</div>
+
+{{ include('pairs_and_teams/_guest_doubles.html.twig', {doubles: preview.doubles, own: true, partner: preview.partnerLabel, player: ''}) }}
+
+{% if preview.pending %}
+    <div class="alert alert-secondary fs-sm">{{ 'pairs_and_teams.guest_claims.waiting'|trans({'%player%': preview.partnerLabel}) }}</div>
+{% else %}
+    <form action="{{ path('guest_claim_ask', {partnerId: preview.partnerId}) }}" method="post" class="d-flex flex-wrap gap-2 mb-4">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) }}">
+        <input type="hidden" name="guest" value="{{ preview.guestKey }}">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>{{ 'pairs_and_teams.guest_claims.ask'|trans({'%player%': preview.partnerLabel}) }}</button>
+        <a class="btn btn-outline-secondary" href="{{ path('guest_claims') }}">{{ 'pairs_and_teams.guest_claims.not_me'|trans }}</a>
+    </form>
+{% endif %}
+
+{{ include('pairs_and_teams/_guest_results.html.twig', {results: preview.results, testid: 'guest-claim-results'}) }}
+{% endblock %}

@@ -99,7 +99,10 @@ export class CompeteVideoPage {
         this.people = people ?? new PeopleDirectory({ load: () => this.api.people(), serverNow });
         this.video = createVideo({
             people: this.people,
-            requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
+            // A table of the lounge (F3) is its own room, asked for with its own key
+            requestToken: (room, role, tableId = null) => (room === 'table'
+                ? this.api.tableVideoToken({ deviceId: this.deviceId, tableId, role })
+                : this.api.videoToken({ deviceId: this.deviceId, room, role })),
             audioContext,
             containers: {
                 audio: this.parts.get('audio') ?? null,
@@ -127,7 +130,7 @@ export class CompeteVideoPage {
      * Before the screen is shown: the phone's place in the hall. Returns whether live video holds the camera.
      *
      * @param {object} input   {state, screen, view, serverNowMs, ready, claimPending, takenOver, preview, linkDead,
-     *                         secondScreen, cameraStatus, cameraTrack, practice, otherDeviceActive}
+     *                         secondScreen, cameraStatus, cameraTrack, cameraSwitching, practice, otherDeviceActive}
      */
     plan(input) {
         this.input = input;
@@ -189,6 +192,8 @@ export class CompeteVideoPage {
             publish: hall.publish,
             // The very track the frame grabber reads (camera.js)
             camera: input.cameraTrack ?? null,
+            // Switch camera during the round: the publication waits for the other camera (replaceTrack), never goes
+            holdCamera: input.cameraSwitching === true,
             strip: strip.tiles,
             hostVideo: hall.room === 'screen',
             studio: studioWanted(this.studio),
@@ -312,10 +317,10 @@ export class CompeteVideoPage {
 
     /**
      * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, whether
-     * its hosts are heard (compete_video_runtime.js stage())
+     * its hosts are heard (compete_video_runtime.js stage()); the Live scene's puzzle cameras in `puzzleContainer`
      */
-    stage({ cameras = [], screen = null, live = false, container = null } = {}) {
-        this.video.stage?.({ cameras, screen, live, container });
+    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null } = {}) {
+        this.video.stage?.({ cameras, screen, live, container, puzzles, puzzleContainer });
         this.requestRender();
     }
 
@@ -358,10 +363,12 @@ export class CompeteVideoPage {
         cameraAsOfMs = null,
         tiles = [],
         owns = false,
+        table = null,
+        onTableRefused = null,
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles, table, onTableRefused });
         this.requestRender();
     }
 
@@ -494,8 +501,9 @@ export class CompeteVideoPage {
         field('videoSpeaking', speaking.length > 0 && speaking[0] !== '' ? t('video_host_speaking_name', { name: speaking[0] }) : t('video_host_speaking'));
         shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown);
 
-        // The others
-        shown('videoStrip', strip.shown);
+        // The others - the strip only once it has a camera to show (2026-12-21): "0 other participants · No other cameras
+        // yet" was one more box saying "nothing here", against the ready count above it. What is sent stays the plan's
+        shown('videoStrip', strip.shown && snapshot.cameras > 0);
         shown('videoStripTiles', strip.tiles);
         shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
         field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));

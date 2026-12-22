@@ -281,6 +281,67 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertSame([3723], array_column($phone['rows'], 'seconds'));
     }
 
+    /**
+     * The scene Live (venue-parts.md §3 "As built: Live"): the hosts' page suggests Host before the start, Live while a
+     * round runs, Results after it; in Live the preview has the board and the puzzle wall - everybody still solving,
+     * the hosts see them all
+     */
+    public function testTheHostsGetTheSuggestedSceneAndLivesWall(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', self::BASE . '/state');
+        $before = $this->json($browser);
+        self::assertSame('host', $before['suggested'] ?? null, 'before the start');
+        self::assertSame([], $before['wall'] ?? null, 'not Live: no wall');
+
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection($browser)->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $browser->getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $browser->request('GET', self::BASE . '/state');
+        self::assertSame('live', $this->json($browser)['suggested'] ?? null, 'while it runs');
+        // The wall's rule is the lounge's: live video and "Participants see each other" - what a finisher would get
+        $this->connection($browser)->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        foreach ([['act' => 'scene', 'scene' => 'live', 'version' => 0], ['act' => 'go_live', 'version' => 1]] as $click) {
+            $this->post($browser, $click + ['day' => self::DAY]);
+            self::assertResponseIsSuccessful();
+        }
+
+        $state = $this->json($browser);
+        self::assertSame('live', $state['scene'] ?? null);
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $state['wall'] ?? null, 'who still solves - not who finished');
+        $results = $state['results'] ?? null;
+        self::assertIsArray($results);
+        self::assertIsArray($results['board']);
+
+        // Off air with Live chosen: the phones get nothing of the wall (ApiStageControllerTest), the hosts' preview keeps it -
+        // a host checks Live before going on air (review, 12-21)
+        $this->post($browser, ['act' => 'off_air', 'version' => 2, 'day' => self::DAY]);
+        self::assertResponseIsSuccessful();
+        $offAir = $this->json($browser);
+        self::assertSame('live', $offAir['scene'] ?? null, 'Live still chosen');
+        self::assertFalse($offAir['live'] ?? null);
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $offAir['wall'] ?? null, 'Off air: the preview still shows the hosts the puzzle cameras');
+
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $browser->request('GET', self::BASE . '/state');
+        $after = $this->json($browser);
+        self::assertSame('results', $after['suggested'] ?? null, 'after the end');
+        self::assertSame([], $after['wall'] ?? null, 'the round over: nobody on the wall');
+    }
+
     public function testSlidesArePicturesOnly(): void
     {
         $browser = self::createClient();

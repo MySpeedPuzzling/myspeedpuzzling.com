@@ -82,6 +82,66 @@
         </div>
     </section>
 
+    {#- F3: the lounge's tables (venue-parts.md §4 "Tables"): who sits where, Visit (everybody at the table sees "A moderator is
+        here" - never silent), the visited table's chat, "Call tables back". A table's name is a person's text: escaped. The
+        visited table's room is joined by online_table_visit_controller.js outside these lists ([data-moderation-visiting]) -#}
+    {% set visiting = view.visiting %}
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-tables-title" data-moderation-tables>
+        <div class="card-body">
+            <h2 class="h5" id="moderation-tables-title">{{ 'online_moderation.tables.title'|trans({'%count%': view.tables|length}) }}</h2>
+            {% if view.tables is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.tables.empty'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled mb-2">
+                    {% for table in view.tables %}
+                        <li class="mb-2" data-moderation-table="{{ table.id }}">
+                            <strong class="online-moderation-text">{{ table.name is null ? 'online_moderation.tables.number'|trans({'%number%': table.number}) : 'online_moderation.tables.named'|trans({'%number%': table.number, '%name%': table.name}) }}</strong>
+                            <span class="small text-body-secondary ms-1">{{ 'online_moderation.tables.seats'|trans({'%count%': table.seats|length, '%max%': view.venue.maxSeats}) }}{% if table.knock %} · {{ 'online_moderation.tables.knock_first'|trans }}{% endif %}{% if table.knocks is not empty %} · {{ 'online_moderation.tables.knocking'|trans({'%count%': table.knocks|length}) }}{% endif %}{% if table.hosts > 0 %} · {{ 'online_moderation.tables.moderator'|trans }}{% endif %}{% if table.closing %} · {{ 'online_moderation.tables.closing'|trans }}{% endif %}</span>
+                            {% if table.seats is not empty %}<div class="small online-moderation-text">{{ table.seats|map(id => view.names[id] ?? 'online_moderation.unknown'|trans)|join(', ') }}</div>{% endif %}
+                            {% if visiting == table.id %}
+                                {{ moderation.act_form(act, day, 'leave_table', 'online_moderation.tables.leave'|trans, {table_id: table.id}, 'btn-primary') }}
+                            {% else %}
+                                {{ moderation.act_form(act, day, 'visit_table', 'online_moderation.tables.visit'|trans, {table_id: table.id}) }}
+                            {% endif %}
+                            {{ moderation.act_form(act, day, 'close_table', 'online_moderation.tables.close'|trans, {table_id: table.id}, 'btn-outline-danger') }}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {{ moderation.act_form(act, day, 'call_tables_back', 'online_moderation.tables.call_back'|trans, {}, 'btn-outline-danger') }}
+                <p class="small text-body-secondary mt-1 mb-0">{{ 'online_moderation.tables.call_back_help'|trans }}</p>
+            {% endif %}
+
+            {% if visiting is not null %}
+                <div class="mt-3" data-moderation-visiting="{{ visiting }}">
+                    <h3 class="h6">{{ 'online_moderation.tables.chat'|trans }}</h3>
+                    <form method="post" action="{{ act }}" class="mb-2" data-online-messages-answer>
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                        <input type="hidden" name="day" value="{{ day.scope }}">
+                        <input type="hidden" name="act" value="host_message">
+                        <input type="hidden" name="table_id" value="{{ visiting }}">
+                        <label class="form-label small fw-semibold mb-1" for="moderation-table-chat-text">{{ 'online_moderation.tables.write'|trans }}</label>
+                        <textarea class="form-control form-control-sm" id="moderation-table-chat-text" name="text" rows="2" maxlength="500" required></textarea>
+                        <button type="submit" class="btn btn-sm btn-primary mt-1">{{ 'online_moderation.chat.send'|trans }}</button>
+                    </form>
+                    {% if view.tableChat is empty %}
+                        <p class="text-body-secondary small mb-0">{{ 'online_moderation.chat.empty'|trans }}</p>
+                    {% else %}
+                        <ul class="list-unstyled mb-0">
+                            {% for line in view.tableChat %}
+                                <li class="mb-1{{ line.deleted ? ' text-body-secondary' }}" data-moderation-table-line="{{ line.id }}">
+                                    <span class="small text-body-secondary">{{ line.at|date('H:i', timezone) }}</span>
+                                    <strong>{{ line.host ? 'online_moderation.from_host'|trans : (view.names[line.from] ?? 'online_moderation.unknown'|trans) }}</strong>
+                                    {% if line.deleted %}<em>{{ 'online_moderation.chat.deleted'|trans }}</em>{% else %}<span class="online-moderation-text">{{ line.text }}</span>
+                                        {{ moderation.act_form(act, day, 'delete_message', 'online_moderation.chat.delete'|trans, {message_id: line.id, table_id: visiting}, 'btn-link p-0 ms-1') }}{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
     <section class="card shadow-sm mb-3" aria-labelledby="moderation-waiting-title">
         <div class="card-body">
             <h2 class="h5" id="moderation-waiting-title">{{ 'online_moderation.waiting.title'|trans }}</h2>

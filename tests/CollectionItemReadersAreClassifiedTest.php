@@ -72,7 +72,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Repository/CopyPhotoRepository.php' => 'A photo belongs to one item.',
         'Services/CollectionItemRows.php' => 'Copies and moves what the given items hold - the caller chose them.',
         'Services/OrganizationCollections/OrganizationCollectionHolders.php' => self::ONE_COLLECTION . ' A hand-over moves the items of the organization\'s collection given.',
-        'Repository/DataImportRowRepository.php' => 'A re-read import asks whether a puzzle it put into the main collection is still there: that one only.',
+        'Repository/DataImportRowRepository.php' => 'A re-read import asks whether a puzzle it put into the main collection is still there: that one only. The photos of an import ask for the owner\'s puzzle in it.',
         'Services/DataImport/ImportRowAnswers.php' => self::LIMIT_ONLY,
         'Services/DataImport/Reading/CopiesReader.php' => self::LIMIT_ONLY,
         'Services/AwaitedPuzzles.php' => self::FINISHED,
@@ -116,7 +116,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetWhoAddedPuzzles.php' => [1, 'A name per item id for a list the caller already has - a finished item adds nothing to it.'],
         'Query/GetYourCopy.php' => [1, 'One item of the owner\'s.'],
         'Query/SearchPuzzle.php' => [1, 'The main collection, where nothing is finished.'],
-        'Repository/DataImportRowRepository.php' => [1, 'The main collection, where nothing is finished.'],
+        'Repository/DataImportRowRepository.php' => [3, 'The main collection, where nothing is finished.'],
     ];
 
     /** @var null|array<string, string> the tests read the same files - scanned once */

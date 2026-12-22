@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Services\PrivateAddress;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -89,8 +90,11 @@ final class PrivateAddressCanaryTest extends WebTestCase
         'e' => ['ResultImageController' => 'opens one picture - no page'],
         'url' => ['FeedbackController' => 'the page a message is about - never a private one (below)'],
         'email' => ['TestLoginController' => 'the test environment only'],
+        'person' => ['GuestClaimsController' => 'a player\'s public code to look in their pairs/teams for the signed-in player - a private or blocked one shows nothing (docs/features/pairs-and-teams/guest-claims.md)'],
+        'guest' => ['GuestClaimPreviewController' => 'a guest\'s key (a folded name) in a pair/team - the page is the signed-in player\'s own, a private or blocked partner is a 404'],
         'userId' => ['TestLoginController' => 'the test environment only'],
         'appTransactionId' => ['AppleIntroOfferEligibilityController' => 'the app asks, answered with JSON'],
+        'door' => ['OnlineVenueQrController' => 'a switch (=1) for the download with the door key - the organisation\'s team only, a file, no page'],
     ];
 
     /** They draw the layout also for a token that opens nothing - so the walk below can not pass by finding no page */
@@ -120,6 +124,11 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
         foreach (new Finder()->files()->in(dirname(__DIR__) . '/src')->name('*.php') as $file) {
             preg_match_all('/\bquery->(?:get\w*|has|all)\(\s*\'([^\']+)\'/', $file->getContents(), $names);
+
+            // The venue QR code's key is read by its constant (one name for the address, the reader and the redactor)
+            if (preg_match('/\bquery->(?:get\w*|has)\(\s*VenueDoorKeys::QUERY_PARAMETER\b/', $file->getContents()) === 1) {
+                $read[] = VenueDoorKeys::QUERY_PARAMETER;
+            }
 
             foreach ($names[1] as $name) {
                 $read[] = $name;

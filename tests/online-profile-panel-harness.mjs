@@ -200,16 +200,21 @@ const scenarios = {
         assert.equal(input(turn.element, 'compete-profile-switch').checked, false);
     },
 
-    'a guest gets the sentence and nothing to change': async () => {
+    'a guest gets nothing here - no card, no sentence, nothing to change (the welcome screen says it once)': async () => {
         const { panel, element, calls, tapReady } = setUp({ answers: [{ offered: false, on: null, result: null, firstTry: null, photo: null }] });
         await flush();
         panel.update({}, { screen: 'checklist' });
-        assert.equal(element.find((node) => node.className.includes('compete-profile__guest'))?.textContent, 'profile_guest');
+        const card = () => element.find((node) => String(node.className ?? '').includes('compete-profile')) ?? null;
+        assert.equal(card(), null);
         assert.equal(input(element, 'compete-profile-switch'), null);
         tapReady();
         panel.update({}, { screen: 'waiting' });
         await flush();
+        assert.equal(card(), null);
         assert.deepEqual(calls, [null]);
+        panel.update({}, { screen: 'finished' });
+        await flush();
+        assert.equal(card(), null, 'not in the window after Done either');
     },
 
     'after Done: first try is asked with nothing preselected, Yes is sent and shown': async () => {

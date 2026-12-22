@@ -8,13 +8,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
-import { CHANGE_READ_AFTER_MS, createStagePanel, guestPlace, POLL_MS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
-import { drawStageResults, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
+import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
+import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, guestPlace, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
-import { keepFresh, MAX_RETRIES, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
+import { keepFresh, MAX_RETRIES, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
 
 // ---- fakes
@@ -247,7 +247,7 @@ function fakeVideo({ status = { inHall: true, unreachable: false } } = {}) {
     };
 }
 
-function setUpPanel({ answers = [{ stage: stage() }], boards = [], video = fakeVideo(), names = { 'h:anna': 'Anna Host' }, people = null, look = 'both', streamLive = true, slowReads = [] } = {}) {
+function setUpPanel({ answers = [{ stage: stage() }], boards = [], video = fakeVideo(), names = { 'h:anna': 'Anna Host' }, people = null, look = 'both', streamLive = true, slowReads = [], wide = false } = {}) {
     const timers = fakeTimers();
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
@@ -269,7 +269,7 @@ function setUpPanel({ answers = [{ stage: stage() }], boards = [], video = fakeV
         onChange: () => () => {},
     };
     const device = { look };
-    const panel = createStagePanel({ fetch, readerOptions: { now: timers.now, random: () => 0.5, timers }, timers });
+    const panel = createStagePanel({ fetch, readerOptions: { now: timers.now, random: () => 0.5, timers }, timers, wide: () => wide });
     const context = {
         clock: { serverNow: () => 1_000_000 + timers.now() },
         api: {
@@ -596,6 +596,247 @@ const scenarios = {
         panel.unmount();
     },
 
+    'the layout Live: the hosts as tiles, the first puzzle cameras that fit (4 / 9) in the server\'s order, only those the hall has': () => {
+        const wall = Array.from({ length: 12 }, (_, i) => ({ kind: 'participant', video: `p:${i}` }));
+        const live = stage({ scene: 'live', cameras: [HOST, CO_HOST] });
+        const phone = stageLayout({ stage: deepFreeze(live), video: IN_HALL, wall: deepFreeze(wall), puzzleSlots: LIVE_PUZZLES_PHONE });
+        assert.deepEqual([phone.show, phone.scene, phone.main], [true, 'live', { kind: 'live' }]);
+        assert.deepEqual(phone.tiles.map((tile) => tile.video), ['h:anna', 'h:ben'], 'every host on air is a tile');
+        assert.deepEqual(phone.puzzles.map((tile) => tile.video), ['p:0', 'p:1', 'p:2', 'p:3'], 'a phone: 4');
+        assert.deepEqual(phone.puzzles[0], { key: 'participant:p:0', video: 'p:0' });
+        assert.deepEqual(phone.videos, { cameras: ['h:anna', 'h:ben'], screen: null }, 'the hosts\' cameras as ever, the puzzles apart');
+        assert.equal(phone.line, null);
+
+        const computer = stageLayout({ stage: live, video: IN_HALL, wall, puzzleSlots: LIVE_PUZZLES_COMPUTER });
+        assert.deepEqual(computer.puzzles.map((tile) => tile.video), wall.slice(0, 9).map((ref) => ref.video), 'a computer: 9');
+        assert.equal(LIVE_PUZZLES_PHONE, 4);
+        assert.equal(LIVE_PUZZLES_COMPUTER, 9);
+
+        // No picture for this viewer (`people` gave no video id), twice, not a participant, not in the hall: no place taken
+        const odd = [{ kind: 'participant', video: null }, { kind: 'participant', video: 'p:1' }, { kind: 'participant', video: 'p:1' }, { kind: 'host', video: 'h:x' }, { kind: 'participant', video: 'p:gone' }, { kind: 'participant', video: 'p:2' }];
+        const filtered = stageLayout({ stage: live, video: { ...IN_HALL, cameras: ['p:1', 'p:2', 'h:anna', 'h:ben'] }, wall: odd });
+        assert.deepEqual(filtered.puzzles.map((tile) => tile.video), ['p:1', 'p:2']);
+
+        // Off air or no host there: the puzzle cameras and the results go on, no host tile
+        const off = stageLayout({ stage: stage({ scene: 'live', live: false, speaker: null, cameras: [] }), video: IN_HALL, wall });
+        assert.deepEqual([off.show, off.main, off.tiles, off.puzzles.length], [true, { kind: 'live' }, [], 4]);
+
+        // Video down: the results alone, with the line - no camera asked for
+        const down = stageLayout({ stage: live, video: { inHall: false, unreachable: true }, wall });
+        assert.deepEqual([down.main, down.tiles, down.puzzles, down.videos, down.line], [{ kind: 'live' }, [], [], { cameras: [], screen: null }, 'video_down']);
+        const none = stageLayout({ stage: live, video: null, wall });
+        assert.deepEqual([none.puzzles, none.line], [[], 'video_down']);
+
+        // Every other scene ignores the wall: never a puzzle camera on the Host scene, a slide, the results or the break
+        for (const scene of ['host', 'presentation', 'results', 'break']) {
+            const other = stageLayout({ stage: stage({ scene, slide: SLIDE }), video: IN_HALL, wall, puzzleSlots: LIVE_PUZZLES_COMPUTER });
+            assert.deepEqual(other.puzzles, [], scene);
+        }
+
+        assert.deepEqual(stageLayout({ stage: null, wall }).puzzles, []);
+    },
+
+    'the panel Live: hands the page\'s video exactly the puzzle cameras it shows, by `people`; a refusal, another scene or the panel gone - none': async () => {
+        const ids = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            // p5 is somebody this viewer may not watch: `people` gives them no video id
+            personById: (id) => (ids.includes(id) ? { name: id.toUpperCase(), video: id === 'p5' ? null : `p:${id}` } : null),
+            onChange: () => () => {},
+        };
+        const wall = ids.map((id) => ({ kind: 'participant', id }));
+        const live = { stage: stage({ scene: 'live' }), wall };
+        const board = { rows: [{ place: 1, ids: ['p6'], state: 'official', seconds: 600, pieces: null }] };
+        const phone = await mounted({ people: directory, answers: [live], boards: [board] });
+        const plan = phone.video.last();
+        assert.deepEqual(plan.puzzles, ['p:p1', 'p:p2', 'p:p3', 'p:p4'], 'a phone: the first 4 it may watch');
+        assert.equal(plan.puzzleContainer, phone.element.find(byClass('compete-live-stage__puzzles')), 'the panel\'s own puzzle box');
+        assert.deepEqual(plan.cameras, ['h:anna']);
+        assert.equal(phone.log.boards, 1, 'the results read once');
+        assert.ok(phone.element.find(byClass('compete-live-stage__live-results')).textContent.includes('P6'));
+        assert.equal(phone.element.find(byClass('compete-live-stage__puzzles')).getAttribute('aria-label'), 'stage_live_puzzles');
+        phone.panel.unmount();
+
+        const computer = await mounted({ people: directory, answers: [live], wide: true });
+        assert.deepEqual(computer.video.last().puzzles, ['p:p1', 'p:p2', 'p:p3', 'p:p4', 'p:p6'], 'a computer: up to 9');
+        computer.panel.unmount();
+
+        // Somebody still solving: refused - no picture, no puzzle box, whatever the answer carries
+        const solving = await mounted({ people: directory, answers: [{ stage: null, refused: 'still_solving', live: true, wall }] });
+        assert.deepEqual([solving.video.last().puzzles, solving.video.last().puzzleContainer, solving.panel.isShown()], [[], null, false]);
+        solving.panel.unmount();
+
+        // The hosts go to another scene: the puzzle cameras go at once
+        const changing = await mounted({ people: directory, answers: [live, { stage: stage({ scene: 'results', cameras: [] }), wall }] });
+        assert.equal(changing.video.last().puzzles.length, 4);
+        changing.panel.received({ type: STAGE_MESSAGE });
+        await changing.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.deepEqual([changing.video.last().puzzles, changing.video.last().puzzleContainer], [[], null], 'another scene: none');
+        changing.panel.unmount();
+        assert.deepEqual(changing.video.last(), {}, 'gone: the stage emptied');
+    },
+
+    'the panel Live: a board signal reads the wall and the board again (paced, no poll of its own), the newest finish is marked': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const row = (place, id, seconds) => ({ place, ids: [id], state: 'official', seconds, pieces: null });
+        const boards = [{ rows: [row(1, 'a', 600)] }, { rows: [row(1, 'a', 600), row(2, 'b', 700)] }];
+        const { panel, element, log, timers, video } = await mounted({
+            people: directory,
+            answers: [{ stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }, { kind: 'participant', id: 'c' }] }, { stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'c' }] }],
+            boards,
+        });
+        assert.deepEqual(video.last().puzzles, ['p:b', 'p:c']);
+        assert.equal(element.find(byClass('compete-live-stage__result--newest')), null, 'the first board is nobody\'s news');
+
+        panel.received({ type: 'online.board' });
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2, 'the stage read again: B finished');
+        assert.equal(log.boards, 2, 'and the board');
+        assert.deepEqual(video.last().puzzles, ['p:c'], 'who finished leaves the grid');
+        const newest = element.find(byClass('compete-live-stage__result--newest'));
+        assert.ok(newest && newest.textContent.includes('B'));
+        assert.equal(newest.getAttribute('aria-current'), 'true');
+
+        // The round's clock changed (it ended): the wall is read again, spread like a signal
+        panel.update({ round: { id: 'r1', stopwatchStatus: 'running' } });
+        panel.update({ round: { id: 'r1', stopwatchStatus: 'stopped', stoppedAtMs: 5 } });
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 3);
+
+        // No poll of its own: after the last read nothing reads until the stage's POLL_MS, as in every scene
+        const last = log.reads.at(-1);
+        await timers.advance(last + POLL_MS - 1 - timers.now());
+        assert.equal(log.reads.length, 3, 'nothing between the signals and the poll');
+        await timers.advance(POLL_MS);
+        assert.equal(log.reads.length, 4, 'one poll in the next POLL_MS, as ever');
+        panel.unmount();
+    },
+
+    'the hosts\' page: one solid button, the next step - camera and microphone, then Go live, then the suggested scene; the camera first on the page too': () => {
+        assert.equal(nextStep({ cameraStarted: false, live: false, suggesting: true }), 'start');
+        assert.equal(nextStep({ cameraStarted: false, live: true, suggesting: true }), 'start', 'on air without a camera: the camera still comes first');
+        assert.equal(nextStep({ cameraStarted: true, live: false, suggesting: true }), 'goLive');
+        assert.equal(nextStep({ cameraStarted: true, live: true, suggesting: true }), 'suggest');
+        assert.equal(nextStep({ cameraStarted: true, live: true, suggesting: false }), null, 'nothing to do: no solid button');
+
+        // The template: "Start camera and microphone" before "Go live" in reading order, at most one solid button there,
+        // Back / Next hidden until there is a slide; the controller toggles the three solid ones by nextStep()
+        const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
+        assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="goLive"'));
+        assert.match(page, /btn \{\{ video \? 'btn-outline-primary' : 'btn-primary' \}\}" data-online-stage-target="goLive"/);
+        assert.match(page, /data-online-stage-target="back" data-action="online-stage#back" hidden/);
+        assert.match(page, /data-online-stage-target="next" data-action="online-stage#next" hidden/);
+        const controller = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
+        assert.match(controller, /const step = nextStep\(/);
+    },
+
+    'the panel Live: a device that only films (a paired camera) shows no stage and asks the page\'s video for no puzzle camera': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const live = { stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }, { kind: 'participant', id: 'c' }] };
+        const both = await mounted({ people: directory, answers: [live] });
+        assert.deepEqual(both.video.last().puzzles, ['p:b', 'p:c'], 'a device that does both: the wall - no canary otherwise');
+        both.panel.unmount();
+
+        const camera = await mounted({ people: directory, answers: [live], look: 'camera' });
+        assert.equal(camera.panel.isShown(), false);
+        assert.deepEqual([camera.video.last().puzzles, camera.video.last().puzzleContainer], [[], null], 'filming only: no puzzle camera');
+
+        // The other device stops answering and this one becomes both: the wall comes with the next drawing
+        camera.device.look = 'both';
+        camera.panel.update({});
+        assert.deepEqual(camera.video.last().puzzles, ['p:b', 'p:c']);
+        camera.device.look = 'camera';
+        camera.panel.update({});
+        assert.deepEqual(camera.video.last().puzzles, [], 'filming only again: none');
+        camera.panel.unmount();
+    },
+
+    'the panel Live: a time limit running out reads the wall just after it (nothing in the state changes then), once': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const { panel, log, timers, video } = await mounted({
+            people: directory,
+            answers: [{ stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }] }, { stage: stage({ scene: 'live' }), wall: [] }],
+        });
+        assert.deepEqual(video.last().puzzles, ['p:b']);
+        // The harness's server clock: 1_000_000 + the fake timers' now - the limit ends in 10 s
+        const endsAtMs = 1_000_000 + timers.now() + 10_000;
+        const running = { round: { id: 'r1', stopwatchStatus: 'running', startedAtMs: endsAtMs - 3_600_000, endsAtMs } };
+        panel.update(running);
+        panel.update(running);
+        assert.equal(log.reads.length, 1);
+
+        await timers.advance(10_000 + END_READ_AFTER_MS - 1);
+        assert.equal(log.reads.length, 1, 'nothing before the end');
+        await timers.advance(1 + SPREAD_MS);
+        assert.equal(log.reads.length, 2, 'read once just after the limit');
+        assert.deepEqual(video.last().puzzles, [], 'the server says nobody solves: the wall goes');
+
+        // Once: the same state again sets nothing new, and nothing more reads before the usual poll
+        panel.update(running);
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2);
+        panel.unmount();
+
+        // The rule: no limit, a stopped clock or a limit long past - nothing to wait for
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: 5000 } }, 1000), 5000);
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: null } }, 1000), null);
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: 5000, stoppedAtMs: 3000 } }, 1000), null);
+        assert.equal(roundEndsAtMs({ round: { endsAtMs: 5000 } }, 5000 + END_READ_AFTER_MS), null);
+        assert.equal(roundEndsAtMs(null, 1000), null);
+    },
+
+    'the panel Live: an update seen past the end before the end timer fired (a late timer, a throttled tab) still reads the wall': async () => {
+        const directory = {
+            host: () => ({ name: 'Anna Host' }),
+            personById: (id) => ({ name: id.toUpperCase(), video: `p:${id}` }),
+            onChange: () => () => {},
+        };
+        const { panel, context, log, timers, video } = await mounted({
+            people: directory,
+            answers: [{ stage: stage({ scene: 'live' }), wall: [{ kind: 'participant', id: 'b' }] }, { stage: stage({ scene: 'live' }), wall: [] }],
+        });
+        const endsAtMs = 1_000_000 + timers.now() + 10_000;
+        const running = { round: { id: 'r1', stopwatchStatus: 'running', startedAtMs: endsAtMs - 3_600_000, endsAtMs } };
+        panel.update(running);
+        assert.equal(log.reads.length, 1);
+
+        // The server clock is past the end + 1 s, but the timer has not fired yet - then a state arrives
+        context.clock.serverNow = () => endsAtMs + END_READ_AFTER_MS + 5;
+        panel.update(running);
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2, 'the pending end read is not dropped');
+        assert.deepEqual(video.last().puzzles, []);
+
+        // Once: the dropped timer reads nothing more
+        await timers.advance(10_000 + END_READ_AFTER_MS + MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2);
+        panel.unmount();
+    },
+
+    'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {
+        const doc = fakeDocument();
+        const rows = [{ place: '1', who: 'Ann', time: '10:00' }, { place: '2', who: 'Bob', time: '11:00' }];
+        const plain = drawStageResults(doc, rows, { block: 'x', empty: 'none' });
+        assert.ok(plain.children.every((item) => item.className === 'x__result' && item.getAttribute('aria-current') === null));
+        const marked = drawStageResults(doc, rows, { block: 'x', empty: 'none', newest: 'Bob' });
+        assert.deepEqual(marked.children.map((item) => item.className), ['x__result', 'x__result x__result--newest']);
+        assert.equal(newestRow(rows, null), null);
+        assert.equal(newestRow(rows, new Map([['Ann', 0], ['Bob', 0]])), null, 'met on the first board');
+        assert.equal(newestRow(rows, new Map([['Ann', 2], ['Bob', 3]])), 'Bob');
+    },
+
     // Walk of E2 (2026-12-20): the read the page had before its Join still offered the invitation, so the camera the Join
     // turned on went off in the same second - the guest stood on the stage without a picture
     'a guest\'s invitation is said over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
@@ -912,7 +1153,16 @@ const scenarios = {
             ['.compete-live-stage__title', '.compete-live-stage__main'],
             ['.compete-live-stage__empty', '.compete-live-stage__main'],
             ['.compete-live-stage', '.compete-live-stage'],
+            // Live: the results beside the cameras, the newest finish marked
+            ['.compete-live-stage__live-results', '.compete-live-stage__live-results'],
+            ['.compete-live-stage__result--newest', '.compete-live-stage__result--newest'],
         ];
+
+        // Live: wider than the other scenes, the boxes it hides really hidden, results beside the cameras on a computer
+        assert.match(rulesOf('.compete-live-stage[data-scene=live]'), /max-width:\s*72rem/);
+        assert.match(rulesOf('.compete-live-stage__live > .compete-live-stage__video[hidden]'), /display:\s*none/);
+        assert.match(rulesOf('.compete-live-stage__puzzles[hidden]'), /display:\s*none/);
+        assert.match(rulesOf('.compete-live-stage__puzzles .compete-video-tile-name'), /right:\s*auto/);
 
         for (const [textSelector, backgroundSelector] of pairs) {
             const text = tokenOf(textSelector, 'color');

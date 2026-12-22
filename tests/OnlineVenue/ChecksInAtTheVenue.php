@@ -43,6 +43,11 @@ trait ChecksInAtTheVenue
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
         $this->database = self::getContainer()->get(Connection::class);
         $this->venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        // These classes are about partners who come by name and pairs a form makes, so new people too: the door that
+        // takes them (the venue's door before its settings). What the Balanced and Most secure doors do with the same
+        // forms: OnlineVenueDoorTest.
+        // Checked 2026-12-21: under Balanced 39 of their 72 tests fail - by design, partners by name make no people there
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
     }
 
     private function pairRound(bool $joinLink = true): string

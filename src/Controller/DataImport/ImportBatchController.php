@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\MessageHandler\AnswerImportRowsGroupHandler;
 use SpeedPuzzling\Web\Query\GetDataImports;
 use SpeedPuzzling\Web\Query\GetImportAddScreen;
+use SpeedPuzzling\Web\Query\GetImportPhotos;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
 use SpeedPuzzling\Web\Value\DataImportLimits;
@@ -31,6 +32,7 @@ final class ImportBatchController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetDataImports $getDataImports,
         readonly private GetImportAddScreen $getImportAddScreen,
+        readonly private GetImportPhotos $getImportPhotos,
     ) {
     }
 
@@ -63,6 +65,8 @@ final class ImportBatchController extends AbstractController
         return $this->render('data_import/batch.html.twig', [
             'import' => $import,
             'batch' => $batch,
+            // Offered once their results are there (docs/features/data-import/photos.md)
+            'photos' => $batch['running'] ? null : $this->getImportPhotos->ofImport($importId, $player->playerId),
             // Why rows could not be added (groups with one answer first), and how rows were already the player's
             'outcomes' => $outcomes,
             'group_request_ids' => ['missing' => Uuid::uuid7()->toString(), 'leave_out' => Uuid::uuid7()->toString()],

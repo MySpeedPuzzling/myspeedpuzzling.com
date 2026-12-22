@@ -81,6 +81,8 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertCount(1, $studio);
         self::assertSame('/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . self::ROUND, $studio->attr('href'));
         self::assertSame('_blank', $studio->attr('target'));
+        // Called by the page's own name (one name per page)
+        self::assertSame('Stage', trim($studio->text()));
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
         foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {

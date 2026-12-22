@@ -85,7 +85,8 @@ behaviour changes.
   `FeedResultRows::belongsInFeed()` = tracker, not imported, not a bulk "Mark as solved" backlog, finished, not a relay
   leg, solve day ≤ 7 days before logging (D3); imports and bulk queue nothing (`PuzzleSolved::$newsworthy`), an edit
   that breaks the rule removes the row. Facts by `FeedFactsCalculator` "as of" `tracked_at` (live, edit refresh and backfill alike - two
-  statements a result). `PuzzleListedForSale` (recorded by `SellSwapListItem`, async) → one listing row per listing
+  statements a result); a place counts who the puzzle page shows a guest: private out, opted-out in; a changed rule =
+  `feed:recalculate-places`. `PuzzleListedForSale` (recorded by `SellSwapListItem`, async) → one listing row per listing
   ever; `OfficialRoundResultsPublished` → one row per round. No achievement rows in v1. Backfill
   `myspeedpuzzling:feed:backfill --days=N [--sync]` (one message a day on `imports`, `ON CONFLICT DO NOTHING`).
 - **Privacy is read time only**: `GetHomeFeedRows` (one keyset statement over `(occurred_at, id)`) carries HiddenPlayers

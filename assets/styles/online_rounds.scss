@@ -1223,6 +1223,48 @@ $online-danger: #b92740;
     }
 }
 
+// After the end: "Publish results" and "Review" side by side
+.online-control-ended-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+// "Reveal <puzzle> at GO" - the start row's first part, directly left of "Start in 10 s"; on a phone a line of its own
+.online-control-reveal {
+    flex: 0 1 24rem;
+    min-width: 0;
+
+    @media (max-width: 575.98px) {
+        flex-basis: 100%;
+    }
+
+    .form-check-label {
+        font-weight: 500;
+    }
+}
+
+// "(test run)" after "Start in 10 s" / "Schedule" while the tick is off: the button lays out its parts as flex items,
+// which drop a leading space - the gap is a margin, and the words never break apart
+.online-control-test-run {
+    margin-left: .3em;
+    white-space: nowrap;
+}
+
+.online-control-reveal-help {
+    margin: .25rem 0 0;
+    font-size: .8125rem;
+    color: $online-muted;
+}
+
+// The tick kept off for its list: one line that says how to get it back (the page never reloads by itself)
+.online-control-reveal-reload {
+    margin: .25rem 0 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: shade-color($warning, 60%);
+}
+
 .online-control-start-at {
     .form-label {
         margin-bottom: .25rem;
@@ -1662,12 +1704,21 @@ $online-danger: #b92740;
     overflow-wrap: anywhere;
 }
 
+// At most 18rem high (324 px with the theme's 18 px): the scenes, Mute and Off air stay on the first screen (1440 × 900)
+// once the camera runs. A 16:9 picture keeps its shape (576 × 324, centred); a taller scene (Results, Live) scrolls inside
 .online-stage-preview {
     width: 100%;
+    max-height: 18rem;
     border-radius: 0.75rem;
     background: #1b2130;
     color: #eef1f6;
-    overflow: hidden;
+    overflow: hidden auto;
+}
+
+.online-stage-preview-main:not(.is-results) {
+    max-width: 32rem;
+    max-height: 18rem;
+    margin-inline: auto;
 }
 
 .online-stage-preview:empty {
@@ -1781,12 +1832,82 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
+// Live in the preview: as a computer shows it - the hosts and the puzzle cameras (up to 3 × 3), the results beside them
+.online-stage-live {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr);
+    grid-template-areas: "hosts results" "puzzles results";
+    gap: 0.5rem;
+    padding: 0.5rem;
+    align-items: start;
+}
+
+// The hosts small in the preview, so the puzzle grid gets the room; a grid of more than one row scrolls inside the
+// box (its 18rem cap) - the controls under it never move
+.online-stage-live-hosts {
+    grid-area: hosts;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 12rem));
+    gap: 0.25rem;
+}
+
+.online-stage-live-puzzles {
+    grid-area: puzzles;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.online-stage-live:is([data-puzzles="5"], [data-puzzles="6"], [data-puzzles="7"], [data-puzzles="8"], [data-puzzles="9"]) .online-stage-live-puzzles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.online-stage-live-hosts[hidden],
+.online-stage-live-puzzles[hidden] {
+    display: none;
+}
+
+.online-stage-live-hosts video,
+.online-stage-live-puzzles video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.375rem;
+    background: #2a3142;
+}
+
+.online-stage-live-results {
+    grid-area: results;
+    min-width: 0;
+}
+
+.online-stage-suggest {
+    margin-top: 0.75rem;
+}
+
+.online-stage-suggest[hidden] {
+    display: none;
+}
+
 .online-stage-scenes,
 .online-stage-controls {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     margin: 0.75rem 0;
+}
+
+// The scene everybody sees looks chosen: filled, with a check - the others stay outlined (only hover filled them)
+.online-stage-scenes .btn[aria-pressed="true"] {
+    background-color: $primary;
+    border-color: $primary;
+    color: $white;
+
+    &::before {
+        content: '\2713';
+        margin-right: 0.35em;
+    }
 }
 
 .online-stage-self {
@@ -1900,4 +2021,28 @@ $online-danger: #b92740;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: 0.25rem 1rem;
+}
+
+// F3: a host's visit to a lounge table (online_table_visit_controller.js) - its people's cameras
+.online-table-visit__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: 0.5rem;
+}
+
+.online-table-visit__tile {
+    margin: 0;
+    min-width: 0;
+
+    video {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 0.375rem;
+        background: #000;
+    }
+
+    figcaption {
+        overflow-wrap: anywhere;
+    }
 }

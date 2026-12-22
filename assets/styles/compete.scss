@@ -433,6 +433,40 @@ html:has(.compete) body {
     transform: scaleX(-1);
 }
 
+// Switch camera on the round's screens: small and quiet on the picture's corner - the clock and Finished stand outside
+// the picture, the host's voice pill in its middle
+.compete-camera-switch {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(17, 21, 29, 0.55);
+    color: #fff;
+    font-size: 1.25rem;
+    line-height: 1;
+
+    &:active {
+        background: rgba(17, 21, 29, 0.8);
+    }
+
+    // Switching: stays where it is, quieter
+    &:disabled {
+        opacity: 0.6;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
 .compete-frame-guide {
     position: absolute;
     inset: 7%;
@@ -582,6 +616,30 @@ html:has(.compete) body {
     list-style: disc;
 }
 
+// The welcome's photo notice, layered (2026-12-21): three lines with icons (the simple timer's steps), then the full
+// text word for word in a fold, closed by default
+.compete-consent .compete-consent-summary {
+    margin-bottom: 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.compete-consent-details {
+    margin-bottom: 1rem;
+
+    // Keeps its disclosure triangle (a list item); a 44 px target
+    summary {
+        padding: 0.625rem 0;
+        color: var(--compete-info);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    &[open] summary {
+        margin-bottom: 0.5rem;
+    }
+}
+
 // The simple timer (join-link.md §3.1): the root's data-camera-mode decides which parts are there - the camera's
 // (consent, the phone's way, camera / photo / empty-mat rows, set-up tips) or the timer's (its short intro, its texts).
 // A camera-mode page shows exactly what it showed before.
@@ -660,6 +718,14 @@ html:has(.compete) body {
     text-align: center;
 }
 
+// A quiet text link, never a second button next to "I'm ready"
+.compete-practice-entry__link {
+    color: inherit;
+    opacity: 0.75;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
 .compete-languages {
     display: flex;
     flex-wrap: wrap;
@@ -725,6 +791,32 @@ html:has(.compete) body {
     &[data-level='info'] {
         --level: var(--compete-info);
     }
+}
+
+// The lobby of a round without the "I'm ready" step (_lobby_setup.html.twig, ready-step.md): information, only what
+// needs a look - a row that is fine goes, and the whole part with the last one
+.compete-lobby-setup {
+    margin: 1rem 0;
+    text-align: start;
+}
+
+.compete-lobby-setup__title {
+    margin-bottom: 0.5rem;
+    color: var(--compete-text);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.compete-checks--lobby .compete-check[data-level='ok'] {
+    display: none;
+}
+
+.compete-lobby-setup:not(:has(.compete-check:not([data-level='ok']):not([data-camera-only]))) {
+    display: none;
+}
+
+.compete:not([data-camera-mode='none']) .compete-lobby-setup:not([hidden]):has(.compete-check[data-camera-only]:not([data-level='ok'])) {
+    display: block;
 }
 
 .compete-check-icon {
@@ -955,6 +1047,14 @@ html:has(.compete) body {
     flex-direction: column;
     align-items: center;
     gap: 0.35rem;
+    margin-top: 0.75rem;
+}
+
+// Under the round clock, quiet: a bordered button right under a fresh time invited a mistaken tap
+.compete-keep-puzzling__link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 .compete-round-clock {
@@ -1303,6 +1403,12 @@ html:has(.compete) body {
     .bi {
         color: #4ade9b;
     }
+}
+
+// The host's stage on screen names who speaks under their tile: no pill over the person's OWN camera then - it read as if
+// their camera showed the host (2026-12-21). Only the look; without the stage the pill is as before
+.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {
+    display: none;
 }
 
 // On the second screen (no camera preview): a line under the host
@@ -2092,6 +2198,20 @@ html:has(.compete) body {
     }
 }
 
+// While the host's stage shows the results, the page's own Live results fold to their one line ("Live results ·
+// 2 finished") - the same list twice read as a glitch (2026-12-21). Only the look: the switch and what is read stay;
+// its button goes too, so nobody turns the switch off for good by mistake. In the window after Done the list stays.
+// The scene Live draws the same results beside (under) its puzzle cameras (stage_panel.js drawLive()) - the same fold
+.compete:has(.compete-live-stage[data-scene="results"]:not([hidden])),
+.compete:has(.compete-live-stage[data-scene="live"]:not([hidden])) {
+    .compete-board:not(.is-off):not(.compete-window .compete-board) {
+        .compete-board__rows,
+        .compete-board__switch {
+            display: none;
+        }
+    }
+}
+
 // Messages between the puzzler and the hosts (assets/online/messages_panel.js, venue-parts.md §2): a quiet link under
 // the board, the sheet in the page's flow, and a host's message over the top of the screen until OK - above everything
 // of the page, never under the Finished button's finger for longer than one tap.
@@ -2362,6 +2482,123 @@ html:has(.compete) body {
     &__previous,
     &__next {
         min-height: 2.75rem;
+    }
+
+    // F3: the tables (lounge_tables.js) - one row per table, one's own table on top in its own card
+    &__tables {
+        margin: 0.5rem 0;
+        min-width: 0;
+    }
+
+    &__tables-title {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+
+    &__tables-line,
+    &__tables-empty,
+    &__own-note {
+        color: var(--compete-muted);
+    }
+
+    &__table-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        margin: 0 0 0.5rem;
+    }
+
+    &__table {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--compete-border);
+        border-radius: 0.5rem;
+        min-width: 0;
+
+        &.is-mine {
+            border-color: var(--compete-info);
+        }
+    }
+
+    &__table-name {
+        font-weight: 600;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__table-facts {
+        flex: 1 1 8rem;
+        min-width: 0;
+    }
+
+    &__table-join,
+    &__table-open,
+    &__sit,
+    &__table-mic,
+    &__leave,
+    &__knock .btn {
+        min-height: 2.75rem;
+    }
+
+    &__own-table {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        border: 1px solid var(--compete-info);
+        border-radius: 0.5rem;
+        background: var(--compete-info-bg);
+        color: var(--compete-text);
+        min-width: 0;
+    }
+
+    &__own-title {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    &__own-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+        margin: 0.25rem 0 0.5rem;
+    }
+
+    &__knocks {
+        margin: 0 0 0.25rem;
+    }
+
+    &__knock {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        overflow-wrap: anywhere;
+    }
+
+    &__table-lines {
+        max-height: 12rem;
+        overflow-y: auto;
+        margin: 0 0 0.375rem;
+    }
+
+    &__table-msg {
+        overflow-wrap: anywhere;
+    }
+
+    &__table-form {
+        display: flex;
+        gap: 0.375rem;
+
+        .form-control {
+            min-width: 0;
+        }
+    }
+
+    &__table-new {
+        margin-top: 0.5rem;
+        max-width: 24rem;
     }
 }
 
@@ -2710,6 +2947,14 @@ html:has(.compete) body {
 
     + .compete-your-round {
         margin-top: 0.5rem;
+    }
+
+    // "Planned start: 18:25" under the round's name while no start is scheduled (the viewer's own zone)
+    &__planned:not([hidden]) {
+        display: block;
+        margin-top: 0.125rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
     }
 
     // Among the lines of a message screen: its gap is enough
@@ -3082,11 +3327,31 @@ html:has(.compete) body {
         }
     }
 
+    // A ✕ in the corner - a 44 px target
     &__close {
+        min-width: 2.75rem;
         min-height: 2.75rem;
-        color: var(--compete-info);
-        font-weight: 600;
+        padding: 0;
+        color: var(--compete-muted);
+        font-size: 1.25rem;
+        line-height: 1;
         text-decoration: none;
+    }
+
+    // The way on after the result, full width at the bottom (above the home indicator) - sticky, so a long board never
+    // pushes it out of a phone's screen
+    &__foot {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin-top: 0.5rem;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--compete-border);
+        background: var(--compete-bg);
+
+        &[hidden] {
+            display: none;
+        }
     }
 
     &__result {

@@ -47,9 +47,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The league wizard's first step, "What's your league called, and who plays?" (creation-wizard.md "A league", J4) -
- * where the entry's "A league" card leads. New: name, solo / pairs / teams and where the league lives (a new series
- * named like it - the default - or a series / organization the player edits; `?organization=` preselects that one and
- * puts a new series under it); the save creates the league (StartLeagueWizard) and goes on to the nights. With
+ * where the entry's "A league" card leads. New: name, solo / pairs / teams and where the league lives: an organization or
+ * a series the player edits - organizations first, the only one preselected - or a new series named like the league (the
+ * default otherwise). Whose team manages the league follows from it, so each choice says that. `?organization=`
+ * preselects that one and puts a new series under it. The save creates the league (StartLeagueWizard) and goes on to the nights. With
  * `?league=` (going back): name and who plays only (EditLeague; who plays is fixed once the league has nights).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -94,14 +95,18 @@ final class LeagueWizardBasicsController extends AbstractController
             return $this->existing($request, $this->pages->state($existingId), $player->playerId);
         }
 
+        // The player's organizations first: a page of its own would leave the league outside their team
         $homes = $this->getLeagueHomeChoices->forPlayer($player->playerId);
-        $organizationId = self::organizationOf($homes, $request->query->getString('organization'));
+        $organizations = array_values(array_filter($homes, static fn (LeagueHomeChoice $home): bool => $home->kind === LeagueHomeChoice::ORGANIZATION));
+        $homes = [...$organizations, ...array_values(array_filter($homes, static fn (LeagueHomeChoice $home): bool => $home->kind !== LeagueHomeChoice::ORGANIZATION))];
+        $organizationId = self::organizationOf($organizations, $request->query->getString('organization'));
+        $obvious = $organizationId ?? (count($organizations) === 1 ? $organizations[0]->id : null);
 
         $data = new LeagueWizardBasicsFormData();
         $data->country = $player->countryCode?->name;
 
-        if ($organizationId !== null) {
-            $data->home = LeagueHomeChoice::ORGANIZATION . ':' . $organizationId;
+        if ($obvious !== null) {
+            $data->home = LeagueHomeChoice::ORGANIZATION . ':' . $obvious;
         }
 
         $form = $this->createForm(LeagueWizardBasicsFormType::class, $data, [
@@ -266,6 +271,8 @@ final class LeagueWizardBasicsController extends AbstractController
             'kept_photos' => $keptPhotos,
             'current_logo' => $currentLogo,
             'inherited_logo' => $inheritedLogo,
+            // A new page made here belongs to it (`?organization=`) - its team manages the league too
+            'under' => array_find($homes, static fn (LeagueHomeChoice $home): bool => $home->kind === LeagueHomeChoice::ORGANIZATION && $home->id === $organizationId),
         ]));
     }
 

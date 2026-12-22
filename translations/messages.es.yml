@@ -19770,6 +19770,13 @@ league_manage:
         logo_of: "Logo de %name%"
         logo_remove_help: "Al guardar se quita el logo de %name%. Si eliges un archivo nuevo, se usa ese."
         logo_none: "Sin logo"
+    managers:
+        title: "Quién gestiona esta liga"
+        help: "La puede gestionar cualquier persona del equipo al que pertenece."
+        line: "{0}La gestiona %names%|[1,Inf[La gestionan %names% y %count% más"
+        team_of: "El equipo de %home%"
+        change_team: "Cambiar el equipo"
+        nobody: "Nadie todavía"
     rules:
         family:
             overall: "Tabla general"
@@ -19890,6 +19897,9 @@ league_manage:
             renamed: "Ahora se llama %name%."
         short_name: "Marca corta"
         short_name_help: "Hasta 12 caracteres. Las tablas la muestran junto a una semana jugada en esta división."
+        at_events:
+            title: "Divisiones de tus eventos"
+            help: "Las divisiones de un evento deciden sus propias clasificaciones y se configuran en el evento."
         moving:
             title: "Cambios entre divisiones"
             help: "Si un jugador se queda en una división toda la temporada o juega cada noche en la división en la que está inscrito."
@@ -21142,6 +21152,9 @@ league_wizard:
             duo: "Dos personas lo hacen juntas."
             team: "Tres o más, el mismo equipo cada noche."
         home_new_help: "Creamos una página solo para esta liga."
+        home_managed_by_team: "Cualquier persona de su equipo puede gestionar la liga."
+        home_new_managed: "Solo tú puedes gestionar la liga, hasta que añadas a alguien al equipo de la página."
+        home_new_managed_under: "Pertenece a %name%, así que cualquier persona de ese equipo puede gestionar la liga."
         home_kind_series: "Eventos periódicos"
         home_kind_organization: "Organización"
         home_rest: "Todas las demás páginas (%count%)"
@@ -23763,6 +23776,8 @@ event_manage:
         day: "El día del evento"
         referees: "1 árbitro|%count% árbitros"
         referees_none: "Nadie todavía. Introducen los tiempos desde el móvil."
+        divisions: "1 división|%count% divisiones"
+        divisions_none: "Ninguna: todos en una misma clasificación"
         names:
             full: "Nombres completos"
             after_event: "Abreviados después del evento"

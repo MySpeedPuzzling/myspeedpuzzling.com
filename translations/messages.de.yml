@@ -19767,6 +19767,13 @@ league_manage:
         logo_of: "Logo von %name%"
         logo_remove_help: "Beim Speichern wird das Logo von %name% entfernt. Eine neu gewählte Datei hat Vorrang."
         logo_none: "Kein Logo"
+    managers:
+        title: "Wer diese Liga verwaltet"
+        help: "Alle aus dem Team, zu dem sie gehört, können sie verwalten."
+        line: "{0}Verwaltet von %names%|[1,Inf[Verwaltet von %names% und %count% weiteren"
+        team_of: "Das Team von „%home%“"
+        change_team: "Team ändern"
+        nobody: "Noch niemand"
     rules:
         family:
             overall: "Gesamttabelle"
@@ -19887,6 +19894,9 @@ league_manage:
             renamed: "Heißt jetzt %name%."
         short_name: "Kurzzeichen"
         short_name_help: "Bis zu 12 Zeichen. Tabellen zeigen es neben einer Woche, die in dieser Division gespielt wurde."
+        at_events:
+            title: "Divisionen bei deinen Events"
+            help: "Die Divisionen eines Events bestimmen dessen eigene Ranglisten und werden beim Event eingestellt."
         moving:
             title: "Wechsel zwischen Divisionen"
             help: "Ob ein Spieler die ganze Saison in einer Division bleibt oder an jedem Abend in der Division spielt, in der er angemeldet ist."
@@ -21139,6 +21149,9 @@ league_wizard:
             duo: "Zwei Personen puzzeln zusammen."
             team: "Drei oder mehr, jeden Abend dasselbe Team."
         home_new_help: "Wir legen eine Seite nur für diese Liga an."
+        home_managed_by_team: "Alle aus dem Team dort können die Liga verwalten."
+        home_new_managed: "Nur du kannst die Liga verwalten, bis du Leute ins Team der Seite aufnimmst."
+        home_new_managed_under: "Sie gehört zu „%name%“ – alle aus diesem Team können die Liga verwalten."
         home_kind_series: "Regelmäßige Events"
         home_kind_organization: "Organisation"
         home_rest: "Alle anderen Seiten (%count%)"
@@ -23760,6 +23773,8 @@ event_manage:
         day: "Am Veranstaltungstag"
         referees: "1 Schiedsrichter|%count% Schiedsrichter"
         referees_none: "Noch niemand. Sie tragen Zeiten am Handy ein."
+        divisions: "1 Division|%count% Divisionen"
+        divisions_none: "Keine – alle in einer Rangliste"
         names:
             full: "Volle Namen"
             after_event: "Nach der Veranstaltung gekürzt"

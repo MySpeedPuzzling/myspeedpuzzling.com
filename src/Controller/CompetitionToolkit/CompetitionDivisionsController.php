@@ -114,7 +114,11 @@ final class CompetitionDivisionsController extends AbstractController
 
                 $this->addFlash('success', $this->translator->trans('competition_toolkit.divisions.saved'));
 
-                return $this->redirectToRoute('competition_divisions', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+                // The way back to the page it was opened from (a league's Divisions) stays
+                return $this->redirectToRoute('competition_divisions', ['competitionId' => $competitionId] + array_filter([
+                    'return' => $request->query->getString('return'),
+                    'return_title' => $request->query->getString('return_title'),
+                ]), Response::HTTP_SEE_OTHER);
             } catch (InvalidCompetitionDivisions $refused) {
                 $error = $this->translator->trans($refused->translationKey(), [
                     '%subject%' => $refused->subject ?? '',

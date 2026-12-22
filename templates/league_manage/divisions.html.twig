@@ -7,7 +7,7 @@
     errors ({divisions, sides}: null|string), in_use (null|LeagueDivisionsInUse - the question before a division goes that
     teams or nights use), short_names (division id => its short mark), moving ({fromEvent, tables, events: the divisions of
     the events of the league's nights, each with the league division it is} - the "Moving between divisions" card,
-    moving-divisions.md Part 1).
+    moving-divisions.md Part 1), events (list<LeagueEventDivisionsCount>: the way to each event's own divisions).
 #}
 
 {% set league_id = league.id.toString %}
@@ -203,6 +203,28 @@
                         </form>
                     {% endif %}
                 {% endif %}
+            </section>
+        {% endif %}
+
+        {# An event's own divisions are set on the event - only the events the viewer edits, never the name of another #}
+        {% set own_events = events|filter(event => is_granted('COMPETITION_EDIT', event.competitionId)) %}
+        {% if own_events is not empty %}
+            <section class="mng-section" data-league-events-divisions>
+                {{ include('organizer/_section_head.html.twig', {title: 'league_manage.divisions.at_events.title'|trans, help: 'league_manage.divisions.at_events.help'|league_trans}, with_context: false) }}
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list">
+                        {% for event in own_events %}
+                            {{ include('event_manage/_link_row.html.twig', {
+                                icon: 'bi-layers',
+                                name: event.competitionName,
+                                unset: event.divisions == 0,
+                                value: event.divisions > 0 ? 'event_manage.more.divisions'|trans({'%count%': event.divisions}) : 'event_manage.more.divisions_none'|trans,
+                                url: path('competition_divisions', {competitionId: event.competitionId, return: path('league_divisions_groups', {leagueId: league_id}), return_title: league_name}),
+                                attr: 'data-league-event-own-divisions="' ~ event.competitionId ~ '"',
+                            }, with_context: false) }}
+                        {% endfor %}
+                    </ul>
+                </div>
             </section>
         {% endif %}
     </div>

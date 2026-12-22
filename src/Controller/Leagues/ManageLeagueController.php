@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Query\GetLeagueHomeTeams;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
 use SpeedPuzzling\Web\Results\League\LeagueWarning;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeTeam;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueUnlinkedPartner;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
@@ -44,6 +46,7 @@ final class ManageLeagueController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly LeagueWords $leagueWords,
         private readonly LeaguePublicTablesBuilder $leaguePublicTablesBuilder,
+        private readonly GetLeagueHomeTeams $getLeagueHomeTeams,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -91,6 +94,7 @@ final class ManageLeagueController extends AbstractController
             'now' => LeagueNightsNow::of($nights),
             'partners_to_link' => count($partners),
             'nights_in_no_week' => count($inNoWeek),
+            'managed_by' => LeagueHomeTeam::people($this->getLeagueHomeTeams->ofLeague($leagueId)),
             'put_back_event' => count($eventsInNoWeek) === 1 ? $eventsInNoWeek[0] : null,
         ]);
         $response->setPrivate();

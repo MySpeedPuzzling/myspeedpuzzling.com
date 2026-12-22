@@ -19766,6 +19766,13 @@ league_manage:
         logo_of: "Logo %name%"
         logo_remove_help: "Uložením odebereš logo %name%. Nový soubor, který vybereš, má přednost."
         logo_none: "Bez loga"
+    managers:
+        title: "Kdo spravuje tuto ligu"
+        help: "Spravovat ji může každý z týmu, pod který patří."
+        line: "{0}Spravuje %names%|[1,Inf[Spravuje %names% a další (%count%)"
+        team_of: "Tým „%home%“"
+        change_team: "Změnit tým"
+        nobody: "Zatím nikdo"
     rules:
         family:
             overall: "Celková tabulka"
@@ -19886,6 +19893,9 @@ league_manage:
             renamed: "Nový název je %name%."
         short_name: "Krátká značka"
         short_name_help: "Nejvýš 12 znaků. Tabulky ji ukážou u týdne odehraného v této divizi."
+        at_events:
+            title: "Divize na tvých akcích"
+            help: "Divize akce určují její vlastní pořadí a nastavují se u akce."
         moving:
             title: "Přestupy mezi divizemi"
             help: "Jestli hráč zůstává celou sezónu v jedné divizi, nebo hraje v divizi, do které je ten večer přihlášený."
@@ -21138,6 +21148,9 @@ league_wizard:
             duo: "Dva hráči skládají spolu."
             team: "Tři a víc, každý večer stejný tým."
         home_new_help: "Založíme stránku jen pro tuhle ligu."
+        home_managed_by_team: "Ligu může spravovat každý z jejího týmu."
+        home_new_managed: "Ligu můžeš spravovat jen ty, dokud do týmu stránky někoho nepřidáš."
+        home_new_managed_under: "Bude patřit pod „%name%“, takže ligu může spravovat každý z toho týmu."
         home_kind_series: "Pravidelné akce"
         home_kind_organization: "Organizace"
         home_rest: "Všechny ostatní stránky (%count%)"
@@ -23760,6 +23773,8 @@ event_manage:
         day: "V den události"
         referees: "1 rozhodčí|%count% rozhodčí|%count% rozhodčích"
         referees_none: "Zatím nikdo. Zadávají časy z telefonu."
+        divisions: "1 divize|%count% divize|%count% divizí"
+        divisions_none: "Žádné – všichni v jednom pořadí"
         names:
             full: "Celá jména"
             after_event: "Po události zkrácená"

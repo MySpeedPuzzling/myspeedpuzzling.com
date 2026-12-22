@@ -20024,6 +20024,13 @@ league_manage:
         logo_of: "Logo of %name%"
         logo_remove_help: "Saving removes the logo of %name%. A new file you choose wins."
         logo_none: "No logo"
+    managers:
+        title: "Who manages this league"
+        help: "Everybody in the team it belongs to can manage it."
+        line: "{0}Managed by %names%|[1,Inf[Managed by %names% and %count% more"
+        team_of: "The team of %home%"
+        change_team: "Change the team"
+        nobody: "Nobody yet"
     rules:
         family:
             overall: "Overall table"
@@ -20144,6 +20151,9 @@ league_manage:
             renamed: "Now called %name%."
         short_name: "Short mark"
         short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
+        at_events:
+            title: "Divisions at your events"
+            help: "An event's divisions decide its own rankings and are set on the event."
         moving:
             title: "Moving between divisions"
             help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
@@ -21396,6 +21406,9 @@ league_wizard:
             duo: "Two players solve together."
             team: "Three or more, the same team every night."
         home_new_help: "We start a page just for this league."
+        home_managed_by_team: "Everybody in its team can manage the league."
+        home_new_managed: "Only you can manage the league, until you add people to its team."
+        home_new_managed_under: "It belongs to %name%, so everybody in that team can manage the league."
         home_kind_series: "Regular events"
         home_kind_organization: "Organisation"
         home_rest: "All other pages (%count%)"
@@ -24024,6 +24037,8 @@ event_manage:
         day: "On the day"
         referees: "1 referee|%count% referees"
         referees_none: "Nobody yet - they enter times from their phones"
+        divisions: "1 division|%count% divisions"
+        divisions_none: "None - everybody in one ranking"
         names:
             full: "Full names"
             after_event: "Shortened after the event"

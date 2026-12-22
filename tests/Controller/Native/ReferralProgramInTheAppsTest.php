@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -52,7 +53,7 @@ final class ReferralProgramInTheAppsTest extends WebTestCase
         $this->overrideFeatureFlagEnv('STORE_BILLING_ENABLED_ANDROID', true);
         $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent]);
         $browser->getContainer()->get(Connection::class)->executeStatement(
-            'UPDATE player SET referral_program_joined_at = NOW(), referral_program_suspended = false WHERE id = :id',
+            'UPDATE player SET referral_program_joined_at = ' . TestClock::SQL_NOW . ', referral_program_suspended = false WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_REGULAR],
         );
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

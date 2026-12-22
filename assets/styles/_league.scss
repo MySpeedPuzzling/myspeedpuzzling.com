@@ -360,7 +360,7 @@ $lg-tabs-max: 13;
 
     > thead > tr > th {
         background: $lg-coral-ink !important;
-        color: #fff;
+        color: #fff !important;
         font-size: .8125rem;
         font-weight: 600;
 
@@ -382,6 +382,11 @@ $lg-tabs-max: 13;
 
     .lg-name {
         color: $gray-900;
+    }
+
+    // A linked player: the light coral is too faint on the viewer's own tinted row
+    a:not(.lg-name) {
+        color: $lg-coral-ink;
     }
 }
 
@@ -1548,6 +1553,10 @@ summary.lg-row-line {
 
         .lg-name {
             color: #e9ecf2;
+        }
+
+        a:not(.lg-name) {
+            color: #ff8a8b;
         }
     }
 

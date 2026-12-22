@@ -14,13 +14,18 @@
         <p>From now on the admin pages also ask for a code from an authenticator app (Google Authenticator, 1Password, Apple Passwords…) - once per device every 30 days.</p>
         <p class="mb-2">Scan this with the app:</p>
         <div class="mb-3" style="width: 220px; max-width: 100%">{{ qr|raw }}</div>
-        <p class="fs-sm text-muted">Or type the key in by hand: <span class="font-monospace text-body">{{ secret }}</span></p>
+        <p class="fs-sm text-muted mb-2">On the phone with the app itself, or no camera? Enter this key there: <span class="font-monospace text-body">{{ secret }}</span></p>
+        <div class="mb-3" data-controller="copy-link" data-copy-link-url-value="{{ secret|replace({' ': ''}) }}" data-copy-link-copied-value="Copied">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-link-target="button" data-action="copy-link#copy"><span>Copy key</span></button>
+            <input class="form-control form-control-sm mt-2" type="text" value="{{ secret|replace({' ': ''}) }}" aria-label="Key" readonly hidden data-copy-link-target="field">
+        </div>
 
         {% if error %}
             <div class="alert alert-danger" role="alert">{{ error }}</div>
         {% endif %}
 
-        <form method="post" action="{{ app.request.requestUri }}" novalidate>
+        {# keyboard-keep: the iOS app holds the field and its button above the keyboard (native_keyboard_keep.js) #}
+        <form class="keyboard-keep" method="post" action="{{ app.request.requestUri }}" novalidate>
             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
             <label class="form-label" for="two-factor-code">6-digit code from the app</label>
             <input class="form-control mb-3" type="text" id="two-factor-code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="7" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required>

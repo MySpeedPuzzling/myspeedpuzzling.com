@@ -38,7 +38,7 @@ readonly final class GetManagedSeries
 
         $query = <<<SQL
 SELECT cs.id::text AS id, cs.name, cs.logo, o.name AS organization_name, cs.is_draft, cs.approved_at IS NOT NULL AS is_approved,
-    editions.dates_count
+    editions.dates_count, cs.organization_id::text AS organization_id, cs.is_online
 FROM competition_series cs
 LEFT JOIN organization o ON o.id = cs.organization_id
 LEFT JOIN LATERAL (
@@ -50,7 +50,7 @@ WHERE cs.id IN (:ids) AND cs.rejected_at IS NULL
 ORDER BY (cs.organization_id = CAST(:organizationId AS UUID)) IS TRUE DESC, COALESCE(editions.latest, cs.created_at) DESC NULLS LAST, cs.name, cs.id
 SQL;
 
-        /** @var list<array{id: string, name: string, logo: null|string, organization_name: null|string, is_draft: bool, is_approved: bool, dates_count: int}> $rows */
+        /** @var list<array{id: string, name: string, logo: null|string, organization_name: null|string, is_draft: bool, is_approved: bool, dates_count: int, organization_id: null|string, is_online: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             $query,
             ['ids' => $ids, 'organizationId' => $firstOrganizationId],
@@ -65,6 +65,8 @@ SQL;
             datesCount: $row['dates_count'],
             isDraft: $row['is_draft'],
             isApproved: $row['is_approved'],
+            organizationId: $row['organization_id'],
+            isOnline: $row['is_online'],
         ), $rows);
     }
 }

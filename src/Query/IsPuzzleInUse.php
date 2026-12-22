@@ -34,6 +34,8 @@ readonly final class IsPuzzleInUse
         'hidden_result' => 'puzzle_id',
         // What people bring to an event (docs/features/collections/event-collections.md)
         'event_collection_entry' => 'puzzle_id',
+        // Its place in a box with several puzzles (docs/features/multi-box/README.md)
+        'puzzle_box_item' => 'puzzle_id',
     ];
 
     public function __construct(

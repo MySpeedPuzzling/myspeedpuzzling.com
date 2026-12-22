@@ -29,7 +29,7 @@
 
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
-import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
+import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
 import { drawStageResults, newestRow, stageResults } from './stage_results.js';
 
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
@@ -42,6 +42,8 @@ export const CHANGE_READ_AFTER_MS = 1200;
 export const END_READ_AFTER_MS = 1000;
 // From here on the Live scene has room for LIVE_PUZZLES_COMPUTER puzzle cameras (the lounge's computer breakpoint)
 export const WIDE_QUERY = '(min-width: 768px)';
+// Two hosts ↔ one speaker: the card keeps its height this long (a camera back within it = nothing moved), then eases
+export const HEIGHT_HOLD_MS = 4000;
 
 function wideByDefault() {
     try {
@@ -164,6 +166,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let change = null;
     // Live: one read at the moment a time limit ends the round (roundEndsAtMs()), for that moment only
     let ending = null;
+    let heightRelease = null;
     let endsAt = null;
     let refused = null;
     let access = null;
@@ -221,6 +224,28 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         } catch (e) {
             return false;
         }
+    };
+
+    /**
+     * Two hosts ↔ one speaker (a host turning the camera off, a third joining): the card keeps the height it had, so the
+     * lobby under it does not jump; HEIGHT_HOLD_MS later it eases to its own (min-height transition, _compete-stage.scss)
+     */
+    const holdHeight = () => {
+        const height = parts?.card?.getBoundingClientRect?.().height ?? 0;
+
+        if (!(height > 0) || parts.card.style === undefined) {
+            return;
+        }
+
+        parts.card.style.minHeight = `${Math.round(height)}px`;
+        timers.clear(heightRelease);
+        heightRelease = timers.set(() => {
+            heightRelease = null;
+
+            if (parts?.card?.style !== undefined) {
+                parts.card.style.minHeight = '0px';
+            }
+        }, HEIGHT_HOLD_MS);
     };
 
     const build = () => {
@@ -393,10 +418,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 label.classList.toggle('is-named-above', named);
             }
 
-            // Their camera first, under the pill (a shared screen stays before every camera)
-            if (tile?.classList && tile.classList.contains('is-speaking') !== named) {
-                tile.classList.toggle('is-speaking', named);
-            }
+            // Their camera first, under the pill: the stage's camera order does it (compete_video_runtime.js
+            // orderStageTiles() - the speaker leads `videos.cameras`); `is-speaking` is the voice's ring (markSpeaking())
         }
     };
 
@@ -457,10 +480,19 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             // The video never breaks the stage
         }
 
+        const wasShown = !parts.card.hidden;
+        const wasPair = parts.card.dataset.main === 'pair';
         shown = layout.show && !filmingOnly();
+        // Two hosts as equals: the box holds both tiles (side by side, stacked on an upright phone - _compete-stage.scss)
+        const pair = layout.main?.kind === 'pair';
+
+        if (shown && wasShown && pair !== wasPair) {
+            holdHeight();
+        }
+
         parts.card.hidden = !shown;
         parts.card.dataset.scene = layout.scene ?? '';
-        parts.card.dataset.main = layout.main?.kind === 'video' && layout.main.screen === true ? 'screen' : '';
+        parts.card.dataset.main = layout.main?.kind === 'video' && layout.main.screen === true ? 'screen' : (pair ? 'pair' : '');
 
         if (!shown) {
             return;
@@ -468,7 +500,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         // By what the rows say: a name that arrives after the board, a corrected time
         const results = layout.main?.kind === 'results' ? stageResults(board, (id) => people?.personById?.(id) ?? null) : null;
-        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? null, layout.scene, results]);
+        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? layout.main?.hosts?.map((host) => host.video) ?? null, layout.scene, results, layout.main?.kind === 'person' ? hostName(stage?.speaker ?? null) : null]);
 
         if (mainKey !== parts.mainKey) {
             parts.mainKey = mainKey;
@@ -484,8 +516,21 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 if (parts.live.parentNode !== parts.main) {
                     parts.main.replaceChildren(parts.live);
                 }
-            } else if (kind === 'video') {
+            } else if (kind === 'video' || kind === 'pair') {
                 parts.main.replaceChildren(parts.videoBox);
+            } else if (kind === 'person') {
+                // The speaker's camera is off, or their page comes back: their initials - never a frozen picture
+                const box = make('div', 'compete-live-stage__person');
+                const initials = make('span', 'compete-live-stage__initials');
+                initials.setAttribute('aria-hidden', 'true');
+                initials.textContent = initialsOf(hostName(stage?.speaker ?? null));
+
+                if (initials.textContent === '') {
+                    initials.classList.add('is-unnamed');
+                }
+
+                box.append(initials);
+                parts.main.replaceChildren(box);
             } else if (kind === 'slide') {
                 const img = make('img', 'compete-live-stage__slide');
                 img.src = layout.main.slide.url;
@@ -536,12 +581,14 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             parts.tiles.replaceChildren();
         }
 
-        const speaker = hostName(stage?.speaker ?? null);
+        // The pair: both names stand on their tiles - one name under them would say one of the two is "the" host
+        const speaker = pair ? '' : hostName(stage?.speaker ?? null);
         parts.caption.textContent = speaker === '' ? '' : speaker;
         parts.caption.hidden = speaker === '';
         markNamedAbove();
-        parts.line.hidden = layout.line === null;
-        parts.line.textContent = layout.line === null ? '' : t('stage_video_down');
+        const away = layout.line === null && layout.main?.kind === 'person' && layout.main.away === true;
+        parts.line.hidden = layout.line === null && !away;
+        parts.line.textContent = layout.line !== null ? t('stage_video_down') : (away ? t('stage_host_away') : '');
 
         // The results scene (and Live) reads the board once it shows
         if ((layout.scene === 'results' || layout.scene === 'live') && !boardAsked) {
@@ -768,9 +815,11 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             timers.clear(poll);
             timers.clear(change);
             timers.clear(ending);
+            timers.clear(heightRelease);
             poll = null;
             change = null;
             ending = null;
+            heightRelease = null;
             endsAt = null;
             offPeople?.();
             offPeople = null;

@@ -8,14 +8,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
-import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, guestPlace, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
+import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, guestPlace, HEIGHT_HOLD_MS, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
 import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
 import { keepFresh, MAX_RETRIES, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
+import { LEVEL_EVERY_MS, SPEAKING_FOR_MS, VoiceActivity } from '../assets/online/voice_activity.js';
+import { othersOnAir, startLine, startWord } from '../assets/online/stage_start.js';
+import { streamAnalysers } from '../assets/online/lounge_sound.js';
 
 // ---- fakes
 
@@ -182,6 +185,15 @@ function fakeTrack(kind) {
             this.readyState = 'ended';
             listeners.ended?.();
         },
+        // The platform holds the capture (iOS: a hidden page) and gives it back
+        platformMute() {
+            this.muted = true;
+            listeners.mute?.();
+        },
+        platformUnmute() {
+            this.muted = false;
+            listeners.unmute?.();
+        },
     };
 }
 
@@ -189,6 +201,8 @@ function fakeMedia({ fail = null, display = true } = {}) {
     const asked = [];
     const media = {
         asked,
+        // Every track the devices gave
+        given: [],
         async getUserMedia(constraints) {
             asked.push(constraints);
 
@@ -198,8 +212,9 @@ function fakeMedia({ fail = null, display = true } = {}) {
 
             const video = constraints.video ? [fakeTrack('video')] : [];
             const audio = constraints.audio ? [fakeTrack('audio')] : [];
+            media.given.push(...video, ...audio);
 
-            return { getVideoTracks: () => video, getAudioTracks: () => audio };
+            return { getVideoTracks: () => video, getAudioTracks: () => audio, getTracks: () => [...video, ...audio] };
         },
     };
 
@@ -338,10 +353,11 @@ const scenarios = {
     'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
         const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
         const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });
-        assert.deepEqual(layout.tiles, [
-            { key: 'host:h:ben', video: 'h:ben' },
-            ...[0, 1, 2, 3].map((i) => ({ key: `participant:p:${i}`, video: `p:${i}`, guest: true })),
-        ], 'hosts first, a guest without a camera left out, four guests');
+        // Two hosts are the pair (co-host stage): both in the main part, the guests after them
+        assert.equal(layout.main.kind, 'pair');
+        assert.deepEqual(layout.tiles, [0, 1, 2, 3].map((i) => ({ key: `participant:p:${i}`, video: `p:${i}`, guest: true })), 'a guest without a camera left out, four guests');
+        const one = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }], spotlight: guests })), video: IN_HALL });
+        assert.deepEqual(one.tiles.map((tile) => tile.video), ['h:ben', 'h:cid', 'p:0', 'p:1', 'p:2', 'p:3'], 'three hosts: the others first, then the guests');
         assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
@@ -353,6 +369,155 @@ const scenarios = {
         assert.equal(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc', new Set(['inv-1'])), null, 'Not now: not asked again by the same invitation');
         assert.deepEqual(guestPlace({ stage: { guests: ['abc'] }, me: { invite: null } }, 'ABC'), { kind: 'on' });
         assert.equal(guestPlace({ stage: null, refused: 'still_solving' }, 'abc'), null, 'solving: nothing of the stage');
+    },
+
+    'the layout: exactly two hosts with a picture are two equal tiles in one order - who joined last or speaks moves neither': () => {
+        const pair = { kind: 'pair', hosts: [{ key: 'host:h:anna', video: 'h:anna' }, { key: 'host:h:ben', video: 'h:ben' }] };
+        const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST] })), video: IN_HALL });
+        assert.deepEqual([layout.main, layout.tiles, layout.line], [pair, [], null]);
+        assert.deepEqual(layout.videos, { cameras: ['h:anna', 'h:ben'], screen: null });
+        // Ben joined last (the server puts him first, his the speaker): the same two tiles in the same places
+        const swapped = stageLayout({ stage: stage({ speaker: CO_HOST, cameras: [CO_HOST, HOST] }), video: IN_HALL });
+        assert.deepEqual([swapped.main, swapped.videos], [pair, layout.videos]);
+
+        // Three: the speaker big again, the others beside
+        const three = stageLayout({ stage: stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }] }), video: IN_HALL });
+        assert.deepEqual([three.main.kind, three.tiles.map((tile) => tile.video)], ['video', ['h:ben', 'h:cid']]);
+        // One of the two without a picture (camera off, coming back) or blocked by this viewer: the speaker's rule
+        const off = stageLayout({ stage: stage({ cameras: [HOST, { ...CO_HOST, cameraOff: true }] }), video: IN_HALL });
+        assert.deepEqual([off.main, off.tiles], [{ kind: 'video', video: 'h:anna', screen: false }, []]);
+        const away = stageLayout({ stage: stage({ speaker: { ...HOST, away: true }, cameras: [{ ...HOST, away: true }, CO_HOST] }), video: IN_HALL });
+        assert.deepEqual(away.main, { kind: 'person', video: 'h:anna', away: true });
+        const blocked = stageLayout({ stage: stage({ cameras: [HOST, HIDDEN] }), video: IN_HALL });
+        assert.deepEqual([blocked.main.kind, blocked.tiles], ['video', []]);
+
+        // A shared screen or a slide keeps the main part, the two small beside it; Live and the break as ever
+        const screen = stageLayout({ stage: stage({ scene: 'presentation', screen: CO_HOST, cameras: [HOST, CO_HOST] }), video: IN_HALL });
+        // (the sharer's camera shares the screen's id: not received twice - as with one host)
+        assert.deepEqual([screen.main, screen.tiles.map((tile) => tile.video)], [{ kind: 'video', video: 'h:ben', screen: true }, ['h:anna']]);
+        const slide = stageLayout({ stage: stage({ scene: 'presentation', slide: SLIDE, cameras: [HOST, CO_HOST] }), video: IN_HALL });
+        assert.deepEqual([slide.main.kind, slide.tiles.length], ['slide', 2]);
+        const live = stageLayout({ stage: stage({ scene: 'live', cameras: [HOST, CO_HOST] }), video: IN_HALL });
+        assert.deepEqual([live.main, live.tiles.length], [{ kind: 'live' }, 2]);
+        assert.deepEqual(stageLayout({ stage: stage({ scene: 'break', cameras: [HOST, CO_HOST] }), video: IN_HALL }).tiles, []);
+        // Presentation with nothing to present is the Host scene: the pair
+        assert.deepEqual(stageLayout({ stage: stage({ scene: 'presentation', cameras: [HOST, CO_HOST] }), video: IN_HALL }).main, pair);
+
+        // Video down: the logo with the line, nothing received
+        const down = stageLayout({ stage: stage({ cameras: [HOST, CO_HOST] }), video: null });
+        assert.deepEqual([down.main, down.line, down.videos.cameras], [{ kind: 'logo' }, 'video_down', []]);
+    },
+
+    'the panel: two hosts are one box of both tiles in the main part, no single name under them; three bring the caption back': async () => {
+        const names = { 'h:anna': 'Anna Host', 'h:ben': 'Ben Commentator', 'h:cid': 'Cid' };
+        const two = await mounted({ names, answers: [{ stage: stage({ speaker: CO_HOST, cameras: [CO_HOST, HOST] }) }] });
+        const card = two.element.find(byClass('compete-live-stage'));
+        const main = two.element.find(byClass('compete-live-stage__main'));
+        assert.equal(card.dataset.main, 'pair');
+        assert.equal(main.children[0], two.video.last().container, 'both tiles in the page\'s video box, in the main part');
+        assert.deepEqual(two.video.last().cameras, ['h:anna', 'h:ben'], 'the pair\'s order for the page\'s video too');
+        assert.equal(two.element.find(byClass('compete-live-stage__caption')).hidden, true);
+        assert.equal(two.element.find(byClass('compete-live-stage__tiles')).children.length, 0);
+        two.panel.unmount();
+
+        const three = await mounted({ names, answers: [{ stage: stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }] }) }] });
+        assert.equal(three.element.find(byClass('compete-live-stage')).dataset.main, '');
+        const caption = three.element.find(byClass('compete-live-stage__caption'));
+        assert.deepEqual([caption.hidden, caption.textContent], [false, 'Anna Host']);
+        three.panel.unmount();
+
+        // A host turns the camera off (pair → one speaker): the card keeps its height HEIGHT_HOLD_MS, then eases back
+        const turning = await mounted({ names, answers: [{ stage: stage({ cameras: [CO_HOST, HOST] }) }, { stage: stage({ cameras: [HOST, { ...CO_HOST, cameraOff: true }] }) }] });
+        const box = turning.element.find(byClass('compete-live-stage'));
+        box.style = {};
+        box.getBoundingClientRect = () => ({ height: 419.6 });
+        turning.panel.received({ type: STAGE_MESSAGE });
+        await turning.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(box.dataset.main, '');
+        assert.equal(box.style.minHeight, '420px', 'the lobby under the stage does not jump');
+        await turning.timers.advance(HEIGHT_HOLD_MS);
+        assert.equal(box.style.minHeight, '0px', 'then its own height, eased by CSS');
+        turning.panel.unmount();
+        assert.equal(turning.timers.size(), 0, 'nothing left waiting after unmount');
+    },
+
+    'the analysers (streamAnalysers): the page\'s context read at every measure - the one a later tap made is measured in, its own then closed, the page\'s never': () => {
+        const made = [];
+        class FakeContext {
+            constructor(peak) {
+                this.peak = peak;
+                this.state = 'running';
+                this.closed = false;
+                this.sources = 0;
+                made.push(this);
+            }
+
+            createMediaStreamSource() {
+                this.sources++;
+
+                return { connect: () => {}, disconnect: () => {} };
+            }
+
+            createAnalyser() {
+                return { fftSize: 0, getByteTimeDomainData: (samples) => samples.fill(128 + this.peak) };
+            }
+
+            resume() { return Promise.resolve(); }
+
+            close() { this.closed = true; return Promise.resolve(); }
+        }
+        const stream = { getAudioTracks: () => [{}] };
+        let page = null;
+        const analysers = streamAnalysers({ AudioContext: class extends FakeContext { constructor() { super(0); } }, context: () => page });
+
+        assert.equal(analysers.level(stream), 0, 'before the tap: a context of its own (silent here)');
+        assert.equal(made.length, 1);
+        page = new FakeContext(64);
+        assert.equal(analysers.level(stream), 1, 'the page\'s context now: measured in it');
+        assert.equal(page.sources, 1);
+        assert.equal(made[0].closed, true, 'its own context let go');
+        analysers.level(stream);
+        assert.equal(page.sources, 1, 'the same nodes while the context stays');
+        analysers.close();
+        assert.equal(page.closed, false, 'the page\'s context is never closed here');
+        assert.equal(streamAnalysers({ AudioContext: null, context: () => null }).level(stream), 0);
+    },
+
+    'who speaks (voice_activity.js): by the level of the voices played, held over the gaps between words, measured only while somebody is followed': async () => {
+        const timers = fakeTimers();
+        const levels = new Map();
+        const log = { forgot: [], closed: 0, changes: [] };
+        const activity = new VoiceActivity({
+            createAnalysers: () => ({ level: (stream) => levels.get(stream.track) ?? 0, forget: (stream) => log.forgot.push(stream.track), close: () => { log.closed += 1; } }),
+            makeStream: (track) => ({ track }),
+            timers,
+            onChange: (speaking) => log.changes.push([...speaking]),
+        });
+        const [anna, ben] = ['mic-anna', 'mic-ben'];
+        activity.follow([{ key: 'h:anna', track: anna }, { key: 'h:ben', track: ben }, { key: 'h:ben', track: 'twice' }, { key: '', track: 'nobody' }]);
+        assert.deepEqual([...activity.speaking()], []);
+
+        levels.set(anna, 0.4);
+        await timers.advance(LEVEL_EVERY_MS);
+        assert.deepEqual(log.changes, [['h:anna']]);
+        // A gap between words keeps the ring; a longer silence takes it - then Ben speaks
+        levels.set(anna, 0);
+        await timers.advance(SPEAKING_FOR_MS - LEVEL_EVERY_MS);
+        assert.deepEqual([...activity.speaking()], ['h:anna']);
+        levels.set(ben, 0.3);
+        await timers.advance(SPEAKING_FOR_MS);
+        assert.deepEqual([...activity.speaking()], ['h:ben']);
+        assert.ok(log.changes.length <= 4, 'told only when the set changes');
+
+        // Ben's voice goes (off air, he left): let go at once, nothing measured while nobody is followed
+        activity.follow([{ key: 'h:anna', track: anna }]);
+        assert.deepEqual([log.forgot, [...activity.speaking()]], [[ben], []]);
+        activity.follow([]);
+        assert.equal(timers.size(), 0, 'no timer without a voice');
+        activity.stop();
+        assert.equal(log.closed, 1);
+        activity.follow([{ key: 'h:anna', track: anna }]);
+        assert.equal(timers.size(), 0, 'stopped for good');
     },
 
     'the layout: a host the viewer blocked has no picture and no tile': () => {
@@ -411,10 +576,99 @@ const scenarios = {
 
     'the layout: every source is a typed reference - a venue camera is placed like a host, an unknown kind is skipped': () => {
         const venueCamera = { kind: 'camera', id: 'cam-1', video: 'c:hall-1' };
-        const layout = stageLayout({ stage: stage({ cameras: [HOST, venueCamera, { kind: 'drone', video: 'd:1' }, { video: 'x:1' }] }), video: IN_HALL });
-        assert.deepEqual(layout.tiles, [{ key: 'camera:c:hall-1', video: 'c:hall-1' }]);
+        const layout = stageLayout({ stage: stage({ cameras: [HOST, CO_HOST, venueCamera, { kind: 'drone', video: 'd:1' }, { video: 'x:1' }] }), video: IN_HALL });
+        assert.deepEqual(layout.tiles, [{ key: 'host:h:ben', video: 'h:ben' }, { key: 'camera:c:hall-1', video: 'c:hall-1' }]);
+        // A host and a venue camera are no pair (host + co-host only): the camera stays the host's small tile
+        const two = stageLayout({ stage: stage({ cameras: [HOST, venueCamera, { kind: 'drone', video: 'd:1' }, { video: 'x:1' }] }), video: IN_HALL });
+        assert.deepEqual(two.tiles, [{ key: 'camera:c:hall-1', video: 'c:hall-1' }]);
+        assert.equal(two.main.kind, 'video');
         const participant = stageLayout({ stage: stage({ speaker: { kind: 'participant', id: 'p1', video: 'p:p1' }, cameras: [] }), video: IN_HALL });
         assert.deepEqual(participant.main, { kind: 'video', video: 'p:p1', screen: false });
+    },
+
+    'Start\'s words (stage_start.js): Start at 0 hosts on air, "Join as co-host" at 1, "Join the hosts" at 2+, the co-host line only before joining one host': () => {
+        const at = (hostsOnAir, me = false) => othersOnAir({ hostsOnAir, me: { onAir: me } });
+        assert.deepEqual([0, 1, 2, 3].map((n) => startWord({ others: at(n) })), ['start', 'join_co_host', 'join_hosts', 'join_hosts']);
+        // On the stage already (this tab or another): nobody to join
+        assert.equal(at(2, true), 0);
+        assert.equal(startWord({ others: at(1, true) }), 'start');
+        assert.equal(othersOnAir(null), 0);
+        // "Go back on air" wins over everything
+        assert.equal(startWord({ back: { known: true, muted: true }, others: 1 }), 'back_on_air');
+
+        assert.equal(startLine({ others: 1 }), 'co_host_line');
+        assert.equal(startLine({ others: 2 }), null, 'a third host: the speaker layout, no "side by side" promise');
+        assert.equal(startLine({ others: 0 }), null);
+        assert.equal(startLine({ others: 1, leftStage: true }), null, 'after Leave: "You left the stage · Rejoin" says it');
+        assert.equal(startLine({ others: 1, started: true }), null);
+        // Back from a long while away (awayWatch.needsTap): the tap's own line, never the co-host's
+        assert.equal(startLine({ others: 1, tapBack: true, started: true, back: { known: true, muted: false } }), 'back_on_air_as_it_was');
+        assert.equal(startLine({ others: 1, back: { known: false, muted: true } }), 'back_on_air_muted');
+        assert.equal(startLine({ started: true, cameraOff: true, others: 1 }), 'camera_is_off');
+        assert.equal(startLine({ started: true, cameraOff: true, away: true }), null);
+    },
+
+    'Start on the stage page (the real controller): joins the stage, "Go back on air" never joins, a host on air from another tab is never joined twice': async () => {
+        const { default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
+        const host = (state, extra = {}) => {
+            const acts = [];
+            const media = [];
+            const controller = Object.create(OnlineStageController.prototype);
+            Object.assign(controller, {
+                state,
+                memory: null,
+                leftStage: false,
+                hidden: false,
+                link: {},
+                guard: { rearm: () => {}, sync: () => {} },
+                awayWatch: { needsTap: false, tap: async () => acts.push('tap') },
+                publisher: { has: () => false, hold: async () => {}, start: async (options) => { media.push(options); return { ok: true }; } },
+                micShouldBeMuted: () => true,
+                showError: () => {},
+                syncMicrophone: () => {},
+                joinedWithSound: () => {},
+                readOutputLabel: () => {},
+                beat: () => {},
+                render: () => {},
+                actOnce: async (act) => acts.push(act),
+            }, extra);
+
+            return { controller, acts, media };
+        };
+
+        for (const hostsOnAir of [0, 1, 2]) {
+            const { controller, acts, media } = host({ hostsOnAir, me: { onAir: false } });
+            assert.equal(controller.joinsAsCoHost(), hostsOnAir > 0);
+            await controller.start();
+            assert.deepEqual(acts, ['join'], `${hostsOnAir} on air: Start joins the stage`);
+            assert.equal(media[0].camera, true);
+        }
+
+        // Listed on air already (another tab, or the page before a reload): "Go back on air" - join: false, nothing joined
+        const elsewhere = host({ hostsOnAir: 2, me: { onAir: true } });
+        assert.equal(elsewhere.controller.joinsAsCoHost(), false);
+        assert.deepEqual(elsewhere.controller.comeBackNow(), { camera: true, muted: true, hidden: false, known: false });
+        let asked = null;
+        elsewhere.controller.startMedia = async (options) => { asked = options; };
+        await elsewhere.controller.start();
+        assert.deepEqual(asked, { camera: true, join: false }, 'comeBackNow() keeps join: false');
+
+        // ... and even a joining Start (Rejoin) never joins twice while the state lists this host
+        const listed = host({ hostsOnAir: 1, me: { onAir: true } });
+        await listed.controller.startMedia({ camera: true, join: true });
+        assert.deepEqual(listed.acts, [], 'already on the stage: no second join');
+
+        // A remembered stage (the reload's memory): back as it was, not joined anew
+        const remembered = host({ hostsOnAir: 1, me: { onAir: false } }, { memory: { camera: false, muted: false, hidden: true, known: true } });
+        await remembered.controller.start();
+        assert.deepEqual(remembered.acts, [], 'Go back on air: join false');
+        assert.equal(remembered.controller.hidden, true);
+
+        // Back from a long while away: the tap only
+        const away = host({ hostsOnAir: 1, me: { onAir: false } });
+        away.controller.awayWatch.needsTap = true;
+        await away.controller.start();
+        assert.deepEqual(away.acts, ['tap']);
     },
 
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {
@@ -458,7 +712,8 @@ const scenarios = {
     },
 
     'the panel: the speaker named in the pill loses the name in their own camera tile\'s corner, their shared screen and another host keep theirs': async () => {
-        const setup = setUpPanel({ answers: [{ stage: stage({ cameras: [HOST, CO_HOST] }) }] });
+        // Three hosts: two would be the pair, side by side without a pill (the co-host stage)
+        const setup = setUpPanel({ answers: [{ stage: stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }] }) }] });
         const { panel, element, timers } = setup;
         // The page's video adds its tiles whenever it likes: the panel watches its box
         const observers = [];
@@ -503,10 +758,8 @@ const scenarios = {
         const other = tile(`${CO_HOST.video}:stage-camera`);
         assert.equal(speaker.classList.contains('is-named-above'), true, 'named once, in the pill');
         assert.equal(other.classList.contains('is-named-above'), false, 'the other host keeps their name');
-        assert.equal(speaker.parentNode.classList.contains('is-speaking'), true, 'their camera first, under the pill');
-        assert.equal(other.parentNode.classList.contains('is-speaking'), false);
+        assert.equal(speaker.parentNode.classList.contains('is-speaking'), false, 'the voice ring is the page video\'s, never the pill\'s');
         assert.equal(screen.classList.contains('is-named-above'), false, 'the shared screen keeps its corner label');
-        assert.equal(screen.parentNode.classList.contains('is-speaking'), false, 'the screen keeps its own place before every camera');
         panel.unmount();
         assert.equal(observers.some((one) => one.on), false, 'no watching after unmount');
         delete element.ownerDocument.defaultView;
@@ -1008,11 +1261,40 @@ const scenarios = {
         // Camera on while on: no second track
         assert.equal(await publisher.camera(true), true);
         assert.equal(media.asked.length, 1);
+        // Off = muted for the others and dark here, never unpublished or left; on = the same track at once, no new ask
         await publisher.camera(false);
-        assert.equal(tracks[0].stopped, true);
-        assert.deepEqual(session.unpublished, [tracks[0]]);
+        assert.equal(tracks[0].stopped, false);
+        assert.equal(tracks[0].enabled, false);
+        assert.equal(session.published[0].muted, true);
+        assert.deepEqual(session.unpublished, []);
+        assert.equal(publisher.sending('camera'), false);
+        assert.equal(publisher.cameraIsOn(), false);
+        await publisher.camera(true);
+        assert.deepEqual([media.asked.length, tracks[0].enabled, session.published[0].muted, publisher.sending('camera')], [1, true, false, true]);
+
+        // Hidden from the stage: the preview keeps the camera, nobody gets it; shown again, the same track
+        await publisher.hold(true);
+        assert.deepEqual([tracks[0].enabled, session.published[0].muted, publisher.sending('camera'), publisher.cameraIsOn()], [true, true, false, true]);
+        await publisher.hold(false);
+        assert.deepEqual([session.published[0].muted, publisher.sending('camera')], [false, true]);
+
+        // Off across a new session: the camera is not published until it is on again
+        await publisher.camera(false);
+        publisher.lost();
+        session = fakeHostSession();
+        await publisher.publish();
+        assert.deepEqual(session.published.map((one) => one.options.source), [SOURCE_MICROPHONE]);
+        await publisher.camera(true);
+        assert.deepEqual(session.published.map((one) => one.options.source), [SOURCE_MICROPHONE, SOURCE_CAMERA]);
         publisher.close();
+        assert.equal(tracks[0].stopped, true);
         assert.equal(tracks[1].stopped, true);
+
+        // "Go back on air" with the camera off: the microphone alone is asked for
+        const voiceOnly = fakeMedia();
+        const back = new HostPublisher({ media: voiceOnly, session: () => fakeHostSession() });
+        assert.deepEqual(await back.start({ muted: true, camera: false }), { ok: true });
+        assert.deepEqual([voiceOnly.asked[0].video, back.has('camera'), back.cameraIsOn(), back.published('microphone')], [false, false, false, true]);
 
         // Started while the stage is off air: never open for a moment first
         const quiet = fakeHostSession();
@@ -1020,6 +1302,119 @@ const scenarios = {
         const offAir = new HostPublisher({ media: fakeMedia(), session: () => ({ ...quiet, publish: (track, options) => { open.push([track.kind, track.enabled]); return quiet.publish(track, options); } }) });
         await offAir.start({ muted: true });
         assert.deepEqual(open, [['video', true], ['audio', false]]);
+    },
+
+    'the host publisher: published = a live track - an ended camera drops its publication and the next tap takes a new one; a platform mute is told': async () => {
+        const session = fakeHostSession();
+        const media = fakeMedia();
+        const changes = [];
+        const publisher = new HostPublisher({ media, session: () => session, onChange: (what) => changes.push(what) });
+        await publisher.start();
+        const camera = publisher.track('camera');
+
+        // iOS holds the camera of a hidden page: still published, but nothing is sent - and the page hears of it
+        camera.platformMute();
+        assert.deepEqual([publisher.published('camera'), publisher.sending('camera'), publisher.cameraStoppedByPlatform(), changes], [false, false, true, ['camera_muted']]);
+        camera.platformUnmute();
+        assert.deepEqual([publisher.published('camera'), publisher.sending('camera'), publisher.cameraStoppedByPlatform()], [true, true, false]);
+
+        // Unplugged / taken away: no publication left, "Camera on" - and its tap asks for a new camera (it never "turns off")
+        camera.end();
+        assert.deepEqual([publisher.published('camera'), publisher.cameraIsOn(), changes.at(-1)], [false, false, 'camera_ended']);
+        assert.equal(await publisher.camera(!publisher.cameraIsOn()), true);
+        assert.equal(media.asked.length, 2);
+        assert.notEqual(publisher.track('camera'), camera);
+        assert.deepEqual([publisher.cameraIsOn(), publisher.sending('camera'), session.published.at(-1).options.source], [true, true, SOURCE_CAMERA]);
+    },
+
+    'the host publisher away: pause() stops the microphone (not only mutes it), resume() takes a new one muted as it was and the camera only if still held': async () => {
+        const session = fakeHostSession();
+        const media = fakeMedia();
+        const publisher = new HostPublisher({ media, session: () => session });
+        await publisher.start({ muted: true });
+        const [camera, microphone] = [publisher.track('camera'), publisher.track('microphone')];
+
+        camera.platformMute();
+        // In the hiding task itself: the microphone is dead before anything is awaited
+        assert.equal(publisher.pause(), true);
+        assert.deepEqual([microphone.stopped, publisher.published('microphone'), publisher.paused, publisher.has('microphone')], [true, false, true, true]);
+        await flush();
+        assert.deepEqual([session.unpublished.includes(microphone), session.published[0].muted], [true, true], 'the camera\'s publication held too');
+        assert.equal(publisher.pause(), false, 'once');
+        // iOS gives the camera back by itself while the page still is away: nothing goes out before resume()
+        camera.platformUnmute();
+        assert.deepEqual([publisher.sending('camera'), publisher.sending('microphone')], [false, false]);
+        await publisher.publish();
+        assert.equal(session.published.length, 2, 'a new session meanwhile publishes nothing');
+        // Muting while away: the microphone comes back the way the host leaves it now
+        await publisher.setMuted(false);
+
+        // Back: iOS gave the camera back by itself - only the microphone is asked for, the camera's publication open again
+        assert.deepEqual(await publisher.resume(), { ok: true });
+        assert.deepEqual([media.asked.at(-1).video, publisher.paused, publisher.track('camera'), publisher.micMuted], [false, false, camera, false]);
+        assert.notEqual(publisher.track('microphone'), microphone);
+        assert.equal(session.published.at(-1).options.source, SOURCE_MICROPHONE);
+        assert.equal(session.published.at(-1).muted, false);
+        assert.deepEqual([session.published[0].muted, publisher.sending('camera')], [false, true]);
+
+        // Still held: a new camera too, the old one let go
+        publisher.track('camera').platformMute();
+        await publisher.pause();
+        assert.deepEqual(await publisher.resume({ freshCamera: true }), { ok: true });
+        assert.deepEqual([media.asked.at(-1).video !== false, camera.stopped, session.unpublished.includes(camera), publisher.sending('camera')], [true, true, true, true]);
+
+        // Refused without a tap: the page shows its button, nothing half-kept
+        const refusing = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await refusing.start();
+        await refusing.pause();
+        refusing.media = fakeMedia({ fail: 'NotAllowedError' });
+        assert.deepEqual(await refusing.resume(), { ok: false, error: 'camera_denied' });
+        assert.equal(refusing.paused, true);
+
+        // Two at once (the recheck and a tap): one ask of the devices, one microphone - none left running
+        const twice = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await twice.start();
+        twice.pause();
+        const asked = twice.media.asked.length;
+        const [first, second] = await Promise.all([twice.resume(), twice.resume()]);
+        assert.deepEqual([first, second, twice.media.asked.length - asked, twice.paused], [{ ok: true }, { ok: true }, 1, false]);
+        assert.deepEqual(twice.media.given.filter((track) => track.kind === 'audio' && !track.stopped), [twice.track('microphone')]);
+
+        // The page went while the devices were asked: what they gave is stopped at once
+        const gone = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await gone.start();
+        gone.pause();
+        const resuming = gone.resume();
+        gone.close();
+        assert.deepEqual([(await resuming).ok, gone.has('microphone'), gone.media.given.filter((track) => !track.stopped)], [false, false, []]);
+    },
+
+    'the layout: a speaker with the camera off or coming back is their initials, never a picture; no tile of anybody without one': () => {
+        const off = stageLayout({ stage: stage({ speaker: { ...HOST, cameraOff: true }, cameras: [{ ...HOST, cameraOff: true }, CO_HOST, { kind: 'host', video: 'h:cid', away: true }] }), video: IN_HALL });
+        assert.deepEqual(off.main, { kind: 'person', video: 'h:anna', away: false });
+        assert.deepEqual(off.tiles, [{ key: 'host:h:ben', video: 'h:ben' }]);
+        assert.deepEqual(off.videos.cameras, ['h:ben'], 'nothing received for a host without a picture');
+        const away = stageLayout({ stage: stage({ speaker: { ...HOST, away: true }, cameras: [{ ...HOST, away: true }] }), video: IN_HALL });
+        assert.deepEqual([away.main, away.tiles, away.line], [{ kind: 'person', video: 'h:anna', away: true }, [], null]);
+        // A blocked one stays hidden, picture or not
+        assert.deepEqual(stageLayout({ stage: stage({ speaker: { ...HIDDEN, cameraOff: true } }), video: IN_HALL }).main, { kind: 'logo' });
+        // Without live video the person is still there: no video is needed for initials
+        assert.deepEqual(stageLayout({ stage: stage({ speaker: { ...HOST, cameraOff: true }, cameras: [] }), video: null }).main.kind, 'person');
+
+        assert.deepEqual(['Anna Host', 'anna', '#LXTXPK', 'Žofie de la Cruz', '  ', null, '山田 太郎'].map(initialsOf), ['AH', 'AN', 'LX', 'ŽC', '', '', '山太']);
+    },
+
+    'the panel: the speaker without a picture is drawn by initials, "Back in a moment" while their page comes back': async () => {
+        const off = await mounted({ answers: [{ stage: stage({ speaker: { ...HOST, cameraOff: true }, cameras: [{ ...HOST, cameraOff: true }] }) }] });
+        assert.equal(off.element.find(byClass('compete-live-stage__initials')).textContent, 'AH');
+        assert.equal(off.element.find(byClass('compete-live-stage__line')).hidden, true);
+        assert.deepEqual(off.video.last().cameras, []);
+        off.panel.unmount();
+
+        const away = await mounted({ answers: [{ stage: stage({ speaker: { ...HOST, away: true }, cameras: [{ ...HOST, away: true }] }) }] });
+        const line = away.element.find(byClass('compete-live-stage__line'));
+        assert.deepEqual([line.hidden, line.textContent], [false, 'stage_host_away']);
+        away.panel.unmount();
     },
 
     'the host publisher: a refused camera says why and keeps nothing; without a session nothing is published yet': async () => {

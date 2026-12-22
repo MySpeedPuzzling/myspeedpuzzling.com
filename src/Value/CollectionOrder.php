@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Value;
 
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Results\CollectionPuzzleIds;
 use SpeedPuzzling\Web\Results\Export\ExportableCollection;
 
 /**
@@ -42,14 +43,14 @@ final class CollectionOrder
     /**
      * The collections in their order with the main one at its place: `null` stands for it.
      *
-     * @template T of CollectionOverview|CollectionOverviewWithCount|ExportableCollection
+     * @template T of CollectionOverview|CollectionOverviewWithCount|ExportableCollection|CollectionPuzzleIds
      * @param array<T> $collections as the queries returned them (sql())
      * @return list<null|T>
      */
     public static function withMain(array $collections): array
     {
-        $above = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount|ExportableCollection $collection): bool => $collection->beforeMain);
-        $below = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount|ExportableCollection $collection): bool => $collection->beforeMain === false);
+        $above = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount|ExportableCollection|CollectionPuzzleIds $collection): bool => $collection->beforeMain);
+        $below = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount|ExportableCollection|CollectionPuzzleIds $collection): bool => $collection->beforeMain === false);
 
         return [...array_values($above), null, ...array_values($below)];
     }

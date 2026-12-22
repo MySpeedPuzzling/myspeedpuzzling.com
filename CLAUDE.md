@@ -161,7 +161,8 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Leagues | `.claude/rules/features/leagues.md` | homes, weeks of rounds, teams + links, open rule strategies (`LeagueRules`), calculator + reader, organiser + teams pages, public page / JSON / embed / live, roster import, internal API + API v1, the wizard's league path; moving divisions: `.claude/rules/features/league-divisions.md` |
 | Competition toolkit v2 | `.claude/rules/features/competition-toolkit-v2.md` | public standings snapshot/JSON/live push, stages standings, displays live control + editor arrange, studio signal + predictions, judge My tables + continuous scanning, competitor list, proposal puzzle choice, SPWS unboxed per puzzle + wizard Challenges template |
 | Catalogue | `.claude/rules/features/catalogue.md` | puzzle names/EANs/brand codes, approvals, brands, moderators, barcode scanner, piece filter, SEO, Ravensburger Puzzle Month |
-| Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now (week/month/all time switch, chips, strips, Show more), secret rule, refresh command |
+| Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now, secret rule, refresh command |
+| Boxes | `.claude/rules/features/multi-box.md` | one box, several puzzles |
 | Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |

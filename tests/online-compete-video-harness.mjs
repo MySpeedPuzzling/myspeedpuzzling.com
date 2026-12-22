@@ -43,7 +43,9 @@ import {
     VOICE_DUCKED,
     voiceVolume,
 } from '../assets/online/compete_video.js';
+import { BACK_BY_ITSELF_MS } from '../assets/online/puzzler_away.js';
 import {
+    AUDIO_RESUME_GRACE_MS,
     framesOf,
     LEAVE_WAIT_MS,
     LOUNGE_CAMERA_SIZE,
@@ -132,6 +134,12 @@ class FakeElement {
         this.className = '';
         this.textContent = '';
         this.attributes = {};
+        this.style = {};
+        const classes = new Set();
+        this.classList = {
+            toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+            contains: (name) => classes.has(name),
+        };
     }
 
     append(...elements) {
@@ -363,7 +371,7 @@ function tokenServer(answers = {}) {
     return { requestToken, requests };
 }
 
-function runtime({ isVisible = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null } = {}) {
+function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined } = {}) {
     const rooms = fakeRooms({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
@@ -392,12 +400,14 @@ function runtime({ isVisible = () => true, answers = {}, failFirst = 0, micropho
         now: timers.now,
         random: () => 0.5,
         isVisible,
+        isPhone,
         onChange: () => {
             events.changes += 1;
         },
         onStudio: (event) => events.studio.push(event),
         onOwnConnection: () => events.own.push(video.ownConnection()),
         serverNow: () => START + timers.now() + 0.4,
+        ...(createVoiceActivity === undefined ? {} : { createVoiceActivity }),
     });
 
     return { video, rooms, server, timers, events, containers, microphones };
@@ -1205,6 +1215,56 @@ const scenarios = {
         assert.equal(box.children.length, 0);
     },
 
+    async 'the stage: two hosts\' tiles stand in the stage\'s order whenever made, the one who speaks has the ring - by their call too, never muted or off air'() {
+        const followed = [];
+        let speaking = new Set();
+        let tell = null;
+        const { video, rooms } = runtime({
+            createVoiceActivity: (onSpeaking) => {
+                tell = onSpeaking;
+
+                return { follow: (list) => followed.push(list.map(({ key, track }) => [key, track.id])), speaking: () => speaking, stop: () => followed.push('stopped') };
+            },
+        });
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const [session] = rooms.sessions;
+        const voice = (sid, muted = false) => {
+            const publication = remotePublication(sid, { muted });
+            publication.track.mediaStreamTrack = { id: sid };
+
+            return publication;
+        };
+        const anna = { ...moderator({ microphone: voice('mic-anna'), camera: remotePublication('cam-anna') }), identity: 'h:aaaa0001', name: 'Anna' };
+        const ben = { ...moderator({ microphone: voice('mic-ben', true), camera: remotePublication('cam-ben') }), identity: 'h:bbbb0002', name: 'Ben' };
+        // Ben also talks from the control room: his call is heard, marked on his stage tile
+        const benCall = { ...moderator({ microphone: voice('mic-ben-call') }), identity: 'h:bbbb0002call', name: 'Ben' };
+        const box = new FakeElement('div');
+        // Ben's tile is made first, Anna's later: the layout's order wins all the same
+        session.setList([ben]);
+        video.stage({ cameras: ['h:aaaa0001', 'h:bbbb0002'], screen: null, live: true, container: box });
+        await settle();
+        session.setList([anna, ben, benCall]);
+        await settle();
+        const tileOf = (identity) => box.children.find((tile) => tile.attributes['data-tile'] === `${identity}:stage-camera`);
+        assert.deepEqual([tileOf('h:aaaa0001').style.order, tileOf('h:bbbb0002').style.order], ['0', '1']);
+        assert.deepEqual(followed.at(-1), [['h:aaaa0001', 'mic-anna'], ['h:bbbb0002', 'mic-ben-call']], 'Ben\'s muted stage microphone is nobody; his call is his tile');
+
+        speaking = new Set(['h:bbbb0002']);
+        tell(speaking);
+        assert.deepEqual([tileOf('h:aaaa0001').classList.contains('is-speaking'), tileOf('h:bbbb0002').classList.contains('is-speaking')], [false, true]);
+        speaking = new Set(['h:aaaa0001']);
+        tell(speaking);
+        assert.deepEqual([tileOf('h:aaaa0001').classList.contains('is-speaking'), tileOf('h:bbbb0002').classList.contains('is-speaking')], [true, false]);
+
+        // Off air: the stage's voices are not played - only the call is measured, and it has no tile now
+        video.stage({ cameras: [], screen: null, live: false, container: box });
+        await settle();
+        assert.deepEqual(followed.at(-1), []);
+        await video.close();
+        assert.equal(followed.at(-1), 'stopped');
+    },
+
     async 'the stage and the lounge on one page: a host both show stays on the stage - large - when their tile in the lounge goes or is small'() {
         const { video, rooms } = runtime();
         video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
@@ -1704,6 +1764,212 @@ const scenarios = {
         await settle();
         assert.equal(microphoneOf(rooms.sessions[1]).length, 1, 'let speak again');
         assert.ok(microphones.length >= 1);
+    },
+
+    async 'the page in the background: the lounge\'s microphone stopped at once (the track, not a mute), back by itself after a short while, after a long one by the Microphone tap'() {
+        const { video, rooms, timers, microphones } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const hall = rooms.sessions[0];
+        const speak = () => video.lounge({ voices: ['h:*', 'p:me'], hear: true, speak: true, speakAsOfMs: timers.now() });
+        await timers.advance(1_000);
+        speak();
+        await settle();
+        assert.equal(microphones.length, 1);
+        assert.equal(video.microphoneOpen(), true, 'the audio session records (puzzler_away.js)');
+
+        // Hidden: stopped in this very task - before any await could come back
+        video.pageAway(true);
+        assert.equal(microphones[0].readyState, 'ended', 'stopped at once');
+        await settle();
+        assert.deepEqual(hall.calls.filter(([name]) => name === 'unpublish').map(([, track]) => track), [microphones[0]]);
+        assert.equal(video.loungeStatus().micOn, false);
+        assert.equal(video.microphoneOpen(), false);
+        // The panel draws again while hidden: nothing opens
+        speak();
+        await settle();
+        assert.equal(microphones.length, 1, 'never asked while hidden');
+
+        // Back after 30 s: by itself, as it was
+        video.pageAway(false, 30_000);
+        await settle();
+        assert.equal(microphones.length, 2);
+        assert.equal(hall.published().filter(({ source }) => source === 'microphone').at(-1).track, microphones[1]);
+        assert.equal(video.loungeStatus().micOn, true);
+        assert.equal(video.loungeStatus().micHeld, false);
+
+        // Away a long while (iOS would ask again without a tap): shown off, held - the server still says speak
+        video.pageAway(true);
+        video.pageAway(false, BACK_BY_ITSELF_MS + 1);
+        await settle();
+        speak();
+        await settle();
+        assert.equal(microphones.length, 2, 'not asked by itself');
+        assert.equal(video.loungeStatus().micOn, false);
+        assert.equal(video.loungeStatus().micHeld, true, 'the lounge shows it off, the Microphone tap opens it');
+        video.resumeLoungeMicrophone();
+        await settle();
+        assert.equal(microphones.length, 3, 'asked by the tap');
+        assert.equal(video.loungeStatus().micOn, true);
+
+        // Held, and the server closed the voice meanwhile (62 s without the page): nothing held any more
+        video.pageAway(true);
+        video.pageAway(false, Number.POSITIVE_INFINITY);
+        await settle();
+        video.lounge({ voices: ['h:*'], hear: true, speak: false, speakAsOfMs: timers.now() });
+        await settle();
+        assert.equal(video.loungeStatus().micHeld, false);
+        speak();
+        await settle();
+        assert.equal(microphones.length, 4, 'let speak again: as ever');
+    },
+
+    async 'the page in the background on air in the studio: the microphone stopped and unpublished, back by itself as it was (muted stays muted), after a long while the Unmute tap asks for it'() {
+        const { video, rooms, microphones } = runtime();
+        const camera = new FakeTrack();
+        video.apply({ ...HALL_CAMERA, camera, hall: null, publish: false, studio: true });
+        await settle();
+        const studio = rooms.sessions[0];
+        assert.equal(video.snapshot().micOn, true);
+
+        video.pageAway(true);
+        assert.equal(microphones[0].readyState, 'ended', 'stopped at once');
+        await settle();
+        assert.deepEqual(studio.calls.filter(([name]) => name === 'unpublish').map(([, track]) => track), [microphones[0]]);
+        assert.equal(video.snapshot().micOn, false);
+        assert.equal(camera.stops, 0, 'the camera is the platform\'s to stop');
+
+        // Back after 20 s: a new microphone, heard again
+        video.pageAway(false, 20_000);
+        await settle();
+        assert.equal(microphones.length, 2);
+        assert.equal(studio.published().filter(({ source }) => source === 'microphone').at(-1).track, microphones[1]);
+        assert.equal(video.snapshot().micOn, true);
+        assert.equal(studio.audible.at(-1), true);
+
+        // Muted, hidden, back by itself: muted from the first moment
+        video.toggleMicrophone();
+        video.pageAway(true);
+        video.pageAway(false, 10_000);
+        await settle();
+        assert.equal(microphones.length, 3);
+        assert.equal(studio.audible.at(-1), false, 'never heard');
+        assert.equal(video.snapshot().micMuted, true);
+        video.toggleMicrophone();
+
+        // A long while: not asked by itself, shown as muted - Unmute asks (inside the tap) and is heard
+        video.pageAway(true);
+        video.pageAway(false, Number.POSITIVE_INFINITY);
+        await settle();
+        assert.equal(microphones.length, 3, 'not asked by itself');
+        assert.equal(video.snapshot().micMuted, true, 'the hosts see a muted guest');
+        assert.equal(video.toggleMicrophone(), false, 'Unmute');
+        await settle();
+        assert.equal(microphones.length, 4);
+        assert.equal(video.snapshot().micOn, true);
+        assert.equal(studio.audible.at(-1), true);
+    },
+
+    async 'hidden and shown again quickly while the lounge\'s microphone is still being unpublished: it opens again once the unpublish is done'() {
+        const { video, rooms, timers, microphones } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const hall = rooms.sessions[0];
+        await timers.advance(1_000);
+        video.lounge({ voices: ['h:*', 'p:me'], hear: true, speak: true, speakAsOfMs: timers.now() });
+        await settle();
+        assert.equal(microphones.length, 1);
+        const unpublish = hall.unpublish.bind(hall);
+        let release = () => {};
+        hall.unpublish = (track) => new Promise((resolve) => { release = () => unpublish(track).then(resolve); });
+
+        video.pageAway(true);
+        await settle();
+        video.pageAway(false, 3_000);
+        await settle();
+        assert.equal(microphones.length, 1, 'busy with the unpublish');
+        release();
+        await settle();
+        assert.equal(microphones.length, 2, 'wanted again: opened once the unpublish was done');
+        assert.equal(hall.published().filter(({ source }) => source === 'microphone').at(-1).track, microphones[1]);
+        assert.equal(video.loungeStatus().micOn, true);
+    },
+
+    async 'the studio\'s microphone asked while the page is hidden, or one arriving while it is: thrown away and asked again on return'() {
+        // Still being asked for (the person answers the browser later) when the page goes
+        let answer = () => {};
+        const pending = new Promise((resolve) => { answer = resolve; });
+        const { video, rooms, microphones } = runtime({ microphone: pending });
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), hall: null, publish: false, studio: true });
+        await settle();
+        const studio = rooms.sessions[0];
+        video.pageAway(true);
+        answer();
+        await settle();
+        assert.equal(microphones.length, 1);
+        assert.equal(microphones[0].readyState, 'ended', 'arrived while hidden: thrown away');
+        assert.equal(video.snapshot().micOn, false);
+        video.pageAway(false, 10_000);
+        await settle();
+        assert.equal(microphones.length, 2, 'asked again on return');
+        assert.equal(studio.published().filter(({ source }) => source === 'microphone').at(-1).track, microphones[1]);
+        assert.equal(video.snapshot().micOn, true);
+
+        // Joined while the page is hidden: nothing asked until it is back
+        const later = runtime();
+        later.video.pageAway(true);
+        later.video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), hall: null, publish: false, studio: true });
+        await settle();
+        assert.equal(later.microphones.length, 0, 'never asked while hidden');
+        later.video.pageAway(false, 5_000);
+        await settle();
+        assert.equal(later.microphones.length, 1, 'asked on return');
+        assert.equal(later.video.snapshot().micOn, true);
+    },
+
+    async 'a computer\'s hidden tab keeps its microphone (as hosts\' pages and calls); a page made while hidden on a phone starts away'() {
+        const { video, rooms, timers, microphones } = runtime({ isPhone: () => false });
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const hall = rooms.sessions[0];
+        await timers.advance(1_000);
+        video.lounge({ voices: ['h:*', 'p:me'], hear: true, speak: true, speakAsOfMs: timers.now() });
+        await settle();
+        video.pageAway(true, 0, { microphones: false });
+        await settle();
+        assert.equal(microphones[0].readyState, 'live');
+        assert.deepEqual(hall.calls.filter(([name]) => name === 'unpublish'), []);
+        assert.equal(video.loungeStatus().micOn, true);
+        video.pageAway(false, BACK_BY_ITSELF_MS + 1);
+        await settle();
+        assert.equal(microphones.length, 1);
+        assert.equal(video.loungeStatus().micHeld, false, 'nothing held');
+
+        let hidden = true;
+        const late = runtime({ isVisible: () => !hidden, isPhone: () => true });
+        late.video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        await late.timers.advance(1_000);
+        late.video.lounge({ voices: ['h:*', 'p:me'], hear: true, speak: true, speakAsOfMs: late.timers.now() });
+        await settle();
+        assert.equal(late.microphones.length, 0, 'never opened in a pocket');
+        hidden = false;
+        late.video.pageAway(false, 4_000);
+        await settle();
+        assert.equal(late.microphones.length, 1, 'shown: opened');
+    },
+
+    async 'the page shown again: a voice context that resumes by itself is no "Tap to hear" for that moment'() {
+        const audioContext = { state: 'suspended' };
+        const { video, timers } = runtime({ audioContext });
+        video.hall.audio.set('h:host:microphone', {});
+        assert.equal(video.audioBlocked(), true);
+        video.pageAway(true);
+        video.pageAway(false, 5_000);
+        assert.equal(video.audioBlocked(), false, 'resuming');
+        await timers.advance(AUDIO_RESUME_GRACE_MS);
+        assert.equal(video.audioBlocked(), true, 'still held back: the tap is asked for');
+        video.hall.audio.clear();
     },
 
     async 'the hall after "Only take out" joins again with a fresh key by itself, a ban is refused; the studio never'() {

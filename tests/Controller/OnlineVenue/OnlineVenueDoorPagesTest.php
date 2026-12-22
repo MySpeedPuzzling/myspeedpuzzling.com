@@ -204,7 +204,9 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
 
         // A forged or another venue's value is nobody
         $this->browser->getCookieJar()->clear();
-        $this->keepCookie(OnlineVenueCookie::KNOWN_NAME, substr((string) $known->getValue(), 0, -1) . (str_ends_with((string) $known->getValue(), '0') ? '1' : '0'));
+        // (the last character changed for sure - a value already ending in '0' stayed valid: a flake one run in 16)
+        $value = (string) $known->getValue();
+        $this->keepCookie(OnlineVenueCookie::KNOWN_NAME, substr($value, 0, -1) . (str_ends_with($value, '0') ? '1' : '0'));
         self::assertCount(0, $this->browser->request('GET', self::PAGE)->filter('[data-venue-remembered]'));
     }
 

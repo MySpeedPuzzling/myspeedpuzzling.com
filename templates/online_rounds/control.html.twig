@@ -65,7 +65,7 @@
     </div>
 
     <div class="online-rounds-page online-control"
-         data-controller="online-control"
+         data-controller="online-control{{ (video_console ?? false) and native_bridge_component('leave-guard') ? ' native-leave-guard' }}"{% if (video_console ?? false) and native_bridge_component('leave-guard') %} data-native-leave-guard-held-value="false"{% endif %}
          data-online-control-urls-value="{{ {
              live: path('online_live', {roundId: round_id}),
              time: path('online_time'),

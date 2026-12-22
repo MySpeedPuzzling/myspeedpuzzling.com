@@ -1832,6 +1832,87 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
+// A host's camera in the preview (online_stage_controller.js hostTile()): their name, a crossed microphone while they are
+// muted - so two hosts see each other's state - and a ring while they speak, drawn over the picture (nothing moves)
+.online-stage-preview-host {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border-radius: 0.375rem;
+    overflow: hidden;
+    background: #2a3142;
+}
+
+.online-stage-preview-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.online-stage-preview-host.is-speaking::after {
+    border-color: #4fd18b;
+}
+
+.online-stage-preview-host-name {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    z-index: 1;
+    max-width: calc(100% - 2.75rem);
+    padding: 0 0.375rem;
+    border-radius: 0.375rem;
+    background: rgba(17, 21, 29, 0.8);
+    color: #fff;
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.online-stage-preview-host-mic {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.25rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: #c62f2f;
+    color: #fff;
+    font-size: 0.875rem;
+}
+
+.online-stage-preview-host-name[hidden],
+.online-stage-preview-host-mic[hidden] {
+    display: none;
+}
+
+// Two hosts: two equal tiles side by side, as on every phone held sideways and every computer
+.online-stage-preview-main.is-pair {
+    aspect-ratio: auto;
+    max-width: none;
+}
+
+.online-stage-preview-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    width: 100%;
+    max-width: 40rem;
+    padding: 0.25rem;
+}
+
+.online-stage-preview-pair .online-stage-preview-host {
+    aspect-ratio: 16 / 9;
+}
+
 // Live in the preview: as a computer shows it - the hosts and the puzzle cameras (up to 3 × 3), the results beside them
 .online-stage-live {
     display: grid;
@@ -1914,6 +1995,472 @@ $online-danger: #b92740;
     max-width: 16rem;
     border-radius: 0.5rem;
     aspect-ratio: 16 / 9;
+}
+
+// ---------------------------------------------------------------- the host stays on air (venue-parts.md §3)
+// The call bar, Google Meet's: round buttons at the bottom of the screen, a word under each, the off state crossed and
+// red-tinted (only "off" is red), Leave a red pill last. Every button keeps its width whatever its word, so nothing
+// moves when it toggles. Web: Meet's dark bar; iOS app: a floating translucent bar like FaceTime's; Android app: a solid
+// Material bottom bar. Safe-area aware in all three.
+
+.online-stage-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: max-content;
+    max-width: 100vw;
+    margin: 0;
+    padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    border-radius: 1rem 1rem 0 0;
+    background: #1b2130;
+    color: #eef1f6;
+    box-shadow: 0 -2px 12px rgba(27, 33, 48, 0.18);
+}
+
+.online-stage-bar[hidden],
+.online-stage-bar__button[hidden],
+.online-stage-bar__quality[hidden],
+.online-stage-left[hidden] {
+    display: none;
+}
+
+.online-stage-bar__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.online-stage-bar__button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 4.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+}
+
+// A phone's width: the bar edge to edge, five buttons still in one row (the round target stays 3rem = 48 px)
+@media (max-width: 26rem) {
+    .online-stage-bar {
+        width: 100%;
+        padding-right: 0.25rem;
+        padding-left: 0.25rem;
+    }
+
+    .online-stage-bar__buttons {
+        flex-wrap: nowrap;
+        gap: 0.125rem;
+    }
+
+    .online-stage-bar__button {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 3.25rem;
+        max-width: 4.75rem;
+    }
+}
+
+.online-stage-bar__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 1.25rem;
+    transition: background-color 0.15s ease;
+}
+
+.online-stage-bar__button:hover .online-stage-bar__icon {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.online-stage-bar__button:active .online-stage-bar__icon {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.online-stage-bar__button:focus-visible {
+    outline: none;
+}
+
+.online-stage-bar__button:focus-visible .online-stage-bar__icon {
+    outline: 2px solid $white;
+    outline-offset: 2px;
+}
+
+.online-stage-bar__label {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    // A long German word in a 61 px button breaks with a hyphen ("Stummschal-ten"), never bare
+    hyphens: auto;
+}
+
+// Both icons stand in the markup: the script only sets `is-off`
+.online-stage-bar__button .is-off-icon,
+.online-stage-bar__button.is-off .is-on-icon {
+    display: none;
+}
+
+.online-stage-bar__button.is-off .is-off-icon {
+    display: inline;
+}
+
+.online-stage-bar__button.is-off .online-stage-bar__icon,
+.online-stage-bar__button.is-off:hover .online-stage-bar__icon {
+    background: $danger;
+    color: $white;
+}
+
+// Sharing now: the button is lit
+.online-stage-bar__button.is-on .online-stage-bar__icon {
+    background: $primary;
+    color: $white;
+}
+
+.online-stage-bar__button--leave .online-stage-bar__icon {
+    width: 4rem;
+    border-radius: 1.5rem;
+    background: $danger;
+    color: $white;
+}
+
+.online-stage-bar__button--leave:hover .online-stage-bar__icon {
+    background: shade-color($danger, 15%);
+}
+
+// The connection, calm: a dot and a word; weak = said with a hint
+.online-stage-bar__quality {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 36rem;
+    font-size: 0.75rem;
+    text-align: center;
+    color: rgba(238, 241, 246, 0.8);
+
+    &::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: #3cc47c;
+    }
+
+    &[data-quality="poor"] {
+        color: #ffd37a;
+
+        &::before {
+            background: #ffb020;
+        }
+    }
+
+    &[data-quality="lost"]::before {
+        background: rgba(238, 241, 246, 0.5);
+    }
+}
+
+// ---------------------------------------------------------------- choose camera and microphone (venue-parts.md §3)
+// Meet's ▾: a small round badge on the Mic / Camera circle (no width taken - the bar never moves), its tap area 44 px.
+// The menu, "You're muted" and "Microphone unplugged" float above the bar, so the page's room for the bar stays.
+
+.online-stage-bar__group {
+    position: relative;
+    display: flex;
+}
+
+.online-stage-bar__more {
+    position: absolute;
+    top: 1.875rem;
+    left: calc(50% + 0.75rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    padding: 0;
+    border: 2px solid #1b2130;
+    border-radius: 50%;
+    background: #3a4254;
+    color: #eef1f6;
+    font-size: 0.625rem;
+
+    // The finger's area: 44 px around the small badge
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -0.6875rem;
+    }
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: #4d5770;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $white;
+        outline-offset: 1px;
+    }
+}
+
+.online-stage-bar--ios .online-stage-bar__more {
+    border-color: #2a2a30;
+}
+
+.online-stage-bar--android .online-stage-bar__more {
+    border-color: #20242c;
+}
+
+@media (max-width: 26rem) {
+    .online-stage-bar__group {
+        flex: 1 1 0;
+        min-width: 3.25rem;
+        max-width: 4.75rem;
+    }
+
+    .online-stage-bar__group .online-stage-bar__button {
+        width: 100%;
+        max-width: none;
+    }
+}
+
+// The microphone's live level: a soft ring that grows with the voice (call_devices_ui.js sets --online-mic-level 0…1)
+.online-stage-bar__icon--mic {
+    box-shadow: 0 0 0 calc(var(--online-mic-level, 0) * 0.3125rem) rgba(60, 196, 124, 0.6);
+    transition: background-color 0.15s ease, box-shadow 0.1s linear;
+}
+
+.online-stage-bar__button.is-off .online-stage-bar__icon--mic {
+    box-shadow: none;
+}
+
+.online-stage-bar__above {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    width: max-content;
+    max-width: calc(100vw - 1rem);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.online-stage-bar__hint,
+.online-stage-bar__notice {
+    padding: 0.5rem 0.875rem;
+    border-radius: 1rem;
+    background: #1b2130;
+    color: #eef1f6;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(27, 33, 48, 0.25);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.online-stage-bar__hint {
+    background: $white;
+    color: $body-color;
+    font-weight: 600;
+}
+
+.online-stage-devices {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    z-index: 1;
+    width: min(22rem, calc(100vw - 1rem));
+    max-height: min(26rem, 60vh);
+    padding: 0.375rem 0;
+    overflow-y: auto;
+    transform: translateX(-50%);
+    border-radius: 0.875rem;
+    background: $white;
+    color: $body-color;
+    text-align: left;
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.08), 0 8px 28px rgba(43, 52, 69, 0.22);
+}
+
+.online-stage-devices__title {
+    margin: 0;
+    padding: 0.5rem 1rem 0.25rem;
+    color: $text-muted;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.online-stage-devices__none {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    color: $text-muted;
+    font-size: 0.875rem;
+}
+
+.online-stage-devices__item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.9375rem;
+    text-align: left;
+
+    .bi {
+        flex: 0 0 1rem;
+        visibility: hidden;
+        color: $primary;
+    }
+
+    &[aria-checked="true"] {
+        font-weight: 600;
+
+        .bi {
+            visibility: visible;
+        }
+    }
+
+    &:hover,
+    &:focus-visible {
+        outline: none;
+        background: var(--cz-gray-100);
+    }
+}
+
+// The host's own preview as in a mirror (never what the others see - the stage preview and the watchers)
+.online-stage-self.is-mirrored {
+    transform: scaleX(-1);
+}
+
+// The page keeps room for the bar: nothing of it hides under the bar at the end of the scroll. The room is the bar's
+// measured height from the bottom of the screen (bar_room.js - safe area and the iOS bar's float included), and a
+// little air above it; before the first measure a generous guess
+body:has(.online-stage-bar:not([hidden])) {
+    padding-bottom: calc(var(--online-stage-bar-room, calc(8.5rem + env(safe-area-inset-bottom, 0px))) + 0.75rem);
+}
+
+// The iOS app: FaceTime's floating glass bar above the home indicator
+.online-stage-bar--ios {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 1rem);
+    padding-bottom: 0.625rem;
+    border-radius: 1.75rem;
+    background: rgba(28, 28, 32, 0.72);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+}
+
+// The Android app: a solid Material bottom bar, edge to edge
+.online-stage-bar--android {
+    right: 0;
+    left: 0;
+    width: auto;
+    transform: none;
+    border-radius: 0;
+    background: #20242c;
+    box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.2);
+}
+
+// After the bar's Leave: a calm card, one way back
+// "Use headphones to avoid echo": a calm card with the way to dismiss it (online_stage_controller.js renderEcho())
+.online-stage-echo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    background: $white;
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    font-size: 0.875rem;
+}
+
+.online-stage-echo > span {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.online-stage-echo[hidden] {
+    display: none;
+}
+
+.online-stage-left {
+    margin: 0.75rem 0;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: $white;
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+}
+
+// The page's own question before going off air (never confirm())
+.online-stage-leave {
+    width: min(24rem, calc(100vw - 2rem));
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 12px 40px rgba(27, 33, 48, 0.3);
+
+    &::backdrop {
+        background: rgba(27, 33, 48, 0.45);
+    }
+}
+
+.online-stage-leave__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.online-stage-leave__buttons .btn {
+    min-height: 2.75rem;
+}
+
+// A host without a picture in the preview: initials, as the phones show them
+.online-stage-preview-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.online-stage-preview-main:has(.online-stage-preview-initials) {
+    flex-direction: column;
+    gap: 0.25rem;
 }
 
 .online-stage-slides {

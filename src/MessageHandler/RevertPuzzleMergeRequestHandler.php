@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Entity\CollectionItem;
@@ -59,6 +60,10 @@ use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
+use SpeedPuzzling\Web\Entity\PuzzleBoxSeparationItem;
+use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxSeparationRepository;
 
 /**
  * Undoes an approved merge from its puzzle_merge_audit row (docs/features/puzzle-approvals.md, "Reverting a merge"):
@@ -90,6 +95,8 @@ readonly final class RevertPuzzleMergeRequestHandler
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
         private ArtistResolver $artistResolver,
+        private PuzzleBoxRepository $puzzleBoxRepository,
+        private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
     ) {
     }
 
@@ -172,6 +179,16 @@ readonly final class RevertPuzzleMergeRequestHandler
             if (is_array($records) && is_array($records['droppedAsDuplicate'] ?? null) && $records['droppedAsDuplicate'] !== []) {
                 $notRestored[(string) $kind] = count($records['droppedAsDuplicate']);
             }
+        }
+
+        // A place whose box a moderator undid after the merge has nowhere to go back to
+        $placesWithoutBox = count(array_filter(
+            self::arrayOf(self::arrayOf($migrated['puzzleBoxItems'] ?? null)['givenUp'] ?? null),
+            fn (mixed $place): bool => $this->puzzleBoxRepository->find(self::stringOf(self::arrayOf($place)['boxId'] ?? null) ?? '') === null,
+        ));
+
+        if ($placesWithoutBox > 0) {
+            $notRestored['puzzleBoxItems'] = $placesWithoutBox;
         }
 
         $this->puzzleModerationDecisionRecorder->record(
@@ -502,6 +519,26 @@ readonly final class RevertPuzzleMergeRequestHandler
             return true;
         });
 
+        $movedBack['puzzleBoxItems'] = $this->each(PuzzleBoxItem::class, self::movedIds($migrated, 'puzzleBoxItems'), static function (PuzzleBoxItem $boxItem) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($boxItem->puzzle) === false) {
+                return false;
+            }
+
+            $boxItem->puzzleMergedInto($restored);
+
+            return true;
+        }) + $this->returnToBoxes(self::arrayOf(self::arrayOf($migrated['puzzleBoxItems'] ?? null)['givenUp'] ?? null), $restored);
+
+        $movedBack['puzzleBoxSeparationItems'] = $this->each(PuzzleBoxSeparationItem::class, self::movedIds($migrated, 'puzzleBoxSeparationItems'), static function (PuzzleBoxSeparationItem $separationItem) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($separationItem->puzzle) === false) {
+                return false;
+            }
+
+            $separationItem->puzzleMergedInto($restored);
+
+            return true;
+        }) + $this->returnToSeparations(self::arrayOf(self::arrayOf($migrated['puzzleBoxSeparationItems'] ?? null)['givenUp'] ?? null), $restored);
+
         $movedBack['eventCollectionEntries'] = $this->each(EventCollectionEntry::class, self::movedIds($migrated, 'eventCollectionEntries'), static function (EventCollectionEntry $entry) use ($onSurvivor, $restored): bool {
             if ($onSurvivor($entry->puzzle) === false) {
                 return false;
@@ -643,6 +680,76 @@ readonly final class RevertPuzzleMergeRequestHandler
         });
 
         return [array_filter($movedBack), array_keys($playerIds)];
+    }
+
+    /**
+     * The places the merge gave up because both puzzles were in the same box - in every box that still exists. Under
+     * their old ids: an earlier merge that moved the same row finds it again when it is reverted too.
+     *
+     * @param array<mixed> $places
+     */
+    private function returnToBoxes(array $places, Puzzle $restored): int
+    {
+        $returned = 0;
+
+        foreach ($places as $place) {
+            $place = self::arrayOf($place);
+            $box = $this->puzzleBoxRepository->find(self::stringOf($place['boxId'] ?? null) ?? '');
+
+            if ($box === null) {
+                continue;
+            }
+
+            $wholeAsOne = ($place['wholeAsOne'] ?? false) === true;
+            $inside = array_filter($this->puzzleBoxRepository->itemsOf($box), static fn (PuzzleBoxItem $item): bool => $item->wholeAsOne === false);
+
+            // A moderator may have lowered the number after the merge
+            if ($wholeAsOne === false && count($inside) >= $box->puzzlesCount) {
+                $box->change($box->name, EanList::fromStored($box->ean), count($inside) + 1);
+            }
+
+            $this->puzzleBoxRepository->saveItem(new PuzzleBoxItem(
+                id: self::idOf($place),
+                puzzleBox: $box,
+                puzzle: $restored,
+                position: is_int($place['position'] ?? null) ? $place['position'] : 0,
+                label: self::stringOf($place['label'] ?? null),
+                wholeAsOne: $wholeAsOne,
+            ));
+            $returned++;
+        }
+
+        return $returned;
+    }
+
+    /**
+     * @param array<mixed> $places
+     */
+    private function returnToSeparations(array $places, Puzzle $restored): int
+    {
+        $returned = 0;
+
+        foreach ($places as $place) {
+            $place = self::arrayOf($place);
+            $separation = $this->puzzleBoxSeparationRepository->find(self::stringOf($place['separationId'] ?? null) ?? '');
+
+            if ($separation !== null) {
+                $this->puzzleBoxSeparationRepository->saveItem(new PuzzleBoxSeparationItem(self::idOf($place), $separation, $restored));
+                $returned++;
+            }
+        }
+
+        return $returned;
+    }
+
+    /**
+     * @param array<mixed> $record
+     */
+    private static function idOf(array $record): UuidInterface
+    {
+        $id = self::stringOf($record['id'] ?? null);
+
+        return $id !== null && Uuid::isValid($id) ? Uuid::fromString($id) : Uuid::uuid7();
     }
 
     /**

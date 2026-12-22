@@ -216,6 +216,20 @@
     font-size: 2.5rem;
 }
 
+// Who speaks now (online_watch_controller.js followVoices()): a ring drawn over the picture - nothing moves
+.online-watch-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.online-watch-tile.is-speaking::after {
+    border-color: #4fd18b;
+}
+
 .online-watch-tile.is-muted {
     .online-watch-placeholder {
         display: flex;

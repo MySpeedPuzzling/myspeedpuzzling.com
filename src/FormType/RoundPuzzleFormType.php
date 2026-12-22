@@ -134,10 +134,11 @@ final class RoundPuzzleFormType extends AbstractType
 
     /**
      * The brands every picker of this form offers (BrandChoicesBuilder) - also the wizard's Puzzles grid, once per page.
+     * Null = an event that does not exist yet: no secret puzzles of its own to count.
      *
      * @return array<array{value: string, text: string, name: string, eanPrefix: string}>
      */
-    public function brandChoices(string $competitionId): array
+    public function brandChoices(null|string $competitionId): array
     {
         return $this->brandChoicesBuilder->build(
             $competitionId,

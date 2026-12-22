@@ -13,8 +13,13 @@
  *   scene,           // 'host' | 'presentation' | 'results' | 'break' | 'live' | null
  *   main,            // {kind: 'video', video} | {kind: 'slide', slide} | {kind: 'results'} | {kind: 'break'} | {kind: 'logo'}
  *                    // | {kind: 'live'} (the hosts' tiles, the puzzle cameras and the live results together)
+ *                    // | {kind: 'person', video, away} (the speaker without a picture - `cameraOff` or `away` on the
+ *                    //   reference: their initials, initialsOf(); away = "back in a moment")
+ *                    // | {kind: 'pair', hosts: [{key, video}, {key, video}]} (two hosts, both with a picture: two equal
+ *                    //   tiles - a host and a commentator. Ordered by their video id, never by the server's order, so
+ *                    //   neither moves when the other joins again or speaks; who speaks is the page's ring, not the layout)
  *   tiles,           // [{key, video, guest?}] - the smaller cameras beside the main part (hosts', then the spotlight's
- *                    //   guests - `guest: true`), the main one never twice
+ *                    //   guests - `guest: true`), the main one never twice, never one without a picture
  *   puzzles,         // [{key, video}] - Live only: the puzzle cameras of people still solving, at most `puzzleSlots`
  *   videos,          // {cameras: [ids], screen: id|null} - what the page's video should receive for this layout
  *   line,            // null | 'video_down' - "Video can't be reached. Slides and messages still work."
@@ -49,7 +54,26 @@ function refOf(value) {
         kind: value.kind,
         video: typeof value.video === 'string' && value.video !== '' ? value.video : null,
         hidden: value.hidden === true,
+        // A host on the stage with no picture now: the camera turned off, or the page coming back after a reload
+        noPicture: value.cameraOff === true || value.away === true,
+        away: value.away === true,
     };
+}
+
+/**
+ * A host without a picture is drawn by the initials of their name ("Anna Host" → "AH", "#LXTXPK" → "LX") - '' without
+ * a name: the page draws a person's outline instead
+ */
+export function initialsOf(name) {
+    const words = String(name ?? '').replace(/^#/, '').trim().split(/\s+/).filter((word) => word !== '');
+
+    if (words.length === 0) {
+        return '';
+    }
+
+    const letters = words.length === 1 ? [...words[0]].slice(0, 2) : [[...words[0]][0], [...words[words.length - 1]][0]];
+
+    return letters.join('').toLocaleUpperCase();
 }
 
 function slideOf(value) {
@@ -112,6 +136,12 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
     const speaker = refOf(stage.speaker ?? null);
     const screen = refOf(stage.screen ?? null);
     const slide = slideOf(stage.slide ?? null);
+    // Exactly two hosts on the stage, both seen: side by side as equals (Jan, 2026-12-22: "usually commentator + host").
+    // Three or more keep the speaker big; one without a picture keeps the speaker's rule too (their initials)
+    // Host + co-host only: a venue camera beside a host stays the host's small tile
+    const pair = cameras.length === 2 && cameras.every((ref) => ref.kind === 'host' && !ref.noPicture)
+        ? [...cameras].sort((a, b) => (a.video < b.video ? -1 : (a.video > b.video ? 1 : 0)))
+        : null;
     let main;
     let mainVideo = null;
     let needsVideo = false;
@@ -128,6 +158,13 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         main = { kind: 'break' };
     } else if (scene === 'live') {
         main = { kind: 'live' };
+    } else if (pair !== null) {
+        main = { kind: 'pair', hosts: pair.map((ref) => ({ key: `${ref.kind}:${ref.video}`, video: ref.video })) };
+        needsVideo = true;
+    } else if (visible(speaker) && speaker.noPicture) {
+        // Camera off or coming back: their initials, never a frozen or black picture - the voice goes on
+        main = { kind: 'person', video: speaker.video, away: speaker.away };
+        mainVideo = speaker.video;
     } else if (visible(speaker)) {
         main = { kind: 'video', video: speaker.video, screen: false };
         mainVideo = speaker.video;
@@ -137,7 +174,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         main = { kind: 'logo' };
     }
 
-    // The break shows no cameras; elsewhere every visible camera but the one already in the main part
+    // The break shows no cameras, the pair has both hosts in the main part; elsewhere every visible camera but the main one
     // People on the stage (§3): the spotlight's guests beside the hosts, at most MAX_GUESTS - the server lists only who
     // stands there now (nobody solving) and only while on air
     const guests = (Array.isArray(stage.spotlight) ? stage.spotlight : [])
@@ -145,7 +182,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         .filter((ref) => ref !== null && ref.kind === 'participant' && visible(ref))
         .slice(0, MAX_GUESTS);
     const tiles = scene === 'break' ? [] : [
-        ...cameras.filter((ref) => ref.video !== mainVideo).slice(0, MAX_TILES),
+        ...(main.kind === 'pair' ? [] : cameras.filter((ref) => ref.video !== mainVideo && !ref.noPicture).slice(0, MAX_TILES)),
         ...guests.filter((ref) => ref.video !== mainVideo),
     ].map((ref) => ({ key: `${ref.kind}:${ref.video}`, video: ref.video, ...(ref.kind === 'participant' ? { guest: true } : {}) }));
     // The puzzle cameras: the Live scene's alone - and never of a camera the hall does not have
@@ -156,7 +193,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         return {
             show: true,
             scene,
-            main: main.kind === 'video' ? { kind: 'logo' } : main,
+            main: main.kind === 'video' || main.kind === 'pair' ? { kind: 'logo' } : main,
             tiles: [],
             puzzles: [],
             videos: { cameras: [], screen: null },
@@ -169,6 +206,9 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
 
     if (main.kind === 'video' && main.screen === false) {
         videoCameras.unshift(main.video);
+    } else if (main.kind === 'pair') {
+        // The two hosts first, then the people on the stage (§3) - the page orders the stage's tiles by this list
+        videoCameras.unshift(...main.hosts.map((host) => host.video));
     }
 
     return {

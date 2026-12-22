@@ -483,7 +483,9 @@ export default class extends Controller {
         if (items.length < 2) return;
 
         const descending = direction === 'pieces_desc' || direction === 'hardest';
-        const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean'].includes(direction);
+        // Equal values by name - also a difficulty's: within one score, and the puzzles not rated yet at the end, the page's
+        // own order (most recently added) looked random to a player sorting by difficulty
+        const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'].includes(direction);
         const reversed = direction === 'oldest';
 
         const rows = items.map((item) => {
@@ -521,6 +523,9 @@ export default class extends Controller {
             }
 
             if (tieByName && a.name !== b.name) {
+                // A card without its name (re-rendered by a stream) after the named ones, like a missing value
+                if (a.name === '') return 1;
+                if (b.name === '') return -1;
                 return a.name < b.name ? -1 : 1;
             }
 

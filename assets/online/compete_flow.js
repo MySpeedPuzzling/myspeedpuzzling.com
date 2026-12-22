@@ -2000,6 +2000,7 @@ export function lobbyCountdownText(ms) {
 /**
  * The lobby's small "Planned start: 18:25" while no start is scheduled: the round's planned moment in the viewer's own
  * zone (the browser's), its day too when that is not today there ("Sun 18:25"); '' for no or an unreadable moment.
+ * Two-digit hours, English in 24 hours (en-GB) - as every time of the site ("06:28", round_puzzle.js revealClock()).
  * `timeZone` only for tests - the page leaves it to the browser.
  */
 export function plannedStartText(atMs, nowMs, locale = undefined, timeZone = undefined) {
@@ -2011,10 +2012,10 @@ export function plannedStartText(atMs, nowMs, locale = undefined, timeZone = und
         const day = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
         const sameDay = Number.isFinite(nowMs) && day(atMs) === day(nowMs);
         const options = sameDay
-            ? { timeZone, hour: 'numeric', minute: '2-digit' }
-            : { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+            ? { timeZone, hour: '2-digit', minute: '2-digit' }
+            : { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
 
-        return new Intl.DateTimeFormat(locale, options).format(new Date(atMs));
+        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options).format(new Date(atMs));
     } catch (e) {
         return '';
     }

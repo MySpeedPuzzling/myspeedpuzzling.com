@@ -45,7 +45,7 @@ final class StagePresenceTest extends TestCase
         }
 
         $end = $nowMs + 2 * 3600 * 1000;
-        self::assertSame([strtolower(self::ANNA) => ['seenMs' => $end, 'camera' => true, 'screen' => false]], $presence->presentOn(self::EVENT, self::DAY, $end));
+        self::assertSame([strtolower(self::ANNA) => ['seenMs' => $end, 'camera' => true, 'microphone' => false, 'screen' => false, 'away' => false, 'goneAtMs' => $end + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, $end));
         self::assertSame([], $presence->presentOn(self::EVENT, '2026-10-15', $end), 'another day');
 
         $presence->left(self::EVENT, self::DAY, self::ANNA, $end + 1);
@@ -53,6 +53,36 @@ final class StagePresenceTest extends TestCase
         $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, $end + 3);
         self::assertCount(1, $presence->presentOn(self::EVENT, self::DAY, $end + 3 + StagePresence::GONE_AFTER_MS));
         self::assertSame([], $presence->presentOn(self::EVENT, self::DAY, $end + 4 + StagePresence::GONE_AFTER_MS));
+    }
+
+    /**
+     * A reload of a host on air ("As built: the host stays on air"): the page says `away` as it goes, the host keeps
+     * their camera and microphone for AWAY_GRACE_MS, the first beat of the page back ends the grace - and only an asked
+     * "Leave" is gone at once
+     */
+    public function testAHostWhosePageGoesAwayKeepsTheirPlaceForTheGraceOnly(): void
+    {
+        $presence = new StagePresence(new InMemoryOnlinePresence(), new NullLogger());
+        $anna = strtolower(self::ANNA);
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_000, microphone: true);
+        $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 5_000, microphone: true);
+
+        $held = $presence->presentOn(self::EVENT, self::DAY, 5_000 + StagePresence::AWAY_GRACE_MS);
+        self::assertSame(['seenMs' => 5_000, 'camera' => true, 'microphone' => true, 'screen' => false, 'away' => true, 'goneAtMs' => 5_000 + StagePresence::AWAY_GRACE_MS], $held[$anna] ?? null, 'kept as they were, the whole grace');
+        self::assertSame([], $presence->presentOn(self::EVENT, self::DAY, 5_001 + StagePresence::AWAY_GRACE_MS), 'gone once the grace is over');
+
+        // Back in time: the page's beat is an ordinary beat again
+        $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 100_000, microphone: true);
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 108_000, microphone: true);
+        self::assertFalse($presence->presentOn(self::EVENT, self::DAY, 108_000)[$anna]['away'] ?? null);
+        self::assertCount(1, $presence->presentOn(self::EVENT, self::DAY, 108_000 + StagePresence::GONE_AFTER_MS));
+
+        // A microphone alone keeps a host on the stage (camera off: their initials on the phones)
+        $presence->beat(self::EVENT, self::DAY, self::BEN, false, false, 200_000, microphone: true);
+        self::assertTrue($presence->presentOn(self::EVENT, self::DAY, 200_000)[self::BEN]['microphone'] ?? null);
+
+        $presence->left(self::EVENT, self::DAY, self::ANNA, 200_001);
+        self::assertArrayNotHasKey($anna, $presence->presentOn(self::EVENT, self::DAY, 200_002), 'Leave = gone at once');
     }
 
     public function testInRedisEveryBeatRenewsTheDayAndTwoHostsKeepTheirOwnField(): void
@@ -75,6 +105,11 @@ final class StagePresenceTest extends TestCase
             $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 11_000);
             self::assertGreaterThan(3600, $redis->ttl($key));
             self::assertCount(2, $presence->presentOn(self::EVENT, self::DAY, 11_000));
+
+            // An away page keeps what it said through the real script too
+            $presence->away(self::EVENT, self::DAY, self::BEN, false, false, 12_000, microphone: true);
+            $ben = $presence->presentOn(self::EVENT, self::DAY, 12_000)[self::BEN] ?? null;
+            self::assertSame([true, true, false], [$ben['away'] ?? null, $ben['microphone'] ?? null, $ben['camera'] ?? null]);
         } finally {
             $redis->del($key);
         }

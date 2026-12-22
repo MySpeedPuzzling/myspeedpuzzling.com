@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
+- [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
+- [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it
+- [ ] Visits the shells start (tab bar, push taps) cannot be asked about: a shell signal, or stay with the 25 s + "Go back on air"
+- [ ] Once in the walk a camera taken again after the "Go back on air" tap reached nobody (live track, no frames, also after the phone's reload) - not seen in 3 repeats of the same order (the host's frames always went out); watch the sender's statistics when it happens again
+- [ ] After a host comes back from a fall-back, the phones see them only with their next stage read (once 8+ s in the walk) - a read at once on that signal?
+- [ ] The control room's call microphone is muted, never stopped, while unlatched (the orange dot stays); "Lounge sound" is not kept across a reload
+- [ ] PR 2: device pickers, the microphone meter, mirror, the co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
+
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
 - [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
 - [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)

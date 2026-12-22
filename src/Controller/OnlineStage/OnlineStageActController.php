@@ -37,8 +37,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   (+ `replace`), `stop_share`) with `version`, the number of the state it was made on → SetOnlineStage;
  * - `arrange` + `order` → ArrangeOnlineSlides (order only); `hold` + `slideId`, `held` → HoldOnlineSlide (one slide's
  *   "Not before the start"); `remove` + `slideId` → RemoveOnlineSlide;
- * - `beat` + `camera`, `screen` (every StagePresence::BEAT_MS while the page is open) and `left` (the page goes) - the
- *   host's presence in the cache only, never Postgres; a signal only when the stage shows something else now.
+ * - `beat` + `camera`, `microphone`, `screen` (every StagePresence::BEAT_MS while the page is open), `away` + the same
+ *   (the page went without the host asking: a reload - kept for StagePresence::AWAY_GRACE_MS) and `left` (the host asked
+ *   to go - gone at once) - the host's presence in the cache only, never Postgres; a signal only when the stage shows
+ *   something else now.
  * After the commit `online.stage` reaches the pages (StageSignal). Answers the page's new state (StageHostView); a
  * refusal 409 `{error, message, …state}` - the page shows the stage as it is now.
  */
@@ -93,12 +95,17 @@ final class OnlineStageActController extends AbstractController
         $act = is_string($body['act'] ?? null) ? $body['act'] : '';
         $date = StageDays::dateOf($day)->format('Y-m-d');
 
-        if ($act === 'beat' || $act === 'left') {
-            if ($act === 'beat') {
-                $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()));
-            } else {
-                $this->stagePresence->left($competitionId, $date, $playerId, RoundClock::milliseconds($this->clock->now()));
-            }
+        if ($act === 'beat' || $act === 'away' || $act === 'left') {
+            $nowMs = RoundClock::milliseconds($this->clock->now());
+            $camera = ($body['camera'] ?? false) === true;
+            $screen = ($body['screen'] ?? false) === true;
+            $microphone = ($body['microphone'] ?? false) === true;
+
+            match ($act) {
+                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone),
+                'away' => $this->stagePresence->away($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone),
+                default => $this->stagePresence->left($competitionId, $date, $playerId, $nowMs),
+            };
 
             $this->signal->beat($day);
 

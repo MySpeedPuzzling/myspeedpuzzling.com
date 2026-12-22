@@ -247,7 +247,7 @@ export default class extends Controller {
     }
 
     async toggleCamera() {
-        await this.publisher.camera(!this.publisher.has('camera'));
+        await this.publisher.camera(!this.publisher.cameraIsOn());
         this.showSelf();
         this.render();
     }
@@ -385,7 +385,7 @@ export default class extends Controller {
         this.setLabel(this.micToggleTarget, this.t(this.publisher.micMuted ? 'controls_unmute' : 'controls_mute'));
 
         this.cameraToggleTarget.hidden = !this.onAir;
-        this.setLabel(this.cameraToggleTarget, this.t(this.publisher.has('camera') ? 'controls_camera_off' : 'controls_camera_on'));
+        this.setLabel(this.cameraToggleTarget, this.t(this.publisher.cameraIsOn() ? 'controls_camera_off' : 'controls_camera_on'));
 
         this.shareToggleTarget.hidden = !this.onAir || typeof navigator.mediaDevices?.getDisplayMedia !== 'function';
         this.setLabel(this.shareToggleTarget, this.t(sharing ? 'controls_stop_share' : 'controls_share'));

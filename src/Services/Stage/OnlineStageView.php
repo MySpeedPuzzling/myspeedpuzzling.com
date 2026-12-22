@@ -37,17 +37,19 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  *   SetOnlineStage refuses to put it on air, and this checks it again);
  * - `live`: on air - only then the pages hear the stage's hosts (host_voices.js). Somebody still solving gets this alone
  *   (isLive(), ApiStageController); `quiet` - the hosts' ids while off air - is for pages of the release before;
- * - `changesAtMs`: when the last host present counts as gone (StagePresence::GONE_AFTER_MS without a beat) - nobody is left
- *   to signal it, so the pages read then; null = nothing of it depends on a host;
+ * - `changesAtMs`: when the last host present counts as gone (StagePresence::GONE_AFTER_MS without a beat), or sooner the
+ *   end of a reloading host's grace (AWAY_GRACE_MS) - nobody is left to signal it, so the pages read then; null =
+ *   nothing of it depends on a host;
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
- *   the source's id in the day's hall (a host's `h:{random}`), **never a host's player id**.
+ *   the source's id in the day's hall (a host's `h:{random}`), **never a host's player id**. A host shown may carry
+ *   `cameraOff` (the phones draw their initials, never a frozen picture) and `away` (their page is coming back).
  *
  * Per viewer: a host the link's player blocked keeps the voice (the hall's `h:*`) but has neither name nor picture
  * here - `{kind: "host", video: null, hidden: true}`. A draft event's stage is for its hosts only: `null`.
  *
  * Without live video (LiveVideoSettings) a host has no `video` here, so pages show slides and results only.
  *
- * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, _player?: string}
+ * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, cameraOff?: bool, away?: bool, _player?: string}
  * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
  */
 final readonly class OnlineStageView
@@ -172,16 +174,56 @@ final readonly class OnlineStageView
                 'width' => $shownSlide->width,
                 'height' => $shownSlide->height,
             ],
-            'speaker' => $onAir->speaker === null ? null : $this->ref($stage, $day, $onAir->speaker),
-            'cameras' => array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $onAir->cameras),
+            'speaker' => $onAir->speaker === null ? null : $this->shownRef($stage, $day, $onAir->speaker, $present),
+            'cameras' => array_map(fn (StageSource $source): array => $this->shownRef($stage, $day, $source, $present), $onAir->cameras),
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
             // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
             'quiet' => $this->quietOf($stage),
             'spotlight' => $stage->live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $stage->spotlight()) : [],
             'logo' => $logo === null ? null : $this->thumbnails->thumbnailUrl($logo, 'puzzle_small'),
             'changedAtMs' => RoundClock::milliseconds($stage->changedAt),
-            'changesAtMs' => $stage->live && $present !== [] ? max(array_column($present, 'seenMs')) + StagePresence::GONE_AFTER_MS : null,
+            'changesAtMs' => $stage->live ? self::changesAtMs($present) : null,
         ];
+    }
+
+    /**
+     * When what is shown changes by itself, with nobody left to signal it: a host coming back after a reload whose grace
+     * ends (StagePresence::AWAY_GRACE_MS) - the soonest of them; else the moment the last host present counts as gone
+     *
+     * @param array<string, array{goneAtMs: int, away: bool, ...}> $present
+     */
+    private static function changesAtMs(array $present): null|int
+    {
+        if ($present === []) {
+            return null;
+        }
+
+        $away = array_column(array_filter($present, static fn (array $presence): bool => $presence['away']), 'goneAtMs');
+
+        return $away !== [] ? min($away) : max(array_column($present, 'goneAtMs'));
+    }
+
+    /**
+     * A host shown on the stage, with what the phones draw instead of a picture: `cameraOff` (their initials - the camera
+     * is off, the voice may go on) and `away` (their page went, they come back in a moment - StagePresence)
+     *
+     * @param array<string, array{camera: bool, away: bool, ...}> $present
+     * @return StageRef
+     */
+    private function shownRef(OnlineStage $stage, LoungeDay $day, StageSource $source, array $present): array
+    {
+        $ref = $this->ref($stage, $day, $source);
+        $presence = $source->kind === StageSourceKind::Host ? ($present[$source->id] ?? null) : null;
+
+        if ($presence !== null && $presence['camera'] === false) {
+            $ref['cameraOff'] = true;
+        }
+
+        if ($presence !== null && $presence['away']) {
+            $ref['away'] = true;
+        }
+
+        return $ref;
     }
 
     /**

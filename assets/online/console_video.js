@@ -17,6 +17,9 @@
  *   "Thank you" (`online_studio_end`); the states come from those answers and from the studio's JSON (`online_studio`),
  *   read often while an invitation is open, rarely otherwise, and at once when a participant's camera leaves or comes
  *   back to the hall (their phone moves to the studio) - console_invites.js.
+ * - While the call is open (isCallOpen()) the host never drops it by a click (venue-parts.md §3 "As built: the host
+ *   stays on air"): the call bar at the bottom (the microphone open / muted = the latch, Cmd/Ctrl+D; a red Leave that
+ *   hangs up), the tools' links in a new tab on the web, every other way off the page asks first (OnAirGuard).
  *
  * Nothing here touches the control room's own work: a media server that fails leaves the clock, the polls and the grid
  * as they are.
@@ -25,7 +28,10 @@
 import { SOURCE_MICROPHONE } from './live_session.js';
 import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { hostPerson, speakingHosts } from './host_voices.js';
-import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
+import { formatOnAir, INITIAL_TALK, isCallOpen, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
+import { OnAirGuard } from './on_air_guard.js';
+import { askInDialog } from './leave_question.js';
+import { callShortcut, shortcutLabel } from './call_keys.js';
 import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
@@ -113,11 +119,28 @@ export class ConsoleVideo {
             onAirTime: part('onAirTime'),
             talkError: part('talkError'),
             othersTalking: part('othersTalking'),
+            bar: part('bar'),
+            barMic: part('barMic'),
+            barLeave: part('barLeave'),
+            barQuality: part('barQuality'),
+            leaveDialog: part('leaveDialog'),
         };
+        this.quality = 'unknown';
 
         this.buildSpotlight();
         this.buildPager();
         this.bindTalk();
+
+        // The call never drops by a click (on_air_guard.js): the tools open in a new tab on the web, the rest asks
+        this.guard = new OnAirGuard({
+            isOnAir: () => isCallOpen(this.talk),
+            ask: () => askInDialog(this.panel.leaveDialog, { title: this.t('video_guard_title'), body: this.t('video_guard_body') }),
+            onLeave: () => this.dropMicrophone(),
+            // The apps' own Back (bridge `leave-guard`, control.html.twig - only where the shell has it)
+            nativeGuard: this.element.hasAttribute('data-native-leave-guard-held-value') ? this.element : null,
+            newTabLinks: '[data-online-tool][href]',
+        });
+        this.offs.push(() => this.guard.stop());
 
         this.link = new RoomLink({
             tokenUrl: this.urls.token,
@@ -153,6 +176,12 @@ export class ConsoleVideo {
         this.listen(document, 'visibilitychange', () => {
             if (document.visibilityState !== 'visible') {
                 this.dispatchTalk({ type: 'release_all' });
+
+                // A phone in a pocket never keeps the call's microphone open (the bar shows it muted when back); a
+                // computer behind another tab keeps talking, as in Meet
+                if (this.talk.latched && window.matchMedia?.('(pointer: coarse)').matches === true) {
+                    this.dispatchTalk({ type: 'latch' });
+                }
             }
         });
         this.listen(window, 'blur', () => this.dispatchTalk({ type: 'release_all' }));
@@ -195,6 +224,7 @@ export class ConsoleVideo {
     joined(session) {
         this.session = session;
         this.roomOffs.push(session.onParticipants((list) => this.roomChanged(list)));
+        this.watchQuality(session.room ?? null);
         this.renderTalk();
         this.render();
     }
@@ -768,6 +798,14 @@ export class ConsoleVideo {
     }
 
     keyDown(event) {
+        // Cmd/Ctrl+D: the call's microphone open or muted (Meet's key; the latch) - never while typing
+        if (callShortcut(event) === 'microphone' && this.talk.mic === 'ready') {
+            event.preventDefault();
+            this.dispatchTalk({ type: 'latch' });
+
+            return;
+        }
+
         if (spaceTalks(event) && this.talk.mic === 'ready') {
             // Never a page scroll, a click on the focused button or a radio's toggle - only talking
             event.preventDefault();
@@ -815,6 +853,8 @@ export class ConsoleVideo {
 
         this.listen(micEnable, 'click', () => this.enableMicrophone());
         this.listen(latch, 'click', () => this.dispatchTalk({ type: 'latch' }));
+        this.listen(this.panel.barMic, 'click', () => this.dispatchTalk({ type: 'latch' }));
+        this.listen(this.panel.barLeave, 'click', () => this.hangUp());
         this.listen(hold, 'pointerdown', (event) => {
             if (event.button !== 0) {
                 return;
@@ -919,6 +959,15 @@ export class ConsoleVideo {
         }
     }
 
+    /** The bar's red Leave: the call ends at once - asked first only while the hall hears the host */
+    async hangUp() {
+        if (isOnAir(this.talk) && !(await askInDialog(this.panel.leaveDialog, { title: this.t('video_leave_title'), body: this.t('video_leave_body'), danger: true }))) {
+            return;
+        }
+
+        this.dropMicrophone();
+    }
+
     dispatchTalk(event) {
         const before = this.talk;
         this.talk = talkReducer(this.talk, event);
@@ -930,6 +979,71 @@ export class ConsoleVideo {
         this.countOnAir();
         this.applyMicrophone();
         this.renderTalk();
+    }
+
+    /** The connection's real quality (connection_quality.js through the room facade), calm in the call bar */
+    watchQuality(room) {
+        if (room === null || typeof room.on !== 'function') {
+            return;
+        }
+
+        const onQuality = (quality, participant) => {
+            if (participant === undefined || participant === null || participant === room.localParticipant || participant.identity === room.localParticipant?.identity) {
+                this.quality = typeof quality === 'string' ? quality : 'unknown';
+                this.renderBar();
+            }
+        };
+        room.on('connectionQualityChanged', onQuality);
+        this.roomOffs.push(() => room.off?.('connectionQualityChanged', onQuality));
+        this.quality = room.localParticipant?.connectionQuality ?? 'unknown';
+        this.renderBar();
+    }
+
+    /** The call bar: shown while the call is open; the microphone = the latch (open = everybody hears the host) */
+    renderBar() {
+        const { bar, barMic, barLeave, barQuality } = this.panel ?? {};
+
+        if (!bar) {
+            return;
+        }
+
+        const open = this.talk.mic === 'ready';
+        bar.hidden = !open;
+        this.guard?.sync();
+
+        if (!open) {
+            return;
+        }
+
+        const muted = !this.talk.latched;
+        const draw = (button, { off, label, tip, key = null }) => {
+            if (!button) {
+                return;
+            }
+
+            button.classList.toggle('is-off', off);
+            button.title = key === null ? this.t(tip) : `${this.t(tip)} (${shortcutLabel(key)})`;
+            button.setAttribute('aria-label', `${this.t(label)}. ${this.t(tip)}`);
+            const text = button.querySelector('.online-stage-bar__label');
+
+            if (text !== null && text.textContent !== this.t(label)) {
+                text.textContent = this.t(label);
+            }
+        };
+        draw(barMic, { off: muted, label: muted ? 'video_bar_unmute' : 'video_bar_mute', tip: muted ? 'video_bar_tip_unmute' : 'video_bar_tip_mute', key: 'D' });
+        draw(barLeave, { off: false, label: 'video_bar_leave', tip: 'video_bar_tip_leave' });
+
+        if (barQuality) {
+            const kind = this.quality === 'excellent' ? 'good' : this.quality;
+            const shown = ['good', 'poor', 'lost'].includes(kind);
+            barQuality.hidden = !shown;
+            barQuality.dataset.quality = shown ? kind : '';
+            const text = shown ? this.t(`video_bar_quality_${kind}`) : '';
+
+            if (barQuality.textContent !== text) {
+                barQuality.textContent = text;
+            }
+        }
     }
 
     /** The time on air = the time they were heard */
@@ -1037,6 +1151,7 @@ export class ConsoleVideo {
         }
 
         this.renderOnAirTime();
+        this.renderBar();
     }
 
     renderOnAirTime() {

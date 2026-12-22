@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -81,6 +82,33 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertSame(1, $this->json($browser)['version'] ?? null);
         $this->post($browser, ['act' => 'go_live', 'day' => self::DAY, 'version' => 1]);
         self::assertTrue($this->json($browser)['live'] ?? null);
+
+        // "The host stays on air": camera off with the microphone on = still the speaker, drawn by initials; a reload
+        // (`away`) keeps them - no break - until the grace ends; an asked Leave takes them off at once
+        $this->post($browser, ['act' => 'beat', 'day' => self::DAY, 'camera' => false, 'microphone' => true, 'screen' => false]);
+        self::assertResponseIsSuccessful();
+        $browser->request('GET', self::BASE . '/state');
+        $stage = $this->json($browser)['stage'] ?? null;
+        self::assertIsArray($stage);
+        $speaker = $stage['speaker'] ?? null;
+        self::assertIsArray($speaker);
+        self::assertSame(['host', true, null], [$stage['scene'] ?? null, $speaker['cameraOff'] ?? null, $speaker['away'] ?? null]);
+        $this->post($browser, ['act' => 'away', 'day' => self::DAY, 'camera' => true, 'microphone' => true, 'screen' => false]);
+        $browser->request('GET', self::BASE . '/state');
+        $state = $this->json($browser);
+        $stage = $state['stage'] ?? null;
+        $nowMs = $state['serverNowMs'] ?? null;
+        self::assertIsArray($stage);
+        self::assertIsInt($nowMs);
+        $speaker = $stage['speaker'] ?? null;
+        self::assertIsArray($speaker);
+        self::assertSame(['host', true, null], [$stage['scene'] ?? null, $speaker['away'] ?? null, $speaker['cameraOff'] ?? null]);
+        self::assertSame($nowMs + StagePresence::AWAY_GRACE_MS, $stage['changesAtMs'] ?? null, 'the phones read again when the grace ends');
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY]);
+        $browser->request('GET', self::BASE . '/state');
+        $stage = $this->json($browser)['stage'] ?? null;
+        self::assertIsArray($stage);
+        self::assertSame('break', $stage['scene'] ?? null);
 
         // A click made on the first state: refused, with the stage as it is now
         $this->post($browser, ['act' => 'scene', 'scene' => 'break', 'day' => self::DAY, 'version' => 1]);

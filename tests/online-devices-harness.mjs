@@ -937,6 +937,10 @@ const scenarios = {
         const context = FakeAudioContext.instances[0];
         assert.equal(context.state, 'running', 'resumed inside the tap');
         assert.equal(context.sources, 1, 'a silent sound unlocks iOS');
+        // Back from the background: WebKit's `interrupted` resumes like `suspended`, without a tap
+        context.state = 'interrupted';
+        beeps.resume();
+        assert.equal(context.state, 'running');
 
         assert.equal(beeps.scheduleCountdown(START, START - 3_500), 4);
         assert.deepEqual(context.oscillators.map((oscillator) => oscillator.startAt), [100.5, 101.5, 102.5, 103.5]);

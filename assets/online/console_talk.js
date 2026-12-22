@@ -67,7 +67,16 @@ export function isOnAir(state) {
     return state?.mic === 'ready' && (state.latched === true || (Array.isArray(state.holders) && state.holders.length > 0));
 }
 
-const NOT_TALK_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'];
+/**
+ * The call is open: the microphone is published (or being published) to the hall - what the control room's leave
+ * guard holds and its call bar shows (venue-parts.md §3 "As built: the host stays on air"); a dropped call is never
+ * silent
+ */
+export function isCallOpen(state) {
+    return state?.mic === 'ready' || state?.mic === 'starting';
+}
+
+const NOT_TALK_INPUTS =['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'];
 
 /**
  * Does this key event hold (or let go of) push-to-talk? The Space key, without a modifier, unless it types into a field

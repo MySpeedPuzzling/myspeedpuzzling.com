@@ -114,6 +114,40 @@
     aspect-ratio: auto;
 }
 
+// The speaker without a picture (camera off, or their page coming back - stage_layout.js `person`): a calm circle with
+// their initials where the camera was, the box keeps its size (nothing jumps when the camera comes back)
+.compete-live-stage__person {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.compete-live-stage__initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(4rem, 28%, 7.5rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--compete-surface);
+    border: 1px solid var(--compete-border);
+    color: var(--compete-text);
+    font-size: clamp(1.25rem, 6vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+// No name known (yet): a person's outline instead of letters
+.compete-live-stage__initials.is-unnamed::before {
+    content: "";
+    width: 40%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--compete-border);
+}
+
 .compete-live-stage__card {
     display: flex;
     flex-direction: column;

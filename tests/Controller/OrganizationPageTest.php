@@ -81,6 +81,10 @@ final class OrganizationPageTest extends WebTestCase
         self::assertCount(0, $this->page($browser, self::RIVERBEND)->filter('[data-org-collections]'));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertCount(1, $this->page($browser, self::RIVERBEND)->filter('[data-org-collections]'));
+
+        // Who sees it, in the club's words - never a player's "Only people I choose"
+        $database->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        self::assertStringContainsString('The team and people we choose', $this->page($browser, self::RIVERBEND)->filter('[data-org-collections]')->text());
     }
 
     public function testComingUpListsTheRowsOfItsSeriesAndEventsWithTheirTags(): void

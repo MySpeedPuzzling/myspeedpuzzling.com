@@ -34,6 +34,7 @@ final class OrganizationCollectionLendTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::TEAM);
         $crawler = $browser->request('GET', self::LEND_URL);
         self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="organization-collection-out"]'));
         $picker = $crawler->filter('select[name="lend_puzzle_form[borrowerCode]"]');
         self::assertCount(1, $picker);
         // The team member's favourites at once, everybody else while typing
@@ -52,11 +53,39 @@ final class OrganizationCollectionLendTest extends WebTestCase
         self::assertSame(['player' => PlayerFixture::PLAYER_REGULAR, 'name' => null], $this->holder());
         $this->lendTo($browser, 'Wanda Withoutaccount');
         self::assertSame(['player' => null, 'name' => 'Wanda Withoutaccount'], $this->holder());
+    }
 
-        // The holder of the collection is one of the team: they borrow from the club like anybody of it
+    public function testBorrowingItMyselfNeverTakesThePuzzleFromWhoeverHasIt(): void
+    {
+        $browser = self::createClient();
+        $this->database()->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => self::COLLECTION]);
+
+        // The holder of the collection is one of the team: they borrow from the club like anybody of it. Their window was
+        // open while a teammate lent the puzzle out
         TestingLogin::asPlayer($browser, self::HOLDER);
-        $browser->submit($browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-borrow-myself"]')->form());
+        $openWindow = $browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-borrow-myself"]')->form();
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $this->lendTo($browser, '#player1');
+
+        TestingLogin::asPlayer($browser, self::HOLDER);
+        $browser->submit($openWindow);
+        self::assertSame(['player' => PlayerFixture::PLAYER_REGULAR, 'name' => null], $this->holder());
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' has this puzzle right now. Record its return first', $browser->followRedirect()->text());
+
+        // The own #code typed into the picker is the same thing
+        $this->lendTo($browser, '#player4');
+        self::assertSame(['player' => PlayerFixture::PLAYER_REGULAR, 'name' => null], $this->holder());
+
+        // The window says it is out: lending hands it on, borrowing is not offered
+        $window = $browser->request('GET', self::LEND_URL);
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' has it right now', $window->filter('[data-testid="organization-collection-out"]')->text());
+        self::assertCount(0, $window->filter('[data-testid="organization-collection-borrow-myself"]'));
+
+        // At home again: theirs
+        $this->database()->executeStatement('DELETE FROM lent_puzzle WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        $browser->submit($openWindow);
         self::assertSame(['player' => self::HOLDER, 'name' => null], $this->holder());
+        self::assertStringContainsString('You have it right now', $browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-out"]')->text());
     }
 
     public function testAPlayersOwnLendToThemselvesStaysRefused(): void

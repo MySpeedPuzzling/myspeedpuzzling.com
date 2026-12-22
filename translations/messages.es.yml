@@ -24729,6 +24729,7 @@ organization_collection:
         not_attached: "Esta colección no pertenece a ninguna organización."
         not_on_shelf: "Ese puzzle no está en las colecciones de la organización."
         loans_can_not_go_back: "Quien la guarda también prestó un puzzle de esta colección por su cuenta: registra primero esa devolución."
+        lent_out_already: "%name% tiene este puzzle ahora mismo. Registra primero la devolución y después llévatelo."
     flash:
         attach: "La colección pertenece ahora a la organización."
         detach: "La colección vuelve a ser de quien la guarda."
@@ -24743,6 +24744,9 @@ organization_collection:
         who_help: "¿Alguien sin cuenta? Escribe su nombre."
         as_typed: "Usar lo que he escrito"
         myself: "Me lo llevo yo"
+        out: "Ahora mismo lo tiene %name%."
+        you_have_it: "Ahora mismo lo tienes tú."
+        out_hands_over: "Si lo prestas a otra persona, pasa a ella."
         borrowed_flash: "Ahora lo tienes tú, prestado por %organization%."
         returned_flash: "De vuelta en la colección de %organization%."
         returned_button: "Devuelto"

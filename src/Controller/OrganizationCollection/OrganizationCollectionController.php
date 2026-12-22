@@ -122,7 +122,7 @@ final class OrganizationCollectionController extends AbstractController
             'librarians' => $this->getCollectionLibrarians->ofCollection($collectionId),
             'librarians_limit' => CollectionLibrarian::MAX_PER_COLLECTION,
             'librarians_form' => $this->createForm(ShareCollectionFormType::class, new ShareCollectionFormData()),
-            'loans_going_back' => count($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId)),
+            'loans_going_back' => count($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId, $holderId)),
             'loans_blocking' => $this->getOrganizationCollectionLoans->blockingDetach($collectionId, $organizationId, $holderId),
         ]);
     }

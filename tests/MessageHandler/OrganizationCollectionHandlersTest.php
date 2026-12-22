@@ -368,6 +368,27 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM borrow_request WHERE organization_id = :org', ['org' => self::ORGANIZATION]));
     }
 
+    /**
+     * The holder borrowed a puzzle from the club (O20): once the collection is theirs again they would lend it to themselves
+     */
+    public function testDetachingEndsTheLoanTheHolderHasThemselves(): void
+    {
+        $this->attach();
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::HOLDER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], self::HOLDER));
+
+        $this->messageBus->dispatch(new DetachCollectionFromOrganization(self::MAINTAINER, self::COLLECTION));
+
+        self::assertNull($this->database->fetchOne('SELECT organization_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM lent_puzzle WHERE puzzle_id = :puzzle AND (organization_id = :org OR owner_player_id = :holder)', ['puzzle' => PuzzleFixture::PUZZLE_1000_04, 'org' => self::ORGANIZATION, 'holder' => self::HOLDER]));
+        self::assertSame(
+            ['transfer_type' => 'return', 'from_player_id' => self::HOLDER, 'to_player_id' => null, 'organization_id' => self::ORGANIZATION],
+            $this->database->fetchAssociative(
+                'SELECT transfer_type, from_player_id, to_player_id, organization_id FROM lent_puzzle_transfer WHERE puzzle_id = :puzzle ORDER BY id DESC LIMIT 1',
+                ['puzzle' => PuzzleFixture::PUZZLE_1000_04],
+            ),
+        );
+    }
+
     private function attach(): void
     {
         $this->messageBus->dispatch(new AttachCollectionToOrganization(self::HOLDER, self::COLLECTION, self::ORGANIZATION));

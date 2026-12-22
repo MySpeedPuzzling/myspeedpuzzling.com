@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormData\LendPuzzleFormData;
 use SpeedPuzzling\Web\FormType\LendPuzzleFormType;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
+use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Security\CollectionVoter;
@@ -38,6 +39,7 @@ final class OrganizationCollectionLendController extends AbstractController
         readonly private CollectionRepository $collectionRepository,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
+        readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private LendBorrowParticipantParser $participantParser,
         readonly private GetFavoritePlayers $getFavoritePlayers,
@@ -111,7 +113,12 @@ final class OrganizationCollectionLendController extends AbstractController
             } catch (PlayerNotFound) {
                 $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
             } catch (OrganizationCollectionNotPossible $refusal) {
-                $this->addFlash('warning', $this->translator->trans('organization_collection.refused.' . $refusal->reason));
+                $holder = $refusal->reason === OrganizationCollectionNotPossible::lentOutAlready()->reason
+                    ? $this->getOrganizationCollectionLoans->whoHas($organization->id->toString(), $collection->id->toString(), $puzzle->puzzleId)
+                    : null;
+                $this->addFlash('warning', $holder?->is($player->playerId) === true
+                    ? $this->translator->trans('organization_collection.lend.you_have_it')
+                    : $this->translator->trans('organization_collection.refused.' . $refusal->reason, ['%name%' => $holder->name ?? $organization->name]));
             }
 
             return $this->redirect($listUrl);
@@ -133,6 +140,8 @@ final class OrganizationCollectionLendController extends AbstractController
             'puzzle' => $puzzle,
             'collection_id' => $collection->id->toString(),
             'organization_name' => $organization->name,
+            'player_id' => $player->playerId,
+            'holder' => $this->getOrganizationCollectionLoans->whoHas($organization->id->toString(), $collection->id->toString(), $puzzle->puzzleId),
             'favorite_players' => $this->getFavoritePlayers->forPlayerId($player->playerId),
         ]);
     }

@@ -19659,7 +19659,7 @@ league:
                 explain: "No table of everybody"
             own_points:
                 name: "With points of its own"
-                help: "On every date everybody is ranked together, and the places earn the points of this table only. The points in the other tables stay as they are."
+                help: "On every date everybody is ranked together and gets points by rank from the list below. Points in the other tables stay as they are."
                 explain: "%name%: one more table, everybody ranked together, with points of its own"
                 params:
                     table: "Points for 1st, 2nd, 3rd … place"
@@ -19667,7 +19667,7 @@ league:
                     afterTable: "Places after the table get"
                     name: "Name of the table"
                     n: "Weeks that count in it (empty = as in the league)"
-                    minWeeks: "Weeks needed for a place"
+                    minWeeks: "Weeks needed to be ranked"
                     position: "Where it stands"
                 params_help:
                     name: "Empty = “Everybody” in the reader's language."
@@ -19686,7 +19686,7 @@ league:
                 params:
                     name: "Name of the table"
                     n: "Weeks that count in it (empty = as in the league)"
-                    minWeeks: "Weeks needed for a place"
+                    minWeeks: "Weeks needed to be ranked"
                     position: "Where it stands"
                 params_help:
                     name: "Empty = “Everybody” in the reader's language."
@@ -19819,6 +19819,10 @@ league:
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Sides are not compared"
+                help: "Each side has its own teams, and there is no table of side against side."
+                explain: "Sides are not compared with each other"
             sum_top_equal:
                 name: "Best teams of each side"
                 help: "Each side adds up the totals of its best teams, as many as the smaller side has ranked teams. The lower sum wins in time leagues, the higher in points leagues."
@@ -20088,7 +20092,7 @@ league_manage:
             divisionTables: "Division tables"
         family_help:
             everybody: "Ranks everybody again on every date, by their times, in one table across all divisions and sides. (The overall table above only adds up the results from the divisions.)"
-            overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
+            overall: "One more table that adds up what each player earned in the divisions - for leagues where players move between divisions. To rank everybody against each other, use \"A table of everybody\" below."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
             missedWeek: "What a week a team did not play is worth."
@@ -20167,7 +20171,7 @@ league_manage:
         divisions_name: "Division name"
         divisions_placeholder: "e.g. Competitive"
         sides_title: "Sides"
-        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings."
+        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings. With two sides or more, each side can have its own tables - choose it in the settings."
         sides_name: "Side name"
         sides_placeholder: "e.g. North"
         saved_divisions: "Divisions saved."
@@ -20606,6 +20610,7 @@ league_public:
         played_in_week: "%week% was played in the week of %date%."
         played: "%week% has been played."
         appears: "Its times appear here once the results of the night are published."
+        appears_everybody: "%week% is not in this table yet. It is added once all its nights are played and their results are published."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Substitute nights don't count"
@@ -21480,9 +21485,11 @@ league_wizard:
         ranked_apart_help: "For places in different towns: everyone is ranked only against people at the same place. You can add a table of everybody later, in the league's settings."
         share_round: "All groups share one results list"
         share_round_help: "One list a night instead of one for each group. Every result says which group it is in, and players can move to another group during the season."
-        preview_rounds_shared: "{1}Groups: %groups%, together on %count% results list.|[0,Inf[Groups: %groups%, together: %count% results lists in all, one a night."
+        preview_rounds_shared: "{1}One results list for all groups (%groups%).|[0,Inf[One results list a night for all groups (%groups%) - %count% in all."
         preview_rounds_each: "{1}Groups: %groups%. %count% results list.|[0,Inf[Groups: %groups%. %count% results lists in all: each night one for every group."
-        preview_ranked_apart: "Each place has its own ranking."
+        preview_ranked_apart: "Ranked separately: %places% - each with its own table."
+        preview_ranked_apart_groups: "Ranked separately: %places% - each with its own table for every group."
+        preview_ranked_together: "All places are ranked together."
         title: "Where and when do you play?"
         where: "Places"
         where_help: "Playing at one place on two days? Add it twice, once for each day."
@@ -25365,11 +25372,11 @@ league_round:
                     params:
                         participationPoints: "Points for every round played"
                         n: "Rounds that count in it (empty = as in the league)"
-                        minWeeks: "Rounds needed for a place"
+                        minWeeks: "Rounds needed to be ranked"
                 league_scoring:
                     params:
                         n: "Rounds that count in it (empty = as in the league)"
-                        minWeeks: "Rounds needed for a place"
+                        minWeeks: "Rounds needed to be ranked"
             scoring:
                 total_time:
                     help: "Each round counts the team's time on its best puzzle that round; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."

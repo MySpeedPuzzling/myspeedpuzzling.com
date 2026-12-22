@@ -107,6 +107,17 @@ final class LeagueReaderPartsTest extends KernelTestCase
         self::assertCount(1, $view->result->groupTables);
     }
 
+    public function testSidesThatAreNotComparedHaveNoTableAgainstEachOther(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::sidesByVenue($connection);
+        $connection->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{sides}', '{\"key\": \"none\"}') WHERE id = :league", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $view = self::getContainer()->get(LeagueReader::class)->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: 'everybody');
+
+        self::assertSame([], $view->result->groupTables);
+        self::assertSame(LeagueFixture::LEAGUE_GROUP_NORTH, $view->teams[LeagueFixture::ENTRANT_CORNER_CREW]->groupId, 'every team still says where it is from');
+    }
+
     public function testATeamWithoutASideStandsWhereItPlayed(): void
     {
         $connection = self::getContainer()->get(Connection::class);

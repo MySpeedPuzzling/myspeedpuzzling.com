@@ -19366,7 +19366,7 @@ league:
                 explain: "全員の表なし"
             own_points:
                 name: "独自のポイント"
-                help: "開催日ごとに全員を一緒に順位付けし、この表だけのポイントが入ります。ほかの表のポイントは変わりません。"
+                help: "開催日ごとに全員をまとめて順位付けし、下のリストの順位に応じてポイントを付けます。ほかの表のポイントは変わりません。"
                 explain: "%name%: 全員を一緒に順位付けし、独自のポイントを使うもう1つの表"
                 params:
                     table: "1位、2位、3位…のポイント"
@@ -19526,6 +19526,10 @@ league:
                     team: "ディビジョンの表には、今そこにいるチームが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "陣営は比べない"
+                help: "陣営ごとにチームがあり、陣営同士の表はありません。"
+                explain: "陣営同士は比べません"
             sum_top_equal:
                 name: "各サイドのベストチーム"
                 help: "各サイドは、小さい方のサイドの順位がついたチーム数と同じ数だけ、ベストチームの合計を足します。タイムのリーグでは小さい方、ポイントのリーグでは大きい方が勝ちです。"
@@ -19795,7 +19799,7 @@ league_manage:
             divisionTables: "ディビジョンの表"
         family_help:
             everybody: "開催日ごとに、ディビジョンや陣営に関係なく全員をタイム順に1つの表で順位付けし直します。（上の総合表は、ディビジョンの結果を合計するだけです。）"
-            overall: "すべてのディビジョンの結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグや、全員をまとめて順位付けしたいときに。"
+            overall: "各プレイヤーがディビジョンで得た結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグに向いています。全員をまとめて順位付けするには、下の「全員の表」を使ってください。"
             scoring: "1週がチームにとってどれだけの価値か、週をどう合計するか。"
             count: "すべての週か、上位の週だけか。"
             missedWeek: "チームが参加しなかった週の価値。"
@@ -19874,7 +19878,7 @@ league_manage:
         divisions_name: "ディビジョン名"
         divisions_placeholder: "例：競技"
         sides_title: "陣営"
-        sides_help: "チームは陣営として参加することもできます（例：2つの街の対抗戦）。チームの陣営はチームのページで、陣営の得点方法は設定で決めます。"
+        sides_help: "チームは陣営として参加することもできます（例：2つの街の対抗戦）。チームの陣営はチームのページで、陣営の得点方法は設定で決めます。陣営が2つ以上あれば、それぞれに表を持たせることができます（設定で選びます）。"
         sides_name: "陣営名"
         sides_placeholder: "例：北"
         saved_divisions: "ディビジョンを保存しました。"
@@ -20313,6 +20317,7 @@ league_public:
         played_in_week: "%week%は%date%からの週に行われました。"
         played: "%week%は終了しました。"
         appears: "その夜の結果が公開されると、ここにタイムが表示されます。"
+        appears_everybody: "%week%はまだこの表に入っていません。その回の夜がすべて終わり、結果が公開されると追加されます。"
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
@@ -21187,9 +21192,11 @@ league_wizard:
         ranked_apart_help: "別々の街の会場向けです。同じ会場の人とだけ順位を比べます。全員の表は、あとからリーグの設定で追加できます。"
         share_round: "すべてのグループで1つの結果リストを使う"
         share_round_help: "グループごとではなく、一晩に1つのリストです。結果ごとにグループが示され、シーズン中に別のグループへ移ることもできます。"
-        preview_rounds_shared: "グループ：%groups%。一緒に使う結果リストは全%count%件（一晩に1件）。"
+        preview_rounds_shared: "全グループ（%groups%）で一晩に1件の結果リスト。全部で%count%件。"
         preview_rounds_each: "グループ：%groups%。結果リストは全%count%件（毎回グループごとに1件）。"
-        preview_ranked_apart: "会場ごとに順位を付けます。"
+        preview_ranked_apart: "会場ごとに順位付け：%places%。それぞれに表があります。"
+        preview_ranked_apart_groups: "会場ごとに順位付け：%places%。それぞれにグループごとの表があります。"
+        preview_ranked_together: "すべての会場をまとめて順位付けします。"
         title: "どこで、いつ開催しますか？"
         where: "場所"
         where_help: "同じ場所で2つの曜日に開催しますか？曜日ごとに1回ずつ、2回追加してください。"

@@ -19401,7 +19401,7 @@ league:
                 explain: "Bez tabulky všech"
             own_points:
                 name: "S vlastními body"
-                help: "V každém termínu se seřadí všichni dohromady a umístění dostanou body jen této tabulky. Body v ostatních tabulkách se nemění."
+                help: "V každém termínu se všichni seřadí společně a dostanou body podle pořadí ze seznamu níže. Body v ostatních tabulkách zůstávají, jak jsou."
                 explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, s vlastními body"
                 params:
                     table: "Body za 1., 2., 3. … místo"
@@ -19561,6 +19561,10 @@ league:
                     team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Strany se neporovnávají"
+                help: "Každá strana má své týmy a žádná tabulka strany proti straně není."
+                explain: "Strany se mezi sebou neporovnávají"
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
                 help: "Každá strana sečte součty svých nejlepších týmů - tolika, kolik umístěných týmů má menší strana. V časových ligách vyhrává nižší součet, v bodových vyšší."
@@ -19830,7 +19834,7 @@ league_manage:
             divisionTables: "Tabulky divizí"
         family_help:
             everybody: "V každém termínu znovu seřadí všechny podle časů v jedné tabulce, napříč divizemi a stranami. (Celková tabulka výše jen sčítá výsledky z divizí.)"
-            overall: "Ještě jedna tabulka, která sčítá výsledky všech divizí - pro ligy, kde se hráči mezi divizemi přesouvají, nebo pro pořadí všech dohromady."
+            overall: "Ještě jedna tabulka, která sčítá, co kdo získal v divizích - pro ligy, kde se hráči mezi divizemi přesouvají. Chceš-li seřadit všechny proti sobě, použij „Tabulku všech“ níže."
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."
             missedWeek: "Kolik má hodnotu týden, který tým nehrál."
@@ -19909,7 +19913,7 @@ league_manage:
         divisions_name: "Název divize"
         divisions_placeholder: "např. Soutěžní"
         sides_title: "Strany"
-        sides_help: "Týmy mohou hrát i za stranu - například dvě města proti sobě. Za kterou stranu tým hraje, nastavíš na stránce Týmy, jak strany získávají body, v nastavení."
+        sides_help: "Týmy mohou hrát i za stranu - například dvě města proti sobě. Za kterou stranu tým hraje, nastavíš na stránce Týmy, jak strany získávají body, v nastavení. Když jsou strany aspoň dvě, může mít každá vlastní tabulky - zvolíš to v nastavení."
         sides_name: "Název strany"
         sides_placeholder: "např. Sever"
         saved_divisions: "Divize uloženy."
@@ -20348,6 +20352,7 @@ league_public:
         played_in_week: "%week% se hrál v týdnu od %date%."
         played: "%week% už se odehrál."
         appears: "Jeho časy se tu objeví, jakmile budou zveřejněné výsledky večera."
+        appears_everybody: "%week% v této tabulce ještě není. Přidá se, až se odehrají všechny jeho večery a zveřejní se jejich výsledky."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
@@ -21222,9 +21227,11 @@ league_wizard:
         ranked_apart_help: "Pro místa v různých městech: každý se řadí jen mezi lidi ze stejného místa. Tabulku všech můžeš přidat později v nastavení ligy."
         share_round: "Všechny skupiny mají jednu listinu výsledků"
         share_round_help: "Jedna listina za večer místo jedné pro každou skupinu. U každého výsledku je, do které skupiny patří, a hráči mohou během sezóny přejít do jiné."
-        preview_rounds_shared: "{1}Skupiny: %groups%, společně na %count% listině výsledků.|[2,4]Skupiny: %groups%, společně: celkem %count% listiny výsledků, jedna za večer.|[0,Inf[Skupiny: %groups%, společně: celkem %count% listin výsledků, jedna za večer."
+        preview_rounds_shared: "{1}Jedna listina výsledků pro všechny skupiny (%groups%).|[2,4]Jedna listina výsledků za večer pro všechny skupiny (%groups%) - celkem %count% listiny.|[0,Inf[Jedna listina výsledků za večer pro všechny skupiny (%groups%) - celkem %count% listin."
         preview_rounds_each: "{1}Skupiny: %groups%. %count% listina výsledků.|[2,4]Skupiny: %groups%. Celkem %count% listiny výsledků: každý večer jedna pro každou skupinu.|[0,Inf[Skupiny: %groups%. Celkem %count% listin výsledků: každý večer jedna pro každou skupinu."
-        preview_ranked_apart: "Každé místo má vlastní pořadí."
+        preview_ranked_apart: "Pořadí zvlášť: %places% - každé místo má vlastní tabulku."
+        preview_ranked_apart_groups: "Pořadí zvlášť: %places% - každé místo má vlastní tabulku pro každou skupinu."
+        preview_ranked_together: "Všechna místa mají společné pořadí."
         title: "Kde a kdy se hraje?"
         where: "Místa"
         where_help: "Hraje se na jednom místě ve dva dny? Přidej ho dvakrát, pro každý den zvlášť."

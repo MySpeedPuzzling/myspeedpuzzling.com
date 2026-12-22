@@ -5,7 +5,7 @@
     live frame (`data-turbo-frame`) and league_table_controller.js moves the address and the live updates along; in the
     embed (no Turbo) it is a link inside the iframe. Nothing for a league without parts.
 
-    Variables: league (LeagueView), links ({route, params, table_url (null in the embed)}), season_word, prefix.
+    Variables: league (LeagueView), week_days (week id => its day, null = not known), links ({route, params, table_url (null in the embed)}), season_word, prefix.
 #}
 {%- set part = league.part -%}
 {%- set frame = links.table_url is not null -%}
@@ -24,7 +24,7 @@
         <nav class="lg-parts-list lg-parts-list--dates" aria-label="{{ 'league_public.parts.dates'|league_trans }}" data-league-part-dates>
             <a class="lg-part lg-part--date" href="{{ path(links.route, links.params|merge({table: part.key})) }}"{{ link }}{% if not league.weekRanking %} aria-current="true"{% endif %}>{{ 'league_public.parts.season'|trans }}</a>
             {% for week in league.weeks|filter(w => w.id in table.countedWeekIds) %}
-                <a class="lg-part lg-part--date" href="{{ path(links.route, links.params|merge({table: part.key, round: week.position})) }}"{{ link }} title="{{ week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) }}"{% if league.weekRanking and league.weekRanking.weekId == week.id %} aria-current="true"{% endif %} data-league-part-date="{{ week.position }}">{{ week.label ?? 'league_public.week_short'|league_trans({'%number%': week.position}) }}</a>
+                <a class="lg-part lg-part--date" href="{{ path(links.route, links.params|merge({table: part.key, round: week.position})) }}"{{ link }} title="{{ week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) }}"{% if league.weekRanking and league.weekRanking.weekId == week.id %} aria-current="true"{% endif %} data-league-part-date="{{ week.position }}"><span>{{ week.label ?? 'league_public.week_short'|league_trans({'%number%': week.position}) }}</span>{% if week_days[week.id] ?? null %}<span class="lg-part-day">{{ week_days[week.id]|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}</a>
             {% endfor %}
         </nav>
     {% endif %}

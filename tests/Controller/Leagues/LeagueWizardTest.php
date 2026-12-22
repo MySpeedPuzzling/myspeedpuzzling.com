@@ -499,7 +499,7 @@ final class LeagueWizardTest extends WebTestCase
 
         $answers = $this->fill($answers, ['placesRankedApart' => '1', 'groupsShareRound' => '1']);
         $crawler = $this->showNights($this->placesUrl($leagueId), $answers);
-        self::assertStringContainsString('6 results lists in all, one a night', $crawler->filter('[data-league-wizard-preview-rounds]')->text());
+        self::assertStringContainsString('One results list a night for all groups (Gold, Silver, Bronze) - 6 in all', $crawler->filter('[data-league-wizard-preview-rounds]')->text());
         self::assertCount(1, $crawler->filter('[data-league-wizard-preview-apart]'));
         $this->createNights($this->placesUrl($leagueId), $answers);
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
@@ -533,6 +533,7 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/review');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Each side is ranked on its own', $crawler->filter('[data-league-wizard-page]')->text());
+        self::assertSame('none', $this->database->fetchOne("SELECT rules #>> '{sides,key}' FROM league WHERE id = :id", ['id' => $leagueId]), 'no place against another - nobody asked for it');
         $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
         self::assertResponseIsSuccessful();
     }

@@ -40,7 +40,7 @@ trait EverybodyTable
         return [
             LeagueRuleParam::text('name', '', self::NAME_MAX),
             LeagueRuleParam::int('n', null, 1, BestNCountPolicy::WEEKS_MAX, nullable: true),
-            LeagueRuleParam::int('minWeeks', null, 1, BestNCountPolicy::WEEKS_MAX, nullable: true),
+            LeagueRuleParam::int('minWeeks', null, 1, BestNCountPolicy::WEEKS_MAX, nullable: true, withHelp: true),
             LeagueRuleParam::choice('position', self::FIRST, [self::FIRST, self::LAST]),
         ];
     }

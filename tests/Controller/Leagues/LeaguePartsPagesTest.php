@@ -51,7 +51,9 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertSame(['All towns', 'North', 'South'], self::texts($crawler, '[data-league-part-link]'));
         self::assertSame('All towns', $crawler->filter('[data-league-part-link][aria-current]')->text());
         self::assertCount(1, $crawler->filter('[data-league-table]'));
-        self::assertSame(['W1', 'W2', 'W3', 'W4'], self::texts($crawler, '[data-league-part-date]'));
+        self::assertSame(['W1', 'W2', 'W3', 'W4'], self::texts($crawler, '[data-league-part-date] > span:first-child'));
+        self::assertSame('9 Sep', $crawler->filter('[data-league-part-date] .lg-part-day')->first()->text(), 'the day people remember');
+        self::assertSame('All towns', $crawler->filter('[data-league-division]')->text(), 'the table says whose it is');
         self::assertStringEndsWith('?table=everybody', (string) $crawler->filter('[data-standing-live-url-value]')->attr('data-standing-live-url-value'));
 
         // One date of it: places among everybody with the time and the points - no season table
@@ -61,7 +63,8 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertCount(8, $rows);
         self::assertSame('100', trim($rows->first()->filter('[data-league-week-value]')->text()));
         self::assertMatchesRegularExpression('/\d:\d\d/', $rows->first()->filter('[data-league-week-result]')->text());
-        self::assertSame('W1', $crawler->filter('[data-league-part-dates] [aria-current]')->text());
+        self::assertSame('W1', $crawler->filter('[data-league-part-dates] [aria-current] > span:first-child')->text());
+        self::assertCount(1, $crawler->filter('[data-league-week-ranking] [data-league-jump]'));
         // A date nobody has published yet, or none at all = the season
         self::assertCount(1, $browser->request('GET', self::PAGE . '?table=everybody&round=5')->filter('[data-league-table]'));
 
@@ -72,10 +75,26 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-league-part-dates]'));
         self::assertStringContainsString('Corner Crew', $crawler->filter('[data-league-board]')->text());
         self::assertStringNotContainsString('Quick Corners', $crawler->filter('[data-league-board]')->text());
+        self::assertSame('North · Competitive', $crawler->filter('[data-league-division]')->first()->text());
 
         // An old link to a side that is gone opens the first part
         self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table=nowhere')->filter('[data-league-part-link][aria-current]')->text());
         self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table[]=north&round[]=1')->filter('[data-league-part-link][aria-current]')->text());
+    }
+
+    /**
+     * One town's results are out, another's are not: everybody's table says what it waits for, the town's own is complete.
+     */
+    public function testADateThatWaitsForAnotherSideSaysSoInTheTableOfEverybody(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        LeagueReaderPartsTest::sidesByVenue($connection);
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :round', ['round' => LeagueFixture::round('b', 'competitive', 4)]);
+
+        $notices = self::texts($browser->request('GET', self::PAGE . '?table=everybody'), '[data-league-pending]');
+        self::assertContains('Week 4 is not in this table yet. It is added once all its nights are played and their results are published.', $notices);
+        self::assertStringNotContainsString('Week 4', implode(' ', self::texts($browser->request('GET', self::PAGE . '?table=north'), '[data-league-pending]')));
     }
 
     public function testTheFragmentTheEmbedAndTheJsonAnswerThePartAskedFor(): void

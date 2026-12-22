@@ -19402,7 +19402,7 @@ league:
                 explain: "Keine Tabelle für alle"
             own_points:
                 name: "Mit eigenen Punkten"
-                help: "An jedem Termin werden alle zusammen gewertet, und die Plätze bringen nur die Punkte dieser Tabelle. Die Punkte in den anderen Tabellen bleiben, wie sie sind."
+                help: "An jedem Termin werden alle gemeinsam gewertet und bekommen Punkte nach Rang aus der Liste unten. Die Punkte in den anderen Tabellen bleiben, wie sie sind."
                 explain: "%name%: noch eine Tabelle, alle zusammen gewertet, mit eigenen Punkten"
                 params:
                     table: "Punkte für Platz 1, 2, 3 …"
@@ -19562,6 +19562,10 @@ league:
                     team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Seiten werden nicht verglichen"
+                help: "Jede Seite hat ihre eigenen Teams, und es gibt keine Tabelle Seite gegen Seite."
+                explain: "Die Seiten werden nicht miteinander verglichen"
             sum_top_equal:
                 name: "Beste Teams jeder Seite"
                 help: "Jede Seite addiert die Summen ihrer besten Teams - so viele, wie die kleinere Seite platzierte Teams hat. In Zeitligen gewinnt die niedrigere Summe, in Punkteligen die höhere."
@@ -19831,7 +19835,7 @@ league_manage:
             divisionTables: "Tabellen der Divisionen"
         family_help:
             everybody: "Wertet an jedem Termin alle neu nach ihren Zeiten, in einer Tabelle über alle Divisionen und Seiten hinweg. (Die Gesamttabelle oben zählt nur die Ergebnisse aus den Divisionen zusammen.)"
-            overall: "Eine weitere Tabelle, die die Ergebnisse aller Divisionen zusammenzählt - für Ligen, in denen Spieler zwischen Divisionen wechseln, oder um alle gemeinsam zu ranken."
+            overall: "Eine weitere Tabelle, die zusammenzählt, was jeder in den Divisionen geholt hat - für Ligen, in denen Spieler zwischen Divisionen wechseln. Um alle gegeneinander zu werten, nimm die „Tabelle für alle“ weiter unten."
             scoring: "Was eine Woche für ein Team wert ist und wie die Wochen zusammengezählt werden."
             count: "Alle Wochen oder nur die besten."
             missedWeek: "Was eine Woche wert ist, die ein Team nicht gespielt hat."
@@ -19885,7 +19889,7 @@ league_manage:
                 zero: "0"
                 last: "Wie der letzte"
     warnings:
-        night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Wähle die Seite unter „Wochen“."
+        night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Lege unter „Wochen“ fest, zu welcher Seite der Abend gehört."
         overall_needs_divisions: "Die Gesamttabelle braucht mindestens 2 Divisionen - sie wird erst gezeigt, wenn die Liga sie hat."
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -19910,7 +19914,7 @@ league_manage:
         divisions_name: "Name der Division"
         divisions_placeholder: "z. B. Wettkampf"
         sides_title: "Seiten"
-        sides_help: "Teams können auch für eine Seite spielen - zum Beispiel zwei Städte gegeneinander. Für welche Seite ein Team spielt, legst du auf der Seite Teams fest, wie Seiten punkten, in den Einstellungen."
+        sides_help: "Teams können auch für eine Seite spielen - zum Beispiel zwei Städte gegeneinander. Für welche Seite ein Team spielt, legst du auf der Seite Teams fest, wie Seiten punkten, in den Einstellungen. Ab zwei Seiten kann jede ihre eigenen Tabellen haben - das wählst du in den Einstellungen."
         sides_name: "Name der Seite"
         sides_placeholder: "z. B. Nord"
         saved_divisions: "Divisionen gespeichert."
@@ -20349,6 +20353,7 @@ league_public:
         played_in_week: "%week% wurde in der Woche ab %date% gespielt."
         played: "%week% wurde gespielt."
         appears: "Die Zeiten erscheinen hier, sobald die Ergebnisse des Abends veröffentlicht sind."
+        appears_everybody: "%week% ist noch nicht in dieser Tabelle. Die Zeiten kommen dazu, sobald alle Abende gespielt und die Ergebnisse veröffentlicht sind."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
@@ -21223,9 +21228,11 @@ league_wizard:
         ranked_apart_help: "Für Orte in verschiedenen Städten: Alle werden nur mit den Leuten am selben Ort gewertet. Eine Tabelle für alle kannst du später in den Einstellungen der Liga hinzufügen."
         share_round: "Alle Gruppen teilen sich eine Ergebnisliste"
         share_round_help: "Eine Liste pro Abend statt einer für jede Gruppe. Jedes Ergebnis sagt, zu welcher Gruppe es gehört, und Spieler können während der Saison die Gruppe wechseln."
-        preview_rounds_shared: "{1}Gruppen: %groups%, zusammen auf %count% Ergebnisliste.|[0,Inf[Gruppen: %groups%, zusammen: insgesamt %count% Ergebnislisten, eine pro Abend."
+        preview_rounds_shared: "{1}Eine Ergebnisliste für alle Gruppen (%groups%).|[0,Inf[Eine Ergebnisliste pro Abend für alle Gruppen (%groups%) - insgesamt %count%."
         preview_rounds_each: "{1}Gruppen: %groups%. %count% Ergebnisliste.|[0,Inf[Gruppen: %groups%. Insgesamt %count% Ergebnislisten: jeden Abend eine für jede Gruppe."
-        preview_ranked_apart: "Jeder Ort hat seine eigene Wertung."
+        preview_ranked_apart: "Getrennt gewertet: %places% - jeder Ort mit eigener Tabelle."
+        preview_ranked_apart_groups: "Getrennt gewertet: %places% - jeder Ort mit eigener Tabelle für jede Gruppe."
+        preview_ranked_together: "Alle Orte werden gemeinsam gewertet."
         title: "Wo und wann spielt ihr?"
         where: "Orte"
         where_help: "Ihr spielt an einem Ort an zwei Tagen? Füge ihn zweimal hinzu, für jeden Tag einmal."
@@ -25276,7 +25283,7 @@ league_round:
                 missedWeek: "Was ein Spieltag wert ist, den ein Team nicht gespielt hat."
             penalty_seconds_per_piece_help: "Wenn die Spieltage nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
         warnings:
-            night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Wähle die Seite unter „Spieltage“."
+            night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Lege unter „Spieltage“ fest, zu welcher Seite der Abend gehört."
             different_puzzles: "Die Teams haben in %week% verschiedene Puzzles gelegt - Punkte werden über den ganzen Spieltag verglichen."
             conflict: "Am %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
             played_twice: "%team% hat am %week% mehrmals gespielt - das beste Ergebnis zählt."

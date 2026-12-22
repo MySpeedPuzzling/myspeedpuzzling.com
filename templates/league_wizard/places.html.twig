@@ -53,7 +53,12 @@
                         {{- (plan.message.eventDivisions is not empty ? 'league_wizard.places.preview_rounds_shared' : 'league_wizard.places.preview_rounds_each')|trans({'%count%': plan.message.rounds|length, '%groups%': plan.message.divisions|join(', ')}) -}}
                     </p>
                 {% endif %}
-                {% if plan.message.sidesRankedApart %}<p class="mb-1" data-league-wizard-preview-apart>{{ 'league_wizard.places.preview_ranked_apart'|trans }}</p>{% endif %}
+                {#- Who is ranked with whom, by the names the tables will carry -#}
+                {% if plan.message.sidesRankedApart %}
+                    <p class="mb-1" data-league-wizard-preview-apart>{{ (plan.message.divisions is empty ? 'league_wizard.places.preview_ranked_apart' : 'league_wizard.places.preview_ranked_apart_groups')|trans({'%places%': plan.message.sides|join(', ')}) }}</p>
+                {% elseif not data.sides and data.venues|length > 1 %}
+                    <p class="mb-1" data-league-wizard-preview-together>{{ 'league_wizard.places.preview_ranked_together'|trans }}</p>
+                {% endif %}
                 {{ include('league_wizard/_season_notes.html.twig', {skipped: plan.skippedWeeks, awards: plan.awardsNight ? [{name: 'league_wizard.places.awards_week_name'|trans, date: plan.awardsNight}] : []}, with_context = false) }}
             </div>
             {% for event in plan.events %}
@@ -142,10 +147,6 @@
                         </div>
                     {% endfor %}
                 </div>
-                {#- Places that do not compete may still each want a winner of their own (side-tables.md) -#}
-                <div class="wz-part" data-organizer-form-target="part" data-show-field="sides" data-show-values="0" data-league-wizard-ranked-apart{{ sides_on ? ' hidden' }}>
-                    {{ form_row(form.placesRankedApart, {row_attr: {class: 'mb-0'}}) }}
-                </div>
                 {% do form.sides.setRendered %}
                 {{ form_errors(form.sides) }}
             </div>
@@ -179,6 +180,12 @@
                     </div>
                 </div>
                 <div class="mng-field-narrow mt-3">{{ form_row(form.country, {row_attr: {class: 'mb-0'}}) }}</div>
+                {#- Places that do not compete may still each want a winner of their own (side-tables.md) - asked once there are two -#}
+                <div data-organizer-form-target="part" data-show-field="sides" data-show-values="0" data-league-wizard-ranked-apart{{ sides_on ? ' hidden' }}>
+                    <div class="wz-part" data-league-places-target="rankedApart"{{ data.venues|length < 2 ? ' hidden' }}>
+                        {{ form_row(form.placesRankedApart, {row_attr: {class: 'mb-0'}}) }}
+                    </div>
+                </div>
             </div>
         </section>
 

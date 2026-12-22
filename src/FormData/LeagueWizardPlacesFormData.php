@@ -142,14 +142,33 @@ final class LeagueWizardPlacesFormData
             return [];
         }
 
+        $venues = $this->venueOfPlaces();
+
+        return count(array_unique($venues)) > 1 ? $venues : [];
+    }
+
+    /**
+     * The places by name - one place on two days is one
+     *
+     * @return list<string>
+     */
+    public function venues(): array
+    {
+        return array_values(array_unique($this->venueOfPlaces()));
+    }
+
+    /**
+     * @return list<string> the venue of each filled place, spelled as the first time
+     */
+    private function venueOfPlaces(): array
+    {
         $spelling = [];
-        $venues = array_map(static function (LeagueWizardPlaceFormData $place) use (&$spelling): string {
+
+        return array_map(static function (LeagueWizardPlaceFormData $place) use (&$spelling): string {
             $venue = (string) LeaguePlaceName::normalize($place->name);
 
             return $spelling[LeaguePlaceName::key($venue)] ??= $venue;
         }, $this->filledPlaces());
-
-        return count($spelling) > 1 ? $venues : [];
     }
 
     public function groupsShareRound(): bool

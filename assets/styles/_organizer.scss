@@ -2146,6 +2146,23 @@ html:has(.has-bar) {
     }
 }
 
+// A second row of pills under another one: what is chosen inside the first row's choice, so quieter than it
+.mng-chips--second .mng-chip {
+    border-color: transparent;
+    background: $gray-200;
+
+    &:hover {
+        background: $gray-300;
+    }
+
+    &[aria-pressed='true'],
+    &[aria-current='true'] {
+        background: #ffecec;
+        color: $mng-coral-ink;
+        font-weight: 600;
+    }
+}
+
 .mng-chip-count {
     opacity: .7;
     font-variant-numeric: tabular-nums;

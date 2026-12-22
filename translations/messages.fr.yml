@@ -19398,7 +19398,7 @@ league:
                 explain: "Pas de classement de tous"
             own_points:
                 name: "Avec ses propres points"
-                help: "À chaque date, tout le monde est classé ensemble et les places ne rapportent que les points de ce tableau. Les points des autres tableaux ne changent pas."
+                help: "À chaque date, tout le monde est classé ensemble et reçoit des points selon son rang dans la liste ci-dessous. Les points des autres tableaux ne changent pas."
                 explain: "%name% : un tableau de plus, tout le monde classé ensemble, avec ses propres points"
                 params:
                     table: "Points pour la 1re, 2e, 3e … place"
@@ -19558,6 +19558,10 @@ league:
                     team: "Le tableau d'une division montre les équipes qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
             division_scoring: "%division% : %rule%"
         sides:
+            none:
+                name: "Les camps ne sont pas comparés"
+                help: "Chaque camp a ses équipes, et il n'y a pas de tableau camp contre camp."
+                explain: "Les camps ne sont pas comparés entre eux"
             sum_top_equal:
                 name: "Meilleures équipes de chaque camp"
                 help: "Chaque camp additionne les totaux de ses meilleures équipes, autant que le plus petit camp a d'équipes classées. Dans une ligue au temps, la somme la plus basse gagne ; aux points, la plus haute."
@@ -19827,7 +19831,7 @@ league_manage:
             divisionTables: "Tableaux des divisions"
         family_help:
             everybody: "À chaque date, reclasse tout le monde selon les temps, dans un seul tableau, toutes divisions et tous camps confondus. (Le tableau général ci-dessus additionne seulement les résultats des divisions.)"
-            overall: "Un tableau de plus qui additionne les résultats de toutes les divisions : pour les ligues où les joueurs changent de division, ou pour classer tout le monde ensemble."
+            overall: "Un tableau de plus qui additionne ce que chacun a gagné dans les divisions : pour les ligues où les joueurs changent de division. Pour classer tout le monde ensemble, utilise le « Classement de tous », plus bas."
             scoring: "Ce que vaut une semaine pour une équipe et comment les semaines s'additionnent."
             count: "Toutes les semaines ou seulement les meilleures."
             missedWeek: "Ce que vaut une semaine qu'une équipe n'a pas jouée."
@@ -19906,7 +19910,7 @@ league_manage:
         divisions_name: "Nom de la division"
         divisions_placeholder: "p. ex. Compétition"
         sides_title: "Camps"
-        sides_help: "Les équipes peuvent aussi jouer pour un camp, par exemple deux villes l'une contre l'autre. Le camp d'une équipe se règle sur la page Équipes, la façon dont les camps marquent dans les paramètres."
+        sides_help: "Les équipes peuvent aussi jouer pour un camp, par exemple deux villes l'une contre l'autre. Le camp d'une équipe se règle sur la page Équipes, la façon dont les camps marquent dans les paramètres. À partir de deux camps, chacun peut avoir ses propres tableaux : choisis-le dans les réglages."
         sides_name: "Nom du camp"
         sides_placeholder: "p. ex. Nord"
         saved_divisions: "Divisions enregistrées."
@@ -20345,6 +20349,7 @@ league_public:
         played_in_week: "%week% s'est jouée la semaine du %date%."
         played: "%week% a été jouée."
         appears: "Ses temps apparaîtront ici dès que les résultats de la soirée seront publiés."
+        appears_everybody: "%week% n'est pas encore dans ce tableau. Ses résultats s'ajoutent dès que toutes ses soirées sont jouées et leurs résultats publiés."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Les soirées avec remplaçant ne comptent pas"
@@ -21219,9 +21224,11 @@ league_wizard:
         ranked_apart_help: "Pour des lieux dans des villes différentes : chacun est classé seulement avec les personnes du même lieu. Vous pourrez ajouter un classement de tous plus tard, dans les réglages de la ligue."
         share_round: "Tous les groupes partagent une liste de résultats"
         share_round_help: "Une liste par soirée au lieu d'une par groupe. Chaque résultat indique son groupe, et les joueurs peuvent changer de groupe pendant la saison."
-        preview_rounds_shared: "{0,1}Groupes : %groups%, ensemble sur %count% liste de résultats.|[0,Inf[Groupes : %groups%, ensemble : %count% listes de résultats en tout, une par soirée."
+        preview_rounds_shared: "{0,1}Une liste de résultats pour tous les groupes (%groups%).|[0,Inf[Une liste de résultats par soirée pour tous les groupes (%groups%) : %count% en tout."
         preview_rounds_each: "{0,1}Groupes : %groups%. %count% liste de résultats.|[0,Inf[Groupes : %groups%. %count% listes de résultats en tout : chaque soirée, une par groupe."
-        preview_ranked_apart: "Chaque lieu a son propre classement."
+        preview_ranked_apart: "Classés séparément : %places%, chaque lieu avec son propre tableau."
+        preview_ranked_apart_groups: "Classés séparément : %places%, chaque lieu avec son propre tableau pour chaque groupe."
+        preview_ranked_together: "Tous les lieux sont classés ensemble."
         title: "Où et quand jouez-vous ?"
         where: "Lieux"
         where_help: "Vous jouez deux jours au même endroit ? Ajoutez-le deux fois, une fois par jour."

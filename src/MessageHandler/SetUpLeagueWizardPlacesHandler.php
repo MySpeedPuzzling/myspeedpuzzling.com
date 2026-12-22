@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\NoSides;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueGroup;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
@@ -120,7 +123,8 @@ readonly final class SetUpLeagueWizardPlacesHandler
         }
 
         if ($message->sidesRankedApart) {
-            $league->changeRules($league->rules()->withSideTables(LeagueSideTables::Own));
+            // A winner in every place - and no place against another, which nobody asked for
+            $league->changeRules($league->rules()->withSideTables(LeagueSideTables::Own)->withChoice(LeagueRules::SIDES, new LeagueRuleChoice(NoSides::KEY)));
         }
     }
 

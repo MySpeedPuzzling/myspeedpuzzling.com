@@ -63,6 +63,12 @@
 {%- for division in league.divisions %}{% set division_marks = division_marks|merge({(division.id): {name: division.name, mark: division.shortName ?: division.name}}) %}{% endfor -%}
 {%- set side_names = {} -%}
 {%- for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor -%}
+{#- In a side's own tables only who comes from another side carries one -#}
+{%- if league.part and league.part.kind.value == 'side' %}{% for other in league.parts|filter(p => p.sideId and p.sideId != league.part.sideId) %}{% set side_names = side_names|merge({(other.sideId): other.name}) %}{% endfor %}{% endif -%}
+{#- Which part's tables these are is said above every one of them - the switcher is off the screen by then -#}
+{%- set part_name = league.part ? league.part.name ?? ('league_public.parts.' ~ league.part.kind.value)|league_trans : null -%}
+{%- set week_days = {} -%}
+{%- for state in tables.states|filter(s => s is not null) %}{% for week in state.weeks %}{% set week_days = week_days|merge({(week.id): week.day}) %}{% endfor %}{% endfor -%}
 {%- set overall = league.result.overall -%}
 {%- set season_word = league.rules.seasonWord -%}
 {%- set played_here_tables = league.rules.divisionsFromEvent() and not league.rules.divisionTables.rowsAreTeamsNow -%}
@@ -100,9 +106,9 @@
     {%- set count_words = count_words|merge({('t' ~ panel.key): ((played_here and without_place is empty ? 'league_public.tab_count.played_here.' : 'league_public.facts.') ~ noun)|league_trans({'%count%': counted_rows})}) -%}
 {%- endfor -%}
 
-{% if league.part and part_links|default(null) %}{{ include('league/_parts.html.twig', {league: league, links: part_links, season_word: season_word}, with_context = false) }}{% endif %}
+{% if league.part and part_links|default(null) %}{{ include('league/_parts.html.twig', {league: league, week_days: week_days, links: part_links, season_word: season_word}, with_context = false) }}{% endif %}
 {% if league.weekRanking %}
-{{ include('league/_week_ranking.html.twig', {league: league, side_names: side_names, noun: noun, solo: solo, season_word: season_word}, with_context = false) }}
+{{ include('league/_week_ranking.html.twig', {league: league, week_day: week_days[league.weekRanking.weekId] ?? null, side_names: side_names, noun: noun, solo: solo, season_word: season_word}, with_context = false) }}
 {% else %}
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}" data-league-board>
     {#- First places once every table is settled, else where the season is. A division without nights has no say in it -#}
@@ -171,6 +177,8 @@
         {%- set table = panel.table -%}
         {%- set state = panel.state -%}
         {%- set label = panel.overall ? overall_name : (table.divisionId is not null ? division_label[table.divisionId] ?? league.name : league.name) -%}
+        {%- set part_heading = part_name is null ? null : (panel.overall ? part_name ~ ' · ' ~ overall_name : (table.divisionId is not null ? part_name ~ ' · ' ~ (division_names[table.divisionId] ?? '') : part_name)) -%}
+        {%- set label = part_heading ?? label -%}
         {#- The overall shows a value's division mark only with `marks` -#}
         {%- set cell_marks = panel.overall and not overall.marks ? {} : division_marks -%}
         {%- set usual = panel.overall and overall.marks and state ? state.usualDivision : {} -%}
@@ -185,7 +193,9 @@
         {#- The podium ends after the last row placed 1-3 (shared places included) -#}
         {%- set podium_rows = rows|filter(r => r.rank is not null and r.rank <= 3)|length -%}
         <section class="lg-panel{{ panel.overall ? ' lg-panel--overall' }}" id="{{ prefix }}{{ panel.key }}" data-league-table{{ panel.overall ? ' data-league-overall' }}>
-            {% if panel.overall %}
+            {% if part_heading %}
+                <h2 class="h6 mb-2" data-league-division>{{ part_heading }}</h2>
+            {% elseif panel.overall %}
                 <h2 class="{{ with_tabs ? 'visually-hidden' : 'h5 mb-2' }}" data-league-division>{{ overall_name }}</h2>
             {% elseif table.divisionId is not null %}
                 <h2 class="{{ with_tabs ? 'visually-hidden' : 'h5 mb-2' }}" data-league-division>{{ division_label[table.divisionId] ?? '' }}</h2>
@@ -222,17 +232,20 @@
             </div>
 
             {% for week in state ? state.playedNotCounted : [] %}
+                {%- set in_one_table = league.part and league.part.kind.value == 'everybody' and (league.weeks|filter(w => w.id == week.id)|first).rounds|filter(r => not r.makeUp)|length > 1 -%}
                 <p class="lg-notice" role="status" data-league-pending>
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <span>
-                        {%- if week.playedOn and not week.playedOnDayKnown -%}
+                        {%- if in_one_table -%}
+                            {{ 'league_public.pending.appears_everybody'|trans({'%week%': _self.week_label(week, season_word)}) }}
+                        {%- elseif week.playedOn and not week.playedOnDayKnown -%}
                             {{ 'league_public.pending.played_in_week'|league_trans({'%week%': _self.week_label(week, season_word), '%date%': week.playedOn|events_date('MMMd')}) }}
                         {%- elseif week.playedOn -%}
                             {{ 'league_public.pending.played_on'|trans({'%week%': _self.week_label(week, season_word), '%date%': week.playedOn|format_date(pattern: 'league_public.date.night'|trans, timezone: 'UTC')}) }}
                         {%- else -%}
                             {{ 'league_public.pending.played'|trans({'%week%': _self.week_label(week, season_word)}) }}
                         {%- endif %}
-                        {{ 'league_public.pending.appears'|trans }}
+                        {% if not in_one_table %}{{ 'league_public.pending.appears'|trans }}{% endif %}
                     </span>
                 </p>
             {% endfor %}

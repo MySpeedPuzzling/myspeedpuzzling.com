@@ -42,6 +42,10 @@ over a filtered season** - never a second calculation. A side's part = its own t
 - One date of everybody (`?round=`) is made of the results the table counts (no substitute's night that does not count).
   Where the puzzles differ the points are given per puzzle (J15), so the place is too: `placedByPuzzle`, a line above the
   ranking, `rankedByPuzzle` in the JSON / `ranked_by_puzzle` in API v1.
+- **Sides are not compared** = the side rule `none` (`NoSides`, family `sides`): no table of side against side anywhere. The
+  wizard sets it with "Each place has its own ranking"; a league that sets `own` in its settings keeps its rule.
+- Moving between parts keeps the chosen division (`league_table_controller.js` `partComing()`); a team of another side
+  carries its side's pill in a side's table.
 - Sides together in a league without divisions: the part's key is `league` ("League table"), not `divisions`.
 - Guests' cache (`LeagueSnapshots`): a variant per part and date (`LeagueShown::cacheKey()`). Live updates fetch the part shown.
 - Blocked players: ranked, then left out for the viewer, in every part (`BlocklistCanaryTest`, `LeaguesApiV1Test`).

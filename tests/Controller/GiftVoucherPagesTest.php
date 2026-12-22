@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
+use SpeedPuzzling\Web\Value\ReferralCookie;
 use SpeedPuzzling\Web\Repository\AffiliatePayoutRepository;
 use Stripe\Collection;
 use Symfony\Component\BrowserKit\Cookie;
@@ -177,7 +177,7 @@ final class GiftVoucherPagesTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         // player1 = PLAYER_REGULAR, in the referral program (AffiliateFixture)
-        $browser->getCookieJar()->set(new Cookie(ReferralCookieSubscriber::COOKIE_NAME, 'player1'));
+        $browser->getCookieJar()->set(new Cookie(ReferralCookie::NAME, 'player1'));
         $browser->request('GET', '/en/gift-voucher-purchased/cs_test_gift_referral');
         $this->assertResponseIsSuccessful();
 
@@ -187,7 +187,7 @@ final class GiftVoucherPagesTest extends WebTestCase
         self::assertSame(600, $payout->payoutAmountCents);
         $cleared = array_filter(
             $browser->getResponse()->headers->getCookies(),
-            static fn ($cookie): bool => $cookie->getName() === ReferralCookieSubscriber::COOKIE_NAME && $cookie->isCleared(),
+            static fn ($cookie): bool => $cookie->getName() === ReferralCookie::NAME && $cookie->isCleared(),
         );
         self::assertCount(1, $cleared, 'The referral cookie is used up');
     }

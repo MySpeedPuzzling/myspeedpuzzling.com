@@ -19,6 +19,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
  *   (OnlineReviewAssessment::isFinishAfterRemoval()) -, what the review still has to decide. A pair/team counts once, by
  *   the row its online entry hangs on (OnlineTeamEntrants);
  * - `not_entered`: people going to the event who are not in the round - the rule of GetOnlineRoundSetup.
+ *
+ * The tap / undo / run-start rule is also GetFinishersMissingFromRounds' - change both.
  */
 readonly final class GetOnlineRoundsWaiting
 {

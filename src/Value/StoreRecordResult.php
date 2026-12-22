@@ -25,6 +25,8 @@ final readonly class StoreRecordResult
         public bool $shouldRevokeAndRefund = false,
         /** Apple: an admin moved the row to this player - write their token onto the purchase (Set App Account Token) */
         public bool $assignedByAdmin = false,
+        /** The player has just become a member through this store (its free trial included) - never a renewal or a plan change */
+        public bool $membershipStarted = false,
     ) {
     }
 }

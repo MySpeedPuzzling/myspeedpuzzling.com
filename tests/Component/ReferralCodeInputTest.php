@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Component;
 
+use SpeedPuzzling\Web\Query\GetPendingReferral;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -80,35 +81,41 @@ final class ReferralCodeInputTest extends WebTestCase
         $this->assertStringContainsString('invalid-feedback', $html);
     }
 
-    public function testValidCodeStoresInSession(): void
+    public function testAValidCodeIsRememberedOnTheAccountUntilItIsCleared(): void
     {
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_FAVORITES);
-
         $testComponent = $this->createLiveComponent('ReferralCodeInput', [], $client);
         $testComponent->setRouteLocale('en');
 
-        $testComponent->set('code', 'player1');
+        $testComponent->set('code', '#player1');
         $testComponent->call('validateCode');
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->remembered());
 
-        $session = $client->getRequest()->getSession();
-        $this->assertSame('player1', $session->get('referral_code'));
-    }
-
-    public function testClearCodeRemovesFromSession(): void
-    {
-        $client = self::createClient();
-        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_FAVORITES);
-
-        $testComponent = $this->createLiveComponent('ReferralCodeInput', [], $client);
-        $testComponent->setRouteLocale('en');
-
-        $testComponent->set('code', 'player1');
-        $testComponent->call('validateCode');
+        // Another device of the same player: the field is filled in
+        $other = $this->createLiveComponent('ReferralCodeInput', [], $client);
+        $other->setRouteLocale('en');
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $other->render()->toString());
 
         $testComponent->call('clearCode');
+        self::assertNull($this->remembered());
+    }
 
-        $session = $client->getRequest()->getSession();
-        $this->assertNull($session->get('referral_code'));
+    public function testThePlayersOwnCodeCreditsNobody(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        $testComponent = $this->createLiveComponent('ReferralCodeInput', [], $client);
+        $testComponent->setRouteLocale('en');
+
+        $testComponent->set('code', 'player1');
+        $testComponent->call('validateCode');
+
+        self::assertStringContainsString('invalid-feedback', $testComponent->render()->toString());
+    }
+
+    private function remembered(): null|string
+    {
+        return self::getContainer()->get(GetPendingReferral::class)->ofPlayer(PlayerFixture::PLAYER_WITH_FAVORITES)?->playerId;
     }
 }

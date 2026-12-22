@@ -466,6 +466,8 @@ final class OnlineVenueHostPagesTest extends WebTestCase
     public function testAnEventWithAnOpenLinkAndNoListUsesNoListWords(): void
     {
         $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        // An open link lets strangers in only at a door that takes anyone (venue.md "As built: the door" - Balanced sends them to a host)
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
         $this->messageBus->dispatch(new ChangeOnlineRoundJoining(OnlineVenueScene::COMPETITION, OnlineVenueScene::SOLO, true, OnlineJoinCloses::AtStart));
         // Everybody of the fixture came by the join link: the organiser has no list

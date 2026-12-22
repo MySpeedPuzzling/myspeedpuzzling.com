@@ -21,8 +21,9 @@ script refuses to run there.
 | `bin/worktree console <args>` | `bin/console` (dev environment) |
 | `bin/worktree composer <args>` | Composer |
 | `bin/worktree run <command…>` | anything else in the same container |
-| `bin/worktree status` | vendor, test database, result cache, busy slots |
-| `bin/worktree cleanup` | drops the worktree's test databases, deletes its Xcode DerivedData (`~/Library/Developer/Xcode/DerivedData/*` whose `WorkspacePath` is inside the worktree) and its own simulators/emulators (named `wt_<slug>` or `wt_<slug>-…`; a booted or running one is left with a message) - before `git worktree remove`. The shared devices (`msp-iphone`, `msp_pixel`, `msp_play`, Xcode's standard ones) never match |
+| `bin/worktree serve [options]` | the worktree's web server for a browser, see "Web server" below; `serve stop`, `serve logs` |
+| `bin/worktree status` | web server, vendor, test database, result cache, busy slots |
+| `bin/worktree cleanup` | stops the web server, drops the worktree's test databases, deletes its Xcode DerivedData (`~/Library/Developer/Xcode/DerivedData/*` whose `WorkspacePath` is inside the worktree) and its own simulators/emulators (named `wt_<slug>` or `wt_<slug>-…`; a booted or running one is left with a message) - before `git worktree remove`. The shared devices (`msp-iphone`, `msp_pixel`, `msp_play`, Xcode's standard ones) never match |
 
 ## What it does
 
@@ -50,6 +51,43 @@ script refuses to run there.
 - **No Xdebug**: the container skips the image's entrypoint, so the extension is not loaded.
 - **Ctrl-C / a killed session** stops the container too (`docker kill` in a trap), so a slot is never held by an
   orphan.
+
+## Web server: `bin/worktree serve`
+
+For looking at a branch in a browser (Chrome, Selenium, a simulator). It starts FrankenPHP in worker mode in the
+background, waits until the first page has answered (10-30 s, the container is compiled) and prints the addresses:
+
+```bash
+bin/worktree serve                                        # the database of the .env files
+bin/worktree serve --database sp_my_feature_walk_test     # an own copy of the data, for a walk that writes
+bin/worktree serve -e APP_DEBUG=0 -e MAILER_DSN=null://null
+bin/worktree serve stop
+```
+
+- **Without `--database` it is the shared dev database**: a walk that writes, or a branch with migrations, gets its own.
+- **Port**: always the same one for a worktree (18200-18899, from its name; the next free one when taken), or `--port`.
+  Open it as `http://127.0.0.1:<port>`, never `localhost`: cookies ignore the port, so the dev site would sign you out.
+  Two worktrees at once share `127.0.0.1` the same way - `http://<anything>.localhost:<port>` keeps them apart.
+  Other containers reach it as `http://wt-<slug>-serve:8080`.
+- **Edits show up by themselves**: FrankenPHP watches `src/`, `config/`, `templates/` and `translations/` and restarts its
+  workers (1-3 s). A changed `.env` or `public/index.php` needs `serve` again, which replaces the running server.
+- **Assets**: the worktree's own `public/build`, else the main checkout's. `/build`, `/img` and `/fonts` are sent with
+  `no-cache` instead of the image's long cache: a dev build's `app.js` keeps its name when it changes. The site's service
+  worker still caches them (`/-/reset` clears it, with the login).
+- **Limits**: 4 workers (`WORKTREE_SERVE_WORKERS`), `WORKTREE_CPUS`, 2 GB (`WORKTREE_SERVE_MEMORY`). One server per
+  worktree; to compare with main, make a worktree of main and run it there.
+- **An older branch without the command**: run `/Users/janmikes/www/speedpuzzling.cz/bin/worktree serve` from inside the
+  worktree.
+
+Not `php -S`, which sessions used before: it is slower, hides state leaking between requests (production runs worker
+mode), needs a router script to serve `/build` and always reads as `unhealthy`. Headless Chrome on `/login`, dev mode,
+3 CPUs, median of 6 rounds on a busy Mac (2026-12-23):
+
+| Server | Server response | First load | Second load | Downloaded |
+|---|---|---|---|---|
+| `php -S`, 6 processes | 510 ms | 853 ms | 560 ms | 14.2 MB |
+| FrankenPHP, no worker | 499 ms | 825 ms | 447 ms | 3.0 MB |
+| FrankenPHP, 4 workers | 134 ms | 406 ms | 201 ms | 3.0 MB |
 
 ## Measured (2026-12-08, PHPStan 2.3.7, 4 CPUs, VM under load)
 

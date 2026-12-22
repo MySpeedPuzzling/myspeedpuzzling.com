@@ -1,7 +1,11 @@
 ---
 paths:
   - "src/**/*Registration*"
-  - "templates/**/*registration*"
+  - "templates/**/*registration*round*"
+  - "templates/**/*_event_registration*"
+  - "templates/**/*competition_registration*"
+  - "templates/round_registrations.html.twig"
+  - "templates/registrations_by_round.html.twig"
   - "assets/participants_sheet/registration_actions.js"
   - "assets/controllers/round_choice_controller.js"
   - "assets/controllers/round_places_controller.js"

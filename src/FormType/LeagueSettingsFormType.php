@@ -122,7 +122,7 @@ final class LeagueSettingsFormType extends AbstractType
         ]);
 
         if ($options['rules'] === true) {
-            $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions'], 'season_word' => $options['season_word']]);
+            $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions'], 'season_word' => $options['season_word'], 'sides' => $options['sides']]);
         }
 
         // The league's logo, stored on its series (docs/features/leagues/README.md "Logo") - the settings page of a league
@@ -174,10 +174,12 @@ final class LeagueSettingsFormType extends AbstractType
             'divisions' => [],
             // What the league calls a date of its season - the rules' labels say it (moving-divisions.md Part 4)
             'season_word' => LeagueSeasonWord::Week,
+            'sides' => 0,
             'logo_field' => false,
             'remove_logo_field' => false,
         ]);
         $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
+        $resolver->setAllowedTypes('sides', 'int');
         $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setAllowedTypes('logo_field', 'bool');
         $resolver->setAllowedTypes('remove_logo_field', 'bool');

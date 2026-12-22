@@ -278,6 +278,102 @@ $lg-tabs-max: 13;
     }
 }
 
+// A league shown in parts (side-tables.md): everybody / each side, and under it the dates - pills, one level above the
+// division tabs. They wrap: a side behind the edge of a phone would never be found
+.lg-parts {
+    margin-bottom: 1rem;
+}
+
+.lg-parts-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+
+    & + & {
+        margin-top: .625rem;
+    }
+}
+
+.lg-part {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: .25rem .9375rem;
+    border: 1px solid $lg-line;
+    border-radius: 1.25rem;
+    background: #fff;
+    color: $lg-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        border-color: $lg-coral-ink;
+        color: $lg-coral-ink;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $lg-coral-ink;
+        outline-offset: 2px;
+    }
+
+    &[aria-current] {
+        border-color: $lg-ink;
+        background: $lg-ink;
+        color: #fff;
+    }
+}
+
+.lg-part--date {
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.25rem;
+    padding: .125rem .625rem;
+    border-color: transparent;
+    background: #eef0f4;
+    color: #4b5160;
+    font-size: .8125rem;
+
+    &[aria-current] {
+        border-color: transparent;
+        background: $lg-coral-soft;
+        color: $lg-coral-ink;
+    }
+}
+
+@media (pointer: coarse) {
+    .lg-part,
+    .lg-part--date {
+        min-height: 2.75rem;
+    }
+}
+
+// One date of the table of everybody
+.lg-week-ranking {
+    > :not(caption) > * > * {
+        padding: .5rem;
+        vertical-align: middle;
+    }
+
+    th {
+        color: $lg-muted;
+        font-size: .75rem;
+        font-weight: 600;
+    }
+}
+
+.lg-week-ranking-result,
+.lg-week-ranking-value {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.lg-week-ranking-value {
+    font-weight: 600;
+}
+
 // Division tabs: hidden radios first, then the labels, then the panels - the checked radio shows its panel
 .lg-tab-input {
     position: absolute;
@@ -1395,6 +1491,34 @@ summary.lg-row-line {
     .lg-how {
         background: transparent;
         border-color: rgba(255, 255, 255, .14);
+    }
+
+    .lg-part {
+        border-color: rgba(255, 255, 255, .24);
+        background: transparent;
+        color: #e9ecf2;
+
+        &[aria-current] {
+            border-color: #e9ecf2;
+            background: #e9ecf2;
+            color: #1d2128;
+        }
+    }
+
+    .lg-part--date {
+        border-color: transparent;
+        background: #2c313a;
+
+        &[aria-current] {
+            background: #4a2529;
+            color: #ffb3b4;
+        }
+    }
+
+    .lg-week-ranking > :not(caption) > * > * {
+        border-color: rgba(255, 255, 255, .14);
+        background: transparent;
+        color: #e9ecf2;
     }
 
     .lg-tabs {

@@ -19394,6 +19394,50 @@ native_chrome:
 league:
     title: "Liga"
     rules:
+        everybody:
+            default_name: "Alle"
+            none:
+                name: "Keine Tabelle für alle"
+                help: "Nur die eigenen Tabellen der Liga."
+                explain: "Keine Tabelle für alle"
+            own_points:
+                name: "Mit eigenen Punkten"
+                help: "An jedem Termin werden alle zusammen gewertet, und die Plätze bringen nur die Punkte dieser Tabelle. Die Punkte in den anderen Tabellen bleiben, wie sie sind."
+                explain: "%name%: noch eine Tabelle, alle zusammen gewertet, mit eigenen Punkten"
+                params:
+                    table: "Punkte für Platz 1, 2, 3 …"
+                    participationPoints: "Punkte für jede gespielte Woche"
+                    afterTable: "Plätze nach dem Ende der Tabelle bekommen"
+                    name: "Name der Tabelle"
+                    n: "Zählende Wochen darin (leer = wie in der Liga)"
+                    minWeeks: "Wochen nötig für eine Platzierung"
+                    position: "Wo sie steht"
+                params_help:
+                    name: "Leer = „Alle“ in der Sprache der Lesenden."
+                    minWeeks: "Leer = wie in der Liga."
+                choices:
+                    afterTable:
+                        zero: "0 Punkte"
+                        last: "noch einmal die letzte Zahl"
+                    position:
+                        first: "Zuerst"
+                        last: "Zuletzt"
+            league_scoring:
+                name: "Gewertet wie die Liga"
+                help: "An jedem Termin werden alle zusammen gewertet, so wie die Liga wertet."
+                explain: "%name%: noch eine Tabelle, alle zusammen, gewertet wie die Liga"
+                params:
+                    name: "Name der Tabelle"
+                    n: "Zählende Wochen darin (leer = wie in der Liga)"
+                    minWeeks: "Wochen nötig für eine Platzierung"
+                    position: "Wo sie steht"
+                params_help:
+                    name: "Leer = „Alle“ in der Sprache der Lesenden."
+                    minWeeks: "Leer = wie in der Liga."
+                choices:
+                    position:
+                        first: "Zuerst"
+                        last: "Zuletzt"
         scoring:
             total_time:
                 name: "Gesamtzeit"
@@ -19481,6 +19525,7 @@ league:
                 params:
                     seconds: "Zeit für eine verpasste Woche (Sekunden)"
         together:
+            sides_own: "Jede Seite wird für sich gewertet"
             set_aside: "Verpasste Wochen werden vor gespielten gestrichen"
             no_place:
                 solo: "Wer eine Woche verpasst, wird nicht gewertet"
@@ -19768,7 +19813,13 @@ league_manage:
         logo_remove_help: "Beim Speichern wird das Logo von %name% entfernt. Eine neu gewählte Datei hat Vorrang."
         logo_none: "Kein Logo"
     rules:
+        side_tables:
+            label: "Seiten in den Tabellen"
+            together: "Alle Seiten zusammen"
+            own: "Jede Seite hat eigene Tabellen"
+            help: "Für eine Liga, die in mehreren Städten spielt: Mit eigenen Tabellen hängt der erste Platz in einer Stadt nie von den Ergebnissen einer anderen ab."
         family:
+            everybody: "Tabelle für alle"
             overall: "Gesamttabelle"
             scoring: "Wie eine Woche gewertet wird"
             count: "Welche Wochen zählen"
@@ -19779,6 +19830,7 @@ league_manage:
             divisionsFrom: "Wechsel zwischen Divisionen"
             divisionTables: "Tabellen der Divisionen"
         family_help:
+            everybody: "Wertet alle, die in der Liga spielen, in einer Tabelle, über alle Divisionen und Seiten hinweg - neben den eigenen Tabellen der Liga."
             overall: "Eine weitere Tabelle, die die Ergebnisse aller Divisionen zusammenzählt - für Ligen, in denen Spieler zwischen Divisionen wechseln, oder um alle gemeinsam zu ranken."
             scoring: "Was eine Woche für ein Team wert ist und wie die Wochen zusammengezählt werden."
             count: "Alle Wochen oder nur die besten."
@@ -19833,6 +19885,7 @@ league_manage:
                 zero: "0"
                 last: "Wie der letzte"
     warnings:
+        night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Wähle die Seite unter „Wochen“."
         overall_needs_divisions: "Die Gesamttabelle braucht mindestens 2 Divisionen - sie wird erst gezeigt, wenn die Liga sie hat."
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -20250,6 +20303,17 @@ league_manage:
         plays_in_now_help_now: "Ihre Division jetzt - sie stehen nur in der Tabelle dieser Division."
 
 league_public:
+    parts:
+        label: "Tabellen der Liga"
+        everybody: "Alle"
+        divisions: "Nach Division"
+        season: "Saison"
+        dates: "Eine Woche der Saison"
+    week_ranking:
+        result: "Zeit"
+        points: "Punkte"
+        placed: "{1}%count% Teil gelegt|[0,Inf[%count% Teile gelegt"
+        did_not_start: "Nicht angetreten"
     manage: "Liga verwalten"
     your_puzzle: "Dein Puzzle|Deine Puzzles"
     title: "Ligatabelle"
@@ -25023,6 +25087,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Punkte für jeden gespielten Spieltag"
+                        n: "Zählende Spieltage darin (leer = wie in der Liga)"
+                        minWeeks: "Spieltage nötig für eine Platzierung"
+                league_scoring:
+                    params:
+                        n: "Zählende Spieltage darin (leer = wie in der Liga)"
+                        minWeeks: "Spieltage nötig für eine Platzierung"
             scoring:
                 total_time:
                     help: "An jedem Spieltag zählt die Zeit des Teams auf seinem besten Puzzle dieses Spieltags; ein nicht fertiges Puzzle zählt als Zeitlimit plus Strafe für jedes nicht gelegte Teil. Die niedrigste Summe gewinnt."
@@ -25193,6 +25267,7 @@ league_round:
                 missedWeek: "Was ein Spieltag wert ist, den ein Team nicht gespielt hat."
             penalty_seconds_per_piece_help: "Wenn die Spieltage nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
         warnings:
+            night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Wähle die Seite unter „Spieltage“."
             different_puzzles: "Die Teams haben in %week% verschiedene Puzzles gelegt - Punkte werden über den ganzen Spieltag verglichen."
             conflict: "Am %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
             played_twice: "%team% hat am %week% mehrmals gespielt - das beste Ergebnis zählt."
@@ -25252,6 +25327,8 @@ league_round:
                 second_night_one: "%team% ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
         put_nights_back: "Abende zurück in die Spieltage"
     league_public:
+        parts:
+            dates: "Ein Spieltag der Saison"
         week: "Spieltag %number%"
         progress:
             counted: "{1}<strong>%counted% von %count% Spieltag</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Spieltagen</strong> gewertet."

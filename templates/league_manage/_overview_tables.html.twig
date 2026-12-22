@@ -22,6 +22,12 @@
 <section class="mng-section" data-controller="organizer-switch league-table">
     <noscript><style>.mng-table tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.preview'|trans, help: 'league_manage.overview.preview_help'|trans}, with_context: false) }}
+    {% if league.part %}
+        {# A league shown in parts (side-tables.md): one at a time, as on its page #}
+        <nav class="mng-chips mb-2" aria-label="{{ 'league_public.parts.label'|trans }}" id="league-parts">
+            {% for part in league.parts %}<a class="mng-chip" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|trans }}</a>{% endfor %}
+        </nav>
+    {% endif %}
     {% if switched %}
         {# Without JavaScript every table stands here under its name #}
         <noscript><style>.mng-switch { display: none !important; } [data-organizer-switch-target=panel] { display: block !important; }</style></noscript>

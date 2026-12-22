@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * A league shown in parts (docs/features/leagues/side-tables.md) on its surfaces: the page, the fragment, the embed, the
+ * JSON, the organiser's overview and the settings - and a league that sets nothing has none of it.
+ */
+final class LeaguePartsPagesTest extends WebTestCase
+{
+    private const string PAGE = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+    private const string FRAGMENT = '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS;
+    private const string JSON = '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+    private const string EMBED = '/embed/league/' . LeagueFixture::LEAGUE_PAIRS;
+    private const string MANAGE = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS;
+
+    public function testALeagueWithoutPartsHasNoSwitcherAnywhere(): void
+    {
+        $browser = self::createClient();
+
+        foreach ([self::PAGE, self::FRAGMENT, self::EMBED, self::PAGE . '?table=north&round=1'] as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('[data-league-part]'), $url);
+            self::assertCount(2, $crawler->filter('[data-league-table]'), $url);
+        }
+
+        $browser->request('GET', self::JSON);
+        self::assertArrayNotHasKey('parts', self::json($browser));
+    }
+
+    public function testThePageShowsOnePartAtATime(): void
+    {
+        $browser = self::createClient();
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+
+        // Everybody first: one table, and its dates
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['All towns', 'North', 'South'], self::texts($crawler, '[data-league-part-link]'));
+        self::assertSame('All towns', $crawler->filter('[data-league-part-link][aria-current]')->text());
+        self::assertCount(1, $crawler->filter('[data-league-table]'));
+        self::assertSame(['W1', 'W2', 'W3', 'W4'], self::texts($crawler, '[data-league-part-date]'));
+        self::assertStringEndsWith('?table=everybody', (string) $crawler->filter('[data-standing-live-url-value]')->attr('data-standing-live-url-value'));
+
+        // One date of it: places among everybody with the time and the points - no season table
+        $crawler = $browser->request('GET', self::PAGE . '?table=everybody&round=1');
+        self::assertCount(0, $crawler->filter('[data-league-table]'));
+        $rows = $crawler->filter('[data-league-week-row]');
+        self::assertCount(8, $rows);
+        self::assertSame('100', trim($rows->first()->filter('[data-league-week-value]')->text()));
+        self::assertMatchesRegularExpression('/\d:\d\d/', $rows->first()->filter('[data-league-week-result]')->text());
+        self::assertSame('W1', $crawler->filter('[data-league-part-dates] [aria-current]')->text());
+        // A date nobody has published yet, or none at all = the season
+        self::assertCount(1, $browser->request('GET', self::PAGE . '?table=everybody&round=5')->filter('[data-league-table]'));
+
+        // A side: the league's divisions with its own teams only, no dates
+        $crawler = $browser->request('GET', self::PAGE . '?table=north&round=1');
+        self::assertSame('North', $crawler->filter('[data-league-part-link][aria-current]')->text());
+        self::assertCount(2, $crawler->filter('[data-league-table]'));
+        self::assertCount(0, $crawler->filter('[data-league-part-dates]'));
+        self::assertStringContainsString('Corner Crew', $crawler->filter('[data-league-board]')->text());
+        self::assertStringNotContainsString('Quick Corners', $crawler->filter('[data-league-board]')->text());
+
+        // An old link to a side that is gone opens the first part
+        self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table=nowhere')->filter('[data-league-part-link][aria-current]')->text());
+        self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table[]=north&round[]=1')->filter('[data-league-part-link][aria-current]')->text());
+    }
+
+    public function testTheFragmentTheEmbedAndTheJsonAnswerThePartAskedFor(): void
+    {
+        $browser = self::createClient();
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+
+        self::assertSame('South', $browser->request('GET', self::FRAGMENT . '?table=south')->filter('[data-league-part-link][aria-current]')->text());
+        $embed = $browser->request('GET', self::EMBED . '?table=south&theme=dark');
+        self::assertSame('South', $embed->filter('[data-league-part-link][aria-current]')->text());
+        // It stays inside the iframe, in its theme, and its live updates fetch the same part
+        self::assertSame('_self', $embed->filter('[data-league-part-link]')->first()->attr('target'));
+        self::assertStringContainsString('theme=dark', (string) $embed->filter('[data-league-part-link]')->first()->attr('href'));
+        self::assertStringContainsString('table=south', (string) $embed->filter('#standing-embed')->attr('data-url'));
+
+        $browser->request('GET', self::JSON . '?table=everybody&round=1');
+        $json = self::json($browser);
+        self::assertSame('everybody', $json['part'] ?? null);
+        self::assertSame([
+            ['key' => 'everybody', 'kind' => 'everybody', 'name' => 'All towns'],
+            ['key' => 'north', 'kind' => 'side', 'name' => 'North'],
+            ['key' => 'south', 'kind' => 'side', 'name' => 'South'],
+        ], $json['parts'] ?? null);
+        self::assertIsArray($json['roundRanking'] ?? null);
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_GROUP_NORTH, (string) $browser->getResponse()->getContent());
+    }
+
+    public function testTheOrganiserSeesTheSameParts(): void
+    {
+        $browser = self::createClient();
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::MANAGE . '?table=north');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['All towns', 'North', 'South'], self::texts($crawler, '[data-league-part-link]'));
+        self::assertSame('North', $crawler->filter('[data-league-part-link][aria-current]')->text());
+        self::assertCount(0, $crawler->filter('[data-league-table] tr[data-league-row="' . LeagueFixture::ENTRANT_QUICK_CORNERS . '"]'));
+    }
+
+    public function testBothAreSetInTheLeaguesSettingsAndStoredOnlyWhenChosen(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $rules = static fn (): string => (string) $connection->fetchOne('SELECT rules::text FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::MANAGE . '/settings');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('All sides together', $crawler->filter('#rule-sideTables')->text());
+        self::assertStringContainsString('No table of everybody', $crawler->filter('#rule-everybody')->text());
+
+        // Saved as it is: nothing of it is stored
+        $form = $crawler->filter('form[name="league_settings_form"]')->form();
+        $browser->submit($form);
+        self::assertResponseRedirects();
+        self::assertStringNotContainsString('sideTables', $rules());
+        self::assertStringNotContainsString('everybody', $rules());
+
+        $form = $browser->request('GET', self::MANAGE . '/settings')->filter('form[name="league_settings_form"]')->form([
+            'league_settings_form[rules][sideTables]' => 'own',
+            'league_settings_form[rules][everybody][key]' => 'own_points',
+            'league_settings_form[rules][everybody][params][own_points][name]' => 'All towns',
+            'league_settings_form[rules][everybody][params][own_points][table]' => '60, 40, 20',
+        ]);
+        $browser->submit($form);
+        self::assertResponseRedirects();
+        $stored = json_decode($rules(), true);
+        self::assertIsArray($stored);
+        self::assertSame('own', $stored['sideTables']);
+        self::assertSame('own_points', $stored['everybody']['key']);
+        self::assertSame([60, 40, 20], $stored['everybody']['params']['table']);
+
+        $crawler = $browser->followRedirect();
+        self::assertStringContainsString('Each side has its own tables', $crawler->filter('#rule-sideTables')->text());
+        self::assertStringContainsString('Each side is ranked on its own', $crawler->filter('[data-league-rules-together]')->text());
+        self::assertStringContainsString('All towns: one more table', $crawler->filter('[data-league-rules-together]')->text());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function texts(Crawler $crawler, string $selector): array
+    {
+        return array_values($crawler->filter($selector)->each(static fn (Crawler $node): string => trim($node->text())));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function json(KernelBrowser $browser): array
+    {
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+
+        return $json;
+    }
+}

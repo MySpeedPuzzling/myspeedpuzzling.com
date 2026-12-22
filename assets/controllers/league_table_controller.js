@@ -7,6 +7,7 @@ import { scrollBehavior } from '../reduced_motion.js';
  * it survives the swaps; the grids are its targets.
  *
  * - every wide grid opens at the latest counted week and shows that there is more beside it (assets/league_grid.js)
+ * - a league shown in parts: the page's address and its live updates follow the part chosen
  * - "Jump to my row": the signed-in player's row - found by the id the page (never the shared table part) hands over, among
  *   the ids the rows carry for their linked people. In a block folded under a final table ("Not ranked") it is opened first. The highlight and the button itself are plain CSS of the page.
  */
@@ -26,6 +27,27 @@ export default class extends Controller {
     gridTargetDisconnected(grid) {
         this.watched.get(grid)?.();
         this.watched.delete(grid);
+    }
+
+    /**
+     * Another part of a league shown in parts came into the frame (league/_parts.html.twig): the address and the live
+     * updates follow it. Not a visit of its own - in the apps every part would be one more screen to go Back from.
+     */
+    partShown() {
+        const part = this.element.querySelector('[data-league-part-table]');
+
+        if (part === null) {
+            return;
+        }
+
+        this.element.dataset.standingLiveUrlValue = part.dataset.leaguePartTable;
+        history.replaceState(history.state, '', part.dataset.leaguePartPage);
+        // The link that was pressed is gone with the old content: the keyboard stays where it was
+        const pressed = [...part.querySelectorAll('[aria-current]')].at(-1);
+
+        if (document.activeElement === document.body) {
+            pressed?.focus({ preventScroll: true });
+        }
     }
 
     jump() {

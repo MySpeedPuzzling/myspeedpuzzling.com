@@ -19390,6 +19390,50 @@ native_chrome:
 league:
     title: "Ligue"
     rules:
+        everybody:
+            default_name: "Tous"
+            none:
+                name: "Pas de classement de tous"
+                help: "Seulement les tableaux de la ligue."
+                explain: "Pas de classement de tous"
+            own_points:
+                name: "Avec ses propres points"
+                help: "À chaque date, tout le monde est classé ensemble et les places ne rapportent que les points de ce tableau. Les points des autres tableaux ne changent pas."
+                explain: "%name% : un tableau de plus, tout le monde classé ensemble, avec ses propres points"
+                params:
+                    table: "Points pour la 1re, 2e, 3e … place"
+                    participationPoints: "Points par semaine jouée"
+                    afterTable: "Les places après le barème reçoivent"
+                    name: "Nom du tableau"
+                    n: "Semaines qui y comptent (vide = comme dans la ligue)"
+                    minWeeks: "Semaines nécessaires pour être classé"
+                    position: "Sa position"
+                params_help:
+                    name: "Vide = « Tous » dans la langue du lecteur."
+                    minWeeks: "Vide = comme dans la ligue."
+                choices:
+                    afterTable:
+                        zero: "0 point"
+                        last: "encore le dernier nombre"
+                    position:
+                        first: "En premier"
+                        last: "En dernier"
+            league_scoring:
+                name: "Compté comme la ligue"
+                help: "À chaque date, tout le monde est classé ensemble et compté comme dans la ligue."
+                explain: "%name% : un tableau de plus, tout le monde classé ensemble, compté comme la ligue"
+                params:
+                    name: "Nom du tableau"
+                    n: "Semaines qui y comptent (vide = comme dans la ligue)"
+                    minWeeks: "Semaines nécessaires pour être classé"
+                    position: "Sa position"
+                params_help:
+                    name: "Vide = « Tous » dans la langue du lecteur."
+                    minWeeks: "Vide = comme dans la ligue."
+                choices:
+                    position:
+                        first: "En premier"
+                        last: "En dernier"
         scoring:
             total_time:
                 name: "Temps total"
@@ -19477,6 +19521,7 @@ league:
                 params:
                     seconds: "Temps pour une semaine manquée (secondes)"
         together:
+            sides_own: "Chaque camp est classé séparément"
             set_aside: "Les semaines manquées sont retirées avant les semaines jouées"
             no_place:
                 solo: "Qui manque une semaine n'est pas classé"
@@ -19764,7 +19809,13 @@ league_manage:
         logo_remove_help: "L'enregistrement retire le logo de %name%. Un nouveau fichier choisi l'emporte."
         logo_none: "Pas de logo"
     rules:
+        side_tables:
+            label: "Les camps dans les tableaux"
+            together: "Tous les camps ensemble"
+            own: "Chaque camp a ses propres tableaux"
+            help: "Pour une ligue qui se joue dans plusieurs villes : avec ses propres tableaux, la première place d'une ville ne dépend jamais des résultats d'une autre."
         family:
+            everybody: "Classement de tous"
             overall: "Tableau général"
             scoring: "Comment une semaine est notée"
             count: "Quelles semaines comptent"
@@ -19775,6 +19826,7 @@ league_manage:
             divisionsFrom: "Changements de division"
             divisionTables: "Tableaux des divisions"
         family_help:
+            everybody: "Classe tous ceux qui jouent dans la ligue dans un seul tableau, toutes divisions et tous camps confondus, à côté des tableaux de la ligue."
             overall: "Un tableau de plus qui additionne les résultats de toutes les divisions : pour les ligues où les joueurs changent de division, ou pour classer tout le monde ensemble."
             scoring: "Ce que vaut une semaine pour une équipe et comment les semaines s'additionnent."
             count: "Toutes les semaines ou seulement les meilleures."
@@ -19829,6 +19881,7 @@ league_manage:
                 zero: "0"
                 last: "Comme le dernier"
     warnings:
+        night_without_side: "%round% n'a pas de camp : aucun tableau de camp ne la compte. Choisissez son camp sur la page « Semaines »."
         overall_needs_divisions: "Le tableau général a besoin d'au moins 2 divisions : il n'est pas affiché tant que la ligue ne les a pas."
         unlinked: "Un résultat de %week% n'est pas encore dans la ligue."
         conflict: "En %week%, les personnes d'un même résultat jouent pour des équipes différentes : le résultat est écarté."
@@ -20246,6 +20299,17 @@ league_manage:
         plays_in_now_help_now: "Leur division actuelle : ils ne figurent que dans le tableau de cette division."
 
 league_public:
+    parts:
+        label: "Tableaux de la ligue"
+        everybody: "Tous"
+        divisions: "Par division"
+        season: "Saison"
+        dates: "Une semaine de la saison"
+    week_ranking:
+        result: "Temps"
+        points: "Points"
+        placed: "{0,1}%count% pièce posée|[0,Inf[%count% pièces posées"
+        did_not_start: "Absent au départ"
     manage: "Gérer la ligue"
     your_puzzle: "Votre puzzle|Vos puzzles"
     title: "Tableau de la ligue"
@@ -25019,6 +25083,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Points par journée jouée"
+                        n: "Journées qui y comptent (vide = comme dans la ligue)"
+                        minWeeks: "Journées nécessaires pour être classé"
+                league_scoring:
+                    params:
+                        n: "Journées qui y comptent (vide = comme dans la ligue)"
+                        minWeeks: "Journées nécessaires pour être classé"
             scoring:
                 total_time:
                     help: "Chaque journée compte le temps de l'équipe sur son meilleur puzzle de la journée ; un puzzle non terminé compte comme la limite de temps plus la pénalité pour chaque pièce non posée. La somme la plus basse gagne."
@@ -25189,6 +25263,7 @@ league_round:
                 missedWeek: "Ce que vaut une journée qu'une équipe n'a pas jouée."
             penalty_seconds_per_piece_help: "Quand les journées comptent au temps, un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce manquante."
         warnings:
+            night_without_side: "%round% n'a pas de camp : aucun tableau de camp ne la compte. Choisissez son camp sur la page « Journées »."
             different_puzzles: "Les équipes ont fait des puzzles différents en %week% : les points sont comparés sur toute la journée."
             conflict: "En %week%, les personnes d'un même résultat jouent pour des équipes différentes : le résultat est écarté."
             played_twice: "%team% a joué plus d'une fois en %week% : le meilleur résultat compte."
@@ -25248,6 +25323,8 @@ league_round:
                 second_night_one: "%team% est inscrit à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
         put_nights_back: "Remettre les soirées"
     league_public:
+        parts:
+            dates: "Une journée de la saison"
         week: "Journée %number%"
         progress:
             counted: "{1}Journées comptées : <strong>%counted% sur %count%</strong>.|[0,Inf[Journées comptées : <strong>%counted% sur %count%</strong>."

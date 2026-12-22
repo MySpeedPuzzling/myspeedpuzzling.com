@@ -182,6 +182,25 @@
                 {% endblock %}
             {% endembed %}
         {% endif %}
+        {# Two sides and more: ranked together, or each on its own (side-tables.md) - before what it changes #}
+        {% if rules.sideTables is defined %}
+            {% embed 'organizer/_edit_row.html.twig' with {
+                id: 'rule-sideTables',
+                title: 'league_manage.rules.side_tables.label'|trans,
+                value: ('league_manage.rules.side_tables.' ~ (rules.sideTables.vars.data ? rules.sideTables.vars.data.value : 'together'))|trans,
+                open: rules.vars.submitted and not rules.sideTables.vars.valid,
+                attr: 'data-league-side-tables',
+                rules: rules,
+            } only %}
+                {% block panel %}
+                    <fieldset>
+                        <legend class="visually-hidden">{{ title }}</legend>
+                        <p class="form-text mt-0">{{ 'league_manage.rules.side_tables.help'|trans }}</p>
+                        {{ form_row(rules.sideTables, {label: false, row_attr: {class: 'mb-0'}}) }}
+                    </fieldset>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
         {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
     </ul>
     <details class="mng-line-fold mng-line-fold--more" id="rules-more"{{ rare_refused ? ' open' }}>

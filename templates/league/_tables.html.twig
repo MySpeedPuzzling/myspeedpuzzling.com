@@ -45,7 +45,11 @@
     division is a small pill after its name and only a value earned elsewhere carries a mark under it. No puzzles, sides
     or awards of its own. With it the tab row scrolls sideways on phones (`lg-board--overall`).
 
-    Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional), with_puzzles (bool, optional).
+    A league shown in parts (side-tables.md): the switcher above the board (league/_parts.html.twig), and with one date
+    asked for its ranking instead of the season's tables.
+
+    Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional), with_puzzles (bool, optional),
+    part_links (a league shown in parts only - _parts.html.twig).
 #}
 {%- set league = tables.view -%}
 {%- set prefix = division_anchor_prefix|default('league-division-') -%}
@@ -96,6 +100,10 @@
     {%- set count_words = count_words|merge({('t' ~ panel.key): ((played_here and without_place is empty ? 'league_public.tab_count.played_here.' : 'league_public.facts.') ~ noun)|league_trans({'%count%': counted_rows})}) -%}
 {%- endfor -%}
 
+{% if league.part and part_links|default(null) %}{{ include('league/_parts.html.twig', {league: league, links: part_links, season_word: season_word}, with_context = false) }}{% endif %}
+{% if league.weekRanking %}
+{{ include('league/_week_ranking.html.twig', {league: league, side_names: side_names, noun: noun, solo: solo, season_word: season_word}, with_context = false) }}
+{% else %}
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}" data-league-board>
     {#- First places once every table is settled, else where the season is. A division without nights has no say in it -#}
     {%- set with_nights = panels|filter(p => p.table.weeksCounting > 0) -%}
@@ -440,3 +448,4 @@
         </section>
     {% endfor %}
 </div>
+{% endif %}

@@ -19651,6 +19651,50 @@ native_chrome:
 league:
     title: "League"
     rules:
+        everybody:
+            default_name: "Everybody"
+            none:
+                name: "No table of everybody"
+                help: "Only the league's own tables."
+                explain: "No table of everybody"
+            own_points:
+                name: "With points of its own"
+                help: "On every date everybody is ranked together, and the places earn the points of this table only. The points in the other tables stay as they are."
+                explain: "%name%: one more table, everybody ranked together, with points of its own"
+                params:
+                    table: "Points for 1st, 2nd, 3rd … place"
+                    participationPoints: "Points for every week played"
+                    afterTable: "Places after the table get"
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed for a place"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
+                    position:
+                        first: "First"
+                        last: "Last"
+            league_scoring:
+                name: "Scored like the league"
+                help: "On every date everybody is ranked together and scored the way the league scores."
+                explain: "%name%: one more table, everybody ranked together, scored like the league"
+                params:
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed for a place"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    position:
+                        first: "First"
+                        last: "Last"
         scoring:
             total_time:
                 name: "Total time"
@@ -19738,6 +19782,7 @@ league:
                 params:
                     seconds: "Time for a missed week (seconds)"
         together:
+            sides_own: "Each side is ranked on its own"
             set_aside: "Missed weeks are dropped before played ones"
             no_place:
                 solo: "Anyone who misses a week is not ranked"
@@ -20025,7 +20070,13 @@ league_manage:
         logo_remove_help: "Saving removes the logo of %name%. A new file you choose wins."
         logo_none: "No logo"
     rules:
+        side_tables:
+            label: "Sides in the tables"
+            together: "All sides together"
+            own: "Each side has its own tables"
+            help: "For a league that plays in several towns: with tables of its own, the first place in one town never depends on the results of another."
         family:
+            everybody: "A table of everybody"
             overall: "Overall table"
             scoring: "How a week is scored"
             count: "Which weeks count"
@@ -20036,6 +20087,7 @@ league_manage:
             divisionsFrom: "Moving between divisions"
             divisionTables: "Division tables"
         family_help:
+            everybody: "Ranks everybody who plays in the league in one table, across all divisions and sides - beside the league's own tables."
             overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
@@ -20090,6 +20142,7 @@ league_manage:
                 zero: "0"
                 last: "Last again"
     warnings:
+        night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Weeks”."
         overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -20507,6 +20560,17 @@ league_manage:
         plays_in_now_help_now: "Their division now - they show in this division's table only."
 
 league_public:
+    parts:
+        label: "Tables of the league"
+        everybody: "Everybody"
+        divisions: "By division"
+        season: "Season"
+        dates: "One week of the season"
+    week_ranking:
+        result: "Time"
+        points: "Points"
+        placed: "{1}%count% piece placed|[0,Inf[%count% pieces placed"
+        did_not_start: "Did not start"
     manage: "Manage this league"
     your_puzzle: "Your puzzle|Your puzzles"
     title: "League table"
@@ -25287,6 +25351,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Points for every round played"
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed for a place"
+                league_scoring:
+                    params:
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed for a place"
             scoring:
                 total_time:
                     help: "Each round counts the team's time on its best puzzle that round; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
@@ -25457,6 +25531,7 @@ league_round:
                 missedWeek: "What a round a team did not play is worth."
             penalty_seconds_per_piece_help: "When rounds are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
         warnings:
+            night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Rounds”."
             different_puzzles: "Teams solved different puzzles in %week% - points are compared over the whole round."
             conflict: "In %week% the people of one result play for different teams - the result is left out."
             played_twice: "%team% played more than once in %week% - the best result counts."
@@ -25516,6 +25591,8 @@ league_round:
                 second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
         put_nights_back: "Put the nights back"
     league_public:
+        parts:
+            dates: "One round of the season"
         week: "Round %number%"
         progress:
             counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."

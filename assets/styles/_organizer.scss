@@ -2126,6 +2126,7 @@ html:has(.has-bar) {
     background: $white;
     color: $mng-ink;
     font-size: .875rem;
+    text-decoration: none;
     cursor: pointer;
 
     @include media-breakpoint-up(md) {
@@ -2137,6 +2138,7 @@ html:has(.has-bar) {
     }
 
     &[aria-pressed='true'],
+    &[aria-current='true'],
     &:has(:checked) {
         border-color: $mng-ink;
         background: $mng-ink;

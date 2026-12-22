@@ -19393,6 +19393,50 @@ native_chrome:
 league:
     title: "Liga"
     rules:
+        everybody:
+            default_name: "Všichni"
+            none:
+                name: "Bez tabulky všech"
+                help: "Jen vlastní tabulky ligy."
+                explain: "Bez tabulky všech"
+            own_points:
+                name: "S vlastními body"
+                help: "V každém termínu se seřadí všichni dohromady a umístění dostanou body jen této tabulky. Body v ostatních tabulkách se nemění."
+                explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, s vlastními body"
+                params:
+                    table: "Body za 1., 2., 3. … místo"
+                    participationPoints: "Body za každý odehraný týden"
+                    afterTable: "Místa za koncem tabulky dostanou"
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v lize)"
+                    minWeeks: "Týdny potřebné pro umístění"
+                    position: "Kde je"
+                params_help:
+                    name: "Prázdné = „Všichni“ v jazyce čtenáře."
+                    minWeeks: "Prázdné = jako v lize."
+                choices:
+                    afterTable:
+                        zero: "0 bodů"
+                        last: "znovu poslední číslo"
+                    position:
+                        first: "První"
+                        last: "Poslední"
+            league_scoring:
+                name: "Hodnocená jako liga"
+                help: "V každém termínu se seřadí všichni dohromady a hodnotí se stejně jako v lize."
+                explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, hodnocená jako liga"
+                params:
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v lize)"
+                    minWeeks: "Týdny potřebné pro umístění"
+                    position: "Kde je"
+                params_help:
+                    name: "Prázdné = „Všichni“ v jazyce čtenáře."
+                    minWeeks: "Prázdné = jako v lize."
+                choices:
+                    position:
+                        first: "První"
+                        last: "Poslední"
         scoring:
             total_time:
                 name: "Celkový čas"
@@ -19480,6 +19524,7 @@ league:
                 params:
                     seconds: "Čas za vynechaný týden (sekundy)"
         together:
+            sides_own: "Každá strana má vlastní pořadí"
             set_aside: "Vynechané týdny se škrtají dřív než odehrané"
             no_place:
                 solo: "Kdo vynechá týden, není v pořadí"
@@ -19767,7 +19812,13 @@ league_manage:
         logo_remove_help: "Uložením odebereš logo %name%. Nový soubor, který vybereš, má přednost."
         logo_none: "Bez loga"
     rules:
+        side_tables:
+            label: "Strany v tabulkách"
+            together: "Všechny strany dohromady"
+            own: "Každá strana má vlastní tabulky"
+            help: "Pro ligu, která se hraje ve více městech: s vlastními tabulkami první místo v jednom městě nikdy nezávisí na výsledcích jiného."
         family:
+            everybody: "Tabulka všech"
             overall: "Celková tabulka"
             scoring: "Jak se hodnotí týden"
             count: "Které týdny se počítají"
@@ -19778,6 +19829,7 @@ league_manage:
             divisionsFrom: "Přestupy mezi divizemi"
             divisionTables: "Tabulky divizí"
         family_help:
+            everybody: "Seřadí všechny hráče ligy v jedné tabulce, napříč divizemi a stranami - vedle vlastních tabulek ligy."
             overall: "Ještě jedna tabulka, která sčítá výsledky všech divizí - pro ligy, kde se hráči mezi divizemi přesouvají, nebo pro pořadí všech dohromady."
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."
@@ -19832,6 +19884,7 @@ league_manage:
                 zero: "0"
                 last: "Znovu poslední"
     warnings:
+        night_without_side: "%round% nemá stranu, takže ho žádná tabulka stran nepočítá. Vyber mu stranu na stránce „Týdny“."
         overall_needs_divisions: "Celková tabulka potřebuje aspoň 2 divize - neukáže se, dokud je liga nemá."
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -20249,6 +20302,17 @@ league_manage:
         plays_in_now_help_now: "Jejich divize teď - v tabulkách jsou jen v této divizi."
 
 league_public:
+    parts:
+        label: "Tabulky ligy"
+        everybody: "Všichni"
+        divisions: "Podle divizí"
+        season: "Sezóna"
+        dates: "Jeden týden sezóny"
+    week_ranking:
+        result: "Čas"
+        points: "Body"
+        placed: "{1}%count% položený dílek|[2,4]%count% položené dílky|[0,Inf[%count% položených dílků"
+        did_not_start: "Bez startu"
     manage: "Spravovat ligu"
     your_puzzle: "Tvoje puzzle|Tvoje puzzle|Tvoje puzzle"
     title: "Tabulka ligy"
@@ -25023,6 +25087,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Body za každé odehrané kolo"
+                        n: "Počítaná kola (prázdné = jako v lize)"
+                        minWeeks: "Kola potřebná pro umístění"
+                league_scoring:
+                    params:
+                        n: "Počítaná kola (prázdné = jako v lize)"
+                        minWeeks: "Kola potřebná pro umístění"
             scoring:
                 total_time:
                     help: "V každém kole se počítá čas týmu na jeho nejlepším puzzle toho kola; nedokončené puzzle se počítá jako časový limit plus penalizace za každý nepoložený dílek. Vyhrává nejnižší součet."
@@ -25193,6 +25267,7 @@ league_round:
                 missedWeek: "Kolik má hodnotu kolo, které tým nehrál."
             penalty_seconds_per_piece_help: "Když se kola počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
         warnings:
+            night_without_side: "%round% nemá stranu, takže ho žádná tabulka stran nepočítá. Vyber mu stranu na stránce „Kola“."
             different_puzzles: "Týmy v kole %week% skládaly různá puzzle - body se porovnávají za celé kolo."
             conflict: "%week%: lidé jednoho výsledku hrají za různé týmy - výsledek je vynechán."
             played_twice: "%week%: %team% hrál víckrát - počítá se nejlepší výsledek."
@@ -25252,6 +25327,8 @@ league_round:
                 second_night_one: "%team%: zapsáno na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
         put_nights_back: "Vrátit večery do kol"
     league_public:
+        parts:
+            dates: "Jedno kolo sezóny"
         week: "%number%. kolo"
         progress:
             counted: "{1}Započítáno <strong>%counted% z %count% kola</strong>.|[0,Inf[Započítáno <strong>%counted% z %count% kol</strong>."

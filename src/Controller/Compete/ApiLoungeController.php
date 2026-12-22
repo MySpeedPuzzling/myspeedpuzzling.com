@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Query\GetLoungeMessages;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeTables;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +31,7 @@ final class ApiLoungeController extends AbstractController
         private readonly LoungeAccess $loungeAccess,
         private readonly GetLoungeMessages $getLoungeMessages,
         private readonly GetOnlinePeople $getOnlinePeople,
+        private readonly LoungeTables $loungeTables,
     ) {
     }
 
@@ -60,13 +63,34 @@ final class ApiLoungeController extends AbstractController
         }
 
         $player = $access->participant->player?->id->toString();
-        $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
+        $relations = $player === null ? null : $this->getOnlinePeople->relationsOf($player);
+        $blocked = $relations['blocked'] ?? [];
         $after = $request->query->getString('after');
+        // A table's chat (F3): `?table=` of the table they sit at now - nothing for anybody else (a knock, a closed table)
+        $tableId = strtolower($request->query->getString('table'));
+        $scope = $day->scope;
+        $since = null;
+
+        if ($tableId !== '') {
+            // Only what was written since they sat down, like walking up to a table in a room (Jan's decision, F3) - not
+            // the lines before, nor those of people who left before them
+            $since = $this->loungeTables->seatedSince($day, $tableId, $access->participant->id->toString());
+
+            if ($since === null) {
+                return $this->api->json(['messages' => [], 'more' => false, 'deleted' => [], 'last' => 0, 'refused' => 'not_at_table']);
+            }
+
+            $scope = LiveVideoScope::table($tableId)->value;
+            // At a table a block counts both ways (F3): no line of somebody who blocked them either - the two never sit
+            // together (JoinOnlineTableHandler); this holds when a block was made while both sat there
+            $blocked = array_values(array_unique([...$blocked, ...($relations['blockers'] ?? [])]));
+        }
 
         return $this->api->json($this->getLoungeMessages->forViewer(
-            $day->scope,
+            $scope,
             $blocked,
             ctype_digit($after) ? (int) $after : null,
+            $since,
         ));
     }
 }

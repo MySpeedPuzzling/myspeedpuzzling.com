@@ -102,6 +102,10 @@
             <button type="button" class="compete-banner compete-banner--camera" data-compete-show="cameraAlert" data-action="compete#restartCamera" hidden>
                 <i class="bi bi-camera-video-off me-2" aria-hidden="true"></i>{{ 'compete.screen.camera_alert'|trans }}
             </button>
+            {# Ready by itself at the start before the clock could sync (ready-step.md): it keeps syncing, Finished works #}
+            <div class="compete-banner compete-banner--offline" data-compete-show="clockAlert" role="status" hidden>
+                <i class="bi bi-clock-history me-2" aria-hidden="true"></i>{{ 'compete.screen.clock_alert'|trans }}
+            </div>
             <div class="compete-banner compete-banner--notice" data-compete-target="notice" role="status" aria-live="polite" hidden></div>
             {%~ if video is not null %}
             {{ include('compete/_video_banners.html.twig') }}

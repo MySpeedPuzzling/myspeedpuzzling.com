@@ -376,8 +376,11 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringNotContainsString('in advance', $text);
         self::assertStringNotContainsString('Cloudflare R2', $text);
         self::assertStringContainsString('They are uploaded straight to our storage (section 13)', $text);
-        self::assertStringContainsString('Unofficial results and the photos sent with them', $text);
+        // Accepted ones are kept like official results (2026-12-20), the others go after 90 days
+        self::assertStringContainsString('Unofficial results the organisers did not accept, and the photos sent with them', $text);
         self::assertStringContainsString('90 days after the time for sending them in has ended', $text);
+        self::assertStringContainsString('Unofficial results the organisers accepted', $text);
+        self::assertStringContainsString('Kept with the event, like the official results.', $text);
         self::assertStringContainsString('a time you sent yourself is shown there as “Hidden Puzzler”', $text);
         self::assertStringContainsString('If you take part as a guest, nothing is added to a profile', $text);
         self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);

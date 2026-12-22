@@ -22,7 +22,10 @@ use SpeedPuzzling\Web\Value\WishedPuzzle;
  *   list is public, a custom collection while that collection is public - nothing that is not on their pages already;
  *   a collection shared with chosen people counts when the asker is one of them (CollectionAccess's fragments)
  * - a private owner only when they have the asker on their allow list; never with a block between the two, either way
- * - never a secret puzzle, only a puzzle the asker wishes for (WishedPuzzle: the built-in wishlist or a Wishlist collection)
+ * - never a secret puzzle
+ *
+ * The wishlist (forPuzzles()) asks only about puzzles the asker wishes for (WishedPuzzle: the built-in wishlist or a
+ * Wishlist collection); on a favorite's own collection page (fromOwners()) seeing the puzzle there is enough.
  */
 readonly final class GetBorrowCandidates
 {
@@ -39,15 +42,41 @@ readonly final class GetBorrowCandidates
      */
     public function forPuzzles(string $askerId, array $puzzleIds): array
     {
+        return $this->fromFavorites($askerId, $puzzleIds, null);
+    }
+
+    /**
+     * What these owners could lend the asker of these puzzles, wished for or not: "Ask to borrow" on a favorite's
+     * collection page, and what the AskToBorrowPuzzles handler checks again.
+     *
+     * @param list<string> $ownerIds
+     * @param list<string> $puzzleIds
+     *
+     * @return list<BorrowCandidate>
+     */
+    public function fromOwners(string $askerId, array $ownerIds, array $puzzleIds): array
+    {
+        return $this->fromFavorites($askerId, $puzzleIds, $ownerIds);
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     * @param null|list<string> $ownerIds null = every favorite, for the puzzles the asker wishes for
+     *
+     * @return list<BorrowCandidate>
+     */
+    private function fromFavorites(string $askerId, array $puzzleIds, null|array $ownerIds): array
+    {
+        $ownerIds = $ownerIds === null ? null : array_values(array_filter(array_map(strtolower(...), $ownerIds), static fn (string $id): bool => Uuid::isValid($id)));
         $puzzleIds = array_values(array_unique(array_filter(array_map(strtolower(...), $puzzleIds), static fn (string $id): bool => Uuid::isValid($id))));
 
-        if ($puzzleIds === [] || Uuid::isValid($askerId) === false) {
+        if ($puzzleIds === [] || $ownerIds === [] || Uuid::isValid($askerId) === false) {
             return [];
         }
 
         // A list of puzzles the owner does not (necessarily) have lends nothing, whoever may see it
         $owned = OwnedCollectionItem::joinedCondition('c');
-        $wished = WishedPuzzle::condition(':askerId', 'ci.puzzle_id');
+        $asked = $ownerIds === null ? WishedPuzzle::condition(':askerId', 'ci.puzzle_id') : 'owner.id = ANY(:ownerIds)';
         $sharedMain = CollectionAccess::sqlSharedMainCollection('owner', ':askerId');
         $sharedCustom = CollectionAccess::sqlSharedCustomCollection('c', ':askerId');
 
@@ -83,7 +112,7 @@ WHERE owner.id <> :askerId
         OR (c.id IS NOT NULL AND {$sharedCustom})
     )
     AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
-    AND {$wished}
+    AND {$asked}
     AND (
         owner.is_private = false
         OR EXISTS (
@@ -106,6 +135,7 @@ SQL;
                 'askerId' => strtolower($askerId),
                 'puzzleIds' => '{' . implode(',', $puzzleIds) . '}',
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+                ...($ownerIds === null ? [] : ['ownerIds' => '{' . implode(',', $ownerIds) . '}']),
             ])
             ->fetchAllAssociative();
 

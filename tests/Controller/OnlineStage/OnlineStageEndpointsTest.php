@@ -10,8 +10,10 @@ use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -64,6 +66,89 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertContains('online_stage', ResolveAnnouncementModal::QUIET_ROUTES);
     }
 
+    /**
+     * A held slide is free on a day once that day's first round started: the Slides section says so only when the event has
+     * online rounds on more than one day - upload the next day's puzzle slides on that day
+     */
+    public function testTheSlidesSayHowHeldSlidesWorkOnlyForSeveralDays(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-online-stage-held-by-day]'), 'one day: nothing to say');
+
+        $this->copyRound($browser, 'day-two', '2026-10-15 13:00:00');
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("upload the next day's puzzle slides on that day", $crawler->filter('[data-online-stage-held-by-day]')->text());
+    }
+
+    /**
+     * Another online round of the fixture's: a copy of its round with its online timing - its id
+     */
+    private function copyRound(KernelBrowser $browser, string $slug, string $startsAt): string
+    {
+        $connection = $this->connection($browser);
+        $round = Uuid::uuid7()->toString();
+        $connection->executeStatement('CREATE TEMP TABLE copied_round AS SELECT * FROM competition_round WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE copied_round SET id = :round, slug = :slug, name = :slug, starts_at = :startsAt, stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL", ['round' => $round, 'slug' => $slug, 'startsAt' => $startsAt]);
+        $connection->executeStatement('INSERT INTO competition_round SELECT * FROM copied_round');
+        $connection->executeStatement('DROP TABLE copied_round');
+        $connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             SELECT :id, :round, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule FROM online_round WHERE round_id = :first",
+            ['id' => Uuid::uuid7()->toString(), 'round' => $round, 'first' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        return $round;
+    }
+
+    /**
+     * The Stage tab has the counts of the round now (§3 "Who sees what": ready, solving, finished - from the live board the
+     * phones read) and the hosts' message box of the control room, posting to the round's own route
+     */
+    public function testTheStageTabHasTheCountsAndTheHostsMessageBox(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
+        self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
+        self::assertCount(0, $crawler->filter('[data-online-stage-messages-of]'), 'one round that day: no choice of round');
+
+        $browser->request('GET', self::BASE . '/state');
+        $counts = $this->json($browser)['counts'] ?? null;
+        self::assertIsString($counts);
+        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', $counts);
+
+        // The round runs: who solves and who finished
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $browser->request('GET', self::BASE . '/state');
+        $counts = $this->json($browser)['counts'] ?? null;
+        self::assertIsString($counts);
+        self::assertMatchesRegularExpression('/^Solving: \d+ · Finished: \d+ of \d+$/', $counts);
+
+        // A day of two rounds: the box is the running round's, the other one a link away - never a message to the wrong round
+        $later = $this->copyRound($browser, 'later-round', '2026-10-14 15:00:00');
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
+        self::assertCount(1, $crawler->filter('[data-online-stage-messages-of] a[href*="round=' . $later . '"]'));
+        $crawler = $browser->request('GET', self::BASE . '?day=' . rawurlencode(self::DAY) . '&round=' . $later);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . $later . '/messages/send"]'));
+    }
+
     public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void
     {
         $browser = self::createClient();
@@ -99,6 +184,33 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $this->post($browser, ['act' => 'off_air', 'day' => 'hall:' . self::COMPETITION . ':2026-10-20', 'version' => 2]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('unknown_day', $this->json($browser)['error'] ?? null);
+    }
+
+    /**
+     * One host, two pages - a laptop with the camera, a phone without: each beats with its own `device`, so the host
+     * stays "with a camera" whichever beat came last, and leaving the phone keeps the laptop (StagePresence)
+     */
+    public function testOneHostsTwoPagesBeatApart(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        // null: the host is not there; else whether they have a camera
+        $camera = static function (): null|bool {
+            $present = self::getContainer()->get(StagePresence::class)->presentOn(self::COMPETITION, '2026-10-14', TestClock::timestamp() * 1000);
+
+            return isset($present[PlayerFixture::PLAYER_ADMIN]) ? $present[PlayerFixture::PLAYER_ADMIN]['camera'] : null;
+        };
+
+        $this->post($browser, ['act' => 'beat', 'day' => self::DAY, 'camera' => true, 'screen' => false, 'device' => 'laptop-1']);
+        self::assertResponseIsSuccessful();
+        $this->post($browser, ['act' => 'beat', 'day' => self::DAY, 'camera' => false, 'screen' => false, 'device' => 'phone-2']);
+        self::assertTrue($camera(), 'the phone\'s beat does not take the laptop\'s camera');
+
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY, 'device' => 'phone-2']);
+        self::assertTrue($camera(), 'the laptop stays');
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY, 'device' => 'laptop-1']);
+        self::assertNull($camera());
     }
 
     /**

@@ -793,6 +793,32 @@ html:has(.compete) body {
     }
 }
 
+// The lobby of a round without the "I'm ready" step (_lobby_setup.html.twig, ready-step.md): information, only what
+// needs a look - a row that is fine goes, and the whole part with the last one
+.compete-lobby-setup {
+    margin: 1rem 0;
+    text-align: start;
+}
+
+.compete-lobby-setup__title {
+    margin-bottom: 0.5rem;
+    color: var(--compete-text);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.compete-checks--lobby .compete-check[data-level='ok'] {
+    display: none;
+}
+
+.compete-lobby-setup:not(:has(.compete-check:not([data-level='ok']):not([data-camera-only]))) {
+    display: none;
+}
+
+.compete:not([data-camera-mode='none']) .compete-lobby-setup:not([hidden]):has(.compete-check[data-camera-only]:not([data-level='ok'])) {
+    display: block;
+}
+
 .compete-check-icon {
     flex: 0 0 auto;
     color: var(--level);
@@ -2456,6 +2482,123 @@ html:has(.compete) body {
     &__previous,
     &__next {
         min-height: 2.75rem;
+    }
+
+    // F3: the tables (lounge_tables.js) - one row per table, one's own table on top in its own card
+    &__tables {
+        margin: 0.5rem 0;
+        min-width: 0;
+    }
+
+    &__tables-title {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+
+    &__tables-line,
+    &__tables-empty,
+    &__own-note {
+        color: var(--compete-muted);
+    }
+
+    &__table-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        margin: 0 0 0.5rem;
+    }
+
+    &__table {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--compete-border);
+        border-radius: 0.5rem;
+        min-width: 0;
+
+        &.is-mine {
+            border-color: var(--compete-info);
+        }
+    }
+
+    &__table-name {
+        font-weight: 600;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__table-facts {
+        flex: 1 1 8rem;
+        min-width: 0;
+    }
+
+    &__table-join,
+    &__table-open,
+    &__sit,
+    &__table-mic,
+    &__leave,
+    &__knock .btn {
+        min-height: 2.75rem;
+    }
+
+    &__own-table {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        border: 1px solid var(--compete-info);
+        border-radius: 0.5rem;
+        background: var(--compete-info-bg);
+        color: var(--compete-text);
+        min-width: 0;
+    }
+
+    &__own-title {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    &__own-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+        margin: 0.25rem 0 0.5rem;
+    }
+
+    &__knocks {
+        margin: 0 0 0.25rem;
+    }
+
+    &__knock {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        overflow-wrap: anywhere;
+    }
+
+    &__table-lines {
+        max-height: 12rem;
+        overflow-y: auto;
+        margin: 0 0 0.375rem;
+    }
+
+    &__table-msg {
+        overflow-wrap: anywhere;
+    }
+
+    &__table-form {
+        display: flex;
+        gap: 0.375rem;
+
+        .form-control {
+            min-width: 0;
+        }
+    }
+
+    &__table-new {
+        margin-top: 0.5rem;
+        max-width: 24rem;
     }
 }
 

@@ -58,6 +58,17 @@
                 {% block panel %}{{ missing_options }}{% endblock %}
             {% endembed %}
 
+            {# "Ask puzzlers to tap I'm ready" (ready-step.md): informative, never a gate - off = straight to the lobby #}
+            {% set ready_step_options %}
+                <fieldset>
+                    <legend class="visually-hidden">{{ (key ~ 'ready_step.title')|trans }}</legend>
+                    {{ form_row(form.asksReady) }}
+                </fieldset>
+            {% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-ready-step', locked: false, title: (key ~ 'ready_step.title')|trans, value: (key ~ 'ready_step.' ~ (form.asksReady.vars.checked ? 'is_on' : 'is_off'))|trans, open: refused and not form.asksReady.vars.valid} %}
+                {% block panel %}{{ ready_step_options }}{% endblock %}
+            {% endembed %}
+
             {# Publishing by itself at the end (venue-parts.md §2 "Publishing") - only with automatic results #}
             {% set publishing_options %}
                 <fieldset>

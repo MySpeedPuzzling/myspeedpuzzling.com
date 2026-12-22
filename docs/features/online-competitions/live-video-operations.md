@@ -3,12 +3,13 @@
 For whoever runs the servers. How the video works inside the app: [venue.md](venue.md) §2. Since 2026-12-20 the only
 live video is **Cloudflare RealtimeKit**; our own LiveKit and everything the app had for it are gone (Jan, 2026-12-19).
 
-**Where it stands (2026-12-20):** the sandbox already runs on RealtimeKit, with an app and keys of its own. Production has
-`LIVEKIT_*` alone, so it has no live video from this release until its switch (§4).
+**Where it stands (2026-12-20):** both sites run on RealtimeKit, each with an app and keys of its own. **Production was
+switched on 2026-12-20** (§4): its own RealtimeKit app, the keys in Infisical, the roles command run, and a check from the
+container that the API answers. Not done yet: a try with real cameras on two devices (§4 step 5).
 
 ## 1. Settings
 
-| Variable | Production (from its switch on) | Sandbox (set) | What it is |
+| Variable | Production (set since 2026-12-20) | Sandbox (set) | What it is |
 |---|---|---|---|
 | `REALTIMEKIT_ACCOUNT_ID` | set | the same account | the Cloudflare account |
 | `REALTIMEKIT_APP_ID` | production's own app | the sandbox's own app | an app per environment, never a shared one: an app's people and rooms are one pool |
@@ -39,7 +40,7 @@ with the old id until it reports nothing left, or delete them in Cloudflare's da
 
 | Command | When | Without it |
 |---|---|---|
-| `myspeedpuzzling:prune-live-video-people` | daily (runs on production and the sandbox) | people stay at RealtimeKit after the event; the privacy text promises 7 days. Does nothing while `REALTIMEKIT_*` is empty, so on production it waits for the keys |
+| `myspeedpuzzling:prune-live-video-people` | daily (runs on production and the sandbox) | people stay at RealtimeKit after the event; the privacy text promises 7 days. Does nothing while `REALTIMEKIT_*` is empty (production has the keys since 2026-12-20) |
 | `myspeedpuzzling:prune-online-slides` | daily 03:54 (runs on production and the sandbox since 2026-12-20) | the stage's slides stay in the store (30 days promised) |
 | `myspeedpuzzling:prune-online-media` | daily (runs since 2026-10-13; on the sandbox 03:47) | photos of online rounds stay |
 | `myspeedpuzzling:prune-online-messages` | daily (runs since 2026-12-18) | messages and the lounge's chat stay; reports of them are not passed on |
@@ -72,14 +73,14 @@ All of them run on production and on the sandbox. No webhook, queue or worker be
 
 ## 4. Deploying the release that removed LiveKit
 
-**Production has no round with live video today, so this release may go out there before the keys.** Live video is then off
+**Done 2026-12-20 - kept for the record and for another environment.** Production had no round with live video, so the release could go out there before the keys. Live video was then off
 on production until the switch below: the switches are gone from the organisers' pages, a round runs as without video.
 Look again right before the release - no round may have its live video on:
 `SELECT count(*) FROM online_round WHERE video_enabled`.
 
 **The sandbox** already has its app, its keys and `LIVE_VIDEO_PROVIDER=realtimekit`: nothing to do, video goes on.
 
-**The switch on production**, any time after the release, in this order:
+**The switch on production** (done 2026-12-20, steps 1-4; step 5 still open), in this order:
 
 1. The privacy texts that name Cloudflare are live (pull request #1006; venue.md §7).
 2. Production's own RealtimeKit app and API token exist (§1).
@@ -99,7 +100,7 @@ before the new containers, as always: they read its column with every invitation
 
 | Server has | The new release | The old release (during the change, after a rollback) |
 |---|---|---|
-| `LIVEKIT_*` only (production) | video off | LiveKit, as before |
+| `LIVEKIT_*` only (production until 2026-12-20) | video off | LiveKit, as before |
 | `REALTIMEKIT_*`, no `LIVE_VIDEO_PROVIDER` or `livekit` | RealtimeKit | LiveKit |
 | `REALTIMEKIT_*` and `LIVE_VIDEO_PROVIDER=realtimekit` (sandbox) | RealtimeKit | RealtimeKit |
 

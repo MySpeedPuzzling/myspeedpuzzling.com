@@ -17,6 +17,8 @@ readonly final class ImportPhotos
         public int $added,
         public int $failed,
         public int $gone,
+        /** Of puzzles kept as unlisted: no place for a photo until the puzzle is matched with one of the catalogue */
+        public int $forMatch = 0,
     ) {
     }
 
@@ -33,6 +35,6 @@ readonly final class ImportPhotos
 
     public function hasAnything(): bool
     {
-        return $this->offered() + $this->added + $this->gone > 0;
+        return $this->offered() + $this->added + $this->gone + $this->forMatch > 0;
     }
 }

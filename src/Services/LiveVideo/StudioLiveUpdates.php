@@ -62,7 +62,12 @@ final readonly class StudioLiveUpdates
         $this->studioInviteSignal->clear($invite->round->id->toString(), $invite->participant->id->toString(), $invite->id->toString());
     }
 
-    public function ended(StudioInvite $invite): void
+    /**
+     * `$wasOnAir` = this end took the guest off air (EndedStudioGuest::$wasOnAir): only then is their studio participant
+     * deleted - a stale or second "Thank you" of an invitation over already must never take out the person who came back
+     * on air meanwhile with a newer invitation (the participant is per person and room, not per invitation)
+     */
+    public function ended(StudioInvite $invite, bool $wasOnAir = true): void
     {
         $roundId = $invite->round->id->toString();
         $participantId = $invite->participant->id->toString();
@@ -70,7 +75,7 @@ final readonly class StudioLiveUpdates
         $this->studioInviteSignal->clear($roundId, $participantId, $invite->id->toString());
 
         // Without live video nobody is on air - "Leave the studio" is stored all the same
-        if ($this->liveVideoSettings->isAvailable()) {
+        if ($wasOnAir && $this->liveVideoSettings->isAvailable()) {
             $this->removeFromStudio($invite);
         }
     }

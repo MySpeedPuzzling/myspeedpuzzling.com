@@ -1,0 +1,26 @@
+{#
+    The people of "Find someone or set up a team" (InsightsLineUpPeopleController): tick them, the line-up shows under
+    them at once. The search field above the frame filters these rows too (insights_pairs_controller.js). Codes travel,
+    never player ids. Inputs: people (list<LineUpMember>), max (int)
+#}
+<turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::FRAME_ID') }}">
+    {%- if people is empty -%}
+        <p class="ins-note" data-testid="insights-people-none">{{ 'insights.line_up.people.none'|trans }}</p>
+    {%- else -%}
+        <form method="get" action="{{ path('insights_line_up_people') }}" data-turbo-frame="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::RESULT_FRAME_ID') }}"
+              data-action="change->insights-pairs#picked" data-insights-pairs-max-param="{{ max }}" data-testid="insights-people">
+            <p class="ins-listh ins-listh--sub" data-insights-pairs-target="peopleTitle">{{ 'insights.pairs.find.set_up'|trans }}</p>
+            <ul class="ins-people">
+                {%- for person in people -%}
+                    <li data-insights-pairs-target="person" data-name="{{ person.label }} {{ person.code }}">
+                        <label class="ins-people__row">
+                            <input class="form-check-input" type="checkbox" name="with[]" value="{{ person.code|trim('#', 'left') }}">
+                            <span>{{ person.label }}</span>
+                        </label>
+                    </li>
+                {%- endfor -%}
+            </ul>
+        </form>
+        <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::RESULT_FRAME_ID') }}" aria-live="polite"></turbo-frame>
+    {%- endif -%}
+</turbo-frame>

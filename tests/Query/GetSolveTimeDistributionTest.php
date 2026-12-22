@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetSolveTimeDistribution;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -49,6 +50,24 @@ final class GetSolveTimeDistributionTest extends KernelTestCase
             self::assertLessThanOrEqual($distribution->p75Seconds, $distribution->medianSeconds);
             self::assertLessThanOrEqual($distribution->p90Seconds, $distribution->p75Seconds);
         }
+    }
+
+    public function testABucketTakesInItsWholePiecesClass(): void
+    {
+        $before = $this->query->byPiecesCounts(self::BUCKETS);
+
+        // Boxes printed with a few pieces more are still 500- and 1000-piece puzzles; 510 is neither
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE puzzle SET pieces_count = 504 WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
+        $connection->executeStatement('UPDATE puzzle SET pieces_count = 1008 WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_1000_01]);
+        $after = $this->query->byPiecesCounts(self::BUCKETS);
+
+        self::assertSame(array_keys($before), array_keys($after));
+        self::assertSame($before[500]->solvesCount, $after[500]->solvesCount);
+        self::assertSame($before[1000]->solvesCount, $after[1000]->solvesCount);
+
+        $connection->executeStatement('UPDATE puzzle SET pieces_count = 510 WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
+        self::assertLessThan($before[500]->solvesCount, $this->query->byPiecesCounts(self::BUCKETS)[500]->solvesCount);
     }
 
     public function testPairsCountGroupSolvesAndDistinctPairs(): void

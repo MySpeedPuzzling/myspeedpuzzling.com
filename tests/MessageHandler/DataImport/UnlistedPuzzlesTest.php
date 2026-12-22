@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
 use SpeedPuzzling\Web\Message\AnswerUnlistedSuggestion;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
+use SpeedPuzzling\Web\Message\DecideImportPerson;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\ProcessUnlistedPairing;
 use SpeedPuzzling\Web\Message\RemoveUnlistedPuzzle;
@@ -30,9 +31,12 @@ use SpeedPuzzling\Web\Message\SuggestUnlistedPuzzlePairings;
 use SpeedPuzzling\Web\MessageHandler\AnswerUnlistedSuggestionHandler;
 use SpeedPuzzling\Web\MessageHandler\RemoveUnlistedPuzzleHandler;
 use SpeedPuzzling\Web\MessageHandler\SuggestUnlistedPuzzlePairingsHandler;
+use SpeedPuzzling\Web\Query\GetImportPeople;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Results\ImportPersonCard;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\DataImport\AddImportRowsOutcome;
+use SpeedPuzzling\Web\Value\DataImport\ImportPersonChoice;
 use SpeedPuzzling\Web\Value\DataImport\ImportPuzzleKey;
 use SpeedPuzzling\Web\Value\DataImportRowKind;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
@@ -325,6 +329,52 @@ final class UnlistedPuzzlesTest extends KernelTestCase
         self::assertSame(2, $this->pairingCount("SELECT COUNT(*) FROM solving_time_graveyard WHERE deleted_via = 'import_undo' AND player_id = :id", ['id' => $player->id->toString()]));
         // Asked again, the Undo answers the same and does nothing
         self::assertSame(UnlistedPairingOutcome::SAME_REQUEST, $this->undoPairing($player, (string) $outcome->pairingId)->status);
+    }
+
+    /**
+     * "That is me" of People in your file: a name of the importing player was kept as a guest of the unlisted result and
+     * the pairing made a pair with it (2026-12-21)
+     */
+    public function testThatIsMeCountsForAnUnlistedResultToo(): void
+    {
+        $player = $this->seedPairingPlayer('thatsme');
+        $brand = $this->seedBrand('Zqme');
+        $catalogue = $this->seedCataloguePuzzle('Zq Me Catalogue Harbour', 750, $brand);
+
+        [$import, $sheet] = $this->importOf($player);
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-02', 2400, ['type' => 'duo', 'people' => ['MC']]);
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-05', 2500, ['type' => 'team', 'people' => ['MC', 'Ana']]);
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-08', 2600, ['type' => 'duo', 'people' => ['Ana']]);
+        // Their own code: left out next to somebody else, but alone it never makes a pair a solo result by itself
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-14', 2800, ['type' => 'team', 'people' => ['#' . $player->code, 'Ana']]);
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-17', 2900, ['type' => 'duo', 'people' => ['#' . $player->code]]);
+        // Kept before the answer below was given
+        $early = $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-11', 2700, ['type' => 'duo', 'people' => ['MC']]);
+        $this->pair($import);
+        $this->keepUnlisted($import, $player, 'Zq Me My Harbour');
+        $this->addAndWork($import, $player, [$early]);
+
+        $me = array_values(array_filter(
+            self::getContainer()->get(GetImportPeople::class)->ofImport($import->id->toString(), $player->id->toString()),
+            static fn (ImportPersonCard $person): bool => $person->name === 'MC',
+        ))[0];
+        $this->pairingEntityManager()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DecideImportPerson($import->id->toString(), $player->id->toString(), $me->personId, ImportPersonChoice::Me));
+        $this->pairingEntityManager()->clear();
+        $this->addAndWork($import, $player);
+
+        $unlisted = $this->unlistedPuzzle($player, 'Zq Me My Harbour');
+        self::assertEqualsCanonicalizing(
+            [['2024-01-02', 'solo', '[]'], ['2024-01-05', 'duo', '["Ana"]'], ['2024-01-08', 'duo', '["Ana"]'], ['2024-01-11', 'duo', '["MC"]'], ['2024-01-14', 'duo', '["Ana"]'], ['2024-01-17', 'duo', sprintf('["%s"]', $player->code)]],
+            array_map(static fn (array $result): array => [$result['solved_on'], $result['puzzling_type'], $result['people']], $this->unlistedResults($unlisted['id'])),
+        );
+
+        $this->pairUnlisted($player, $unlisted['id'], $catalogue);
+
+        self::assertSame(
+            [[2400, 'solo'], [2500, 'duo'], [2600, 'duo'], [2700, 'solo'], [2800, 'duo'], [2900, 'duo']],
+            array_map(static fn (array $result): array => [$result['seconds_to_solve'], $result['puzzling_type']], $this->resultsOf($player, $catalogue)),
+        );
     }
 
     /**

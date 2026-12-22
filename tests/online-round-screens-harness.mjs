@@ -408,12 +408,19 @@ const scenarios = {
     },
 
     'lobby: right after the "I\'m ready" tap the own phone counts at once; the read at 4 s holds it - no double count; then every 20 s': async () => {
-        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, total: 150 });
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, joined: 96, total: 150 }, 'an answer of before: joined = ready');
+        // Without the "I'm ready" step a page still waiting for its camera has joined (ready-step.md)
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96, joined: 100 } }), { ready: 96, joined: 100, total: 150 });
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96, joined: 90 } }), { ready: 96, joined: 96, total: 150 }, 'never fewer than the ready');
         assert.equal(readyCount({ counts: { total: 0, ready: 0 } }), null);
         assert.equal(readyCount(null), null);
-        assert.deepEqual(shownCount({ ready: 95, total: 150 }, true), { ready: 96, total: 150 });
-        assert.deepEqual(shownCount({ ready: 5, total: 5 }, true), { ready: 5, total: 5 }, 'never over the total');
-        assert.deepEqual(shownCount({ ready: 95, total: 150 }, false), { ready: 95, total: 150 });
+        assert.deepEqual(shownCount({ ready: 95, joined: 95, total: 150 }, true), { ready: 96, joined: 96, total: 150 });
+        assert.deepEqual(shownCount({ ready: 5, joined: 5, total: 5 }, true), { ready: 5, joined: 5, total: 5 }, 'never over the total');
+        assert.deepEqual(shownCount({ ready: 95, joined: 99, total: 150 }, false), { ready: 95, joined: 99, total: 150 });
+        // Without the step, the page in the lobby has joined: never "Joined: 0 of 1" from a read before its first contact
+        assert.deepEqual(shownCount({ ready: 0, joined: 0, total: 1 }, false, true), { ready: 0, joined: 1, total: 1 });
+        assert.deepEqual(shownCount({ ready: 0, joined: 3, total: 6 }, false, true), { ready: 0, joined: 3, total: 6 }, 'already among them');
+        assert.deepEqual(shownCount({ ready: 0, joined: 0, total: 1 }, false, false), { ready: 0, joined: 0, total: 1 }, 'with the step: as read');
 
         const timers = fakeTimers();
         // The server: this phone's ready arrives after the first read; somebody else gets ready later
@@ -471,6 +478,43 @@ const scenarios = {
             panel.mount(element, context);
             await timers.advance(0);
             assert.equal(text(element), said);
+            panel.unmount();
+            element.remove();
+        }
+    },
+
+    'lobby: without the "I\'m ready" step it says who has joined - every page is ready by itself (ready-step.md)': async () => {
+        const off = { asksReady: false };
+
+        for (const [unit, total, said] of [[undefined, 6, '2 of 6 people have joined'], ['pairs', 6, 'Joined: 2 of 6 pairs'], ['teams', 1, 'Joined: 1 of 1 team']]) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            // One page more has joined than is ready: it waits for its camera
+            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: Math.min(1, total), joined: Math.min(2, total) }, unit, rows: [] } }) } });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
+            await timers.advance(0);
+            assert.equal(text(element), said);
+
+            // The organiser turns the step on again (the settings push): "ready" at once, no read needed
+            panel.update({ round: { id: 'r1', settings: {} } }, { screen: 'waiting' });
+            assert.match(text(element), /ready|Ready/u);
+            assert.ok(text(element).includes(`${Math.min(1, total)} `), `the ready ones: ${text(element)}`);
+            panel.unmount();
+            element.remove();
+        }
+
+        // In every locale the joined texts render for the counts the lobby shows, with no % left
+        for (const locale of LOCALES) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total: 5, ready: 3 }, rows: [] } }) } });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
+            await timers.advance(0);
+            assert.ok(text(element).includes('3') && text(element).includes('5') && !text(element).includes('%'), `${locale}: ${text(element)}`);
             panel.unmount();
             element.remove();
         }

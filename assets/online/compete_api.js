@@ -85,7 +85,7 @@ export function isDeadLink(answer) {
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js, messages_panel.js and
 // winner_panel.js keep what they have and say it in their own line): their answers never move the page's connection
 // line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'partners', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard', 'nextRound', 'earlierRounds']);
+const PANEL_REQUESTS = Object.freeze(['people', 'partners', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeTable', 'tableVideoToken', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard', 'nextRound', 'earlierRounds']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -381,9 +381,14 @@ export function createCompeteApi({
          * The lounge's chat (personal: whom the link's player blocked is left out): `after` = the last number the page has
          * → `{messages: [{id, from, host, text, atMs, seq}], more, deleted, last}`
          */
-        lounge({ after = null } = {}) {
+        lounge({ after = null, table = null } = {}) {
             const base = urls.lounge ?? null;
-            const url = base === null || !Number.isInteger(after) ? base : `${base}?after=${after}`;
+            // A table's chat (F3): `?table=` of the table the person sits at
+            const query = [
+                ...(Number.isInteger(after) ? [`after=${after}`] : []),
+                ...(typeof table === 'string' && table !== '' ? [`table=${encodeURIComponent(table)}`] : []),
+            ];
+            const url = base === null || query.length === 0 ? base : `${base}?${query.join('&')}`;
 
             return call('lounge', url, {
                 method: 'GET',
@@ -407,6 +412,19 @@ export function createCompeteApi({
         /** The person's camera for the lounge `{action: on|off, deviceId}` (F2) - the server decides, as for the microphone (the camera device only) */
         loungeCamera(body) {
             return json('loungeCamera', urls.lounge ? `${urls.lounge}/camera` : null, body);
+        },
+
+        /**
+         * The tables (F3): `{action: open, tableId, name, knock}` / `{action: join, tableId}` / `{action: answer, tableId,
+         * knockerId, letIn}` / `{action: leave}` → `{done, status}` or `{done: false, refused}`
+         */
+        loungeTable(body) {
+            return json('loungeTable', urls.lounge ? `${urls.lounge}/table` : null, body);
+        },
+
+        /** A table's video key `{deviceId, tableId, role}` (F3) - only for who sits there now (`not_at_table` 409) */
+        tableVideoToken(body) {
+            return json('tableVideoToken', urls.lounge ? `${urls.lounge}/table/video-token` : null, body);
         },
 
         /** One's own chat line taken back `{id}` */

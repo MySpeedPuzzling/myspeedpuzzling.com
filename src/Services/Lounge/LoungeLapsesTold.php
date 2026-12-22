@@ -46,6 +46,25 @@ final readonly class LoungeLapsesTold
     }
 
     /**
+     * Not told after all (what was remembered before the work that failed): the next read tries again
+     *
+     * @param list<string> $lapses
+     */
+    public function forget(string $scope, array $lapses): void
+    {
+        $told = array_values(array_diff($this->told($scope), $lapses));
+        $this->cache->delete(self::key($scope));
+
+        if ($told !== []) {
+            $this->cache->get(self::key($scope), static function (ItemInterface $item) use ($told): array {
+                $item->expiresAfter(self::REMEMBERED_SECONDS);
+
+                return $told;
+            });
+        }
+    }
+
+    /**
      * @return list<string>
      */
     private function told(string $scope): array

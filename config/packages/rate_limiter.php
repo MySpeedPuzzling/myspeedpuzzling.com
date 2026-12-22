@@ -64,6 +64,14 @@ return App::config([
                 'limit' => 300,
                 'interval' => '10 minutes',
             ],
+            // New guest requests for a host's answer per address (CheckInToVenueHandler::request()): a family or a few friends
+            // at one connection ask, a script does not fill the hosts' queue - a guest is in at once by the passcode, a QR
+            // code or a link, so asking a host is the exception. Beyond it `too_many`; signed-in players are not counted
+            'online_venue_requests' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '10 minutes',
+            ],
             // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning. A fixed window
             // runs out once; a sliding one hands attempts back one by one, so a long guessing run would warn for each
             'online_venue_venue' => [
@@ -115,6 +123,43 @@ return App::config([
                 'policy' => 'sliding_window',
                 'limit' => 100,
                 'interval' => '1 minute',
+            ],
+            // Slow and spread-out guessing (PasswordGuessGuard): wrong passwords only, per typed address from anywhere and
+            // per IP. Used up = the login form asks for the Turnstile check, nobody is locked out. A fixed window runs out
+            // once, so it warns once. In the 30 days before 2026-12-22 real people reached 11 an hour and 15 a day per
+            // address, 16 a day per IP; the IP's room is for a venue behind one NAT
+            'login_wrong_account_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 20,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_account_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 40,
+                'interval' => '1 day',
+            ],
+            'login_wrong_ip_hour' => [
+                'policy' => 'fixed_window',
+                'limit' => 100,
+                'interval' => '1 hour',
+            ],
+            'login_wrong_ip_day' => [
+                'policy' => 'fixed_window',
+                'limit' => 300,
+                'interval' => '1 day',
+            ],
+            // The warnings (= Sentry events) about it, for the whole site: a run over made-up addresses must not flood Sentry
+            'login_wrong_warning' => [
+                'policy' => 'fixed_window',
+                'limit' => 5,
+                'interval' => '1 hour',
+            ],
+            // Wrong current passwords on Change password / Change email, per account: whoever sits at a signed-in browser
+            // must not guess their way to taking the account over. Only that person is stopped, so it may refuse
+            'current_password_wrong' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '1 hour',
             ],
             // "Email me a sign-in link" is an unauthenticated endpoint that sends mail
             // to an address the caller picks - it must never become a mail cannon.

@@ -404,7 +404,7 @@
                             </div>
 
                             {% set kept_photo = kept_photos.puzzlePhoto ?? null %}
-                            <div class="file-drop-area" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+                            <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
                                 {% if kept_photo is not null %}
                                     <div class="file-drop-icon">{{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}</div>
                                 {% else %}
@@ -572,7 +572,7 @@
                     {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
 
                     {% set kept_photo = kept_photos.finishedPuzzlesPhoto ?? null %}
-                    <div class="file-drop-area" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+                    <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
                         <div class="file-drop-icon">
                             {% if kept_photo is not null %}
                                 {{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}

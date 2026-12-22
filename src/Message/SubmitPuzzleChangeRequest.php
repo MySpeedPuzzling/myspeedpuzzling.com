@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PictureTurn;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
@@ -56,6 +57,8 @@ readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
         // The artists as they should end up, in order (an id, a typed name) - null = not proposed; stored only when they
         // differ from the puzzle's (ArtistProposals::normalize())
         public null|ArtistChoices $proposedArtists = null,
+        // The puzzle's own picture turned is the proposed one - a new photo ($proposedPhoto) goes before it
+        public null|PictureTurn $turnCurrentPicture = null,
     ) {
     }
 

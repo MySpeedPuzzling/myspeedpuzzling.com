@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamSetUp;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
@@ -51,6 +52,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * first change - a refusal (OnlineJoinRefused) leaves the event as it was (rolled-back-handler rule):
  * 1. the token is the event's current join link, the event is online, the round is an online round of it offered on
  *    the link and its clock still takes people (OnlineJoinWindow: waiting / scheduled, or not ended with `round_end`);
+ *    the organisation's venue door lets the link work (VenueDoor::joinLinkRefusal(): `list_only` / `account_required`);
  * 2. the people fit the round (solo: nobody else; pair: one partner; team: 1..teamSize-1, or 1..19 when the size is not
  *    set), names are trimmed, non-empty, at most 255 characters; a pick is one of the joiner's co-puzzlers
  *    (OnlineJoinCoPuzzlers - never a guest, a masked private player or anybody blocked either way), never twice;
@@ -88,6 +90,7 @@ readonly final class JoinOnlineRoundHandler
         private CompetitionSelfJoin $competitionSelfJoin,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private VenueDoor $venueDoor,
     ) {
     }
 
@@ -120,6 +123,18 @@ readonly final class JoinOnlineRoundHandler
         }
 
         $round = $onlineRound->round;
+
+        // The organisation's venue door rules the link too (venue.md §3 "As built: the door"): "only my list" = off for
+        // everybody, an account-only door = no guests; an event without a venue as ever
+        // Read again under the lock: the join page asked the same door before it. The refresh discards unflushed changes of
+        // the event and the venue - safe only because nothing is written before this point, here and in
+        // CheckInToVenueHandler, which runs this handler nested in its step 5 and writes nothing before that step; a write
+        // moved ahead of it would be lost (VenueDoor::ofEvent() asserts no new row is pending)
+        $doorRefusal = $this->venueDoor->joinLinkRefusal($competition, $message->playerId !== null, fresh: true);
+
+        if ($doorRefusal !== null) {
+            throw new OnlineJoinRefused($doorRefusal);
+        }
 
         // 2. The people
         $player = $message->playerId !== null ? $this->playerRepository->get($message->playerId) : null;

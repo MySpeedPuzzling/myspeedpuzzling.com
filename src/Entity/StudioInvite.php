@@ -15,6 +15,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
+use SpeedPuzzling\Web\Value\StudioPlace;
 
 /**
  * An invitation to the studio of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow",
@@ -28,6 +29,8 @@ use SpeedPuzzling\Web\Value\StudioInviteStatus;
  * - `onAirFrom` is when the guest got their key to the studio (RecordStudioGuestPresence), `onAirTo` when they left or were thanked.
  *
  * - A guest whose pages are all gone is ended too (EndLostStudioGuests), with `connectionLostAt`.
+ * - `place` = Stage: an invitation to the event day's stage (AskToStage, AnswerStageInvite, EndStageGuest) - the
+ *   same rules, but the guest stays in the hall. The studio's readers never see one (StudioInviteRepository).
  *
  * Changed only through join(), decline(), end(), connectionLost(), expire() and cameOnAir().
  */
@@ -78,7 +81,28 @@ class StudioInvite
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $invitedAt,
+        // The studio of the round, or the event day's stage (venue-parts.md §3 "People on the stage") - the round of a
+        // stage invitation is the one the guest's personal link was on that day
+        #[Immutable]
+        #[Column(length: 8, enumType: StudioPlace::class, options: ['default' => 'studio'])]
+        public StudioPlace $place = StudioPlace::Studio,
     ) {
+    }
+
+    // A stage guest's lounge camera when they joined: false = the stage turned it on, so leaving turns it off again;
+    // true = their own choice before, left alone; null = not a stage guest (yet)
+    #[Immutable]
+    #[Column(nullable: true)]
+    public null|bool $loungeCameraBefore = null;
+
+    /**
+     * Joining the stage: remember whether their lounge camera was already their own choice (StageGuestLeaves)
+     */
+    public function joinedWithLoungeCamera(bool $shownBefore): void
+    {
+        if ($this->loungeCameraBefore === null) {
+            $this->loungeCameraBefore = $shownBefore;
+        }
     }
 
     public function expiresAt(): DateTimeImmutable

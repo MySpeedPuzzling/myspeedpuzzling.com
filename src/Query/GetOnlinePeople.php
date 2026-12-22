@@ -197,21 +197,23 @@ SQL;
     /**
      * Whom the player blocks (the blocker never sees the blocked - docs/features/player-blocklist.md, one direction) and
      * the private players whose allow list has them (PrivateProfileAccess::sqlRevealedIdsOf(): a block either way wins),
-     * and the players they follow (`player.favorite_players` - the heart on a name, venue-parts.md §1)
+     * and the players they follow (`player.favorite_players` - the heart on a name, venue-parts.md §1), and - the other
+     * direction, for what counts both ways (a lounge table, F3) - the players who blocked them (`blockers`)
      *
-     * @return array{blocked: list<string>, revealed: list<string>, following: list<string>}
+     * @return array{blocked: list<string>, revealed: list<string>, following: list<string>, blockers: list<string>}
      */
     public function relationsOf(string $playerId): array
     {
         $revealed = PrivateProfileAccess::sqlRevealedIdsOf('viewer');
 
-        /** @var false|array{blocked: null|string, revealed: null|string, following: null|string} $row */
+        /** @var false|array{blocked: null|string, revealed: null|string, following: null|string, blockers: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
 SELECT
     (SELECT json_agg(user_block.blocked_id) FROM user_block WHERE user_block.blocker_id = viewer.id) AS blocked,
     {$revealed} AS revealed,
-    viewer.favorite_players::text AS following
+    viewer.favorite_players::text AS following,
+    (SELECT json_agg(user_block.blocker_id) FROM user_block WHERE user_block.blocked_id = viewer.id) AS blockers
 FROM player viewer
 WHERE viewer.id = :playerId
 SQL,
@@ -219,13 +221,14 @@ SQL,
         );
 
         if ($row === false) {
-            return ['blocked' => [], 'revealed' => [], 'following' => []];
+            return ['blocked' => [], 'revealed' => [], 'following' => [], 'blockers' => []];
         }
 
         return [
             'blocked' => array_values(self::map($row['blocked'])),
             'revealed' => array_values(self::map($row['revealed'])),
             'following' => array_values(self::map($row['following'])),
+            'blockers' => array_values(self::map($row['blockers'])),
         ];
     }
 
@@ -321,7 +324,7 @@ SQL,
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            'SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId',
+            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND place = 'studio'",
             ['roundId' => $roundId],
         );
 
@@ -330,7 +333,8 @@ SQL,
 
     /**
      * The participants who went on air in the round's studio (joined, also when it ended since) - shown to the round's
-     * participants whatever else they may see
+     * participants whatever else they may see. Never a stage guest (`place = stage`, venue-parts.md §3 "As built: E2"):
+     * that invitation is not the studio's, and the stage shows a guest only by its own read rule - to nobody still solving
      *
      * @return list<string>
      */
@@ -338,7 +342,7 @@ SQL,
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND status IN ('joined', 'ended')",
+            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND place = 'studio' AND status IN ('joined', 'ended')",
             ['roundId' => $roundId],
         );
 

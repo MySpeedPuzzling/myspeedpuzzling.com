@@ -19,11 +19,13 @@ import {
     TILE_DIMENSIONS,
     tileVideoState,
 } from '../assets/online/console_grid.js';
+import { STUDIO_HINT_MS, StudioInvites } from '../assets/online/console_room.js';
 import { ConsoleVideo } from '../assets/online/console_video.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
 import {
     formatRemaining,
     hasOpenInvite,
+    HIDDEN_BEAT_MS,
     IDLE_POLL_MS,
     inviteStatusAt,
     inviteView,
@@ -334,6 +336,132 @@ const scenarios = {
         assert.equal(studioPollDelay(mergeInvites(quiet, invite({ id: 'i-4', participantId: 'p-4', status: 'joined' })), NOW + 999_000), OPEN_POLL_MS);
         assert.equal(hasOpenInvite(null, NOW), false);
         assert.equal(OPEN_POLL_MS < IDLE_POLL_MS, true);
+    },
+
+    async 'invitations: the host\'s studio page keeps asking in a hidden tab while a guest is on air, the console does not'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        const timers = [];
+        let asks = 0;
+        let answer = [invite({ status: 'joined', onAirFromMs: NOW - 60_000 })];
+        globalThis.document = { visibilityState: 'hidden', addEventListener() {}, removeEventListener() {} };
+        globalThis.window = { setTimeout: (callback, ms) => timers.push({ callback, ms }) && timers.length, clearTimeout() {} };
+        globalThis.fetch = async () => {
+            asks += 1;
+
+            return { ok: true, status: 200, type: 'basic', headers: { get: () => 'application/json' }, json: async () => ({ serverNowMs: NOW, invites: answer }) };
+        };
+        const due = async () => {
+            const timer = timers.shift();
+            await timer.callback();
+
+            return timer.ms;
+        };
+
+        try {
+            // The studio page knows the guest on air (its last ask while shown), then OBS comes in front: it keeps asking
+            // every 30 s while the guest is on air
+            const studio = new StudioInvites({ url: '/studio?page=studio', serverNow: () => NOW, onChange() {}, asksWhileHidden: true });
+            studio.merge(answer);
+            await studio.refresh();
+            assert.equal(asks, 1);
+            assert.equal(timers.at(-1).ms, HIDDEN_BEAT_MS);
+            assert.equal(HIDDEN_BEAT_MS * 3 < 180_000, true, 'three asks fit before StudioGuestsLeftAlone ends a guest');
+            assert.equal(await due(), HIDDEN_BEAT_MS);
+            assert.equal(asks, 2);
+
+            // Nothing happening any more: a hidden page stops asking
+            answer = [invite({ status: 'ended', onAirFromMs: NOW - 60_000, onAirToMs: NOW })];
+            await due();
+            assert.equal(asks, 3);
+            assert.equal(timers.at(-1).ms, IDLE_POLL_MS);
+            await due();
+            assert.equal(asks, 3, 'hidden and quiet: no ask');
+            studio.close();
+
+            // The moderators' console in a hidden tab never asks, a guest on air or not
+            timers.length = 0;
+            answer = [invite({ status: 'joined', onAirFromMs: NOW - 60_000 })];
+            const console_ = new StudioInvites({ url: '/studio', serverNow: () => NOW, onChange() {} });
+            console_.merge(answer);
+            await console_.refresh();
+            assert.equal(asks, 3);
+            assert.equal(timers.at(-1).ms, OPEN_POLL_MS);
+            console_.close();
+        } finally {
+            Object.assign(globalThis, saved);
+        }
+    },
+
+    async 'invitations: a studio page hidden from the start, knowing of nothing, asks while it is in the studio room'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        let timers = [];
+        let asks = 0;
+        let answer = [];
+        globalThis.document = { visibilityState: 'hidden', addEventListener() {}, removeEventListener() {} };
+        globalThis.window = {
+            setTimeout: (callback, ms) => {
+                timers.push({ callback, ms });
+
+                return timers.length;
+            },
+            clearTimeout() {},
+        };
+        globalThis.fetch = async () => {
+            asks += 1;
+
+            return { ok: true, status: 200, type: 'basic', headers: { get: () => 'application/json' }, json: async () => ({ serverNowMs: NOW, invites: answer }) };
+        };
+        // The latest poll timer (a hint's 700 ms timer is apart: clearTimeout is a stub here, so the last one counts)
+        const runPoll = async () => {
+            const timer = timers.filter((t) => t.ms !== STUDIO_HINT_MS).at(-1);
+            timers = timers.filter((t) => t !== timer);
+            await timer.callback();
+
+            return timer.ms;
+        };
+
+        try {
+            let inRoom = false;
+            const studio = new StudioInvites({ url: '/studio?page=studio', serverNow: () => NOW, onChange() {}, asksWhileHidden: true, present: () => inRoom });
+
+            // Not in the room yet, nothing known, hidden: no ask
+            studio.start();
+            assert.equal(asks, 0);
+            assert.equal(await runPoll(), IDLE_POLL_MS);
+            assert.equal(asks, 0, 'hidden, not in the room, nothing known');
+
+            // A guest comes into the room (invited from the control room): the hint asks even while hidden
+            studio.hint();
+            const hint = timers.find((t) => t.ms === STUDIO_HINT_MS);
+            timers = timers.filter((t) => t !== hint);
+            await hint.callback();
+            assert.equal(asks, 1, 'a hint asks while hidden');
+
+            // In the studio room with an empty map: a beat every 30 s, so three minutes are never without an ask
+            inRoom = true;
+            answer = [];
+            studio.invites = new Map();
+            studio.schedule();
+            let waited = 0;
+            const before = asks;
+
+            while (waited < 200_000) {
+                waited += await runPoll();
+            }
+
+            assert.equal(asks - before >= 6, true, `asks in 200 s: ${asks - before}`);
+            assert.equal(timers.filter((t) => t.ms !== STUDIO_HINT_MS).at(-1).ms, HIDDEN_BEAT_MS);
+
+            // Out of the room again and nothing open: it stops asking
+            inRoom = false;
+            const stopped = asks;
+            await runPoll();
+            await runPoll();
+            assert.equal(asks - stopped <= 1, true, 'at most the beat already due');
+            studio.close();
+        } finally {
+            Object.assign(globalThis, saved);
+        }
     },
 
     async 'studio: the audience is the count of the room less the visible ones and the host'() {

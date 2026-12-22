@@ -99,7 +99,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetParticipantsSheetVersion.php' => self::ORGANISER,
         'Query/GetPlayerDuplicateCases.php' => self::VIA_SOLVING_TIMES,
         'Query/GetOnlineEvenings.php' => self::ORGANISER . ' "An online evening" (creation-wizard.md): the organisations whose team the player is on, and the rounds of their own latest online event to start the new evening with - their drafts count, they are the team\'s own.',
-        'Query/GetPreviousEditionDay.php' =>self::ORGANISER . ' Only the day of the edition before, to propose the date of a copy ("Duplicate") - drafts count: they are the organiser\'s own dates.',
+        'Query/GetPreviousEditionDay.php' => self::ORGANISER . ' Only the day of the edition before, to propose the date of a copy ("Duplicate") - drafts count: they are the organiser\'s own dates.',
         'Query/GetPublishedRoundResults.php' => 'Round results pages answer 404 for an event that is not public (RoundResultsPageBuilder), the sitemap and the counts embed IsCompetitionPubliclyVisible.',
         'Query/GetPuzzleResultDetail.php' => self::VIA_SOLVING_TIMES . ' And the event a "Link my results" link waits for (waiting_event_link, not public yet) - only for a viewer who may change the time (WaitingEventLinkCanaryTest).',
         'Query/GetPuzzleSolvers.php' => self::VIA_SOLVING_TIMES,

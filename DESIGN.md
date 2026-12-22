@@ -113,7 +113,7 @@ your bar), and a small icon that leads a row or a button. Never on table heads, 
 - A colour that means nothing (another tile colour per list) goes.
 
 **The White Rule.** Cards stay white. No tints taken from puzzle pictures (Jan, 2026-12-22: "i do not like so many different
-colors").
+colors"). The one place a picture's colours may spill is the glow of The Lift Rule.
 
 ## Typography
 
@@ -143,7 +143,8 @@ inside of a row, `chapter` for long pages. No other gaps.
 ## Elevation & Depth
 
 **The Lift Rule.** A card lifts softly off the page: a close shadow plus a wide faint one below, always our dark blue. Only the
-picture of a big moment has a glow: behind the picture, the same dark blue for every puzzle, never around the card.
+picture of a big moment has a glow: the picture itself, blurred behind it, over a faint dark blue shadow so a white box stands
+out too. Never around the card, never in a small row; no picture, no glow.
 
 **The One Box Rule.** A white card with the soft shadow (`$box-shadow-sm`) and at most a hairline edge; inside it nothing is
 boxed again except fields and grey tiles. No coloured frames. Buttons have no shadow. Menus, sheets and dialogs:

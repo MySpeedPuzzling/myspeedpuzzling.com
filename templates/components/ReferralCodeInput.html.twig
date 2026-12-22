@@ -24,6 +24,7 @@
                         <div class="input-group {{ is_web() ? 'input-group-sm' }}" style="max-width: 320px;">
                             <input type="text"
                                    class="form-control {% if this.error %}is-invalid{% endif %}"
+                                   {% if is_native_app() %}style="font-size: 16px;"{% endif %}
                                    data-model="code"
                                    placeholder="{{ 'referral.code_placeholder'|trans }}"
                                    autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">

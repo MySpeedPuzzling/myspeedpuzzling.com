@@ -357,8 +357,8 @@ $lg-tabs-max: 13;
     .lg-parts-list--dates {
         position: relative;
         flex-wrap: nowrap;
-        margin-right: calc(var(--bs-gutter-x, 1.5rem) * -.5);
-        padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
+        margin-right: calc(var(--cz-gutter-x, 1.5rem) * -.5);
+        padding-right: calc(var(--cz-gutter-x, 1.5rem) * .5);
         padding-block: 3px;
         overflow-x: auto;
         scrollbar-width: none;

@@ -220,6 +220,11 @@ final class EventWizardOnlineEveningTest extends WebTestCase
             ['2028-03-12 03:00', '2028-03-12 06:30', '2028-03-12 07:30'],
             $this->database()->fetchFirstColumn("SELECT to_char(starts_at, 'YYYY-MM-DD HH24:MI') FROM competition_round WHERE competition_id = :id ORDER BY starts_at", ['id' => $draftId]),
         );
+        // The event's days run to the last round's (the add-result picker reads them): it is still on after midnight
+        self::assertSame(
+            ['date_from' => '2028-03-11', 'date_to' => '2028-03-12'],
+            $this->database()->fetchAssociative('SELECT date_from::date::text AS date_from, date_to::date::text AS date_to FROM competition WHERE id = :id', ['id' => $draftId]),
+        );
 
         $crawler = $this->browser->request('GET', self::URL);
         $rows = $crawler->filter('[data-online-evening-target="list"] > [data-evening-round]');

@@ -360,6 +360,9 @@ final class EventWizardOnlineEveningController extends AbstractController
         string $userId,
     ): SetUpOnlineEvening {
         $admin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+        // A valid page has a start for every row, and at least one row
+        assert($starts !== [] && $data->day !== null);
+        $day = $data->day;
 
         // Created in the order they start; two rounds of one kind are told apart by a number ("Solo 1", "Solo 2")
         asort($starts);
@@ -451,8 +454,11 @@ final class EventWizardOnlineEveningController extends AbstractController
                 resultsLink: null,
                 location: null,
                 locationCountryCode: $country,
-                dateFrom: $data->day,
-                dateTo: $data->day,
+                // The local days of its first and last start: an evening running past midnight ends the next day, so the
+                // add-result picker still offers it as live at 00:30 (GetSelectableCompetitions reads date_to)
+                // (the stored day as the form's day, its date set: never a zone's midnight in UTC)
+                dateFrom: $day->modify(RoundTimezone::toLocal(min($starts), $zone)->format('Y-m-d')),
+                dateTo: $day->modify(RoundTimezone::toLocal(max($starts), $zone)->format('Y-m-d')),
                 isOnline: true,
                 logo: null,
                 maintainerIds: [],

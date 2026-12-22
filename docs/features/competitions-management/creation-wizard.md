@@ -497,6 +497,9 @@ For an organisation with an online venue a whole online evening is one page (`ev
 - **After midnight = the next day, by the rows' order** (`laterDays()`, twin in `online_evening_controller.js`): a start
   earlier than the row before it is one day later (19:00, 20:30, 00:30 = the last one after midnight), said beside its
   start ("· next day"); a time the clocks skip that night is the row's mistake. The prefill comes back the same way.
+  The event's `date_from` / `date_to` are the local days of its first and last start (the add-result picker reads
+  `date_to`, so the evening is still on at 00:30); its pages showed "19–20 Oct" for such an evening already - the
+  listings date it by its rounds (`OccurrenceDates::sessions()`).
 - **The prefill's times are moments, not numbers:** said in the zone the new evening uses (the last evening's own zone
   when the country has it, else the country's default) - never the old wall clock under another zone.
 - **The page's id is only ever a new event's or the player's own:** an id of an existing event the player may not edit is

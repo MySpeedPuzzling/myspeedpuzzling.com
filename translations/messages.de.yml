@@ -23952,7 +23952,7 @@ settings:
             label: "Fotos meiner Partner auf meinem Profil zeigen"
             'on': "Fotos von Paar- und Teamergebnissen, die jemand anderes eingetragen hat"
             'off': "Auf deinem Profil sehen sie nur du und die anderen im jeweiligen Ergebnis"
-            more: "Das sind Fotos von Ergebnissen, die du mit anderen gepuzzelt hast und die die Person teilt, die das Ergebnis eingetragen hat. Aus blendet alle davon auf deinem Profil und unter deinem Foto-Link aus, auch neue. Beim Ergebnis selbst und auf dem Profil der Person, die es eingetragen hat, bleiben sie sichtbar. Ein einzelnes Ergebnis blendest du mit dem Auge auf seinem Foto auf deinem Profil aus. So ausgeblendete Ergebnisse bleiben ausgeblendet, wenn du den Schalter wieder einschaltest."
+            more: "Aus blendet sie auf deinem Profil und unter deinem Foto-Link für alle außerhalb des Ergebnisses aus, auch neue. Beim Ergebnis selbst und auf dem Profil der Person, die es eingetragen hat, bleiben sie sichtbar. Ein einzelnes Ergebnis blendest du mit dem Auge auf seinem Foto auf deinem Profil aus. Es bleibt ausgeblendet, wenn du den Schalter wieder einschaltest."
         older_photos: "1 älteres Foto|%count% ältere Fotos"
         older_photos_help: "Im Moment sehen sie nur du und die anderen im jeweiligen Ergebnis"
         older_photos_button: "Anderen zeigen"

@@ -23948,7 +23948,7 @@ settings:
             label: "Afficher les photos de mes partenaires sur mon profil"
             'on': "Photos des résultats en duo et en équipe ajoutés par quelqu’un d’autre"
             'off': "Sur votre profil, seuls vous et les autres participants du résultat les voyez"
-            more: "Ce sont les photos de résultats faits avec d’autres, partagées par la personne qui a ajouté le résultat. Désactivé, elles sont toutes masquées sur votre profil et votre lien de photos, y compris les nouvelles. Elles restent visibles sur le résultat lui-même et sur le profil de la personne qui l’a ajouté. Pour masquer un seul résultat, touchez l’œil sur sa photo sur votre profil. Les résultats masqués ainsi le restent quand vous réactivez ce réglage."
+            more: "Désactivé, personne en dehors du résultat ne les voit sur votre profil ni via votre lien de photos, y compris les nouvelles. Elles restent visibles sur le résultat lui-même et sur le profil de la personne qui l’a ajouté. Pour masquer un seul résultat, touchez l’œil sur sa photo sur votre profil. Il reste masqué quand vous réactivez ce réglage."
         older_photos: "1 photo plus ancienne|%count% photos plus anciennes"
         older_photos_help: "Pour l'instant, seuls vous et les autres participants du résultat les voyez"
         older_photos_button: "Montrer aux autres"

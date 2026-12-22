@@ -29,7 +29,7 @@
 
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
-import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
+import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
 import { drawStageResults, newestRow, stageResults } from './stage_results.js';
 
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
@@ -468,7 +468,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         // By what the rows say: a name that arrives after the board, a corrected time
         const results = layout.main?.kind === 'results' ? stageResults(board, (id) => people?.personById?.(id) ?? null) : null;
-        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? null, layout.scene, results]);
+        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? null, layout.scene, results, layout.main?.kind === 'person' ? hostName(stage?.speaker ?? null) : null]);
 
         if (mainKey !== parts.mainKey) {
             parts.mainKey = mainKey;
@@ -486,6 +486,19 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 }
             } else if (kind === 'video') {
                 parts.main.replaceChildren(parts.videoBox);
+            } else if (kind === 'person') {
+                // The speaker's camera is off, or their page comes back: their initials - never a frozen picture
+                const box = make('div', 'compete-live-stage__person');
+                const initials = make('span', 'compete-live-stage__initials');
+                initials.setAttribute('aria-hidden', 'true');
+                initials.textContent = initialsOf(hostName(stage?.speaker ?? null));
+
+                if (initials.textContent === '') {
+                    initials.classList.add('is-unnamed');
+                }
+
+                box.append(initials);
+                parts.main.replaceChildren(box);
             } else if (kind === 'slide') {
                 const img = make('img', 'compete-live-stage__slide');
                 img.src = layout.main.slide.url;
@@ -540,8 +553,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         parts.caption.textContent = speaker === '' ? '' : speaker;
         parts.caption.hidden = speaker === '';
         markNamedAbove();
-        parts.line.hidden = layout.line === null;
-        parts.line.textContent = layout.line === null ? '' : t('stage_video_down');
+        const away = layout.line === null && layout.main?.kind === 'person' && layout.main.away === true;
+        parts.line.hidden = layout.line === null && !away;
+        parts.line.textContent = layout.line !== null ? t('stage_video_down') : (away ? t('stage_host_away') : '');
 
         // The results scene (and Live) reads the board once it shows
         if ((layout.scene === 'results' || layout.scene === 'live') && !boardAsked) {

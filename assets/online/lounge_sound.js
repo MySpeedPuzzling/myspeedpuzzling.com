@@ -641,7 +641,8 @@ export function streamAnalysers({ AudioContext = globalThis.AudioContext ?? glob
             try {
                 context ??= new AudioContext();
 
-                if (context.state === 'suspended') {
+                // WebKit's `interrupted` too: the page back from the background resumes at the next measure
+                if (context.state === 'suspended' || context.state === 'interrupted') {
                     context.resume().catch(() => {});
                 }
 

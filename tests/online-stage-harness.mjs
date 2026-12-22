@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
+import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
 import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, guestPlace, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
 import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
@@ -182,6 +182,15 @@ function fakeTrack(kind) {
             this.readyState = 'ended';
             listeners.ended?.();
         },
+        // The platform holds the capture (iOS: a hidden page) and gives it back
+        platformMute() {
+            this.muted = true;
+            listeners.mute?.();
+        },
+        platformUnmute() {
+            this.muted = false;
+            listeners.unmute?.();
+        },
     };
 }
 
@@ -189,6 +198,8 @@ function fakeMedia({ fail = null, display = true } = {}) {
     const asked = [];
     const media = {
         asked,
+        // Every track the devices gave
+        given: [],
         async getUserMedia(constraints) {
             asked.push(constraints);
 
@@ -198,8 +209,9 @@ function fakeMedia({ fail = null, display = true } = {}) {
 
             const video = constraints.video ? [fakeTrack('video')] : [];
             const audio = constraints.audio ? [fakeTrack('audio')] : [];
+            media.given.push(...video, ...audio);
 
-            return { getVideoTracks: () => video, getAudioTracks: () => audio };
+            return { getVideoTracks: () => video, getAudioTracks: () => audio, getTracks: () => [...video, ...audio] };
         },
     };
 
@@ -1008,11 +1020,40 @@ const scenarios = {
         // Camera on while on: no second track
         assert.equal(await publisher.camera(true), true);
         assert.equal(media.asked.length, 1);
+        // Off = muted for the others and dark here, never unpublished or left; on = the same track at once, no new ask
         await publisher.camera(false);
-        assert.equal(tracks[0].stopped, true);
-        assert.deepEqual(session.unpublished, [tracks[0]]);
+        assert.equal(tracks[0].stopped, false);
+        assert.equal(tracks[0].enabled, false);
+        assert.equal(session.published[0].muted, true);
+        assert.deepEqual(session.unpublished, []);
+        assert.equal(publisher.sending('camera'), false);
+        assert.equal(publisher.cameraIsOn(), false);
+        await publisher.camera(true);
+        assert.deepEqual([media.asked.length, tracks[0].enabled, session.published[0].muted, publisher.sending('camera')], [1, true, false, true]);
+
+        // Hidden from the stage: the preview keeps the camera, nobody gets it; shown again, the same track
+        await publisher.hold(true);
+        assert.deepEqual([tracks[0].enabled, session.published[0].muted, publisher.sending('camera'), publisher.cameraIsOn()], [true, true, false, true]);
+        await publisher.hold(false);
+        assert.deepEqual([session.published[0].muted, publisher.sending('camera')], [false, true]);
+
+        // Off across a new session: the camera is not published until it is on again
+        await publisher.camera(false);
+        publisher.lost();
+        session = fakeHostSession();
+        await publisher.publish();
+        assert.deepEqual(session.published.map((one) => one.options.source), [SOURCE_MICROPHONE]);
+        await publisher.camera(true);
+        assert.deepEqual(session.published.map((one) => one.options.source), [SOURCE_MICROPHONE, SOURCE_CAMERA]);
         publisher.close();
+        assert.equal(tracks[0].stopped, true);
         assert.equal(tracks[1].stopped, true);
+
+        // "Go back on air" with the camera off: the microphone alone is asked for
+        const voiceOnly = fakeMedia();
+        const back = new HostPublisher({ media: voiceOnly, session: () => fakeHostSession() });
+        assert.deepEqual(await back.start({ muted: true, camera: false }), { ok: true });
+        assert.deepEqual([voiceOnly.asked[0].video, back.has('camera'), back.cameraIsOn(), back.published('microphone')], [false, false, false, true]);
 
         // Started while the stage is off air: never open for a moment first
         const quiet = fakeHostSession();
@@ -1020,6 +1061,119 @@ const scenarios = {
         const offAir = new HostPublisher({ media: fakeMedia(), session: () => ({ ...quiet, publish: (track, options) => { open.push([track.kind, track.enabled]); return quiet.publish(track, options); } }) });
         await offAir.start({ muted: true });
         assert.deepEqual(open, [['video', true], ['audio', false]]);
+    },
+
+    'the host publisher: published = a live track - an ended camera drops its publication and the next tap takes a new one; a platform mute is told': async () => {
+        const session = fakeHostSession();
+        const media = fakeMedia();
+        const changes = [];
+        const publisher = new HostPublisher({ media, session: () => session, onChange: (what) => changes.push(what) });
+        await publisher.start();
+        const camera = publisher.track('camera');
+
+        // iOS holds the camera of a hidden page: still published, but nothing is sent - and the page hears of it
+        camera.platformMute();
+        assert.deepEqual([publisher.published('camera'), publisher.sending('camera'), publisher.cameraStoppedByPlatform(), changes], [false, false, true, ['camera_muted']]);
+        camera.platformUnmute();
+        assert.deepEqual([publisher.published('camera'), publisher.sending('camera'), publisher.cameraStoppedByPlatform()], [true, true, false]);
+
+        // Unplugged / taken away: no publication left, "Camera on" - and its tap asks for a new camera (it never "turns off")
+        camera.end();
+        assert.deepEqual([publisher.published('camera'), publisher.cameraIsOn(), changes.at(-1)], [false, false, 'camera_ended']);
+        assert.equal(await publisher.camera(!publisher.cameraIsOn()), true);
+        assert.equal(media.asked.length, 2);
+        assert.notEqual(publisher.track('camera'), camera);
+        assert.deepEqual([publisher.cameraIsOn(), publisher.sending('camera'), session.published.at(-1).options.source], [true, true, SOURCE_CAMERA]);
+    },
+
+    'the host publisher away: pause() stops the microphone (not only mutes it), resume() takes a new one muted as it was and the camera only if still held': async () => {
+        const session = fakeHostSession();
+        const media = fakeMedia();
+        const publisher = new HostPublisher({ media, session: () => session });
+        await publisher.start({ muted: true });
+        const [camera, microphone] = [publisher.track('camera'), publisher.track('microphone')];
+
+        camera.platformMute();
+        // In the hiding task itself: the microphone is dead before anything is awaited
+        assert.equal(publisher.pause(), true);
+        assert.deepEqual([microphone.stopped, publisher.published('microphone'), publisher.paused, publisher.has('microphone')], [true, false, true, true]);
+        await flush();
+        assert.deepEqual([session.unpublished.includes(microphone), session.published[0].muted], [true, true], 'the camera\'s publication held too');
+        assert.equal(publisher.pause(), false, 'once');
+        // iOS gives the camera back by itself while the page still is away: nothing goes out before resume()
+        camera.platformUnmute();
+        assert.deepEqual([publisher.sending('camera'), publisher.sending('microphone')], [false, false]);
+        await publisher.publish();
+        assert.equal(session.published.length, 2, 'a new session meanwhile publishes nothing');
+        // Muting while away: the microphone comes back the way the host leaves it now
+        await publisher.setMuted(false);
+
+        // Back: iOS gave the camera back by itself - only the microphone is asked for, the camera's publication open again
+        assert.deepEqual(await publisher.resume(), { ok: true });
+        assert.deepEqual([media.asked.at(-1).video, publisher.paused, publisher.track('camera'), publisher.micMuted], [false, false, camera, false]);
+        assert.notEqual(publisher.track('microphone'), microphone);
+        assert.equal(session.published.at(-1).options.source, SOURCE_MICROPHONE);
+        assert.equal(session.published.at(-1).muted, false);
+        assert.deepEqual([session.published[0].muted, publisher.sending('camera')], [false, true]);
+
+        // Still held: a new camera too, the old one let go
+        publisher.track('camera').platformMute();
+        await publisher.pause();
+        assert.deepEqual(await publisher.resume({ freshCamera: true }), { ok: true });
+        assert.deepEqual([media.asked.at(-1).video !== false, camera.stopped, session.unpublished.includes(camera), publisher.sending('camera')], [true, true, true, true]);
+
+        // Refused without a tap: the page shows its button, nothing half-kept
+        const refusing = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await refusing.start();
+        await refusing.pause();
+        refusing.media = fakeMedia({ fail: 'NotAllowedError' });
+        assert.deepEqual(await refusing.resume(), { ok: false, error: 'camera_denied' });
+        assert.equal(refusing.paused, true);
+
+        // Two at once (the recheck and a tap): one ask of the devices, one microphone - none left running
+        const twice = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await twice.start();
+        twice.pause();
+        const asked = twice.media.asked.length;
+        const [first, second] = await Promise.all([twice.resume(), twice.resume()]);
+        assert.deepEqual([first, second, twice.media.asked.length - asked, twice.paused], [{ ok: true }, { ok: true }, 1, false]);
+        assert.deepEqual(twice.media.given.filter((track) => track.kind === 'audio' && !track.stopped), [twice.track('microphone')]);
+
+        // The page went while the devices were asked: what they gave is stopped at once
+        const gone = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await gone.start();
+        gone.pause();
+        const resuming = gone.resume();
+        gone.close();
+        assert.deepEqual([(await resuming).ok, gone.has('microphone'), gone.media.given.filter((track) => !track.stopped)], [false, false, []]);
+    },
+
+    'the layout: a speaker with the camera off or coming back is their initials, never a picture; no tile of anybody without one': () => {
+        const off = stageLayout({ stage: stage({ speaker: { ...HOST, cameraOff: true }, cameras: [{ ...HOST, cameraOff: true }, CO_HOST, { kind: 'host', video: 'h:cid', away: true }] }), video: IN_HALL });
+        assert.deepEqual(off.main, { kind: 'person', video: 'h:anna', away: false });
+        assert.deepEqual(off.tiles, [{ key: 'host:h:ben', video: 'h:ben' }]);
+        assert.deepEqual(off.videos.cameras, ['h:ben'], 'nothing received for a host without a picture');
+        const away = stageLayout({ stage: stage({ speaker: { ...HOST, away: true }, cameras: [{ ...HOST, away: true }] }), video: IN_HALL });
+        assert.deepEqual([away.main, away.tiles, away.line], [{ kind: 'person', video: 'h:anna', away: true }, [], null]);
+        // A blocked one stays hidden, picture or not
+        assert.deepEqual(stageLayout({ stage: stage({ speaker: { ...HIDDEN, cameraOff: true } }), video: IN_HALL }).main, { kind: 'logo' });
+        // Without live video the person is still there: no video is needed for initials
+        assert.deepEqual(stageLayout({ stage: stage({ speaker: { ...HOST, cameraOff: true }, cameras: [] }), video: null }).main.kind, 'person');
+
+        assert.deepEqual(['Anna Host', 'anna', '#LXTXPK', 'Žofie de la Cruz', '  ', null, '山田 太郎'].map(initialsOf), ['AH', 'AN', 'LX', 'ŽC', '', '', '山太']);
+    },
+
+    'the panel: the speaker without a picture is drawn by initials, "Back in a moment" while their page comes back': async () => {
+        const off = await mounted({ answers: [{ stage: stage({ speaker: { ...HOST, cameraOff: true }, cameras: [{ ...HOST, cameraOff: true }] }) }] });
+        assert.equal(off.element.find(byClass('compete-live-stage__initials')).textContent, 'AH');
+        assert.equal(off.element.find(byClass('compete-live-stage__line')).hidden, true);
+        assert.deepEqual(off.video.last().cameras, []);
+        off.panel.unmount();
+
+        const away = await mounted({ answers: [{ stage: stage({ speaker: { ...HOST, away: true }, cameras: [{ ...HOST, away: true }] }) }] });
+        const line = away.element.find(byClass('compete-live-stage__line'));
+        assert.deepEqual([line.hidden, line.textContent], [false, 'stage_host_away']);
+        away.panel.unmount();
     },
 
     'the host publisher: a refused camera says why and keeps nothing; without a session nothing is published yet': async () => {

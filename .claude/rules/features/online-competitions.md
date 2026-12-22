@@ -32,7 +32,7 @@ Loaded when you read or edit online timing code (the round's Online timing page,
 compete page, the join link, review, control room, venue check-in). The design of record is
 `docs/features/online-competitions/` (README = design + §13 Jan's decisions, `implementation-plan.md`, **`STATUS.md` =
 the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join link + simple timer contract and its
-"As built" sections). Read the doc before changing behaviour; update both when behaviour changes.
+"As built" sections). Read the doc first; update both when behaviour changes.
 
 - **Online timing per round** (`online_round`; voter `ONLINE_ROUNDS_MANAGE` = `COMPETITION_EDIT` - **for every organiser
   since 2026-12-09, no flag**; the old `ONLINE_ROUNDS_FOR_ORGANISERS` is retired, `feature_flags.md`). Characterisation

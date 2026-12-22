@@ -41,5 +41,25 @@
                     <p class="small text-danger mb-0 mt-1" role="alert" data-online-console="talkError" hidden></p>
                     <p class="small mb-0 mt-1 online-talk-others" role="status" data-online-console="othersTalking" hidden></p>
                 </div>
+
+                {#-
+                    While the call is open: the bar the stage page has (online_stage/_call_bar.html.twig's look) - the
+                    microphone open or muted (the latch; Cmd/Ctrl+D) and a red Leave that hangs up; console_video.js
+                #}
+                {% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+                <div class="online-stage-bar online-stage-bar--{{ platform }}" role="toolbar" aria-label="{{ 'online_rounds.console.talk.title'|trans }}" data-online-console="bar" hidden>
+                    <span class="online-stage-bar__quality" data-online-console="barQuality" role="status" hidden></span>
+                    <div class="online-stage-bar__buttons">
+                        <button type="button" class="online-stage-bar__button" data-online-console="barMic">
+                            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-mic-fill is-on-icon"></i><i class="bi bi-mic-mute-fill is-off-icon"></i></span>
+                            <span class="online-stage-bar__label">{{ 'online_stage.me.unmute'|trans }}</span>
+                        </button>
+                        <button type="button" class="online-stage-bar__button online-stage-bar__button--leave" data-online-console="barLeave">
+                            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-telephone-x-fill"></i></span>
+                            <span class="online-stage-bar__label">{{ 'online_stage.bar.leave'|trans }}</span>
+                        </button>
+                    </div>
+                </div>
+                {{ include('online_stage/_leave_dialog.html.twig', {}, with_context: false) }}
             </div>
         </section>

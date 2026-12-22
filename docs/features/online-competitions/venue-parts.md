@@ -781,7 +781,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
 ### Who sees what
 
 - **Hosts**: `online_stage`, `/en/online-competitions/{competitionId}/stage`. Scenes with a preview ("Next") beside what
-  is on air, "Go live" / "Off air", microphone and camera, Share my screen, the slides, the people asked to the stage,
+  is on air, "Go live" / "Off air" (since #1138 "Put hosts on air" / "Take hosts off air"), microphone and camera, Share my screen, the slides, the people asked to the stage,
   the hosts' message form, counts (ready, solving, finished). Tabs Lounge - Stage - Moderation like the mockups.
 - **Puzzlers before the start**: the stage above the clock in the lobby; the round's clock and the countdown are always
   in front of it. At "10" it goes away by itself.
@@ -848,7 +848,9 @@ the hosts. Somebody still solving cannot be asked; the server refuses.
 - Several hosts may steer. The state has a number; a click made on an old one is refused and the page shows the new state
   - no two scenes fighting.
 - The host on air closes the page: after 30 s without them the scene falls to the next host with a camera, else to
-  "We'll be right back" with the event's logo. Slides stay.
+  "We'll be right back" with the event's logo. Slides stay. (Since 2026-12-22: a page that goes without the host's own
+  Leave is `away` for 25 s with their initials, an asked Leave goes at once, a hidden phone falls back at once - "As
+  built: the host stays on air".)
 - Between two rounds of a day the stage stays on; it belongs to the event day, like the hall.
 - "Off air" mutes the hosts for everybody at once (pages mute the element).
 - Guests without an account: nothing is different.
@@ -1255,6 +1257,131 @@ the live results.
   blocked the viewer: one statement per venue / people read - the cameras, the wall and the strip share it), Blocklist / PrivateProfile / Draft
   canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
   wall and the strip, both directions).
+
+### As built: the host stays on air (2026-12-22)
+
+Jan: "once I approve the video as host, navigating between pages or clicking for the controls should never stop the
+video" - Google Meet / Zoom reliability; and "a clear control to turn off camera and mute sound, go off air (the
+competition still runs), and a clear 'Leave' like hanging up in Google Meet". On air = the host's camera or microphone
+published on the stage, or the control room's call open. Device pickers, the mic meter, mirror and the co-host layout
+are the next pull request.
+
+- **The call bar** (`templates/online_stage/_call_bar.html.twig`, styles in `online_rounds.scss`): Meet's round buttons at
+  the bottom, a word under each and in the tooltip what it does to the others ("Turn the camera off - everybody sees your
+  camera off"); off = crossed icon, red-tinted (only "off" is red); Leave a red pill, last. Both icons stand in the
+  markup, every button keeps its width: nothing moves when toggling. Web: Meet's dark bar; iOS app: a floating glass bar
+  (FaceTime); Android app: a solid bar edge to edge; safe-area aware. **The page keeps room under it**: the bar's
+  own box (`bar_room.js` → `--online-stage-bar-room`: its height with the padding over the home indicator + how far the
+  iOS bar floats above the bottom - never the viewport, which a phone's collapsing address bar changes; again on every
+  resize of the bar or the window) + a little air is the body's bottom padding, on the stage and in the control room -
+  at 390 px the camera preview under "Everybody sees what you share…" scrolls above the bar. Walked at 390 px (stage:
+  web, iOS and Android looks, the two-line weak hint; control room with the call open): the end of the page 12 px above
+  the bar every time.
+  - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
+    off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
+    is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
+    about you too.
+  - **Microphone** (Cmd/Ctrl+D) and **Camera** (Cmd/Ctrl+E; never while typing - `call_keys.js`): the publication muted /
+    unmuted (`HostPublisher.camera()` / `setMuted()` = the SDK's disable…), never a leave and join; the track is kept, so
+    "on" is instant and asks for nothing.
+  - **Share** (computers only), **Hide me / Show me** (off the stage and back with the same devices - act leave + the
+    camera held / act join; the competition runs on; before the first join it reads "Join the stage"), **Leave** (the
+    video session ends at once: act leave + `left`, the hall left, the tracks stopped, the memory forgotten; asks
+    "Leave? You'll go off air." only while the others see or hear the host; then "You left the stage · Rejoin").
+  - Camera off = the phones draw the host's **initials** where the camera was (`StageOnAir` keeps a host with the
+    microphone alone; `OnlineStageView` marks the reference `cameraOff`; `stage_layout.js` → main `{kind: person}`,
+    no tile, nothing received; `stage_panel.js` / the hosts' preview) - never a frozen or black picture.
+  - The control room, while its call is open (`isCallOpen()`: the microphone published), has the same bar: the
+    microphone = "Keep talking" (the latch; Cmd/Ctrl+D), a red Leave that hangs up (asks only while the hall hears the host).
+- **Never off air by a click** (`assets/online/on_air_guard.js`, harness `online-on-air-guard-harness.mjs`): while on air
+  a link (`turbo:before-visit`), a form that would replace the page, the web's Back (`popstate`, `back_question.js`), the
+  apps' own Back (bridge `leave-guard`, shell 1.2.1+) and in the apps a `_blank` link to our site ask "You're on air.
+  Leaving this page takes you off air." - Stay (solid, focused) / Leave - in the page's own `<dialog>`
+  (`leave_question.js`), never `confirm()`; a reload or a closed tab gets the browser's own question (`beforeunload`).
+  Off air, or hidden ("Hide me"), nothing asks. The control room asks "Your call is open. Leaving this page closes your
+  call." - Leave drops the call, never silently.
+  **A Leave that does not take the page away** (a form sent offline: `turbo:submit-end` with an error; a visit Turbo
+  cancelled: the page still here `LEAVE_WAIT_MS` = 15 s later) holds again and tells the page (`onStay`: the stage beats,
+  back on the stage) - never a page left publishing without its guard; Rejoin and "Go back on air" re-arm it too. While
+  the Leave's page is on its way the 10 s beat stays silent (it would put the host back on the stage after `left`). A failed
+  visit is Turbo's full load of the address (the page goes), a refused form (422) is rendered (it goes). The web's Back
+  steps forward to this page before asking; a step the browser never makes stops counting after `RETURN_WAIT_MS` (1 s),
+  so it never swallows the next real Back.
+- **Per link** (old links keep working; `target="_blank"` only while on air, given back after):
+
+  | Page | Link | Web, on air | Apps, on air |
+  |---|---|---|---|
+  | Stage | breadcrumbs, the "Public broadcast" tab, other days (`data-on-air-new-tab`) | new tab | asks |
+  | Stage | the "Stage" tab itself (`aria-current`) | stays (a second stage page would take the host's place) | asks |
+  | Stage | site navigation, Back, anything else | asks | asks |
+  | Control room | every tool (`data-online-tool`: Settings, Round Stopwatch, Displays, Accuracy, Giveaways, Review, Desk, Online timing, Message, Analytics studio, Stopwatch screen, Stage) | new tab | asks (`_blank` ones too) |
+  | Control room | `#online-messages` | a jump within the page | a jump within the page |
+  | both | tab bar, push taps, the shell's own menu | not on the web | **open**: the shell starts those visits, no page event comes - the grace + "Go back on air" are the net |
+- **A page that goes without an asked Leave is `away`, not gone** (`StagePresence::AWAY_GRACE_MS` = 25 s): `pagehide` /
+  the controller's end while on air send `act: away` (keepalive) with what was on. The host's reference stays (`away`:
+  their initials, "Back in a moment") until the grace ends or the page beats again; an asked Leave (`left`) goes at
+  once. A page back after a reload beats nothing before "Go back on air", so it never ends its own grace with a
+  "nothing on" beat. Why 25 s: in the walk (below) a reloaded page offered "Go back on air" after 0.7 s and the camera
+  was back on a puzzler's phone 5.6 s after the reload, the phone showing the initials and "Back in a moment" from 2.4 s,
+  never "We'll be right back"; a phone on mobile data, a slower tap or an app's cold start need seconds more. Longer
+  would keep a host who really went on everybody's screen as initials; it stays under `GONE_AFTER_MS` (30 s, a page
+  that dies without a word).
+  The two readers of `StagePresence` are `OnlineStageActController` and `OnlineStageView` - the lounge, `LostStudioGuests`
+  and `OnlinePresence::GONE_AFTER_MS` (62 s, participants) never read it.
+  **Two pages of one host** (a duplicated tab, the old tab of a reload): every act carries the page's random `tab` (a
+  UUIDv7 per page load, nothing of ours); a beat stores it, and `away` / `left` count only from the page that beat last
+  (or when either side says no tab - a page of the release before). So the old tab's keepalive `away` arriving after the
+  reloaded page's first beat changes nothing (pinned in `StagePresenceTest`), and a duplicated tab closing never takes
+  the live one off the stage. Two pages beating at once: the last write wins until the next beat (telemetry). A page
+  brought back from the back-forward cache (`pageshow` persisted) or beating again tells its next going again.
+- **"Go back on air"** (`stage_memory.js`, sessionStorage per tab, 12 h, this day only): camera on/off, microphone muted or
+  not, hidden or not, written at every change of the host's own buttons, forgotten at Leave. After a reload the page shows
+  one big "Go back on air" (a camera needs a tap) that brings back exactly that; without a memory but still listed on air
+  (another tab, the app's page process gone) the same button with the microphone **muted** - never open by surprise.
+- **A phone hiding the page** (`host_away.js`; the iOS background research of 2026-12-22): iOS mutes a hidden page's camera
+  (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when hidden **and** the
+  platform stopped the camera (track `muted` / `ended`; on a phone - `mobile_device.js`: `userAgentData.mobile`, else an
+  iPhone / Android phone user agent; never an iPad or a touch laptop - also a host with the camera off): the
+  microphone is **stopped** (the orange dot goes, the phone may let the page sleep), the camera's publication held, and a
+  keepalive beat says nothing is on - the stage falls back at once (another host, or "We'll be right back"). A computer
+  behind another tab stays on air, as in Meet. Back within `AUTO_BACK_MS` (50 s, under the iPhone's one-minute re-prompt):
+  by itself after 2 s (the camera taken again if still muted, a new microphone muted as it was); later, or refused: the
+  "Go back on air" tap. `HostPublisher.published()` now means a live track (an ended camera no longer beats "camera on",
+  and its tap takes a new camera instead of "turning it off"); `resume()` runs one at a time (the recheck and a tap
+  together take one microphone), and what the devices give after the page went is stopped. The control room's call: a phone hiding the page turns
+  "Keep talking" off (push-to-talk already lets go on hidden/blur); `beeps.js` / the lounge's analysers resume WebKit's
+  `interrupted` like `suspended`.
+- **The connection, for real** (`connection_quality.js` in `realtimekit_session.js`, replacing the constant `good`):
+  RealtimeKit's own `mediaScoreUpdate` (under 5 = poor), `poorConnection`, the socket and the sending transport (down =
+  "Reconnecting…"); poor at once, good again only after 10 s without a poor score, asked again by a timer. A small line
+  in the bar: "Good connection" / "Weak connection - you may freeze for others. Close other tabs or move closer to the
+  Wi-Fi." / "Reconnecting…". The puzzler's video status reads the same value (`compete_video.js`: weak for poor / lost).
+- **Open**: visits the shells start (tab bar, push taps) and the Android app's tab switch (no `visibilitychange` there)
+  need a shell signal; a real iPhone / Android walk of hidden + return (the checklist of the research: re-prompt after a
+  minute, Control Center, App Switcher, the silent switch); the control room's unlatched microphone still captures (muted,
+  not stopped); `beeps.resume()` is not called on return yet (the compete page, next PR).
+- **The walk** (2026-12-22, headless Chrome with a fake camera, RealtimeKit's dev app, a host at 1440 px and 390 px +
+  a puzzler phone): breadcrumb → a new tab, the video on; the "Puzzle" link → the question, Stay keeps the video; a
+  reload → the browser's own question, then as above; Cmd+D / Cmd+E and the buttons (the puzzler sees the initials);
+  Hide me → the stage falls back, Show me → back; Leave → asks, "We'll be right back" on the phone 1 s later, "You
+  left the stage · Rejoin", the next link asks nothing; states kept across a reload ("comes back muted"); the control
+  room's bar, its question and the hang-up; the bar's iOS and Android looks at 390 px (app user agents). Hidden
+  (emulated - headless Chrome cannot hide a tab: `visibilityState` + `visibilitychange`; iOS = the live camera
+  reporting `muted` with a `mute` event, Android = the camera stopped with its `ended` event): a computer with a live
+  camera stays on air; iOS and Android → the all-off beat at once, the microphone stopped, the phone at "We'll be
+  right back"; iOS giving the camera back while hidden → only a new microphone on return, still muted after 2 s → a
+  fresh camera; Android → a fresh camera; back after 5 s → on air again ~2 s after showing, by itself, several times
+  in a row; back after 56 s → the "Go back on air" tap. Once, in the first long session, the camera taken again after
+  that tap reached nobody (the phone's video element had a live track and no frames, also after the phone's reload);
+  the same order (a short away, then 56 s and the tap) repeated three times with the sender's statistics watched: the
+  host's frames always went out, the phone showed the host again within 8 s twice, once its stage read came later
+  (still "We'll be right back" 8 s after the tap, right on the next read) - in `docs/TODO.md`.
+- Tests: `StagePresenceTest` (the grace, only the page that beat last may go, the stale keepalive), `StageOnAirTest` (a
+  reloading host holds the stage behind one who is there), `OnlineStageEndpointsTest` (`cameraOff`, `away` +
+  `changesAtMs`, `left` = break, another tab's `left` ignored), `OnlineOnAirGuardScriptTest` (guard with the real Turbo,
+  a failed or cancelled Leave, the Back that never returns, away + back, phone or not, room for the bar, memory,
+  quality, keys, the question), `online-stage-harness.mjs` (publisher: mute instead of unpublish, ended / muted tracks,
+  pause / resume, two resumes at once; the `person` layout and panel).
 
 ## 4. Part F - lounge, chat, tables, moderation
 

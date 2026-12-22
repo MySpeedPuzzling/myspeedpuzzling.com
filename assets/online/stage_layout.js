@@ -13,8 +13,10 @@
  *   scene,           // 'host' | 'presentation' | 'results' | 'break' | 'live' | null
  *   main,            // {kind: 'video', video} | {kind: 'slide', slide} | {kind: 'results'} | {kind: 'break'} | {kind: 'logo'}
  *                    // | {kind: 'live'} (the hosts' tiles, the puzzle cameras and the live results together)
+ *                    // | {kind: 'person', video, away} (the speaker without a picture - `cameraOff` or `away` on the
+ *                    //   reference: their initials, initialsOf(); away = "back in a moment")
  *   tiles,           // [{key, video, guest?}] - the smaller cameras beside the main part (hosts', then the spotlight's
- *                    //   guests - `guest: true`), the main one never twice
+ *                    //   guests - `guest: true`), the main one never twice, never one without a picture
  *   puzzles,         // [{key, video}] - Live only: the puzzle cameras of people still solving, at most `puzzleSlots`
  *   videos,          // {cameras: [ids], screen: id|null} - what the page's video should receive for this layout
  *   line,            // null | 'video_down' - "Video can't be reached. Slides and messages still work."
@@ -49,7 +51,26 @@ function refOf(value) {
         kind: value.kind,
         video: typeof value.video === 'string' && value.video !== '' ? value.video : null,
         hidden: value.hidden === true,
+        // A host on the stage with no picture now: the camera turned off, or the page coming back after a reload
+        noPicture: value.cameraOff === true || value.away === true,
+        away: value.away === true,
     };
+}
+
+/**
+ * A host without a picture is drawn by the initials of their name ("Anna Host" → "AH", "#LXTXPK" → "LX") - '' without
+ * a name: the page draws a person's outline instead
+ */
+export function initialsOf(name) {
+    const words = String(name ?? '').replace(/^#/, '').trim().split(/\s+/).filter((word) => word !== '');
+
+    if (words.length === 0) {
+        return '';
+    }
+
+    const letters = words.length === 1 ? [...words[0]].slice(0, 2) : [[...words[0]][0], [...words[words.length - 1]][0]];
+
+    return letters.join('').toLocaleUpperCase();
 }
 
 function slideOf(value) {
@@ -128,6 +149,10 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         main = { kind: 'break' };
     } else if (scene === 'live') {
         main = { kind: 'live' };
+    } else if (visible(speaker) && speaker.noPicture) {
+        // Camera off or coming back: their initials, never a frozen or black picture - the voice goes on
+        main = { kind: 'person', video: speaker.video, away: speaker.away };
+        mainVideo = speaker.video;
     } else if (visible(speaker)) {
         main = { kind: 'video', video: speaker.video, screen: false };
         mainVideo = speaker.video;
@@ -145,7 +170,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         .filter((ref) => ref !== null && ref.kind === 'participant' && visible(ref))
         .slice(0, MAX_GUESTS);
     const tiles = scene === 'break' ? [] : [
-        ...cameras.filter((ref) => ref.video !== mainVideo).slice(0, MAX_TILES),
+        ...cameras.filter((ref) => ref.video !== mainVideo && !ref.noPicture).slice(0, MAX_TILES),
         ...guests.filter((ref) => ref.video !== mainVideo),
     ].map((ref) => ({ key: `${ref.kind}:${ref.video}`, video: ref.video, ...(ref.kind === 'participant' ? { guest: true } : {}) }));
     // The puzzle cameras: the Live scene's alone - and never of a camera the hall does not have

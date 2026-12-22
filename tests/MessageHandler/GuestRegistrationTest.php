@@ -92,7 +92,7 @@ final class GuestRegistrationTest extends KernelTestCase
         // What the organiser does later reaches the guest too - at the address they confirmed, not the one in the sheet
         $this->database->executeStatement('UPDATE competition_participant SET email = ? WHERE name = ?', ['typed@example.com', 'Robin Reed']);
         $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $this->participantOf('Robin Reed')));
-        self::assertSame(self::EMAIL, array_last($this->mails())?->getTo()[0]->getAddress());
+        self::assertSame(self::EMAIL, array_last($this->mails())->getTo()[0]->getAddress());
         self::assertGreaterThan(4, count($this->mails()));
     }
 

@@ -2541,6 +2541,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Insights → Pairs and teams: the latest line-ups first, 5 pairs and 5 teams and the rest under "Show 10 more", find
       someone / set up a team, the comparison with the solo paces behind a switch that is off. Tell Allison once it is
       live (MSP #753, follow-up F393).
+- [ ] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
+      scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
+      F397).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

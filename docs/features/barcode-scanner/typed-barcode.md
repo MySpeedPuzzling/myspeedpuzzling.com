@@ -38,4 +38,5 @@ And: no card in a card in a card. The question about a shared barcode is a plain
   refused after that leaves the proposal with the moderators, as with every link of this form.
 
 Tests: `AddFormTypedBarcodeScriptTest`, `TypedBarcodeCheckTest`, `ScanSuggestionsControllerTest`,
-`LinkEanToPuzzleHandlerTest`, `SearchPuzzleByEanControllerTest`, `PuzzleAddControllerTest`.
+`LinkEanToPuzzleHandlerTest`, `AddFormTypedBarcodeTest` (the page, the switch, six languages),
+`RecordScannedBarcodeControllerTest`.

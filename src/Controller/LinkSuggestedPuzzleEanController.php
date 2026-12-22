@@ -101,7 +101,8 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
         }
 
         try {
-            $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $ean->normalized(), $alsoOnOtherPuzzles, $proposeOnly));
+            // With its leading zeros: a UPC-A like 036000291452 is no barcode without them, the handler refused it
+            $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $ean->digits, $alsoOnOtherPuzzles, $proposeOnly));
         } catch (HandlerFailedException $e) {
             $reason = match (true) {
                 $e->getPrevious() instanceof EanAlreadyAssigned => 'already_assigned',

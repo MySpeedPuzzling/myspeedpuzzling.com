@@ -192,6 +192,42 @@ final class ScanSuggestionsControllerTest extends WebTestCase
         self::assertSame('not_suggested', $data['error'] ?? null);
     }
 
+    public function testAUpcStartingWithAZeroIsProposedToo(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $puzzle = $this->puzzle('Dunster, Somerset');
+
+        self::assertSame(['linked' => true], $this->link($puzzle, '036000291452', proposeOnly: true));
+        $proposals = self::getContainer()->get(EntityManagerInterface::class)->getRepository(PuzzleChangeRequest::class)->findBy(['puzzle' => $puzzle]);
+        self::assertSame(['36000291452'], array_map(static fn (PuzzleChangeRequest $proposal): null|string => $proposal->proposedEan, $proposals));
+    }
+
+    /**
+     * 12 and 8 digits typed with "Find" (typed-barcode.md): the same code with and without its leading zeros is one code -
+     * a false miss would propose what the puzzle already has, or add the puzzle twice
+     */
+    public function testAShortCodeIsFoundAndNeverProposedAgainWhicheverWayItIsStored(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $codes = [
+            ['625012850605', ['625012850605', '0625012850605']],
+            ['0036000291452', ['036000291452', '0036000291452']],
+            ['96385074', ['96385074', '0000096385074']],
+            ['0000012345670', ['12345670', '0000012345670']],
+        ];
+
+        foreach ($codes as [$stored, $typed]) {
+            $puzzle = $this->puzzle('Short code ' . $stored, ean: $stored);
+
+            foreach ($typed as $code) {
+                self::assertSame([$puzzle], array_column($this->lookup($code)['puzzles'], 'id'), "{$code} typed, {$stored} stored");
+                self::assertSame(['linked' => true], $this->link($puzzle, $code, proposeOnly: true), "{$code} linked, {$stored} stored");
+            }
+
+            self::assertCount(0, self::getContainer()->get(EntityManagerInterface::class)->getRepository(PuzzleChangeRequest::class)->findBy(['puzzle' => $puzzle]), $stored);
+        }
+    }
+
     public function testTheLinkNeedsItsToken(): void
     {
         $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');

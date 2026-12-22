@@ -56,7 +56,7 @@ store's cut and taxes are ours. They come from the revenue ledger ([revenue.md](
 payment's `external_id` (`apple:…` / `google:…`) in `affiliate_payout.stripe_invoice_id`.
 
 - Only payments that reached the ledger once the player was a supporter, and at most 3 days ago: nothing from before the
-  referral (or before this was built) is ever booked. A free trial is no payment.
+  referral is ever booked, and from before this was built only those three days. A free trial is no payment.
 - **Currency:** CZK, EUR and USD stay as paid; every other currency is converted to EUR through the ledger's CZK amount
   (`StorePayoutAmount`), so payouts by hand stay in three currencies.
 - **Refund:** a share still pending is deleted (`TakeBackStoreReferralPayout`); one already paid out stays and a warning goes

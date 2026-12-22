@@ -58,6 +58,14 @@ final readonly class StorePayments
             $minorUnits = self::minorUnits($currency);
             $paidAt = (new DateTimeImmutable('@' . intdiv((int) $transaction['purchaseDate'], 1000)))->setTimezone(new DateTimeZone('UTC'));
 
+            // The transaction says itself when it was returned. The subscription keeps only the first revocation of its
+            // whole life (StoreSubscription::rememberRevocation()): it returned the payment before it, not a later one
+            if (is_numeric($transaction['revocationDate'] ?? null)) {
+                $revokedAt = (new DateTimeImmutable('@' . intdiv((int) $transaction['revocationDate'], 1000)))->setTimezone(new DateTimeZone('UTC'));
+            } elseif ($revokedAt !== null && $revokedAt < $paidAt) {
+                $revokedAt = null;
+            }
+
             return [
                 'externalId' => 'apple:' . $transaction['transactionId'],
                 'source' => RevenueSource::AppStore,
@@ -67,8 +75,7 @@ final readonly class StorePayments
                 'currency' => $currency,
                 'minorUnits' => $minorUnits,
                 'interval' => $interval,
-                // The chain keeps an old revocation for good: it returned the payment before it, not a later one
-                'revokedAt' => $revokedAt !== null && $revokedAt >= $paidAt ? $revokedAt : null,
+                'revokedAt' => $revokedAt,
             ];
         }
 

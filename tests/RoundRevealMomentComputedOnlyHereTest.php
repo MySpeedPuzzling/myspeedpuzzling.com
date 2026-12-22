@@ -35,6 +35,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Value/RecapProgress.php' => 'Whether a recap is opened right after the time was saved (the level-up celebration) - no round, no reveal moment.',
         'src/Services/Sandbox/SandboxPeople.php' => 'Sandbox only: made-up players\' sign-up moments - no round, no reveal moment.',
         'src/Query/GetStoreSubscriptionsToReconcile.php' => 'In-app store billing reconcile: a store notification still unprocessed after 10 minutes counts as stuck - no round, no reveal moment.',
+        'src/Query/Revenue/GetStoreReferralPayoutWork.php' => 'Referral shares of store payments: a payment recorded up to 15 minutes before its referral still counts - no round, no reveal moment.',
         'src/Query/GetTimeProposals.php' => 'The judge page lists proposals decided in the last 10 minutes next to the pending ones - no round start, no reveal moment.',
         'src/Query/GetVenueEvents.php' => 'The online venue: which event a check-in goes to - its rounds\' window opens hours before the first start and closes hours after the last end (start + time limit) - no reveal moment, nothing of a puzzle.',
         'src/Query/GetExpiredOnlineSlides.php' => 'The stage\'s slides (venue-parts.md §3) go 30 days after the event\'s last round (start + limit) - a prune, no reveal moment.',

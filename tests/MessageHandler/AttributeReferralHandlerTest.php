@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
-use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\Referral;
 use SpeedPuzzling\Web\Exceptions\ReferralNotFound;
 use SpeedPuzzling\Web\Message\AttributeReferral;
@@ -120,7 +119,7 @@ final class AttributeReferralHandlerTest extends KernelTestCase
 
     private function link(string $code, string $when): void
     {
-        $this->messageBus->dispatch(new RememberReferral(self::VISITOR, $code, ReferralSource::Link, self::at($when)));
+        $this->messageBus->dispatch(new RememberReferral(self::VISITOR, $code, ReferralSource::Link, TestClock::now()->modify($when)));
     }
 
     private function code(string $code, string $playerId = self::VISITOR): void
@@ -142,10 +141,5 @@ final class AttributeReferralHandlerTest extends KernelTestCase
         } catch (ReferralNotFound) {
             return null;
         }
-    }
-
-    private static function at(string $when): DateTimeImmutable
-    {
-        return TestClock::now()->modify($when);
     }
 }

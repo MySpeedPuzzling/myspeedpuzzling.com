@@ -100,21 +100,32 @@ final class StoreReferralTest extends KernelTestCase
         $this->syncRevenue();
         self::assertNotNull($this->payout('apple:tx-1'));
 
-        $this->refunded(TestClock::now());
+        // The subscription remembers this first return for the rest of its life
+        $this->rememberFirstRevocation(TestClock::now());
+        $this->paid('tx-1', 'EUR', 6990, TestClock::now(), returnedAt: TestClock::now());
         $this->syncRevenue();
         self::assertNull($this->payout('apple:tx-1'));
 
-        // Bought again: the old refund is not this payment's
+        // Bought again: the old return is not this payment's
         $this->paid('tx-2', 'EUR', 6990, TestClock::now()->modify('+1 day'));
         $this->syncRevenue();
-        $again = $this->payout('apple:tx-2');
-        self::assertNotNull($again);
+        self::assertNotNull($this->payout('apple:tx-2'));
 
-        $again->markAsPaid(TestClock::now());
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
-        $this->refunded(TestClock::now()->modify('+2 days'));
+        // …and returned again: only the transaction itself says so
+        $this->paid('tx-2', 'EUR', 6990, TestClock::now()->modify('+1 day'), returnedAt: TestClock::now()->modify('+2 days'));
         $this->syncRevenue();
-        self::assertNotNull($this->payout('apple:tx-2'), 'the money left - a person decides');
+        self::assertNull($this->payout('apple:tx-2'));
+
+        $this->paid('tx-3', 'EUR', 6990, TestClock::now()->modify('+3 days'));
+        $this->syncRevenue();
+        $paidOut = $this->payout('apple:tx-3');
+        self::assertNotNull($paidOut);
+
+        $paidOut->markAsPaid(TestClock::now());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->paid('tx-3', 'EUR', 6990, TestClock::now()->modify('+3 days'), returnedAt: TestClock::now()->modify('+4 days'));
+        $this->syncRevenue();
+        self::assertNotNull($this->payout('apple:tx-3'), 'the money left - a person decides');
     }
 
     public function testWhatWasPaidBeforeAnybodySentThePlayerIsNobodys(): void
@@ -158,15 +169,15 @@ final class StoreReferralTest extends KernelTestCase
     }
 
     /** @param int $price thousandths, as Apple sends it */
-    private function paid(string $transactionId, string $currency, int $price, DateTimeImmutable $at): void
+    private function paid(string $transactionId, string $currency, int $price, DateTimeImmutable $at, null|DateTimeImmutable $returnedAt = null): void
     {
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE store_subscription SET last_snapshot = :snapshot WHERE store_key = :key', [
-            'snapshot' => json_encode(['transaction' => ['transactionId' => $transactionId, 'price' => $price, 'currency' => $currency, 'purchaseDate' => $at->getTimestamp() * 1000]], JSON_THROW_ON_ERROR),
+            'snapshot' => json_encode(['transaction' => ['transactionId' => $transactionId, 'price' => $price, 'currency' => $currency, 'purchaseDate' => $at->getTimestamp() * 1000] + ($returnedAt !== null ? ['revocationDate' => $returnedAt->getTimestamp() * 1000] : [])], JSON_THROW_ON_ERROR),
             'key' => self::KEY,
         ]);
     }
 
-    private function refunded(DateTimeImmutable $at): void
+    private function rememberFirstRevocation(DateTimeImmutable $at): void
     {
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE store_subscription SET revoked_at = :at WHERE store_key = :key', [
             'at' => $at->format('Y-m-d H:i:s'),

@@ -102,6 +102,9 @@ final class CollectionLibrariansTest extends WebTestCase
         $tokens = $this->tokens($browser, self::OTHER_COLLECTION);
         self::assertSame($nothing, $this->tryEverything($browser, self::OTHER, $tokens, $loanId), 'A librarian of another collection got in.');
         self::assertFalse($this->opens($browser));
+        // "Stop looking after it" of somebody who does not: the answer would name the collection
+        $browser->request('POST', '/en/collection/' . self::COLLECTION . '/librarians/' . self::OTHER . '/remove', ['_token' => $tokens['organization']]);
+        self::assertResponseStatusCodeSame(404);
 
         // The page was open when the team took them off
         $browser->restart();

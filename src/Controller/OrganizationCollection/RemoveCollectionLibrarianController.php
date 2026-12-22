@@ -49,7 +49,12 @@ final class RemoveCollectionLibrarianController extends AbstractController
         $collection = $this->collectionRepository->get($collectionId);
         $isTeam = $this->isGranted(CollectionVoter::GOVERN, $collection);
 
-        if ($player === null || ($isTeam === false && strtolower($playerId) !== $player->playerId)) {
+        // Outside the team only a librarian of this very collection, themselves - the answer names the collection
+        $isLibrarianThemselves = $isTeam === false && $player !== null
+            && strtolower($playerId) === $player->playerId
+            && $this->isGranted(CollectionVoter::LOOK_AFTER, $collection);
+
+        if ($player === null || ($isTeam === false && $isLibrarianThemselves === false)) {
             throw new CollectionNotFound();
         }
 

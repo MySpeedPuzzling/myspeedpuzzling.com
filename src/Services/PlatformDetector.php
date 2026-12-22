@@ -33,6 +33,12 @@ final readonly class PlatformDetector
      */
     public const string PICTURE_SHARE_COMPONENT = 'picture-share';
 
+    /**
+     * The first app version sent to the stores with the referral program (its code field on the paywall, its page and
+     * its menu item) described in the notes for the reviewer: new business in an app comes with a reviewed version (D7).
+     */
+    public const string REFERRAL_PROGRAM_APP_VERSION = '1.3.1';
+
     public function __construct(
         private RequestStack $requestStack,
         private StoreBillingSettings $storeBillingSettings,
@@ -170,6 +176,23 @@ final readonly class PlatformDetector
     {
         return $this->hasBridgeComponent(self::STORE_SUBSCRIPTION_COMPONENT)
             && $this->storeBillingSettings->sellsIn($this->detect());
+    }
+
+    /**
+     * Whether the referral program is shown here: the web, and an app that sells membership from the version on it was
+     * reviewed with (docs/features/referral-program.md "In the apps"). Older apps remember links all the same.
+     */
+    public function showsReferralProgram(): bool
+    {
+        if ($this->isWeb()) {
+            return true;
+        }
+
+        $version = self::appVersion((string) $this->requestStack->getCurrentRequest()?->headers->get('User-Agent', ''));
+
+        return $version !== null
+            && version_compare($version, self::REFERRAL_PROGRAM_APP_VERSION, '>=')
+            && $this->sellsInApp();
     }
 
     /**

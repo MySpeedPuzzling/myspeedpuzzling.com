@@ -7575,6 +7575,10 @@ account_activity:
         account_deletion_requested: "Kontolöschung angefordert"
         sign_in_code_used: "Mit einem per E-Mail gesendeten Code angemeldet"
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
+        admin_two_factor_enabled: "Zwei-Faktor-Anmeldung für Admins aktiviert"
+        admin_two_factor_passed: "Zwei-Faktor-Code für Admins akzeptiert"
+        admin_two_factor_failed: "Falscher Zwei-Faktor-Code für Admins eingegeben"
+        admin_two_factor_reset: "Zwei-Faktor-Anmeldung für Admins zurückgesetzt"
 
 account_deletion:
     store_notice:

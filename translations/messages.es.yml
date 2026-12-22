@@ -7576,6 +7576,10 @@ account_activity:
         account_deletion_requested: "Eliminación de cuenta solicitada"
         sign_in_code_used: "Inicio de sesión con un código enviado por correo"
         sign_in_code_failed: "Código de acceso incorrecto"
+        admin_two_factor_enabled: "Verificación en dos pasos de administrador activada"
+        admin_two_factor_passed: "Código de dos pasos de administrador aceptado"
+        admin_two_factor_failed: "Código de dos pasos de administrador incorrecto"
+        admin_two_factor_reset: "Verificación en dos pasos de administrador restablecida"
 
 account_deletion:
     store_notice:

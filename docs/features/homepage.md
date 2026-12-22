@@ -43,8 +43,9 @@ the separate scoreboard and its count-up animation, the old "Your next puzzle co
 - The wall leaves out licensed-character art (`GetShowcaseCovers`), unapproved and hidden puzzles and hidden images.
   Five rows of six different covers (`CommunityShowcase::wall(WALL_ROWS_WEB)`, the apps' guest Home four), repeated
   only when the catalogue has fewer than 30 covers.
-- "Today in the community" shows a puzzle's cover only once it is approved and its image not held back - else the
-  placeholder; the solve itself stays.
+- "Today in the community" shows a puzzle's cover unless its image is held back (the placeholder then; the solve
+  itself stays). A puzzle not approved yet shows its cover too, like its own page (Jan, 2026-12-22; 12-08 to 12-22 it
+  was the placeholder) - the wall still takes approved puzzles only.
 - SEO: the page `<title>` and meta description are unchanged (Jan, 2026-12-07). The H1 no longer says "speed puzzling";
   the title tag and the "What Is Speed Puzzling?" H2 still do. Every internal link the old SEO sections carried stays
   (`HomepageControllerTest::testTheHomepageKeepsItsInternalLinks`). Check the query "speed puzzling" (670 clicks,

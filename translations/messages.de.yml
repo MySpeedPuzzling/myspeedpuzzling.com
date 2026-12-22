@@ -2486,6 +2486,7 @@ badges:
     "not_found": "Noch kein Puzzle hat den Barcode %ean%. Suchen Sie Ihres nach dem Namen oder fügen Sie es neu hinzu. Den Barcode behalten wir in beiden Fällen."
     "change_number": "Nummer ändern"
     "proposed": "Wir schlagen den Barcode %ean% für dieses Puzzle vor. Ein Moderator prüft ihn."
+    "decline": "Nicht vorschlagen"
   "shared_code":
     "not_this": "Nicht dieses?"
     "several": "%count% Puzzles haben diesen Barcode. Welches haben Sie?"

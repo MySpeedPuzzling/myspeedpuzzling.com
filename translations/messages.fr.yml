@@ -2524,6 +2524,7 @@ competition_referees:
     "not_found": "Aucun puzzle n'a encore le code-barres %ean%. Cherchez le vôtre par nom ou ajoutez-le comme nouveau. Nous gardons le code-barres dans les deux cas."
     "change_number": "Modifier le numéro"
     "proposed": "Nous proposerons le code-barres %ean% pour ce puzzle. Un modérateur le vérifiera."
+    "decline": "Ne pas le proposer"
   "shared_code":
     "not_this": "Pas celui-ci ?"
     "several": "%count% puzzles portent ce code-barres. Lequel avez-vous ?"

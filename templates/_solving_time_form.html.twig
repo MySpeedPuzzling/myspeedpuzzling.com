@@ -139,6 +139,7 @@
              data-time-form-autocomplete-not-found-message-value="{{ (typed_barcode ? 'scan.typed.not_found' : 'scan.puzzle_form.not_found')|trans }}"
              {% if typed_barcode %}data-time-form-autocomplete-missed-code-texts-value="{{ {
                  proposed: 'scan.typed.proposed'|trans,
+                 decline: 'scan.typed.decline'|trans,
                  changeNumber: 'scan.typed.change_number'|trans,
              }|json_encode }}"{% endif %}
              data-time-form-autocomplete-multiple-brands-message-value="{{ 'scan.puzzle_form.multiple_brands'|trans }}"

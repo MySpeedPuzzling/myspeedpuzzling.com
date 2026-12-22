@@ -32,6 +32,11 @@ And: no card in a card in a card. The question about a shared barcode is a plain
 - **Nothing chosen yet:** as before (brand by prefix, the new puzzle's fields, the code in the EAN field), and the code is
   remembered. An existing puzzle picked by name then gets it as a change request, said under the puzzle.
 - **A puzzle already chosen or a new name typed:** it stays, brand included. An existing one gets the code proposed.
+- **A puzzle the last code put there does not stay** (found, or tapped in "Is it this one?"): a second, unknown code is on
+  another box, so the puzzle goes, "no puzzle has it" shows, and nothing is proposed for the first one.
+- "Don't suggest it" under the notice turns the proposal down, also for whatever puzzle is picked next.
+- One barcode proposal of a puzzle waits at a time (`GetPendingPuzzleProposals::locks()`, the rule of "Suggest a change"):
+  while one does, a further code is not sent to the queue. Approving two would keep only the second one's code.
 - A suggested puzzle ("Is it this one?") keeps its own way: the server itself matched it, so its code is linked as before.
 - The code is not proposed when the player changed or emptied the EAN field after the lookup.
 - Sent beside the save, never blocking it: `link_suggested_puzzle_ean` with `proposeOnly` (`LinkEanToPuzzle`). A save

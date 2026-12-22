@@ -1365,6 +1365,7 @@ export default class extends Controller {
         // empty meanwhile, and for good when the lookup failed (no connection), whatever scan button was tapped again
         this._closeScanner();
 
+        const puzzleOfLastCode = this._puzzleOfLastCode();
         // A new scan forgets what the last one suggested
         this._clearMissSuggestions();
 
@@ -1396,6 +1397,12 @@ export default class extends Controller {
         this._hideScanStatus();
 
         try {
+            // The chosen puzzle came from the last code and this one is on another box: it is not the player's own pick,
+            // and the code must not be proposed for it
+            if (data.puzzles.length === 0 && this._missedCodeOn(ean) && puzzleOfLastCode !== null && this.puzzleTarget.value === puzzleOfLastCode) {
+                this.puzzleTarget.tomselect.clear();
+            }
+
             // Handle response based on number of puzzles and brands found
             // The code on the box, where the server repaired a misread
             const code = data.correctedEan ?? ean;
@@ -1600,6 +1607,15 @@ export default class extends Controller {
             && Boolean(this.missedCodeTextsValue.proposed) && checkTypedBarcode(ean).state === 'complete';
     }
 
+    // The puzzle in the form when the last scan or typed number put it there, not the player
+    _puzzleOfLastCode() {
+        const value = this.puzzleTarget.value;
+        const shared = this._sharedCode;
+        const found = shared && !shared.naming && shared.chosen === value && shared.puzzles.some((puzzle) => puzzle.id === value);
+
+        return value !== '' && (found || this._missedCode?.suggested === value) ? value : null;
+    }
+
     _keepPuzzleWithMissedCode(ean) {
         this._fillCode(ean);
 
@@ -1653,8 +1669,20 @@ export default class extends Controller {
 
         this._pendingLink = { puzzleId: value, ean: missed.ean, proposeOnly: true };
         const text = this.missedCodeTextsValue.proposed.replace('%ean%', missed.ean);
-        this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'missed-code-proposed').append(this._sharedLine(text, 'small text-muted'));
+        const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'missed-code-proposed');
+        const decline = this._sharedButton('decline', 'btn btn-link shared-code__link', () => this._declineMissedCode());
+        decline.textContent = this.missedCodeTextsValue.decline ?? '';
+        panel.append(this._sharedLine(text, 'small text-muted'), decline);
         this._saySharedCode(text);
+    }
+
+    // The code was of another box (or mistyped): it goes nowhere, whatever puzzle is picked next
+    _declineMissedCode() {
+        this._missedCode = null;
+        this._pendingLink = null;
+        this._missGeneration++;
+        this._clearSharedCode();
+        this.element.querySelector('[data-controller~="typed-barcode"]')?.focus({ preventScroll: true });
     }
 
     // An existing puzzle is the player's answer: Open Icecat has nothing to add

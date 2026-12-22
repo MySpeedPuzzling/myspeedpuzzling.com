@@ -2496,6 +2496,7 @@ badges:
     "not_found": "Ningún puzzle tiene todavía el código de barras %ean%. Busca el tuyo por nombre o añádelo como nuevo. Guardaremos el código en ambos casos."
     "change_number": "Cambiar el número"
     "proposed": "Propondremos el código de barras %ean% para este puzzle. Un moderador lo revisará."
+    "decline": "No proponerlo"
   "shared_code":
     "not_this": "¿No es este?"
     "several": "%count% puzzles tienen este código de barras. ¿Cuál tienes?"

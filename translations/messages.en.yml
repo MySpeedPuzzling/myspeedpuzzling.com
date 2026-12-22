@@ -2999,6 +2999,7 @@ scan:
         not_found: "No puzzle has the barcode %ean% yet. Look for yours by name, or add it as new. We'll keep the barcode either way."
         change_number: "Change the number"
         proposed: "We'll suggest the barcode %ean% for this puzzle. A moderator will check it."
+        decline: "Don't suggest it"
     shared_code:
         not_this: "Not this one?"
         several: "%count% puzzles share this barcode. Which one do you have?"

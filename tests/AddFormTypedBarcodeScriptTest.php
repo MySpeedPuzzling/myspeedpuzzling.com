@@ -122,7 +122,7 @@ final class AddFormTypedBarcodeScriptTest extends TestCase
             ], $this->missed());
 
             self::assertIsString($missed['message'], $how);
-            self::assertSame(['missed-code-proposed', 'Suggest ' . self::CODE], [$picked['panel'], $picked['panelText']], $how);
+            self::assertSame(['missed-code-proposed', 'Suggest ' . self::CODE . 'Decline'], [$picked['panel'], $picked['panelText']], $how);
             self::assertNull($picked['message'], 'the question is answered');
             self::assertFalse($picked['newPuzzleShown']);
 
@@ -134,6 +134,35 @@ final class AddFormTypedBarcodeScriptTest extends TestCase
             self::assertSame([['puzzle' => self::BY_NAME, 'ean' => self::CODE, 'proposeOnly' => true]], $saved['links']);
             self::assertCount(1, $this->list($twice['links']));
         }
+    }
+
+    public function testTheProposalCanBeTurnedDown(): void
+    {
+        [, $picked, $declined, $other, $saved] = $this->steps([
+            ['type' => self::CODE], ['puzzle' => self::BY_NAME], ['click' => '[data-testid="shared-code-decline"]'], ['puzzle' => self::SUGGESTED], ['save' => 'yes'],
+        ], $this->missed());
+
+        self::assertSame('missed-code-proposed', $picked['panel']);
+        self::assertSame([null, self::BY_NAME], [$declined['panel'], $declined['puzzle']], 'the puzzle stays');
+        self::assertNull($other['panel'], 'nor for the next pick');
+        self::assertSame(1, $saved['saves']);
+        self::assertSame([], $saved['links']);
+    }
+
+    /**
+     * Two boxes one after the other: the second one's code says nothing about the first one's puzzle
+     */
+    public function testThePuzzleOfTheLastCodeNeverGetsTheNextOne(): void
+    {
+        [$first, $second, , $saved] = $this->steps([['type' => self::CODE], ['type' => '5900511105568'], ['puzzle' => self::BY_NAME], ['save' => 'yes']], [...$this->found(), ...$this->missed()]);
+
+        self::assertSame(self::FOUND, $first['puzzle']);
+        self::assertContains($second['puzzle'], [null, '']);
+        self::assertNull($second['panel']);
+        self::assertIsString($second['message'], '"not found" is said');
+        self::assertSame('5900511105568', $second['ean']);
+        self::assertTrue($second['newPuzzleShown']);
+        self::assertSame([['puzzle' => self::BY_NAME, 'ean' => '5900511105568', 'proposeOnly' => true]], $saved['links']);
     }
 
     public function testAPuzzleAlreadyChosenStaysAndGetsTheCodeProposed(): void

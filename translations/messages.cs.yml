@@ -2530,6 +2530,7 @@ badges:
     "not_found": "Čárový kód %ean% zatím nemá žádné puzzle. Najdi to své podle názvu, nebo ho přidej jako nové. Kód si v obou případech necháme."
     "change_number": "Změnit číslo"
     "proposed": "Navrhneme k tomuto puzzle čárový kód %ean%. Moderátor ho zkontroluje."
+    "decline": "Nenavrhovat"
   "shared_code":
     "not_this": "Není to ono?"
     "several": "Tento čárový kód má více puzzlí (%count%). Které máte?"

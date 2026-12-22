@@ -249,7 +249,7 @@ const SCANNER_TEXTS = { eanLookingUp: 'Looking up %ean% …', eanLookupFailed: '
 const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %count%', none: 'None', showAll: 'Show all %count%', alsoOn: 'Also on', alsoOnSeveral: 'Also on these', keepMine: 'Keep mine', kept: 'Kept', searchName: 'Search name', chooseBrand: 'Choose brand', backTo: 'Back to %puzzle%', proposed: 'Proposed' };
 // `typed`: "Type it" beside the scan button and the texts of a code no puzzle has (docs/features/barcode-scanner/typed-barcode.md)
 const TYPED_TEXTS = { start: 'Start', wrong: 'Wrong', length: 'Length %count%', complete: 'Complete' };
-const MISSED_TEXTS = { proposed: 'Suggest %ean%', changeNumber: 'Change' };
+const MISSED_TEXTS = { proposed: 'Suggest %ean%', decline: 'Decline', changeNumber: 'Change' };
 const TYPED_VALUES = ` data-time-form-autocomplete-suggestion-link-url-value="/en/scan-suggestion/__PUZZLE__/link" data-time-form-autocomplete-missed-code-texts-value="${attribute(MISSED_TEXTS)}"`;
 const TYPED_ROW = `<div id="entry" tabindex="-1" data-controller="typed-barcode" data-typed-barcode-texts-value="${attribute(TYPED_TEXTS)}" data-action="typed-barcode:open@document->typed-barcode#open typed-barcode:found->time-form-autocomplete#lookUpTyped">
     <div id="entry-buttons" data-typed-barcode-target="buttons"><button type="button" id="type-it" data-action="click->typed-barcode#open"></button></div>

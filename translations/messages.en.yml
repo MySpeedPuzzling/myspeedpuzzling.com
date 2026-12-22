@@ -15915,6 +15915,7 @@ data_import:
         again: "Try again"
         private: "The photos stay private. If you share a result with another player, they see its photo too. Location data is removed."
         gone: "1 photo can’t be brought: it is no longer in Puzzle Tracker, or it is too large.|%number% photos can’t be brought: they are no longer in Puzzle Tracker, or they are too large."
+        for_match: "1 photo waits: its puzzle is kept just for you. It can come here once you match the puzzle with one in our database.|%number% photos wait: their puzzles are kept just for you. They can come here once you match the puzzles with ones in our database."
     finish:
         button: "I'm done with this import"
         finished_title: "This import is finished"

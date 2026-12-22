@@ -15663,6 +15663,7 @@ data_import:
         again: "Réessayer"
         private: "Les photos restent privées. Si vous partagez un résultat avec une autre personne, elle voit aussi sa photo. Les données de localisation sont supprimées."
         gone: "1 photo ne peut pas être récupérée : elle n’est plus dans Puzzle Tracker ou elle est trop lourde.|%number% photos ne peuvent pas être récupérées : elles ne sont plus dans Puzzle Tracker ou elles sont trop lourdes."
+        for_match: "1 photo attend : son puzzle est gardé rien que pour vous. Elle pourra être récupérée quand vous l’aurez associé à un puzzle de notre base de données.|%number% photos attendent : leurs puzzles sont gardés rien que pour vous. Elles pourront être récupérées quand vous les aurez associés à des puzzles de notre base de données."
     finish:
         button: "J'en ai fini avec cet import"
         finished_title: "Cet import est terminé"

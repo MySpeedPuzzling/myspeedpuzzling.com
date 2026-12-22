@@ -15,8 +15,8 @@ readonly final class PuzzleTrackerPhoto
 {
     public const string HOST = 'firebasestorage.googleapis.com';
 
-    /** For SQL too: which rows link to a photo of the player's own (Postgres `~`: no look-around, a count of at most 255) */
-    public const string PATTERN = '^https://firebasestorage[.]googleapis[.]com(:443)?/v0/b/puzzletracker-96482[.]appspot[.]com/o/user%2F[A-Za-z0-9]{8,64}%2Fimage%2F[A-Za-z0-9._-]{1,120}[?][A-Za-z0-9=&_.-]{1,250}$';
+    /** For SQL too: which rows link to a photo of the player's own (Postgres `~`: no look-around; no counts like {1,250} - they made it cost half a millisecond a row) */
+    public const string PATTERN = '^https://firebasestorage[.]googleapis[.]com(:443)?/v0/b/puzzletracker-96482[.]appspot[.]com/o/user%2F[A-Za-z0-9]+%2Fimage%2F[A-Za-z0-9._-]+[?][A-Za-z0-9=&_.-]+$';
 
     private function __construct(
         public string $url,

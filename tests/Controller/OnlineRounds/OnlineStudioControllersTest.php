@@ -176,6 +176,28 @@ final class OnlineStudioControllersTest extends WebTestCase
         self::assertSame([], RealtimeKitHttpMock::requests());
     }
 
+    /**
+     * A stale or second "Thank you" of an invitation over already (a host's second tab, a double click) must not take out
+     * the guest who came back on air meanwhile with a newer invitation
+     */
+    public function testAStaleThankYouNeverTakesOutTheGuestOfANewerInvitation(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        self::turnRoundVideoOn($this->connection($browser));
+        $first = $this->invite($browser);
+        $this->goOnAir($browser, $first);
+        $this->post($browser, self::end($first), []);
+        self::assertResponseIsSuccessful();
+
+        $second = $this->invite($browser);
+        $this->goOnAir($browser, $second);
+
+        $this->post($browser, self::end($first), []);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], RealtimeKitHttpMock::requests(), 'the guest of the newer invitation stays on air');
+    }
+
     public function testEndingAnInvitationNobodyAnsweredWithdrawsItAndClearsTheSignal(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);

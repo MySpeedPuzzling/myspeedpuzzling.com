@@ -51,6 +51,7 @@ use SpeedPuzzling\Web\Value\OnlineFinishPictures;
  *     resultEnteredAt: null|DateTimeImmutable,
  *     onlineEntryId: null|string,
  *     ready: bool,
+ *     contacted: bool,
  *     reviewStatus: null|string,
  *     confirmedMomentMs: null|int,
  *     autoConfirmed: bool,
@@ -215,7 +216,10 @@ SELECT
                 AND e.type IN (:tap, :undone, :continued, :pieces)
                 {$ofTheRun}
         ) ev
-    ) AS events
+    ) AS events,
+    -- The live page wrote something (consent, ready, ...). Not the online entry alone: a run solved in advance
+    -- has one too, and nobody but the hosts may notice it before the round's end (AdvanceRunSecrecyTest)
+    EXISTS (SELECT 1 FROM online_entry_event c WHERE c.online_entry_id = entrant.online_entry_id) AS contacted
 FROM ({$entrants}) entrant
 {$order}
 SQL,
@@ -251,6 +255,7 @@ SQL,
             'resultEnteredAt' => self::moment($row['result_entered_at']),
             'onlineEntryId' => self::string($row['online_entry_id']),
             'ready' => $row['ready_at'] !== null,
+            'contacted' => $row['contacted'] === true,
             'reviewStatus' => self::string($row['review_status']),
             'confirmedMomentMs' => self::integer($row['confirmed_moment_ms']),
             'autoConfirmed' => $row['auto_confirmed_at'] !== null,

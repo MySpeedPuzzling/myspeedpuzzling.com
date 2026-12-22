@@ -20,12 +20,15 @@ use SpeedPuzzling\Web\Message\EndStudioGuest;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\LeaveStudio;
 use SpeedPuzzling\Web\Message\RecordStudioGuestPresence;
+use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -91,6 +94,44 @@ final class StudioInviteHandlersTest extends KernelTestCase
         self::assertNull($row['on_air_from']);
         self::assertGreaterThanOrEqual($before->format('Y-m-d H:i:s'), $row['invited_at']);
         self::assertEquals($invite->invitedAt->modify('+120 seconds'), $invite->expiresAt());
+    }
+
+    /**
+     * The studio brings finishers on air: nobody still solving (the round runs, no Done of theirs on the board) and
+     * nobody a host took out of the venue for the rest of the event ("Only take out" lets them come back)
+     */
+    public function testNobodyStillSolvingNorTakenOutIsInvited(): void
+    {
+        self::turnRoundVideoOn($this->connection);
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+
+        try {
+            $this->invite(self::OLIVIA);
+            self::fail('Olivia still solves the round');
+        } catch (StudioInviteRefused $refused) {
+            self::assertSame(StudioInviteRefused::STILL_SOLVING, $refused->reason);
+        }
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new TakePersonOutOfVenue(self::COMPETITION, LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND))->value, self::OLIVIA, true, self::HOST, Uuid::uuid7()->toString()));
+        $this->entityManager->clear();
+
+        try {
+            $this->invite(self::OLIVIA);
+            self::fail('Olivia was taken out of the venue');
+        } catch (StudioInviteRefused $refused) {
+            self::assertSame(StudioInviteRefused::TAKEN_OUT, $refused->reason);
+        }
+
+        self::assertSame(0, $this->inviteCount());
     }
 
     public function testOneOpenInvitationPerParticipant(): void

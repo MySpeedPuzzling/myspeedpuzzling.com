@@ -170,7 +170,9 @@ final class EditTimeController extends AbstractController
             $groupPlayers[] = $groupPlayer->playerCode ? "#$groupPlayer->playerCode" : $groupPlayer->playerName ?? '';
         }
 
-        if ($request->request->has('group_players')) {
+        // Solo sends no `group_players[]` at all, so a sent form is told by its own fields: nobody named = nobody, never the
+        // stored partners again (the edit said "saved" and stayed a pair)
+        if ($request->request->has('edit_puzzle_solving_time_form')) {
             /** @var array<string> $groupPlayers */
             $groupPlayers = $request->request->all('group_players');
         }

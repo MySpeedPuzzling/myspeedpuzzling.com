@@ -11,8 +11,8 @@ use SpeedPuzzling\Web\Results\GetReadyRow;
  * "Do a test run" (docs/features/online-competitions/join-link.md §3.6, D2): open your own join link on a phone, start
  * the round "in 10 s", tap Finished, then Reset - while the join link is on and the planned start of the first round
  * using online timing lies ahead (a test run after it would reset the real one). Links that round's stopwatch page, which has both
- * "Start in 10 s" and Reset. Without a tick. With a secret puzzle in a round its note also says to leave "Reveal"
- * unticked (StopwatchTestRunTip then stays away - one test run in the list).
+ * "Start in 10 s" and Reset. Without a tick. With a secret puzzle in a round its note says to press "Test start" instead
+ * - the puzzle stays secret (StopwatchTestRunTip then stays away - one test run in the list).
  */
 readonly final class OnlineTestRunTip implements GetReadyItem
 {

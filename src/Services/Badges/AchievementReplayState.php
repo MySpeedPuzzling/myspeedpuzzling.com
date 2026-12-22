@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Badges;
 use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Results\PlayerStatsSnapshot;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
@@ -197,6 +198,8 @@ final class AchievementReplayState
         }
 
         $pieces = $event['pieces'];
+        // The class a rule names by its count: 504 pieces is a 500-piece puzzle (as in GetPlayerStatsSnapshot)
+        $piecesClass = PiecesRange::classOf($pieces);
         $seconds = $event['seconds'];
         $type = $event['type'];
 
@@ -252,7 +255,7 @@ final class AchievementReplayState
         }
 
         // Muscle Memory: the player's own solo results of one 500-piece puzzle, relaxed ones too
-        if ($event['own'] && $type === 'solo' && $pieces === 500) {
+        if ($event['own'] && $type === 'solo' && $piecesClass === 500) {
             $puzzle = $event['puzzle'];
             $this->solo500Solves[$puzzle] = ($this->solo500Solves[$puzzle] ?? 0) + 1;
             $this->muscleMemory = max($this->muscleMemory, $this->solo500Solves[$puzzle]);
@@ -265,11 +268,11 @@ final class AchievementReplayState
 
         // Best solo times: the player's own solo results only
         if ($event['own'] && $type === 'solo' && $seconds !== null) {
-            if ($pieces === 500) {
+            if ($piecesClass === 500) {
                 $this->best500 = $this->best500 === null ? $seconds : min($this->best500, $seconds);
             }
 
-            if ($pieces === 1000) {
+            if ($piecesClass === 1000) {
                 $this->best1000 = $this->best1000 === null ? $seconds : min($this->best1000, $seconds);
             }
         }

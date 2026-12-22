@@ -168,8 +168,12 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertSame([
             'token' => '/en/online-rounds/' . self::ROUND . '/video-token',
             'people' => '/en/online-rounds/' . self::ROUND . '/people.json',
-            'studio' => '/en/online-rounds/' . self::ROUND . '/studio',
+            // Its own address: the sign of a host in the studio (StudioGuestsLeftAlone)
+            'studio' => '/en/online-rounds/' . self::ROUND . '/studio?page=studio',
             'end' => '/en/online-rounds/' . self::ROUND . '/studio-invites/00000000-0000-0000-0000-000000000000/end',
+            // The studio's own Remove from video and Let speak (the lounge moderation's actions, on the guests' rows)
+            'ban' => '/en/online-rounds/' . self::ROUND . '/live-video/ban',
+            'voice' => '/en/online-rounds/' . self::ROUND . '/live-video/voices',
         ], $urls);
         self::assertSame('00000000-0000-0000-0000-000000000000', $studio->attr('data-online-studio-placeholder-value'));
         self::assertNotSame('', (string) $studio->attr('data-online-studio-csrf-token-value'));
@@ -178,6 +182,10 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertIsArray($texts);
         self::assertSame(['message' => '{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching', 'locale' => 'en'], $texts['audience'] ?? null);
         self::assertSame('Thank you', $texts['thank_you'] ?? null);
+        self::assertSame('Remove from video', $texts['remove'] ?? null);
+        self::assertSame('Let speak in the lounge', $texts['let_speak'] ?? null);
+        self::assertSame('Not in the lounge right now.', $texts['error_end_participant_not_in_room'] ?? null);
+        self::assertSame('Still solving - invite them after their Done.', $texts['error_end_still_solving'] ?? null);
 
         // The host goes on air with a click; the control room is one click away
         self::assertSame('Start camera and microphone', trim($crawler->filter('[data-online-studio-target="goLive"]')->text()));

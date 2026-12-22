@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeTables;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineMessageChannel;
 use SpeedPuzzling\Web\Value\OnlineMessageKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -30,6 +32,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   (`chat_closed`); the pace - one message per 2 s, slow 30 s (`too_soon`);
  * - a host writes always (also while the chat is closed), shown as "From the host" without a name.
  * The lounge's next `scopeSeq` is taken here, so the pages' cursor follows the commits.
+ * A table's chat (F3, `tableId`): the same rules in the table's own scope `table:{id}` (its cursor, its pace), written only
+ * by who sits there now (LoungeTables::sitsAt(), a knock does not) or a host visiting it (`not_at_table`).
  */
 #[AsMessageHandler]
 readonly final class SendLoungeMessageHandler
@@ -42,6 +46,7 @@ readonly final class SendLoungeMessageHandler
         private PlayerRepository $playerRepository,
         private LoungeDays $loungeDays,
         private LoungeAccess $loungeAccess,
+        private LoungeTables $loungeTables,
         private ClockInterface $clock,
     ) {
     }
@@ -72,6 +77,24 @@ readonly final class SendLoungeMessageHandler
 
         $text = self::text($message->text);
         $day = $this->loungeDays->ofScope($message->competitionId, $message->scope) ?? throw new LoungeRefused('closed');
+        // A table's chat (F3) has its own scope (and cursor, and pace); only who sits there writes, or a host visiting
+        $scope = $day->scope;
+
+        if ($message->tableId !== null) {
+            if (Uuid::isValid($message->tableId) === false) {
+                throw new LoungeRefused('table_gone');
+            }
+
+            $there = $message->participantId !== null
+                ? $this->loungeTables->sitsAt($day, $message->tableId, $message->participantId)
+                : $this->loungeTables->isVisitedBy($day, $message->tableId, (string) $message->hostPlayerId);
+
+            if ($there === false) {
+                throw new LoungeRefused('not_at_table');
+            }
+
+            $scope = LiveVideoScope::table($message->tableId)->value;
+        }
         $round = $this->roundRepository->get($message->roundId);
         $now = $this->clock->now();
         $participant = null;
@@ -87,7 +110,7 @@ readonly final class SendLoungeMessageHandler
             }
 
             $between = $day->chat()->secondsBetween() ?? throw new LoungeRefused('chat_closed');
-            $last = $this->messageRepository->lastLoungeMessageAt($day->scope, $participantId);
+            $last = $this->messageRepository->lastLoungeMessageAt($scope, $participantId);
 
             if ($last !== null && $now->getTimestamp() - $last->getTimestamp() < $between) {
                 throw new LoungeRefused('too_soon');
@@ -106,8 +129,8 @@ readonly final class SendLoungeMessageHandler
             text: $text,
             claimedMs: null,
             receivedAt: $now,
-            scope: $day->scope,
-            scopeSeq: $this->messageRepository->nextSeqOfScope($day->scope),
+            scope: $scope,
+            scopeSeq: $this->messageRepository->nextSeqOfScope($scope),
         ));
 
         return true;

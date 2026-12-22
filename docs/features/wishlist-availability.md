@@ -43,8 +43,19 @@ favorites, asks, banner, chips and "Ask to borrow". Whoever else may see that co
 - the puzzle is in a collection anybody may see: the system collection while `puzzle_collection_visibility` is public,
   a custom collection while it is public
 - a private owner only with the asker on their allow list; never with a block between the two, either way
-- only puzzles the asker wishes for (`WishedPuzzle`; a crafted POST cannot ask about anything else); never a secret puzzle; a puzzle the owner has lent out right now is shown ("lent out right now") but never asked for
+- on the wishlist only puzzles the asker wishes for (`WishedPuzzle`, `forPuzzles()`); on a favorite's own collection page seeing the puzzle there is enough (`fromOwners()`, also what the handler checks again); never a secret puzzle; a puzzle the owner has lent out right now is shown ("lent out right now") but never asked for
 - on the wishlist page, puzzles already in the asker's own collection (or borrowed by them) are not offered
+
+**From a favorite's collection** (since 2026-12-22) - no wish needed: every card of a favorite's collection the viewer
+may see has "Borrow" (`ask_owner_to_lend`, modal with an optional note, `AskOwnerToLendController`), which sends the same
+borrow request for that one puzzle. After sending, the card says "Asked · waiting" (a yes: "You can borrow it") and links
+to the request; a stream, so the page keeps its place and filters. `ResolveBorrowableFromOwner`: two statements on a
+favorite's page, none on anybody else's; not on lists of puzzles the owner does not have, nor on an organization's
+collection (it has its own ask). Whatever keeps the viewer from asking gets one and the same answer.
+
+**Before the owner sells it**: the "add to sell/swap" and the "mark as sold" form (modal and page) name whoever has an open ask for that puzzle
+("Anna would like to borrow this puzzle", link to the request) - `GetBorrowRequests::openAsksOfPuzzle()`, whoever the owner
+blocks left out. It is a notice only; nothing stops the sale.
 
 **Flow**
 

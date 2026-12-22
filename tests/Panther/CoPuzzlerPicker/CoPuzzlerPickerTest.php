@@ -270,9 +270,11 @@ final class CoPuzzlerPickerTest extends CoPuzzlerPickerTestCase
         $client->executeScript(<<<'JS'
             var form = document.querySelector('form[name="puzzle_add_form"]');
             form.noValidate = true;
+            form.dataset.sent = '1';
             form.requestSubmit();
         JS);
-        $client->waitFor('.invalid-feedback, .alert-danger, .is-invalid');
+        // The answer's own form: the page always holds a hidden .invalid-feedback, so waiting for one filled in the old form
+        $client->waitFor('form[name="puzzle_add_form"]:not([data-sent])');
         $client->waitFor('.copuzzler-summary__text');
 
         self::assertSame('team', self::activeMode($client));
@@ -368,6 +370,94 @@ SQL)->fetch(\PDO::FETCH_ASSOC);
         self::switchTo($client, 'pair');
         self::assertSame(['#ADMIN'], self::submittedGroup($client));
         self::assertSame('', self::text($client, '[data-copuzzler-picker-target="notice"]'));
+    }
+
+    /**
+     * What the edit form saves after every kind of change made in the picker - Solo sends no input at all, and the edit
+     * once said "saved" with the stored partner put back (2026-12-21)
+     */
+    public function testEditingAResultSavesExactlyThePeopleThePickerShows(): void
+    {
+        $client = self::openAddForm();
+        self::seedTeam(null, [self::ADMIN, self::SARAH], times: 1, daysAgo: 3);
+        $timeId = self::testDatabase()
+            ->query("SELECT id FROM puzzle_solving_time WHERE player_id = '" . self::ADMIN . "' AND puzzlers_count = 2 AND puzzle_id = '" . PuzzleFixture::PUZZLE_2000 . "'")
+            ->fetchColumn();
+        self::assertIsString($timeId);
+
+        // Nothing touched
+        self::openEditForm($client, $timeId);
+        self::assertSame(['#PLAYER4'], self::submittedGroup($client));
+        self::assertSame(['duo', 2], self::saveEdit($client, $timeId));
+
+        // One more person: a team
+        self::openEditForm($client, $timeId);
+        self::switchTo($client, 'team');
+        self::search($client, 'Grandma,');
+        self::searchInput($client)->sendKeys(WebDriverKeys::ENTER);
+        $client->wait(10)->until(static fn(): bool => self::submittedGroup($client) === ['#PLAYER4', 'Grandma']);
+        self::assertSame(['team', 3], self::saveEdit($client, $timeId));
+
+        // One of them removed with the chip's ×: a pair of the other
+        self::openEditForm($client, $timeId);
+        self::click($client, '[data-action="copuzzler-picker#expand"]');
+        self::click($client, '.copuzzler-chip__remove');
+        self::assertCount(1, self::submittedGroup($client));
+        self::assertSame(['duo', 2], self::saveEdit($client, $timeId));
+
+        // Solo: nobody is left
+        self::openEditForm($client, $timeId);
+        self::switchTo($client, 'solo');
+        self::assertSame([], self::submittedGroup($client));
+        self::assertSame(['solo', 1], self::saveEdit($client, $timeId));
+
+        // Solo and nothing touched, then a partner again
+        self::openEditForm($client, $timeId);
+        self::assertSame('solo', self::activeMode($client));
+        self::assertSame(['solo', 1], self::saveEdit($client, $timeId));
+
+        self::openEditForm($client, $timeId);
+        self::switchTo($client, 'pair');
+        // Typed: with their only shared result solo now, there is nobody left to suggest
+        self::search($client, 'Grandma,');
+        self::searchInput($client)->sendKeys(WebDriverKeys::ENTER);
+        $client->wait(10)->until(static fn(): bool => self::submittedGroup($client) === ['Grandma']);
+        self::assertSame(['duo', 2], self::saveEdit($client, $timeId));
+    }
+
+    private static function openEditForm(Client $client, string $timeId): void
+    {
+        $client->request('GET', '/en/edit-time/' . $timeId);
+        $client->waitFor('.copuzzler-switch [aria-checked="true"]');
+        // The picker has started: it alone decides whether the card shows its summary
+        $client->wait(10)->until(static fn(): bool => $client->executeScript(<<<'JS'
+            var picker = document.querySelector('[data-controller="copuzzler-picker"]');
+            return picker !== null
+                && (document.querySelector('[data-mode="solo"]').getAttribute('aria-checked') === 'true'
+                    || document.querySelector('.copuzzler-summary__text').textContent !== '');
+        JS) === true);
+    }
+
+    /**
+     * @return array{string, int}
+     */
+    private static function saveEdit(Client $client, string $timeId): array
+    {
+        $client->executeScript(<<<'JS'
+            var form = document.querySelector('form[name="edit_puzzle_solving_time_form"]');
+            form.noValidate = true;
+            form.requestSubmit();
+        JS);
+        $client->wait(30)->until(static fn(): bool => str_contains((string) $client->getCurrentURL(), 'edit-time') === false);
+
+        $saved = self::testDatabase()
+            ->query("SELECT puzzling_type, puzzlers_count FROM puzzle_solving_time WHERE id = '" . $timeId . "'")
+            ->fetch(\PDO::FETCH_NUM);
+        self::assertIsArray($saved);
+        self::assertIsString($saved[0]);
+        self::assertIsInt($saved[1]);
+
+        return [$saved[0], $saved[1]];
     }
 
     private function puzzleId(): string

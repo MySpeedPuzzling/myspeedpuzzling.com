@@ -116,6 +116,11 @@ readonly final class OnlineRoundSetUp
             $onlineRound->changeUnofficialDays($settings->unofficialDays);
         }
 
+        // Never locked: the step is informative, a page that never tapped it gets ready by itself (ready-step.md)
+        if ($settings->asksReady !== null) {
+            $onlineRound->changeReadyStep($settings->asksReady);
+        }
+
         if ($switchedToAutomatic) {
             // Its publishing by itself too, when that is on
             $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);

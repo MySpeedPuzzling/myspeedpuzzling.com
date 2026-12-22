@@ -27,6 +27,13 @@ final class StudioInviteRefused extends ConflictHttpException
     public const string ALREADY_INVITED = 'already_invited';
     public const string NOT_OPEN = 'invite_not_open';
     public const string EXPIRED = 'invite_expired';
+    // The lounge's rule, for the studio and the stage alike: nobody still solving is brought on air, nor somebody a host
+    // took out of the venue
+    public const string STILL_SOLVING = 'still_solving';
+    public const string TAKEN_OUT = 'taken_out';
+    // The stage (venue-parts.md §3 "People on the stage", StageGuestRules): StageGuests::MAX people stand there or are asked;
+    // the lounge's own refusals pass as they are - `closed`, `taken_out`, `still_solving`, `not_in_room`
+    public const string STAGE_FULL = 'stage_full';
 
     private function __construct(
         readonly public string $reason,

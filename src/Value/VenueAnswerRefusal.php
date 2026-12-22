@@ -30,4 +30,6 @@ enum VenueAnswerRefusal: string
     case PartnerIsPlaying = 'partner_is_playing';
     // A page opened before the organiser took the person off the list
     case PersonGone = 'person_gone';
+    // The event's door takes MySpeedPuzzling accounts only (VenueDoorPolicy::$accountRequired): no guest is let in
+    case AccountRequired = 'account_required';
 }

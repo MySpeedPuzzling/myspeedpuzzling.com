@@ -54,6 +54,8 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
         $this->database = self::getContainer()->get(Connection::class);
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        // Under the default door, Balanced (the door itself: OnlineVenueDoorPagesTest); a test about partners nobody has on
+        // the list sets the door that takes them
         OnlineVenueScene::build($this->database, $this->messageBus);
         // The answer is kept for seconds, also from one test to the next - the scenes' people are written by SQL, which tells nobody
         self::getContainer()->get(PartnersOfEvent::class)->forget(OnlineVenueScene::COMPETITION);
@@ -173,6 +175,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
      */
     public function testCheckInsThatNamePartnersAreCounted(): void
     {
+        $this->partnersNobodyHasComeIn();
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
         $named = [$pairs => ['members' => [['name' => 'Olivia Online']], 'name' => '']];
         $this->browser->request('GET', self::PAGE);
@@ -489,6 +492,15 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertSame($state['round']['startedAtMs'] + 599_000, $state['entry']['finish']['momentMs'], 'The round\'s time, not since they came in');
     }
 
+    /**
+     * Partners nobody has on the list become people of their own only where anyone may come - the door every venue had
+     * before its settings (Balanced makes no new people of partners' names: OnlineVenueDoorTest)
+     */
+    private function partnersNobodyHasComeIn(): void
+    {
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
+    }
+
     private function toConfirmIn(string $roundId): mixed
     {
         $this->browser->request('GET', '/en/online-rounds/' . $roundId . '/live.json', server: ['HTTP_ACCEPT' => 'application/json']);
@@ -538,6 +550,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
      */
     public function testPeopleAFormMakesAreCountedForTheAddress(): void
     {
+        $this->partnersNobodyHasComeIn();
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         $room = self::getContainer()->get('limiter.online_venue_partners_people');
         $room = $room->create('127.0.0.1');
@@ -582,6 +595,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
     public function testTheLastRoomOfAnAddressIsUsed(): void
     {
+        $this->partnersNobodyHasComeIn();
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         $room = self::getContainer()->get('limiter.online_venue_partners_people')->create('127.0.0.1');
         $room->consume($room->consume(0)->getRemainingTokens() - 1);
@@ -598,6 +612,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
      */
     public function testAnAccountsYesAfterSomebodyElseCameIsTheOrganisers(): void
     {
+        $this->partnersNobodyHasComeIn();
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
         OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -675,13 +690,15 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
     public function testAnotherCompetitionsQuestionsWaitUntilItIsChosenAndAPlayerPicksFromTheirCoPuzzlers(): void
     {
+        $this->partnersNobodyHasComeIn();
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
         OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
         OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN);
         $this->database->executeStatement('INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (gen_random_uuid(), :blocker, :blocked, ' . TestClock::SQL_NOW . ')', ['blocker' => PlayerFixture::PLAYER_ADMIN, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
+        // A host of the event: "Take part yourself" (?form=1) past the host card
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $crawler = $this->browser->request('GET', self::PAGE);
+        $crawler = $this->browser->request('GET', self::PAGE . '?form=1');
         $offered = $crawler->filter('[data-venue-team="' . $pairs . '"] select option')->extract(['value']);
         self::assertContains(PlayerFixture::PLAYER_WITH_FAVORITES, $offered);
         // Somebody who blocks them is missing, like anybody they never played with
@@ -934,6 +951,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
      */
     public function testWhoTypedAnotherTeamNameReadsWhichOneTheTeamHas(): void
     {
+        $this->partnersNobodyHasComeIn();
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
         $line = static fn (string $partner, string ...$name): array => [['roundId' => $pairs, 'round' => 'Pairs', 'state' => 'with', 'names' => $partner, ...$name]];
 
@@ -997,6 +1015,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
      */
     public function testATeamReadsOnlyLinkOnlyWhenItIs(): void
     {
+        $this->partnersNobodyHasComeIn();
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         $this->database->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :arthur', ['arthur' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $this->checkIn('Arthur Anonymous', [$teams => ['members' => [['name' => 'Karl Lantern'], ['name' => 'Lena Whistle']], 'name' => '']]);

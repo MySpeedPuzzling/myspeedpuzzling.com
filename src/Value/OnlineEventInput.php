@@ -170,6 +170,16 @@ final readonly class OnlineEventInput
     }
 
     /**
+     * `device.ready` the page sent by itself, without a tap (ready-step.md): at the countdown of a page that never tapped
+     * "I'm ready", or in the lobby of a round that does not ask for it. It never takes the entry from another device
+     * that holds it (two phones of a pair at GO) - only a ready of the person does
+     */
+    public function isAutomaticReady(): bool
+    {
+        return ($this->data['auto'] ?? false) === true;
+    }
+
+    /**
      * `media.uploaded`: the uploaded media (lower case)
      */
     public function mediaId(): null|string

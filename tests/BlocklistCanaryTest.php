@@ -433,6 +433,159 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString($nora, $read('venue'), 'Who blocked the viewer shows the viewer her camera.');
     }
 
+    /**
+     * A lounge table (F3, venue-parts.md §4 "Tables"): the blocked player opened it and sits there, the blocker sat down
+     * too. After the block the blocker's venue lists neither the blocked one's seat nor the table's name (their text), the
+     * table's own voices and cameras leave them out, and the table's chat leaves their lines out - as in the hall.
+     */
+    public function testALoungeTableLeavesTheBlockedPlayerOut(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $arthur = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => $arthur]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        // No other round of the cup calls the tables back today
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $tableId = Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $arthur, 'Table of the blocked one', false));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage(Uuid::uuid7()->toString(), OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $arthur, null, 'Table words of the blocked one', $tableId));
+        $read = static function (string $endpoint) use ($browser, $scope): string {
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        $venue = $read('venue');
+        self::assertStringContainsString($arthur, $venue, 'The blocked one is not at the table before the block - no canary.');
+        self::assertStringContainsString('Table of the blocked one', $venue, 'The table has no name - no canary.');
+        self::assertStringContainsString('Table words of the blocked one', $read('lounge?table=' . $tableId), 'The table\'s line is not read - no canary.');
+
+        $this->block();
+
+        $venue = $read('venue');
+        $chat = $read('lounge?table=' . $tableId);
+        $people = $read('people');
+        self::assertStringContainsString('"tables":[{"id":"' . $tableId . '"', $venue, 'The table itself stays listed.');
+        self::assertStringNotContainsString($arthur, $venue, 'The blocked one sits at a table the blocker sees, or is heard or seen there.');
+        self::assertStringNotContainsString('Table of the blocked one', $venue, 'The blocked one\'s table name reaches the blocker.');
+        self::assertStringNotContainsString('Table words of the blocked one', $chat, 'The blocked one\'s line at the table reaches the blocker.');
+        self::assertStringNotContainsString($arthur, $people, 'The blocked one is named for the table.');
+
+        foreach (['venue' => $venue, 'lounge' => $chat, 'people' => $people] as $surface => $content) {
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::BLOCKED, $content, $surface);
+        }
+    }
+
+    /**
+     * The other direction at a lounge table (F3: a block counts both ways there). The blocker opened the table and wrote
+     * at it, the blocked one sat down; after the block the blocked one's venue, table chat and people leave the blocker
+     * out (seat, voice, camera, name, line). Once they leave, the table - where only the blocker sits - is not listed
+     * to them at all, and sitting down or knocking there again is answered as at a closed table (`table_gone`).
+     */
+    public function testALoungeTableLeavesOutWhoBlockedTheViewer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $nora = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => $nora]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $tableId = Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $nora, 'Table of the blocker', false));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage(Uuid::uuid7()->toString(), OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $nora, null, 'Table words of the blocker', $tableId));
+        $read = static function (string $endpoint) use ($browser, $scope): string {
+            self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        $venue = $read('venue');
+        self::assertStringContainsString($nora, $venue, 'The blocker is not at the table before the block - no canary.');
+        self::assertStringContainsString('Table of the blocker', $venue, 'The table has no name - no canary.');
+        $before = $read('lounge?table=' . $tableId);
+        self::assertStringContainsString('Table words of the blocker', $before, 'The table\'s line is not read - no canary.');
+        /** @var array{messages: list<array{id: string, seq: int}>, last: int} $beforeAnswer */
+        $beforeAnswer = json_decode($before, true, flags: JSON_THROW_ON_ERROR);
+        $shownLine = $beforeAnswer['messages'][0]['id'];
+        // The hall's people list everybody of the round for the board (one way in the hall, `boardOnly`); a table mate
+        // is met - a person the page may play
+        $metAs = static function (string $people) use ($nora): string {
+            /** @var array{people: list<array{id: string, boardOnly?: bool}>} $answer */
+            $answer = json_decode($people, true, flags: JSON_THROW_ON_ERROR);
+
+            foreach ($answer['people'] as $person) {
+                if ($person['id'] === $nora) {
+                    return ($person['boardOnly'] ?? false) ? 'board only' : 'met';
+                }
+            }
+
+            return 'not listed';
+        };
+        self::assertSame('met', $metAs($read('people')), 'The table mate is not met - no canary.');
+
+        $this->block();
+
+        $venue = $read('venue');
+        $chat = $read('lounge?table=' . $tableId);
+        $people = $read('people');
+        self::assertStringContainsString('"tables":[{"id":"' . $tableId . '"', $venue, 'The own table stays listed while they sit there.');
+        self::assertStringNotContainsString($nora, $venue, 'Who blocked the viewer sits at their table, or is heard or seen there.');
+        self::assertStringNotContainsString('Table of the blocker', $venue, 'The blocker\'s table name reaches the blocked one.');
+        self::assertStringNotContainsString('Table words of the blocker', $chat, 'The blocker\'s line at the table reaches the blocked one.');
+        self::assertNotSame('met', $metAs($people), 'Who blocked the viewer is met at the table.');
+        // The page's paced read (`after`) takes back the line it already showed, as a deleted one
+        /** @var array{deleted: list<string>} $paced */
+        $paced = json_decode($read('lounge?table=' . $tableId . '&after=' . $beforeAnswer['last']), true, flags: JSON_THROW_ON_ERROR);
+        self::assertContains($shownLine, $paced['deleted'], 'The blocker\'s line already on the page stays there.');
+
+        foreach (['venue' => $venue, 'lounge' => $chat] as $surface => $content) {
+            self::assertStringNotContainsString(self::BLOCKER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::BLOCKER, $content, $surface);
+        }
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $venue = $read('venue');
+        self::assertStringNotContainsString($tableId, $venue, 'A table where only who blocked the viewer sits is listed to them.');
+
+        foreach ([false, true] as $knock) {
+            if ($knock) {
+                $database->executeStatement('UPDATE online_table SET knock_first = true WHERE id = :id', ['id' => $tableId]);
+            }
+
+            try {
+                $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+                self::fail('The blocked one sits down (or knocks) at the blocker\'s table.');
+            } catch (\Symfony\Component\Messenger\Exception\HandlerFailedException $exception) {
+                $refusal = $exception->getPrevious();
+                self::assertInstanceOf(\SpeedPuzzling\Web\Exceptions\LoungeRefused::class, $refusal);
+                self::assertSame('table_gone', $refusal->reason, 'Answered as a closed table (it is not listed to them) - never told apart');
+            } finally {
+                self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+            }
+        }
+    }
+
     public function testTheLoungeChatLeavesTheBlockedPlayerOut(): void
     {
         $browser = self::createClient();
@@ -553,7 +706,8 @@ final class BlocklistCanaryTest extends WebTestCase
         // The venue's check-in offers the same co-puzzlers (venue-parts.md §9)
         OnlineVenueScene::build($database, $bus);
         $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 hours' WHERE id = :id", ['id' => $pairsRound]);
-        $venue = '/en/play/' . OnlineVenueScene::SLUG;
+        // Both are hosts of the venue: their "Take part yourself" form (a host's card comes first)
+        $venue = '/en/play/' . OnlineVenueScene::SLUG . '?form=1';
         foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
             TestingLogin::asPlayer($browser, $viewer);
             self::assertCount(1, $browser->request('GET', $venue)->filter('option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');
@@ -732,6 +886,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], null],
             ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=team&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], null],
             ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []'], null],
+            ['/en/insights/pairs-and-teams/people', ['HTTP_TURBO_FRAME' => 'insights-line-up-people'], null],
             ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for'], null],
             ['/en/wish-list/' . self::BLOCKED, [], '[data-testid="estimates-for-control"], [data-testid="estimate-line"]'],
         ];
@@ -1593,6 +1748,52 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * Before selling (GetBorrowRequests::openAsksOfPuzzle(), wishlist-availability.md "Before the owner sells it"): who
+     * waits to borrow the puzzle is named on "Mark as sold" - never somebody the seller blocks. "Add to sell/swap" is for
+     * members and says the same: AskOwnerToLendControllerTest.
+     */
+    public function testWhoWaitsToBorrowIsNotNamedToASellerWhoBlocksThem(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $now = TestClock::SQL_NOW;
+        $request = Uuid::uuid7()->toString();
+        $listing = Uuid::uuid7()->toString();
+        $listed = PuzzleFixture::PUZZLE_9000;
+        $ids = ['blocker' => self::BLOCKER, 'blocked' => self::BLOCKED];
+
+        $database->executeStatement('DELETE FROM sell_swap_list_item WHERE player_id = :blocker AND puzzle_id = :listed', ['blocker' => self::BLOCKER, 'listed' => $listed]);
+        $database->executeStatement(
+            "INSERT INTO sell_swap_list_item (id, player_id, puzzle_id, listing_type, condition, added_at) VALUES (:id, :blocker, :puzzle, 'swap', 'like_new', {$now})",
+            ['id' => $listing, 'blocker' => self::BLOCKER, 'puzzle' => $listed],
+        );
+        $database->executeStatement(
+            "INSERT INTO borrow_request (id, asker_id, owner_id, send_id, created_at, expires_at) VALUES (:id, :blocked, :blocker, :send, {$now}, {$now} + INTERVAL '30 days')",
+            [...$ids, 'id' => $request, 'send' => Uuid::uuid7()->toString()],
+        );
+
+        $database->executeStatement(
+            "INSERT INTO borrow_request_item (id, request_id, asker_id, owner_id, puzzle_id, status) VALUES (:id, :request, :blocked, :blocker, :puzzle, 'waiting')",
+            [...$ids, 'id' => Uuid::uuid7()->toString(), 'request' => $request, 'puzzle' => $listed],
+        );
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $url = '/en/sell-swap/' . $listing . '/mark-sold';
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::BLOCKED_NAME . ' would like to borrow', (string) $browser->getResponse()->getContent(), 'No canary: nobody is named before the block.');
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, {$now}, 'self')",
+            [...$ids, 'id' => Uuid::uuid7()->toString()],
+        );
+
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The seller is told of somebody they block.');
     }
 
     /**
@@ -3720,5 +3921,45 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('"wall":[]', $blocker['stage'], 'The stage shows the blocked player the camera of who blocked them.');
         self::assertStringContainsString('"wall":[]', $blocker['venue'], 'The lounge shows the blocked player the camera of who blocked them.');
         self::assertNotTrue($blocker['strip'], 'The strip shows the blocked player who blocked them.');
+    }
+
+    /**
+     * A person on the stage (venue-parts.md §3 "People on the stage") is not on the stage of somebody who blocked them,
+     * nor of somebody they blocked (as the lounge hides a camera from its blockers): no picture, no id
+     */
+    public function testAStageGuestIsNotOnTheStageEitherWayOfABlock(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, $content, "{$read}: nobody on the stage - it is no canary.");
+            self::assertStringContainsString(OnlineStageScene::GUEST, $content, $read);
+        }
+
+        foreach ([[PlayerFixture::PLAYER_REGULAR, self::BLOCKED], [self::BLOCKED, PlayerFixture::PLAYER_REGULAR]] as [$blocker, $blocked]) {
+            $connection->executeStatement('DELETE FROM user_block WHERE blocker_id IN (:a, :b)', ['a' => PlayerFixture::PLAYER_REGULAR, 'b' => self::BLOCKED]);
+            $connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+            );
+
+            $browser->request('GET', OnlineStageScene::READ);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('"speaker":{"kind":"host"', $content, 'the stage itself stays');
+            self::assertStringNotContainsString(OnlineStageScene::GUEST_VIDEO, $content, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString(OnlineStageScene::GUEST, $content, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+
+            // Somebody outside the block still sees the guest
+            $browser->request('GET', OnlineStageScene::READ_GUEST);
+            self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, (string) $browser->getResponse()->getContent());
+        }
     }
 }

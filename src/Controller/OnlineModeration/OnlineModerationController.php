@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\Lounge\LoungeModerationView;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +30,7 @@ final class OnlineModerationController extends AbstractController
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
         private readonly LoungeModerationView $loungeModerationView,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -52,7 +54,7 @@ final class OnlineModerationController extends AbstractController
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
         $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
 
-        $view = $this->loungeModerationView->of($competitionId, self::query($request, 'day'), self::query($request, 'round'));
+        $view = $this->loungeModerationView->of($competitionId, self::query($request, 'day'), self::query($request, 'round'), $this->retrieveLoggedUserProfile->getProfile()?->playerId);
 
         $response = $this->render('online_moderation/page.html.twig', [
             'competition' => $competition,

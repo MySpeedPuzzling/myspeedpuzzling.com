@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
-import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { CHANGE_READ_AFTER_MS, createStagePanel, END_READ_AFTER_MS, guestPlace, POLL_MS, roundEndsAtMs, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
 import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
@@ -319,6 +319,26 @@ const scenarios = {
         assert.ok(!layout.tiles.some((tile) => tile.video === 'h:anna'), 'the speaker not twice');
         assert.deepEqual(layout.videos, { cameras: ['h:anna', 'h:0', 'h:1', 'h:2', 'h:3'], screen: null }, 'the speaker first');
         assert.equal(layout.line, null);
+    },
+
+    'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
+        const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
+        const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });
+        assert.deepEqual(layout.tiles, [
+            { key: 'host:h:ben', video: 'h:ben' },
+            ...[0, 1, 2, 3].map((i) => ({ key: `participant:p:${i}`, video: `p:${i}`, guest: true })),
+        ], 'hosts first, a guest without a camera left out, four guests');
+        assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
+        const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
+        assert.deepEqual(pause.tiles, []);
+    },
+
+    'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
+        assert.equal(guestPlace(null, 'abc'), null);
+        assert.deepEqual(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc'), { kind: 'asked', inviteId: 'inv-1' });
+        assert.equal(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc', new Set(['inv-1'])), null, 'Not now: not asked again by the same invitation');
+        assert.deepEqual(guestPlace({ stage: { guests: ['abc'] }, me: { invite: null } }, 'ABC'), { kind: 'on' });
+        assert.equal(guestPlace({ stage: null, refused: 'still_solving' }, 'abc'), null, 'solving: nothing of the stage');
     },
 
     'the layout: a host the viewer blocked has no picture and no tile': () => {
@@ -815,6 +835,75 @@ const scenarios = {
         assert.equal(newestRow(rows, null), null);
         assert.equal(newestRow(rows, new Map([['Ann', 0], ['Bob', 0]])), null, 'met on the first board');
         assert.equal(newestRow(rows, new Map([['Ann', 2], ['Bob', 3]])), 'Bob');
+    },
+
+    // Walk of E2 (2026-12-20): the read the page had before its Join still offered the invitation, so the camera the Join
+    // turned on went off in the same second - the guest stood on the stage without a picture
+    'a guest\'s invitation is said over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1' } };
+        const joined = { stage: { status: 'joined' } };
+        const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
+        const off = { stage: stage({ guests: [] }), me: { invite: null } };
+        const setup = setUpPanel({ answers: [invited, joined, invited, on, off] });
+        setup.context.participantId = 'abc';
+        const camera = [];
+        setup.context.api.loungeCamera = async ({ action }) => {
+            camera.push(action);
+
+            return { kind: 'ok', data: { done: true } };
+        };
+        // The result's window is open over the page (it opens after Done): the invitation is said over it, once
+        setup.element.ownerDocument.querySelector = (selector) => (selector === 'dialog[open]' ? {} : null);
+        const notices = [];
+        setup.context.notify = (text) => notices.push(text);
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const join = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
+        assert.ok(join, 'the invitation is offered');
+        assert.deepEqual(notices, ['stage_invited_notice']);
+
+        join.fire('click');
+        await setup.timers.advance(0);
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.deepEqual(camera, ['on'], 'a read from before the Join takes nothing back');
+
+        await setup.timers.advance(POLL_MS);
+        assert.deepEqual(camera, ['on'], 'listed on the stage: on');
+
+        await setup.timers.advance(POLL_MS);
+        assert.deepEqual(camera, ['on', 'off'], 'off the stage: the camera the stage turned on goes off');
+        assert.deepEqual(notices, ['stage_invited_notice'], 'said once per invitation');
+        setup.panel.unmount();
+    },
+
+    // Walk of E2: a camera the guest had on before the Join is theirs - Leave the stage never turned it off before
+    'a guest whose lounge camera was on before the Join: the stage neither turns it on nor off': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-2' } };
+        const joined = { stage: { status: 'joined', cameraWasOn: true } };
+        const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
+        const left = { stage: { status: 'ended' } };
+        const off = { stage: stage({ guests: [] }), me: { invite: null } };
+        const setup = setUpPanel({ answers: [invited, joined, on, left, off] });
+        setup.context.participantId = 'abc';
+        const camera = [];
+        setup.context.api.loungeCamera = async ({ action }) => {
+            camera.push(action);
+
+            return { kind: 'ok', data: { done: true } };
+        };
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join').fire('click');
+        await setup.timers.advance(0);
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        const leave = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_leave');
+        assert.ok(leave, 'on the stage');
+        leave.fire('click');
+        await setup.timers.advance(0);
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        await setup.timers.advance(POLL_MS);
+        assert.deepEqual(camera, [], 'their own camera: untouched');
+        setup.panel.unmount();
     },
 
     'the panel lets go on unmount: the video\'s stage emptied, no timers, no reads, nothing drawn': async () => {

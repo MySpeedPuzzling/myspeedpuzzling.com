@@ -11,7 +11,13 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
+use SpeedPuzzling\Web\Value\StudioPlace;
 
+/**
+ * Every method but the stage's ones (openOnStage(), getOnStageForUpdate()) and the plain get / getForUpdate() reads
+ * invitations to a **studio** only - a stage invitation never gives a studio key, a studio state or a heartbeat signal
+ * (StudioPlace). The handlers that get an invitation by its id check its place themselves.
+ */
 readonly final class StudioInviteRepository
 {
     public function __construct(
@@ -73,8 +79,10 @@ readonly final class StudioInviteRepository
             ->from(StudioInvite::class, 'invite')
             ->where('invite.round = :roundId')
             ->andWhere('invite.participant = :participantId')
+            ->andWhere('invite.place = :studio')
             ->setParameter('roundId', $roundId)
             ->setParameter('participantId', $participantId)
+            ->setParameter('studio', StudioPlace::Studio->value)
             ->orderBy('invite.invitedAt', 'DESC')
             ->addOrderBy('invite.id', 'DESC')
             ->setMaxResults(1)
@@ -100,9 +108,11 @@ readonly final class StudioInviteRepository
             ->where('invite.round = :roundId')
             ->andWhere('invite.participant = :participantId')
             ->andWhere('invite.status = :joined')
+            ->andWhere('invite.place = :studio')
             ->setParameter('roundId', $roundId)
             ->setParameter('participantId', $participantId)
             ->setParameter('joined', StudioInviteStatus::Joined->value)
+            ->setParameter('studio', StudioPlace::Studio->value)
             ->getQuery()
             ->getSingleScalarResult();
 
@@ -125,9 +135,11 @@ readonly final class StudioInviteRepository
             ->where('invite.round = :roundId')
             ->andWhere('invite.participant = :participantId')
             ->andWhere('invite.status = :joined')
+            ->andWhere('invite.place = :studio')
             ->setParameter('roundId', $roundId)
             ->setParameter('participantId', $participantId)
             ->setParameter('joined', StudioInviteStatus::Joined->value)
+            ->setParameter('studio', StudioPlace::Studio->value)
             ->orderBy('invite.invitedAt', 'DESC')
             ->addOrderBy('invite.id', 'DESC')
             ->setMaxResults(1)
@@ -137,6 +149,94 @@ readonly final class StudioInviteRepository
             ->getOneOrNullResult();
 
         return $invite instanceof StudioInvite ? $invite : null;
+    }
+
+    /**
+     * The stage invitations of an event day that are open in the database (`invited` - perhaps run out already: ask
+     * isOpenAt() - or `joined`), the oldest first - venue-parts.md §3 "People on the stage"
+     *
+     * @param list<string> $roundIds the day's rounds (LoungeDay::roundIds())
+     * @return list<StudioInvite>
+     */
+    public function openOnStage(array $roundIds): array
+    {
+        $roundIds = array_values(array_filter($roundIds, static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($roundIds === []) {
+            return [];
+        }
+
+        /** @var list<StudioInvite> $invites */
+        $invites = $this->entityManager->createQueryBuilder()
+            ->select('invite')
+            ->from(StudioInvite::class, 'invite')
+            ->where('invite.round IN (:roundIds)')
+            ->andWhere('invite.place = :stage')
+            ->andWhere('invite.status IN (:open)')
+            ->setParameter('roundIds', $roundIds)
+            ->setParameter('stage', StudioPlace::Stage->value)
+            ->setParameter('open', [StudioInviteStatus::Invited->value, StudioInviteStatus::Joined->value])
+            ->orderBy('invite.invitedAt', 'ASC')
+            ->addOrderBy('invite.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $invites;
+    }
+
+    /**
+     * Every invitation of these participant rows that is open in the database (`invited` or `joined`), studio and stage
+     * alike, the oldest first - who is removed from the video leaves them all (RemovedGuestsLeave)
+     *
+     * @param list<string> $participantIds
+     * @return list<StudioInvite>
+     */
+    public function openOfParticipants(array $participantIds): array
+    {
+        $participantIds = array_values(array_filter($participantIds, static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($participantIds === []) {
+            return [];
+        }
+
+        /** @var list<StudioInvite> $invites */
+        $invites = $this->entityManager->createQueryBuilder()
+            ->select('invite')
+            ->from(StudioInvite::class, 'invite')
+            ->where('invite.participant IN (:participantIds)')
+            ->andWhere('invite.status IN (:open)')
+            ->setParameter('participantIds', $participantIds)
+            ->setParameter('open', [StudioInviteStatus::Invited->value, StudioInviteStatus::Joined->value])
+            ->orderBy('invite.invitedAt', 'ASC')
+            ->addOrderBy('invite.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $invites;
+    }
+
+    /**
+     * A studio invitation for a write, locked like getForUpdate() - not found for an invitation to the stage
+     *
+     * @throws StudioInviteNotFound
+     */
+    public function getInStudioForUpdate(string $inviteId): StudioInvite
+    {
+        $invite = $this->getForUpdate($inviteId);
+
+        return $invite->place === StudioPlace::Studio ? $invite : throw new StudioInviteNotFound();
+    }
+
+    /**
+     * A stage invitation for a write, locked like getForUpdate() - not found for an invitation to a studio
+     *
+     * @throws StudioInviteNotFound
+     */
+    public function getOnStageForUpdate(string $inviteId): StudioInvite
+    {
+        $invite = $this->getForUpdate($inviteId);
+
+        return $invite->place === StudioPlace::Stage ? $invite : throw new StudioInviteNotFound();
     }
 
     public function save(StudioInvite $invite): void

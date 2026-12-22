@@ -123,6 +123,7 @@ final class SeriesOnlineTimingController extends AbstractController
                         participantsSeeEachOther: $videoAvailable && $data->participantsSeeEachOther,
                         publishesItself: $data->publishesItself,
                         unofficialDays: $data->unofficialDays,
+                        asksReady: $data->asksReady,
                     ))->last(HandledStamp::class)?->getResult();
                     assert($result instanceof OnlineTimingSetUp);
 

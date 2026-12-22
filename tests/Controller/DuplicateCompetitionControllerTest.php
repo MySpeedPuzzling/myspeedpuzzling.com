@@ -164,9 +164,18 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('[data-duplicate-online]', $this->trans('event_duplicate.online.comes'));
         self::assertSelectorTextSame('[data-duplicate-online-again]', $this->trans('event_duplicate.online.again'));
+        self::assertSelectorNotExists('[data-duplicate-slides]', 'no slide on its stage');
+
+        // A deck on the stage comes along too (DuplicateCompetitionHandler::copySlides())
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (gen_uuid_v7(), :c, 0, false, 'private/online-slides/x/a.jpg', 1, 16, 9, '2026-10-14 12:00:00')",
+            ['c' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
+        );
+        $browser->request('GET', '/en/duplicate-event/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::assertSelectorTextSame('[data-duplicate-slides]', $this->trans('event_duplicate.slides_come'));
 
         $browser->request('GET', self::PATH);
-        self::assertSelectorNotExists('[data-duplicate-online], [data-duplicate-online-again]');
+        self::assertSelectorNotExists('[data-duplicate-online], [data-duplicate-online-again], [data-duplicate-slides]');
     }
 
     public function testTheNextEditionOfASeriesIsProposedWithTheNextNumberAndTheSameGap(): void

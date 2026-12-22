@@ -596,6 +596,7 @@ export class ParticipantVideo {
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
             && previous.loungeTiles === next.loungeTiles
+            && previous.table === next.table
             && !this.publishRetryDue()
         ) {
             return;
@@ -609,7 +610,8 @@ export class ParticipantVideo {
 
         const role = next.studio ? null : next.hall;
 
-        if (role !== this.hall.role) {
+        // A table of the lounge (F3) takes the hall's place: the same role at another room is a room of its own
+        if (role !== this.hall.role || (role !== null && (this.hall.table ?? null) !== tableOf(next))) {
             this.closeHall();
 
             if (role !== null) {
@@ -631,13 +633,27 @@ export class ParticipantVideo {
 
     openHall(role) {
         const hall = this.emptyRoom(role);
+        // A lounge table (F3, plan.table) instead of the day's hall: its own key (only while the person sits there), never
+        // asked again after a refusal or a removal - `not_at_table` is the end of it: the page goes back to the hall
+        const table = tableOf(this.plan);
+        hall.table = table;
         this.hall = hall;
         hall.status = 'connecting';
         hall.link = new RoomLink({
-            requestToken: () => this.requestToken('hall', role),
+            requestToken: () => (table === null ? this.requestToken('hall', role) : this.requestToken('table', role, table)),
             // Right after "I'm ready" the server may not have stored the claim yet - asked again shortly
-            retryOn: ['not_active_device'],
-            rejoinAfterRemoval: true,
+            retryOn: table === null ? ['not_active_device'] : [],
+            rejoinAfterRemoval: table === null,
+            onRefused: (code) => {
+                if (table !== null && this.hall === hall) {
+                    this.tableRefused?.(table, code);
+                }
+            },
+            onEnded: () => {
+                if (table !== null && this.hall === hall) {
+                    this.tableRefused?.(table, 'ended');
+                }
+            },
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
@@ -1008,6 +1024,19 @@ export class ParticipantVideo {
             }
         }
 
+        // People on the stage (venue-parts.md §3 "People on the stage"): a guest's camera in the stage's own element, as a
+        // host's - only cameras the stage's answer lists (the server shows nobody solving, so a page that solves has no
+        // stage and receives none of them)
+        for (const person of hall.people.allCameras ?? []) {
+            if (this.isOnStage(person.identity)) {
+                subscribe(person.camera);
+                sized(person.camera, SPOTLIGHT_LAYER);
+                const key = `${person.identity}:stage-camera`;
+                wanted.add(key);
+                this.ensureTile(hall, key, person, person.camera, session, this.stageContainer);
+            }
+        }
+
         // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
         const waiting = this.plan.strip && this.plan.cameras === null ? hall.people.unvouched : [];
 
@@ -1024,7 +1053,7 @@ export class ParticipantVideo {
                 const key = `${person.identity}:camera`;
                 wanted.add(key);
                 this.ensureTile(hall, key, person, person.camera, session, this.containers.strip);
-            } else if (!loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity)) {
+            } else if (!loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity) && !this.isOnStage(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
@@ -1032,7 +1061,7 @@ export class ParticipantVideo {
         // Off the strip while their camera still goes out (they solve another round now, people.js onStrip()): let go, not
         // only hidden
         for (const person of hall.people.allCameras ?? []) {
-            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity)) {
+            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity) && !this.isStagePuzzle(person.identity) && !this.isOnStage(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
@@ -1045,7 +1074,10 @@ export class ParticipantVideo {
         const heard = new Set();
 
         for (const person of hall.people.voices ?? []) {
-            if (!this.plan.hear || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
+            // A guest on the stage is heard with the stage on air, as its hosts (a voice the server lists all the same)
+            const onAir = this.plan.stage?.live === true && this.isOnStage(person.identity);
+
+            if ((!this.plan.hear && !onAir) || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
                 continue;
             }
 
@@ -1466,8 +1498,13 @@ export class ParticipantVideo {
         showCamera = false,
         cameraAsOfMs = null,
         tiles = [],
+        // F3: the lounge table this person sits at (its id) - the video is there instead of the hall; `onTableRefused` when
+        // its key was refused or the room ended them (the page reads the venue and goes back to the hall)
+        table = null,
+        onTableRefused = null,
     } = {}) {
         this.loungeJoined = typeof onHallJoined === 'function' ? onHallJoined : null;
+        this.tableRefused = typeof onTableRefused === 'function' ? onTableRefused : null;
         const loungeTiles = Array.isArray(tiles) ? tiles.filter((tile) => typeof tile?.identity === 'string' && tile.element) : [];
         this.apply({
             voices: Array.isArray(voices) ? [...voices] : null,
@@ -1481,6 +1518,7 @@ export class ParticipantVideo {
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
             // The same tiles again keep the same plan (apply() compares by reference)
             loungeTiles: sameTiles(this.plan.loungeTiles, loungeTiles) ? this.plan.loungeTiles : loungeTiles,
+            table: typeof table === 'string' && table !== '' ? table : null,
         });
     }
 
@@ -1509,6 +1547,9 @@ export class ParticipantVideo {
     loungeStatus() {
         return {
             inHall: this.hall.role !== null && this.hall.session !== null,
+            // F3: this device has a part in the room (hall or table) - joining it may only take a moment. Without one (a
+            // second screen, not ready) the video never comes here: a table is a chat
+            videoRole: this.hall.role !== null,
             // video_reach.js: the server could not be reached UNREACHABLE_AFTER times in a row
             unreachable: this.hall.status === 'unreachable',
             micOn: this.hall.micPublished,
@@ -1517,6 +1558,10 @@ export class ParticipantVideo {
             // camera in the hall), and the lounge's is on
             publishing: this.hall.published !== null,
             canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
+            // F3: the round's camera goes out (Get ready between rounds): no table room meanwhile - the table is a chat
+            roundCamera: this.plan.publish === true,
+            // F3: hosts in the table's room now - "A moderator is here" also before the venue says so
+            tableModerators: this.hall.table !== null && this.hall.session !== null ? this.hall.people.moderators.length : 0,
             cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
             // Whose picture did not come (watchPictures()): their tiles show the name alone
             withoutPicture: [...this.hall.loungeTiles.values()].filter((tile) => tile.withoutPicture).map((tile) => tile.identity),
@@ -1591,7 +1636,7 @@ export class ParticipantVideo {
         }
     }
 
-    /** Does the stage show this host's camera now? */
+    /** Does the stage show this camera now - a host's, or a guest's (People on the stage)? */
     isOnStage(identity) {
         return this.stageContainer !== null && this.plan.stage?.cameras.includes(identity) === true;
     }
@@ -2056,6 +2101,14 @@ export class ParticipantVideo {
         this.letGo(hall);
         await hall.link?.close();
     }
+}
+
+/**
+ * F3: the lounge table the video is at by this plan - never while the round's camera goes out (`publish`, Get ready
+ * between rounds): the round's plan always wins, the table is a chat meanwhile
+ */
+function tableOf(plan) {
+    return plan.publish !== true && typeof plan.table === 'string' && plan.table !== '' ? plan.table : null;
 }
 
 function sameTiles(a, b) {

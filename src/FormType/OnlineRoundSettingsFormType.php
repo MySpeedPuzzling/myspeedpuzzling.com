@@ -88,6 +88,14 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'label_attr' => ['class' => 'checkbox-switch'],
         ]);
 
+        // ready-step.md: the Get ready checklist's "I'm ready" - informative, never a gate
+        $builder->add('asksReady', CheckboxType::class, [
+            'required' => false,
+            'label' => 'online_rounds.settings.ready_step.enabled',
+            'help' => 'online_rounds.settings.ready_step.help',
+            'label_attr' => ['class' => 'checkbox-switch'],
+        ]);
+
         // venue-parts.md §5: days for sending in an unofficial result after the round
         $builder->add('unofficialDays', IntegerType::class, [
             'required' => true,

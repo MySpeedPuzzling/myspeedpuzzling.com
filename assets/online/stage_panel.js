@@ -95,6 +95,46 @@ export function accessKey(state) {
     return JSON.stringify([state?.round?.id ?? null, entry?.finish?.eventId ?? null, entry?.taps ?? null, entry?.review ?? null, entry?.confirmedMomentMs ?? null, entry?.decidedByPerson ?? null, entry?.reportedPieces ?? null]);
 }
 
+/**
+ * The person's own place on the stage (§3 "People on the stage"), from the stage's answer: `asked` = a host's invitation
+ * waits for "Join" / "Not now" (`me.invite`, not one this page already said "Not now" to), `on` = the server shows them
+ * on the stage (`stage.guests`), else null.
+ */
+export function guestPlace(read, participantId, dismissed = new Set()) {
+    const id = String(participantId ?? '').toLowerCase();
+    const guests = Array.isArray(read?.stage?.guests) ? read.stage.guests : [];
+
+    if (id !== '' && guests.includes(id)) {
+        return { kind: 'on' };
+    }
+
+    const invite = typeof read?.me?.invite === 'string' && read.me.invite !== '' ? read.me.invite : null;
+
+    return invite !== null && !dismissed.has(invite) ? { kind: 'asked', inviteId: invite } : null;
+}
+
+/** `POST …/stage/answer` - `{ok: true, status, cameraWasOn}` or `{ok: false, error}` */
+export async function answerStage(url, inviteId, answer, { fetch: request = (...args) => globalThis.fetch(...args) } = {}) {
+    if (typeof url !== 'string' || url === '') {
+        return { ok: false, error: 'no_url' };
+    }
+
+    try {
+        const response = await request(`${url}/answer`, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inviteId: inviteId ?? '', answer }),
+            credentials: 'omit',
+            cache: 'no-store',
+        });
+        const data = await response.json().catch(() => null);
+
+        return response.ok ? { ok: true, status: data?.stage?.status ?? null, cameraWasOn: data?.stage?.cameraWasOn === true } : { ok: false, error: data?.error ?? 'failed' };
+    } catch (e) {
+        return { ok: false, error: 'offline' };
+    }
+}
+
 export async function readStage(url, { fetch: request = (...args) => globalThis.fetch(...args) } = {}) {
     if (typeof url !== 'string' || url === '') {
         return null;
@@ -138,6 +178,16 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let offPeople = null;
     let people = null;
     let shown = false;
+    // People on the stage: the last answer as a whole (me.invite), invitations said "Not now" to on this page, whether
+    // this page turned the lounge camera on for the stage, an answer on its way
+    let lastRead = null;
+    const dismissed = new Set();
+    let cameraForStage = false;
+    // The invitation this page joined, until a read of after the Join comes (it lists them, or it no longer offers it)
+    let joinedInvite = null;
+    // Invitations already said over an open window (the result's) on this page
+    const noticed = new Set();
+    let answering = false;
 
     const make = (tag, className = '') => {
         const node = element.ownerDocument.createElement(tag);
@@ -183,7 +233,15 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         line.setAttribute('role', 'status');
         line.hidden = true;
         card.append(main, tiles, caption, line);
-        element.replaceChildren(card);
+
+        // The person's own place on the stage - outside the card: an invitation comes while the stage is off air too
+        const guest = make('div', 'compete-live-stage__guest');
+        guest.setAttribute('role', 'status');
+        guest.hidden = true;
+        const guestWords = make('p', 'compete-live-stage__guest-words');
+        const guestActions = make('div', 'compete-live-stage__guest-actions');
+        guest.append(guestWords, guestActions);
+        element.replaceChildren(card, guest);
 
         // The page's video puts the stage's tiles here (compete_video_page.js stage()) - one box, moved, never rebuilt
         const videoBox = make('div', 'compete-live-stage__video');
@@ -193,7 +251,123 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         puzzleBox.setAttribute('aria-label', t('stage_live_puzzles'));
         const liveResults = make('section', 'compete-live-stage__live-results');
 
-        return { card, main, tiles, caption, line, videoBox, live, puzzleBox, liveResults, mainKey: null, resultsKey: null };
+        return { card, main, tiles, caption, line, videoBox, live, puzzleBox, liveResults, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null };
+    };
+
+    const button = (label, className, onClick) => {
+        const node = make('button', `btn btn-sm ${className}`);
+        node.type = 'button';
+        node.textContent = label;
+        node.addEventListener('click', onClick);
+
+        return node;
+    };
+
+    // The lounge's own camera switch (F2) - the server decides, on this page's camera device only
+    const camera = async (action) => {
+        try {
+            await context?.api?.loungeCamera?.({ action, deviceId: context?.device?.()?.id ?? null });
+        } catch (e) {
+            // The next read tells
+        }
+    };
+
+    const answer = async (inviteId, kind) => {
+        if (answering) {
+            return;
+        }
+
+        answering = true;
+        drawGuest();
+        const result = await answerStage(url(), inviteId, kind, request === undefined ? {} : { fetch: request });
+        answering = false;
+
+        if (kind === 'decline' || !result.ok) {
+            dismissed.add(inviteId);
+        }
+
+        if (result.ok && kind === 'join') {
+            // Seen and heard: the microphone opens by the lounge's answer, the camera is asked for here - unless it was on
+            // before the Join: then it is theirs and stays when they leave (the server keeps the same rule, StageGuestLeaves)
+            cameraForStage = result.cameraWasOn !== true;
+            joinedInvite = inviteId;
+
+            if (cameraForStage) {
+                camera('on');
+            }
+        } else if (kind === 'leave') {
+            if (cameraForStage) {
+                camera('off');
+            }
+
+            cameraForStage = false;
+            joinedInvite = null;
+        }
+
+        if (!result.ok && kind === 'join') {
+            context?.notify?.(t('stage_answer_failed'));
+        }
+
+        reader?.readAtOnce();
+        drawGuest();
+    };
+
+    const drawGuest = () => {
+        if (parts === null) {
+            return;
+        }
+
+        const place = filmingOnly() ? null : guestPlace(lastRead, context?.participantId ?? null, dismissed);
+
+        // A read that still offers the invitation this page joined was made before the Join: it says nothing yet
+        const beforeJoin = place?.kind === 'asked' && place.inviteId === joinedInvite;
+
+        if (place?.kind === 'on' || (place?.kind === 'asked' && !beforeJoin)) {
+            joinedInvite = null;
+        }
+
+        // Off the stage by any way (a host's Thank you, solving, a mute): the camera the stage turned on goes off
+        if (place?.kind !== 'on' && cameraForStage && !answering && !beforeJoin) {
+            cameraForStage = false;
+            camera('off');
+        }
+
+        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering]);
+
+        if (key === parts.guestKey) {
+            return;
+        }
+
+        parts.guestKey = key;
+        parts.guest.hidden = place === null;
+        parts.guest.dataset.place = place?.kind ?? '';
+
+        if (place === null) {
+            parts.guestWords.textContent = '';
+            parts.guestActions.replaceChildren();
+
+            return;
+        }
+
+        if (place.kind === 'asked') {
+            parts.guestWords.textContent = t('stage_invited');
+            const join = button(t('stage_join'), 'btn-primary', () => answer(place.inviteId, 'join'));
+            const later = button(t('stage_not_now'), 'btn-outline-secondary', () => answer(place.inviteId, 'decline'));
+            join.disabled = answering;
+            later.disabled = answering;
+            parts.guestActions.replaceChildren(join, later);
+
+            // Walk of E2: the result's window opens over the page after Done and hides Join - said over it, once
+            if (!noticed.has(place.inviteId) && element?.ownerDocument?.querySelector?.('dialog[open]')) {
+                noticed.add(place.inviteId);
+                context?.notify?.(t('stage_invited_notice'), 'info');
+            }
+        } else {
+            parts.guestWords.textContent = t('stage_on_stage');
+            const leave = button(t('stage_leave'), 'btn-outline-danger', () => answer('', 'leave'));
+            leave.disabled = answering;
+            parts.guestActions.replaceChildren(leave);
+        }
     };
 
     const hostName = (ref) => {
@@ -428,6 +602,10 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             element = mountElement;
             context = panelContext;
             stage = null;
+            lastRead = null;
+            cameraForStage = false;
+            joinedInvite = null;
+            answering = false;
             refused = null;
             access = null;
             clock = null;
@@ -451,6 +629,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                         wall = stage?.scene === 'live' && refused === null && Array.isArray(read.wall)
                             ? read.wall.filter((ref) => ref?.kind === 'participant' && typeof ref.id === 'string').map((ref) => ({ kind: 'participant', id: ref.id.toLowerCase() }))
                             : [];
+                        lastRead = read;
+                        drawGuest();
                     }
 
                     // Before drawing: whatever happens there, the page asks again

@@ -43,7 +43,7 @@ WITH rounds AS MATERIALIZED ({$rounds})
 SELECT rp.id, rp.name, rp.shown_name, pl.id AS player_id, pl.country AS player_country, {$isPrivate} AS player_is_private,
     (array_agg(COALESCE(pt.country, cp.country) ORDER BY pt.day DESC, pt.id DESC) FILTER (WHERE COALESCE(pt.country, cp.country) IS NOT NULL))[1] AS country,
     json_agg(DISTINCT r.competition_id) FILTER (WHERE r.shortens) AS shortening,
-    json_agg(json_build_array(pt.id, pt.day, pt.points, pt.events, COALESCE(r.competition_id::text, ''), pt.double_key, pt.double_rank, pt.import_id IS NOT NULL) ORDER BY pt.day DESC, pt.id DESC) AS lines
+    json_agg(json_build_array(pt.id, pt.day, pt.points, pt.events, COALESCE(r.count_key, ''), pt.double_key, pt.double_rank, pt.import_id IS NOT NULL) ORDER BY pt.day DESC, pt.id DESC) AS lines
 FROM league_ranking_point pt
 INNER JOIN league_ranking_person rp ON rp.id = pt.person_id
 LEFT JOIN rounds r ON r.id = pt.round_id
@@ -94,7 +94,7 @@ SQL, ['leagueId' => $leagueId, 'asOrganiser' => $asOrganiser ? 'true' : 'false']
         $rows = $this->database->fetchAllAssociative(<<<SQL
 WITH rounds AS MATERIALIZED ({$rounds})
 SELECT pt.id, pt.day, pt.points, pt.events, pt.place, pt.field_size, pt.unfinished, COALESCE(c.name, pt.event_name, '') AS event_name, cr.name AS round_name, pt.note,
-    pt.import_id IS NOT NULL AS imported, COALESCE(r.competition_id::text, '') AS event_key, pt.double_key, pt.double_rank, c.slug AS event_slug, cs.slug AS series_slug, cr.slug AS round_slug, pt.matched_by, pt.name
+    pt.import_id IS NOT NULL AS imported, COALESCE(r.count_key, '') AS event_key, pt.double_key, pt.double_rank, c.slug AS event_slug, cs.slug AS series_slug, cr.slug AS round_slug, pt.matched_by, pt.name
 FROM league_ranking_point pt
 LEFT JOIN rounds r ON r.id = pt.round_id
 LEFT JOIN league_ranking_import i ON i.id = pt.import_id
@@ -130,16 +130,18 @@ SQL, ['leagueId' => $leagueId, 'personId' => $personId, 'asOrganiser' => $asOrga
     }
 
     /**
-     * The ranking's rounds that count now (`:leagueId`).
+     * The ranking's rounds that count now (`:leagueId`); a line's event key is its round's count key
+     * (GetRankingRounds::sqlCountKey() - the event and the round's puzzles, RankingEventCounts::Once).
      */
     private static function sqlRounds(): string
     {
         $inRanking = GetRankingRounds::sqlInRanking();
         $leftOut = GetRankingRounds::sqlLeftOut();
         $namesShown = GetPublicParticipantNames::sqlColumn('c');
+        $countKey = GetRankingRounds::sqlCountKey();
 
         return <<<SQL
-SELECT cr.id, c.id AS competition_id, {$namesShown} IS NOT NULL AS shortens
+SELECT cr.id, c.id AS competition_id, {$namesShown} IS NOT NULL AS shortens, {$countKey} AS count_key
     FROM (SELECT DISTINCT round_id FROM league_ranking_point WHERE league_id = :leagueId AND round_id IS NOT NULL) ranked
     INNER JOIN league l ON l.id = :leagueId
     INNER JOIN competition_round cr ON cr.id = ranked.round_id

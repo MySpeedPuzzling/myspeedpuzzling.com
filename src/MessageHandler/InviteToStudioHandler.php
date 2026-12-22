@@ -18,13 +18,17 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * "Invite to the studio" (docs/features/online-competitions/contracts/phase-1b.md §4): a new invitation for a
  * participant of the round - refused (StudioInviteRefused, nothing written) when the round's live video is off, when the
- * participant is not entered in the round, or while another invitation of theirs in the round is open (waiting for an
+ * participant is not entered in the round, still solving (this round or another of the day), taken out of the venue, or
+ * while another invitation of theirs in the round is open (waiting for an
  * answer, or on air). Their latest invitation that ran out unanswered is written as expired on the way.
  *
  * Returns the new invitation - the controller tells the participant's phone once it is committed.
@@ -41,6 +45,8 @@ readonly final class InviteToStudioHandler
         private PlayerRepository $playerRepository,
         private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
+        private LoungeAccess $loungeAccess,
+        private LoungeDays $loungeDays,
     ) {
     }
 
@@ -75,6 +81,22 @@ readonly final class InviteToStudioHandler
         // The studio is watched by everybody
         if ($this->advanceCamera->staysOffNowFor($participantId) !== null) {
             throw StudioInviteRefused::because(StudioInviteRefused::SOLVED_AHEAD);
+        }
+
+        // Taken out of the venue by a host: not brought on air by another one (a ban takes every key away anyway)
+        if ($this->loungeAccess->isTakenOut($participant)) {
+            throw StudioInviteRefused::because(StudioInviteRefused::TAKEN_OUT);
+        }
+
+        // The studio brings finishers on air (phase-1b.md): nobody still solving - this round (the board read fresh) or
+        // another round of the day (the lounge's rule, LoungeAccess::stillSolvingAmong())
+        $day = $this->loungeDays->ofScope($round->competition->id->toString(), LiveVideoScope::hall($round)->value);
+
+        if (
+            $this->loungeAccess->isStillSolving($participant, $round, entered: true, fresh: true)
+            || ($day !== null && $this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [])
+        ) {
+            throw StudioInviteRefused::because(StudioInviteRefused::STILL_SOLVING);
         }
 
         $now = $this->clock->now();

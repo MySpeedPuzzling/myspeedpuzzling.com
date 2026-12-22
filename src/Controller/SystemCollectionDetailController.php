@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
+use SpeedPuzzling\Web\Services\BorrowRequest\ResolveBorrowableFromOwner;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
 use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
@@ -44,6 +45,7 @@ final class SystemCollectionDetailController extends AbstractController
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private CollectionOwnerSolves $collectionOwnerSolves,
         readonly private EventCollectionAccess $eventCollectionAccess,
+        readonly private ResolveBorrowableFromOwner $resolveBorrowableFromOwner,
     ) {
     }
 
@@ -121,6 +123,8 @@ final class SystemCollectionDetailController extends AbstractController
                 : null,
             // The owner's solves for somebody who may know them (CollectionOwnerSolves) - null for everybody else
             'owner_solved' => $this->collectionOwnerSolves->forViewer($player, $loggedPlayerProfile, array_column($items, 'puzzleId')),
+            // "Ask to borrow" on a favorite's cards
+            'borrowable' => $this->resolveBorrowableFromOwner->forViewer($loggedPlayerProfile, $player->playerId, array_column($items, 'puzzleId')),
             'system_collection_id' => Collection::SYSTEM_ID,
             ...$display->templateParameters(),
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),

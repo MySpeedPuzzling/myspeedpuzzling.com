@@ -32,7 +32,7 @@ readonly final class EndStudioGuestHandler
      */
     public function __invoke(EndStudioGuest $message): EndedStudioGuest
     {
-        $invite = $this->studioInviteRepository->getForUpdate($message->inviteId);
+        $invite = $this->studioInviteRepository->getInStudioForUpdate($message->inviteId);
         $now = $this->clock->now();
         $status = $invite->statusAt($now);
 

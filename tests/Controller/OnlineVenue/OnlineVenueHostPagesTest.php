@@ -64,7 +64,8 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         // The suggested address ends with a whole word
         self::assertStringEndsWith('/play/riverbend-jigsaw', $crawler->filter('[data-venue-address]')->text());
         self::assertSame(6, strlen($crawler->filter('[data-venue-passcode]')->text()));
-        self::assertCount(1, $crawler->filter('.online-venue-qr svg'));
+        // The address's QR code (the door's own, with its key, is another one - OnlineVenueDoorPagesTest)
+        self::assertCount(1, $crawler->filter('.online-venue-qr svg')->reduce(static fn (Crawler $qr): bool => $qr->closest('[data-venue-door-qr]') === null));
         self::assertCount(1, $crawler->filter('dialog'));
 
         // For a label: the address with the passcode as text, the QR code as files

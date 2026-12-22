@@ -136,7 +136,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
   Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
   20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`
-  (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
+  (`planVideo` input `secondScreen`).
   **Finished is on every device always** (`deviceLook()`: smaller on the filming one while the other answers; a round
   without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
   full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,
@@ -149,18 +149,18 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   automatic result in a camera round must seed `evidence(…, verified: true)`.
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
-  `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a
-  dead link = a neutral 404). `JoinOnlineRound` (event lock, every check before the first write): a guest
+  `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, a draft too - the token is the right; dead
+  link = neutral 404; a venue's door rules it (venue.md): accounts only = sign in, list only = off)
+  `JoinOnlineRound` (event lock, every check before the first write): a guest
   (`ParticipantSource::JoinLink`, Turnstile + rate limits per IP / event / address) or a signed-in player
-  (`SelfJoined` + `connected_via=join_link`); pairs/teams: the joiner is captain and the only one with a personal link,
+  (`SelfJoined` + `connected_via=join_link`); pairs/teams: the joiner is captain, the only one with a personal link,
   partners typed by name get a claim link, partners picked from co-puzzlers get a request (`competition_join_invite`,
-  bell + push + e-mail; `AnswerCompetitionJoinInvite` refuses when the invitee is already in that round or on a team
-  there, and its release only unlinks a row holding entries or a link - never soft-deletes it; every release, the claim
-  flows' too, only unlinks a row whose phone joined an online round, an `online_entry`). Optional e-mail (D7,
-  organiser-private) mails the personal link. Joining closes at the start (`join_closes = at_start`, option `round_end`).
-  Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
-  ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /
-  HtmlEscaping canaries.
+  bell + push + e-mail; `AnswerCompetitionJoinInvite` refuses an invitee already in that round or on a team there,
+  its release only unlinks a row holding entries or a link, never soft-deletes; every release, the claim flows' too,
+  only unlinks a row whose phone joined an online round, an `online_entry`). Optional e-mail (D7, organiser-private)
+  mails the personal link. Joining closes at the start (`join_closes`: `at_start` / `round_end`).
+  Cookie `msp_join` = a **guest's** personal-link token only (join paths, HttpOnly, Secure, Lax, ~60 days; ignored +
+  cleared on a player's row). Join pages: Draft / Blocklist / PrivateProfile / HtmlEscaping canaries.
 - **Online venue - address and check-in** (venue.md §3 "As built: A" - **read it, the full summary is there**):
   `online_venue` (one per organisation, `/play/{slug}` → `online_venue_page`, passcode, `is_open`), `CheckInToVenue` (event
   lock; wrong passcode = closed venue = one 422 `door`; in at once only by a **proven** link or the one free exact name -

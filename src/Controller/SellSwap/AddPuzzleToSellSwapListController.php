@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use SpeedPuzzling\Web\FormData\AddToSellSwapListFormData;
 use SpeedPuzzling\Web\FormType\AddToSellSwapListFormType;
 use SpeedPuzzling\Web\Message\AddPuzzleToSellSwapList;
+use SpeedPuzzling\Web\Query\GetBorrowRequests;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
@@ -46,6 +47,7 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private ListingPhotoPicker $listingPhotoPicker,
         readonly private ListingPhotoPublisher $listingPhotoPublisher,
         readonly private OwnedListGuard $ownedListGuard,
+        readonly private GetBorrowRequests $getBorrowRequests,
     ) {
     }
 
@@ -191,6 +193,10 @@ final class AddPuzzleToSellSwapListController extends AbstractController
             'listing_photos' => $listingPhotos,
             'is_in_sell_swap_list' => $isInSellSwapList,
             'marketplace_events' => $marketplaceEvents,
+            // Somebody who asked to borrow it hears about a sale too late otherwise
+            'borrow_asks' => $loggedPlayer->activeMembership && $isInSellSwapList === false
+                ? $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId)
+                : [],
             'context' => $request->query->getString('context', 'detail'),
             'collection_id' => $request->query->getString('collection_id', ''),
         ];

@@ -37,7 +37,8 @@ use SpeedPuzzling\Web\Value\UnofficialResultStatus;
  *   and changes theirs; a signed-in sender is known by `player`.
  *
  * Changed only through its methods. Account deletion deletes what the player sent and unlinks the rest
- * (DeletePlayerHandler).
+ * (DeletePlayerHandler). Retention (PruneUnofficialResults): never accepted = deleted 90 days after the window closed;
+ * accepted = kept, without note, photo and browser key from then on (keepOnlyWhatIsPublic()).
  */
 #[Entity]
 #[Table(name: 'round_unofficial_result')]
@@ -111,7 +112,7 @@ class RoundUnofficialResult
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
         public bool $onTheList,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 64, nullable: true)]
         public null|string $senderKeyHash,
         #[Immutable]
@@ -199,6 +200,22 @@ class RoundUnofficialResult
     public function forgetPlayer(): void
     {
         $this->player = null;
+    }
+
+    /**
+     * An accepted row past its 90 days (venue-parts.md §5 "Retention", Jan 2026-12-20): it stays like an official result
+     * with what the public results show - names, result, the account it links to - and loses what only the hosts or the
+     * sending browser ever had: the note, the photo, the hash of the browser's key. Answers the photo's object key, which
+     * the caller deletes after the commit.
+     */
+    public function keepOnlyWhatIsPublic(): null|string
+    {
+        $photoPath = $this->photoPath;
+        $this->note = null;
+        $this->photoPath = null;
+        $this->senderKeyHash = null;
+
+        return $photoPath;
     }
 
     public function isAccepted(): bool

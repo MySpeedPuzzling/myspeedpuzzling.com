@@ -19777,6 +19777,24 @@ league_manage:
         team_of: "El equipo de %home%"
         change_team: "Cambiar el equipo"
         nobody: "Nadie todavía"
+        help_manager: "Gestionas esta liga: sus reglas, equipos y semanas, y los resultados de sus noches. De los eventos, de dónde pertenece la liga y de quién la gestiona se encarga el equipo."
+        this_league: "Gestiona solo esta liga"
+        add_label: "Añadir gestores de esta liga"
+        add_help: "Busca por nombre o #código: necesitan una cuenta de MySpeedPuzzling. Un gestor se ocupa de esta liga: reglas, equipos, semanas, publicación y resultados de sus noches. No puede editar tus eventos, eliminar la liga ni añadir otros gestores. Los resultados de las noches en eventos de otros siguen a cargo de sus organizadores."
+        add: "Añadir como gestores"
+        nothing_added: "Primero elige a quién añadir."
+        outcome:
+            added: "Gestor añadido. La liga ya aparece en su lista «Tus ligas y rankings».|%count% gestores añadidos. La liga ya aparece en su lista «Tus ligas y rankings»."
+            already_manager: "Ya gestiona la liga: no cambió nada.|%count% jugadores ya gestionan la liga: no cambió nada."
+            home_team: "Ya está en el equipo y puede gestionar la liga de todos modos: no se añadió.|%count% jugadores ya están en el equipo y pueden gestionar la liga de todos modos: no se añadieron."
+            unknown_player: "Este jugador ya no existe.|%count% jugadores ya no existen."
+            limit_reached: "Una liga puede tener como máximo %limit% gestores."
+        remove: "Quitar"
+        remove_question: "¿Quitar a %name% como gestor de «%league%»?"
+        remove_text: "Ya no podrá abrir las páginas de la liga ni introducir resultados de sus noches. Lo que hizo se conserva."
+        removed: "Gestor quitado. Lo que hizo se conserva."
+        nights_need_event: "Las noches las añade quien gestiona el evento al que pertenecen."
+        remove_night_help: "Sus resultados dejan de contar para la tabla. La noche y sus resultados siguen en el evento. Solo quien gestiona el evento puede añadirla de nuevo."
     rules:
         family:
             overall: "Tabla general"
@@ -20252,6 +20270,7 @@ league_manage:
             entered: "Aún sin publicar"
         publish_in_desk: "Revisar y publicar"
         published_missing: "Publicado, falta 1 tiempo|Publicado, faltan %count% tiempos"
+        publish_missing: "Aún falta 1 resultado.|Aún faltan %count% resultados."
     now:
         next: "Próxima: %night%"
         today: "Hoy: %night%"

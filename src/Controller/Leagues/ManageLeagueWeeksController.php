@@ -124,7 +124,7 @@ final class ManageLeagueWeeksController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         assert($playerId !== null);
@@ -178,11 +178,9 @@ final class ManageLeagueWeeksController extends AbstractController
                 }
 
                 // Before anything is written: a day or time that cannot be is said on its night
-                $starts = LeagueNightStarts::changes(
-                    $startsToSave,
-                    $rounds,
-                    fn (CompetitionRound $round): bool => $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $round->competition->id->toString()),
-                );
+                // (a night's day and start time are its event's: only whoever edits the event moves them)
+                $mayEdit = fn (CompetitionRound $round): bool => $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $round->competition->id->toString());
+                $starts = LeagueNightStarts::changes($startsToSave, $rounds, $mayEdit);
 
                 $this->messageBus->dispatch(new SetLeagueWeeks(
                     leagueId: $leagueId,
@@ -204,7 +202,7 @@ final class ManageLeagueWeeksController extends AbstractController
                 $weekRoundsAfter = $this->leagueWeekRoundRepository->ofLeague($league);
                 $rowsAfter = self::rowsOf($this->leagueWeekRepository->ofLeague($league), $weekRoundsAfter);
                 // A night whose day is not known yet moved to another week goes along with its start (RoundDay)
-                $moved = $this->saveStarts(LeagueNightStarts::withWeekMoves($starts, $savedRows, $rowsAfter, $rounds), $rounds, $labels, $names);
+                $moved = $this->saveStarts(LeagueNightStarts::withWeekMoves($starts, $savedRows, $rowsAfter, $rounds, $mayEdit), $rounds, $labels, $names);
                 $this->leagueLiveUpdates->changed($leagueId);
                 $change = $this->leagueWeeksChange->of(
                     $savedRows,

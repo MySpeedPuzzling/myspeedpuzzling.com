@@ -25,6 +25,7 @@ readonly final class LeagueNights
         private GetLeagueNightFacts $getLeagueNightFacts,
         private RoundPuzzlesVisibleNow $roundPuzzlesVisibleNow,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
         private ClockInterface $clock,
     ) {
     }
@@ -46,6 +47,7 @@ readonly final class LeagueNights
         foreach ($facts as $roundId => $fact) {
             $mayEdit[$fact['competition_id']] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $fact['competition_id']);
             $editable = $mayEdit[$fact['competition_id']];
+            $works = $editable || $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $leagueId, (string) $roundId, $fact['competition_id']);
             $timezone = new DateTimeZone($fact['timezone']);
             $day = new DateTimeImmutable($fact['starts_at']->setTimezone($timezone)->format('Y-m-d'), new DateTimeZone('UTC'));
             $today = $now->setTimezone($timezone)->format('Y-m-d');
@@ -66,9 +68,10 @@ readonly final class LeagueNights
                 today: $dayKnown && $day->format('Y-m-d') === $today,
                 toCome: $dayKnown ? $day->format('Y-m-d') > $today : $lastDay->format('Y-m-d') >= $today,
                 mayEdit: $editable,
-                state: $editable ? LeagueNightState::of($fact['published'], RoundDay::latestStart($fact['starts_at'], $dayKnown) <= $now, $fact['entries'], $fact['with_result'], $day->format('Y-m-d'), $today) : null,
-                entries: $editable ? $fact['entries'] : null,
-                withResult: $editable ? $fact['with_result'] : null,
+                mayEnterResults: $works,
+                state: $works ? LeagueNightState::of($fact['published'], RoundDay::latestStart($fact['starts_at'], $dayKnown) <= $now, $fact['entries'], $fact['with_result'], $day->format('Y-m-d'), $today) : null,
+                entries: $works ? $fact['entries'] : null,
+                withResult: $works ? $fact['with_result'] : null,
                 puzzles: $puzzles[$roundId],
                 timezone: $fact['timezone'],
                 dayKnown: $dayKnown,

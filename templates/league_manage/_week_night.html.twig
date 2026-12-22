@@ -16,7 +16,7 @@
 {% set division_names = divisions|filter(d => d.id.toString|lower in night.divisionIds)|map(d => d.name) %}
 {% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
 {# Nothing to do there now: to come, or published #}
-{% set works = fact and fact.mayEdit and night.saved %}
+{% set works = fact and fact.mayEnterResults and night.saved %}
 {% set quiet = works and not fact.today and fact.state.value in ['upcoming', 'published'] %}
 <li class="mng-row mng-row--editable" id="{{ night.anchor }}" data-league-week-round="{{ night.roundId }}">
     <input type="hidden" name="{{ name }}[roundId]" value="{{ night.roundId }}">
@@ -30,6 +30,7 @@
         not_saved: not night.saved,
         many_events: many_events,
         works: works,
+        league_id: league_id,
         quiet: quiet,
         back: {return: path('league_weeks', {leagueId: league_id}), return_title: league.name},
         is_main: is_main,
@@ -41,7 +42,7 @@
         <div class="mng-edit-panel">
             {% set field_error = error and error_field in ['day', 'time'] ? error_field : null %}
             {% if error and field_error is null %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
-            {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% endif %}
+            {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% if not fact.mayEdit %} {{ include('league_manage/_night_publish.html.twig', {fact: fact, league_id: league_id, full_name: full_name, weight: 'btn btn-outline-secondary', extra: 'mng-below-lg mb-3'}, with_context: false) }}{% endif %}{% endif %}
             <div class="mng-fields">
                 {#- Its date and start time, at the night's place (LeagueNightStarts) - the night stays in its week -#}
                 {% if fact and fact.mayEdit and night.saved %}
@@ -134,7 +135,8 @@
                 {% elseif night.sideId is not null %}
                     <input type="hidden" name="{{ name }}[sideId]" value="{{ night.sideId }}">
                 {% endif %}
-                {% if weeks|length > 1 %}
+                {# A night whose day is not known yet moves its start along with its week - its event's organiser's to do #}
+                {% if weeks|length > 1 and (not fact or fact.dayKnown or fact.mayEdit) %}
                     <label><span class="form-label d-block">{{ 'league_manage.weeks.week'|league_trans }}</span>
                         <select class="form-select" name="{{ name }}[week]">
                             {% for week in weeks %}<option value="{{ loop.index0 }}"{{ loop.index0 == week_index ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index}) }}</option>{% endfor %}
@@ -152,7 +154,7 @@
                 <div class="mng-edit-rare">
                     <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
                         data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
-                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_night_help'|trans }}"
+                        data-mng-confirm-text="{{ (fact and not fact.mayEdit ? 'league_manage.managers.remove_night_help' : 'league_manage.weeks.remove_night_help')|trans }}"
                         data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>
                 </div>
             </div>

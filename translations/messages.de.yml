@@ -19774,6 +19774,24 @@ league_manage:
         team_of: "Das Team von „%home%“"
         change_team: "Team ändern"
         nobody: "Noch niemand"
+        help_manager: "Du verwaltest diese Liga: ihre Regeln, Teams und Wochen und die Ergebnisse ihrer Abende. Um die Veranstaltungen, die Zuordnung der Liga und ihre Verwalter kümmert sich das Team."
+        this_league: "Verwaltet nur diese Liga"
+        add_label: "Verwalter für diese Liga hinzufügen"
+        add_help: "Suche nach Name oder #Code - sie brauchen ein MySpeedPuzzling-Konto. Verwalter kümmern sich um diese Liga: Regeln, Teams, Wochen, Veröffentlichung und die Ergebnisse ihrer Abende. Sie können weder deine Veranstaltungen bearbeiten noch die Liga löschen oder weitere Verwalter hinzufügen. Die Ergebnisse von Abenden bei fremden Veranstaltungen bleiben bei deren Veranstaltern."
+        add: "Als Verwalter hinzufügen"
+        nothing_added: "Wähle zuerst jemanden aus."
+        outcome:
+            added: "Als Verwalter hinzugefügt. Die Liga steht jetzt dort in der Liste „Deine Ligen und Ranglisten“.|%count% Verwalter hinzugefügt. Die Liga steht jetzt bei ihnen in der Liste „Deine Ligen und Ranglisten“."
+            already_manager: "Verwaltet die Liga bereits - nichts geändert.|%count% Spieler verwalten die Liga bereits - nichts geändert."
+            home_team: "Gehört schon zum Team und kann die Liga ohnehin verwalten - nicht hinzugefügt.|%count% Spieler gehören schon zum Team und können die Liga ohnehin verwalten - nicht hinzugefügt."
+            unknown_player: "Diesen Spieler gibt es nicht mehr.|%count% Spieler gibt es nicht mehr."
+            limit_reached: "Eine Liga kann höchstens %limit% Verwalter haben."
+        remove: "Entfernen"
+        remove_question: "%name% nicht mehr „%league%“ verwalten lassen?"
+        remove_text: "Die Seiten der Liga und die Eingabe der Ergebnisse ihrer Abende sind dann gesperrt. Alles bisher Erledigte bleibt."
+        removed: "Verwalter entfernt. Alles bisher Erledigte bleibt."
+        nights_need_event: "Abende fügt hinzu, wer das Event verwaltet, zu dem sie gehören."
+        remove_night_help: "Seine Ergebnisse zählen nicht mehr für die Tabelle. Der Abend und seine Ergebnisse bleiben beim Event. Wieder hinzufügen kann ihn nur, wer das Event verwaltet."
     rules:
         family:
             overall: "Gesamttabelle"
@@ -20249,6 +20267,7 @@ league_manage:
             entered: "Unveröffentlicht"
         publish_in_desk: "Prüfen und veröffentlichen"
         published_missing: "Veröffentlicht, 1 Zeit fehlt|Veröffentlicht, %count% Zeiten fehlen"
+        publish_missing: "1 Ergebnis fehlt noch.|%count% Ergebnisse fehlen noch."
     now:
         next: "Als Nächstes: %night%"
         today: "Heute: %night%"

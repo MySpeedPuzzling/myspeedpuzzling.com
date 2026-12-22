@@ -6,12 +6,15 @@ namespace SpeedPuzzling\Web\Controller\OfficialResults;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Query\GetLeagueManagerRounds;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Query\GetRoundResultsOverview;
 use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Results\RoundResultsOverview;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
+use SpeedPuzzling\Web\Security\RoundResultsEntryVoter;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\Leagues\SubstituteNightsNotCounted;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
@@ -62,6 +65,7 @@ final class RoundResultsStateController extends AbstractController
         private readonly GetTimeProposals $getTimeProposals,
         private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
         private readonly SubstituteNightsNotCounted $substituteNightsNotCounted,
+        private readonly GetLeagueManagerRounds $getLeagueManagerRounds,
     ) {
     }
 
@@ -75,7 +79,7 @@ final class RoundResultsStateController extends AbstractController
     {
         $round = $this->roundRepository->get($roundId);
         $competition = $round->competition;
-        $authorised = $this->api->authorise($request, $competition->id->toString(), write: false, attribute: CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY);
+        $authorised = $this->api->authorise($request, $round, write: false, attribute: RoundResultsEntryVoter::ROUND_RESULTS_ENTRY);
 
         if ($authorised instanceof JsonResponse) {
             return $authorised;
@@ -85,9 +89,17 @@ final class RoundResultsStateController extends AbstractController
         $withEntries = $request->query->getString('entries') !== '0';
         $entriesKnown = $withEntries ? RoundEntriesHash::known($request->query->getString('entriesKnown')) : null;
 
-        // A referee reads the round too (the live entry) - without private players' #codes (RefereeEntriesView)
+        // A referee and a league's manager read the round too (the live entry) - without private players' #codes (RefereeEntriesView)
         $organiser = $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competition->id->toString());
         $rounds = $this->getRoundResultsOverview->forCompetition($competition->id->toString());
+
+        // A league's manager (docs/features/leagues/managers.md) enters the rounds of their league only - the event's others
+        // are not told
+        if ($this->isGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competition->id->toString()) === false) {
+            $managed = $this->getLeagueManagerRounds->forPlayer($authorised);
+            $rounds = array_values(array_filter($rounds, static fn (RoundResultsOverview $overview): bool => $managed->hasRound($overview->roundId)));
+        }
+
         $thisRound = null;
         foreach ($rounds as $overview) {
             if ($overview->roundId === $round->id->toString()) {

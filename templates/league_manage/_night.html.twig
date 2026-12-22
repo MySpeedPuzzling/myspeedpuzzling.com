@@ -2,7 +2,7 @@
     What every list of a league's nights says of one: the day, the place, for whom, when, its puzzles, its state and the
     way to enter its times or publish them. Variables: fact (LeagueNight|null), title, full_name (with the day - read
     aloud with the buttons), division_names, side_names, make_up, many_events (the event is named), works (the viewer may
-    enter its times), quiet (nothing to do there now), keep_work (a quiet
+    enter its times), league_id (with `works`), quiet (nothing to do there now), keep_work (a quiet
     night's button stays on a phone too: the page has no "Edit" to hold it), back (return, return_title), is_main (the ONE solid button of the
     page), not_saved, waiting_in_table (its teams show as waiting), plain (a list to look things up: quiet buttons, no
     puzzles), set_day_url (where its date field is - a night whose day is not known yet asks for it there, quietly).
@@ -53,11 +53,12 @@
     <div class="mng-row-work{{ quiet and not keep_work|default(false) ? ' mng-row-work--quiet' }}">
         <div>{{ include('league_manage/_night_state.html.twig', {night: fact}, with_context: false) }}</div>
         <div class="mng-row-actions">
-            {# Every time is in: what is left is publishing them, and that is done on the Results desk #}
+            {# Every time is in: what is left is publishing them - on the event's Results desk, or right here for the league's
+               manager, who has no way into the event #}
             {% set to_publish = fact.state.value == 'entered' %}
             {% set weight = plain ? 'mng-quiet' : is_main ? 'btn btn-primary' : 'btn btn-outline-primary' %}
             <a href="{{ path('live_results', {roundId: fact.roundId}|merge(back)) }}" class="{{ quiet or to_publish ? 'mng-quiet' : weight }}" data-turbo="false" data-league-enter-times="{{ fact.roundId }}">{{ 'league_manage.enter_times'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>
-            {% if to_publish %}<a href="{{ path('results_desk', {roundId: fact.roundId}|merge(back)) }}" class="{{ weight }}" data-league-results-desk="{{ fact.roundId }}">{{ 'league_manage.night.publish_in_desk'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>{% endif %}
+            {% if not fact.mayEdit %}{{ include('league_manage/_night_publish.html.twig', {fact: fact, league_id: league_id, full_name: full_name, weight: weight}, with_context: false) }}{% elseif to_publish %}<a href="{{ path('results_desk', {roundId: fact.roundId}|merge(back)) }}" class="{{ weight }}" data-league-results-desk="{{ fact.roundId }}">{{ 'league_manage.night.publish_in_desk'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>{% endif %}
         </div>
     </div>
 {% endif %}

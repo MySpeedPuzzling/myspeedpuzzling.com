@@ -98,7 +98,7 @@ final class ManageLeagueAddNightsController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $competitionId = strtolower($request->query->getString('competition'));
 

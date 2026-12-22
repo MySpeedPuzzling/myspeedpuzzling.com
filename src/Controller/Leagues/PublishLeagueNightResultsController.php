@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\Leagues;
+
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\LeagueWeekRound;
+use SpeedPuzzling\Web\Message\PublishRoundResults;
+use SpeedPuzzling\Web\Message\UnpublishRoundResults;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
+use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ReturnUrl;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Publishes (or takes back) the results of ONE night of the league from the league's own pages - how a league's manager does
+ * it, who never opens the event's Results desk (docs/features/leagues/managers.md). LEAGUE_MANAGE, and the night is in THIS
+ * league and its results are the viewer's to work with (LeagueRoundRights) - read again on every press. The same messages and
+ * live signals as the desk (PublishRoundResultsController); a puzzle the stopwatch missed is never revealed from here - that
+ * is the event's.
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class PublishLeagueNightResultsController extends AbstractController
+{
+    public function __construct(
+        private readonly MessageBusInterface $messageBus,
+        private readonly LeagueRepository $leagueRepository,
+        private readonly LeagueWeekRoundRepository $leagueWeekRoundRepository,
+        private readonly LeagueRoundRights $leagueRoundRights,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly OfficialResultsLiveUpdates $liveUpdates,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/sprava-ligy/{leagueId}/vecery/{roundId}/vysledky',
+            'en' => '/en/manage-league/{leagueId}/nights/{roundId}/results',
+            'es' => '/es/manage-league/{leagueId}/nights/{roundId}/results',
+            'ja' => '/ja/manage-league/{leagueId}/nights/{roundId}/results',
+            'fr' => '/fr/manage-league/{leagueId}/nights/{roundId}/results',
+            'de' => '/de/manage-league/{leagueId}/nights/{roundId}/results',
+        ],
+        name: 'league_night_results',
+        requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT, 'roundId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['POST'],
+    )]
+    public function __invoke(Request $request, string $leagueId, string $roundId): Response
+    {
+        $leagueId = strtolower($leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
+
+        if ($this->isCsrfTokenValid('league-night-results-' . $leagueId, $request->request->getString('_token')) === false) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $round = $this->nightOf($leagueId, $roundId);
+
+        if ($playerId === null || $round === null || $this->leagueRoundRights->mayWorkWithResults($playerId, $leagueId, $round->id->toString(), $round->competition->id->toString()) === false) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $roundId = $round->id->toString();
+        $competitionId = $round->competition->id->toString();
+
+        if ($request->request->getBoolean('publish')) {
+            // The first publish of an unboxed round lets its pictures out - read before the dispatch
+            $picturesComeOut = $round->keepsPicturesUnboxed();
+            $released = $this->messageBus->dispatch(new PublishRoundResults($competitionId, $roundId))->last(HandledStamp::class)?->getResult();
+            $this->liveUpdates->roundChanged($roundId);
+            $this->liveUpdates->entriesChanged($roundId, array_values(array_filter(is_array($released) ? $released : [], is_string(...))));
+
+            if ($picturesComeOut) {
+                $this->liveUpdates->puzzlesRevealed($roundId);
+            }
+
+            $this->addFlash('success', $this->translator->trans('results_desk.publish.done'));
+        } else {
+            $this->messageBus->dispatch(new UnpublishRoundResults($competitionId, $roundId));
+            $this->liveUpdates->roundChanged($roundId);
+            $this->addFlash('success', $this->translator->trans('results_desk.unpublish.done'));
+        }
+
+        $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
+
+        return $returnUrl !== null
+            ? $this->redirect($returnUrl->path, Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
+    }
+
+    private function nightOf(string $leagueId, string $roundId): null|CompetitionRound
+    {
+        return array_find(
+            $this->leagueWeekRoundRepository->ofLeague($this->leagueRepository->get($leagueId)),
+            static fn (LeagueWeekRound $night): bool => $night->round->id->toString() === strtolower($roundId),
+        )?->round;
+    }
+}

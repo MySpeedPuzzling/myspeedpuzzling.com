@@ -44,7 +44,7 @@ readonly final class LeagueKindRouteListener
         $actual = $this->guard->kindOf($leagueId);
 
         // Somebody who may not manage it learns nothing of its kind: the page's own check refuses them
-        if ($actual === null || $actual === $kind || (LeagueKindGuard::isInternalApi($route) === false && $this->authorizationChecker->isGranted(LeagueEditVoter::LEAGUE_EDIT, strtolower($leagueId)) === false)) {
+        if ($actual === null || $actual === $kind || (LeagueKindGuard::isInternalApi($route) === false && $this->authorizationChecker->isGranted(LeagueEditVoter::LEAGUE_MANAGE, strtolower($leagueId)) === false)) {
             return;
         }
 

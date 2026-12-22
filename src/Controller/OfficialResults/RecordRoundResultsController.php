@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultChangeOutcome;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
+use SpeedPuzzling\Web\Security\RoundResultsEntryVoter;
 use SpeedPuzzling\Web\Services\AfterResponse;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
@@ -68,7 +68,7 @@ final class RecordRoundResultsController extends AbstractController
         }
 
         $competitionId = $round->competition->id->toString();
-        $playerId = $this->api->authorise($request, $competitionId, write: true, attribute: CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY);
+        $playerId = $this->api->authorise($request, $round, write: true, attribute: RoundResultsEntryVoter::ROUND_RESULTS_ENTRY);
 
         if ($playerId instanceof JsonResponse) {
             return $playerId;
@@ -106,7 +106,7 @@ final class RecordRoundResultsController extends AbstractController
             actingPlayerId: $playerId,
             changes: $changes,
             dryRun: $dryRun,
-            // A referee (live-results.md "Referees") enters results only - tables and qualified marks are refused
+            // A referee (live-results.md "Referees") and a league's manager enter results only - tables and qualified marks are refused
             resultsOnly: $organiser === false,
         ));
 

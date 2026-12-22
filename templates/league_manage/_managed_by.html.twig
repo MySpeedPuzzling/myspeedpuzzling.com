@@ -1,10 +1,12 @@
 {#
-    Who manages a league (docs/features/leagues/README.md "Permissions"): the people of the team it belongs to - its series'
-    and its organization's - with the way to that team for those who may change it. Variables: teams (list<LeagueHomeTeam>).
-    Organiser pages only: a team is not public.
+    Who manages a league (docs/features/leagues/managers.md): the people of the team it belongs to - its series' and its
+    organization's - with the way to that team for those who may change it, then the league's own managers, each with
+    "Remove" for the home's team. Variables: teams (list<LeagueHomeTeam>), league_id, league_name, editable (the viewer is on
+    the home's team). Organiser pages only: a team is not public.
 #}
+{% set managers_kind = constant('SpeedPuzzling\\Web\\Results\\LeagueManage\\LeagueHomeTeam::MANAGERS') %}
 <ul class="mng-list">
-    {% for team in teams %}
+    {% for team in teams|filter(t => t.kind != managers_kind) %}
         {% set change_url = team.kind == 'series'
             ? (is_granted('COMPETITION_SERIES_EDIT', team.id) ? path('edit_competition_series', {seriesId: team.id}) ~ '#series-team' : null)
             : (is_granted('ORGANIZATION_EDIT', team.id) ? path('edit_organization', {organizationId: team.id}) ~ '#org-team' : null) %}
@@ -21,5 +23,25 @@
             </div>
             {% if change_url %}<div class="mng-row-aside"><a href="{{ change_url }}" class="mng-quiet" data-league-managed-by-change>{{ 'league_manage.managers.change_team'|trans }}</a></div>{% endif %}
         </li>
+    {% endfor %}
+    {% for team in teams|filter(t => t.kind == managers_kind) %}
+        {% for person in team.people %}
+            {% set person_name = player_display_name(person.name, person.code) %}
+            <li class="mng-row" data-league-manager="{{ person.code }}">
+                <div class="mng-row-main mng-setting">
+                    <div class="mng-setting-name">{{ 'league_manage.managers.this_league'|trans }}</div>
+                    <div class="mng-setting-value">{{ person_name }}{% if person.name %} <span class="mng-people-code">#{{ person.code|upper }}</span>{% endif %}</div>
+                </div>
+                {% if editable %}
+                    <div class="mng-row-aside">
+                        <form method="post" action="{{ path('league_manager_remove', {leagueId: league_id, playerId: person.playerId}) }}"
+                            data-mng-confirm="{{ 'league_manage.managers.remove_question'|trans({'%name%': person_name, '%league%': league_name}) }}" data-mng-confirm-text="{{ 'league_manage.managers.remove_text'|trans }}" data-mng-confirm-yes="{{ 'league_manage.managers.remove'|trans }}" data-mng-confirm-danger>
+                            <input type="hidden" name="_token" value="{{ csrf_token('league-manager-remove-' ~ league_id) }}">
+                            <button type="submit" class="mng-quiet">{{ 'league_manage.managers.remove'|trans }}<span class="visually-hidden">: {{ person_name }}</span></button>
+                        </form>
+                    </div>
+                {% endif %}
+            </li>
+        {% endfor %}
     {% endfor %}
 </ul>

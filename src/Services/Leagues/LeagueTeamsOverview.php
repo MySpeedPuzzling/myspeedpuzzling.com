@@ -43,29 +43,30 @@ readonly final class LeagueTeamsOverview
         private GetLeagueLinkParticipants $getLeagueLinkParticipants,
         private GetLeagueEntryOverrides $getLeagueEntryOverrides,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
         private LeagueNamesToConfirm $leagueNamesToConfirm,
     ) {
     }
 
     /**
-     * The one masking rule of the teams page and the team page: a participant of an event the viewer may not
-     * COMPETITION_EDIT is never named (nor its event).
+     * The one masking rule of the teams page and the team page: a participant is named (and its event) only when the viewer
+     * may COMPETITION_EDIT that event or manages its nights in this league (LeagueRoundRights).
      *
      * @param list<LeagueTeamLink> $links
      * @return list<LeagueTeamLink>
      */
-    public function maskLinks(array $links, null|string $viewerPlayerId): array
+    public function maskLinks(array $links, null|string $viewerPlayerId, string $leagueId): array
     {
         return array_map(
-            fn (LeagueTeamLink $link): LeagueTeamLink => $viewerPlayerId !== null && $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $link->competitionId) ? $link : $link->masked(),
+            fn (LeagueTeamLink $link): LeagueTeamLink => $viewerPlayerId !== null && $this->leagueRoundRights->mayNamePeopleOf($viewerPlayerId, $leagueId, $link->competitionId) ? $link : $link->masked(),
             $links,
         );
     }
 
     public function of(LeagueView $view, null|string $viewerPlayerId): LeagueTeamsPage
     {
-        // The league's rounds as the view shows them; `own` = read as organiser (the viewer may COMPETITION_EDIT its
-        // event); `weekPosition` = the position of the week it is a make-up in (else its first week)
+        // The league's rounds as the view shows them; `own` = read as organiser (the viewer may work with its
+        // results); `weekPosition` = the position of the week it is a make-up in (else its first week)
         /** @var array<string, array{weekId: string, weekPosition: int, competitionId: string, divisionIds: list<null|string>, makeUpDivisionIds: list<null|string>, own: bool}> $rounds */
         $rounds = [];
 
@@ -90,6 +91,8 @@ readonly final class LeagueTeamsOverview
 
         $ownCompetitions = array_values(array_unique(array_column(array_filter($rounds, static fn (array $round): bool => $round['own']), 'competitionId')));
         $participants = $this->getLeagueLinkParticipants->ofCompetitions($ownCompetitions, array_keys($rounds));
+        // A league manager works with who plays the league's nights - the rest of the event's list is its organisers'
+        $participants = array_filter($participants, fn (LeagueLinkParticipant $participant): bool => $participant->entries !== [] || $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $participant->competitionId));
 
         /** @var array<string, list<string>> $peopleOfEntry entry ref => participant ids (events the viewer manages) */
         $peopleOfEntry = [];
@@ -130,7 +133,7 @@ readonly final class LeagueTeamsOverview
         // Stored links: a participant of an event the viewer does not manage is masked
         $storedLinks = [];
 
-        foreach ($this->maskLinks($this->getLeagueTeamLinks->ofLeague($view->leagueId), $viewerPlayerId) as $link) {
+        foreach ($this->maskLinks($this->getLeagueTeamLinks->ofLeague($view->leagueId), $viewerPlayerId, $view->leagueId) as $link) {
             $storedLinks[$link->entrantId][] = $link;
         }
 

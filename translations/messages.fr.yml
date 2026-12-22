@@ -19770,6 +19770,24 @@ league_manage:
         team_of: "L'équipe de %home%"
         change_team: "Modifier l'équipe"
         nobody: "Personne pour l'instant"
+        help_manager: "Vous gérez cette ligue : ses règles, ses équipes, ses semaines et les résultats de ses soirées. Les événements, le rattachement de la ligue et la liste de ses gestionnaires relèvent de l'équipe."
+        this_league: "Gère uniquement cette ligue"
+        add_label: "Ajouter des gestionnaires de cette ligue"
+        add_help: "Recherchez par nom ou #code - ils doivent avoir un compte MySpeedPuzzling. Un gestionnaire s'occupe de cette ligue : règles, équipes, semaines, publication et résultats de ses soirées. Il ne peut ni modifier vos événements, ni supprimer la ligue, ni ajouter d'autres gestionnaires. Les résultats des soirées d'un événement organisé par d'autres restent à ses organisateurs."
+        add: "Ajouter comme gestionnaires"
+        nothing_added: "Choisissez d'abord qui ajouter."
+        outcome:
+            added: "Gestionnaire ajouté. La ligue figure maintenant dans sa liste « Vos ligues et classements ».|%count% gestionnaires ajoutés. La ligue figure maintenant dans leur liste « Vos ligues et classements »."
+            already_manager: "Gère déjà la ligue - rien n'a changé.|%count% joueurs gèrent déjà la ligue - rien n'a changé."
+            home_team: "Déjà dans l'équipe et peut de toute façon gérer la ligue - non ajouté.|%count% joueurs sont déjà dans l'équipe et peuvent de toute façon gérer la ligue - non ajoutés."
+            unknown_player: "Ce joueur n'existe plus.|%count% joueurs n'existent plus."
+            limit_reached: "Une ligue peut avoir au maximum %limit% gestionnaires."
+        remove: "Retirer"
+        remove_question: "Retirer %name% des gestionnaires de « %league% » ?"
+        remove_text: "Cette personne ne pourra plus ouvrir les pages de la ligue ni saisir les résultats de ses soirées. Ce qu'elle a fait est conservé."
+        removed: "Gestionnaire retiré. Ce qui a été fait est conservé."
+        nights_need_event: "Les soirées sont ajoutées par ceux qui gèrent l'événement auquel elles appartiennent."
+        remove_night_help: "Ses résultats ne comptent plus dans le tableau. La soirée et ses résultats restent sur l'événement. Seuls ceux qui gèrent l'événement peuvent l'ajouter de nouveau."
     rules:
         family:
             overall: "Tableau général"
@@ -20245,6 +20263,7 @@ league_manage:
             entered: "Pas encore publié"
         publish_in_desk: "Vérifier et publier"
         published_missing: "Publié, 1 temps manquant|Publié, %count% temps manquants"
+        publish_missing: "Il manque encore 1 résultat.|Il manque encore %count% résultats."
     now:
         next: "Prochaine : %night%"
         today: "Aujourd’hui : %night%"

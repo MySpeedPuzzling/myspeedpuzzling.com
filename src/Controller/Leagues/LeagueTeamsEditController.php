@@ -72,7 +72,7 @@ final class LeagueTeamsEditController extends AbstractController
     {
         $leagueId = strtolower($leagueId);
         $entrantId = strtolower($entrantId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $league = $this->leagueRepository->get($leagueId);
 
@@ -130,11 +130,11 @@ final class LeagueTeamsEditController extends AbstractController
             'team' => $team,
             'divisions' => $this->leagueDivisionRepository->ofLeague($league),
             'sides' => $this->leagueGroupRepository->ofLeague($league),
-            // A participant of an event the viewer may not COMPETITION_EDIT is shown without a name or event - the
-            // teams page's rule
+            // A participant of somebody else's event is shown without a name or event - the teams page's rule
             'links' => $this->leagueTeamsOverview->maskLinks(
                 array_values(array_filter($this->getLeagueTeamLinks->ofLeague($leagueId), static fn (LeagueTeamLink $link): bool => $link->entrantId === $entrantId)),
                 $playerId,
+                $leagueId,
             ),
             'others' => $others,
             'error' => $error,

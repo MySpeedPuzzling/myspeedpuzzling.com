@@ -19773,6 +19773,24 @@ league_manage:
         team_of: "Tým „%home%“"
         change_team: "Změnit tým"
         nobody: "Zatím nikdo"
+        help_manager: "Spravuješ tuto ligu: její pravidla, týmy a týdny a výsledky jejích večerů. Události, zařazení ligy a její správce má na starosti tým."
+        this_league: "Spravuje jen tuto ligu"
+        add_label: "Přidat správce této ligy"
+        add_help: "Hledej podle jména nebo #kódu - potřebují účet na MySpeedPuzzling. Správce se stará o tuto ligu: pravidla, týmy, týdny, zveřejnění a výsledky jejích večerů. Nemůže upravovat tvé události, smazat ligu ani přidávat další správce. Výsledky večerů na cizí události zůstávají jejím organizátorům."
+        add: "Přidat jako správce"
+        nothing_added: "Nejdřív vyber, koho přidat."
+        outcome:
+            added: "Správce přidán. Ligu teď najde v seznamu „Tvoje ligy a žebříčky“.|Přidáni %count% správci. Ligu teď najdou v seznamu „Tvoje ligy a žebříčky“.|Přidáno %count% správců. Ligu teď najdou v seznamu „Tvoje ligy a žebříčky“."
+            already_manager: "Už je správcem - nic se nezměnilo.|%count% hráči už jsou správci - nic se nezměnilo.|%count% hráčů už je správci - nic se nezměnilo."
+            home_team: "Už je v týmu a ligu může spravovat i tak - správce se nepřidal.|%count% hráči už jsou v týmu a ligu mohou spravovat i tak - správci se nepřidali.|%count% hráčů už je v týmu a ligu mohou spravovat i tak - správci se nepřidali."
+            unknown_player: "Tento hráč už neexistuje.|%count% hráči už neexistují.|%count% hráčů už neexistuje."
+            limit_reached: "Liga může mít nejvýše %limit% správců."
+        remove: "Odebrat"
+        remove_question: "Odebrat správce %name% z ligy „%league%“?"
+        remove_text: "Stránky ligy už neotevře a výsledky jejích večerů už nezadá. Co udělal(a), zůstane."
+        removed: "Správce odebrán. Co udělal(a), zůstává."
+        nights_need_event: "Večery přidává ten, kdo spravuje akci, ke které patří."
+        remove_night_help: "Jeho výsledky se přestanou počítat do tabulky. Večer i výsledky zůstanou u akce. Znovu ho může přidat jen ten, kdo akci spravuje."
     rules:
         family:
             overall: "Celková tabulka"
@@ -20248,6 +20266,7 @@ league_manage:
             entered: "Zatím nezveřejněno"
         publish_in_desk: "Zkontrolovat a zveřejnit"
         published_missing: "Zveřejněno, chybí 1 čas|Zveřejněno, chybí %count% časy|Zveřejněno, chybí %count% časů"
+        publish_missing: "Ještě chybí 1 výsledek.|Ještě chybí %count% výsledky.|Ještě chybí %count% výsledků."
     now:
         next: "Příště: %night%"
         today: "Dnes: %night%"

@@ -13,7 +13,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
  * The leagues an organiser may edit (LeagueEditVoter's rule in one statement: an admin any, else the leagues whose home -
- * a series or an organization - they may edit, GetCompetitionPermissions): "Your leagues" (optionally of one home) and
+ * a series or an organization - they may edit, GetCompetitionPermissions; with `$withManaged` also those they only manage,
+ * LEAGUE_MANAGE - never for the wizard, which is the home's team's): "Your leagues" (optionally of one home) and
  * "Add these nights to my league" from an event (`holdsEvent` = the league holds a round of it already). Organiser
  * tooling - unpublished leagues and draft homes included on purpose.
  */
@@ -26,17 +27,19 @@ readonly final class GetManagedLeagues
     }
 
     /**
+     * @param bool $withManaged the leagues the player is a manager of (LeagueManager) too
      * @param bool $withRankings rankings over time too - only where a league is listed, never where its nights matter
      *
      * @return list<ManagedLeague> by name
      */
-    public function forPlayer(string $playerId, bool $isAdmin, null|string $seriesId = null, null|string $organizationId = null, null|string $competitionId = null, bool $withRankings = false): array
+    public function forPlayer(string $playerId, bool $isAdmin, null|string $seriesId = null, null|string $organizationId = null, null|string $competitionId = null, bool $withRankings = false, bool $withManaged = false): array
     {
         $permissions = $this->getCompetitionPermissions->forPlayer($playerId);
         $seriesIds = $permissions->editableSeriesIds();
         $organizationIds = $permissions->organizationIds();
+        $leagueIds = $withManaged ? $permissions->managedLeagueIds() : [];
 
-        if ($isAdmin === false && $seriesIds === [] && $organizationIds === []) {
+        if ($isAdmin === false && $seriesIds === [] && $organizationIds === [] && $leagueIds === []) {
             return [];
         }
 
@@ -67,7 +70,7 @@ SELECT
 FROM league l
 LEFT JOIN competition_series cs ON cs.id = l.series_id
 LEFT JOIN organization o ON o.id = l.organization_id
-WHERE (:isAdmin OR l.series_id::text IN (:seriesIds) OR l.organization_id::text IN (:organizationIds))
+WHERE (:isAdmin OR l.series_id::text IN (:seriesIds) OR l.organization_id::text IN (:organizationIds) OR l.id::text IN (:leagueIds))
   AND (:withRankings OR l.kind = 'season')
   AND (:seriesId = '' OR l.series_id::text = :seriesId)
   AND (:organizationId = '' OR l.organization_id::text = :organizationId)
@@ -77,6 +80,7 @@ SQL, [
             'withRankings' => $withRankings,
             'seriesIds' => $seriesIds === [] ? [''] : $seriesIds,
             'organizationIds' => $organizationIds === [] ? [''] : $organizationIds,
+            'leagueIds' => $leagueIds === [] ? [''] : $leagueIds,
             'seriesId' => strtolower($seriesId ?? ''),
             'organizationId' => strtolower($organizationId ?? ''),
             'competitionId' => strtolower($competitionId ?? ''),
@@ -85,6 +89,7 @@ SQL, [
             'withRankings' => \Doctrine\DBAL\ParameterType::BOOLEAN,
             'seriesIds' => ArrayParameterType::STRING,
             'organizationIds' => ArrayParameterType::STRING,
+            'leagueIds' => ArrayParameterType::STRING,
         ]);
 
         return array_map(static fn (array $row): ManagedLeague => new ManagedLeague(

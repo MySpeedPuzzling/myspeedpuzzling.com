@@ -73,6 +73,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\AddLeagueManager;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
@@ -188,6 +189,7 @@ use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
+use SpeedPuzzling\Web\Message\RemoveLeagueManager;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
 use SpeedPuzzling\Web\Message\RemoveRankingImport;
 use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
@@ -643,6 +645,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new AddLeagueEntrant(Uuid::uuid7(), $leagueId, 'Team'),
             new EditLeagueEntrant('entrant', $leagueId, 'Team'),
             new RemoveLeagueEntrant('entrant', $leagueId),
+            new AddLeagueManager($leagueId, 'player', 'acting'),
+            new RemoveLeagueManager($leagueId, 'player', 'acting'),
             new UpsertLeagueEntrants($leagueId, []),
             new LinkLeagueParticipant($leagueId, 'participant', 'entrant'),
             new LinkLeaguePartners($leagueId),

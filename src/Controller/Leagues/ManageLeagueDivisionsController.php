@@ -86,7 +86,7 @@ final class ManageLeagueDivisionsController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $league = $this->leagueRepository->get($leagueId);
         $saved = $this->saved($league);
@@ -216,7 +216,7 @@ final class ManageLeagueDivisionsController extends AbstractController
             if ($unlinked !== []) {
                 $this->addFlash('warning', $this->translator->trans('league_manage.divisions.unlinked', [
                     '%count%' => count($unlinked),
-                    '%names%' => $this->leagueTeamRefusals->names($unlinked),
+                    '%names%' => $this->leagueTeamRefusals->names($unlinked, $league->id->toString()),
                 ]));
             }
 
@@ -363,7 +363,7 @@ final class ManageLeagueDivisionsController extends AbstractController
         } catch (LeagueLinkRefused $refused) {
             return $this->translator->trans('league_manage.divisions.moving.teams_in_several', [
                 '%count%' => count($refused->participantIds),
-                '%names%' => $this->leagueTeamRefusals->names($refused->participantIds),
+                '%names%' => $this->leagueTeamRefusals->names($refused->participantIds, $league->id->toString()),
             ]);
         }
 

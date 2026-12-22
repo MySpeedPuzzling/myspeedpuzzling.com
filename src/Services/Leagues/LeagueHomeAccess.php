@@ -59,14 +59,21 @@ readonly final class LeagueHomeAccess
             return;
         }
 
-        $permissions = $this->getCompetitionPermissions->forPlayer((string) $actingPlayerId);
-        $allowed = $series !== null
-            ? $permissions->canEditSeries($series->id->toString())
-            : ($organization !== null && $permissions->canEditOrganization($organization->id->toString()));
-
-        if ($allowed === false) {
+        if ($this->isOnHomeTeam((string) $actingPlayerId, $series, $organization) === false) {
             throw new LeagueAccessDenied();
         }
+    }
+
+    /**
+     * On the team that may edit the home (LEAGUE_EDIT without the admins) - a league's own managers (LeagueManager) are not
+     */
+    public function isOnHomeTeam(string $playerId, null|CompetitionSeries $series, null|Organization $organization): bool
+    {
+        $permissions = $this->getCompetitionPermissions->forPlayer($playerId);
+
+        return $series !== null
+            ? $permissions->canEditSeries($series->id->toString())
+            : ($organization !== null && $permissions->canEditOrganization($organization->id->toString()));
     }
 
     /**

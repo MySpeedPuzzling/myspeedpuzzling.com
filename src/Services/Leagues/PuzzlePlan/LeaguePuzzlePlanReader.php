@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanPuzzle;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanSet;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
@@ -30,7 +31,7 @@ use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
  * a null viewer is the internal API or a handler (trusted). Four statements whatever the season's size, plus the
  * viewer's permissions.
  *
- * Read like LeagueReader's organiser view: the entries of a night only when the viewer may COMPETITION_EDIT its event, or
+ * Read like LeagueReader's organiser view: the entries of a night only when the viewer may work with its results (LeagueRoundRights), or
  * its results are published on a public event. A puzzle kept secret by any night holding it, by its site-wide date, or
  * known only from nights the viewer cannot see, is told by its letter alone.
  *
@@ -51,6 +52,7 @@ readonly final class LeaguePuzzlePlanReader
         private GetLeagueParticipantEntrants $getLeagueParticipantEntrants,
         private GetLeaguePuzzlePlanRows $getLeaguePuzzlePlanRows,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
         private ClockInterface $clock,
     ) {
     }
@@ -129,7 +131,8 @@ readonly final class LeaguePuzzlePlanReader
         foreach ($structure['rounds'] as $round) {
             $competitionId = strtolower($round['competition_id']);
             $mayEdit[$competitionId] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $competitionId);
-            $readable[strtolower($round['round_id'])] = $mayEdit[$competitionId] || ($round['public'] && $round['published']);
+            $readable[strtolower($round['round_id'])] = ($round['public'] && $round['published'])
+                || $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $structure['id'], $round['round_id'], $competitionId);
         }
 
         // The nights, and which divisions each is for

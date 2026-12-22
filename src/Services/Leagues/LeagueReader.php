@@ -56,7 +56,7 @@ use SpeedPuzzling\Web\Value\StandingRoundInput;
  * Reads a league for its pages, JSON and API (docs/features/leagues/README.md "Contract", plan §3.2-§3.4):
  * - organiserView(): for a viewer with LEAGUE_EDIT (the caller checks it) - the warnings, the entries not in the league
  *   yet, removed teams and the tickets. A round is read as organiser (unpublished results too, GetLeagueRoundEntries)
- *   only when the viewer may COMPETITION_EDIT its event; every other round goes through exactly the public gate (shown
+ *   only when the viewer may COMPETITION_EDIT its event or manages the league (LeagueRoundRights); every other round goes through exactly the public gate (shown
  *   and read only when its event is public, published results only, the viewer's blocklist - a hidden entry keeps its
  *   score, its people are not shown), marked `readAsOrganiser = false`. `viewerPlayerId` null = the internal API
  *   (trusted). A week counts for a division once anything of its regular rounds is ready; the nights not recorded yet
@@ -86,7 +86,7 @@ readonly class LeagueReader
         private GetLeagueRoundEntries $getLeagueRoundEntries,
         private OfficialEntrantsView $officialEntrantsView,
         private LeagueRulesResolver $leagueRulesResolver,
-        private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
     ) {
     }
 
@@ -170,10 +170,10 @@ readonly class LeagueReader
         }
 
         // The rounds this view shows, and how each is read. A round is read as organiser only when the viewer may
-        // COMPETITION_EDIT its event; every other round - in the organiser view too - goes through the public gate
+        // COMPETITION_EDIT its event or manages this league (LeagueRoundRights); every other round - in the organiser view too - goes through the public gate
         // (published results of a public event, the viewer's blocklist), and one of a non-public event is not shown
         // but holds its week
-        /** @var array<string, bool> $asOrganiser competition id => read as organiser */
+        /** @var array<string, bool> $asOrganiser round id => read as organiser */
         $asOrganiser = [];
         /** @var array<string, array<string, array<string, array{divisionId: null|string, makeUp: bool}>>> $mapped round id => week id => mappings */
         $mapped = [];
@@ -191,8 +191,8 @@ readonly class LeagueReader
             $weekId = strtolower($round['week_id']);
             $competitionId = strtolower($round['competition_id']);
             $mappedDivisions = self::mappedDivisions($round, $divisionIds);
-            $asOrganiser[$competitionId] ??= $organiser && $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $competitionId);
-            $readsAsOrganiser = $asOrganiser[$competitionId];
+            $asOrganiser[$roundId] ??= $organiser && $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $leagueId, $roundId, $competitionId);
+            $readsAsOrganiser = $asOrganiser[$roundId];
 
             if ($readsAsOrganiser === false && $round['public'] === false) {
                 // Not shown (no event name, no round), but a regular round of a non-public event holds its week
@@ -479,7 +479,7 @@ readonly class LeagueReader
                     makeUp: $shown['makeUp'],
                     divisionId: $shown['divisionIds'][0] ?? null,
                     outsideHome: $shown['round']['in_home'] === false,
-                    readAsOrganiser: $asOrganiser[strtolower($shown['round']['competition_id'])] ?? false,
+                    readAsOrganiser: $asOrganiser[strtolower($shown['round']['round_id'])] ?? false,
                     recorded: $shown['round']['recorded'],
                     divisionIds: $shown['divisionIds'],
                     makeUpDivisionIds: $shown['makeUpDivisionIds'],
@@ -657,7 +657,7 @@ readonly class LeagueReader
         $public = [];
 
         foreach ($roundsById as $roundId => $round) {
-            if ($asOrganiser[strtolower($round['competition_id'])] ?? false) {
+            if ($asOrganiser[strtolower((string) $roundId)] ?? false) {
                 if ($round['recorded']) {
                     $recorded[] = (string) $roundId;
                 }

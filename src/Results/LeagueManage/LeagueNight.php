@@ -13,7 +13,8 @@ use SpeedPuzzling\Web\Value\RoundDay;
 
 /**
  * A night (round) of a league as its manage pages show it. The counts and the state are told only for a night the viewer
- * may enter results of (`mayEdit`) - null for a night of somebody else's event.
+ * may enter results of (`mayEnterResults` - they edit its event or manage the league, LeagueRoundRights) - null for a night
+ * of somebody else's event. Its day, start time and event need `mayEdit`.
  */
 readonly final class LeagueNight implements RoundToWorkOn
 {
@@ -36,7 +37,10 @@ readonly final class LeagueNight implements RoundToWorkOn
         public bool $today,
         // On a later day (a night whose day is not known yet: its week is not over)
         public bool $toCome,
+        // The viewer edits its event (COMPETITION_EDIT)
         public bool $mayEdit,
+        // Enters and publishes its results - everybody with $mayEdit, and the league's managers
+        public bool $mayEnterResults,
         public null|LeagueNightState $state,
         // Teams (solo: people) entered in the night, and how many of them have a result
         public null|int $entries,

@@ -67,7 +67,7 @@ final class ManageLeagueController extends AbstractController
     public function __invoke(string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         $view = $this->leagueReader->organiserView($leagueId, $playerId);

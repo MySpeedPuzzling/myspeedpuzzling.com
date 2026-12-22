@@ -20031,6 +20031,24 @@ league_manage:
         team_of: "The team of %home%"
         change_team: "Change the team"
         nobody: "Nobody yet"
+        help_manager: "You manage this league: its rules, teams and weeks, and the results of its nights. The events, where the league belongs and who manages it are up to the team."
+        this_league: "Manages this league only"
+        add_label: "Add managers of this league"
+        add_help: "Search by name or #code - they need a MySpeedPuzzling account. A manager looks after this league: rules, teams, weeks, publishing, and the results of its nights. They cannot edit your events, delete the league or add other managers. The results of nights at somebody else's event stay with its organisers."
+        add: "Add as managers"
+        nothing_added: "Choose somebody to add first."
+        outcome:
+            added: "Added as a manager. The league is in their list “Your leagues and rankings” now.|Added %count% managers. The league is in their list “Your leagues and rankings” now."
+            already_manager: "Already a manager - nothing changed.|%count% players are managers already - nothing changed."
+            home_team: "Already in the team and can manage the league anyway - not added.|%count% players are in the team and can manage the league anyway - not added."
+            unknown_player: "This player does not exist any more.|%count% players do not exist any more."
+            limit_reached: "A league can have at most %limit% managers."
+        remove: "Remove"
+        remove_question: "Remove %name% as a manager of “%league%”?"
+        remove_text: "They can no longer open the league's pages or enter results of its nights. What they did stays."
+        removed: "Manager removed. What they did stays."
+        nights_need_event: "Nights are added by whoever manages the event they belong to."
+        remove_night_help: "Its results no longer count in the table. The night and its results stay on the event. Only somebody who manages the event can add it again."
     rules:
         family:
             overall: "Overall table"
@@ -20506,6 +20524,7 @@ league_manage:
             entered: "Not published yet"
         publish_in_desk: "Check and publish"
         published_missing: "Published, 1 time missing|Published, %count% times missing"
+        publish_missing: "1 result is still missing.|%count% results are still missing."
     now:
         next: "Next: %night%"
         today: "Today: %night%"

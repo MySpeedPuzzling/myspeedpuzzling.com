@@ -99,27 +99,30 @@ final class LeagueSettingsFormType extends AbstractType
             ]);
         }
 
-        $builder->add('home', ChoiceType::class, [
-            'label' => 'league_manage.form.home',
-            'help' => 'league_manage.form.home_help',
-            'choices' => array_combine(
-                array_map(static fn (LeagueHomeChoice $home): string => $home->value(), $homes),
-                array_map(static fn (LeagueHomeChoice $home): string => $home->value(), $homes),
-            ),
-            'choice_label' => function (string $value) use ($homes): string {
-                foreach ($homes as $home) {
-                    if ($home->value() === $value) {
-                        return $home->isDraft ? $this->translator->trans('league_manage.form.home_draft', ['%name%' => $home->name]) : $home->name;
+        // Where it belongs decides who manages it - only the home's team may move it
+        if ($options['home_field'] === true) {
+            $builder->add('home', ChoiceType::class, [
+                'label' => 'league_manage.form.home',
+                'help' => 'league_manage.form.home_help',
+                'choices' => array_combine(
+                    array_map(static fn (LeagueHomeChoice $home): string => $home->value(), $homes),
+                    array_map(static fn (LeagueHomeChoice $home): string => $home->value(), $homes),
+                ),
+                'choice_label' => function (string $value) use ($homes): string {
+                    foreach ($homes as $home) {
+                        if ($home->value() === $value) {
+                            return $home->isDraft ? $this->translator->trans('league_manage.form.home_draft', ['%name%' => $home->name]) : $home->name;
+                        }
                     }
-                }
 
-                return $value;
-            },
-            'group_by' => fn (string $value): string => $this->translator->trans(str_starts_with($value, LeagueHomeChoice::SERIES) ? 'league_manage.form.home_series' : 'league_manage.form.home_organizations'),
-            'choice_translation_domain' => false,
-            'placeholder' => 'league_manage.form.home_placeholder',
-            'constraints' => $this->required('home_required'),
-        ]);
+                    return $value;
+                },
+                'group_by' => fn (string $value): string => $this->translator->trans(str_starts_with($value, LeagueHomeChoice::SERIES) ? 'league_manage.form.home_series' : 'league_manage.form.home_organizations'),
+                'choice_translation_domain' => false,
+                'placeholder' => 'league_manage.form.home_placeholder',
+                'constraints' => $this->required('home_required'),
+            ]);
+        }
 
         if ($options['rules'] === true) {
             $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions'], 'season_word' => $options['season_word']]);
@@ -166,6 +169,7 @@ final class LeagueSettingsFormType extends AbstractType
             },
             'data_class' => LeagueSettingsFormData::class,
             'homes' => [],
+            'home_field' => true,
             'slug' => false,
             'rules' => false,
             'category_locked' => false,
@@ -182,6 +186,7 @@ final class LeagueSettingsFormType extends AbstractType
         $resolver->setAllowedTypes('logo_field', 'bool');
         $resolver->setAllowedTypes('remove_logo_field', 'bool');
         $resolver->setAllowedTypes('homes', 'array');
+        $resolver->setAllowedTypes('home_field', 'bool');
         $resolver->setAllowedTypes('slug', 'bool');
         $resolver->setAllowedTypes('rules', 'bool');
         $resolver->setAllowedTypes('category_locked', 'bool');

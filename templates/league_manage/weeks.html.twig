@@ -82,6 +82,8 @@
         <input type="hidden" name="_token" value="{{ csrf_token('league-weeks-' ~ league_id) }}">
         <input type="hidden" name="version" value="{{ version }}">
 
+        {# A manager of the league who edits none of the events adds no nights (docs/features/leagues/managers.md) #}
+        {% set can_add_nights = on_home_team or candidates is not empty or events is not empty %}
         {% set i = weeks|length %}
         {% set new_week %}
         <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'league_manage.weeks.new_week'|league_trans }}" data-league-week="new">
@@ -186,6 +188,7 @@
                         </ul>
                     {% endif %}
 
+                    {% if can_add_nights %}
                     <div class="mng-card-foot">
                         {# What was chosen in a panel that named no night stands there again #}
                         {% set chosen = add and add.week == week.id|lower ? add : null %}
@@ -265,6 +268,7 @@
                             </div>
                         </details>
                     </div>
+                    {% endif %}
                 </section>
             {% endfor %}
         </div>
@@ -274,6 +278,7 @@
                 {{ new_week }}
                 {{ several }}
             </div>
+            {% if not can_add_nights %}<p class="mng-section-help mt-3" data-league-nights-need-event>{{ 'league_manage.managers.nights_need_event'|trans }}</p>{% endif %}
         {% endif %}
 
         <datalist id="league-week-places">
@@ -319,4 +324,5 @@
 
         {{ include('organizer/_save_bar.html.twig', {on_change: true}, with_context: false) }}
     </form>
+    {{ include('league_manage/_night_publish_form.html.twig', {league_id: league_id, return: weeks_url}, with_context: false) }}
 {% endblock %}

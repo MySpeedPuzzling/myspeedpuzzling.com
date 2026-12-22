@@ -16,7 +16,9 @@ use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
 use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
+use SpeedPuzzling\Web\FormData\AddLeagueManagersFormData;
 use SpeedPuzzling\Web\FormData\LeagueSettingsFormData;
+use SpeedPuzzling\Web\FormType\AddLeagueManagersFormType;
 use SpeedPuzzling\Web\FormType\LeagueSettingsFormType;
 use SpeedPuzzling\Web\Message\ChangeSeriesLogo;
 use SpeedPuzzling\Web\Message\EditLeague;
@@ -111,11 +113,13 @@ final class ManageLeagueSettingsController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         assert($playerId !== null);
 
+        // The league's managers set everything of it here but its home and logo (= the series') - they are not the home's team
+        $onHomeTeam = $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
         $league = $this->leagueRepository->get($leagueId);
         $storedRules = $league->rules();
         $currentSeriesId = $league->series?->id->toString();
@@ -145,9 +149,10 @@ final class ManageLeagueSettingsController extends AbstractController
         $inheritedLogo = $league->series !== null ? $this->eventLogoInheritance->ofSeries($league->series) : $this->eventLogoInheritance->ofOrganization($league->organization);
 
         $form = $this->createForm(LeagueSettingsFormType::class, $data, [
-            'logo_field' => $currentSeriesId !== null,
-            'remove_logo_field' => $currentSeriesId !== null && $currentLogo !== null && $inheritedLogo !== null,
-            'homes' => $this->getLeagueHomeChoices->forPlayer($playerId, $currentSeriesId, $currentOrganizationId),
+            'home_field' => $onHomeTeam,
+            'logo_field' => $onHomeTeam && $currentSeriesId !== null,
+            'remove_logo_field' => $onHomeTeam && $currentSeriesId !== null && $currentLogo !== null && $inheritedLogo !== null,
+            'homes' => $onHomeTeam ? $this->getLeagueHomeChoices->forPlayer($playerId, $currentSeriesId, $currentOrganizationId) : [],
             'slug' => true,
             'rules' => true,
             'category_locked' => $categoryLocked,
@@ -176,7 +181,7 @@ final class ManageLeagueSettingsController extends AbstractController
 
             $rules = LeagueRulesFormData::toRules($rulesData, $storedRules, $this->leagueRuleFamilies);
             $changed = $this->changed($league, $data, $currentHome, $storedRules, $rules, $divisionIds);
-            $logoChanged = $currentSeriesId !== null && ($data->logo !== null || ($form->has('removeLogo') && $data->removeLogo));
+            $logoChanged = $onHomeTeam && $currentSeriesId !== null && ($data->logo !== null || ($form->has('removeLogo') && $data->removeLogo));
 
             try {
                 $this->messageBus->dispatch(new EditLeague(
@@ -195,7 +200,7 @@ final class ManageLeagueSettingsController extends AbstractController
 
                 $this->formPhotoStash->forget($restoredPhotos, $playerId);
 
-                if ($data->home !== $currentHome) {
+                if ($onHomeTeam && $data->home !== $currentHome) {
                     $this->messageBus->dispatch(new MoveLeagueHome(
                         leagueId: $leagueId,
                         seriesId: $home[0] === LeagueHomeChoice::SERIES ? $home[1] : null,
@@ -235,6 +240,7 @@ final class ManageLeagueSettingsController extends AbstractController
             'league' => $league,
             'form' => $form,
             'home_teams' => $this->getLeagueHomeTeams->ofLeague($leagueId),
+            'managers_form' => $onHomeTeam ? $this->createForm(AddLeagueManagersFormType::class, new AddLeagueManagersFormData(), ['action' => $this->generateUrl('league_managers_add', ['leagueId' => $leagueId])]) : null,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
             'current_logo' => $currentLogo,
             'inherited_logo' => $inheritedLogo,

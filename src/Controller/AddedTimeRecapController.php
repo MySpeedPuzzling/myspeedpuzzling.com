@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Services\AddFormSameBox;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
@@ -71,6 +72,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private HasUsedAppSince $hasUsedAppSince,
         readonly private RecapHeroBuilder $recapHeroBuilder,
+        readonly private AddFormSameBox $addFormSameBox,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -227,6 +229,8 @@ final class AddedTimeRecapController extends AbstractController
 
         return $this->render('added_time_recap.html.twig', [
             'ask_for_review' => $askForReview,
+            // A new puzzle said to share a box: "Add the next puzzle" (docs/features/multi-box/README.md)
+            'box_asks_for_next' => $viewerIsOwner && $this->addFormSameBox->asksForNext($request, $solvingPuzzle->puzzleId),
             'duplicates' => $duplicates,
             'viewer_player_id' => $viewer?->playerId,
             'viewer_is_member' => $viewerIsMember,

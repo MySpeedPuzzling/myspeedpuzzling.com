@@ -1772,6 +1772,14 @@ puzzle_box:
         meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
+    add_form:
+        in_box: "It comes in the box %box%"
+        with_puzzle: "It comes in one box with %puzzle%"
+        with_others: "It comes in one box with other puzzles"
+    next:
+        title: "More from this box?"
+        text: "Brand, pieces and barcode are filled in. You add the name, the photo and your time."
+        button: "Add the next puzzle"
     same_box:
         tab: "Same box"
         question: "What else is in the box?"
@@ -3050,6 +3058,7 @@ scan:
         choose_brand: "Choose the brand on your box first."
         back_to: "Go back to %puzzle%"
         proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
+        which_of_box: "Which puzzle from the box is it?"
 
 wjpc2024:
     meta:

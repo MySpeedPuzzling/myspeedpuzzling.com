@@ -54,6 +54,7 @@ use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
 use SpeedPuzzling\Web\Services\AddFormArtists;
+use SpeedPuzzling\Web\Services\AddFormSameBox;
 use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
 use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
@@ -125,6 +126,7 @@ final class PuzzleAddController extends AbstractController
         readonly private AddFormCustomFields $addFormCustomFields,
         readonly private UnfinishedResultForm $unfinishedResultForm,
         readonly private AddFormArtists $addFormArtists,
+        readonly private AddFormSameBox $addFormSameBox,
         readonly private ResultPhotosForm $resultPhotosForm,
         readonly private AddFormHiddenUntil $addFormHiddenUntil,
         readonly private HiddenResultRepository $hiddenResultRepository,
@@ -231,6 +233,18 @@ final class PuzzleAddController extends AbstractController
 
         if ($queryEan !== '' && $data->puzzleEans === [] && preg_match('/^\\d{8,14}$/', $queryEan) === 1) {
             $data->puzzleEans = [$queryEan];
+        }
+
+        // "Add the next puzzle" of a box (docs/features/multi-box/README.md): what the puzzles of one box share
+        $boxPuzzleBefore = $activePuzzle === null && $request->isMethod('GET') ? $this->addFormSameBox->puzzleBefore($request) : null;
+
+        if ($boxPuzzleBefore !== null) {
+            $data->brand = $boxPuzzleBefore->manufacturerId;
+            $data->puzzlePiecesCount = $boxPuzzleBefore->piecesCount;
+
+            if ($boxPuzzleBefore->puzzleEan !== null && $data->puzzleEans === []) {
+                $data->puzzleEans = [$boxPuzzleBefore->puzzleEan];
+            }
         }
 
         // Handle query parameters for mode and collection pre-selection
@@ -761,6 +775,9 @@ final class PuzzleAddController extends AbstractController
                 // (docs/features/artists/README.md "P3"); every mode adds a new puzzle the same way
                 $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
 
+                // "It comes in one box with …" - a suggestion for the moderators, a step that never throws either
+                $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
+
                 // Photos 2-5 of the result (docs/features/result-photos.md) - the very last step, one that never throws
                 if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
                     $this->resultPhotosForm->saveSubmitted($request, $timeId->toString(), $userProfile->playerId, newResult: true);
@@ -778,6 +795,7 @@ final class PuzzleAddController extends AbstractController
                 // The hidden save sent again (its row or, shown already, its result is there) - answered as the first
                 if ($refusal instanceof HiddenResultAlreadySaved) {
                     $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
+                    $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
                     return $this->answerHiddenResend($refusal, $mode);
                 }
@@ -791,6 +809,7 @@ final class PuzzleAddController extends AbstractController
 
                     // ...and the new puzzle's artists, unless the first save stored them already
                     $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
+                    $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
                     // ...and its other photos, unless the first save stored them already (nothing is stored twice)
                     if ($mode !== PuzzleAddMode::Collection) {
@@ -862,6 +881,8 @@ final class PuzzleAddController extends AbstractController
             'my_fields' => $this->addFormCustomFields->forForm($request),
             // The new puzzle's artist picker - null while switched off (not rendered); what a refused submit held
             'add_form_artists' => $this->addFormArtists->forForm($request),
+            // "It comes in one box with …" of a new puzzle - null while switched off (not rendered)
+            'add_form_same_box' => $this->addFormSameBox->forForm($request),
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
             // The picked puzzle's option, so a refused save shows it by name until its brand's list has come

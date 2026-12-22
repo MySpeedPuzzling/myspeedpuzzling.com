@@ -25843,7 +25843,6 @@ two_factor:
     row_help: "Kód z telefonu na každém novém zařízení"
     on: "Zapnuto"
     off: "Vypnuto"
-    code: "Kód z aplikace, nebo záložní kód"
     turned_off: "Dvoufázové přihlášení je vypnuté."
     error:
         empty: "Zadej kód."
@@ -25853,7 +25852,10 @@ two_factor:
         title: "Zadej svůj kód"
         lead: "Máš zapnuté dvoufázové přihlášení. Otevři ověřovací aplikaci a zadej šestimístný kód. Na tomhle zařízení se pak 30 dní nebudeme ptát."
         submit: "Pokračovat"
-        no_phone: "Nemáš telefon po ruce? Použij některý ze záložních kódů. Nemáš ani ty? Napiš nám z e-mailové adresy svého účtu."
+        backup_code: "Záložní kód"
+        use_backup: "Použít záložní kód"
+        use_app: "Použít kód z aplikace"
+        no_phone: "Nemáš telefon ani záložní kódy? Napiš nám z e-mailové adresy svého účtu."
         contact: "Napiš nám"
         log_out: "Odhlásit se"
     set_up:

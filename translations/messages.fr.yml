@@ -25839,7 +25839,6 @@ two_factor:
     row_help: "Un code de votre téléphone sur chaque nouvel appareil"
     on: "Activée"
     off: "Désactivée"
-    code: "Code de l'application ou code de secours"
     turned_off: "La connexion en deux étapes est désactivée."
     error:
         empty: "Saisissez le code."
@@ -25849,7 +25848,10 @@ two_factor:
         title: "Saisissez votre code"
         lead: "La connexion en deux étapes est activée. Ouvrez votre application d'authentification et saisissez le code à 6 chiffres. Il ne sera plus demandé sur cet appareil pendant 30 jours."
         submit: "Continuer"
-        no_phone: "Pas de téléphone sous la main ? Utilisez un de vos codes de secours. Pas de codes non plus ? Écrivez-nous depuis l'adresse e-mail de votre compte."
+        backup_code: "Code de secours"
+        use_backup: "Utiliser un code de secours"
+        use_app: "Utiliser le code de l'application"
+        no_phone: "Ni téléphone ni codes de secours ? Écrivez-nous depuis l'adresse e-mail de votre compte."
         contact: "Nous écrire"
         log_out: "Se déconnecter"
     set_up:

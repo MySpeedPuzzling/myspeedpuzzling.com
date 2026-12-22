@@ -19,7 +19,17 @@ test vectors). Built for the admin pages first (#1158), offered to everybody the
   except it, signing out, contact, FAQ, terms and privacy. A fetch or poll gets 403, a frame leaves for the whole page.
 - **An open form is never lost to the 30 days**: only opening a page asks for the code. What an open page does - saving its
   form, its pickers, frames and polls - is accepted one day longer (`TwoFactorCookie`).
-- In the apps the code is one of the sign-in pages: a sheet (`NativePathConfiguration::MODAL_ROUTES`), no release needed.
+- In the apps the code is a page of the tab, never a sheet: when the 30 days end every open tab asks for it, and Android
+  kept the other tabs' sheets after the code was given. A tab's page starts over with the sign-in. No release needed.
+
+## Filling the code in from the phone
+
+- The QR code's `issuer` is the domain (`myspeedpuzzling.com`), the visible name is MySpeedPuzzling: Apple's Passwords
+  suggests the login to keep the code with by the domain. A code set up before 2026-12-23 carries the name - set it up
+  again, or put the code on the site's login in Passwords by hand.
+- The field is the e-mailed code's: digits only, `one-time-code`, no autofocus, sent by itself once filled. Backup codes
+  have letters: `/two-factor?backup=1`.
+- The apps share the site's saved logins (`webcredentials`, `assetlinks.json`).
 
 ## Rules
 

@@ -25846,7 +25846,6 @@ two_factor:
     row_help: "Un código de tu teléfono en cada dispositivo nuevo"
     on: "Activada"
     off: "Desactivada"
-    code: "Código de la app o un código de respaldo"
     turned_off: "La verificación en dos pasos está desactivada."
     error:
         empty: "Escribe el código."
@@ -25856,7 +25855,10 @@ two_factor:
         title: "Escribe tu código"
         lead: "Tienes activada la verificación en dos pasos. Abre tu app de autenticación y escribe el código de 6 dígitos. En este dispositivo no volveremos a pedirlo durante 30 días."
         submit: "Continuar"
-        no_phone: "¿No tienes el teléfono a mano? Usa uno de tus códigos de respaldo. ¿Tampoco los tienes? Escríbenos desde la dirección de correo de tu cuenta."
+        backup_code: "Código de respaldo"
+        use_backup: "Usar un código de respaldo"
+        use_app: "Usar el código de la app"
+        no_phone: "¿Sin teléfono ni códigos de respaldo? Escríbenos desde la dirección de correo de tu cuenta."
         contact: "Escríbenos"
         log_out: "Cerrar sesión"
     set_up:

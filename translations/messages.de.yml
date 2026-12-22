@@ -25843,7 +25843,6 @@ two_factor:
     row_help: "Ein Code vom Handy auf jedem neuen Gerät"
     on: "An"
     off: "Aus"
-    code: "Code aus der App oder ein Backup-Code"
     turned_off: "Die Zwei-Faktor-Anmeldung ist aus."
     error:
         empty: "Gib den Code ein."
@@ -25853,7 +25852,10 @@ two_factor:
         title: "Gib deinen Code ein"
         lead: "Bei dir ist die Zwei-Faktor-Anmeldung an. Öffne deine Authentifizierungs-App und gib den 6-stelligen Code ein. Auf diesem Gerät fragen wir dann 30 Tage lang nicht mehr."
         submit: "Weiter"
-        no_phone: "Kein Handy zur Hand? Nimm einen deiner Backup-Codes. Auch keine Backup-Codes? Schreib uns von der E-Mail-Adresse deines Kontos."
+        backup_code: "Backup-Code"
+        use_backup: "Backup-Code verwenden"
+        use_app: "Code aus der App verwenden"
+        no_phone: "Weder Handy noch Backup-Codes? Schreib uns von der E-Mail-Adresse deines Kontos."
         contact: "Schreib uns"
         log_out: "Abmelden"
     set_up:

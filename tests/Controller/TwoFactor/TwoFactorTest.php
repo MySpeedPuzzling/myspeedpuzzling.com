@@ -81,6 +81,11 @@ final class TwoFactorTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertCount(1, $crawler->filter('form.keyboard-keep #two-factor-code'));
 
+        // The phone offers the app's code only in a field like this; a backup code has letters, so a page of its own
+        $field = $crawler->filter('#two-factor-code');
+        self::assertSame(['one-time-code', 'numeric', null], [$field->attr('autocomplete'), $field->attr('inputmode'), $field->attr('autofocus')]);
+        self::assertSame('/two-factor?return=/en/puzzle?page%3D2&backup=1', $crawler->selectLink('Use a backup code')->attr('href'));
+
         // The code used at the set-up is used up; a backup code works once
         $this->submit($browser, $crawler, 'Continue', ['code' => $this->codeOf($secret)]);
         self::assertResponseStatusCodeSame(422);

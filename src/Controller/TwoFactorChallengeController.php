@@ -21,7 +21,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The code of the authenticator app (or a backup code) after signing in on a new device - once per device every 30 days.
- * One of the sign-in pages: no locale in the address, a sheet in the apps (NativePathConfiguration::MODAL_ROUTES).
+ * One of the sign-in pages: no locale in the address. In the apps a page of the tab, not a sheet (NativePathConfiguration).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class TwoFactorChallengeController extends AbstractController
@@ -69,6 +69,8 @@ final class TwoFactorChallengeController extends AbstractController
 
         return $this->render('two_factor/challenge.html.twig', [
             'failure' => $failure,
+            'backup' => $request->query->getBoolean('backup'),
+            'return_path' => $return,
         ], new Response(status: $failure === null ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

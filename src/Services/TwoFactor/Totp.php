@@ -77,11 +77,15 @@ final class Totp
         return null;
     }
 
-    public static function setupUrl(#[SensitiveParameter] string $secret, string $account, string $issuer): string
+    /**
+     * $issuer is the site's domain: Apple's Passwords suggests the login to keep the code with by it, and only a code kept
+     * with the site's login is offered above the keyboard. $service is the name people see.
+     */
+    public static function setupUrl(#[SensitiveParameter] string $secret, string $account, string $service, string $issuer): string
     {
         return sprintf(
             'otpauth://totp/%s:%s?secret=%s&issuer=%s',
-            rawurlencode($issuer),
+            rawurlencode($service),
             rawurlencode($account),
             $secret,
             rawurlencode($issuer),

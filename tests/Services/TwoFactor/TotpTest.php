@@ -62,6 +62,15 @@ final class TotpTest extends TestCase
         self::assertSame($crypto->hashBackupCode($codes[0]), $crypto->hashBackupCode(' ' . strtoupper(str_replace('-', ' ', $codes[0]))));
     }
 
+    public function testTheQrCodeNamesTheSitesDomain(): void
+    {
+        // Apple's Passwords finds the site's login by the issuer - without it no code is offered above the keyboard
+        self::assertSame(
+            'otpauth://totp/MySpeedPuzzling:me%40example.com?secret=ABC&issuer=myspeedpuzzling.com',
+            Totp::setupUrl('ABC', 'me@example.com', 'MySpeedPuzzling', 'myspeedpuzzling.com'),
+        );
+    }
+
     public function testADeviceIsTrustedForThirtyDaysAndForOneSetUp(): void
     {
         $crypto = new TwoFactorCrypto('one');

@@ -26107,7 +26107,6 @@ two_factor:
     row_help: "A code from your phone on every new device"
     on: "On"
     off: "Off"
-    code: "Code from the app, or a backup code"
     turned_off: "Two-factor sign-in is off."
     error:
         empty: "Enter the code."
@@ -26117,7 +26116,10 @@ two_factor:
         title: "Enter your code"
         lead: "You have two-factor sign-in on. Open your authenticator app and enter the 6-digit code. This device will not ask again for 30 days."
         submit: "Continue"
-        no_phone: "No phone at hand? Use one of your backup codes. No backup codes either? Write to us from the e-mail address of your account."
+        backup_code: "Backup code"
+        use_backup: "Use a backup code"
+        use_app: "Use the code from the app"
+        no_phone: "No phone and no backup codes? Write to us from the e-mail address of your account."
         contact: "Contact us"
         log_out: "Log out"
     set_up:

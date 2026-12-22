@@ -575,6 +575,7 @@
                 "^/ja/%E8%A7%A3%E6%B1%BA%E6%B8%88%E3%81%BF%E3%83%91%E3%82%BA%E3%83%AB%E3%82%92%E7%B7%A8%E9%9B%86/[^/?]+(?:\\?.*)?$",
                 "^/fr/modifier-puzzles-resolus/[^/?]+(?:\\?.*)?$",
                 "^/de/geloeste-puzzles-bearbeiten/[^/?]+(?:\\?.*)?$",
+                "^/two-factor(?:\\?.*)?$",
                 "^/(?:en|cs|de|es|fr|ja)/unlisted-puzzles/[^/?]+/add-to-catalogue(?:\\?.*)?$",
                 "^/upravit-wish-list/[^/?]+(?:\\?.*)?$",
                 "^/en/edit-wish-list/[^/?]+(?:\\?.*)?$",
@@ -614,7 +615,6 @@
                 "^/ja/%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84/?(?:\\?.*)?$",
                 "^/fr/conditions-service/?(?:\\?.*)?$",
                 "^/de/nutzungsbedingungen/?(?:\\?.*)?$",
-                "^/two-factor/?(?:\\?.*)?$",
                 "^/login/?(?:\\?.*)?$"
             ],
             "properties": {
@@ -907,7 +907,6 @@
                 "^/login-link/sent/?(?:\\?.*)?$",
                 "^/register/social/?(?:\\?.*)?$",
                 "^/register/social/sign-in/?(?:\\?.*)?$",
-                "^/two-factor/?(?:\\?.*)?$",
                 "^/login/?(?:\\?.*)?$",
                 "^/logout/?(?:\\?.*)?$",
                 "^/serie/[^/?]+/[^/?]+/analytics-studio/[^/?]+(?:\\?.*)?$",

@@ -139,7 +139,7 @@ final class TwoFactorSettingsController extends AbstractController
         }
 
         return $this->render('two_factor/set_up.html.twig', [
-            'qr' => ShelfLabelQrCode::draw(Totp::setupUrl($secret, $user->email, 'MySpeedPuzzling')),
+            'qr' => ShelfLabelQrCode::draw(Totp::setupUrl($secret, $user->email, 'MySpeedPuzzling', 'myspeedpuzzling.com')),
             'secret' => trim(chunk_split($secret, 4, ' ')),
             'asks_password' => $user->password !== null,
             'password_error' => $passwordError,

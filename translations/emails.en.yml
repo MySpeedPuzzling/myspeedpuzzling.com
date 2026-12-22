@@ -720,7 +720,7 @@ two_factor_on:
     preheader: "New devices will ask for a code from your app. Wasn't you? Here is what to do."
     title: "Two-factor sign-in is on"
     content: |
-        <p>Two-factor sign-in was just turned on for your MySpeedPuzzling account <strong>%email%</strong> (%changedAt%). New devices will also ask for a code from your authenticator app.</p>
+        <p>Two-factor sign-in was just turned on for your MySpeedPuzzling account <strong>%email%</strong> (%changedAt%). New devices will also ask for a code from your authenticator app. It is not needed when you sign in with Google, Microsoft, Apple or Facebook.</p>
         <p>If this was you, or you asked us for it, there is nothing else to do.</p>
     not_you_title: "Wasn't you?"
     not_you: |

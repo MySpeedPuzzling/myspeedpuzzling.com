@@ -89,6 +89,11 @@ final readonly class TwoFactorCrypto
         return hash_hmac('sha256', $twoFactorId . '|' . $expiresAt, $this->key('device'));
     }
 
+    public function signSocialSignIn(string $twoFactorId, int $signOutGeneration): string
+    {
+        return hash_hmac('sha256', $twoFactorId . '|' . $signOutGeneration, $this->key('social-sign-in'));
+    }
+
     private function key(string $purpose): string
     {
         // The name is older than two-factor for everybody - changing it would end every one set up

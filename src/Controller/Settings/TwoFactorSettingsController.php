@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Settings;
 
 use SpeedPuzzling\Web\Entity\TwoFactor;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\EventSubscriber\SocialSignInSubscriber;
 use SpeedPuzzling\Web\EventSubscriber\TwoFactorSubscriber;
 use SpeedPuzzling\Web\Exceptions\CurrentPasswordDoesNotMatch;
 use SpeedPuzzling\Web\Message\EnableTwoFactor;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\ShelfLabelQrCode;
 use SpeedPuzzling\Web\Services\TwoFactor\CheckTwoFactorCode;
 use SpeedPuzzling\Web\Services\TwoFactor\Totp;
+use SpeedPuzzling\Web\Services\TwoFactor\SocialSignInCookie;
 use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorCookie;
 use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorPending;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -48,6 +50,7 @@ final class TwoFactorSettingsController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TwoFactorRepository $twoFactorRepository,
         private readonly TwoFactorCookie $cookie,
+        private readonly SocialSignInCookie $socialSignInCookie,
         private readonly TwoFactorPending $twoFactorPending,
         private readonly CheckTwoFactorCode $checkTwoFactorCode,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -206,6 +209,10 @@ final class TwoFactorSettingsController extends AbstractController
 
         if ($twoFactor !== null) {
             $response->headers->setCookie($this->cookie->issue($twoFactor, $request));
+
+            if ($request->getSession()->get(SocialSignInSubscriber::SESSION_KEY) === true) {
+                $response->headers->setCookie($this->socialSignInCookie->issue($twoFactor, $user, $request));
+            }
         }
 
         return $response;

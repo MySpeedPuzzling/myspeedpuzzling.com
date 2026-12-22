@@ -711,7 +711,7 @@ two_factor_on:
     preheader: "新しい端末ではアプリのコードが必要になります。心当たりがない場合の対処法もご案内します。"
     title: "2段階認証がオンになりました"
     content: |
-        <p>MySpeedPuzzlingアカウント <strong>%email%</strong> の2段階認証がオンになりました（%changedAt%）。新しい端末では認証アプリのコードも必要になります。</p>
+        <p>MySpeedPuzzlingアカウント <strong>%email%</strong> の2段階認証がオンになりました（%changedAt%）。新しい端末では認証アプリのコードも必要になります。Google、Microsoft、Apple、Facebookでサインインする場合は不要です。</p>
         <p>ご自身で操作された場合、または当方にご依頼いただいた場合は、これ以上の対応は必要ありません。</p>
     not_you_title: "心当たりがない場合"
     not_you: |

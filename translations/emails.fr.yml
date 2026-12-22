@@ -711,7 +711,7 @@ two_factor_on:
     preheader: "Les nouveaux appareils demanderont un code de votre application. Ce n'était pas vous ? Voici quoi faire."
     title: "La connexion en deux étapes est activée"
     content: |
-        <p>La connexion en deux étapes vient d'être activée pour votre compte MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Les nouveaux appareils demanderont aussi un code de votre application d'authentification.</p>
+        <p>La connexion en deux étapes vient d'être activée pour votre compte MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Les nouveaux appareils demanderont aussi un code de votre application d'authentification. Il n'est pas nécessaire si vous vous connectez avec Google, Microsoft, Apple ou Facebook.</p>
         <p>Si c'était vous, ou si vous nous l'avez demandé, vous n'avez rien d'autre à faire.</p>
     not_you_title: "Ce n'était pas vous ?"
     not_you: |

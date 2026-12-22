@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\TwoFactor\SocialSignInCookie;
 use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorPending;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -18,10 +19,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
- * The second factor (docs/features/auth-hardening/two-factor.md), whichever way somebody signed in - password, e-mailed
- * code or link, social, remember-me:
+ * The second factor (docs/features/auth-hardening/two-factor.md):
  *
- *  - an account that has it gives a code once per device every 30 days before any page opens,
+ *  - an account that has it gives a code once per device every 30 days before any page opens - after a password, an
+ *    e-mailed code or a link. Signed in through Google, Microsoft, Apple or Facebook they are not asked: those have their
+ *    own second factor. An admin always is, whichever way they signed in.
  *  - an admin without it sets it up before anything under /admin opens. By path, so a new admin page is covered without
  *    doing anything. Community moderators, who reach the review queues there, are not asked.
  *
@@ -49,6 +51,7 @@ final readonly class TwoFactorSubscriber implements EventSubscriberInterface
         private TokenStorageInterface $tokenStorage,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private TwoFactorPending $twoFactorPending,
+        private SocialSignInCookie $socialSignInCookie,
         private UrlGeneratorInterface $urlGenerator,
     ) {
     }
@@ -83,7 +86,7 @@ final readonly class TwoFactorSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $twoFactor = $this->twoFactorPending->check($user, $request);
+        $twoFactor = $this->twoFactorPending->twoFactorOf($user);
 
         if ($twoFactor === null) {
             if (self::isAdminPath($request) && $this->retrieveLoggedUserProfile->getProfile()?->isAdmin === true) {
@@ -93,10 +96,21 @@ final readonly class TwoFactorSubscriber implements EventSubscriberInterface
             return;
         }
 
+        if ($this->twoFactorPending->gaveTheCode($twoFactor, $request)) {
+            return;
+        }
+
+        // Asked before the visitor becomes a guest; a profile that cannot be read is no reason to let anybody in
         if (
-            $this->twoFactorPending->isPending() === false
-            || in_array($this->canonicalRoute($request), self::OPEN_ROUTES, true)
+            $this->socialSignInCookie->isValid($twoFactor, $user, $request)
+            && $this->retrieveLoggedUserProfile->getProfile()?->isAdmin === false
         ) {
+            return;
+        }
+
+        $this->twoFactorPending->askForTheCode($request);
+
+        if (in_array($this->canonicalRoute($request), self::OPEN_ROUTES, true)) {
             return;
         }
 

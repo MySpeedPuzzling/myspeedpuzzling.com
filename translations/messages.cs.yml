@@ -3341,7 +3341,7 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Cookie dvoufázového přihlášení</strong> (<code>msp_2fa_…</code>): pokud používáte dvoufázové přihlášení, prohlížeč si 30 dní pamatuje, že jste na tomto zařízení zadali kód (smaže se po 31 dnech).</li>
+        <li><strong>Cookie dvoufázového přihlášení</strong> (<code>msp_2fa_…</code>): pokud používáte dvoufázové přihlášení, prohlížeč si 30 dní pamatuje, že jste na tomto zařízení zadali kód (smaže se po 31 dnech); pamatuje si také, že jste se přihlásili přes Google, Microsoft, Apple nebo Facebook, abychom se na kód neptali (nejvýše 400 dní).</li>
         <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
         <li><strong>Cookie online soutěže:</strong> když se do online soutěže přihlásíte přes její odkaz bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz, aby vám ho stránka mohla znovu ukázat.</li>
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
@@ -25952,6 +25952,7 @@ online_advance:
 two_factor:
     title: "Dvoufázové přihlášení"
     row_help: "Kód z telefonu na každém novém zařízení"
+    social: "Při přihlášení přes Google, Microsoft, Apple nebo Facebook se na něj neptáme."
     on: "Zapnuto"
     off: "Vypnuto"
     turned_off: "Dvoufázové přihlášení je vypnuté."

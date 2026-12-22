@@ -3277,7 +3277,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de la verificación en dos pasos</strong> (<code>msp_2fa_…</code>): si usas la verificación en dos pasos, tu navegador recuerda durante 30 días que introdujiste el código en este dispositivo (se elimina a los 31 días).</li>
+        <li><strong>Cookie de la verificación en dos pasos</strong> (<code>msp_2fa_…</code>): si usas la verificación en dos pasos, tu navegador recuerda durante 30 días que introdujiste el código en este dispositivo (se elimina a los 31 días); también recuerda que iniciaste sesión con Google, Microsoft, Apple o Facebook, para no pedirte un código (400 días como máximo).</li>
         <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
@@ -25955,6 +25955,7 @@ online_advance:
 two_factor:
     title: "Verificación en dos pasos"
     row_help: "Un código de tu teléfono en cada dispositivo nuevo"
+    social: "Al entrar con Google, Microsoft, Apple o Facebook no lo pedimos."
     on: "Activada"
     off: "Desactivada"
     turned_off: "La verificación en dos pasos está desactivada."

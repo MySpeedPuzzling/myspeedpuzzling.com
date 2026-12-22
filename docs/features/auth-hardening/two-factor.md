@@ -9,9 +9,15 @@ test vectors). Built for the admin pages first (#1158), offered to everybody the
 - **Settings → Sign-in and security → Two-factor sign-in** (`settings_two_factor`): QR code or key, the current password
   (when the account has one), the first code, then ten backup codes shown once. Later: new backup codes, or off - each with
   a code. An admin cannot be without it: "off" is "another app", set up at the next step.
-- **After signing in on a new device** (`/two-factor`, `two_factor_challenge`): a code of the app or a backup code, whichever
-  way they signed in - password, e-mailed code or link, social, remember-me. Once per device every 30 days, counted from
+- **After signing in on a new device** (`/two-factor`, `two_factor_challenge`): a code of the app or a backup code, after a
+  password, an e-mailed code or a link. Once per device every 30 days, counted from
   the code, not prolonged. The device it was turned on with is trusted at once.
+- **Signed in through Google, Microsoft, Apple or Facebook: no code** (Jan, 2026-12-22 - they have a second factor of their
+  own). `SocialSignInCookie` (`msp_2fa_social_<row id>`, only accounts with two-factor get it) remembers it past the end of
+  the session; a sign-out or a sign-in any other way ends it (`SocialSignInSubscriber`). A new
+  Google account with the same address is not connected by itself then (`SocialAccountResolver`) - a stolen mailbox would be
+  a way around the code; it is connected in Settings. **Not for admins**: they are asked
+  however they signed in, as a leaked admin account is the real harm.
 - **Admins** without it are sent to set it up before anything under `/admin` opens - by path, so new admin pages are covered
   by themselves. Outside `/admin` they are asked to set up nothing. Community moderators are not asked.
 - **The gate is the session, not the login form** (`TwoFactorSubscriber`, right after the firewall). Until the code is given

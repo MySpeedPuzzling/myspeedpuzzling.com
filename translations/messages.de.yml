@@ -3267,7 +3267,7 @@ badges:
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
         <li><strong>Notwendige Cookies</strong> halten Sie angemeldet (bis zu 30 Tage seit Ihrem letzten Besuch), schützen Formulare vor Missbrauch und helfen uns, echte Besucher von Bots zu unterscheiden. Ohne sie funktioniert die Website nicht.</li>
-        <li><strong>Cookie der Zwei-Faktor-Anmeldung</strong> (<code>msp_2fa_…</code>): Wenn Sie die Zwei-Faktor-Anmeldung nutzen, merkt sich Ihr Browser 30 Tage lang, dass Sie den Code auf diesem Gerät eingegeben haben (gelöscht nach 31 Tagen).</li>
+        <li><strong>Cookie der Zwei-Faktor-Anmeldung</strong> (<code>msp_2fa_…</code>): Wenn Sie die Zwei-Faktor-Anmeldung nutzen, merkt sich Ihr Browser 30 Tage lang, dass Sie den Code auf diesem Gerät eingegeben haben (gelöscht nach 31 Tagen); er merkt sich auch, dass Sie sich mit Google, Microsoft, Apple oder Facebook angemeldet haben, damit wir nicht nach einem Code fragen (höchstens 400 Tage).</li>
         <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden.</li>
         <li><strong>Cookie für Online-Wettbewerbe:</strong> Wenn Sie ohne Konto über den Link eines Online-Wettbewerbs beitreten, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang, damit die Seite ihn Ihnen wieder zeigen kann.</li>
         <li><strong>Cookies zum Einchecken bei Online-Veranstaltungen:</strong> Wenn Sie ohne Konto auf der eigenen Seite einer Online-Veranstaltung einchecken, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang (<code>msp_venue</code>), damit die Seite Sie wiedererkennt, wenn Sie zurückkommen. Während Sie darauf warten, dass ein Veranstalter Sie hereinlässt, merkt er sich Ihr Einchecken 1 Tag lang (<code>msp_venue_wait</code>). Wenn Sie den Veranstaltern nach einer Runde Ihre Zeit schicken, merkt er sich das 60 Tage lang (<code>msp_unofficial</code>), damit Sie ihre Antwort sehen und die Zeit ändern können. Nur die Eincheck-Seiten dieser Organisation verwenden diese Cookies; „Nicht Sie?“ löscht dort die ersten beiden.</li>
@@ -25952,6 +25952,7 @@ online_advance:
 two_factor:
     title: "Zwei-Faktor-Anmeldung"
     row_help: "Ein Code vom Handy auf jedem neuen Gerät"
+    social: "Bei der Anmeldung mit Google, Microsoft, Apple oder Facebook fragen wir nicht danach."
     on: "An"
     off: "Aus"
     turned_off: "Die Zwei-Faktor-Anmeldung ist aus."

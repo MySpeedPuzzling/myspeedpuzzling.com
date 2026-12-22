@@ -20,7 +20,7 @@
             <a class="btn btn-primary w-100 mb-4" href="{{ continue_to }}">{{ 'two_factor.manage.saved'|trans }}</a>
         {% endif %}
 
-        <p>{{ 'two_factor.manage.on_since'|trans({'%date%': enabled_at|format_date('medium')}) }} {{ 'two_factor.manage.codes_left'|trans({'%count%': backup_codes_left}) }}</p>
+        <p>{{ 'two_factor.manage.on_since'|trans({'%date%': enabled_at|format_date('medium')}) }} {{ 'two_factor.manage.codes_left'|trans({'%count%': backup_codes_left}) }}{% if not required %} {{ 'two_factor.social'|trans }}{% endif %}</p>
 
         {% if not new_backup_codes %}
             <form class="keyboard-keep" method="post" action="{{ path('settings_two_factor') }}" novalidate>

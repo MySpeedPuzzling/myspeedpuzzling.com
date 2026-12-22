@@ -9,7 +9,7 @@
 
 {% block settings_content %}
     <div style="max-width: 28rem">
-        <p>{{ (required ? 'two_factor.set_up.lead_admin' : 'two_factor.set_up.lead')|trans }}</p>
+        <p>{{ (required ? 'two_factor.set_up.lead_admin' : 'two_factor.set_up.lead')|trans }}{% if not required %} {{ 'two_factor.social'|trans }}{% endif %}</p>
         <p class="mb-2">{{ 'two_factor.set_up.scan'|trans }}</p>
         <div class="mb-3" style="width: 220px; max-width: 100%">{{ qr|raw }}</div>
         {# A phone cannot scan its own screen #}

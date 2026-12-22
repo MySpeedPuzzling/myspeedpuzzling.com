@@ -711,7 +711,7 @@ two_factor_on:
     preheader: "Los dispositivos nuevos pedirán un código de tu app. ¿No has sido tú? Te explicamos qué hacer."
     title: "La verificación en dos pasos está activada"
     content: |
-        <p>Se acaba de activar la verificación en dos pasos en tu cuenta de MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Los dispositivos nuevos pedirán también un código de tu app de autenticación.</p>
+        <p>Se acaba de activar la verificación en dos pasos en tu cuenta de MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Los dispositivos nuevos pedirán también un código de tu app de autenticación. No hace falta si entras con Google, Microsoft, Apple o Facebook.</p>
         <p>Si has sido tú, o nos lo has pedido, no tienes que hacer nada más.</p>
     not_you_title: "¿No has sido tú?"
     not_you: |

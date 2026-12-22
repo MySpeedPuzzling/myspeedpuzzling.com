@@ -38,19 +38,22 @@ final readonly class TwoFactorPending
         return $request->hasPreviousSession() || $request->cookies->has(SlidingLoginCookiesSubscriber::REMEMBER_ME_COOKIE);
     }
 
-    public function check(UserAccount $user, Request $request): null|TwoFactor
+    public function twoFactorOf(UserAccount $user): null|TwoFactor
     {
-        if ($this->enabled === false) {
-            return null;
-        }
+        return $this->enabled ? $this->twoFactorRepository->findByUserId($user->userId) : null;
+    }
 
-        $twoFactor = $this->twoFactorRepository->findByUserId($user->userId);
+    public function gaveTheCode(TwoFactor $twoFactor, Request $request): bool
+    {
+        return $this->cookie->isValid($twoFactor, $request, self::opensPage($request));
+    }
 
-        if ($twoFactor !== null && $this->cookie->isValid($twoFactor, $request, self::opensPage($request)) === false) {
-            $request->attributes->set(self::ATTRIBUTE, true);
-        }
-
-        return $twoFactor;
+    /**
+     * From here on the visitor is a guest
+     */
+    public function askForTheCode(Request $request): void
+    {
+        $request->attributes->set(self::ATTRIBUTE, true);
     }
 
     public static function wantsHtml(Request $request): bool

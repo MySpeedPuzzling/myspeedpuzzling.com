@@ -3333,7 +3333,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de la connexion en deux étapes</strong> (<code>msp_2fa_…</code>) : si vous utilisez la connexion en deux étapes, votre navigateur retient pendant 30 jours que vous avez saisi le code sur cet appareil (il est supprimé après 31 jours).</li>
+        <li><strong>Cookie de la connexion en deux étapes</strong> (<code>msp_2fa_…</code>) : si vous utilisez la connexion en deux étapes, votre navigateur retient pendant 30 jours que vous avez saisi le code sur cet appareil (il est supprimé après 31 jours) ; il retient aussi que vous vous êtes connecté(e) avec Google, Microsoft, Apple ou Facebook, pour ne pas demander de code (400 jours au maximum).</li>
         <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
         <li><strong>Cookie de compétition en ligne :</strong> si vous rejoignez sans compte une compétition en ligne par son lien, votre navigateur mémorise votre lien personnel pendant 60 jours, afin que la page puisse vous le montrer à nouveau.</li>
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
@@ -25948,6 +25948,7 @@ online_advance:
 two_factor:
     title: "Connexion en deux étapes"
     row_help: "Un code de votre téléphone sur chaque nouvel appareil"
+    social: "Il n'est pas demandé si vous vous connectez avec Google, Microsoft, Apple ou Facebook."
     on: "Activée"
     off: "Désactivée"
     turned_off: "La connexion en deux étapes est désactivée."

@@ -205,13 +205,64 @@ final class EventWizardOnlineEveningTest extends WebTestCase
 
         $this->browser->request('POST', self::URL, $this->fields($draftId, [
             ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
+            ['category' => 'solo', 'startTime' => '20:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'piecesCount' => ''],
         ], action: 'draft'));
         self::assertResponseRedirects('/en/new-event/' . $draftId . '/done', 303);
+        // Two rounds of one kind are told apart by their order
+        self::assertSame(['Solo 1', 'Solo 2'], $this->database()->fetchFirstColumn('SELECT name FROM competition_round WHERE competition_id = :id ORDER BY starts_at', ['id' => $draftId]));
+        self::assertSame(2, $this->rowCount('SELECT COUNT(*) FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id', ['id' => $draftId]));
 
         $this->browser->request('GET', '/en/new-event/' . $draftId);
         self::assertResponseRedirects('/en/new-event/' . $draftId . '/review');
-        // What the page set up: one round with its secret puzzle, online timing on
-        self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id', ['id' => $draftId]));
+        $review = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Secret - revealed when you start the stopwatch', $review->text());
+        self::assertSelectorExists('[data-event-wizard-publish]');
+    }
+
+    public function testPublishIntoASeriesAndTheNextEveningStartsAsThisOne(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::TEAM);
+        $this->setUpVenue();
+        $draftId = Uuid::uuid7()->toString();
+        // Later than every online event of the organisation's fixtures: the next evening starts as this one
+        $day = TestClock::now()->modify('+400 days');
+
+        // A start that has passed already is the row's mistake
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [
+            ['category' => 'solo', 'startTime' => '00:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
+        ], day: (new \DateTimeImmutable('now', new \DateTimeZone('America/New_York')))->setTimestamp(TestClock::timestamp())->format('d.m.Y')));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-evening-round]', 'This start has already passed');
+
+        $this->browser->request('POST', self::URL, $this->fields($draftId, [
+            ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
+            ['category' => 'team', 'startTime' => '20:30', 'minutesLimit' => '75', 'teamSize' => '3', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'piecesCount' => ''],
+        ], day: $day->format('d.m.Y'), series: OrganizationFixture::SERIES_RIVERBEND_VIRTUAL));
+        self::assertResponseRedirects('/en/new-event/' . $draftId . '/done', 303);
+
+        $event = $this->database()->fetchAssociative('SELECT is_draft, series_id::text AS series_id, online_join_token FROM competition WHERE id = :id', ['id' => $draftId]);
+        self::assertIsArray($event);
+        self::assertFalse($event['is_draft']);
+        self::assertSame(OrganizationFixture::SERIES_RIVERBEND_VIRTUAL, $event['series_id']);
+        self::assertNotNull($event['online_join_token']);
+        self::assertSame(2, $this->rowCount("SELECT COUNT(*) FROM online_round o JOIN competition_round cr ON cr.id = o.round_id JOIN competition_round_puzzle crp ON crp.round_id = cr.id AND crp.reveal_mode = 'stopwatch' WHERE cr.competition_id = :id", ['id' => $draftId]));
+
+        // The next evening opens with these rounds, at these times, in this zone
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertResponseIsSuccessful();
+        $rows = $crawler->filter('[data-online-evening-target="list"] > [data-evening-round]');
+        self::assertCount(2, $rows);
+        self::assertSame('solo', $rows->eq(0)->filter('select[name$="[category]"] option[selected]')->attr('value'));
+        self::assertSame('19:00', $rows->eq(0)->filter('input[name$="[startTime]"]')->attr('value'));
+        self::assertSame('60', $rows->eq(0)->filter('input[name$="[minutesLimit]"]')->attr('value'));
+        self::assertSame('team', $rows->eq(1)->filter('select[name$="[category]"] option[selected]')->attr('value'));
+        self::assertSame('20:30', $rows->eq(1)->filter('input[name$="[startTime]"]')->attr('value'));
+        self::assertSame('3', $rows->eq(1)->filter('input[name$="[teamSize]"]')->attr('value'));
+        self::assertNull($rows->eq(1)->filter('[data-evening-team-size]')->attr('hidden'));
+        self::assertCount(0, $rows->filter('[name$="[puzzle][puzzle]"] option[selected][value!=""]'), 'the puzzles are new each evening');
+        self::assertSame('America/New_York', $crawler->filter('select[name="' . self::FORM . '[timezone]"] option[selected]')->attr('value'));
+        self::assertSelectorTextContains('[data-online-evening-prefill]', 'Friday Puzzle Evening');
     }
 
     /**

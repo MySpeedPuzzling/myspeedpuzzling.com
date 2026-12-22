@@ -18736,6 +18736,7 @@ event_wizard_evening:
     more: "Další možnosti"
     more_later: "Logo, odkazy a vše ostatní najdeš na stránce úprav akce."
     day_past: "Vyber dnešek nebo pozdější den."
+    start_past: "Tento začátek už uplynul - vyber pozdější čas."
     entry:
         title: "Tvoje online akce"
         card: "Online večer"

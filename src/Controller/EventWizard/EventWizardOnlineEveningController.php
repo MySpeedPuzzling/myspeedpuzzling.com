@@ -228,8 +228,8 @@ final class EventWizardOnlineEveningController extends AbstractController
     }
 
     /**
-     * Each round's start - the day + its time in the evening's zone; a time that is no time, or that the clocks skip
-     * that day, is the row's error; a day that has passed is the day's. Null when anything is wrong.
+     * Each round's start - the day + its time in the evening's zone; a time that is no time, that the clocks skip that
+     * day or that has passed is the row's error; a day that has passed is the day's. Null when anything is wrong.
      *
      * @param FormInterface<OnlineEveningFormData> $form
      * @return null|array<int, DateTimeImmutable> per round row
@@ -261,10 +261,21 @@ final class EventWizardOnlineEveningController extends AbstractController
             }
 
             try {
-                $starts[$index] = RoundTimezone::toInstant($day . ' ' . $startTime, $zone);
+                $startsAt = RoundTimezone::toInstant($day . ' ' . $startTime, $zone);
             } catch (InvalidLocalTime) {
                 $field->addError(new FormError($this->translator->trans('competition.round.form.invalid_local_time')));
+
+                continue;
             }
+
+            // An evening is set up ahead: a start already gone would reveal nothing on time and start no stopwatch
+            if ($startsAt <= $this->clock->now()) {
+                $field->addError(new FormError($this->translator->trans('event_wizard_evening.start_past')));
+
+                continue;
+            }
+
+            $starts[$index] = $startsAt;
         }
 
         return $form->getErrors(true)->count() === 0 ? $starts : null;

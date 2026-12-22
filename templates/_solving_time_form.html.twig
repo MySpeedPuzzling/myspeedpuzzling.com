@@ -13,6 +13,7 @@
        (docs/features/add-form-change-puzzle.md) #}
     {% set puzzle_replace = active_puzzle is not null and not puzzle_change and can_replace_puzzle|default(false) %}
     {% set any_puzzle = active_puzzle is null or puzzle_replace %}
+    {% set typed_barcode = any_puzzle and typed_barcode_enabled() %}
     {% set puzzle_picker_open = puzzle_change and solving_time_form.puzzle.vars.errors|length > 0 %}
     {# A puzzle that can still change is read from the puzzle field by first-try-check #}
     {# first-try-check judges a typed time against the player's own times (pace) - not one a stopwatch measured #}
@@ -135,7 +136,6 @@
              {% if chosen_puzzle_option|default(null) is not null %}data-time-form-autocomplete-chosen-puzzle-value="{{ chosen_puzzle_option|json_encode }}"{% endif %}
              data-time-form-autocomplete-ean-search-url-value="{{ path('puzzle_by_ean_search', {ean: '__EAN__', surface: 'time_form'}) }}"
              {# Typing a barcode + an unknown code kept for the puzzle picked by name (docs/features/barcode-scanner/typed-barcode.md) #}
-             {% set typed_barcode = any_puzzle and typed_barcode_enabled() %}
              data-time-form-autocomplete-not-found-message-value="{{ (typed_barcode ? 'scan.typed.not_found' : 'scan.puzzle_form.not_found')|trans }}"
              {% if typed_barcode %}data-time-form-autocomplete-missed-code-texts-value="{{ {
                  proposed: 'scan.typed.proposed'|trans,
@@ -259,7 +259,6 @@
                                     <div class="input-group">
                                         <input type="text" form="" class="form-control barcode-entry__number"
                                                inputmode="numeric" enterkeyhint="search" autocomplete="off"
-                                               placeholder="{{ 'scan.typed.placeholder'|trans }}"
                                                aria-label="{{ 'scan.typed.label'|trans }}"
                                                aria-describedby="typed-barcode-hint"
                                                data-typed-barcode-target="input"

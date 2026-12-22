@@ -327,6 +327,10 @@
   "all_manufacturers": "Tous les fabricants"
   "all_pairs_and_teams": "Tous les duos et équipes"
   "all_pieces": "Toutes les pièces"
+  "collection":
+    label: "Collection"
+    any: "Toute collection"
+    none: "Dans aucune collection"
   "placing":
     label: "Classement"
     top3: "Top 3"
@@ -2777,7 +2781,7 @@ competition_referees:
         "text": "Voyez comment vous vous en sortez avec les personnes avec qui vous faites des puzzles."
       "collections":
         "title": "Vos propres collections"
-        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix, qui peuvent aussi y ajouter des puzzles si vous le permettez."
+        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix, qui peuvent aussi y ajouter des puzzles si vous le permettez. Vous filtrez aussi vos puzzles résolus par collection."
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"

@@ -337,6 +337,10 @@ filters:
     all_manufacturers: "All manufacturers"
     all_pairs_and_teams: "All pairs and teams"
     all_pieces: "All pieces"
+    collection:
+      label: "Collection"
+      any: "Any collection"
+      none: "Not in any collection"
     placing:
       label: "Placing"
       top3: "Top 3"
@@ -3259,7 +3263,7 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose, who can add puzzles too if you let them."
+                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose, who can add puzzles too if you let them. Your solved puzzles filter by them, too."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"

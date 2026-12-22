@@ -310,6 +310,10 @@
   "all_manufacturers": "Todos los fabricantes"
   "all_pairs_and_teams": "Todas las parejas y equipos"
   "all_pieces": "Todas las piezas"
+  "collection":
+    label: "Colección"
+    any: "Cualquier colección"
+    none: "En ninguna colección"
   "placing":
     label: "Puesto"
     top3: "Top 3"
@@ -2721,7 +2725,7 @@ badges:
         "text": "Mira qué tal te va con las personas con las que resuelves."
       "collections":
         "title": "Tus propias colecciones"
-        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, una parte de tu lista de deseos, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas, que también pueden añadir puzzles si se lo permites."
+        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, una parte de tu lista de deseos, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas, que también pueden añadir puzzles si se lo permites. También filtras tus puzzles resueltos por ellas."
         "short": "Todas las que quieras"
       "multiscan":
         "title": "Escaneo múltiple"

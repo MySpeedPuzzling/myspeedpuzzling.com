@@ -270,9 +270,11 @@ final class CoPuzzlerPickerTest extends CoPuzzlerPickerTestCase
         $client->executeScript(<<<'JS'
             var form = document.querySelector('form[name="puzzle_add_form"]');
             form.noValidate = true;
+            form.dataset.sent = '1';
             form.requestSubmit();
         JS);
-        $client->waitFor('.invalid-feedback, .alert-danger, .is-invalid');
+        // The answer's own form: the page always holds a hidden .invalid-feedback, so waiting for one filled in the old form
+        $client->waitFor('form[name="puzzle_add_form"]:not([data-sent])');
         $client->waitFor('.copuzzler-summary__text');
 
         self::assertSame('team', self::activeMode($client));

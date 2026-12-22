@@ -104,7 +104,14 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertIsArray($speaker);
         self::assertSame(['host', true, null], [$stage['scene'] ?? null, $speaker['away'] ?? null, $speaker['cameraOff'] ?? null]);
         self::assertSame($nowMs + StagePresence::AWAY_GRACE_MS, $stage['changesAtMs'] ?? null, 'the phones read again when the grace ends');
-        $this->post($browser, ['act' => 'left', 'day' => self::DAY]);
+        // A second tab of the host closing: its Leave (another tab id) leaves the tab that beats now on the stage
+        $this->post($browser, ['act' => 'beat', 'day' => self::DAY, 'camera' => true, 'microphone' => true, 'screen' => false, 'tab' => 'tab-live-0000001']);
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY, 'tab' => 'tab-other-000002']);
+        $browser->request('GET', self::BASE . '/state');
+        $stage = $this->json($browser)['stage'] ?? null;
+        self::assertIsArray($stage);
+        self::assertSame('host', $stage['scene'] ?? null);
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY, 'tab' => 'tab-live-0000001']);
         $browser->request('GET', self::BASE . '/state');
         $stage = $this->json($browser)['stage'] ?? null;
         self::assertIsArray($stage);

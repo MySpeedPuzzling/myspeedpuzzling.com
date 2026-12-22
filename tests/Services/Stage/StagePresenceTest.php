@@ -85,6 +85,42 @@ final class StagePresenceTest extends TestCase
         self::assertArrayNotHasKey($anna, $presence->presentOn(self::EVENT, self::DAY, 200_002), 'Leave = gone at once');
     }
 
+    /**
+     * Two pages of one host (a duplicated tab, the old tab of a reload): only the page that beat last may go. A stale
+     * keepalive `away` - the old page's, arriving after the reloaded page's first beat - changes nothing; the same
+     * page's own `away` after its beat is the ordinary order
+     */
+    public function testOnlyThePageThatBeatLastMayGoAwayOrLeave(): void
+    {
+        $presence = new StagePresence(new InMemoryOnlinePresence(), new NullLogger());
+        $anna = strtolower(self::ANNA);
+        $old = 'tab-old-00000001';
+        $new = 'tab-new-00000002';
+
+        // The reloaded page beats first, the old page's keepalive comes after it: ignored
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_000, microphone: true, tab: $old);
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 2_000, microphone: true, tab: $new);
+        self::assertFalse($presence->away(self::EVENT, self::DAY, self::ANNA, false, false, 2_050, tab: $old));
+        $shown = $presence->presentOn(self::EVENT, self::DAY, 2_050)[$anna] ?? null;
+        self::assertSame([2_000, false, true, true], [$shown['seenMs'] ?? null, $shown['away'] ?? null, $shown['camera'] ?? null, $shown['microphone'] ?? null], 'the stale away of the old page changed nothing');
+
+        // A duplicated tab closing ("left") never takes the tab that beats now off the stage
+        self::assertFalse($presence->left(self::EVENT, self::DAY, self::ANNA, 3_000, tab: $old));
+        self::assertArrayHasKey($anna, $presence->presentOn(self::EVENT, self::DAY, 3_000));
+
+        // The page that beat last: its away and its Leave count
+        self::assertTrue($presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 4_000, microphone: true, tab: $new));
+        self::assertTrue($presence->presentOn(self::EVENT, self::DAY, 4_000)[$anna]['away'] ?? null);
+        self::assertTrue($presence->left(self::EVENT, self::DAY, self::ANNA, 5_000, tab: $new));
+        self::assertSame([], $presence->presentOn(self::EVENT, self::DAY, 5_000));
+
+        // A page of the release before says no tab: it counts as it always did, and so does any page after it
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 6_000);
+        self::assertTrue($presence->left(self::EVENT, self::DAY, self::ANNA, 6_500, tab: $old));
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 7_000, tab: $new);
+        self::assertTrue($presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 7_500));
+    }
+
     public function testInRedisEveryBeatRenewsTheDayAndTwoHostsKeepTheirOwnField(): void
     {
         $dsn = $_SERVER['REDIS_STATE_DSN'] ?? $_ENV['REDIS_STATE_DSN'] ?? 'redis://redis-state:6379';
@@ -110,6 +146,11 @@ final class StagePresenceTest extends TestCase
             $presence->away(self::EVENT, self::DAY, self::BEN, false, false, 12_000, microphone: true);
             $ben = $presence->presentOn(self::EVENT, self::DAY, 12_000)[self::BEN] ?? null;
             self::assertSame([true, true, false], [$ben['away'] ?? null, $ben['microphone'] ?? null, $ben['camera'] ?? null]);
+
+            // The page's tab is kept through the real script: another tab's Leave changes nothing
+            $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 13_000, tab: 'tab-live-0000001');
+            self::assertFalse($presence->left(self::EVENT, self::DAY, self::ANNA, 13_500, tab: 'tab-gone-0000002'));
+            self::assertArrayHasKey(strtolower(self::ANNA), $presence->presentOn(self::EVENT, self::DAY, 13_500));
         } finally {
             $redis->del($key);
         }

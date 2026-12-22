@@ -25138,8 +25138,8 @@ online_stage:
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
     held: "Retenue jusqu'à ce que toutes les manches du jour aient commencé."
-    on_air_badge: "À l'antenne"
-    off_air_badge: "Hors antenne"
+    on_air_badge: "Animateurs à l'antenne"
+    off_air_badge: "Animateurs hors antenne"
     tabs:
         label: "Studio"
         stage: "Scène"
@@ -25157,8 +25157,8 @@ online_stage:
         results: "Montrer les résultats"
     controls:
         label: "Commandes de la scène"
-        go_live: "Passer à l'antenne"
-        off_air: "Hors antenne"
+        go_live: "Mettre les animateurs à l'antenne"
+        off_air: "Retirer les animateurs de l'antenne"
         back: "Précédent"
         next: "Suivant"
     me:
@@ -25192,7 +25192,7 @@ online_stage:
         tip_camera_on: "Activer la caméra - tout le monde vous voit"
         tip_share: "Partager votre écran - tout le monde le voit"
         tip_stop_share: "Arrêter de partager votre écran"
-        tip_hide: "Quitter l'antenne - plus personne ne vous voit ni ne vous entend, la compétition continue"
+        tip_hide: "Vous masquer, vous seul - plus personne ne vous voit ni ne vous entend, la compétition continue"
         tip_show: "Revenir sur scène avec la même caméra et le même micro"
         tip_join: "Monter sur scène - tout le monde vous voit et vous entend"
         tip_leave: "Quitter la scène - votre vidéo s'arrête tout de suite, la compétition continue"

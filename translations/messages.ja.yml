@@ -25106,8 +25106,8 @@ online_stage:
     results_own_round: "各スマートフォンには、その人のラウンドの結果が表示されます。"
     fallback: "話していた人のカメラが切れたため、別の主催者のカメラを表示しています。"
     held: "その日のすべてのラウンドが始まるまで表示しません。"
-    on_air_badge: "オンエア"
-    off_air_badge: "オフエア"
+    on_air_badge: "主催者オンエア中"
+    off_air_badge: "主催者オフエア"
     tabs:
         label: "スタジオ"
         stage: "ステージ"
@@ -25125,8 +25125,8 @@ online_stage:
         results: "結果を映す"
     controls:
         label: "ステージの操作"
-        go_live: "オンエアにする"
-        off_air: "オフエアにする"
+        go_live: "主催者をオンエアにする"
+        off_air: "主催者をオフエアにする"
         back: "前へ"
         next: "次へ"
     me:
@@ -25160,7 +25160,7 @@ online_stage:
         tip_camera_on: "カメラをオン - みんなに映ります"
         tip_share: "画面を共有 - みんなに見えます"
         tip_stop_share: "画面の共有をやめる"
-        tip_hide: "配信から外れる - 誰にも見えず聞こえなくなります。競技は続きます"
+        tip_hide: "自分だけを隠す - 誰にも見えず聞こえなくなります。競技は続きます"
         tip_show: "同じカメラとマイクでステージに戻る"
         tip_join: "ステージに参加 - みんなに見えて聞こえます"
         tip_leave: "ステージを離れる - ビデオはすぐ終わります。競技は続きます"

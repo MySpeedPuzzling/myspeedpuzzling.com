@@ -40,7 +40,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - `beat` + `camera`, `microphone`, `screen` (every StagePresence::BEAT_MS while the page is open), `away` + the same
  *   (the page went without the host asking: a reload - kept for StagePresence::AWAY_GRACE_MS) and `left` (the host asked
  *   to go - gone at once) - the host's presence in the cache only, never Postgres; a signal only when the stage shows
- *   something else now.
+ *   something else now. `tab` (the page's random id): `away` / `left` count only from the page that beat last.
  * After the commit `online.stage` reaches the pages (StageSignal). Answers the page's new state (StageHostView); a
  * refusal 409 `{error, message, …state}` - the page shows the stage as it is now.
  */
@@ -100,11 +100,13 @@ final class OnlineStageActController extends AbstractController
             $camera = ($body['camera'] ?? false) === true;
             $screen = ($body['screen'] ?? false) === true;
             $microphone = ($body['microphone'] ?? false) === true;
+            // The page's own random id (a duplicated tab, the old tab of a reload): only the page beating now may go
+            $tab = is_string($body['tab'] ?? null) && preg_match('/^[A-Za-z0-9-]{8,64}$/', $body['tab']) === 1 ? $body['tab'] : null;
 
             match ($act) {
-                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone),
-                'away' => $this->stagePresence->away($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone),
-                default => $this->stagePresence->left($competitionId, $date, $playerId, $nowMs),
+                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab),
+                'away' => $this->stagePresence->away($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab),
+                default => $this->stagePresence->left($competitionId, $date, $playerId, $nowMs, $tab),
             };
 
             $this->signal->beat($day);

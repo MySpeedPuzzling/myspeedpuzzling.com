@@ -18,17 +18,32 @@ import { askBeforeBack } from '../back_question.js';
  * air only, given back after): the page's own tools never take the host off air. In the apps a new tab is a new screen
  * in the same web view, so there they keep the question.
  *
- * No timers, no fetch: `win` comes in (tests/online-on-air-guard-harness.mjs runs it with the real Turbo).
+ * A Leave that does not take the page away (a form sent offline - `turbo:submit-end` with an error -, a visit Turbo
+ * cancelled: still here LEAVE_WAIT_MS later) leaves the page where it was: the guard holds again and `onStay()` tells
+ * the page. Rejoin / "Go back on air" call `rearm()`.
+ *
+ * No fetch; two timers (the Leave's wait, the Back's return), their lengths injectable: `win` comes in
+ * (tests/online-on-air-guard-harness.mjs runs it with the real Turbo).
  */
 
 const SELF = 'data-on-air-own-target';
+// The step back to this page after a Back arrives within a frame or two; after this long it is not coming
+export const RETURN_WAIT_MS = 1_000;
+// A page still here this long after its Leave is staying: a visit renders or loads in far less
+export const LEAVE_WAIT_MS = 15_000;
 
 export class OnAirGuard {
-    constructor({ win = window, isOnAir, ask, onLeave = () => {}, native = win.isNativeApp === true, nativeGuard = null, newTabLinks = null }) {
+    constructor({ win = window, isOnAir, ask, onLeave = () => {}, onStay = () => {}, native = win.isNativeApp === true, nativeGuard = null, newTabLinks = null, leaveWaitMs = LEAVE_WAIT_MS, returnWaitMs = RETURN_WAIT_MS }) {
         this.win = win;
+        this.leaveWaitMs = leaveWaitMs;
+        this.returnWaitMs = returnWaitMs;
+        this.stopped = false;
+        this.leaveTimer = undefined;
+        this.returnTimer = undefined;
         this.isOnAir = isOnAir;
         this.ask = ask;
         this.onLeave = onLeave;
+        this.onStay = onStay;
         this.native = native;
         this.nativeGuard = nativeGuard;
         this.newTabLinks = newTabLinks;
@@ -82,6 +97,13 @@ export class OnAirGuard {
                 event.returnValue = '';
             }
         };
+        // The Leave's form never went (offline: no answer at all) - the page is still here, so is what it publishes. A
+        // failed visit is Turbo's full load of the address (the page goes); a refused form (422) is rendered (it goes)
+        this.onSubmitEnd = (event) => {
+            if (this.leaving && event.detail?.success !== true && event.detail?.error !== undefined && !event.target?.closest?.('turbo-frame')) {
+                this.stayed();
+            }
+        };
         this.onNativeBack = (event) => {
             const leave = event.detail?.leave;
 
@@ -97,6 +119,7 @@ export class OnAirGuard {
         doc.addEventListener('turbo:before-visit', this.onBeforeVisit);
         doc.addEventListener('submit', this.onSubmit);
         doc.addEventListener('click', this.onClick, true);
+        doc.addEventListener('turbo:submit-end', this.onSubmitEnd);
         win.addEventListener('beforeunload', this.onBeforeUnload);
         this.stopAskingBack = native ? () => {} : askBeforeBack((event) => this.popped(event));
         nativeGuard?.addEventListener('native-leave-guard:back', this.onNativeBack);
@@ -108,7 +131,11 @@ export class OnAirGuard {
         doc.removeEventListener('turbo:before-visit', this.onBeforeVisit);
         doc.removeEventListener('submit', this.onSubmit);
         doc.removeEventListener('click', this.onClick, true);
+        doc.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         this.win.removeEventListener('beforeunload', this.onBeforeUnload);
+        this.win.clearTimeout(this.returnTimer);
+        this.win.clearTimeout(this.leaveTimer);
+        this.stopped = true;
         this.stopAskingBack();
         this.nativeGuard?.removeEventListener('native-leave-guard:back', this.onNativeBack);
         this.nativeGuard?.setAttribute('data-native-leave-guard-held-value', 'false');
@@ -183,10 +210,41 @@ export class OnAirGuard {
             });
     }
 
+    /**
+     * On air again after a Leave that did not take the page away (its visit failed; Rejoin; "Go back on air"): every way
+     * off asks again
+     */
+    rearm() {
+        this.win.clearTimeout(this.leaveTimer);
+        this.leaving = false;
+        this.sync();
+    }
+
+    /** The Leave did not take the page away: it holds again, and the page knows (back on the stage) */
+    stayed() {
+        if (this.stopped || !this.leaving) {
+            return;
+        }
+
+        this.rearm();
+
+        if (this.isOnAir() === true) {
+            try {
+                this.onStay();
+            } catch (e) {
+                // The guard holds again either way
+            }
+        }
+    }
+
     /** The host asked to go (the question's Leave, the bar's Leave): nothing holds any more */
     leave() {
         this.leaving = true;
         this.sync();
+        // Still here long after the Leave (a visit Turbo cancelled, a form whose answer never came): a page that went
+        // took this timer with it (stop(), or the document itself)
+        this.win.clearTimeout(this.leaveTimer);
+        this.leaveTimer = this.win.setTimeout(() => this.stayed(), this.leaveWaitMs);
 
         try {
             this.onLeave();
@@ -217,6 +275,7 @@ export class OnAirGuard {
     popped(event) {
         if (this.returning) {
             this.returning = false;
+            this.win.clearTimeout(this.returnTimer);
             event.stopImmediatePropagation();
 
             return;
@@ -230,6 +289,11 @@ export class OnAirGuard {
 
         event.stopImmediatePropagation();
         this.returning = true;
+        // A return that never comes (the browser refused the step) must not swallow the host's next real Back
+        this.win.clearTimeout(this.returnTimer);
+        this.returnTimer = this.win.setTimeout(() => {
+            this.returning = false;
+        }, this.returnWaitMs);
         const away = index - this.index;
         this.win.history.go(-away);
         this.question(() => this.win.history.go(away));

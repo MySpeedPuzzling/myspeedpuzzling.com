@@ -184,6 +184,8 @@ function fakeMedia({ fail = null, display = true } = {}) {
     const asked = [];
     const media = {
         asked,
+        // Every track the devices gave
+        given: [],
         async getUserMedia(constraints) {
             asked.push(constraints);
 
@@ -193,8 +195,9 @@ function fakeMedia({ fail = null, display = true } = {}) {
 
             const video = constraints.video ? [fakeTrack('video')] : [];
             const audio = constraints.audio ? [fakeTrack('audio')] : [];
+            media.given.push(...video, ...audio);
 
-            return { getVideoTracks: () => video, getAudioTracks: () => audio };
+            return { getVideoTracks: () => video, getAudioTracks: () => audio, getTracks: () => [...video, ...audio] };
         },
     };
 
@@ -968,6 +971,23 @@ const scenarios = {
         refusing.media = fakeMedia({ fail: 'NotAllowedError' });
         assert.deepEqual(await refusing.resume(), { ok: false, error: 'camera_denied' });
         assert.equal(refusing.paused, true);
+
+        // Two at once (the recheck and a tap): one ask of the devices, one microphone - none left running
+        const twice = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await twice.start();
+        twice.pause();
+        const asked = twice.media.asked.length;
+        const [first, second] = await Promise.all([twice.resume(), twice.resume()]);
+        assert.deepEqual([first, second, twice.media.asked.length - asked, twice.paused], [{ ok: true }, { ok: true }, 1, false]);
+        assert.deepEqual(twice.media.given.filter((track) => track.kind === 'audio' && !track.stopped), [twice.track('microphone')]);
+
+        // The page went while the devices were asked: what they gave is stopped at once
+        const gone = new HostPublisher({ media: fakeMedia(), session: () => fakeHostSession() });
+        await gone.start();
+        gone.pause();
+        const resuming = gone.resume();
+        gone.close();
+        assert.deepEqual([(await resuming).ok, gone.has('microphone'), gone.media.given.filter((track) => !track.stopped)], [false, false, []]);
     },
 
     'the layout: a speaker with the camera off or coming back is their initials, never a picture; no tile of anybody without one': () => {

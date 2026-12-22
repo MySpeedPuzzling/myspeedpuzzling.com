@@ -48,25 +48,66 @@ final readonly class StagePresence
     ) {
     }
 
-    public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false): void
+    /**
+     * `$tab`: the page's own random id (one per page load - a duplicated tab or the old tab of a reload has another). The
+     * last beating page's is kept: only that page's `away` / `left` counts (tabCounts())
+     */
+    public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null): void
     {
-        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => false], $nowMs);
+        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => false, 'tab' => $tab], $nowMs);
     }
 
     /**
-     * The host's page went on its own (a reload, a crash, the app started again) - kept as they were for AWAY_GRACE_MS
+     * The host's page went on its own (a reload, a crash, the app started again) - kept as they were for AWAY_GRACE_MS.
+     * Not from the page that beats now: the old page's keepalive arriving after the reloaded page's first beat changes
+     * nothing (false)
      */
-    public function away(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false): void
+    public function away(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null): bool
     {
-        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => true], $nowMs);
+        if (!$this->tabCounts($competitionId, $day, $playerId, $tab)) {
+            return false;
+        }
+
+        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => true, 'tab' => $tab], $nowMs);
+
+        return true;
     }
 
     /**
-     * The host asked to go ("Leave") - gone at once, not after GONE_AFTER_MS
+     * The host asked to go ("Leave") - gone at once, not after GONE_AFTER_MS. A second tab of the host closing never
+     * takes the one that beats now off the stage (false)
      */
-    public function left(string $competitionId, string $day, string $playerId, int $nowMs): void
+    public function left(string $competitionId, string $day, string $playerId, int $nowMs, null|string $tab = null): bool
     {
-        $this->write($competitionId, $day, $playerId, ['camera' => false, 'microphone' => false, 'screen' => false, 'left' => true, 'away' => false], $nowMs);
+        if (!$this->tabCounts($competitionId, $day, $playerId, $tab)) {
+            return false;
+        }
+
+        $this->write($competitionId, $day, $playerId, ['camera' => false, 'microphone' => false, 'screen' => false, 'left' => true, 'away' => false, 'tab' => $tab], $nowMs);
+
+        return true;
+    }
+
+    /**
+     * The page saying it went is the page that beats now - or one of them says nothing of its tab (a page of the release
+     * before, nothing stored yet). Read, then written: two pages of one host racing within a few milliseconds is the
+     * one case left to the next beat (telemetry, ≤ BEAT_MS)
+     */
+    private function tabCounts(string $competitionId, string $day, string $playerId, null|string $tab): bool
+    {
+        if ($tab === null) {
+            return true;
+        }
+
+        try {
+            $stored = $this->presence->forRound(self::key($competitionId, $day))[strtolower($playerId)]['tab'] ?? null;
+        } catch (\Throwable $exception) {
+            $this->logger->info('The stage\'s hosts could not be read', ['exception' => $exception]);
+
+            return true;
+        }
+
+        return !is_string($stored) || $stored === $tab;
     }
 
     /**
@@ -118,7 +159,7 @@ final readonly class StagePresence
     }
 
     /**
-     * @param array{camera: bool, microphone: bool, screen: bool, left: bool, away: bool} $data
+     * @param array{camera: bool, microphone: bool, screen: bool, left: bool, away: bool, tab: null|string} $data
      */
     private function write(string $competitionId, string $day, string $playerId, array $data, int $nowMs): void
     {

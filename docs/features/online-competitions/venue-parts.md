@@ -711,7 +711,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
 ### Who sees what
 
 - **Hosts**: `online_stage`, `/en/online-competitions/{competitionId}/stage`. Scenes with a preview ("Next") beside what
-  is on air, "Go live" / "Off air", microphone and camera, Share my screen, the slides, the people asked to the stage,
+  is on air, "Go live" / "Off air" (since #1138 "Put hosts on air" / "Take hosts off air"), microphone and camera, Share my screen, the slides, the people asked to the stage,
   the hosts' message form, counts (ready, solving, finished). Tabs Lounge - Stage - Moderation like the mockups.
 - **Puzzlers before the start**: the stage above the clock in the lobby; the round's clock and the countdown are always
   in front of it. At "10" it goes away by itself.
@@ -1058,7 +1058,15 @@ are the next pull request.
   the bottom, a word under each and in the tooltip what it does to the others ("Turn the camera off - everybody sees your
   camera off"); off = crossed icon, red-tinted (only "off" is red); Leave a red pill, last. Both icons stand in the
   markup, every button keeps its width: nothing moves when toggling. Web: Meet's dark bar; iOS app: a floating glass bar
-  (FaceTime); Android app: a solid bar edge to edge; safe-area aware, the page keeps room under it.
+  (FaceTime); Android app: a solid bar edge to edge; safe-area aware. **The page keeps room under it**: the bar's
+  measured height from the bottom of the screen (`bar_room.js` → `--online-stage-bar-room`, the safe area and the iOS
+  bar's float included, again on every resize of the bar or the window) + a little air is the body's bottom padding, on
+  the stage and in the control room - at 390 px the camera preview under "Everybody sees what you share…" scrolls above
+  the bar.
+  - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
+    off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
+    is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
+    about you too.
   - **Microphone** (Cmd/Ctrl+D) and **Camera** (Cmd/Ctrl+E; never while typing - `call_keys.js`): the publication muted /
     unmuted (`HostPublisher.camera()` / `setMuted()` = the SDK's disable…), never a leave and join; the track is kept, so
     "on" is instant and asks for nothing.
@@ -1078,6 +1086,12 @@ are the next pull request.
   (`leave_question.js`), never `confirm()`; a reload or a closed tab gets the browser's own question (`beforeunload`).
   Off air, or hidden ("Hide me"), nothing asks. The control room asks "Your call is open. Leaving this page closes your
   call." - Leave drops the call, never silently.
+  **A Leave that does not take the page away** (a form sent offline: `turbo:submit-end` with an error; a visit Turbo
+  cancelled: the page still here `LEAVE_WAIT_MS` = 15 s later) holds again and tells the page (`onStay`: the stage beats,
+  back on the stage) - never a page left publishing without its guard; Rejoin and "Go back on air" re-arm it too. A failed
+  visit is Turbo's full load of the address (the page goes), a refused form (422) is rendered (it goes). The web's Back
+  steps forward to this page before asking; a step the browser never makes stops counting after `RETURN_WAIT_MS` (1 s),
+  so it never swallows the next real Back.
 - **Per link** (old links keep working; `target="_blank"` only while on air, given back after):
 
   | Page | Link | Web, on air | Apps, on air |
@@ -1099,19 +1113,27 @@ are the next pull request.
   that dies without a word).
   The two readers of `StagePresence` are `OnlineStageActController` and `OnlineStageView` - the lounge, `LostStudioGuests`
   and `OnlinePresence::GONE_AFTER_MS` (62 s, participants) never read it.
+  **Two pages of one host** (a duplicated tab, the old tab of a reload): every act carries the page's random `tab` (a
+  UUIDv7 per page load, nothing of ours); a beat stores it, and `away` / `left` count only from the page that beat last
+  (or when either side says no tab - a page of the release before). So the old tab's keepalive `away` arriving after the
+  reloaded page's first beat changes nothing (pinned in `StagePresenceTest`), and a duplicated tab closing never takes
+  the live one off the stage. Two pages beating at once: the last write wins until the next beat (telemetry). A page
+  brought back from the back-forward cache (`pageshow` persisted) or beating again tells its next going again.
 - **"Go back on air"** (`stage_memory.js`, sessionStorage per tab, 12 h, this day only): camera on/off, microphone muted or
   not, hidden or not, written at every change of the host's own buttons, forgotten at Leave. After a reload the page shows
   one big "Go back on air" (a camera needs a tap) that brings back exactly that; without a memory but still listed on air
   (another tab, the app's page process gone) the same button with the microphone **muted** - never open by surprise.
 - **A phone hiding the page** (`host_away.js`; the iOS background research of 2026-12-22): iOS mutes a hidden page's camera
   (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when hidden **and** the
-  platform stopped the camera (track `muted` / `ended`; on a phone - coarse pointer - also a host with the camera off): the
+  platform stopped the camera (track `muted` / `ended`; on a phone - `mobile_device.js`: `userAgentData.mobile`, else an
+  iPhone / Android phone user agent; never an iPad or a touch laptop - also a host with the camera off): the
   microphone is **stopped** (the orange dot goes, the phone may let the page sleep), the camera's publication held, and a
   keepalive beat says nothing is on - the stage falls back at once (another host, or "We'll be right back"). A computer
   behind another tab stays on air, as in Meet. Back within `AUTO_BACK_MS` (50 s, under the iPhone's one-minute re-prompt):
   by itself after 2 s (the camera taken again if still muted, a new microphone muted as it was); later, or refused: the
   "Go back on air" tap. `HostPublisher.published()` now means a live track (an ended camera no longer beats "camera on",
-  and its tap takes a new camera instead of "turning it off"). The control room's call: a phone hiding the page turns
+  and its tap takes a new camera instead of "turning it off"); `resume()` runs one at a time (the recheck and a tap
+  together take one microphone), and what the devices give after the page went is stopped. The control room's call: a phone hiding the page turns
   "Keep talking" off (push-to-talk already lets go on hidden/blur); `beeps.js` / the lounge's analysers resume WebKit's
   `interrupted` like `suspended`.
 - **The connection, for real** (`connection_quality.js` in `realtimekit_session.js`, replacing the constant `good`):
@@ -1139,10 +1161,12 @@ are the next pull request.
   the same order (a short away, then 56 s and the tap) repeated three times with the sender's statistics watched: the
   host's frames always went out, the phone showed the host again within 8 s twice, once its stage read came later
   (still "We'll be right back" 8 s after the tap, right on the next read) - in `docs/TODO.md`.
-- Tests: `StagePresenceTest` (the grace), `StageOnAirTest` (a reloading host holds the stage behind one who is there),
-  `OnlineStageEndpointsTest` (`cameraOff`, `away` + `changesAtMs`, `left` = break), `OnlineOnAirGuardScriptTest`
-  (guard with the real Turbo, away + back, memory, quality, keys, the question), `online-stage-harness.mjs` (publisher:
-  mute instead of unpublish, ended / muted tracks, pause / resume; the `person` layout and panel).
+- Tests: `StagePresenceTest` (the grace, only the page that beat last may go, the stale keepalive), `StageOnAirTest` (a
+  reloading host holds the stage behind one who is there), `OnlineStageEndpointsTest` (`cameraOff`, `away` +
+  `changesAtMs`, `left` = break, another tab's `left` ignored), `OnlineOnAirGuardScriptTest` (guard with the real Turbo,
+  a failed or cancelled Leave, the Back that never returns, away + back, phone or not, room for the bar, memory,
+  quality, keys, the question), `online-stage-harness.mjs` (publisher: mute instead of unpublish, ended / muted tracks,
+  pause / resume, two resumes at once; the `person` layout and panel).
 
 ## 4. Part F - lounge, chat, tables, moderation
 

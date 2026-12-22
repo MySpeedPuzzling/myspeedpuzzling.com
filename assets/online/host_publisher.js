@@ -52,6 +52,8 @@ export class HostPublisher {
         this.cameraHeld = false;
         // Away on a hidden page: the microphone was stopped by us (pause()) - resume() takes a new one
         this.pausedMic = null;
+        // resume() under way (one at a time)
+        this.resuming = null;
     }
 
     /**
@@ -292,7 +294,19 @@ export class HostPublisher {
      * by itself (`freshCamera`, or the track ended) - `{ok}` or `{ok: false, error}` (a refusal without a tap: the page
      * shows its button)
      */
-    async resume({ freshCamera = false } = {}) {
+    resume({ freshCamera = false } = {}) {
+        // One at a time: a second call (the recheck and a tap together) waits for the first - two would each take a
+        // microphone and the first one's would never be stopped
+        if (this.resuming === undefined || this.resuming === null) {
+            this.resuming = this.resumeOnce({ freshCamera }).finally(() => {
+                this.resuming = null;
+            });
+        }
+
+        return this.resuming;
+    }
+
+    async resumeOnce({ freshCamera }) {
         if (!this.paused) {
             return { ok: true };
         }
@@ -301,6 +315,13 @@ export class HostPublisher {
 
         try {
             const stream = await this.media.getUserMedia({ video: camera ? { ...CAMERA_CONSTRAINTS } : false, audio: { ...MICROPHONE_CONSTRAINTS } });
+
+            // The page went (close()) while the device was asked: nothing of it is kept
+            if (!this.paused) {
+                stream.getTracks().forEach((track) => track.stop());
+
+                return { ok: false, error: null };
+            }
 
             if (camera) {
                 await this.replaceCamera(stream.getVideoTracks()[0] ?? null);

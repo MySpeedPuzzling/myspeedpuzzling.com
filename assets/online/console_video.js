@@ -36,6 +36,8 @@ import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { isMobileDevice } from './mobile_device.js';
+import { keepRoomForBar } from './bar_room.js';
 
 // How long a refused invitation's message stays on its tile
 const INVITE_ERROR_MS = 8000;
@@ -141,6 +143,8 @@ export class ConsoleVideo {
             newTabLinks: '[data-online-tool][href]',
         });
         this.offs.push(() => this.guard.stop());
+        // Room under the page's end for the fixed bar, its real height (bar_room.js)
+        this.offs.push(keepRoomForBar(this.panel.bar));
 
         this.link = new RoomLink({
             tokenUrl: this.urls.token,
@@ -179,7 +183,7 @@ export class ConsoleVideo {
 
                 // A phone in a pocket never keeps the call's microphone open (the bar shows it muted when back); a
                 // computer behind another tab keeps talking, as in Meet
-                if (this.talk.latched && window.matchMedia?.('(pointer: coarse)').matches === true) {
+                if (this.talk.latched && isMobileDevice()) {
                     this.dispatchTalk({ type: 'latch' });
                 }
             }

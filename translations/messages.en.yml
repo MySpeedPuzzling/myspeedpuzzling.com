@@ -25404,8 +25404,8 @@ online_stage:
     results_own_round: "Each phone shows the results of its own round."
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until every round of the day has started."
-    on_air_badge: "On air"
-    off_air_badge: "Off air"
+    on_air_badge: "Hosts on air"
+    off_air_badge: "Hosts off air"
     tabs:
         label: "Studio"
         stage: "Stage"
@@ -25423,8 +25423,8 @@ online_stage:
         results: "Show the results"
     controls:
         label: "Stage controls"
-        go_live: "Go live"
-        off_air: "Off air"
+        go_live: "Put hosts on air"
+        off_air: "Take hosts off air"
         back: "Back"
         next: "Next"
     me:
@@ -25458,7 +25458,7 @@ online_stage:
         tip_camera_on: "Turn the camera on - everybody sees you"
         tip_share: "Share your screen - everybody sees it"
         tip_stop_share: "Stop sharing your screen"
-        tip_hide: "Go off air - everybody stops seeing and hearing you, the competition keeps running"
+        tip_hide: "Hide just you - everybody stops seeing and hearing you, the competition keeps running"
         tip_show: "Back on the stage with the same camera and microphone"
         tip_join: "Join the stage - everybody sees and hears you"
         tip_leave: "Leave the stage - your video ends now, the competition keeps running"

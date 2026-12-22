@@ -25142,8 +25142,8 @@ online_stage:
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
     held: "Schované, dokud nezačnou všechna kola dne."
-    on_air_badge: "Vysíláme"
-    off_air_badge: "Mimo vysílání"
+    on_air_badge: "Pořadatelé ve vysílání"
+    off_air_badge: "Pořadatelé mimo vysílání"
     tabs:
         label: "Studio"
         stage: "Scéna"
@@ -25161,8 +25161,8 @@ online_stage:
         results: "Ukázat výsledky"
     controls:
         label: "Ovládání scény"
-        go_live: "Vysílat"
-        off_air: "Ukončit vysílání"
+        go_live: "Pustit pořadatele do vysílání"
+        off_air: "Stáhnout pořadatele z vysílání"
         back: "Zpět"
         next: "Další"
     me:
@@ -25196,7 +25196,7 @@ online_stage:
         tip_camera_on: "Zapnout kameru - všichni tě uvidí"
         tip_share: "Sdílet obrazovku - všichni ji uvidí"
         tip_stop_share: "Přestat sdílet obrazovku"
-        tip_hide: "Odejít z vysílání - nikdo tě neuvidí ani neuslyší, soutěž běží dál"
+        tip_hide: "Skrýt jen sebe - nikdo tě neuvidí ani neuslyší, soutěž běží dál"
         tip_show: "Zpět na pódium se stejnou kamerou a mikrofonem"
         tip_join: "Na pódium - všichni tě uvidí a uslyší"
         tip_leave: "Opustit pódium - tvoje video hned skončí, soutěž běží dál"

@@ -5,7 +5,7 @@
  *
  * - **away** only when the page is hidden **and** the platform stopped the camera (HostPublisher
  *   cameraStoppedByPlatform(): the track muted or ended) - at hiding time, or when the track mutes a moment later
- *   (Android: ~25 frames); on a phone (`isPhone()`: a coarse pointer) also a host whose camera is off (nothing else
+ *   (Android: ~25 frames); on a phone (`isPhone()`: mobile_device.js - never an iPad or a touch laptop) also a host whose camera is off (nothing else
  *   tells). A computer behind another tab keeps its camera: it stays on air, as in Meet;
  * - away = the microphone **stopped** (pause(): nothing of the pocket is heard, the phone may let the page sleep) and
  *   `onAway()` - the page sends its beat at once (keepalive), so the stage falls back now (another host, or "We'll be

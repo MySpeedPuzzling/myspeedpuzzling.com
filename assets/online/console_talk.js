@@ -76,7 +76,7 @@ export function isCallOpen(state) {
     return state?.mic === 'ready' || state?.mic === 'starting';
 }
 
-const NOT_TALK_INPUTS =['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'];
+const NOT_TALK_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'];
 
 /**
  * Does this key event hold (or let go of) push-to-talk? The Space key, without a modifier, unless it types into a field

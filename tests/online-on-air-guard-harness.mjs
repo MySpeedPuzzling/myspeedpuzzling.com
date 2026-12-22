@@ -44,10 +44,16 @@ process.on('unhandledRejection', (error) => {
 });
 
 // The server: every page it was asked for, the title of the last answer
-const server = { visited: [], posted: [], answered: null };
+const server = { visited: [], posted: [], answered: null, offline: false };
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     const to = new URL(String(url.url ?? url));
     await new Promise((resolve) => { setTimeout(resolve, 10); });
+
+    // Offline: no answer at all
+    if (server.offline) {
+        throw new TypeError('Failed to fetch');
+    }
+
     const post = (options.method ?? 'GET').toUpperCase() === 'POST';
     (post ? server.posted : server.visited).push(to.pathname);
     server.answered = post ? 'Saved' : 'Elsewhere';
@@ -67,6 +73,8 @@ const { ConnectionQuality, RECOVER_MS, SCORE_FRESH_MS } = await import('../asset
 const { callShortcut, shortcutLabel, typesText } = await import('../assets/online/call_keys.js');
 const { askInDialog } = await import('../assets/online/leave_question.js');
 const { AUTO_BACK_MS, HostAway, RECHECK_MS } = await import('../assets/online/host_away.js');
+const { isMobileDevice } = await import('../assets/online/mobile_device.js');
+const { keepRoomForBar, ROOM_PROPERTY } = await import('../assets/online/bar_room.js');
 
 // HostAway around a publisher that only says what the platform does; timers by hand, no real wait
 function awayHost({ onAir = true, stopped = true, refuse = null, phone = false, cameraOn = true } = {}) {
@@ -136,16 +144,16 @@ const $ = (id) => document.getElementById(id);
 const closing = () => !window.dispatchEvent(new window.Event('beforeunload', { cancelable: true }));
 
 let guard = null;
-const live = { onAir: true, answer: false, asked: 0, left: 0 };
+const live = { onAir: true, answer: false, asked: 0, left: 0, stayed: 0 };
 
-// A fresh stage page; `native` = inside the apps
-async function open({ onAir = true, native = false } = {}) {
+// A fresh stage page; `native` = inside the apps; the guard's waits short (no real 15 s)
+async function open({ onAir = true, native = false, leaveWaitMs = 40, returnWaitMs = 40 } = {}) {
     await settle();
     guard?.stop();
     document.documentElement.innerHTML = new window.DOMParser().parseFromString(page('Stage'), 'text/html').documentElement.innerHTML;
     window.history.replaceState(window.history.state, '', '/stage');
-    Object.assign(server, { visited: [], posted: [], answered: null });
-    Object.assign(live, { onAir, answer: false, asked: 0, left: 0 });
+    Object.assign(server, { visited: [], posted: [], answered: null, offline: false });
+    Object.assign(live, { onAir, answer: false, asked: 0, left: 0, stayed: 0 });
     guard = new OnAirGuard({
         win: window,
         isOnAir: () => live.onAir,
@@ -155,12 +163,23 @@ async function open({ onAir = true, native = false } = {}) {
             return live.answer;
         },
         onLeave: () => { live.left += 1; },
+        onStay: () => { live.stayed += 1; },
         native,
         nativeGuard: $('guard'),
         newTabLinks: '[data-on-air-new-tab] a[href]',
+        leaveWaitMs,
+        returnWaitMs,
     });
     await pause(5);
 }
+
+// Until `done()` (a loaded machine is slow), at most 5 s
+const until = async (done) => {
+    for (let waited = 0; !done() && waited < 5000; waited += 10) {
+        await pause(10);
+    }
+    await pause(5);
+};
 
 const scenarios = {
     async 'off air: a link goes without a word, nothing held, the links stay as they are'() {
@@ -273,14 +292,6 @@ const scenarios = {
         window.history.go = (delta) => went.push(delta);
         const back = () => window.dispatchEvent(new window.PopStateEvent('popstate', { state: { turbo: { restorationIndex: 2 } } }));
 
-        // Until the question's answer has been acted on (a loaded machine is slow)
-        const until = async (done) => {
-            for (let waited = 0; !done() && waited < 5000; waited += 10) {
-                await pause(10);
-            }
-            await pause(5);
-        };
-
         try {
             back();
             await until(() => live.asked === 1);
@@ -296,6 +307,57 @@ const scenarios = {
         } finally {
             window.history.go = go;
         }
+    },
+    async 'the web\'s Back: a return the browser never makes does not swallow the next real Back'() {
+        await open();
+        guard.stop();
+        window.history.replaceState({ turbo: { restorationIndex: 3 } }, '', '/stage');
+        guard = new OnAirGuard({ win: window, isOnAir: () => live.onAir, ask: async () => { live.asked += 1; return false; }, native: false, returnWaitMs: 30 });
+        const go = window.history.go;
+        // The browser refuses the step: no popstate of the return ever comes
+        window.history.go = () => {};
+        const back = () => window.dispatchEvent(new window.PopStateEvent('popstate', { state: { turbo: { restorationIndex: 2 } } }));
+
+        try {
+            back();
+            await until(() => live.asked === 1);
+            await pause(50);
+            back();
+            await until(() => live.asked === 2);
+            assert.equal(live.asked, 2, 'the second Back asks again');
+        } finally {
+            window.history.go = go;
+        }
+    },
+    async 'a Leave that does not take the page away: a form sent offline holds again at once, a cancelled visit after the wait - asked again, the page told'() {
+        // The wait far away: only the form's own failure can hold again here
+        await open({ leaveWaitMs: 60_000 });
+        live.answer = true;
+        server.offline = true;
+        $('form').requestSubmit();
+        await until(() => live.stayed === 1);
+        assert.deepEqual([live.left, live.stayed, guard.leaving, closing(), document.title], [1, 1, false, true, 'Stage']);
+        assert.equal($('crumb').target, '_blank', 'the tools in a new tab again');
+        assert.equal($('guard').getAttribute('data-native-leave-guard-held-value'), 'true');
+
+        // Turbo cancelled the visit (or never ran it): the page is still here after the wait
+        await open({ leaveWaitMs: 30 });
+        guard.leave();
+        assert.equal(closing(), false, 'on its way: no second question');
+        await until(() => live.stayed === 1);
+        assert.deepEqual([live.stayed, closing()], [1, true]);
+
+        // A page that went took the wait with it; Rejoin's rearm() ends it too
+        await open({ leaveWaitMs: 30 });
+        guard.leave();
+        guard.rearm();
+        await pause(60);
+        assert.deepEqual([live.stayed, closing()], [0, true]);
+        guard.leave();
+        guard.stop();
+        await pause(60);
+        assert.equal(live.stayed, 0);
+        guard = null;
     },
     async 'stop(): every listener gone, Back let go, the links given back'() {
         await open();
@@ -394,6 +456,58 @@ const scenarios = {
 
         refused.away.stop();
         assert.deepEqual([refused.away.away, refused.away.needsTap], [false, false], 'after Leave nothing comes back');
+    },
+
+    'room for the bar: its real height from the bottom of the screen, again when it grows or the window turns; none while hidden or after'() {
+        const props = new Map();
+        const listeners = new Map();
+        let resized = null;
+        let mutated = null;
+        const fake = {
+            document: { documentElement: { clientHeight: 844, style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
+            ResizeObserver: class { constructor(fn) { resized = fn; } observe() {} disconnect() { resized = null; } },
+            MutationObserver: class { constructor(fn) { mutated = fn; } observe() {} disconnect() { mutated = null; } },
+            addEventListener: (type, fn) => listeners.set(type, fn),
+            removeEventListener: (type) => listeners.delete(type),
+        };
+        // The iOS bar floats 42 px above the bottom: 120 px high = 162 px of room
+        const bar = { hidden: false, isConnected: true, top: 844 - 162, getBoundingClientRect() { return { top: this.top }; } };
+        const stop = keepRoomForBar(bar, fake);
+        assert.equal(props.get(ROOM_PROPERTY), '162px');
+        // A weak connection's hint on two lines
+        bar.top -= 18;
+        resized();
+        assert.equal(props.get(ROOM_PROPERTY), '180px');
+        fake.document.documentElement.clientHeight = 390;
+        bar.top = 390 - 150.4;
+        listeners.get('resize')();
+        assert.equal(props.get(ROOM_PROPERTY), '151px');
+        bar.hidden = true;
+        mutated();
+        assert.equal(props.has(ROOM_PROPERTY), false);
+        stop();
+        assert.deepEqual([props.size, listeners.size, resized, mutated], [0, 0, null, null]);
+        assert.equal(typeof keepRoomForBar(null, fake), 'function', 'no bar (no video): nothing to do');
+    },
+
+    'a phone, not a touch screen: an iPhone and an Android phone are, an iPad, an Android tablet and a touch laptop are not'() {
+        const agents = {
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1': true,
+            'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36': true,
+            // An iPad says it is a Mac (touch or not)
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15': false,
+            'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36': false,
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36': false,
+        };
+
+        for (const [userAgent, phone] of Object.entries(agents)) {
+            assert.equal(isMobileDevice({ userAgent }), phone, userAgent);
+        }
+
+        // The browser's own answer wins where it has one (a touch laptop's Chrome: not mobile)
+        assert.equal(isMobileDevice({ userAgentData: { mobile: false }, userAgent: 'Android Mobile' }), false);
+        assert.equal(isMobileDevice({ userAgentData: { mobile: true }, userAgent: '' }), true);
+        assert.equal(isMobileDevice(undefined), false);
     },
 
     'the memory: this day only, 12 hours at most, forgotten on purpose; blocked storage keeps nothing and breaks nothing'() {

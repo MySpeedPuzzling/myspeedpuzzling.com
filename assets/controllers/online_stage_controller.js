@@ -17,6 +17,8 @@ import { comeBack, forget, recall, remember } from '../online/stage_memory.js';
 import { callShortcut, shortcutLabel } from '../online/call_keys.js';
 import { askInDialog } from '../online/leave_question.js';
 import { HostAway } from '../online/host_away.js';
+import { isMobileDevice } from '../online/mobile_device.js';
+import { keepRoomForBar } from '../online/bar_room.js';
 
 /**
  * The hosts' stage page (docs/features/online-competitions/venue-parts.md §3, templates/online_stage/page.html.twig).
@@ -101,7 +103,8 @@ export default class extends Controller {
             isOnAir: () => this.isOnAir() && !this.hidden,
             isHidden: () => document.visibilityState === 'hidden',
             // A phone: its camera-off or microphone-only host is away on a hidden page too (nothing else tells it)
-            isPhone: () => window.matchMedia?.('(pointer: coarse)').matches === true,
+            // A phone, never an iPad or a touch laptop (a coarse pointer alone): those keep a host with the camera off on air
+            isPhone: () => isMobileDevice(),
             onAway: () => {
                 this.lastBeat = { camera: false, microphone: false, screen: false };
                 // The page may sleep from now on: sent the way a leaving page sends, in this very task
@@ -149,8 +152,19 @@ export default class extends Controller {
         this.beatTimer = window.setInterval(() => this.beat(), BEAT_MS);
         this.onLeave = () => this.goneWithoutAsking();
         window.addEventListener('pagehide', this.onLeave);
+        // Back from the browser's back-forward cache: the same page alive again - its next going is told again
+        this.onShow = (event) => {
+            if (event.persisted) {
+                this.wentAway = false;
+                this.beat();
+            }
+        };
+        window.addEventListener('pageshow', this.onShow);
 
         // The host stays on air (venue-parts.md §3 "As built: the host stays on air")
+        // This page's own id: of two pages of the host (a duplicated tab, the old tab of a reload) only the one that beat
+        // last may say `away` / `left` (StagePresence)
+        this.tabId = uuidv7();
         this.hidden = false;
         this.leftStage = false;
         this.wentAway = false;
@@ -161,6 +175,12 @@ export default class extends Controller {
             isOnAir: () => this.isOnAir() && !this.hidden,
             ask: () => this.askLeave('page'),
             onLeave: () => this.leftOnPurpose(),
+            // The Leave's visit failed (offline): the page and its camera are still here - on the stage again, asked again
+            onStay: () => {
+                this.wentAway = false;
+                this.beat();
+                this.render();
+            },
             // The apps' own Back (bridge `leave-guard`, only where the shell has it)
             nativeGuard: this.element.hasAttribute('data-native-leave-guard-held-value') ? this.element : null,
             // The page's own links: a new tab on the web while on air
@@ -168,6 +188,8 @@ export default class extends Controller {
         });
         this.onKey = (event) => this.shortcut(event);
         document.addEventListener('keydown', this.onKey);
+        // Room under the page's end for the fixed bar, its real height (bar_room.js)
+        this.offs.push(keepRoomForBar(this.hasBarTarget ? this.barTarget : null));
         this.read();
     }
 
@@ -175,6 +197,7 @@ export default class extends Controller {
         this.live?.stop();
         window.clearInterval(this.beatTimer);
         window.removeEventListener('pagehide', this.onLeave);
+        window.removeEventListener('pageshow', this.onShow);
         document.removeEventListener('keydown', this.onKey);
         document.removeEventListener('visibilitychange', this.onVisibility);
         this.awayWatch.stop();
@@ -291,8 +314,10 @@ export default class extends Controller {
         }
 
         this.lastBeat = { camera, microphone, screen };
+        // Beating = alive: a page brought back (bfcache, a failed Leave) tells its next going again
+        this.wentAway = false;
 
-        return this.post({ act: 'beat', camera, microphone, screen });
+        return this.post({ act: 'beat', camera, microphone, screen, tab: this.tabId });
     }
 
     /** The host asked to go ("Leave", the Leave of the page's question): off the stage at once */
@@ -302,7 +327,7 @@ export default class extends Controller {
         }
 
         this.lastBeat = null;
-        this.sendAsPageGoes({ act: 'left' });
+        this.sendAsPageGoes({ act: 'left', tab: this.tabId });
     }
 
     /** The page went by itself (a reload, a crash, a visit nobody asked about): kept on the stage for the grace */
@@ -312,7 +337,7 @@ export default class extends Controller {
         }
 
         this.lastBeat = null;
-        this.sendAsPageGoes({ act: 'away', ...this.sent() });
+        this.sendAsPageGoes({ act: 'away', ...this.sent(), tab: this.tabId });
     }
 
     sendAsPageGoes(body) {
@@ -432,6 +457,8 @@ export default class extends Controller {
 
         this.leftStage = false;
         this.wentAway = false;
+        // On air again: every way off asks again, whatever an earlier Leave left behind
+        this.guard.rearm();
         this.link = undefined;
         this.joinHall(this.state.tokenUrl);
         await this.startMedia({ camera: true, join: true });
@@ -544,6 +571,8 @@ export default class extends Controller {
      * the camera as it was, the microphone muted as it was - unknown = muted)
      */
     async start() {
+        this.guard.rearm();
+
         // Back from a long while away (or a refused try): this tap takes camera and microphone again
         if (this.awayWatch.needsTap) {
             this.showError(null);

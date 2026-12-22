@@ -25145,8 +25145,8 @@ online_stage:
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
     held: "Reservada hasta que hayan empezado todas las rondas del día."
-    on_air_badge: "En el aire"
-    off_air_badge: "Fuera del aire"
+    on_air_badge: "Anfitriones en el aire"
+    off_air_badge: "Anfitriones fuera del aire"
     tabs:
         label: "Estudio"
         stage: "Escenario"
@@ -25164,8 +25164,8 @@ online_stage:
         results: "Mostrar los resultados"
     controls:
         label: "Controles del escenario"
-        go_live: "Salir al aire"
-        off_air: "Fuera del aire"
+        go_live: "Poner a los anfitriones al aire"
+        off_air: "Sacar a los anfitriones del aire"
         back: "Atrás"
         next: "Siguiente"
     me:
@@ -25199,7 +25199,7 @@ online_stage:
         tip_camera_on: "Encender la cámara - todos te ven"
         tip_share: "Compartir tu pantalla - todos la ven"
         tip_stop_share: "Dejar de compartir tu pantalla"
-        tip_hide: "Salir de la emisión - nadie te ve ni te oye, la competición sigue"
+        tip_hide: "Ocultarte solo a ti - nadie te ve ni te oye, la competición sigue"
         tip_show: "Volver al escenario con la misma cámara y el mismo micrófono"
         tip_join: "Subir al escenario - todos te ven y te oyen"
         tip_leave: "Salir del escenario - tu vídeo termina ya, la competición sigue"

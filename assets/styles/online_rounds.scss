@@ -2099,9 +2099,11 @@ $online-danger: #b92740;
     }
 }
 
-// The page keeps room for the bar: nothing of it hides under the bar at the end of the scroll
+// The page keeps room for the bar: nothing of it hides under the bar at the end of the scroll. The room is the bar's
+// measured height from the bottom of the screen (bar_room.js - safe area and the iOS bar's float included), and a
+// little air above it; before the first measure a generous guess
 body:has(.online-stage-bar:not([hidden])) {
-    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--online-stage-bar-room, calc(8.5rem + env(safe-area-inset-bottom, 0px))) + 0.75rem);
 }
 
 // The iOS app: FaceTime's floating glass bar above the home indicator

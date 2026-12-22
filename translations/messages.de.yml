@@ -25142,8 +25142,8 @@ online_stage:
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
     fallback: "Die Kamera des Sprechers ist weg - die Kamera eines anderen Gastgebers wird gezeigt."
     held: "Zurückgehalten, bis alle Runden des Tages begonnen haben."
-    on_air_badge: "Auf Sendung"
-    off_air_badge: "Nicht auf Sendung"
+    on_air_badge: "Gastgeber auf Sendung"
+    off_air_badge: "Gastgeber nicht auf Sendung"
     tabs:
         label: "Studio"
         stage: "Bühne"
@@ -25161,8 +25161,8 @@ online_stage:
         results: "Ergebnisse zeigen"
     controls:
         label: "Bühnensteuerung"
-        go_live: "Auf Sendung gehen"
-        off_air: "Sendung beenden"
+        go_live: "Gastgeber auf Sendung schalten"
+        off_air: "Gastgeber aus der Sendung nehmen"
         back: "Zurück"
         next: "Weiter"
     me:
@@ -25196,7 +25196,7 @@ online_stage:
         tip_camera_on: "Kamera einschalten - alle sehen Sie"
         tip_share: "Bildschirm teilen - alle sehen ihn"
         tip_stop_share: "Bildschirm nicht mehr teilen"
-        tip_hide: "Aus der Sendung gehen - niemand sieht oder hört Sie mehr, der Wettbewerb läuft weiter"
+        tip_hide: "Nur Sie ausblenden - niemand sieht oder hört Sie mehr, der Wettbewerb läuft weiter"
         tip_show: "Zurück auf die Bühne mit derselben Kamera und demselben Mikrofon"
         tip_join: "Auf die Bühne - alle sehen und hören Sie"
         tip_leave: "Bühne verlassen - Ihr Video endet sofort, der Wettbewerb läuft weiter"

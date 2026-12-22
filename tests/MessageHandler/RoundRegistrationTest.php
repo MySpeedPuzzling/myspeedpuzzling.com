@@ -41,25 +41,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * People choose their rounds (docs/features/competitions-management/registration.md "Per round"), through the real bus.
  * Czech Nationals 2024: one fixture round in 60 days, nobody listed; a second round and one that is over are added here.
  */
-final class RoundRegistrationTest extends KernelTestCase
+final class RoundRegistrationTest extends RoundRegistrationTestCase
 {
-    private const string EVENT = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
-    private const string FIRST = CompetitionRoundFixture::ROUND_CZECH_FINAL;
-    private const string SECOND = '018d0005-0000-0000-0000-0000000000a2';
-    private const string OVER = '018d0005-0000-0000-0000-0000000000a3';
-
-    private MessageBusInterface $messageBus;
-    private Connection $database;
-
-    protected function setUp(): void
-    {
-        self::bootKernel();
-        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
-        $this->database = self::getContainer()->get(Connection::class);
-        $this->addRound(self::SECOND, 'Second round', '+61 days');
-        $this->addRound(self::OVER, 'Round of yesterday', '-1 day');
-    }
-
     public function testTheLastPlaceOfARoundIsGivenOnceAndTheNextPersonOnlyWaits(): void
     {
         $this->byRound([new RoundPlaces(self::FIRST, 1, false)]);
@@ -246,122 +229,5 @@ final class RoundRegistrationTest extends KernelTestCase
         $places = self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->rowOf(PlayerFixture::PLAYER_REGULAR));
         self::assertSame('Juniors', $places[self::FIRST]->division);
         self::assertNull($places[self::SECOND]->division);
-    }
-
-    /**
-     * @param list<RoundPlaces> $places
-     */
-    private function byRound(
-        array $places = [],
-        null|int $capacity = null,
-        null|DateTimeImmutable $closesAt = null,
-        RegistrationDivisionQuestion $question = RegistrationDivisionQuestion::Off,
-        bool $on = true,
-    ): void {
-        $this->messageBus->dispatch(new ChangeCompetitionRegistrationSettings(
-            competitionId: self::EVENT,
-            registrationManaged: true,
-            capacity: $capacity,
-            registrationOpensAt: null,
-            registrationClosesAt: $closesAt,
-            timezone: 'Europe/Prague',
-            entryFeeText: null,
-            paymentInstructions: 'Bank 123/0100',
-            roundChoice: new RoundChoiceSettings($on, $question, $places),
-        ));
-    }
-
-    /**
-     * @param list<string> $add
-     * @param list<string> $cancel
-     */
-    private function choose(string $playerId, array $add, array $cancel = []): void
-    {
-        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, $playerId, $add, $cancel));
-    }
-
-    private function manage(string $playerId, RoundRegistrationAction $action, null|string $roundId = null): void
-    {
-        $this->messageBus->dispatch(new ManageRoundRegistration(self::EVENT, $this->rowOf($playerId), $action, $roundId));
-    }
-
-    private function assertRefused(RoundRegistrationRefusal $refusal, object $message): void
-    {
-        try {
-            $this->messageBus->dispatch($message);
-        } catch (\Throwable $refused) {
-            self::assertInstanceOf(RoundRegistrationRefused::class, $refused);
-            self::assertSame($refusal, $refused->refusal);
-
-            return;
-        }
-
-        self::fail('Must be refused: ' . $refusal->value);
-    }
-
-    private function rowOf(string $playerId): string
-    {
-        $id = $this->database->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? AND player_id = ?', [self::EVENT, $playerId]);
-        self::assertIsString($id);
-
-        return $id;
-    }
-
-    /**
-     * @return array<string, string> round id => "reserved" | "paid" | "waitlisted #1"
-     */
-    private function roundsOf(string $playerId): array
-    {
-        $rounds = [];
-
-        foreach (self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->rowOf($playerId)) as $roundId => $registrant) {
-            $rounds[$roundId] = $registrant->status->value . ($registrant->waitlistPosition !== null ? ' #' . $registrant->waitlistPosition : '');
-        }
-
-        return $rounds;
-    }
-
-    /**
-     * @return array<mixed> the players with an entry in the round, as every other read of the site finds them
-     */
-    private function entrantsOf(string $roundId): array
-    {
-        return $this->database->fetchFirstColumn(
-            'SELECT cp.player_id FROM competition_participant_round cpr INNER JOIN competition_participant cp ON cp.id = cpr.participant_id WHERE cpr.round_id = ? AND cp.deleted_at IS NULL ORDER BY cp.player_id',
-            [$roundId],
-        );
-    }
-
-    private function eventStatusOf(string $playerId): mixed
-    {
-        return $this->database->fetchOne('SELECT registration_status FROM competition_participant WHERE id = ?', [$this->rowOf($playerId)]);
-    }
-
-    /**
-     * @return array<string, \SpeedPuzzling\Web\Results\RegistrationRound>
-     */
-    private function rounds(): array
-    {
-        return self::getContainer()->get(GetRegistrationRounds::class)->ofCompetition(self::EVENT);
-    }
-
-    private function addRound(string $id, string $name, string $when): void
-    {
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist(new CompetitionRound(
-            id: Uuid::fromString($id),
-            competition: self::getContainer()->get(CompetitionRepository::class)->get(self::EVENT),
-            name: $name,
-            minutesLimit: 60,
-            startsAt: $this->now()->modify($when),
-            badgeBackgroundColor: null,
-            badgeTextColor: null,
-        ));
-        $entityManager->flush();
-    }
-
-    private function now(): DateTimeImmutable
-    {
-        return self::getContainer()->get(ClockInterface::class)->now();
     }
 }

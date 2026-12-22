@@ -132,6 +132,27 @@ readonly final class CompetitionParticipantRoundRepository
     }
 
     /**
+     * Every entry of the event, with its participant - also those of removed (soft-deleted) people.
+     *
+     * @return list<CompetitionParticipantRound>
+     */
+    public function ofCompetition(Competition $competition): array
+    {
+        /** @var list<CompetitionParticipantRound> $entries */
+        $entries = $this->entityManager->createQueryBuilder()
+            ->select('entry', 'participant', 'round')
+            ->from(CompetitionParticipantRound::class, 'entry')
+            ->innerJoin('entry.participant', 'participant')
+            ->innerJoin('entry.round', 'round')
+            ->where('round.competition = :competition')
+            ->setParameter('competition', $competition->id->toString())
+            ->getQuery()
+            ->getResult();
+
+        return $entries;
+    }
+
+    /**
      * The event's entries that carry a division (shared-puzzles-and-divisions.md D1) - also those of removed
      * (soft-deleted) participants, with their participant.
      *

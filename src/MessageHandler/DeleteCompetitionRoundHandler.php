@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
@@ -33,6 +35,8 @@ readonly final class DeleteCompetitionRoundHandler
         private ClockInterface $clock,
         private CompetitionStandingRepository $standingRepository,
         private CompetitionAdvancementStepRepository $advancementStepRepository,
+        private RoundRegistrations $roundRegistrations,
+        private ParticipantLinks $participantLinks,
     ) {
     }
 
@@ -96,6 +100,14 @@ readonly final class DeleteCompetitionRoundHandler
                 $this->competitionRoundRepository->get($message->roundId)->roundPuzzles,
                 $this->clock->now(),
             );
+        }
+
+        // People who chose the round (registration.md "Per round"): whoever waited only for it has nothing left here
+        if ($this->competitionRoundRepository->get($message->roundId)->competition->takesRegistrationsByRound()) {
+            foreach ($this->roundRegistrations->roundIsGoing($this->competitionRoundRepository->get($message->roundId), $this->clock->now()) as $participant) {
+                $participant->softDelete($this->clock->now());
+                $this->participantLinks->participantRemoved($participant, $this->clock->now());
+            }
         }
 
         $this->database->executeStatement(

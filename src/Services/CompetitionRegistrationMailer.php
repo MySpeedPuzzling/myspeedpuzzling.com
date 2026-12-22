@@ -47,7 +47,7 @@ readonly final class CompetitionRegistrationMailer
      *
      * @param list<RoundChoicePlacement> $placements
      */
-    public function sendRounds(CompetitionParticipant $participant, array $placements): void
+    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $paid = false): void
     {
         $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
             name: $placement->round->name,
@@ -63,8 +63,8 @@ readonly final class CompetitionRegistrationMailer
         $this->deliver($participant, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
             'rounds' => $rounds,
             'onlyWaiting' => $onlyWaiting,
-            // Nothing to pay for a wait
-            'withPayment' => $onlyWaiting === false,
+            // Nothing to pay for a wait, nor again for what they paid before they had a round
+            'withPayment' => $onlyWaiting === false && $paid === false,
         ]);
     }
 

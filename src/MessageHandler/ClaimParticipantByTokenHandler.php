@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -16,8 +17,6 @@ use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\ClaimLinkOutcome;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
-use SpeedPuzzling\Web\Value\ParticipantSource;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -43,6 +42,7 @@ readonly final class ClaimParticipantByTokenHandler
         private PlayerRepository $playerRepository,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private GetCompetitionParticipants $getCompetitionParticipants,
+        private GetOwnPaidRegistration $getOwnPaidRegistration,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantLinks $participantLinks,
         private ClockInterface $clock,
@@ -88,12 +88,10 @@ readonly final class ClaimParticipantByTokenHandler
         }
 
         // The switch lets go of the player's own rows - a paid registration of their own only on their explicit yes,
-        // read now under the lock (it may have become paid after the page was shown). Only while the event manages
-        // registration: a paid status left from before means nothing (the ParticipantClaims rule)
+        // read now under the lock (it may have become paid after the page was shown)
         if (
             $message->releasesOwnRegistration === false
-            && $participant->competition->registrationManaged
-            && $this->holdsOwnPaidRegistration($otherRows)
+            && $this->getOwnPaidRegistration->isHeldBy($player->id->toString(), $competitionId, $participant->id->toString())
         ) {
             return ClaimLinkOutcome::ReleaseNotConfirmed;
         }
@@ -105,23 +103,5 @@ readonly final class ClaimParticipantByTokenHandler
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId), [new DispatchAfterCurrentBusStamp()]);
 
         return ClaimLinkOutcome::Linked;
-    }
-
-    /**
-     * @param array<string> $participantIds the player's other rows of the event
-     */
-    private function holdsOwnPaidRegistration(array $participantIds): bool
-    {
-        foreach ($participantIds as $participantId) {
-            $own = $this->participantRepository->get($participantId);
-            // As it is now, under the lock - it may have become paid since this request first read it
-            $this->participantRepository->refresh($own);
-
-            if ($own->source === ParticipantSource::SelfJoined && $own->registrationStatus === RegistrationStatus::Paid) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

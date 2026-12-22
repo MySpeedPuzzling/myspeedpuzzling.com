@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\ParticipantImport;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Query\RoundDivisionsJson;
 use SpeedPuzzling\Web\Results\RoundDivision;
@@ -100,6 +101,7 @@ SQL,
 
         $participants = [];
         $refusing = GetRefusedParticipantLinks::sqlRefusingActions();
+        $holdsPaid = GetOwnPaidRegistration::sql('cp', 'c');
         $participantRows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT cp.id, cp.name, cp.country, cp.external_id, cp.player_id, cp.deleted_at, cp.source, cp.organizer_note, cp.email, cp.registration_status,
@@ -109,8 +111,10 @@ SELECT cp.id, cp.name, cp.country, cp.external_id, cp.player_id, cp.deleted_at, 
         SELECT string_agg(DISTINCT refusal.player_id::text, ',')
         FROM participant_link_log refusal
         WHERE refusal.competition_id = cp.competition_id AND refusal.participant_id = cp.id AND refusal.action IN ({$refusing})
-    ) AS refused_player_ids
+    ) AS refused_player_ids,
+    {$holdsPaid} AS holds_own_paid_registration
 FROM competition_participant cp
+INNER JOIN competition c ON c.id = cp.competition_id
 LEFT JOIN player p ON p.id = cp.player_id
 WHERE cp.competition_id = :competitionId
 -- Active rows first, so a player's live row wins over a soft-deleted one with the same match
@@ -119,7 +123,7 @@ SQL,
             $parameters,
         );
         foreach ($participantRows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, player_id: null|string, deleted_at: null|string, source: string, organizer_note: null|string, email: null|string, registration_status: null|string, connected_via: null|string, player_name: null|string, player_code: null|string, player_is_private: null|bool, refused_player_ids: null|string} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, player_id: null|string, deleted_at: null|string, source: string, organizer_note: null|string, email: null|string, registration_status: null|string, connected_via: null|string, player_name: null|string, player_code: null|string, player_is_private: null|bool, refused_player_ids: null|string, holds_own_paid_registration: bool} $row */
             $participants[] = [
                 'id' => $row['id'],
                 'name' => $row['name'],
@@ -132,6 +136,7 @@ SQL,
                 'organizerNote' => $row['organizer_note'],
                 'email' => $row['email'],
                 'registrationStatus' => $row['registration_status'],
+                'holdsOwnPaidRegistration' => $row['holds_own_paid_registration'],
                 'connectedVia' => $row['player_id'] !== null ? $row['connected_via'] : null,
                 'playerCode' => $row['player_code'],
                 'playerMasked' => $row['player_id'] !== null && $this->masked($row['player_id'], $row['player_is_private'] === true),

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Results\VenueTeamsMade;
 use SpeedPuzzling\Web\Results\VenueTeamPlan;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamSetUp;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -51,6 +52,7 @@ readonly final class VenueTeamWriter
         private OnlineCheckInRequestRepository $requestRepository,
         private VenueTeamRecordings $teamRecordings,
         private MessageBusInterface $messageBus,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -93,6 +95,7 @@ readonly final class VenueTeamWriter
 
             if ($plan->ownRow === null) {
                 $this->participantRoundRepository->save($ownRow);
+                $this->roundRegistrations->entriesMade($ownRow);
             }
 
             $inIt = $plan->team === null ? [] : array_filter($this->participantRoundRepository->findByTeam($plan->team), static fn (CompetitionParticipantRound $row): bool => in_array($row, $plan->leaving, true) === false);

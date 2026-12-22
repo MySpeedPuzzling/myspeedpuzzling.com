@@ -114,6 +114,9 @@ final class SheetPlanRun
     /** @var array<string, null|string> participant id => registration status (unchanged by the sheet) */
     private array $registrationStatuses = [];
 
+    /** @var array<string, true> participants whose own paid registration goes only on their yes (GetOwnPaidRegistration) */
+    private array $ownPaidRegistrations = [];
+
     /** @var State the event before the change set */
     private readonly array $start;
 
@@ -169,6 +172,10 @@ final class SheetPlanRun
             ];
             $this->nameKeys[$participant['id']] = ParticipantNameKey::of($participant['name']);
             $this->registrationStatuses[$participant['id']] = $participant['registrationStatus'];
+
+            if ($participant['holdsOwnPaidRegistration'] ?? false) {
+                $this->ownPaidRegistrations[$participant['id']] = true;
+            }
         }
 
         foreach ($site->teams as $team) {
@@ -607,8 +614,7 @@ final class SheetPlanRun
                 continue;
             }
 
-            // Paid matters only while the event manages registration (a status left from before means nothing now)
-            if ($this->registrationManaged && $other['selfJoined'] && ($this->registrationStatuses[$otherId] ?? null) === RegistrationStatus::Paid->value && $request['releasesOwnRegistration'] === false) {
+            if ($other['selfJoined'] && isset($this->ownPaidRegistrations[$otherId]) && $request['releasesOwnRegistration'] === false) {
                 return $this->refused($change, $index, 'claimant_registration_paid', ['name' => $other['name']]);
             }
         }

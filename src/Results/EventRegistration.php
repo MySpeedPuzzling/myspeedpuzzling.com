@@ -39,9 +39,28 @@ readonly final class EventRegistration
     ) {
     }
 
+    /**
+     * Full for the viewer, were they to register now. Where people choose their rounds a spot that got free belongs to
+     * whoever waits (CompetitionRegistrationCounts::hasRoomPastTheWaitlist()).
+     */
     public function isFull(): bool
     {
-        return $this->capacity !== null && $this->spotsTaken >= $this->capacity;
+        $waitingBefore = $this->choice !== null ? $this->waitlistedCount - ($this->isWaitlisted() ? 1 : 0) : 0;
+
+        return $this->capacity !== null && $this->spotsTaken + $waitingBefore >= $this->capacity;
+    }
+
+    /**
+     * "Not on the list?" - the card of somebody with nothing at the event yet: the name of the organiser's list the viewer
+     * is connected to is not them
+     */
+    public function ofSomebodyNew(): self
+    {
+        return clone($this, [
+            'playerStatus' => null,
+            'playerWaitlistPosition' => null,
+            'choice' => $this->choice !== null ? new RoundChoice($this->choice->rounds) : null,
+        ]);
     }
 
     public function isOpen(): bool

@@ -178,6 +178,36 @@ SQL;
         ]);
     }
 
+    /**
+     * The rounds whose entry the player's removed registration keeps - a result or an online record is the organiser's
+     * (RoundRegistrations::forgetEarlierPlaces()). Registering again, they are back in them.
+     *
+     * @return list<string>
+     */
+    public function roundsKeptByARecord(string $competitionId, string $playerId): array
+    {
+        $removedId = $this->findSoftDeletedSelfJoin($competitionId, $playerId);
+
+        if ($removedId === null) {
+            return [];
+        }
+
+        $holdsOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('entry');
+
+        /** @var list<string> $roundIds */
+        $roundIds = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT entry.round_id
+FROM competition_participant_round entry
+WHERE entry.participant_id = :id
+    AND ({$holdsOfficialData} OR EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = entry.id))
+SQL,
+            ['id' => $removedId],
+        );
+
+        return $roundIds;
+    }
+
     private function hasOnlineEntry(string $participantId): bool
     {
         return (bool) $this->database->fetchOne(

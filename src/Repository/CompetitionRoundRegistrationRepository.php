@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
@@ -47,13 +48,84 @@ readonly final class CompetitionRoundRegistrationRepository
         return $registration;
     }
 
+    public function save(CompetitionRoundRegistration $registration): void
+    {
+        $this->entityManager->persist($registration);
+    }
+
+    /**
+     * @return array<string, array<string, CompetitionRoundRegistration>> participant id => round id => registration, cancelled
+     *     ones too
+     */
+    public function ofCompetition(Competition $competition): array
+    {
+        /** @var list<CompetitionRoundRegistration> $registrations */
+        $registrations = $this->entityManager->createQueryBuilder()
+            ->select('registration', 'participant')
+            ->from(CompetitionRoundRegistration::class, 'registration')
+            ->innerJoin('registration.participant', 'participant')
+            ->where('participant.competition = :competition')
+            ->setParameter('competition', $competition->id->toString())
+            ->getQuery()
+            ->getResult();
+        $people = [];
+
+        foreach ($registrations as $registration) {
+            $people[$registration->participant->id->toString()][$registration->round->id->toString()] = $registration;
+        }
+
+        return $people;
+    }
+
+    /**
+     * @param list<CompetitionRound> $rounds
+     * @return list<CompetitionRoundRegistration>
+     */
+    public function waitingInRounds(array $rounds): array
+    {
+        /** @var list<CompetitionRoundRegistration> $registrations */
+        $registrations = $this->entityManager->createQueryBuilder()
+            ->select('registration', 'participant')
+            ->from(CompetitionRoundRegistration::class, 'registration')
+            ->innerJoin('registration.participant', 'participant')
+            ->where('registration.round IN (:roundIds)')
+            ->andWhere('registration.status = :waitlisted')
+            ->setParameter('roundIds', array_values(array_unique(array_map(static fn (CompetitionRound $round): string => $round->id->toString(), $rounds))))
+            ->setParameter('waitlisted', RegistrationStatus::Waitlisted)
+            ->getQuery()
+            ->getResult();
+
+        return $registrations;
+    }
+
+    /**
+     * What people going or waiting have in the round - not the cancelled ones, not of removed people
+     *
+     * @return list<CompetitionRoundRegistration>
+     */
+    public function askedIn(CompetitionRound $round): array
+    {
+        /** @var list<CompetitionRoundRegistration> $registrations */
+        $registrations = $this->entityManager->createQueryBuilder()
+            ->select('registration', 'participant')
+            ->from(CompetitionRoundRegistration::class, 'registration')
+            ->innerJoin('registration.participant', 'participant')
+            ->where('registration.round = :round')
+            ->andWhere('registration.status IS NOT NULL')
+            ->andWhere('participant.deletedAt IS NULL')
+            ->setParameter('round', $round)
+            ->getQuery()
+            ->getResult();
+
+        return $registrations;
+    }
+
     /**
      * Everybody of the event stored as waiting for a round - removed people's too (a removed row can come back).
      *
-     * @param null|list<string> $participantIds only of these people
      * @return list<CompetitionRoundRegistration>
      */
-    public function waitingOfCompetition(string $competitionId, null|array $participantIds = null): array
+    public function waitingOfCompetition(string $competitionId): array
     {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('registration', 'participant')
@@ -63,10 +135,6 @@ readonly final class CompetitionRoundRegistrationRepository
             ->andWhere('registration.status = :waitlisted')
             ->setParameter('competitionId', $competitionId)
             ->setParameter('waitlisted', RegistrationStatus::Waitlisted);
-
-        if ($participantIds !== null) {
-            $queryBuilder->andWhere('participant.id IN (:participantIds)')->setParameter('participantIds', $participantIds);
-        }
 
         /** @var list<CompetitionRoundRegistration> $registrations */
         $registrations = $queryBuilder->getQuery()->getResult();

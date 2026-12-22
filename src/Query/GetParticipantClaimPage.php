@@ -9,8 +9,6 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\ParticipantClaimPage;
 use SpeedPuzzling\Web\Value\OnlineToken;
-use SpeedPuzzling\Web\Value\ParticipantSource;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 /**
  * A personal claim link's page (docs/features/competitions-management/participant-linking.md §6.5, §8.1): the token's
@@ -33,6 +31,7 @@ readonly final class GetParticipantClaimPage
         }
 
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $isPaid = GetOwnPaidRegistration::sql('own', 'c');
         $viewer = $viewerPlayerId !== null && Uuid::isValid($viewerPlayerId) ? $viewerPlayerId : null;
 
         $row = $this->database->fetchAssociative(
@@ -50,7 +49,7 @@ SELECT
     c.location,
     {$visible} AS publicly_visible,
     other.name AS viewer_other_name,
-    COALESCE(other.paid AND c.registration_managed, false) AS viewer_other_paid
+    COALESCE(other.paid, false) AS viewer_other_paid
 FROM competition_participant cp
 INNER JOIN competition c ON c.id = cp.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
@@ -58,7 +57,7 @@ LEFT JOIN LATERAL (
     -- Every other row of the viewer at the event: the name of one, and whether any is their own paid registration
     SELECT
         MIN(own.name) AS name,
-        bool_or(own.source = :selfJoined AND own.registration_status = :paid) AS paid
+        bool_or({$isPaid}) AS paid
     FROM competition_participant own
     WHERE own.competition_id = cp.competition_id
         AND own.player_id = CAST(:viewer AS uuid)
@@ -70,8 +69,6 @@ SQL,
             [
                 'token' => $token,
                 'viewer' => $viewer,
-                'selfJoined' => ParticipantSource::SelfJoined->value,
-                'paid' => RegistrationStatus::Paid->value,
             ],
         );
 

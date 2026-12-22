@@ -9,11 +9,13 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\FindPuzzlesByScannedEan;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetScannedBarcodeMeaning;
+use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PuzzleInBox;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\ScannedBarcodeMeaning;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -118,6 +120,21 @@ final class GetScannedBarcodeMeaningTest extends KernelTestCase
         self::assertNull($boxes->byId(self::A));
         $this->database->executeStatement('UPDATE puzzle SET approved = false WHERE id = :id', ['id' => self::B]);
         self::assertNull($boxes->byId($boxId), 'one puzzle is no box to show');
+    }
+
+    public function testABoxIsFoundByItsName(): void
+    {
+        $search = self::getContainer()->get(SearchPuzzle::class);
+        $found = static fn (string $typed): array => array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $search->byUserInput(null, $typed, PiecesRange::any(), null));
+        self::assertSame([], $found('zimni pohoda'));
+
+        PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B], 'Zimní pohoda: 2 v 1');
+        self::assertEqualsCanonicalizing([self::A, self::B], $found('zimni pohoda'));
+        self::assertSame(2, $search->countByUserInput(null, 'zimni pohoda', PiecesRange::any(), null));
+
+        // Its box would give a secret picture away
+        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2199-01-01' WHERE id = :id", ['id' => self::B]);
+        self::assertSame([self::A], $found('zimni pohoda'));
     }
 
     private function scan(string $ean = self::EAN): ScannedBarcodeMeaning

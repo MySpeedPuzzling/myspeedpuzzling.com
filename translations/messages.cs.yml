@@ -329,6 +329,10 @@ live_refresh:
   "all_manufacturers": "Všichni výrobci"
   "all_pairs_and_teams": "Všechny dvojice a týmy"
   "all_pieces": "Všechny dílky"
+  "collection":
+    label: "Sbírka"
+    any: "Jakákoli sbírka"
+    none: "V žádné sbírce"
   "placing":
     label: "Umístění"
     top3: "Top 3"
@@ -2785,7 +2789,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat. Podle nich si vyfiltruješ i složená puzzle."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"

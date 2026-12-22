@@ -84,6 +84,12 @@
         border-radius: 6px;
         font-size: .7rem;
     }
+
+    // "Not in any collection" (the collection filter of the owner's results): an empty tile, outlined
+    &.collection-tile-none {
+        background: transparent;
+        border: 1.5px dashed var(--#{$prefix}gray-500);
+    }
 }
 
 // The collection form (templates/collections/_form_fields.html.twig)

@@ -308,6 +308,10 @@
   "all_manufacturers": "Alle Hersteller"
   "all_pairs_and_teams": "Alle Paare und Teams"
   "all_pieces": "Alle Teile"
+  "collection":
+    label: "Sammlung"
+    any: "Jede Sammlung"
+    none: "In keiner Sammlung"
   "placing":
     label: "Platzierung"
     top3: "Top 3"
@@ -2711,7 +2715,7 @@ badges:
         "text": "Sieh, wie gut du mit den Leuten puzzelst, mit denen du puzzelst."
       "collections":
         "title": "Eigene Sammlungen"
-        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, ein Teil deiner Wunschliste, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst - wenn du magst, fügen sie auch selbst Puzzles hinzu."
+        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, ein Teil deiner Wunschliste, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst - wenn du magst, fügen sie auch selbst Puzzles hinzu. Auch deine gelösten Puzzles filterst du nach ihnen."
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"

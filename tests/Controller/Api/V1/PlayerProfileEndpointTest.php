@@ -37,6 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
  *     name: null|string,
  *     code: string,
  *     avatar: null|string,
+ *     avatar_url: null|string,
  *     country: null|string,
  *     city: null|string,
  *     bio: null|string,
@@ -130,7 +131,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSame(
-            ['id', 'name', 'code', 'avatar', 'country', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
+            ['id', 'name', 'code', 'avatar', 'avatar_url', 'country', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
             array_keys($this->decodeRaw($browser)),
             'the GET /me shape without email, membership_ends_at and the opt-out flags, the three blocks appended',
         );
@@ -297,6 +298,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
             'name' => null,
             'code' => 'player2',
             'avatar' => null,
+            'avatar_url' => null,
             'country' => null,
             'city' => null,
             'bio' => null,
@@ -431,7 +433,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
         $components = $document['components'];
         $schemas = $components['schemas'];
         $this->assertSame(
-            ['id', 'name', 'code', 'avatar', 'country', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
+            ['id', 'name', 'code', 'avatar', 'avatar_url', 'country', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
             array_keys($schemas['PlayerProfile']['properties']),
         );
         $this->assertSame(['pieces_count', 'points', 'rank', 'total_players'], array_keys($schemas['PlayerRatingResponse']['properties']));

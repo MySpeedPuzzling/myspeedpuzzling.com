@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use ApiPlatform\Metadata\ApiProperty;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
+
 /**
  * The puzzle card: catalog list item and the base of the puzzle detail.
  *
@@ -27,7 +30,10 @@ final class PuzzleResponse
         public array $alternativeNames,
         public PuzzleManufacturerResponse $manufacturer,
         public int $piecesCount,
+        #[ApiProperty(description: ApiImageUrl::PATH_DESCRIPTION, deprecationReason: ApiImageUrl::PATH_DEPRECATION)]
         public null|string $image,
+        #[ApiProperty(description: ApiImageUrl::URL_DESCRIPTION)]
+        public null|string $imageUrl,
         public null|string $ean,
         public null|string $identificationNumber,
         public bool $isAvailable,

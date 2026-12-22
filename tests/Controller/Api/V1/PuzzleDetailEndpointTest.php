@@ -65,13 +65,14 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  */
 final class PuzzleDetailEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use OpenApiAssertions;
     use QueryCountAssertions;
 
     private const string ENDPOINT = '/api/v1/puzzles/';
 
     /** @var list<string> the JSON keys of the detail - exactly the card of GET /api/v1/puzzles, in the same order */
-    private const array CARD_KEYS = ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves', 'artists'];
+    private const array CARD_KEYS = ['id', 'name', 'alternative_name', 'alternative_names', 'manufacturer', 'pieces_count', 'image', 'image_url', 'ean', 'identification_number', 'is_available', 'is_approved', 'statistics', 'difficulty', 'prediction', 'solves', 'artists'];
 
     private const array EMPTY_SOLVES_GROUP = ['count' => 0, 'best_time_seconds' => null, 'last_time_seconds' => null, 'first_solved_at' => null, 'last_solved_at' => null];
 
@@ -479,18 +480,18 @@ final class PuzzleDetailEndpointTest extends WebTestCase
 
         $browser->request('GET', self::ENDPOINT . PuzzleFixture::PUZZLE_500_02);
         $this->assertResponseIsSuccessful();
-        $this->assertNull($this->decode($browser)['image']);
+        self::assertImage(null, $this->decode($browser));
 
         // a released image is returned as stored
         $browser->request('GET', self::ENDPOINT . PuzzleFixture::PUZZLE_1000_03);
         $this->assertResponseIsSuccessful();
-        $this->assertSame('puzzles/test/other.jpg', $this->decode($browser)['image']);
+        self::assertImage('puzzles/test/other.jpg', $this->decode($browser));
 
         // and so is the embargoed one once its embargo has passed
         $this->setImage($browser, PuzzleFixture::PUZZLE_500_02, 'puzzles/test/box.jpg', hideUntil: TestClock::now()->modify('-1 hour'));
         $browser->request('GET', self::ENDPOINT . PuzzleFixture::PUZZLE_500_02);
         $this->assertResponseIsSuccessful();
-        $this->assertSame('puzzles/test/box.jpg', $this->decode($browser)['image']);
+        self::assertImage('puzzles/test/box.jpg', $this->decode($browser));
     }
 
     /**

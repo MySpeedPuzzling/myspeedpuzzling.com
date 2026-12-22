@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -18,6 +19,7 @@ final readonly class CompetitionListResponseProvider implements ProviderInterfac
     public function __construct(
         private GetCompetitionEvents $getCompetitionEvents,
         private RequestStack $requestStack,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -38,12 +40,13 @@ final readonly class CompetitionListResponseProvider implements ProviderInterfac
         $events = $this->getCompetitionEvents->search($status, $onlineOnly, $country);
 
         $competitions = array_map(
-            static fn (CompetitionEvent $event): CompetitionListItemResponse => new CompetitionListItemResponse(
+            fn (CompetitionEvent $event): CompetitionListItemResponse => new CompetitionListItemResponse(
                 id: $event->id,
                 name: $event->name,
                 shortcut: $event->shortcut,
                 slug: $event->slug,
                 logo: $event->logo,
+                logoUrl: $this->imageUrl->of($event->logo),
                 location: $event->location,
                 countryCode: $event->locationCountryCode?->name,
                 isOnline: $event->isOnline,
@@ -54,6 +57,7 @@ final readonly class CompetitionListResponseProvider implements ProviderInterfac
                 registrationLink: $event->registrationLink,
                 resultsLink: $event->resultsLink,
                 effectiveLogo: $event->effectiveLogo?->path,
+                effectiveLogoUrl: $this->imageUrl->of($event->effectiveLogo?->path),
             ),
             $events,
         );

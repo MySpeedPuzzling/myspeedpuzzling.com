@@ -61,10 +61,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class PlayerCollectionItemsEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use QueryCountAssertions;
 
     /** @var list<string> the item fields before the insight objects were added - must stay byte-identical */
-    private const array ORIGINAL_ITEM_KEYS = ['collection_item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'comment', 'added_at'];
+    private const array ORIGINAL_ITEM_KEYS = ['collection_item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'image_url', 'comment', 'added_at'];
 
     public function testExistingFieldsAreUnchangedAndTheInsightObjectsAreAppended(): void
     {
@@ -96,7 +97,7 @@ final class PlayerCollectionItemsEndpointTest extends WebTestCase
         $this->assertSame('Puzzle 1', $item['puzzle_name']);
         $this->assertSame('Ravensburger', $item['manufacturer_name']);
         $this->assertSame(500, $item['pieces_count']);
-        $this->assertNull($item['image']);
+        self::assertImage(null, $item);
         $this->assertSame('Beautiful landscape puzzle, one of my favorites!', $item['comment']);
         $this->assertNotFalse(DateTimeImmutable::createFromFormat(DATE_ATOM, $item['added_at']));
     }
@@ -333,8 +334,8 @@ final class PlayerCollectionItemsEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $response = $this->decode($browser);
 
-        $this->assertNull($this->item($response, PuzzleFixture::PUZZLE_500_02)['image']);
-        $this->assertSame('puzzles/test/other.jpg', $this->item($response, PuzzleFixture::PUZZLE_500_01)['image']);
+        self::assertImage(null, $this->item($response, PuzzleFixture::PUZZLE_500_02));
+        self::assertImage('puzzles/test/other.jpg', $this->item($response, PuzzleFixture::PUZZLE_500_01));
     }
 
     /**

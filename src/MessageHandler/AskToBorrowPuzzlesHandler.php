@@ -98,7 +98,7 @@ readonly final class AskToBorrowPuzzlesHandler
         }
 
         $candidates = $puzzlesByOwner === [] ? [] : $this->candidatesByPuzzleAndOwner(
-            $this->getBorrowCandidates->forPuzzles($askerId, array_merge(...array_values($puzzlesByOwner))),
+            $this->getBorrowCandidates->fromOwners($askerId, array_keys($puzzlesByOwner), array_merge(...array_values($puzzlesByOwner))),
         );
 
         $waiting = [];

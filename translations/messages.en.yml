@@ -14397,6 +14397,14 @@ partner_finder:
         note_too_long: "Keep the note to %max% characters."
 
 borrow_request:
+    from_collection:
+        lead: "%name% gets a notification and an e-mail. You will be told when they answer."
+        sent: "Asked. You will be told when %name% answers."
+        already_asked: "You have asked %name% for this puzzle already."
+        unavailable: "This puzzle can't be asked for right now."
+        waiting: "Asked · waiting"
+        said_yes: "You can borrow it"
+        before_selling: "%name% would like to borrow this puzzle."
     ask_action: "Ask to borrow"
     ask_action_short: "Ask to borrow"
     my_requests: "My borrow requests"

@@ -14150,6 +14150,14 @@ partner_finder:
         note_too_long: "Die Notiz darf höchstens %max% Zeichen haben."
 
 borrow_request:
+    from_collection:
+        lead: "%name% bekommt eine Benachrichtigung und eine E-Mail. Wir sagen dir Bescheid, sobald eine Antwort da ist."
+        sent: "Angefragt. Wir sagen dir Bescheid, sobald %name% antwortet."
+        already_asked: "Du hast %name% schon nach diesem Puzzle gefragt."
+        unavailable: "Nach diesem Puzzle kannst du gerade nicht fragen."
+        waiting: "Angefragt · wartet"
+        said_yes: "Du kannst es ausleihen"
+        before_selling: "%name% möchte dieses Puzzle ausleihen."
     ask_action: "Zum Ausleihen anfragen"
     ask_action_short: "Ausleihen"
     my_requests: "Meine Ausleihanfragen"

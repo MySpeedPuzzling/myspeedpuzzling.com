@@ -14149,6 +14149,14 @@ partner_finder:
         note_too_long: "Poznámka může mít nejvýše %max% znaků."
 
 borrow_request:
+    from_collection:
+        lead: "%name% dostane upozornění a e-mail. Dáme vám vědět, až přijde odpověď."
+        sent: "Žádost je odeslaná. Dáme vám vědět, až %name% odpoví."
+        already_asked: "O tohle puzzle už %name% žádáte."
+        unavailable: "O tohle puzzle teď nejde požádat."
+        waiting: "Požádáno · čeká"
+        said_yes: "Můžete si ho půjčit"
+        before_selling: "%name% si chce tohle puzzle půjčit."
     ask_action: "Požádat o půjčení"
     ask_action_short: "Půjčit si"
     my_requests: "Moje žádosti o půjčení"

@@ -1751,6 +1751,52 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Before selling (GetBorrowRequests::openAsksOfPuzzle(), wishlist-availability.md "Before the owner sells it"): who
+     * waits to borrow the puzzle is named on "Mark as sold" - never somebody the seller blocks. "Add to sell/swap" is for
+     * members and says the same: AskOwnerToLendControllerTest.
+     */
+    public function testWhoWaitsToBorrowIsNotNamedToASellerWhoBlocksThem(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $now = TestClock::SQL_NOW;
+        $request = Uuid::uuid7()->toString();
+        $listing = Uuid::uuid7()->toString();
+        $listed = PuzzleFixture::PUZZLE_9000;
+        $ids = ['blocker' => self::BLOCKER, 'blocked' => self::BLOCKED];
+
+        $database->executeStatement('DELETE FROM sell_swap_list_item WHERE player_id = :blocker AND puzzle_id = :listed', ['blocker' => self::BLOCKER, 'listed' => $listed]);
+        $database->executeStatement(
+            "INSERT INTO sell_swap_list_item (id, player_id, puzzle_id, listing_type, condition, added_at) VALUES (:id, :blocker, :puzzle, 'swap', 'like_new', {$now})",
+            ['id' => $listing, 'blocker' => self::BLOCKER, 'puzzle' => $listed],
+        );
+        $database->executeStatement(
+            "INSERT INTO borrow_request (id, asker_id, owner_id, send_id, created_at, expires_at) VALUES (:id, :blocked, :blocker, :send, {$now}, {$now} + INTERVAL '30 days')",
+            [...$ids, 'id' => $request, 'send' => Uuid::uuid7()->toString()],
+        );
+
+        $database->executeStatement(
+            "INSERT INTO borrow_request_item (id, request_id, asker_id, owner_id, puzzle_id, status) VALUES (:id, :request, :blocked, :blocker, :puzzle, 'waiting')",
+            [...$ids, 'id' => Uuid::uuid7()->toString(), 'request' => $request, 'puzzle' => $listed],
+        );
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $url = '/en/sell-swap/' . $listing . '/mark-sold';
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::BLOCKED_NAME . ' would like to borrow', (string) $browser->getResponse()->getContent(), 'No canary: nobody is named before the block.');
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, {$now}, 'self')",
+            [...$ids, 'id' => Uuid::uuid7()->toString()],
+        );
+
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The seller is told of somebody they block.');
+    }
+
+    /**
      * The wishlist's "… has it" line and the ask-to-borrow candidates (docs/features/wishlist-availability.md) are only
      * on the list owner's own page, so the canary is the owner before and after blocking a favorite who owns a puzzle.
      */

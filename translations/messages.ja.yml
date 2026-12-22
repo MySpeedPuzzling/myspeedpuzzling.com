@@ -14141,6 +14141,14 @@ partner_finder:
         note_too_long: "メモは %max% 文字までです。"
 
 borrow_request:
+    from_collection:
+        lead: "%name%さんに通知とメールが届きます。返事があればお知らせします。"
+        sent: "お願いを送りました。%name%さんから返事があればお知らせします。"
+        already_asked: "このパズルはすでに%name%さんにお願いしています。"
+        unavailable: "今はこのパズルをお願いできません。"
+        waiting: "お願い済み・返事待ち"
+        said_yes: "借りられます"
+        before_selling: "%name%さんがこのパズルを借りたいそうです。"
     ask_action: "借りたいとお願いする"
     ask_action_short: "借りる"
     my_requests: "貸し借りのお願い"

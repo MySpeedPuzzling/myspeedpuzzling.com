@@ -212,7 +212,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         };
     };
 
-    globalThis.fetch = async (url, { signal = null, body = null } = {}) => {
+    globalThis.fetch = async (url, { signal = null, body = null, keepalive = false } = {}) => {
         const { pathname } = new URL(url, w.location.href);
 
         switch (pathname) {
@@ -252,7 +252,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
                 return json({ acks: sent.map(({ id }) => id), refused: [] });
             }
             case '/heartbeat':
-                page.beats.push({ at: now, connection: JSON.parse(body).connection });
+                page.beats.push({ at: now, connection: JSON.parse(body).connection, visible: JSON.parse(body).visible, keepalive: keepalive === true, keys: Object.keys(JSON.parse(body)) });
                 await page.slowBeat;
                 await phone?.slowBeat;
 
@@ -273,6 +273,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         data-compete-video-value='${attribute({ urls: { token: '/video-token', people: '/people', studioAnswer: '/studio' } })}'>
         <script type="application/json" data-compete-target="initialState">${JSON.stringify(state())}</script>
         <p data-compete-target="notice" hidden></p>
+        <button data-compete-show="cameraAlert" data-action="compete#restartCamera" hidden><span data-compete-show="cameraAlertOff">The camera is off</span><span data-compete-show="cameraAlertBack" hidden>Tap to turn your camera back on</span></button>
         <div data-compete-target="cameraBox" hidden><video data-compete-target="video"></video></div>
         <button data-compete-target="readyButton"></button><input data-compete-target="piecesInput"><p data-compete-target="piecesError" hidden></p>
         <div data-compete-video="audio"></div><div data-compete-video="strip"></div><div data-compete-video="host"></div><div data-compete-video="studio"></div>
@@ -326,18 +327,23 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
  */
 function fakeCamera() {
     let opened = 0;
+    let last = null;
     const track = () => ({
-        kind: 'video', readyState: 'live', muted: false, enabled: true,
+        kind: 'video', readyState: 'live', muted: false, enabled: true, listeners: {},
         getSettings: () => ({ width: 1280, height: 720, frameRate: 30, facingMode: 'environment' }),
         getCapabilities: () => ({}), getConstraints: () => ({}),
-        addEventListener() {}, removeEventListener() {},
+        addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); },
+        removeEventListener(type, listener) { this.listeners[type] = (this.listeners[type] ?? []).filter((one) => one !== listener); },
         stop() { this.readyState = 'ended'; },
         clone() { return track(); },
+        // What iOS does to a hidden page's camera
+        fire(type) { this.muted = type === 'mute' ? true : type === 'unmute' ? false : this.muted; (this.listeners[type] ?? []).forEach((listener) => listener()); },
     });
     const mediaDevices = {
         async getUserMedia() {
             opened++;
             const video = track();
+            last = video;
 
             return { getVideoTracks: () => [video], getTracks: () => [video], getAudioTracks: () => [] };
         },
@@ -346,7 +352,7 @@ function fakeCamera() {
     };
     Object.defineProperty(globalThis.navigator, 'mediaDevices', { value: mediaDevices, configurable: true });
 
-    return { opened: () => opened, remove: () => delete globalThis.navigator.mediaDevices };
+    return { opened: () => opened, track: () => last, remove: () => delete globalThis.navigator.mediaDevices };
 }
 
 const PAIR = { id: ID(77), name: 'The Edge Pieces', members: [{ name: 'Me' }, { name: 'Mate' }], everyoneHasLink: true };
@@ -682,6 +688,93 @@ const scenarios = {
             } finally {
                 camera.remove();
             }
+        }
+    },
+
+    async 'the phone switches apps while it films: the away beat at once, iOS\'s muted camera taken again 2 s after the return - after a long while only by the calm banner\'s tap'() {
+        const camera = fakeCamera();
+        const visibility = (value) => {
+            Object.defineProperty(w.document, 'visibilityState', { value, configurable: true });
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+        };
+        const banner = () => {
+            const alert = w.document.querySelector('[data-compete-show="cameraAlert"]');
+
+            return alert.hidden ? null : (alert.querySelector('[data-compete-show="cameraAlertBack"]').hidden ? 'off' : 'back');
+        };
+
+        try {
+            const page = await openPage({ phone: aPhone({ ready: true, team: null }) });
+            assert.equal(page.screen(), 'running');
+            assert.equal(page.controller.camera.status, 'live', 'no test otherwise');
+            const opened = camera.opened();
+
+            // Hidden: one beat in that very task - before any timer - kept alive, saying hidden, a beat's very keys
+            const beats = page.beats.length;
+            visibility('hidden');
+            await settle();
+            assert.equal(page.beats.length, beats + 1, 'the away beat at once');
+            assert.deepEqual([page.beats.at(-1).visible, page.beats.at(-1).keepalive], [false, true]);
+            assert.deepEqual(page.beats.at(-1).keys, page.beats.at(-2).keys, 'nothing but the pinned keys');
+            w.dispatchEvent(new w.Event('pagehide'));
+            await settle();
+            assert.equal(page.beats.length, beats + 1, 'pagehide after it: once per hiding');
+            camera.track().fire('mute');
+            await pass(20_000);
+
+            // Back after 20 s, the camera still muted: no red banner for the moment iOS takes, then taken again
+            visibility('visible');
+            await pass(1_000);
+            assert.equal(banner(), null, 'nothing for the moment iOS takes');
+            assert.equal(camera.opened(), opened);
+            await pass(1_100);
+            assert.equal(camera.opened(), opened + 1, 'still muted after 2 s: taken again');
+            assert.equal(page.controller.camera.status, 'live');
+            assert.equal(banner(), null);
+
+            // A long while away: never asked by itself (iOS would prompt with nobody tapping) - the calm banner asks
+            visibility('hidden');
+            camera.track().fire('mute');
+            await pass(70_000);
+            visibility('visible');
+            await pass(1_000);
+            assert.equal(banner(), null);
+            await pass(5_000);
+            assert.equal(camera.opened(), opened + 1, 'not asked by itself');
+            assert.equal(banner(), 'back', '"Tap to turn your camera back on"');
+            // The banner's tap (data-action="compete#restartCamera")
+            page.controller.restartCamera();
+            await pass(1_000);
+            assert.equal(camera.opened(), opened + 2, 'the tap asks');
+            assert.equal(banner(), null);
+
+            // It comes back by itself: nothing asked, no banner
+            visibility('hidden');
+            camera.track().fire('mute');
+            await pass(70_000);
+            visibility('visible');
+            camera.track().fire('unmute');
+            await pass(5_000);
+            assert.equal(camera.opened(), opened + 2);
+            assert.equal(banner(), null);
+
+            // Android lets the camera go while hidden: back after a short while, no red flash before the 600 ms reopen
+            visibility('hidden');
+            const released = camera.track();
+            released.readyState = 'ended';
+            released.fire('ended');
+            await pass(8_000);
+            visibility('visible');
+            await pass(300);
+            assert.equal(page.controller.camera.status, 'ended', 'not tried again yet');
+            assert.equal(banner(), null, 'nothing red before the reopen');
+            await pass(1_000);
+            assert.equal(camera.opened(), opened + 3, 'reopened by itself');
+            assert.equal(page.controller.camera.status, 'live');
+            assert.equal(banner(), null);
+            await page.close();
+        } finally {
+            camera.remove();
         }
     },
 

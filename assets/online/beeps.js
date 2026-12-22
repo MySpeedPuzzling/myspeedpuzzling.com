@@ -72,6 +72,19 @@ export class Beeps {
     }
 
     /**
+     * The context runs again: `suspended` (no tap yet, or suspended by us) and WebKit's `interrupted` (the page was in the
+     * background, a call, Siri - iOS lets it resume without a tap once the page is back). Harmless to call any time;
+     * a page calls it when it is shown again
+     */
+    resume() {
+        const state = this.context?.state;
+
+        if ((state === 'suspended' || state === 'interrupted') && typeof this.context.resume === 'function') {
+            this.context.resume().catch?.(() => {});
+        }
+    }
+
+    /**
      * Inside a tap: creates / resumes the audio context and plays a silent buffer (iOS unlocks on a sound started by a
      * gesture). Harmless to call on every tap.
      */
@@ -85,9 +98,7 @@ export class Beeps {
                 this.context = new this.AudioContextClass();
             }
 
-            if (this.context.state === 'suspended' && typeof this.context.resume === 'function') {
-                this.context.resume().catch?.(() => {});
-            }
+            this.resume();
 
             const buffer = this.context.createBuffer(1, 1, 22050);
             const source = this.context.createBufferSource();

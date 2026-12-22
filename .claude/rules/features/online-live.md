@@ -264,8 +264,8 @@ changing behaviour; update both when behaviour changes.
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
   non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
-- **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`, scheduled ≤ 60 s counts);
-  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; page-enforced, not by RealtimeKit.
+- **Lounge F2 cameras, F3 tables** (venue-parts.md §4 "As built: F2"/"F3"; tables: one read rule `LoungeTables`): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (`stillSolvingAmong()`, scheduled ≤ 60 s counts);
+  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
@@ -283,18 +283,18 @@ changing behaviour; update both when behaviour changes.
   pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
   per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
   nobody with a result or a Finished tap; changed until accepted),
-  `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
+  `AddUnofficialResult` (host, accepted at once, typed names link no account), `AnswerUnofficialResult` (Accept /
   Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
-  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
-  row holds. Public: `round_results/_unofficial.html.twig`,
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: unaccepted 90 d after the window (accepted:
+  photo+note), stray photos. Public: `round_results/_unofficial.html.twig`,
   accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
   organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
-- **Stage and studio** (venue-parts.md §3 "As built: E" - read it first): `online_stage` per event day (typed source
-  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab. Live:
+- **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed source
+  refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`. Live:
   `wall` = `LoungeWall` per viewer, not in `OnlineStageView`. Host's microphone
   is the stage's or a call (`h:…call`, always heard): `host_voices.js` decides. Never style `.compete-stage` (the
   page's layout) - the card is `.compete-live-stage`; a page back under a new peer id must rejoin.

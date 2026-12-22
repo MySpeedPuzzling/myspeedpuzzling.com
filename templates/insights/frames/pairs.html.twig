@@ -37,7 +37,8 @@
     {% else %}
         {% set first = 5 %}
         {% set step = 10 %}
-        <div class="ins-pairs" data-controller="insights-pairs" data-insights-pairs-first-value="{{ first }}" data-insights-pairs-step-value="{{ step }}"
+        {# No list (no fit yet) = no switch: what the results alone say stays in sight #}
+        <div class="ins-pairs{{ together.isEmpty ? ' is-comparing' }}" data-controller="insights-pairs" data-insights-pairs-first-value="{{ first }}" data-insights-pairs-step-value="{{ step }}"
              data-insights-pairs-more-label-value="{{ 'insights.pairs.show_more'|trans }}" data-insights-pairs-fewer-label-value="{{ 'insights.pairs.show_fewer'|trans }}">
         {% set often = together.mostOften %}
         {% if often is not null %}

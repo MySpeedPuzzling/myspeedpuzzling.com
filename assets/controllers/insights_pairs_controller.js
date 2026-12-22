@@ -15,7 +15,10 @@ export default class extends Controller {
     static values = { step: { type: Number, default: 10 }, first: { type: Number, default: 5 }, moreLabel: String, fewerLabel: String };
 
     connect() {
-        this.showComparison(read() === '1');
+        // No switch while there is no list to compare - the server shows the rest
+        if (this.hasCompareTarget) {
+            this.showComparison(read() === '1');
+        }
     }
 
     compare() {
@@ -27,10 +30,7 @@ export default class extends Controller {
 
     showComparison(on) {
         this.element.classList.toggle('is-comparing', on);
-
-        if (this.hasCompareTarget) {
-            this.compareTarget.checked = on;
-        }
+        this.compareTarget.checked = on;
     }
 
     more({ currentTarget, params }) {

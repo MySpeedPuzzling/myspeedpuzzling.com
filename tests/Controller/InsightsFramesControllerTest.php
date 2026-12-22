@@ -391,6 +391,19 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertCount(0, $improvement->filter('[id^="ins-chart-rating-"]'));
     }
 
+    public function testWithoutAFitTheResultsTogetherStayInSight(): void
+    {
+        $browser = $this->browser(player: self::MEMBER);
+        $this->joinLadder($browser, self::MEMBER);
+        $this->connection($browser)->executeStatement('DELETE FROM group_prediction_member_state');
+
+        $pairs = $this->frame($browser, '/en/insights/pairs-and-teams?period=all');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $pairs->filter('[data-testid="insights-together-none"]'));
+        self::assertCount(0, $pairs->filter('#insights-pairs-compare'), 'nothing to switch');
+        self::assertCount(1, $pairs->filter('.ins-pairs.is-comparing [data-testid="insights-pairs-together"]'), 'so nothing is hidden');
+    }
+
     public function testFindSomeoneOrSetUpATeam(): void
     {
         $url = '/en/insights/pairs-and-teams/people';

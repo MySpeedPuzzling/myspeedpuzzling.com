@@ -1215,7 +1215,8 @@ SQL, [
     }
 
     /**
-     * The same rows and those without a place for the photo - `photo_waits.for_match`: the row's puzzle is kept as unlisted.
+     * The same rows and those without a place for the photo - `photo_waits.for_match`: the row's puzzle is kept as unlisted
+     * and not matched yet (a result that stayed unlisted after the match, e.g. without a day, is nothing to match).
      *
      * The link is what the row was read as (`parsed`), else the cell itself: a row that was added before its sheet was read
      * as Puzzle Tracker's export is never parsed again (canBeParsed()), so its link is in `cells` only.
@@ -1263,8 +1264,8 @@ CROSS JOIN LATERAL (SELECT COALESCE(r.parsed->>'pictureUrl', (
     LIMIT 1
 )) AS link) photo
 CROSS JOIN LATERAL (SELECT result.id IS NULL AND item.id IS NULL AND r.state = 'added' AND (
-    EXISTS (SELECT 1 FROM unlisted_result kept WHERE kept.import_row_id = r.id AND kept.converted_at IS NULL)
-    OR EXISTS (SELECT 1 FROM unlisted_ownership kept WHERE kept.import_row_id = r.id AND kept.kind = 'owned' AND kept.converted_at IS NULL)
+    EXISTS (SELECT 1 FROM unlisted_result kept JOIN unlisted_puzzle ON unlisted_puzzle.id = kept.unlisted_puzzle_id WHERE kept.import_row_id = r.id AND kept.converted_at IS NULL AND unlisted_puzzle.paired_puzzle_id IS NULL)
+    OR EXISTS (SELECT 1 FROM unlisted_ownership kept JOIN unlisted_puzzle ON unlisted_puzzle.id = kept.unlisted_puzzle_id WHERE kept.import_row_id = r.id AND kept.kind = 'owned' AND kept.converted_at IS NULL AND unlisted_puzzle.paired_puzzle_id IS NULL)
 ) AS for_match) photo_waits
 WHERE r.import_id = :importId
     AND (

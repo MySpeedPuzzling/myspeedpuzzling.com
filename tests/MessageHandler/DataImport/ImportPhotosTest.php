@@ -263,6 +263,23 @@ final class ImportPhotosTest extends KernelTestCase
         self::assertSame([...$before, 'photo' => 'added'], $this->rowNow($rows['own']));
     }
 
+    /**
+     * A solve without a day stays unlisted when its puzzle is matched - the card must not ask to match it again.
+     */
+    public function testAPhotoOfAMatchedPuzzleIsNotSaidToWaitForAMatch(): void
+    {
+        $player = $this->seedPairingPlayer('matched');
+        [$import, $sheet] = $this->importOf($player);
+        $this->resultRow($import, $sheet, 'Zq Matched', 500, 'Zqmatchedp', '2024-01-01', 5000, ['pictureUrl' => self::link('matched')]);
+        $this->pair($import);
+        $this->keepUnlisted($import, $player, 'Zq Matched');
+        $this->addAndWork($import, $player);
+        self::assertSame(1, $this->photosOf($import, $player)->forMatch);
+
+        $this->pairingDatabase()->update('unlisted_puzzle', ['paired_puzzle_id' => $this->seedCataloguePuzzle('Zq Matched', 500)], ['id' => $this->unlistedPuzzle($player, 'Zq Matched')['id']]);
+        self::assertSame(0, $this->photosOf($import, $player)->forMatch);
+    }
+
     public function testAPuzzleThePlayerOnlyOwnsGetsItAsAPhotoOfTheirCopy(): void
     {
         $player = $this->seedPairingPlayer('owned');

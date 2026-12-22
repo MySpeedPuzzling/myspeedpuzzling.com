@@ -68,6 +68,9 @@ export function settingOn(storage, name) {
     return stored === 'off' ? false : setting.on;
 }
 
+// Who wants to know when a switch changed on this page (the lobby's "You'll hear 3 beeps" follows Beeps at once)
+const watchers = new Set();
+
 export function saveSetting(storage, name, on) {
     const setting = settingOf(name);
 
@@ -76,6 +79,29 @@ export function saveSetting(storage, name, on) {
     } catch (e) {
         // A private window without storage: the switch holds for this page
     }
+
+    for (const watcher of [...watchers]) {
+        try {
+            watcher(name, on === true);
+        } catch (e) {
+            // One watcher never stops the others nor the switch
+        }
+    }
+}
+
+/**
+ * Hear of every switch changed on this page by saveSetting() - (name, on); returns the function that stops it. Another
+ * tab's change is not heard (it shows on the next look).
+ *
+ * @param {(name: string, on: boolean) => void} watcher
+ * @returns {() => void}
+ */
+export function watchSettings(watcher) {
+    watchers.add(watcher);
+
+    return () => {
+        watchers.delete(watcher);
+    };
 }
 
 /**

@@ -166,6 +166,8 @@ final class CompetePageVideoTest extends WebTestCase
             '/<aside class="compete-strip".*?<\/aside>/s',
             '/<p class="compete-strip-empty" data-compete-show="videoHostsOnly".*?<\/p>/s',
             '/<div class="compete-audio"[^>]*><\/div>/',
+            // The lobby's calm card keeps the live stage's 16:9 room only when there is video (venue-parts.md §3)
+            '/ compete-lobby-top__placeholder--stage-room/',
         ], '', $with);
 
         self::assertSame(self::normalised($without), self::normalised($stripped));

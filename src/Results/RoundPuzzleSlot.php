@@ -9,8 +9,10 @@ use DateTimeImmutable;
 /**
  * One puzzle of a round as a place in the round (RoundPuzzlesVisibleNow, competition toolkit A2): its neutral label and
  * position - what judges and competitors pick by before the reveal - and the puzzle itself only once every viewer may
- * see it (the public rule, R-review-and-plan.md §1.5). Nothing of a hidden puzzle is in here: no name, picture, puzzle
- * id or piece count.
+ * see it (the public rule, R-review-and-plan.md §1.5). Nothing of a hidden puzzle is in here - no name, picture or
+ * puzzle id - but `piecesWhileHidden`: the piece count of a puzzle the round's own secret reveal hides entirely (Jan,
+ * 2026-12-21: "Secret puzzle · 500 pieces" on the online round's pages, join-link.md §3.5); null for a puzzle only its
+ * site-wide embargo hides. Only OnlineRoundPuzzle reads it.
  */
 readonly final class RoundPuzzleSlot
 {
@@ -26,6 +28,7 @@ readonly final class RoundPuzzleSlot
         public null|DateTimeImmutable $revealsAt,
         // Null while its name is hidden from everybody
         public null|VisibleRoundPuzzle $puzzle,
+        public null|int $piecesWhileHidden = null,
     ) {
     }
 

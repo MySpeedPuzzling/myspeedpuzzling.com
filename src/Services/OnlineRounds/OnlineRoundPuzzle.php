@@ -48,6 +48,8 @@ readonly final class OnlineRoundPuzzle
                 puzzle: null,
                 heldBack: OnlineRoundPuzzleNow::HELD_NAME,
                 revealsAtMs: self::knownMoment($slot->revealsAt === null ? null : RoundClock::milliseconds($slot->revealsAt)),
+                // Its piece count only - never its name, brand, picture, codes or ids (join-link.md §3.5)
+                hiddenPieces: $slot->piecesWhileHidden,
             );
         }
 

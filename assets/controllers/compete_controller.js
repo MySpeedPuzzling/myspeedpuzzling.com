@@ -20,7 +20,7 @@ import {
     sameTopics,
     waitsForStart,
 } from '../online/round_state.js';
-import { puzzleCard } from '../online/round_puzzle.js';
+import { paintPuzzleCard, puzzleCard, puzzleCardLines } from '../online/round_puzzle.js';
 import { StateCatchUp } from '../online/state_catch_up.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
@@ -3927,63 +3927,8 @@ export default class extends Controller {
         const shown = card.kind !== 'none';
 
         this.setData('puzzle', shown ? '1' : '0');
-        this.setShown('puzzle', shown);
-
-        if (!shown) {
-            return;
-        }
-
-        const secret = card.kind === 'secret';
-        const reveal = card.reveal;
-        let when = '';
-
-        if (reveal !== null) {
-            const atGo = reveal.when === 'go' || (reveal.when === 'at' && reveal.atMs === view.startedAtMs);
-            const time = reveal.atMs !== null ? this.revealTime(reveal.atMs) : '';
-
-            if (secret) {
-                when = atGo ? this.t('puzzle_reveal_go') : (reveal.when === 'at' ? this.t('puzzle_reveal_at', { time }) : this.t('puzzle_reveal_later'));
-            } else {
-                when = atGo ? this.t('puzzle_picture_go') : (reveal.when === 'at' ? this.t('puzzle_picture_at', { time }) : this.t('puzzle_picture_later'));
-            }
-        }
-
-        const image = secret ? null : card.imageUrl;
-
-        this.setShown('puzzleSecret', secret || card.pictureHeld);
-        this.setShown('puzzlePicture', image !== null);
-        this.setPuzzleImage(image);
-
-        if (secret) {
-            this.setField('puzzleName', this.t('puzzle_secret'));
-            this.setField('puzzleMeta', when);
-
-            return;
-        }
-
-        const meta = [card.brand, card.pieces !== null ? this.t('puzzle_pieces', { count: card.pieces }) : null, when]
-            .filter((part) => typeof part === 'string' && part !== '');
-
-        this.setField('puzzleName', card.name);
-        this.setField('puzzleMeta', meta.join(' · '));
-    }
-
-    setPuzzleImage(url) {
-        if (this.painted.get('puzzleImage') === url) {
-            return;
-        }
-
-        this.painted.set('puzzleImage', url);
-
-        for (const image of this.element.querySelectorAll('[data-compete-puzzle-image]')) {
-            if (url === null) {
-                image.removeAttribute('src');
-                image.hidden = true;
-            } else {
-                image.src = url;
-                image.hidden = false;
-            }
-        }
+        const lines = shown ? puzzleCardLines(card, { t: (key, params) => this.t(key, params), time: (atMs) => this.revealTime(atMs), startedAtMs: view.startedAtMs }) : null;
+        this.element.querySelectorAll('[data-puzzle-card="card"]').forEach((root) => paintPuzzleCard(root, lines));
     }
 
     revealTime(atMs) {

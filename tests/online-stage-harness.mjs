@@ -131,6 +131,20 @@ function fakeElement(doc, tag) {
 
             return out;
         },
+        // A class selector only (`.name`) - what the panel asks for
+        querySelectorAll(selector) {
+            const name = selector.replace(/^\./, '');
+
+            return this.children.flatMap((child) => child.findAll?.((node) => typeof node.className === 'string' && node.className.split(' ').includes(name)) ?? []);
+        },
+    };
+    element.classList = {
+        contains: (name) => element.className.split(' ').includes(name),
+        toggle(name, on) {
+            const names = new Set(element.className.split(' ').filter(Boolean));
+            on ? names.add(name) : names.delete(name);
+            element.className = [...names].join(' ');
+        },
     };
 
     return element;
@@ -441,6 +455,61 @@ const scenarios = {
         const main = speaking.element.find(byClass('compete-live-stage__main'));
         assert.equal(main.children[0], speaking.video.last().container);
         speaking.panel.unmount();
+    },
+
+    'the panel: the speaker named in the pill loses the name in their own camera tile\'s corner, their shared screen and another host keep theirs': async () => {
+        const setup = setUpPanel({ answers: [{ stage: stage({ cameras: [HOST, CO_HOST] }) }] });
+        const { panel, element, timers } = setup;
+        // The page's video adds its tiles whenever it likes: the panel watches its box
+        const observers = [];
+        element.ownerDocument.defaultView = {
+            MutationObserver: class {
+                constructor(callback) {
+                    this.callback = callback;
+                    this.on = false;
+                    observers.push(this);
+                }
+
+                observe() {
+                    this.on = true;
+                }
+
+                disconnect() {
+                    this.on = false;
+                }
+            },
+        };
+        panel.mount(element, setup.context);
+        await timers.advance(0);
+        const box = element.find(byClass('compete-live-stage__video'));
+        const caption = element.find(byClass('compete-live-stage__caption')).textContent;
+        const tile = (key) => {
+            const node = element.ownerDocument.createElement('div');
+            node.className = 'compete-video-tile';
+            node.setAttribute('data-tile', key);
+            const label = element.ownerDocument.createElement('span');
+            label.className = 'compete-video-tile-name';
+            // The same name on both: whose tile it is goes by identity, never by a name
+            label.textContent = caption;
+            node.append(label);
+            box.append(node);
+            observers.filter((one) => one.on).forEach((one) => one.callback([]));
+
+            return label;
+        };
+        // The speaker shares a screen too: that tile is theirs, but not their camera
+        const screen = tile(`${HOST.video}:stage-screen`);
+        const speaker = tile(`${HOST.video}:stage-camera`);
+        const other = tile(`${CO_HOST.video}:stage-camera`);
+        assert.equal(speaker.classList.contains('is-named-above'), true, 'named once, in the pill');
+        assert.equal(other.classList.contains('is-named-above'), false, 'the other host keeps their name');
+        assert.equal(speaker.parentNode.classList.contains('is-speaking'), true, 'their camera first, under the pill');
+        assert.equal(other.parentNode.classList.contains('is-speaking'), false);
+        assert.equal(screen.classList.contains('is-named-above'), false, 'the shared screen keeps its corner label');
+        assert.equal(screen.parentNode.classList.contains('is-speaking'), false, 'the screen keeps its own place before every camera');
+        panel.unmount();
+        assert.equal(observers.some((one) => one.on), false, 'no watching after unmount');
+        delete element.ownerDocument.defaultView;
     },
 
     'the panel reads again on the signal (paced), every POLL_MS anyway, and not on another panel\'s message': async () => {

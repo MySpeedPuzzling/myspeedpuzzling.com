@@ -617,8 +617,9 @@ controller, listed below.
   the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
   `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
-  and `waiting`, both folded behind "Change my settings" (Get ready folded too since 2026-12-21, puzzler quick wins; the device stays ready, so it never drops out of the ready
-  count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
+  and `waiting`; since 2026-12-21 it has no fold of its own - it stands in the "More options" / "Change my settings"
+  sheet (`options_panel.js`, "As built: Get ready and the lobby, calm" below; the device stays ready, so it never drops
+  out of the ready count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
   (part B; no fake switch).
 - **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
   camera-only device (`look: camera`) gets no switches; the Done device and the simple timer (always `both`) get them.
@@ -694,6 +695,75 @@ controller, listed below.
 - **Tests**: `tests/online-round-screens-harness.mjs` (`OnlineRoundScreensScriptTest`, with the texts Twig renders in all
   six locales - no `%` left anywhere), new scenarios in `online-compete-harness.mjs` (practice functions) and
   `online-messages-panel-harness.mjs` (the lobby's last message).
+
+### As built: Get ready and the lobby, calm (2026-12-21, branch `online-get-ready-lobby-calm`)
+
+The February proposal's screens 3 and 4 (A2 + A3): one big button, at most one quiet link, nothing said twice. Measured
+in the walk (camera round, step on, phone): Get ready 143 → 53 words, 7 → 4 controls; the lobby 69 → 60 words, 4 → 1
+control. A first-timer meets 215 words before "I'm ready" (welcome 162 + Get ready), 305 before.
+
+- **Get ready** (`_screen_checklist.html.twig`): title "Set up your camera" (camera rounds; "Get ready" in a
+  simple-timer round). A camera round has two numbered to-dos (`_todo_row.html.twig`): "1. Whole puzzle area in the
+  frame" = the `camera` check (ticked while the camera is live; Switch camera beside it) and "2. Photo of your empty mat"
+  = the `emptyMat` check ("Take the photo"). A simple-timer round has no to-dos. Under them **one summary line**
+  (`_ready_sum.html.twig`): "✓ Camera, clock and connection work" / "✓ Clock and connection work", "Checking…" while a
+  check is still `warn`, and when a check is `bad` (or the camera needs Try again) the line gives way to **that one row**
+  with its own detail and fix (the controller paints every copy of `[data-compete-check]`; CSS shows the first failing
+  row only - `$compete-fails`). No milliseconds, no "uploads", no "synced" on the line; the photos row is labelled
+  "Photos". The wake and charger rows went: "Tip: plug in your charger." is one line, the wake tap stays the banner.
+  "Try it first (1 minute)" and **"More options"** are two quiet links on one row under "I'm ready". The ready hint
+  keeps only the reasons the summary does not show (detection, partner). The step off = no Get ready at all (#1125).
+- **The sheet** (`options_panel.js`, mount `options`, first in `_panels.html.twig`, screens `checklist` + `waiting`):
+  "More options" on Get ready, "Change my settings" in the lobby - the link and the sheet's title. It **lends**
+  (comment marker, given back on a screen change and on unmount, a steady screen moves nothing - like the result
+  window): the `settings` panel (beeps, live results, hear the talk, microphone test), `profile`, `timelapse`, the
+  second device (`.compete-devices`), on Get ready also "How to set up" and the camera-seen note
+  (`[data-compete-options-item]`), in the lobby its "Try it first". Get ready's "Try it first" is lent beside the link.
+  A `<dialog>` shown non-modal + backdrop: a bottom sheet with a grab bar on phones (swipe down ≥ 96 px or a flick
+  closes it; not from 62rem, where it is a centred panel), ✕ (`aria-label` "Close"), backdrop, Escape while topmost,
+  a `toggle` event for Android's Back (`native_overlay_controller.js`), and in the iOS app (`leave-guard` advertised)
+  a held `native-leave-guard` so the back swipe closes the sheet. A new screen closes it. `settings_panel.js` lost
+  its own fold.
+- **Switch changes are heard** (`round_settings.js` `watchSettings()`): `saveSetting()` tells the watchers (each call
+  caught), so the lobby's beeps sentence follows the switch at once.
+- **Lobby** (`_screens_round.html.twig` waiting + `lobby_panel.js`): the big "4:19" stays the controller's; the panel
+  **lends** its count line into the caption's slot ("until the start · 96 of 150 people are ready", the ` · ` by CSS;
+  hidden while there is no count), its card into the slot under it ("Keep this page open." + "You'll hear 3 beeps, then
+  GO." only while `saysBeeps()` = Beeps on and the device has the sound) and the `stage` panel's element into the top
+  slot (`[data-compete-lobby-top-slot]`, page.html.twig), all given back on unmount in reverse order. The joined count of
+  a round without the step stays. Gone from the lobby: the static keep-open line, the empty camera strip (CSS), the
+  practice / second device / time-lapse / settings (in the sheet). Kept: the puzzle card, the time limit, "You are in
+  …" with the planned start (the viewer's zone), the organiser's Start timer, detection.
+- **The top** (`.compete-lobby-top`, waiting only, never on a filming-only device): the stage card when on air (the
+  speaker is a pill with a microphone on the host's tile - `_compete-stage.scss`), else a calm card with the event's
+  logo (`EventLogo::ofCompetition()`, render var `event_logo`) and name - never a black box. The own camera becomes a
+  thumbnail in the top's corner (top right: the stage's pill is top left) while no to-do is open; a round without the
+  step with a to-do still open keeps the big picture with its frame and the to-dos right under the card ("Worth a look
+  before the start"), and no calm card. From 62rem two columns: the top left (56 %), the screen right. On a page with
+  live video the calm card takes exactly the stage card's room (padding + a 16:9 box, `--stage-room`), so a host going
+  on air mid-countdown moves nothing - it only fades in (walked: 230 px both, phone; a results or shared-screen scene,
+  or "Video can't be reached" under the picture, still differs); without live video it stays a short card.
+  **A device that only films gets no stage** (`lobby_panel.js` lends it only when `deviceLook()` is not `camera`, also
+  later in `update()` once it stops only filming; the stage panel never showed there): it is propped over the mat and
+  nobody watches it - no sound, no video data, the battery kept for the camera. The speaker is named once: their camera
+  tile goes first under the pill and loses its corner label (`stage_panel.js` `markNamedAbove()`, the tile whose
+  `data-tile` is exactly `{speaker's video reference}:stage-camera` - never by name; again whenever the page's video adds
+  tiles), every other tile keeps its name - a screen the speaker shares too keeps its label and its place before every
+  camera. The reference equals the hall identity of the tile (`h:{random}`, `OnlineStageView::ref()` = the session's
+  moderator identity) - walked with one host (name once) and two hosts (the pill's tile first).
+- **Finish detection on Get ready** (`_detection_check.html.twig`): the third to-do of a camera round, in the same calm
+  pattern - "3. Raise both hands once to test it" with its one button (Test / Try again / Skip). Its line shows only
+  while it matters (`data-code`): loading, the test running, the trouble with its fix; never the to-do's words again
+  ("untested") and nothing once it passed. The old 30-word hint went (the running screen says "Done? Raise both hands -
+  or tap Finished.").
+- **The puzzle card's painter** (`round_puzzle.js` `paintPuzzleCard()`): the placeholder lies under the picture in one
+  box; a picture that does not load leaves the placeholder - never an empty box. The sheet makes the page behind it
+  `inert` while open (and lets go of exactly what it made inert) - but never what stands above it: a host's message
+  (its OK works, also one that comes while the sheet is open - the messages panel and `.compete-banners` are only
+  quietened child by child); unmounted mid-drag, it takes its pointer listeners off the window.
+- **Tests**: `online-round-screens-harness.mjs` - the settings panel without a fold, `watchSettings` + `saysBeeps`, the
+  sheet (lending per screen and back, labels, ✕ / backdrop / Escape, `toggle`, swipe and flick, the iOS guard), the
+  lobby's slots and beeps; every locale renders the sheet's texts. `CompetePageControllerTest` pins the mount order.
 
 ## 3. Part E - stage and studio
 

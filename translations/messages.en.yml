@@ -1766,6 +1766,26 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    same_box:
+        tab: "Same box"
+        question: "What else is in the box?"
+        missing: "Is another puzzle in this box?"
+        same_barcode: "These have the same barcode. Tap the ones that were in your box."
+        find: "Search for the other puzzles by name, or scan their barcode."
+        search: "Another puzzle or barcode"
+        submit: "Send"
+        sent: "Thank you! A moderator will link the puzzles."
+        pick_one: "Tap at least one other puzzle from the box."
+        not_available: "One of these puzzles is not available. Please pick again."
+        known_box: "These puzzles are already linked as the box %name%."
+        known_separate: "A moderator has already checked these puzzles."
+        nothing_found: "No puzzle found"
+        comes_with_others: "It comes in one box with other puzzles"
+    same_picture:
+        question: "Is it the same picture?"
+        known_box: "Both are in the box %name%, as different puzzles."
+        yes: "Yes, the same puzzle twice"
+        no: "No, different puzzles"
 
 puzzle_detail:
     details: "Details"
@@ -3777,6 +3797,7 @@ privacy_policy:
             <li>The security of our users is our priority – servers and databases are protected against unauthorized access, data leaks, and other cyber threats.</li>
             <li>All communication with the website is encrypted (HTTPS), and only the people who run the platform have access to the database.</li>
             <li>We uphold all standard security measures and continually work to improve our security.</li>
+            <li><strong>Two-factor sign-in</strong> is optional: if you turn it on, we store the key shared with your authenticator app (encrypted), your backup codes (only as a hash), when you turned it on and the time window of the last code used. It is deleted when you turn it off or delete your account. The authenticator app is your choice; we send it nothing.</li>
         </ul>
         <h2>8. Signing in with Google, Microsoft, Apple and Facebook (Meta)</h2>
         <p>Instead of a password, you can sign in with your Google, Microsoft, Apple or Facebook account. If you use Instagram, you can sign in through the Facebook account connected to it in Meta Accounts Center. These sign-in methods are entirely optional – you can always sign in with your e-mail address and password, or with a sign-in link sent by e-mail, instead.</p>
@@ -3819,7 +3840,7 @@ privacy_policy:
             <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
         </ul>
         <h2>9. Sign-in security log</h2>
-        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account.</p>
+        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account. The log also records when two-factor sign-in is turned on or off and whether an entered code was right – never the code itself.</p>
         <ul>
             <li>Each record contains the type of event, when it happened, the sign-in method used, the e-mail address concerned, the IP address and the identification of your browser and device (the so-called user agent).</li>
             <li>We use it to detect and investigate unauthorised access to accounts, and to show you your own history – you can review it at any time on the <strong>Recent account activity</strong> page in your settings.</li>
@@ -3866,6 +3887,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
+            <li><strong>Two-factor sign-in cookie</strong> (<code>msp_2fa_…</code>): if you use two-factor sign-in, your browser remembers for 30 days that you entered the code on this device (it is deleted after 31 days); it also remembers that you signed in with Google, Microsoft, Apple or Facebook, so that we do not ask for a code (at most 400 days).</li>
             <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
@@ -8099,10 +8121,10 @@ account_activity:
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
-        admin_two_factor_enabled: "Admin two-factor sign-in turned on"
-        admin_two_factor_passed: "Admin two-factor code accepted"
-        admin_two_factor_failed: "Wrong admin two-factor code entered"
-        admin_two_factor_reset: "Admin two-factor sign-in reset"
+        admin_two_factor_enabled: "Two-factor sign-in turned on"
+        admin_two_factor_passed: "Two-factor code accepted"
+        admin_two_factor_failed: "Wrong two-factor code entered"
+        admin_two_factor_reset: "Two-factor sign-in turned off"
 
 account_deletion:
     store_notice:
@@ -26241,3 +26263,45 @@ online_advance:
             other_account: "This person has an account, and whoever asks is not signed in with it. Ask them to sign in first."
             not_in_round: "They are not in this round. Pairs and teams are put together on the participants sheet."
             name_taken: "Somebody with this name is already at the event. Choose them, or ask for a longer name."
+
+two_factor:
+    title: "Two-factor sign-in"
+    row_help: "A code from your phone on every new device"
+    social: "Signing in with Google, Microsoft, Apple or Facebook does not ask for it."
+    on: "On"
+    off: "Off"
+    turned_off: "Two-factor sign-in is off."
+    error:
+        empty: "Enter the code."
+        wrong: "This code does not work. Enter the newest one your app shows."
+        too_many: "Too many tries. Wait an hour and try again."
+    challenge:
+        title: "Enter your code"
+        lead: "You have two-factor sign-in on. Open your authenticator app and enter the 6-digit code. This device will not ask again for 30 days."
+        submit: "Continue"
+        backup_code: "Backup code"
+        use_backup: "Use a backup code"
+        use_app: "Use the code from the app"
+        no_phone: "No phone and no backup codes? Write to us from the e-mail address of your account."
+        contact: "Contact us"
+        log_out: "Log out"
+    set_up:
+        lead: "After signing in on a new device, you also enter a code from an app on your phone. Nobody gets in with your password alone."
+        lead_admin: "Your account can open the admin pages, so it needs a second factor: a code from an app on your phone."
+        scan: "Scan this with an authenticator app (Google Authenticator, 1Password, Apple Passwords…):"
+        key: "On this phone? Copy the key into the app:"
+        copy: "Copy key"
+        copied: "Copied"
+        password: "Your current password"
+        code: "6-digit code from the app"
+        submit: "Turn on"
+    manage:
+        save_codes: "Save these backup codes now"
+        codes_help: "Each one works once if you lose your phone. They are not shown again."
+        saved: "I saved them, continue"
+        on_since: "On since %date%."
+        codes_left: "Backup codes left: %count%."
+        code: "Enter a code to change anything"
+        new_codes: "Make new backup codes"
+        turn_off: "Turn off"
+        another_app: "Set up another authenticator app"

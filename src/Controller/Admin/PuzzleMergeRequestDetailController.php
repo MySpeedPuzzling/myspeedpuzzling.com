@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
+use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
@@ -91,6 +92,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         private readonly GetModerationPresence $getModerationPresence,
         private readonly PuzzleMergeOverlap $puzzleMergeOverlap,
         private readonly IsHintDismissed $isHintDismissed,
+        private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
     ) {
     }
 
@@ -144,6 +146,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             'reported_languages' => $this->reportedLanguageLabels($mergeRequest),
             // What happened to reported puzzles meanwhile - the decided request's own merge is no news
             'merged_meanwhile' => $pending ? $this->mergedMeanwhile($reportedPuzzles) : [],
+            // Known as different puzzles that come in one box - merging them stays possible, with a warning
+            'shared_box' => $pending && count($puzzles) > 1 ? $this->getPuzzleBoxAnswers->boxOfAll(array_keys($records)) : null,
             'gone_count' => $pending ? count($reportedPuzzles->gone()) : 0,
             'form' => null,
             'escalation' => $escalation,

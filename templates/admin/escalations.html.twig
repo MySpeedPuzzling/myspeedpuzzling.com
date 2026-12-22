@@ -16,6 +16,8 @@
         {{ path('admin_puzzle_change_request_detail', {id: id}) }}
     {%- elseif subject == 'merge_request' -%}
         {{ path('admin_puzzle_merge_request_detail', {id: id}) }}
+    {%- elseif subject == 'puzzle_box' -%}
+        {{ path('admin_puzzle_box_card', {suggestionId: id}) }}
     {%- elseif subject == 'puzzle_approval' -%}
         {{ item.itemStatus == 'gone' ? '' : path('admin_puzzle_approval_detail', {puzzleId: id}) }}
     {%- else -%}

@@ -38,6 +38,12 @@ configuration, which already reaches every installed version.
   in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
   the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to
   every installed version already *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §7
+- The bundled path configuration knows the address of "Same box", the third tab of
+  "Suggest changes". It loads inside that sheet, nobody opens it, so an installed version with the older copy does nothing
+  different; the server's rules bring it anyway *(both)* - [README.md](../multi-box/README.md)
+- The bundled path configuration knows the page asking for the two-factor code after
+  signing in - no pull to refresh. The server's rules bring it to every installed version already
+  *(both)* - [two-factor.md](../auth-hardening/two-factor.md)
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

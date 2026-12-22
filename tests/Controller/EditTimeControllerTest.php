@@ -24,6 +24,8 @@ final class EditTimeControllerTest extends WebTestCase
     // TIME_06: PLAYER_REGULAR on PUZZLE_500_02, 36:40, no competition
     private const string TIME_ID = PuzzleSolvingTimeFixture::TIME_06;
     private const string EDIT_URL = '/en/edit-time/' . self::TIME_ID;
+    // TIME_12: PLAYER_REGULAR with PLAYER_PRIVATE on PUZZLE_1000_01, 1:00:00
+    private const string PAIR_EDIT_URL = '/en/edit-time/' . PuzzleSolvingTimeFixture::TIME_12;
 
     public function testAnonymousUserIsRedirected(): void
     {
@@ -305,6 +307,99 @@ final class EditTimeControllerTest extends WebTestCase
     }
 
     /**
+     * Solo in the picker leaves no `group_players[]` input at all: the stored partner was put back and the edit said
+     * "saved" with nothing changed (reported 2026-12-21)
+     */
+    public function testPairSwitchedToSoloIsSavedAsSolo(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('input[name="group_players[]"]'));
+
+        $browser->request('POST', self::PAIR_EDIT_URL, [
+            'edit_puzzle_solving_time_form' => $this->pairSubmission($crawler),
+        ]);
+
+        $this->assertResponseRedirects();
+        self::assertSame(
+            ['puzzling_type' => 'solo', 'puzzlers_count' => 1, 'team' => null, 'puzzling_team_id' => null],
+            $this->whoSolved($database),
+        );
+    }
+
+    /**
+     * The partner takes themselves off: the result stays with whoever tracked it, solo
+     */
+    public function testPartnerSwitchingToSoloLeavesTheResultToItsTracker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+        $this->assertResponseIsSuccessful();
+
+        $browser->request('POST', self::PAIR_EDIT_URL, [
+            'edit_puzzle_solving_time_form' => $this->pairSubmission($crawler),
+        ]);
+
+        $this->assertResponseRedirects();
+        self::assertSame('solo', $this->whoSolved($database)['puzzling_type']);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $database->fetchOne(
+            'SELECT player_id FROM puzzle_solving_time WHERE id = :id',
+            ['id' => PuzzleSolvingTimeFixture::TIME_12],
+        ));
+    }
+
+    public function testPairSavedWithItsPartnerStaysAPair(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+        $this->assertResponseIsSuccessful();
+
+        $browser->request('POST', self::PAIR_EDIT_URL, [
+            'edit_puzzle_solving_time_form' => $this->pairSubmission($crawler),
+            'group_players' => $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): string => (string) $input->attr('value')),
+        ]);
+
+        $this->assertResponseRedirects();
+        $saved = $this->whoSolved($database);
+        self::assertSame('duo', $saved['puzzling_type']);
+        self::assertIsString($saved['team']);
+        self::assertStringContainsString(PlayerFixture::PLAYER_PRIVATE, $saved['team']);
+    }
+
+    /**
+     * A refused save shows what was chosen - never the stored partner again
+     */
+    public function testRefusedSwitchToSoloStaysSoloOnTheForm(): void
+    {
+        $browser = self::createClient();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+        $this->assertResponseIsSuccessful();
+
+        $crawler = $browser->request('POST', self::PAIR_EDIT_URL, [
+            'edit_puzzle_solving_time_form' => [...$this->pairSubmission($crawler), '_token' => 'wrong'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        self::assertCount(0, $crawler->filter('input[name="group_players[]"]'));
+    }
+
+    /**
      * An empty co-puzzler row used to fall through to a 200 re-render of a valid form, which Turbo Drive
      * discards on the full-page edit form - the visitor saw nothing happen.
      */
@@ -411,6 +506,34 @@ final class EditTimeControllerTest extends WebTestCase
             'timeMinutes' => $minutes,
             'timeSeconds' => '0',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function pairSubmission(Crawler $crawler): array
+    {
+        return [
+            ...$this->submission($crawler, ''),
+            'puzzle' => PuzzleFixture::PUZZLE_1000_01,
+            'timeHours' => '1',
+            'timeMinutes' => '0',
+            'timeSeconds' => '0',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function whoSolved(Connection $database): array
+    {
+        $row = $database->fetchAssociative(
+            'SELECT puzzling_type, puzzlers_count, team, puzzling_team_id FROM puzzle_solving_time WHERE id = :id',
+            ['id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+        self::assertIsArray($row);
+
+        return $row;
     }
 
     private function competitionValue(Crawler $crawler): string

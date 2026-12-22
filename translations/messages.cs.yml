@@ -24706,6 +24706,7 @@ organization_collection:
         not_attached: "Tahle kolekce žádné organizaci nepatří."
         not_on_shelf: "Tohle puzzle v kolekcích organizace není."
         loans_can_not_go_back: "Držitel půjčil puzzle z téhle kolekce i sám – nejdřív zapiš jeho vrácení."
+        lent_out_already: "Tohle puzzle má právě %name%. Nejdřív zapiš jeho vrácení, pak si je půjč."
     flash:
         attach: "Kolekce teď patří organizaci."
         detach: "Kolekce je zase vlastní kolekcí svého držitele."
@@ -24720,6 +24721,9 @@ organization_collection:
         who_help: "Někdo bez účtu? Stačí napsat jméno."
         as_typed: "Použít, co je napsané"
         myself: "Půjčím si je"
+        out: "Právě ho má %name%."
+        you_have_it: "Právě ho máš ty."
+        out_hands_over: "Když ho půjčíš někomu dalšímu, předá se mu."
         borrowed_flash: "Puzzle máš teď u sebe. Půjčuje: %organization%."
         returned_flash: "Puzzle je zpátky v kolekci %organization%."
         returned_button: "Vráceno"

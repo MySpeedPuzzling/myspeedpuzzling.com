@@ -44,6 +44,14 @@ final class OrganizationCollectionNotPossible extends UnprocessableEntityHttpExc
         return new self('not_on_shelf');
     }
 
+    /**
+     * "Borrow it myself" of a puzzle somebody has at home right now - only "Lend to player" hands a loan on (O20)
+     */
+    public static function lentOutAlready(): self
+    {
+        return new self('lent_out_already');
+    }
+
     public static function loansCanNotGoBack(): self
     {
         return new self('loans_can_not_go_back');

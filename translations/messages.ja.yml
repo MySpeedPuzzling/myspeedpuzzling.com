@@ -24670,6 +24670,7 @@ organization_collection:
         not_attached: "このコレクションはどの団体にも所属していません。"
         not_on_shelf: "そのパズルは団体のコレクションにありません。"
         loans_can_not_go_back: "管理者がこのコレクションのパズルを個人でも貸し出しています。先にその返却を記録してください。"
+        lent_out_already: "このパズルは今 %name% が持っています。先に返却を記録してから借りてください。"
     flash:
         attach: "コレクションは団体のものになりました。"
         detach: "コレクションは管理者自身のものに戻りました。"
@@ -24684,6 +24685,9 @@ organization_collection:
         who_help: "アカウントがない人は、名前を入力してください。"
         as_typed: "入力した内容を使う"
         myself: "自分で借りる"
+        out: "今は %name% が持っています。"
+        you_have_it: "今はあなたが持っています。"
+        out_hands_over: "別の人に貸すと、その人に引き継がれます。"
         borrowed_flash: "%organization% からパズルを借りました。"
         returned_flash: "%organization%のコレクションに戻りました。"
         returned_button: "返却済み"

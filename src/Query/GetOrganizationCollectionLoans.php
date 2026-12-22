@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Results\ClubLoanHolder;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -59,11 +60,31 @@ SQL, ['collectionId' => $collectionId, 'holderId' => $holderId, 'organizationId'
 
     /**
      * The club's open loans that go back to the holder when the collection is detached: the puzzle is in this
-     * collection and in no other collection of the organization.
+     * collection and in no other collection of the organization. Not those the holder has at home themselves
+     * (endingOnDetach()).
      *
      * @return list<string>
      */
-    public function movingOnDetach(string $collectionId, string $organizationId): array
+    public function movingOnDetach(string $collectionId, string $organizationId, string $holderId): array
+    {
+        return $this->leavingWith($collectionId, $organizationId, $holderId, 'lp.current_holder_player_id IS DISTINCT FROM CAST(:holderId AS uuid)');
+    }
+
+    /**
+     * Of the club's loans leaving with the collection those its holder borrowed (O20): nobody lends to themselves, so
+     * detaching ends them.
+     *
+     * @return list<string>
+     */
+    public function endingOnDetach(string $collectionId, string $organizationId, string $holderId): array
+    {
+        return $this->leavingWith($collectionId, $organizationId, $holderId, 'lp.current_holder_player_id = CAST(:holderId AS uuid)');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function leavingWith(string $collectionId, string $organizationId, string $holderId, string $whoHasIt): array
     {
         /** @var list<string> $ids */
         $ids = $this->database->executeQuery(<<<SQL
@@ -78,8 +99,9 @@ WHERE lp.organization_id = :organizationId
             AND other_collection.id <> :collectionId
             AND other.puzzle_id = lp.puzzle_id
     )
+    AND {$whoHasIt}
 ORDER BY lp.id
-SQL, ['collectionId' => $collectionId, 'organizationId' => $organizationId])->fetchFirstColumn();
+SQL, ['collectionId' => $collectionId, 'organizationId' => $organizationId, 'holderId' => $holderId])->fetchFirstColumn();
 
         return $ids;
     }
@@ -90,7 +112,7 @@ SQL, ['collectionId' => $collectionId, 'organizationId' => $organizationId])->fe
      */
     public function blockingDetach(string $collectionId, string $organizationId, string $holderId): int
     {
-        $moving = $this->movingOnDetach($collectionId, $organizationId);
+        $moving = $this->movingOnDetach($collectionId, $organizationId, $holderId);
 
         if ($moving === []) {
             return 0;
@@ -163,6 +185,32 @@ SQL,
         )->fetchFirstColumn();
 
         return $lent;
+    }
+
+    /**
+     * Who has a puzzle of this collection the organization has lent out - null: it is at home, or not in the collection.
+     * For whoever may lend it, like teamStatuses().
+     */
+    public function whoHas(string $organizationId, string $collectionId, string $puzzleId): null|ClubLoanHolder
+    {
+        /** @var array{player_id: null|string, name: null|string, code: null|string}|false $row */
+        $row = $this->database->executeQuery(<<<SQL
+SELECT holder.id AS player_id, COALESCE(holder.name, lp.current_holder_name) AS name, holder.code
+FROM lent_puzzle lp
+LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
+WHERE lp.organization_id = :organizationId
+    AND lp.puzzle_id = :puzzleId
+    AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = lp.puzzle_id)
+SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puzzleId' => $puzzleId])->fetchAssociative();
+
+        if ($row === false) {
+            return null;
+        }
+
+        return new ClubLoanHolder(
+            playerId: $row['player_id'],
+            name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : ($row['name'] ?? ''),
+        );
     }
 
     /**

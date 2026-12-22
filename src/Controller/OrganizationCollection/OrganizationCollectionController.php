@@ -114,7 +114,7 @@ final class OrganizationCollectionController extends AbstractController
             'is_holder' => $isHolder,
             'holder_name' => PlayerDisplayName::of($collection->player->name, $collection->player->code),
             'team' => $this->teamChoices($organization, $holderId),
-            'loans_going_back' => count($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId)),
+            'loans_going_back' => count($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId, $holderId)),
             'loans_blocking' => $this->getOrganizationCollectionLoans->blockingDetach($collectionId, $organizationId, $holderId),
         ]);
     }

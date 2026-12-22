@@ -51,7 +51,8 @@ readonly final class LendOrganizationPuzzlesHandler
 
     /**
      * @throws CollectionNotFound not on the team (any more)
-     * @throws OrganizationCollectionNotPossible a puzzle is in none of the organization's collections
+     * @throws OrganizationCollectionNotPossible a puzzle is in none of the organization's collections, or the acting player
+     *         would borrow one that is lent out
      * @throws PlayerNotFound
      * @throws PuzzleNotFound
      * @throws PuzzleNotRevealedYet
@@ -77,12 +78,22 @@ readonly final class LendOrganizationPuzzlesHandler
         $borrowerName = $borrower === null ? $message->borrowerName : null;
         $actingPlayerId = Uuid::fromString($message->actingPlayerId);
         $now = $this->clock->now();
+        $lending = [];
 
         foreach ($puzzleIds as $puzzleId) {
             $puzzle = $this->puzzleRepository->get($puzzleId);
             $this->secretPuzzleAccess->assertPuzzleWritableBy($puzzle, $message->actingPlayerId);
-
             $loan = $this->lentPuzzleRepository->findByOrganizationAndPuzzle($organization, $puzzle);
+
+            // "Borrow it myself" from a page that is out of date: whoever has the puzzle would lose it without a word
+            if ($loan !== null && $borrower?->id->equals($actingPlayerId) === true) {
+                throw OrganizationCollectionNotPossible::lentOutAlready();
+            }
+
+            $lending[] = [$puzzle, $loan];
+        }
+
+        foreach ($lending as [$puzzle, $loan]) {
             $type = TransferType::InitialLend;
             $previousHolder = null;
             $previousHolderName = null;

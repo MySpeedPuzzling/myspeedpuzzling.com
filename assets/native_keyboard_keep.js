@@ -7,8 +7,9 @@
  */
 
 // The forms whose field and button belong together: the comment composer and its in-place edit, the answer composer,
-// the ask / tip / edit form (classes the templates already carry: the web output stays byte-identical)
-export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form';
+// the ask / tip / edit form (classes the templates already carry: the web output stays byte-identical). Any other short
+// form at the end of a page of its own gets the class `keyboard-keep` (the admin pages' second factor)
+export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form, .keyboard-keep';
 
 // A web modal scrolls its own box (and iOS keeps its field in view there); scrolling the window would move the page
 // behind it (keyboard.md "Fix"). The multiscan tray's own bottom sheets too ("Puzzle not found" with its catalogue

@@ -228,6 +228,10 @@ disconnect. Selected by the classes the templates already carry: the web's HTML 
 (`KeyboardFocus` + Chromium do it; the walk found its composers fine). Tests: `NativeKeyboardKeepScriptTest` (jsdom, a
 fake visual viewport).
 
+**Any other short form (2026-12-22):** the admin pages' two-factor field and button stayed under the keyboard in the iOS
+app, with nothing to scroll (Jan, on his phone) - the same cause. A form that ends a page of its own gets the class
+`keyboard-keep`; `NativeKeyboardKeepScriptTest::testAMarkedFormComesUpWithItsButton`.
+
 **Device re-check 2026-12-12** (iOS 27.2 simulator, Debug build, local dev at e7b46cd06): composer, edit, answer, ask and
 tip all clear the bar (18-39 pt), no spacer left after the keyboard closes, the web modal unchanged - pass.
 

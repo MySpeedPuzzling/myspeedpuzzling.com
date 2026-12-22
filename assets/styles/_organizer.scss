@@ -1119,7 +1119,8 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 
     @include media-breakpoint-up(md) {
-        > :last-child {
+        // (never the empty place of a status: it would narrow the line and wrap the buttons)
+        > :last-child:not(.mng-moved) {
             margin-right: -.625rem;
         }
     }

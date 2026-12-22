@@ -18,25 +18,26 @@
 {% macro round(round, hint) %}
     {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
     {%- set team = round.category.vars.value == 'team' -%}
-    <section class="mng-card wz-q" data-evening-round>
+    {#- Labels as the series' round rows: short, no "Required" marks - every field of a row is needed -#}
+    <section class="mng-card wz-q wz-q--wide" data-evening-round>
         <div class="ev-round-row has-labels" {{ start_time_hint.controller(hint) }}>
             <div class="ev-round-row-category">
-                {{ form_label(round.category) }}
+                <label class="form-label" for="{{ round.category.vars.id }}">{{ 'event_wizard.puzzle.who_competes'|trans }}</label>
                 {{ form_widget(round.category) }}
             </div>
             <div class="ev-round-row-time" data-controller="datepicker">
-                {{ form_label(round.startTime) }}
+                <label class="form-label" for="{{ round.startTime.vars.id }}">{{ 'event_wizard.basics.start_time'|trans }}</label>
                 {{ form_widget(round.startTime) }}
             </div>
             <div class="ev-round-row-limit">
-                {{ form_label(round.minutesLimit) }}
+                <label class="form-label" for="{{ round.minutesLimit.vars.id }}">{{ 'event_wizard.review.time_limit'|trans }}</label>
                 <div class="input-group">
                     {{ form_widget(round.minutesLimit) }}
                     <span class="input-group-text">{{ 'event_wizard_series.dates.minutes_short'|trans }}</span>
                 </div>
             </div>
             <div class="ev-round-row-team" data-evening-team-size{% if not team %} hidden{% endif %}>
-                {{ form_label(round.teamSize) }}
+                <label class="form-label" for="{{ round.teamSize.vars.id }}">{{ 'event_wizard.puzzle.team_size'|trans }}</label>
                 {{ form_widget(round.teamSize) }}
             </div>
             <div class="ev-round-row-remove">
@@ -72,14 +73,12 @@
         {{ form_widget(form.draftId) }}
         {{ form_errors(form) }}
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-body">
-                {{ form_row(form.name) }}
-                <div class="mng-field-narrow">
-                    {{ include('event_wizard/_date_field.html.twig', {field: form.day, required: true}, with_context = false) }}
-                </div>
+        <section class="mng-card wz-q wz-q--wide">
+            <div class="wz-fields">
+                {{ form_row(form.name, {row_attr: {class: 'mb-0'}}) }}
+                {{ include('event_wizard/_date_field.html.twig', {field: form.day, required: true}, with_context = false) }}
                 {% if form.timezone is defined %}
-                    <div class="mng-field-narrow mt-3">{{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}</div>
+                    {{ form_row(form.timezone, {row_attr: {class: 'mb-0'}}) }}
                 {% endif %}
             </div>
         </section>

@@ -231,7 +231,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         // A start that has passed already is the row's mistake
         $this->browser->request('POST', self::URL, $this->fields($draftId, [
             ['category' => 'solo', 'startTime' => '00:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''],
-        ], day: (new \DateTimeImmutable('now', new \DateTimeZone('America/New_York')))->setTimestamp(TestClock::timestamp())->format('d.m.Y')));
+        ], day: TestClock::now()->setTimezone(new \DateTimeZone('America/New_York'))->format('d.m.Y')));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-evening-round]', 'This start has already passed');
 

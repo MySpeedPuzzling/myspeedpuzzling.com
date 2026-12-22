@@ -360,17 +360,19 @@ final class EventWizardOnlineEveningController extends AbstractController
             );
         }
 
-        // The venue's proposals (what "Online timing for all dates" and the Extras step propose), never asked here: results
-        // recorded automatically, live video with the camera while the server has it, the participants not seeing each other
+        // The venue's proposals (the same object "Online timing for all dates" and the Extras step read), never asked here:
+        // results recorded automatically, live video with the camera while the server has it
         $camera = $data->cameraMode === OnlineCameraMode::Required;
+        $proposed = OnlineRoundSettingsFormData::proposed(true);
+        $video = $camera && $this->liveVideoSettings->isAvailable();
         $onlineTiming = new SaveEventWizardExtras(
             competitionId: $competitionId,
             enableOnlineRounds: array_map(static fn (AddCompetitionRound $round): EnableOnlineRound => new EnableOnlineRound($competitionId, $round->roundId->toString(), $playerId), $rounds),
             onlineCameraMode: $camera ? OnlineCameraMode::Required : null,
             enableOnlineJoin: new EnableOnlineJoin($competitionId),
-            onlineConfirmation: OnlineConfirmation::Automatic,
-            onlineVideo: $camera && $this->liveVideoSettings->isAvailable() && OnlineRoundSettingsFormData::proposed(true)->videoEnabled,
-            onlineSeeEachOther: false,
+            onlineConfirmation: $proposed->confirmation ?? OnlineConfirmation::Automatic,
+            onlineVideo: $video && $proposed->videoEnabled,
+            onlineSeeEachOther: $video && $proposed->participantsSeeEachOther,
         );
 
         return new SetUpOnlineEvening(

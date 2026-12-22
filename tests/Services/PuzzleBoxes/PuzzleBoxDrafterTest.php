@@ -36,6 +36,10 @@ final class PuzzleBoxDrafterTest extends TestCase
             'Reindeer Advent Calendar', 10,
             ['Reindeer Advent Calendar Day 1 | Day 1', 'Reindeer Advent Calendar - Day 2 | Day 2', 'Reindeer Advent Calendar Day 10 | Day 10', 'Advent Calendar Reindeer! = all'],
         ];
+        yield 'one day twice is one day' => [
+            ['Reindeer Day 1' => 54, 'Reindeer Day 2' => 54, 'Reindeer - Day 2' => 54],
+            'Reindeer', 2, ['Reindeer Day 1 | Day 1', 'Reindeer - Day 2 | Day 2', 'Reindeer Day 2 | Day 2'],
+        ];
         yield 'a number at the end' => [
             ['Donuts: 11' => 50, 'Donuts: 2' => 50],
             'Donuts', 11, ['Donuts: 2 | 2', 'Donuts: 11 | 11'],

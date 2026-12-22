@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
 /**
  * The place of one puzzle in a box (docs/features/multi-box/README.md). A puzzle can be in several boxes. Changed in
@@ -50,6 +51,11 @@ class PuzzleBoxItem
         #[Column(options: ['default' => false])]
         public bool $wholeAsOne = false,
     ) {
+    }
+
+    public function place(): PuzzleBoxPlace
+    {
+        return new PuzzleBoxPlace($this->puzzle->id->toString(), $this->label, $this->wholeAsOne);
     }
 
     public function change(int $position, null|string $label, bool $wholeAsOne): void

@@ -168,6 +168,7 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $secret = 'Kept secret by the event';
         $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::B, self::C]);
         $this->database->executeStatement('DELETE FROM puzzle_change_request');
+        $this->database->executeStatement('DELETE FROM puzzle_merge_request');
         $this->database->executeStatement('UPDATE puzzle SET name = :name, approved = false, hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id", ['name' => $secret, 'id' => self::B]);
         TestingLogin::asPlayer($this->browser, self::MODERATOR);
 
@@ -178,6 +179,7 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $url = '/en/puzzle/' . self::A . '/report-duplicate';
         $token = $this->browser->request('GET', '/en/puzzle/' . self::A . '/suggest-change')->filter('form[action="' . $url . '"] input[name$="[_token]"]')->attr('value');
         $this->browser->request('POST', $url, ['report_duplicate_puzzle_form' => ['selectedPuzzleId' => self::B, '_token' => $token]]);
+        self::assertResponseStatusCodeSame(404);
         self::assertStringNotContainsString($secret, (string) $this->browser->getResponse()->getContent());
 
         $this->browser->request('GET', '/admin/puzzle-boxes/box/' . $boxId);

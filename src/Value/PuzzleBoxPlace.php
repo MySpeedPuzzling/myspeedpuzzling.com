@@ -21,6 +21,25 @@ readonly final class PuzzleBoxPlace
     }
 
     /**
+     * How many puzzles these are in the box - "Day 4" twice is one day the catalogue has twice, all as one is none.
+     *
+     * @param list<self> $places
+     */
+    public static function countInside(array $places): int
+    {
+        $inside = [];
+
+        foreach ($places as $place) {
+            if ($place->wholeAsOne === false) {
+                $number = preg_match('/\d+/', $place->label ?? '', $match) === 1 ? (int) $match[0] : null;
+                $inside[$number ?? $place->label ?? $place->puzzleId] = true;
+            }
+        }
+
+        return count($inside);
+    }
+
+    /**
      * "Day 3" before "Day 12", all as one last - left as they are when one of them has no number.
      *
      * @param list<self> $places

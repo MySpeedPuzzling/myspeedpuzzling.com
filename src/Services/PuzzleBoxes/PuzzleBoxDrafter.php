@@ -35,14 +35,16 @@ final class PuzzleBoxDrafter
             [$a->puzzleId === $wholeId, $numbers[$a->puzzleId] ?? PHP_INT_MAX] <=> [$b->puzzleId === $wholeId, $numbers[$b->puzzleId] ?? PHP_INT_MAX]
             ?: strnatcasecmp($a->name, $b->name));
 
+        $places = array_map(static fn (PuzzleToBox $puzzle): PuzzleBoxPlace => new PuzzleBoxPlace(
+            puzzleId: $puzzle->puzzleId,
+            label: isset($labels[$puzzle->puzzleId]) ? mb_substr($labels[$puzzle->puzzleId], 0, PuzzleBoxItem::LABEL_MAX_LENGTH) : null,
+            wholeAsOne: $puzzle->puzzleId === $wholeId,
+        ), $puzzles);
+
         return new PuzzleBoxDraft(
             name: mb_substr(self::sharedName($inside), 0, PuzzleBox::NAME_MAX_LENGTH),
-            places: array_map(static fn (PuzzleToBox $puzzle): PuzzleBoxPlace => new PuzzleBoxPlace(
-                puzzleId: $puzzle->puzzleId,
-                label: isset($labels[$puzzle->puzzleId]) ? mb_substr($labels[$puzzle->puzzleId], 0, PuzzleBoxItem::LABEL_MAX_LENGTH) : null,
-                wholeAsOne: $puzzle->puzzleId === $wholeId,
-            ), $puzzles),
-            puzzlesCount: min(PuzzleBox::MAX_PUZZLES, max(2, count($inside), self::howMany($puzzles), ...array_values($numbers))),
+            places: $places,
+            puzzlesCount: min(PuzzleBox::MAX_PUZZLES, max(2, PuzzleBoxPlace::countInside($places), self::howMany($puzzles), ...array_values($numbers))),
         );
     }
 

@@ -89,13 +89,12 @@ readonly final class ConfirmPuzzleBoxSuggestionHandler
             ));
         } else {
             $box = $this->puzzleBoxRepository->get($message->existingBoxId);
-            $inside = count(array_filter($message->places, static fn (PuzzleBoxPlace $place): bool => $place->wholeAsOne === false));
             $this->messageBus->dispatch(new EditPuzzleBox(
                 boxId: $message->existingBoxId,
                 moderatorId: $message->moderatorId,
                 name: $message->name,
                 places: $message->places,
-                puzzlesCount: $message->puzzlesCount ?? max($box->puzzlesCount, $inside),
+                puzzlesCount: $message->puzzlesCount ?? max($box->puzzlesCount, PuzzleBoxPlace::countInside($message->places)),
                 eans: EanList::fromStored($box->ean)->codes(),
                 shownPuzzleIds: $message->shownPuzzleIds,
             ));

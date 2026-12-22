@@ -13,7 +13,7 @@ Status: **planned** (scope confirmed by Jan 2026-07-31). Follow-up to the Auth0 
 | Instagram login | **NO — not technically possible.** Meta shut down the Instagram Basic Display API (Dec 2024); Instagram has no OIDC identity provider. Facebook Login is Meta's offering. |
 | Admin per-user login history view | Not now (future — trivial once audit log exists) |
 | New-device alert emails | Not now |
-| 2FA (TOTP), GeoIP enrichment, HIBP warn-at-login | Not now |
+| 2FA (TOTP) for players, GeoIP enrichment, HIBP warn-at-login | Not now |
 | Storage | **Postgres**, same DB. At ~10k users we expect 1–2k auth events/day — a few MB/year. A plain indexed table + retention prune beats any separate store (ClickHouse/Loki = ops burden for zero benefit at this scale), stays joinable to `user_account`, and rides the existing backup pipeline. |
 
 ## Account e-mail is the single source of truth (2026-09-23)
@@ -31,13 +31,40 @@ dropped the column for good (`Version20260923182210`, `ALTER TABLE player DROP e
 
 ## What already exists (do NOT rebuild)
 
-- **Rate limiting** (`config/packages/rate_limiter.php`): login 5/min per email+IP + 100/min per IP (in `LoginFormAuthenticator`, deliberately NOT firewall-level `login_throttling` — see comments there), sign-in-link and password-reset requests 3/15min + 20/h, registration limits. This already covers brute force.
+- **Rate limiting** (`config/packages/rate_limiter.php`): login 5/min per email+IP + 100/min per IP (in `LoginFormAuthenticator`, deliberately NOT firewall-level `login_throttling` — see comments there), sign-in-link and password-reset requests 3/15min + 20/h, registration limits. These cover a minute or so; slow and spread-out guessing: "Password guessing" below.
 - **`AuthenticationAuditSubscriber`** (`src/EventSubscriber/AuthenticationAuditSubscriber.php`): Monolog lines for login success/failure/logout on the `main` firewall, writes `user_account.last_login_at` (documented flush exception D10). The gap: log lines are ephemeral (container logs/Sentry) — not queryable per user.
 - **`email_audit_log`**: every outgoing email with SMTP status, bodies, bounce columns.
 - **PAT / OAuth2 tokens**: `last_used_at` tracked.
 - **`UserAccount`**: `password` is already nullable (sign-in-link-only accounts exist) — social-only accounts fit the existing model without schema surgery.
 
 ---
+
+## Password guessing (2026-12-22)
+
+The per-minute limits let two things through: many IPs guessing one account (no limit counted per account alone), and one
+patient IP (5 a minute = 7,200 a day). `PasswordGuessGuard` counts **wrong passwords only**, in fixed windows:
+
+| Counter | Hour | Day | Real people's maximum, 30 days before |
+|---|---|---|---|
+| typed address, from anywhere | 20 | 40 | 11 / 15 |
+| IP (IPv6: its /64) | 100 | 300 | 16 / 16 (room for a venue's NAT) |
+
+- **Used up = the login form asks for Turnstile, never a lock-out** - otherwise anybody could lock a player out by typing
+  their address. Without a passed check the password is not looked at (`LoginCheckRequired`), and that attempt is not
+  counted as a wrong password. The e-mailed sign-in code and social sign-in are not affected.
+- An unknown address behaves the same, so the check never tells whether an account exists.
+- Cloudflare's siteverify not answering (no connection, 5xx - never a 4xx, which a visitor's token could cause) lets the password through (the per-minute limits still hold). The widget not
+  loading keeps the button disabled; the page then points to the sign-in code.
+- One `warning` (= Sentry issue) per counter and window when it runs out, at most 5 an hour for the whole site.
+- The store review accounts (`StoreReviewAccount`) are neither counted nor asked: Google Play's test robot types hundreds
+  of wrong passwords a day into them, and a reviewer must not meet the check for it. Their passwords are random.
+- Change password / Change email: 10 wrong current passwords an hour per account, shared by both pages
+  (`current_password_wrong`), then refused.
+- New passwords: `NotCommonPassword`, a short fixed list plus one character repeated. No strength estimator, no breach
+  lookup (decision of 2026-07-30 stands).
+- Open: `docs/TODO.md` "Password guessing".
+
+The admin pages also ask for a second factor: [`admin-two-factor.md`](admin-two-factor.md).
 
 ## Workstream A — Auth audit trail
 

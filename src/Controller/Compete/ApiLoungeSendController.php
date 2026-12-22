@@ -38,6 +38,8 @@ final class ApiLoungeSendController extends AbstractController
         [$access, $day, $body] = $write;
         $id = $body['id'] ?? null;
         $text = $body['text'] ?? null;
+        // A table's chat (F3): `tableId` of the table they sit at
+        $tableId = is_string($body['tableId'] ?? null) ? $body['tableId'] : null;
 
         if (!is_string($id) || !is_string($text)) {
             return $this->lounge->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
@@ -54,6 +56,7 @@ final class ApiLoungeSendController extends AbstractController
             participantId: $access->participant->id->toString(),
             hostPlayerId: null,
             text: $text,
+            tableId: $tableId,
         ), ['id' => strtolower($id)]);
 
         if ($new instanceof JsonResponse) {
@@ -61,7 +64,7 @@ final class ApiLoungeSendController extends AbstractController
         }
 
         if ($new === true) {
-            $this->signal->chatChanged($day);
+            $this->signal->chatChanged($day, $tableId);
         }
 
         return $this->lounge->json(['id' => strtolower($id), 'done' => true]);

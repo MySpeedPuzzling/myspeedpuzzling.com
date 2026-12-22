@@ -50,10 +50,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class PlayerResultsInsightsEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use QueryCountAssertions;
 
     /** @var list<string> the result fields before the insight objects were added - must stay byte-identical */
-    private const array ORIGINAL_RESULT_KEYS = ['time_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'time_seconds', 'finished_at', 'first_attempt', 'puzzle_image', 'comment'];
+    private const array ORIGINAL_RESULT_KEYS = ['time_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'time_seconds', 'finished_at', 'first_attempt', 'puzzle_image', 'puzzle_image_url', 'comment'];
 
     public function testExistingFieldsAreUnchangedAndTheInsightObjectsAreAppended(): void
     {
@@ -88,7 +89,7 @@ final class PlayerResultsInsightsEndpointTest extends WebTestCase
         $this->assertIsString($result['finished_at']);
         $this->assertNotFalse(DateTimeImmutable::createFromFormat(DATE_ATOM, $result['finished_at']));
         $this->assertFalse($result['first_attempt']);
-        $this->assertNull($result['puzzle_image']);
+        self::assertImage(null, $result, 'puzzle_image');
         $this->assertNull($result['comment']);
     }
 
@@ -185,8 +186,8 @@ final class PlayerResultsInsightsEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $response = $this->decode($browser);
 
-        $this->assertNull($this->resultByTimeId($response, PuzzleSolvingTimeFixture::TIME_08)['puzzle_image']);
-        $this->assertSame('puzzles/test/other.jpg', $this->resultByTimeId($response, PuzzleSolvingTimeFixture::TIME_01)['puzzle_image']);
+        self::assertImage(null, $this->resultByTimeId($response, PuzzleSolvingTimeFixture::TIME_08), 'puzzle_image');
+        self::assertImage('puzzles/test/other.jpg', $this->resultByTimeId($response, PuzzleSolvingTimeFixture::TIME_01), 'puzzle_image');
     }
 
     /**

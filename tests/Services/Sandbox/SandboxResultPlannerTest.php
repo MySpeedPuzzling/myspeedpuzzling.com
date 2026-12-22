@@ -94,6 +94,21 @@ final class SandboxResultPlannerTest extends TestCase
         }
     }
 
+    /**
+     * The add-time handler refuses the same result saved twice within seconds (GetRecentIdenticalSolvingTime) - and one
+     * run saves all of its results at once. One player on one puzzle draws the same seconds again and again
+     */
+    public function testRecentResultsAreNeverTheSameResultTwice(): void
+    {
+        $planner = new SandboxResultPlanner(new MockClock(self::NOW));
+
+        $results = $planner->recent([self::players()[0]], [self::puzzles()[0]], static fn (string $playerId): array => [], 300, 11);
+
+        $seconds = array_map(static fn (SandboxPlannedResult $result): int => $result->seconds, $results);
+        self::assertCount(300, $seconds);
+        self::assertSame($seconds, array_values(array_unique($seconds)));
+    }
+
     public function testNothingToPlanWithoutPlayersOrPuzzles(): void
     {
         $planner = new SandboxResultPlanner(new MockClock(self::NOW));

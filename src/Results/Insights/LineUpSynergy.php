@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\Insights;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\SynergyVerdict;
 
 /**
@@ -35,7 +36,28 @@ readonly final class LineUpSynergy
         /** c × D ÷ R in seconds: a first try of an average puzzle of $piecesCount pieces; null with a guest or a member without a pace */
         public null|int $ruleSeconds,
         public int $piecesCount,
+        /** When they last finished a puzzle together */
+        public null|DateTimeImmutable $lastTogetherAt = null,
+        /** Kept out of the viewer's shortcuts (PuzzlingTeamArchive): listed last */
+        public bool $archived = false,
     ) {
+    }
+
+    /**
+     * What the list's search looks through: the team's name and everybody the viewer may see (a hidden one never)
+     */
+    public function searchText(): string
+    {
+        $words = [$this->teamName];
+
+        foreach ($this->partners as $partner) {
+            if ($partner->hidden === false) {
+                $words[] = $partner->guestName ?? $partner->name;
+                $words[] = $partner->code !== null ? '#' . strtoupper($partner->code) : null;
+            }
+        }
+
+        return implode(' ', array_filter($words, static fn (null|string $word): bool => $word !== null && $word !== ''));
     }
 
     public function isFaster(): bool

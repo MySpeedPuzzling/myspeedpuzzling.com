@@ -34,7 +34,9 @@ use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Results\VenueGuestTeams;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamNames;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
@@ -47,8 +49,12 @@ use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
+use SpeedPuzzling\Web\Value\VenueCheckInVia;
+use SpeedPuzzling\Web\Value\VenueDoorCredentials;
+use SpeedPuzzling\Web\Value\VenueDoorWho;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -56,10 +62,14 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * A check-in at an organisation's online venue (docs/features/online-competitions/venue.md §3). Runs under the event's
  * participants lock and decides everything before the first write - a refusal (VenueCheckInRefused) leaves the event as
  * it was:
- * 1. the venue is open and the passcode is its current one - one refusal for both (`door`); the event is one the venue
- *    checks people in to now (GetVenueEvents: the organisation's, public, online, in its window). The same form sent
- *    twice (a double tap) ends here with the outcome of its first request (VenueCheckInRepeat);
- * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did);
+ * 1. the door (venue.md §3 "As built: the door"): the venue is open - whatever the event's door - and, where the door asks
+ *    this person for the passcode (VenueDoor: recognised = a host, a proven place, a remembered device or account, the
+ *    QR code's key), the passcode is its current one - one refusal for all of it (`door`); a wrong door key is no
+ *    passcode, so it is refused the same. The event is one the venue checks people in to now (GetVenueEvents: the
+ *    organisation's, public, online, in its window). A door for accounts only refuses every guest (`account_required`).
+ *    The same form sent twice (a double tap) ends here with the outcome of its first request (VenueCheckInRepeat);
+ * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did) - at a
+ *    door for the list only it must name somebody on the list, else `not_on_list` and nobody is asked;
  * 3. a signed-in player linked to a participant of the event who is going is in at once when that link is proven
  *    (CompetitionParticipant::isProvenToBeThePlayers()). A name they only picked from the list ("This is me") is nobody's
  *    proof and never hands out the personal link, and neither does a participant whose last check-in a host took back
@@ -68,20 +78,33 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    people (VenueNameMatcher). **Exactly one free exact match** (not linked to an account, not used, going) is in at
  *    once - and only for a guest. Anything else that matches - linked, used, several, or only similar - is a request:
  *    the passcode is known to every buyer of a puzzle, so a name alone never opens an account holder's entry;
- * 5. no match at all: a new participant through the join link's own handler (JoinOnlineRoundHandler, called in this
- *    transaction - its every check runs before its first write) while the event's join link is on, a solo round takes
- *    people by it (OnlineJoinWindow) and the event does not manage registration; otherwise a request.
+ * 5. no match at all - by the door's "Who can take part" (VenueDoorWho): only the list = refused with a neutral line
+ *    (`not_on_list`), nobody is asked; the list and whom a host lets in = a request; anyone with the address = a new
+ *    participant through the join link's own handler (JoinOnlineRoundHandler, called in this transaction - its every
+ *    check runs before its first write) while the event's join link is on, a solo round takes people by it
+ *    (OnlineJoinWindow) and the event does not manage registration; otherwise a request. Partners' names make people
+ *    nobody had on the list only at such an open door that takes guests ($newPeopleLeft 0 otherwise: a host confirms).
  * 6. the partners named for pair and team rounds (venue-parts.md §9, VenueTeamPlanner): worked out for every round before
  *    the first write; the clear pairs/teams are made with the check-in (VenueTeamWriter). **A partner's unclear name never
  *    keeps the person at the door**: whoever has a place here (on the list, or a round that takes them alone) is in at
  *    once, and a host answers for that round later (`partnersToConfirm`, ConfirmVenuePartners). Only an event whose rounds
  *    open by link are for pairs and teams takes a new person together with a partner - without a clear one they wait.
  * In = a personal link (given when missing), `checkedInAt` set (after any join - register() empties it) and the record
- * `admitted`. A request = the record `pending` with the waiting browser's secret.
+ * `admitted`. A request = the record `pending` with the waiting browser's secret. A guest's name waits once at the event
+ * (the same browser gets its request back, another one `name_waiting` - after NAME_HELD_FOR_SECONDS it takes the old
+ * one's place), a browser asking for another name withdraws its earlier request (a guard: the page sends a waiting browser
+ * to its waiting page first), and the guests' queue holds at most max(MIN_PENDING_CAP, 2 × the people going) - beyond,
+ * or past the address's `online_venue_requests` limit, `too_many`. Signed-in players' requests are outside that queue.
  */
 #[AsMessageHandler]
 readonly final class CheckInToVenueHandler
 {
+    /** The fewest waiting guest check-ins an event's queue holds - a real evening of 150 people stays far below its 300 */
+    public const int MIN_PENDING_CAP = 50;
+
+    /** How long a guest's waiting request holds its name against another browser's - after that a new one takes its place */
+    public const int NAME_HELD_FOR_SECONDS = 600;
+
     public function __construct(
         private OnlineVenueRepository $venueRepository,
         private CompetitionRepository $competitionRepository,
@@ -103,6 +126,10 @@ readonly final class CheckInToVenueHandler
         private GetVenueFormPlacements $getVenueFormPlacements,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private VenueDoor $door,
+        private RateLimiterFactoryInterface $onlineJoinIpLimiter,
+        private RateLimiterFactoryInterface $onlineJoinEventLimiter,
+        private RateLimiterFactoryInterface $onlineVenueRequestsLimiter,
     ) {
     }
 
@@ -116,8 +143,19 @@ readonly final class CheckInToVenueHandler
         // As it is now: the page loaded it before the lock, the passcode may have changed or the venue closed since
         $this->venueRepository->refresh($venue);
 
-        // 1. The door - an open venue and its current passcode; one answer for both
-        if ($venue->isOpen === false || $venue->passcodeMatches($message->passcode) === false) {
+        // 1. The door - an open venue, whatever the event's door, then the passcode wherever it asks one; one answer for both
+        if ($venue->isOpen === false) {
+            throw new VenueCheckInRefused(VenueCheckInRefusal::Door);
+        }
+
+        $competition = $this->competitionRepository->get($message->competitionId);
+        // Its own door as it is now, and every row the door reads (fresh) - the page asked the door before the lock
+        $this->competitionRepository->refresh($competition);
+        $policy = $venue->doorOf($competition);
+        $credentials = new VenueDoorCredentials($message->passcode, $message->doorKey, $message->playerId, $message->host, $message->rememberedCheckInId, $message->rememberedSince);
+        $door = $this->door->assess($venue, $policy, $competition->id->toString(), $credentials, $now, fresh: true);
+
+        if ($this->door->opens($venue, $door, $credentials) === false) {
             throw new VenueCheckInRefused(VenueCheckInRefusal::Door);
         }
 
@@ -125,7 +163,14 @@ readonly final class CheckInToVenueHandler
             throw new VenueCheckInRefused(VenueCheckInRefusal::NotNow);
         }
 
-        $competition = $this->competitionRepository->get($message->competitionId);
+        // An account only: every guest path is closed
+        if ($message->playerId === null && $policy->takesGuests() === false) {
+            throw new VenueCheckInRefused(VenueCheckInRefusal::AccountRequired);
+        }
+
+        $via = VenueCheckInVia::of($policy, $door->proof);
+        // People nobody had on the list come from partners' names only through an open door
+        $newPeopleLeft = $policy->who === VenueDoorWho::Anyone && $policy->takesGuests() ? $message->newPeopleLeft : 0;
         $player = $message->playerId !== null ? $this->playerRepository->get($message->playerId) : null;
         $typedName = $player !== null ? PlayerDisplayName::of($player->name, $player->code) : self::checkedName($message->typedName);
         $insteadOf = VenueCheckInRepeat::normalized($message->insteadOfName);
@@ -160,11 +205,18 @@ readonly final class CheckInToVenueHandler
             }
         }
 
-        // 2. Playing instead of somebody - always the host's decision
+        // 2. Playing instead of somebody - always the host's decision; at a door for the list only, instead of somebody on it
+        // (a name matching nobody there would be anybody's way to ask the hosts)
         if ($insteadOf !== '') {
-            $replaced = $this->nameMatcher->match($competition->id->toString(), $insteadOf)->single();
+            $insteadOfMatches = $this->nameMatcher->match($competition->id->toString(), $insteadOf);
 
-            return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now, $insteadOf, $replaced?->participantId);
+            if ($policy->who === VenueDoorWho::ListOnly && $insteadOfMatches->isEmpty()) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::NotOnList);
+            }
+
+            $replaced = $insteadOfMatches->single();
+
+            return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now, $insteadOf, $replaced?->participantId);
         }
 
         // 3. A signed-in player on the list
@@ -184,23 +236,27 @@ readonly final class CheckInToVenueHandler
                     || $this->requestRepository->wasLastTakenBack($participant->id->toString())
                     || $this->getVenueReplacement->isReplaced($participant->id->toString())
                 ) {
-                    return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
+                    return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
                 }
 
-                $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now, $message->newPeopleLeft);
+                $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now, $newPeopleLeft);
 
                 // Their account is the proof they hold this row's link (CompetitionSelfJoin::handOwnLink()'s rule)
                 $participant->confirmOnlineLink($now);
                 $this->giveTheRoundsOfANewPerson($participant, null, $now);
 
-                return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $participant, $now, created: false);
+                return $this->admit($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $participant, $now, created: false);
             }
         }
 
         // 4. The name
         $matches = $this->nameMatcher->match($competition->id->toString(), $player !== null ? ($player->name ?? '') : $typedName);
 
-        if ($player === null) {
+        // Without any secret - a door that asks nobody the passcode and recognised nothing - a typed name proves nothing at
+        // all: a place on the list is a host's decision then; a new name still joins at once (step 5)
+        $nothingProven = $door->asksPasscode === false && $door->isRecognised() === false;
+
+        if ($player === null && $nothingProven === false) {
             $free = $matches->theOneFree();
 
             if ($free !== null) {
@@ -209,27 +265,36 @@ readonly final class CheckInToVenueHandler
 
                 // Read again under the lock: somebody else may have taken it since the matcher looked
                 if ($participant->player === null && $participant->checkedInAt === null && $participant->isGoing()) {
-                    $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now, $message->newPeopleLeft);
+                    $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now, $newPeopleLeft);
                     $this->giveTheRoundsOfANewPerson($participant, $typedName, $now);
 
-                    return $this->admit($message, $formSecret, $venue, $competition, null, $typedName, $teams, $theirTeams, $participant, $now, created: false);
+                    return $this->admit($message, $via, $formSecret, $venue, $competition, null, $typedName, $teams, $theirTeams, $participant, $now, created: false);
                 }
             }
         }
 
         if ($matches->isEmpty() === false) {
-            return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $matches->single()?->participantId, $now);
+            return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $matches->single()?->participantId, $now);
         }
 
-        // 5. Nobody of that name - a new participant while the round takes people by link
-        $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $message->newPeopleLeft);
-        $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== []);
+        // 5. Nobody of that name: the door decides - turned away (only the list), the host's (the list and whom they let in),
+        // or a new participant while the round takes people by link (anyone with the address)
+        if ($policy->who === VenueDoorWho::ListOnly) {
+            throw new VenueCheckInRefused(VenueCheckInRefusal::NotOnList);
+        }
+
+        if ($policy->who === VenueDoorWho::ListAndAsked) {
+            return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
+        }
+
+        $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $newPeopleLeft);
+        $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== [], clientIp: $message->clientIp);
 
         if ($joined === null) {
-            return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
+            return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
         }
 
-        return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $joined, $now, created: true);
+        return $this->admit($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $joined, $now, created: true);
     }
 
     /**
@@ -237,7 +302,7 @@ readonly final class CheckInToVenueHandler
      * off, no solo round's joining is open, the event manages registration) or the join refused. With no solo round to join
      * somebody who comes with a partner is a new person of their pair/team round ($withPartner: the plan found it open).
      */
-    private function joinAsNew(Competition $competition, null|Player $player, string $typedName, string $locale, bool $withPartner): null|CompetitionParticipant
+    private function joinAsNew(Competition $competition, null|Player $player, string $typedName, string $locale, bool $withPartner, null|string $clientIp): null|CompetitionParticipant
     {
         if ($competition->onlineJoinToken === null || $competition->registrationManaged) {
             return null;
@@ -245,8 +310,21 @@ readonly final class CheckInToVenueHandler
 
         $soloRound = $this->openSoloRound($competition, $this->clock->now());
 
+        if ($soloRound === null && $withPartner === false) {
+            return null;
+        }
+
+        // A new participant by the door counts in the join link's own limits (OnlineJoinController shares the buckets):
+        // the venue's address is no way around them. The address anonymised as every venue limit takes it (an IPv6 client
+        // by its /64, OnlineVenueAttempts::addressOf()), so a client cannot rotate inside its own network
+        foreach ([$this->onlineJoinIpLimiter->create(OnlineVenueAttempts::addressOf($clientIp)), $this->onlineJoinEventLimiter->create($competition->id->toString())] as $limiter) {
+            if ($limiter->consume()->isAccepted() === false) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
+            }
+        }
+
         if ($soloRound === null) {
-            return $withPartner ? $this->newPerson($competition, $player, $typedName) : null;
+            return $this->newPerson($competition, $player, $typedName);
         }
 
         try {
@@ -338,6 +416,7 @@ readonly final class CheckInToVenueHandler
      */
     private function admit(
         CheckInToVenue $message,
+        VenueCheckInVia $via,
         string $formSecret,
         OnlineVenue $venue,
         Competition $competition,
@@ -368,6 +447,7 @@ readonly final class CheckInToVenueHandler
             createdAt: $now,
             waitToken: $formSecret,
             teams: $teams,
+            via: $via,
         );
         $record->admit($participant, $now, $created);
 
@@ -396,6 +476,7 @@ readonly final class CheckInToVenueHandler
      */
     private function request(
         CheckInToVenue $message,
+        VenueCheckInVia $via,
         string $formSecret,
         OnlineVenue $venue,
         Competition $competition,
@@ -407,6 +488,70 @@ readonly final class CheckInToVenueHandler
         null|string $insteadOf = null,
         null|string $replacedId = null,
     ): VenueCheckInOutcome {
+        $competitionId = $competition->id->toString();
+        /** @var array<string, OnlineCheckInRequest> $going the guest requests this one takes the place of, by id */
+        $going = [];
+
+        // A guest: one name waits once at the event, and one browser waits for one answer (its cookie holds one secret).
+        // Without it an open door - where a typed name of the list is a host's decision - would let anybody fill the
+        // hosts' queue with every name, and a host saying yes to many at once could let the wrong person in.
+        // A signed-in player's request is none of this: their account is who they are (findPendingOfPlayer() gives them
+        // theirs back), and the guests' queue never keeps them out.
+        if ($player === null) {
+            $device = $message->deviceWaitToken !== null ? $this->requestRepository->findByWaitToken($message->deviceWaitToken) : null;
+            $guests = $this->requestRepository->pendingGuestsOf($competitionId);
+
+            foreach ($guests as $waiting) {
+                if (VenueNameMatcher::areSame($waiting->typedName, $typedName) === false) {
+                    continue;
+                }
+
+                // This browser's own request of that name (its wait cookie, or the very form it was sent with): the same one
+                // again, no second row
+                $ownBrowser = ($device !== null && $waiting->id->equals($device->id)) || $waiting->waitToken === $message->waitToken;
+
+                if ($ownBrowser && $waiting->waitToken !== null) {
+                    return new VenueCheckInOutcome($waiting->id->toString(), waitToken: $waiting->waitToken);
+                }
+
+                // Somebody else's, waiting a while: no host took it up, so a name of the list is never held by whoever
+                // typed it first - this request takes its place (that browser's waiting page goes back to the form)
+                if ($now->getTimestamp() - $waiting->createdAt->getTimestamp() >= self::NAME_HELD_FOR_SECONDS) {
+                    $going[$waiting->id->toString()] = $waiting;
+
+                    continue;
+                }
+
+                // Somebody else's, just asked: never their secret - it would follow the host's yes to that person's link
+                throw new VenueCheckInRefused(VenueCheckInRefusal::NameWaiting);
+            }
+
+            // A guard of the handler: the web page never asks it - a browser that waits is sent to its waiting page first
+            // (303), where "Start over" withdraws its request before another name is typed. A direct caller of the message
+            // with a waiting browser's secret and another name still leaves one request per browser.
+            if ($device !== null && $device->isPending() && $device->player === null && $device->competition->id->equals($competition->id)) {
+                $going[$device->id->toString()] = $device;
+            }
+
+            // The guests' queue's ceiling - room for a whole evening's list twice over, never fewer than MIN_PENDING_CAP.
+            // Checked before anything changes: a refusal leaves every request as it was
+            $cap = max(self::MIN_PENDING_CAP, 2 * $this->participantRepository->countGoing($competitionId));
+
+            if (count($guests) - count($going) >= $cap) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
+            }
+
+            // ...and no address fills it: a few new guest requests per address (of IPv6 its /64) and window
+            if ($this->onlineVenueRequestsLimiter->create(OnlineVenueAttempts::addressOf($message->clientIp))->consume()->isAccepted() === false) {
+                throw new VenueCheckInRefused(VenueCheckInRefusal::TooMany);
+            }
+        }
+
+        // Another name from a browser that already waits, an old request of this name from another one: this one now
+        foreach ($going as $earlier) {
+            $earlier->withdraw($now);
+        }
+
         $this->requestRepository->save(new OnlineCheckInRequest(
             id: Uuid::fromString($message->checkInId),
             venue: $venue,
@@ -419,6 +564,7 @@ readonly final class CheckInToVenueHandler
             insteadOfName: $insteadOf,
             replaces: $replacedId !== null ? $this->participantRepository->get($replacedId) : null,
             teams: $teams,
+            via: $via,
         ));
 
         return new VenueCheckInOutcome($message->checkInId, waitToken: $formSecret);

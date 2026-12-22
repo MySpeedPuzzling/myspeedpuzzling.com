@@ -223,10 +223,11 @@ function directory(names, { state = 'ready' } = {}) {
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
     cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraAsItWas = true, cameraAgain = false, changesAtMs = null, cameraDevice = null, cameraStaysOff = null, roundVideo = true,
+    tables = [], tablesOpenable = true, table = null,
 } = {}) {
     return {
-        lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
-        me: { id: ME, refused, voice, hand, video, camera, cameraAsItWas, cameraAgain, cameraDevice, cameraStaysOff, roundVideo },
+        lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen, tables, tablesOpenable, maxTables: 25, maxSeats: 8 },
+        me: { id: ME, refused, voice, hand, video, camera, cameraAsItWas, cameraAgain, cameraDevice, cameraStaysOff, roundVideo, table },
         wall,
     };
 }
@@ -283,6 +284,7 @@ function setUpPanel({
     blockAnswers = [{ done: true }],
     blockToken = null,
     cameraAnswers = [{ done: true, status: 'on' }],
+    tableAnswers = [{ done: true, status: 'sitting' }],
     wide = false,
 } = {}) {
     const timers = fakeTimers();
@@ -290,7 +292,8 @@ function setUpPanel({
     const element = fakeElement(doc, 'div');
     // The page puts the token of "Block" only for the link's own signed-in player
     element.dataset = blockToken === null ? {} : { competeLoungeBlockToken: blockToken };
-    const log = { notices: [], venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [], camera: [], cameraDevices: [] };
+    const log = { notices: [], venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [], camera: [], cameraDevices: [], table: [] };
+    const tableQueue = [...tableAnswers];
     const cameraQueue = [...cameraAnswers];
     const reportQueue = [...reportAnswers];
     const blockQueue = [...blockAnswers];
@@ -313,8 +316,8 @@ function setUpPanel({
 
                 return next === 'offline' ? { kind: 'offline' } : { kind: 'ok', data: next };
             },
-            lounge: async ({ after }) => {
-                log.lounge.push({ at: timers.now(), after });
+            lounge: async ({ after, table = null }) => {
+                log.lounge.push({ at: timers.now(), after, table });
 
                 return { kind: 'ok', data: take(chatQueue) };
             },
@@ -323,8 +326,8 @@ function setUpPanel({
 
                 return { kind: 'ok', data: take(voiceQueue) };
             },
-            loungeSend: async ({ id, text }) => {
-                log.send.push({ id, text });
+            loungeSend: async ({ id, text, tableId = null }) => {
+                log.send.push({ id, text, tableId });
 
                 return { kind: 'ok', data: take(sendQueue) };
             },
@@ -342,6 +345,11 @@ function setUpPanel({
                 log.blocked.push({ id, csrfToken });
 
                 return { kind: 'ok', data: take(blockQueue) };
+            },
+            loungeTable: async (body) => {
+                log.table.push(body);
+
+                return { kind: 'ok', data: take(tableQueue) };
             },
             loungeCamera: async ({ action, deviceId }) => {
                 log.camera.push(action);
@@ -404,7 +412,222 @@ function talkPanel({ storage = memoryStorage(), venues = [venue()] } = {}) {
 
 // ---- scenarios
 
+// F3: a table of the lounge as the venue lists it
+const tableRef = (n, extra = {}) => ({ id: `t-${n}`, number: n, name: null, knock: false, seats: [], knocks: [], hosts: 0, closesAtMs: 9_999_999, countdownFromMs: null, ...extra });
+const ownTable = (n, extra = {}) => ({ id: `t-${n}`, status: 'sitting', knocks: [], voices: ['h:*', `v-${ID(1)}`], cameras: ['h:*', `v-${ID(1)}`], seats: {}, moderator: false, ...extra });
+const tablesPart = (element) => element.find(byClass('compete-lounge__tables'));
+const button = (root, text) => root.find((node) => node.tagName === 'button' && node.textContent === text);
+
+const tableScenarios = {
+    'F3: the tables are listed with the opener\'s name as text, Table N without one, the seats, Knock first, a moderator and a full table': async () => {
+        const { element } = await mounted({ venues: [venue({ tables: [
+            tableRef(1, { name: PAYLOAD, seats: [ID(1), ID(2)], knock: true }),
+            tableRef(2, { hosts: 1 }),
+            tableRef(3, { seats: [1, 2, 3, 4, 5, 6, 7, 8].map(ID) }),
+        ] })] });
+        const part = tablesPart(element);
+        assert.ok(part && !part.hidden, 'the tables part shows');
+        const rows = part.find(byClass('compete-lounge__table-list')).children;
+        assert.equal(rows.length, 3);
+        assert.equal(rows[0].find(byClass('compete-lounge__table-name')).textContent, 'lounge_table_named', 'the name goes into a text, never HTML');
+        assert.equal(rows[1].find(byClass('compete-lounge__table-name')).textContent, 'lounge_table_number');
+        assert.match(rows[0].find(byClass('compete-lounge__table-facts')).textContent, /lounge_table_knock_first/);
+        assert.match(rows[1].find(byClass('compete-lounge__table-facts')).textContent, /lounge_table_moderator/, '"A moderator is here" on the list too');
+        assert.equal(button(rows[0], 'lounge_table_knock').disabled, false);
+        assert.equal(button(rows[1], 'lounge_table_join').disabled, false);
+        assert.equal(button(rows[2], 'lounge_table_full').disabled, true, 'eight seats taken: no Join');
+        assert.equal(button(part, 'lounge_table_open').hidden, false, '"Open a table" while one may be opened');
+    },
+
+    'F3: "Open a table" sends the name and Knock first, the video goes to the table only after that tap, Leave brings it back to the hall': async () => {
+        const sitting = venue({ tables: [tableRef(1, { seats: [ME] })], table: ownTable(1), tablesOpenable: false });
+        const setup = await mounted({ venues: [venue(), sitting, sitting, venue()], tableAnswers: [{ done: true, status: 'sitting' }, { done: true, status: 'left' }] });
+        const { element, log, video, timers } = setup;
+        const part = tablesPart(element);
+        button(part, 'lounge_table_open').click();
+        const form = part.find(byClass('compete-lounge__table-new'));
+        assert.equal(form.hidden, false);
+        form.find((node) => node.id === 'compete-lounge-table-name').value = 'Coffee';
+        form.find((node) => node.id === 'compete-lounge-table-knock').checked = true;
+        form.submit();
+        await timers.advance(0);
+        assert.equal(log.table.length, 1);
+        assert.equal(log.table[0].action, 'open');
+        assert.equal(log.table[0].name, 'Coffee');
+        assert.equal(log.table[0].knock, true);
+        assert.match(log.table[0].tableId, /^[0-9a-f-]{36}$/, 'the page makes the table\'s id (a resend opens nothing twice)');
+        // The venue lists the opener at a table of another id (the fake's t-1): no table this page tapped
+        await timers.advance(PACE_WITHOUT_STREAM_MS);
+        await timers.advance(PACE_WITHOUT_STREAM_MS);
+        const own = part.find(byClass('compete-lounge__own-table'));
+        assert.equal(own.hidden, false, 'one\'s own table shows');
+        // A table the page did not open from this tap (another device sat down): the hall's video stays until "Sit down"
+        assert.equal(video.lastPlan().table ?? null, null, 'no tap here yet: still the hall');
+        button(own, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-1', 'the video goes to the table');
+        assert.deepEqual(video.lastPlan().voices, ['h:*', `v-${ID(1)}`], 'whom the server lists at the table');
+        assert.equal(video.lastPlan().speak, false, 'the microphone stays off until tapped');
+        button(own, 'lounge_table_mic').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().speak, true, 'the table\'s own microphone');
+        assert.equal(element.find(byClass('compete-lounge__tabs')).hidden, true, 'the hall\'s views step aside at a table');
+        button(own, 'lounge_table_leave').click();
+        await timers.advance(0);
+        assert.equal(log.table[1].action, 'leave');
+        assert.equal(video.lastPlan().table ?? null, null, 'back in the hall at once');
+        assert.equal(video.lastPlan().speak, false);
+    },
+
+    'F3: on the way to the table\'s room the page says "Moving to", never "No video now"; a device without a part in the video has a chat': async () => {
+        const sitting = venue({ tables: [tableRef(3, { seats: [ME] })], table: ownTable(3) });
+        // The room is being joined: no session yet, the device has its part (walk of 2026-12-20: "No video now" all the way)
+        const video = fakeVideo({ status: { inHall: false, videoRole: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false } });
+        const { element, timers } = await mounted({ video, venues: [sitting] });
+        const own = tablesPart(element).find(byClass('compete-lounge__own-table'));
+        button(own, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-3');
+        const note = () => own.find(byClass('compete-lounge__own-note')).textContent;
+        assert.match(note(), /lounge_table_moving/);
+        assert.doesNotMatch(note(), /lounge_table_video_down/);
+        assert.equal(button(own, 'lounge_table_mic').hidden, false, 'the microphone can be readied on the way');
+
+        // Joined: neither
+        video.status = { ...video.status, inHall: true };
+        own.find(byClass('compete-lounge__table-mic')).click();
+        await timers.advance(0);
+        assert.doesNotMatch(note(), /lounge_table_moving|lounge_table_video_down/);
+
+        // A device without a part in the video (a second screen): the table is a chat there
+        video.status = { ...video.status, inHall: false, videoRole: false };
+        own.find(byClass('compete-lounge__table-mic')).click();
+        await timers.advance(0);
+        assert.match(note(), /lounge_table_video_down/);
+        assert.equal(own.find(byClass('compete-lounge__table-mic')).hidden, true);
+    },
+
+    'F3: Join sits down at once - the video goes there; a refused table key goes back to the hall and says why': async () => {
+        const sitting = venue({ tables: [tableRef(2, { seats: [ID(1), ME] })], table: ownTable(2) });
+        const { element, log, video, timers } = await mounted({ venues: [venue({ tables: [tableRef(2, { seats: [ID(1)] })] }), sitting] });
+        const part = tablesPart(element);
+        button(part, 'lounge_table_join').click();
+        await timers.advance(0);
+        await timers.advance(PACE_WITHOUT_STREAM_MS);
+        assert.deepEqual(log.table[0], { action: 'join', tableId: 't-2' });
+        assert.equal(video.lastPlan().table, 't-2');
+        video.lastPlan().onTableRefused('t-2');
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table ?? null, null, '`not_at_table`: the hall again, no retry');
+        assert.match(part.find(byClass('compete-lounge__tables-line')).textContent, /lounge_table_refused_not_at_table/);
+
+        // Sat down again; the table closes (Call tables back): its room ends - the hall again, read at once, no "not at
+        // this table" (walk of 2026-12-20: it stood after every close)
+        button(part, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-2');
+        const reads = log.venue.length;
+        video.lastPlan().onTableRefused('t-2', 'ended');
+        await timers.advance(0);
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table ?? null, null, 'the room ended: the hall again');
+        assert.equal(part.find(byClass('compete-lounge__tables-line')).textContent, '', 'a close says nothing by itself');
+        // A close ends the room of every seated page at one moment: their reads are spread like a signal's, never at once
+        assert.equal(log.venue.length, reads, 'no read at once after a close');
+        await timers.advance(SPREAD_MS + MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, reads + 1, 'the venue is read within the spread - it tells why');
+    },
+
+    'F3: a knock waits; the people at the table see it with Let in / Not now': async () => {
+        const knocking = venue({ tables: [tableRef(4, { knock: true, seats: [ID(1)], knocks: [ME] })], table: ownTable(4, { status: 'knocking', voices: [], cameras: [] }) });
+        const first = await mounted({ venues: [venue({ tables: [tableRef(4, { knock: true, seats: [ID(1)] })] }), knocking], tableAnswers: [{ done: true, status: 'knocking' }] });
+        button(tablesPart(first.element), 'lounge_table_knock').click();
+        await first.timers.advance(0);
+        await first.timers.advance(PACE_WITHOUT_STREAM_MS);
+        const own = tablesPart(first.element).find(byClass('compete-lounge__own-table'));
+        assert.match(own.find(byClass('compete-lounge__own-title')).textContent, /lounge_table_knocking/);
+        assert.equal(button(own, 'lounge_table_cancel').hidden, false, 'the knock can be taken back');
+        assert.equal(first.video.lastPlan().table ?? null, null, 'nobody at the table hears a knocker');
+
+        const host = await mounted({ venues: [venue({ tables: [tableRef(4, { seats: [ME], knocks: [ID(2)] })], table: ownTable(4, { knocks: [ID(2)] }) })], tableAnswers: [{ done: true, letIn: true }] });
+        const knocks = tablesPart(host.element).find(byClass('compete-lounge__knocks'));
+        assert.equal(knocks.children.length, 1);
+        assert.match(knocks.children[0].textContent, /lounge_table_would_join/);
+        const readsBefore = host.log.venue.length;
+        button(knocks.children[0], 'lounge_table_let_in').click();
+        await host.timers.advance(0);
+        assert.deepEqual(host.log.table[0], { action: 'answer', tableId: 't-4', knockerId: ID(2), letIn: true });
+        await host.timers.advance(0);
+        // The page's own act read at once - right after the mount's read, no spread, no 3 s gap (walk of 2026-12-20)
+        assert.equal(host.log.venue.length, readsBefore + 1, 'the venue is read at once after the page\'s own act');
+    },
+
+    'F3: the table\'s chat reads only on its own signal, sends with the table, and a table without video is a chat': async () => {
+        const sitting = venue({ video: false, tables: [tableRef(5, { seats: [ME] })], table: ownTable(5) });
+        const { element, panel, log, timers } = await mounted({ venues: [sitting], chats: [{ messages: [], more: false, deleted: [], last: 0 }] });
+        await timers.advance(0);
+        const reads = () => log.lounge.filter((read) => read.table === 't-5').length;
+        const before = reads();
+        assert.ok(before >= 1, 'the table\'s chat is read when one sits down');
+        panel.received({ type: 'online.table', table: 't-9' });
+        await timers.advance(SPREAD_MS + MIN_BETWEEN_READS_MS);
+        assert.equal(reads(), before, 'another table\'s signal reads nothing');
+        panel.received({ type: 'online.table', table: 't-5' });
+        await timers.advance(SPREAD_MS + MIN_BETWEEN_READS_MS);
+        assert.equal(reads(), before + 1, 'its own signal reads once');
+        const own = tablesPart(element).find(byClass('compete-lounge__own-table'));
+        const form = own.find(byClass('compete-lounge__table-form'));
+        form.find((node) => node.id === 'compete-lounge-table-text').value = 'Hi table';
+        button(own, 'lounge_table_sit_down').click();
+        form.submit();
+        await timers.advance(0);
+        assert.equal(log.send.at(-1).tableId, 't-5');
+        assert.equal(log.send.at(-1).text, 'Hi table');
+        assert.equal(button(own, 'lounge_table_mic').hidden, true, 'no video: no microphone, the chat stays');
+        assert.match(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_video_down/);
+    },
+
+    'F3: a host in the table\'s room says "A moderator is here" before the venue does; the countdown counts by itself; Get ready keeps the video in the hall': async () => {
+        const sitting = venue({ tables: [tableRef(6, { seats: [ME], countdownFromMs: 0, closesAtMs: 30_000 })], table: ownTable(6) });
+        const setup = setUpPanel({ venues: [sitting] });
+        const { element, video, timers, context } = setup;
+        // The harness' page clock is the server's: 0 at the start; texts show their values
+        context.clock = { serverNow: () => timers.now() };
+        context.t = (key, parameters) => (parameters === undefined ? key : `${key}${JSON.stringify(parameters)}`);
+        setup.panel.mount(element, context);
+        setup.panel.update({}, { screen: 'finished' });
+        await timers.advance(0);
+        const own = tablesPart(element).find(byClass('compete-lounge__own-table'));
+        button(own, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-6');
+        assert.doesNotMatch(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_moderator/, 'nobody visits yet');
+        video.status = { ...video.status, tableModerators: 1 };
+        setup.panel.update({}, { screen: 'finished' });
+        await timers.advance(0);
+        assert.match(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_moderator/, 'the room has a host: said at once - never silent listening');
+        // "Closes in N s" goes on every second without a venue read
+        const note = () => own.find(byClass('compete-lounge__own-note')).textContent;
+        const before = note().match(/lounge_table_closing\{"seconds":(\d+)\}/)?.[1];
+        assert.ok(before !== undefined, note());
+        await timers.advance(3000);
+        assert.equal(Number(note().match(/lounge_table_closing\{"seconds":(\d+)\}/)?.[1]), Number(before) - 3, 'three seconds later, without a read');
+        // Get ready between rounds: the round's camera goes out - the video stays in the hall, the table is a chat
+        video.status = { ...video.status, roundCamera: true, tableModerators: 0 };
+        setup.panel.update({}, { screen: 'checklist' });
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table ?? null, null, 'the round\'s plan wins');
+        assert.match(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_video_down/);
+    },
+
+    'F3: someone who may not be in the lounge sees no tables': async () => {
+        const { element } = await mounted({ venues: [venue({ refused: 'still_solving', tables: [tableRef(1)] })] });
+        assert.equal(tablesPart(element).hidden, true);
+    },
+};
+
 const scenarios = {
+    ...tableScenarios,
     'the module registers the lounge panel on the screens after one\'s own round': () => {
         const lounge = registeredPanels().list().find((panel) => panel.name === 'lounge');
         assert.ok(lounge);
@@ -529,6 +752,29 @@ const scenarios = {
         assert.notEqual(line(), 'lounge_speaking');
         assert.equal(mic.textContent, 'lounge_mic');
         assert.equal(mic.getAttribute('aria-pressed'), 'false');
+        panel.unmount();
+    },
+
+    'the microphone stopped while the page was away a long while, the voice still open: shown off with why, and the Microphone tap opens it again without asking the server': async () => {
+        const { panel, element, video, log } = await mounted({ venues: [venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] })] });
+        const line = () => element.find(byClass('compete-lounge__line')).textContent;
+        const mic = element.find(byClass('compete-lounge__mic'));
+        assert.equal(line(), 'lounge_speaking');
+        let resumed = 0;
+        video.resumeLoungeMicrophone = () => { resumed += 1; video.status = { ...video.status, micHeld: false, micOn: true }; };
+        // compete_video_runtime.js pageAway(): held after a long while away
+        video.status = { ...video.status, micHeld: true, micOn: false };
+        panel.update({ round: { id: 'r1' } }, { screen: 'after' });
+        assert.equal(line(), 'lounge_mic_held');
+        assert.equal(mic.textContent, 'lounge_mic', 'off');
+        assert.equal(mic.getAttribute('aria-pressed'), 'false');
+
+        mic.click();
+        await flush();
+        assert.equal(resumed, 1, 'opened again inside the tap');
+        assert.deepEqual(log.voice, [], 'the server still has the voice open: nothing asked of it');
+        assert.equal(line(), 'lounge_speaking');
+        assert.equal(mic.textContent, 'lounge_mic_stop');
         panel.unmount();
     },
 

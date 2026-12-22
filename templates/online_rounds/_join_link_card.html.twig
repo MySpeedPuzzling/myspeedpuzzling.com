@@ -37,6 +37,8 @@
                             {{- (key ~ 'is_on')|trans -}}
                             <span class="mng-row-sub" data-join-link-joined="{{ join_link.joined }}">{{ (key ~ 'joined')|trans({'%count%': join_link.joined}) }}</span>
                             {#- -#}
+                            {%- if join_link.door_note|default(null) %}<span class="mng-row-sub" data-join-link-door="{{ join_link.door_note }}">{{ (key ~ join_link.door_note)|trans }}</span>{% endif -%}
+                            {#- -#}
                             <span class="mng-row-sub text-break" data-join-link-url>{{ join_link.url }}</span>
                             {#- -#}
                             <details class="mng-more">

@@ -65,7 +65,8 @@ readonly final class GetReadyFacts
     }
 
     /**
-     * A round has a puzzle hidden until it starts (a test run must then leave "Reveal" unticked)
+     * A round has a puzzle hidden until it starts (a test run must then reveal nothing: "Reveal" unticked in person,
+     * "Test start" with online timing)
      */
     public function hasSecretPuzzles(): bool
     {

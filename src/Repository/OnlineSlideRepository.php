@@ -16,6 +16,14 @@ readonly final class OnlineSlideRepository
     }
 
     /**
+     * How many slides the event's deck has - one COUNT, nothing loaded
+     */
+    public function countOf(string $competitionId): int
+    {
+        return $this->entityManager->getRepository(OnlineSlide::class)->count(['competition' => strtolower($competitionId)]);
+    }
+
+    /**
      * The event's deck, in its order
      *
      * @return list<OnlineSlide>

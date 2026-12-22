@@ -13,6 +13,8 @@ use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
+use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\CloseOnlineTable;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
@@ -20,6 +22,7 @@ use SpeedPuzzling\Web\Message\SendLoungeMessage;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
+use SpeedPuzzling\Web\Message\VisitOnlineTable;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
@@ -50,7 +53,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A host's action on the moderation page (venue-parts.md §4 "Moderation") - one form post `{act, day, …}`:
  * `let_speak` / `lower_hand` / `mute` / `stop_camera` / `allow_camera` (participant), the switches (`mute_everyone`, `hands_only`, `hands_free`,
  * `chat_open|slow|closed`, `close_lounge`, `reopen_lounge`), `delete_message` (message), `host_message` (text),
- * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person). Every write is
+ * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person), the tables (F3): `visit_table` / `leave_table` / `close_table` (table_id), `call_tables_back`. Every write is
  * its message (logged by its handler); after the commit the pages get `online.venue` / `online.lounge` and the people
  * taken out are removed from the video rooms (LoungeRemoval). The page's script gets `{level, message}` (422 for a
  * refusal), a plain form a flash + 303 back. Stateless CSRF `submit` like the venue's host forms.
@@ -157,7 +160,8 @@ final class OnlineModerationActController extends AbstractController
 
                 case $action === 'delete_message':
                     $this->dispatch(new DeleteOnlineMessage($competitionId, $request->request->getString('message_id'), null, $host));
-                    $this->signal->chatChanged($day);
+                    // A line of a table's chat (F3): that table's own signal
+                    $this->signal->chatChanged($day, self::tableIdOf($request));
                     break;
 
                 case $action === 'host_message':
@@ -169,8 +173,10 @@ final class OnlineModerationActController extends AbstractController
                         participantId: null,
                         hostPlayerId: $host,
                         text: $request->request->getString('text'),
+                        // F3: to the table this host visits (the handler requires the visit)
+                        tableId: self::tableIdOf($request),
                     ));
-                    $this->signal->chatChanged($day);
+                    $this->signal->chatChanged($day, self::tableIdOf($request));
                     break;
 
                 case $action === 'answer_report':
@@ -188,6 +194,38 @@ final class OnlineModerationActController extends AbstractController
 
                     $this->signal->chatChanged($day);
                     $this->signal->venueChanged($day);
+                    break;
+
+                // Tables (F3): a visit is written before any key - the table's pages say "A moderator is here" from the
+                // next read on; leaving takes the host out of the table's room at once (no silent listening on an old key)
+                case $action === 'visit_table' || $action === 'leave_table':
+                    $tableId = strtolower($request->request->getString('table_id'));
+                    $this->dispatch(new VisitOnlineTable($competitionId, $day->scope, $tableId, $host, visit: $action === 'visit_table'));
+
+                    $hostIdentity = $action === 'leave_table' ? $this->liveVideoKeys->hostIdentityOf($competitionId, $host) : null;
+
+                    if ($hostIdentity !== null) {
+                        $this->removal->fromTables($competitionId, [], [], [$tableId => [$hostIdentity]]);
+                    }
+
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'call_tables_back':
+                    $this->dispatch(new CallTablesBack($competitionId, $day->scope, $host));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                // One table closed at once: its pages see it closed (back to the hall), nothing else; its room is emptied
+                // and forgotten by the worker
+                case $action === 'close_table':
+                    $tableId = strtolower($request->request->getString('table_id'));
+
+                    if ($this->dispatch(new CloseOnlineTable($competitionId, $day->scope, $tableId, $host)) === true) {
+                        $this->removal->fromTables($competitionId, [], [$tableId]);
+                        $this->signal->venueChanged($day);
+                    }
+
                     break;
 
                 case $action === 'take_out' || $action === 'ban':
@@ -218,6 +256,14 @@ final class OnlineModerationActController extends AbstractController
         }
 
         return $this->answer($request, $competitionId, $day, 'success', 'done');
+    }
+
+    /** F3: the table a chat form is for (`table_id`), null = the hall's chat */
+    private static function tableIdOf(Request $request): null|string
+    {
+        $tableId = strtolower(trim($request->request->getString('table_id')));
+
+        return $tableId === '' ? null : $tableId;
     }
 
     private function dispatch(object $message): mixed

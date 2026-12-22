@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\EventWizard;
 
 use SpeedPuzzling\Web\Query\GetEventsToCopy;
 use SpeedPuzzling\Web\Query\GetManagedSeries;
+use SpeedPuzzling\Web\Query\GetOnlineEvenings;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\UnfinishedWizards;
@@ -40,6 +41,7 @@ final class EventWizardEntryController extends AbstractController
         private readonly GetEventsToCopy $getEventsToCopy,
         private readonly GetManagedSeries $getManagedSeries,
         private readonly UnfinishedWizards $unfinishedWizards,
+        private readonly GetOnlineEvenings $getOnlineEvenings,
     ) {
     }
 
@@ -68,6 +70,8 @@ final class EventWizardEntryController extends AbstractController
             'unfinished' => $unfinished,
             'choices' => EventWizardEntryChoice::cases(),
             'organization_id' => $organizationId,
+            // "An online evening" - one card per organisation with an online venue whose team the player is on
+            'online_evenings' => $this->getOnlineEvenings->organizationsOf($player->playerId),
             // "New dates for one of your series?" - before the question, for whom runs a series already
             'managed_series' => $series,
             'events_to_copy' => $this->getEventsToCopy->forPlayer($player->playerId),

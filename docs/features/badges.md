@@ -31,8 +31,8 @@ The thresholds live in `src/BadgeConditions/*` (one class per type); the texts i
 |---|---|---|---|
 | Puzzle Explorer | `puzzles_solved` | 10 / 100 / 500 / 1000 / 2000 | Distinct puzzles solved (counts team participation) |
 | Piece Cruncher | `pieces_solved` | 10k / 100k / 500k / 1M / 2M pieces | Total pieces placed (full credit per team participant) |
-| Speed Demon (500pc) | `speed_500_pieces` | < 2h / 1h30 / 1h / 45m / 30m | Player's fastest SOLO 500-piece solve |
-| Speed Demon (1000pc) | `speed_1000_pieces` | < 5h / 3h30 / 2h30 / 1h45 / 1h15 | Player's fastest SOLO 1000-piece solve |
+| Speed Demon (500pc) | `speed_500_pieces` | < 2h / 1h30 / 1h / 45m / 30m | Player's fastest SOLO 500-piece solve (495-505) |
+| Speed Demon (1000pc) | `speed_1000_pieces` | < 5h / 3h30 / 2h30 / 1h45 / 1h15 | Player's fastest SOLO 1000-piece solve (990-1010) |
 | On Fire | `streak` | 7 / 30 / 90 / 180 / 365 days | All-time longest consecutive-day solving streak |
 | Team Spirit | `team_player` | 5 / 25 / 100 / 250 / 500 | Duo + team solves the player took part in |
 | Zen Puzzler | `zen_puzzler` | 5 / 15 / 50 / 150 / 365 | Relax solves (no time) |
@@ -45,7 +45,7 @@ The thresholds live in `src/BadgeConditions/*` (one class per type); the texts i
 | Librarian | `librarian` | 5 / 15 / 30 / 50 / 100 | Accepted catalog change proposals |
 | Weekend Puzzler | `weekend_puzzler` | 10 / 50 / 150 / 300 / 600 | Solves on Saturdays and Sundays |
 | Cataloger | `cataloger` | 5 / 15 / 50 / 150 / 300 | Approved puzzles the player added to the catalog |
-| Muscle Memory | `muscle_memory` | 3 / 8 / 15 / 30 / 50 | Most solo solves of one 500-piece puzzle (relaxed ones too) |
+| Muscle Memory | `muscle_memory` | 3 / 8 / 15 / 30 / 50 | Most solo solves of one 500-piece puzzle (495-505; relaxed ones too) |
 | Muscle Memory (unboxed) | `muscle_memory_unboxed` | 2 / 4 / 8 / 15 / 25 | The same, only solves without looking at the box |
 | Night Owl | `night_owl` | 10 / 30 / 75 / 150 / 250 | Own results logged 22:00-04:00 in the player's time zone on the finish day |
 | Competitor | `competitor` | 1 / 3 / 6 / 12 / 25 | Ended public in-person competitions taken part in |
@@ -82,7 +82,7 @@ Jan's calls (2026-10-28), each ladder chosen against the holder shares of the ex
 (8,396 puzzlers = the rarity denominator). The SQL of the last three lives once in `Query\AchievementSqlRules`, read by
 `GetPlayerStatsSnapshot` and the history replay alike.
 
-- **Muscle Memory** - repeating the very same puzzle until the hands know it. Only exactly 500 pieces, so nobody gets an
+- **Muscle Memory** - repeating the very same puzzle until the hands know it. Only 500-piece puzzles, so nobody gets an
   edge from small puzzles (below 500 pieces people repeat puzzles four times as often; 81 % of all repeat solves are
   500s anyway), and **solo only** - the player's own solo results, relaxed ones counted, never a suspicious one. The
   value is the most-solved puzzle's count. Holders at launch: 31.2 / 6.7 / 1.4 / 0.17 / 0.02 % (Diamond: 2 players).
@@ -109,6 +109,15 @@ Jan's calls (2026-10-28), each ladder chosen against the holder shares of the ex
   "Puzzle Rush"), and only 5 players were ever connected to one against 805 with results, so the unit is the
   **result**: every result linked to a public online competition of the competition kind, or to an online series
   without an edition. Twice the in-person ladder: 6.8 / 3.3 / 1.55 / 0.54 / 0.13 %.
+
+### 500 and 1000 pieces are classes (2026-12-22)
+
+Both Speed Demons and both Muscle Memories count the piece-count class (500 = 495-505, 1000 = 990-1010,
+`PiecesRange::CLASSES`, `docs/features/pieces-filter.md`), as the filters and the Times boards do. Until then they
+took exactly 500 / 1000, so 25 solves of a 504-piece JIGZUP were no Muscle Memory. SQL (`sqlWithinClasses()`) and the
+replay (`classOf()`) must agree: `testThe500And1000PieceAchievementsCountTheWholeClass`. The change only adds tiers.
+After the deploy **has finished**: `myspeedpuzzling:recalculate-badges`, then (queue drained)
+`myspeedpuzzling:date-achievements-from-history --earned-since="<UTC start of the recount>"`, `--dry-run` first.
 
 ### Calibration (2026-10-11)
 

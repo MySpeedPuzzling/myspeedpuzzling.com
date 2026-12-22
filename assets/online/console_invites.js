@@ -165,6 +165,20 @@ export function studioPollDelay(invites, serverNowMs) {
     return hasOpenInvite(invites, serverNowMs) ? OPEN_POLL_MS : IDLE_POLL_MS;
 }
 
+// The host's studio page in a hidden tab (OBS or another window in front) keeps asking while something is happening:
+// each ask tells the server the studio page is there, and a guest left alone ends 3 minutes after it was last seen
+// (StudioGuestsLeftAlone::ALONE_AFTER_MS). Well inside that, also under a browser's throttling of hidden tabs (≥ 1 min)
+export const HIDDEN_BEAT_MS = 30000;
+
+/**
+ * How long a hidden studio page waits before it asks again - null = it does not ask while hidden. It asks while it is in
+ * the studio room (`present`: invitations are sent from the control room or the moderation list, so a background
+ * studio page may know of none, and a guest joining it must still find a host there) or knows of an open invitation
+ */
+export function hiddenStudioPollDelay(invites, serverNowMs, present = false) {
+    return present || hasOpenInvite(invites, serverNowMs) ? HIDDEN_BEAT_MS : null;
+}
+
 /**
  * "1:42" - the time an invitation still waits for its answer
  */

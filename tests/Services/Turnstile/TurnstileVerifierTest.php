@@ -45,6 +45,16 @@ final class TurnstileVerifierTest extends TestCase
         self::assertSame(TurnstileVerdict::Unavailable, $this->verifier()->verify(TurnstileHttpMock::DOWN_TOKEN, 'newsletter', 'localhost', null));
     }
 
+    public function testOnlyCloudflaresOwnTroubleIsUnavailable(): void
+    {
+        // The login form lets Unavailable through - a token that makes siteverify answer 4xx must not get there
+        foreach ([400 => TurnstileVerdict::Failed, 413 => TurnstileVerdict::Failed, 503 => TurnstileVerdict::Unavailable] as $status => $expected) {
+            $client = new MockHttpClient(new MockResponse('{"success":false}', ['http_code' => $status]));
+
+            self::assertSame($expected, $this->verifier($client)->verify('odd-token', 'login', 'localhost', null), (string) $status);
+        }
+    }
+
     public function testMissingOrOversizedTokenFailsWithoutAsking(): void
     {
         $verifier = $this->verifier();

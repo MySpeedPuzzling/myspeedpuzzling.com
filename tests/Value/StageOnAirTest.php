@@ -51,6 +51,36 @@ final class StageOnAirTest extends TestCase
         self::assertSame(StageScene::Break, $shown->scene);
     }
 
+    /**
+     * "As built: the host stays on air": a host whose page reloads keeps the stage for the grace - never the break - but
+     * a host on air who is really there is shown first meanwhile; camera off with the microphone on stays on the stage
+     */
+    public function testAReloadingHostHoldsTheStageBehindAHostWhoIsThere(): void
+    {
+        $onAir = [StageSource::host(self::ANNA), StageSource::host(self::BEN)];
+
+        $alone = StageOnAir::of(StageScene::Host, true, false, [StageSource::host(self::ANNA)], null, [self::ANNA => self::here(away: true)]);
+        self::assertSame(StageScene::Host, $alone->scene, 'alone and reloading: still the host, no break');
+        self::assertTrue($alone->speaker?->isHost(self::ANNA));
+        self::assertFalse($alone->fallback);
+
+        $both = StageOnAir::of(StageScene::Host, true, false, $onAir, null, [self::ANNA => self::here(away: true), self::BEN => self::here()]);
+        self::assertTrue($both->speaker?->isHost(self::BEN), 'Ben is really there: he speaks while Anna comes back');
+        self::assertSame([self::BEN, self::ANNA], array_map(static fn (StageSource $source): string => $source->id, $both->cameras));
+        self::assertTrue($both->fallback);
+
+        $voice = StageOnAir::of(StageScene::Host, true, false, [StageSource::host(self::ANNA)], null, [self::ANNA => self::here(camera: false, microphone: true)]);
+        self::assertTrue($voice->speaker?->isHost(self::ANNA), 'camera off, microphone on: still on the stage');
+
+        // A page that never says what its microphone does (the release before) counts by its camera, as before
+        $before = StageOnAir::of(StageScene::Host, true, false, [StageSource::host(self::ANNA)], null, [self::ANNA => ['seenMs' => 1, 'camera' => false, 'screen' => false]]);
+        self::assertSame(StageScene::Break, $before->scene);
+
+        // Nobody on air there: a host's page there now is taken before one coming back
+        $picked = StageOnAir::of(StageScene::Host, true, false, [StageSource::host('018d0000-0000-0000-0000-00000000000c')], null, [self::ANNA => self::here(away: true), self::BEN => self::here()]);
+        self::assertTrue($picked->speaker?->isHost(self::BEN));
+    }
+
     public function testOffAirShowsNoHostButSlidesResultsAndBreaksGoOn(): void
     {
         $onAir = [StageSource::host(self::ANNA)];
@@ -126,10 +156,10 @@ final class StageOnAirTest extends TestCase
     }
 
     /**
-     * @return array{seenMs: int, camera: bool, screen: bool}
+     * @return array{seenMs: int, camera: bool, microphone: bool, screen: bool, away: bool}
      */
-    private static function here(bool $camera = true, bool $screen = false): array
+    private static function here(bool $camera = true, bool $screen = false, bool $microphone = false, bool $away = false): array
     {
-        return ['seenMs' => 1, 'camera' => $camera, 'screen' => $screen];
+        return ['seenMs' => 1, 'camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'away' => $away];
     }
 }

@@ -13,7 +13,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Deletes unofficial results past their retention (PruneUnofficialResultsHandler): the rows, their photos after the
- * commit. Ids no longer there are skipped.
+ * commit. Ids no longer there, and a row accepted meanwhile (kept like an official one), are skipped.
  */
 #[AsMessageHandler]
 readonly final class DeleteUnofficialResultsHandler
@@ -29,21 +29,27 @@ readonly final class DeleteUnofficialResultsHandler
      */
     public function __invoke(DeleteUnofficialResults $message): int
     {
-        $results = $this->repository->byIds($message->resultIds);
         $photos = [];
+        $deleted = 0;
 
-        foreach ($results as $result) {
+        foreach ($this->repository->byIds($message->resultIds) as $result) {
+            // Accepted since the prune read it: kept like an official result (Jan, 2026-12-20) - the next prune trims it
+            if ($result->isAccepted()) {
+                continue;
+            }
+
             if ($result->photoPath !== null) {
                 $photos[] = $result->photoPath;
             }
 
             $this->repository->delete($result);
+            $deleted++;
         }
 
         if ($photos !== []) {
             $this->messageBus->dispatch(new DeleteUnofficialResultPhotos($photos), [new DispatchAfterCurrentBusStamp()]);
         }
 
-        return count($results);
+        return $deleted;
     }
 }

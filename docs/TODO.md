@@ -4,6 +4,38 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
+- [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
+- [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it
+- [ ] Visits the shells start (tab bar, push taps) cannot be asked about: a shell signal, or stay with the 25 s + "Go back on air"
+- [ ] Once in the walk a camera taken again after the "Go back on air" tap reached nobody (live track, no frames, also after the phone's reload) - not seen in 3 repeats of the same order (the host's frames always went out); watch the sender's statistics when it happens again
+- [ ] After a host comes back from a fall-back, the phones see them only with their next stage read (once 8+ s in the walk) - a read at once on that signal?
+- [ ] The control room's call microphone is muted, never stopped, while unlatched (the orange dot stays); "Lounge sound" is not kept across a reload
+- [x] PR 2: device pickers, the microphone meter, "You're muted", mirror (§3 "As built: choose camera and microphone")
+- [ ] The co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
+- [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
+
+## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
+- [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
+  the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
+- [ ] Real iPhone, silent switch on: the 3 beeps, GO and time's up heard (`audioSession` `playback` from 2 s before the
+  first beep / for the alarm only), the host's voice silent; the puzzler's own music keeps playing outside those seconds;
+  no tone cut by the category switch
+- [ ] Android Chrome: the microphone silent or live in the background; the Android app's tab switch (no
+  visibilitychange - a hidden signal from the shell, native-chrome.md)
+
+## "Your event is live" pill (`docs/features/live-event-shortcut.md`, 2026-12-21, #1135)
+- [ ] Walk it on devices: the real list tap, Esc on the web, system Back closing the list in the Android app, the iOS sheet, above both tab bars
+- [ ] An event edited (moved, published, rejected, rounds, a stopwatch started early or late, a new maintainer or team member) reaches the pill only after its 3 minutes - participant changes are forgotten after the commit; forget the event's people on those edits too if it matters
+
+## Password guessing
+
+`docs/features/auth-hardening/README.md` "Password guessing"
+
+- [ ] Walk the login form's Turnstile check in both apps on a real device (it shows after 20 wrong passwords in an hour) -
+      Turnstile inside the WebViews is not proven yet; the e-mailed sign-in code is the way in if it does not load
+- [ ] Play Console: the pre-launch report's credentials = `play-review@` (`releasing.md`), or the report turned off
+
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
 - [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
 - [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)
@@ -27,6 +59,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
 
 ## Live video without LiveKit (`docs/features/online-competitions/live-video-operations.md`, 2026-12-20)
+- [x] Production switched on 2026-12-20 (own RealtimeKit app, keys in Infisical, roles command run, API checked from the container)
+- [ ] Production: a try with real cameras on two devices (live-video-operations.md §4 step 5) before the February tests
 - [ ] The servers (production, sandbox): remove what LiveKit needed - the list is §5 there
 - [ ] One release later, on the servers: `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*`
 - [ ] One release later, in the database: rows written with LiveKit's identities (`p:{participant id}`, 36 characters) in
@@ -38,7 +72,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - setting an event up (`docs/features/online-competitions/venue.md` §3, 2026-12-20)
 
-- [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first
+- [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first (decided 2026-12-21, B3 of the February plan: preset on the control room and the Round Stopwatch of rounds with online timing, beside a "Test start" button - §4.3; the proposal itself is still open)
 - [ ] Puzzle search understands a brand and a piece count ("ravensburger 500" finds nothing): one place, `PuzzleSearchQuery` / `SearchPuzzle`, for every picker - with ranking and performance tests
 - [ ] A guest's "taken out for the rest of the event" record (`LiveVideoBan`) stays as long as the event: delete it some time after the event's end, then shorten the sentence in the privacy policy
 - [ ] A round added by hand to an event of an organisation with a venue starts as "Simple timer", without camera and live video - the wizard's rounds get the venue's settings (`OnlineRoundSettingsFormData::proposed()`)
@@ -66,17 +100,26 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Somebody entered into a round that already runs with a microphone open: it is on again by itself after their Done (`LoungeAccess::openedBeforeTheirRound()` knows only the round's start, not the entry's)
 - [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
 
-## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
-- [ ] Slides of an event without rounds and dates are never deleted: `GetExpiredOnlineSlides` finds no end for it, the privacy policy says 30 days after the event
+## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E" + "As built: E2", 2026-12-19/20)
+- [x] Slides of an event without rounds and dates are never deleted - since 2026-12-21 such an event ends when its stage was last touched (newest slide added, stage last changed), its deck goes 30 days later (`GetExpiredOnlineSlides`; the anchor is Jan's to confirm: a deck uploaded to a not-yet-dated event goes 30 days after its last upload, sorting or holding slides is no touch)
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move
   `PrivacyPolicyController::UPDATED_ON` in the same change, the privacy policy says more from then on (venue.md §7)
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
-- [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
+- [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
+- [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
+- [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
+- [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
+- [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days
+- [ ] Held slides: a slide tied to one day or round (today the hosts upload the next day's slides on that day; on a day of several rounds the first start frees every held slide) - only if an organiser asks
+- [x] The studio's own "Remove from video" and "Let speak" buttons (2026-12-21; a removal ends the person's stage and studio invitations - `RemovedGuestsLeave`)
+- [ ] The moderation page's Ban (`TakePersonOutOfVenue`) leaves the person's stage and studio invitations `joined` until a page notices - call `RemovedGuestsLeave` there too (part F's handler)
+- [x] A studio guest left alone when the host's page is gone: ended like a "Thank you" after 3 minutes without the host's studio page (2026-12-21, venue.md §2.6 "A host who is gone") - the threshold and "end, or only say it louder" are Jan's to confirm
+- [x] "Use only this device" ends the old device's studio key (2026-12-21, `StudioGuestTakenOver`: any move of the entry to another device deletes the studio participant, the invitation stays for "Go back to the studio")
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one = scene Live, 2026-12-21), PDF → pictures (pdf.js)
 - [ ] Scene Live: order the puzzle cameras by progress ("closest to the end") once a cheap fact for it exists - today the directory's order (venue-parts.md §3 "As built: Live")
-- [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
-- [ ] "Duplicate" copies the slide deck
+- [x] Counts (ready, solving, finished) and the hosts' message form on the Stage tab (2026-12-21)
+- [x] "Duplicate" copies the slide deck (2026-12-21, `DuplicateCompetitionHandler::copySlides()`: own files, order and "Not before the start" kept, the stage itself not)
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
 - [ ] Failed photo uploads count towards an entry's evidence photo limit (`GetOnlineEntryUsage::media()` counts abandoned rows of the evidence, not of the time-lapse) - walk of #1069
 - [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult()); one taken back again is seen within 20 s (`deskPollMs()`)
@@ -140,7 +183,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
 - [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
 - [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
-- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [x] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - PR #1113, venue-parts.md §4 "As built: F3"
+- [ ] F3: Report / Hide on a table's chat lines and on knock names (the hall chat has both; at a table only Leave and the hosts' Delete)
+- [ ] F3: the device's own "Hide" set of the hall (`hidden`) is not applied to a table's seats, knocks and lines
+- [ ] F3: a host's visit needs live video for the day (the visit card stands under `canListen`); on a day without it the visit is shown to the table, but closing the page does not end it - only Leave the table does
+- [ ] F3: the phone tab row (Lounge / Results / Tables / Chat) of the design - tables are a section of the lounge card until F1/F2 get tabs
+- [ ] F3: a lounge camera at a table shows to the others there ~9 s after they sit down (F2's camera rule: only while the hall answer shows it) - measure on phones, shorten if it matters
+- [ ] F3: walk it in the iOS and Android shells (table microphone, Back while at a table, the keyboard of the table chat)
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
@@ -153,6 +202,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
 - [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
+- [ ] Accepted rows kept like official ones (Jan, 2026-12-20): on the merge day set `PrivacyPolicyController::UPDATED_ON` to
+      that day (the pull request says 24 December 2026), the privacy table changes then
+- [ ] The first prune after that merge trims the accepted rows older than 90 days (photo, note, browser key) - check its
+      answer (`kept`) once on production
 
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
@@ -373,16 +426,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The cache pools' Redis connection (`cache.app`, framework config) is given up for good after a longer silence of the
   cache Redis, like redis-state's was (`LostRedisConnections` covers redis-state and the rate limits): each FrankenPHP
   worker then runs without its cache until it is restarted. Measured for redis-state on 2026-12-20.
-- [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
-      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
+- [x] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
+      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18). Built 2026-12-21 (`StudioGuestTakenOver`).
 - [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
       has them since F1 (`venue-lounge-voices`).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
 - [ ] Production: its own RealtimeKit app, `REALTIMEKIT_*` only with the privacy texts (#1006), then
   `myspeedpuzzling:live-video:roles` and a check with two devices - `live-video-operations.md` §4 "The switch on
   production". The sandbox has its app and keys.
-- [ ] A host whose page is gone leaves a guest alone in the studio: the guest reads "Waiting for the host…" and can leave, but
-  nobody ends them while they stay (venue.md §2.6 "A guest who is gone"). End them too, or say it louder?
+- [x] A host whose page is gone leaves a guest alone in the studio: ended after 3 minutes (2026-12-21,
+  `StudioGuestsLeftAlone`, venue.md §2.6 "A host who is gone")
 
 ## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
 - [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`
@@ -392,6 +445,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Live results per division (the board ranks the whole round today).
 - [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
       "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A Done on a clock never synced (`clock_unsure` without seconds, `docs/features/online-competitions/ready-step.md`)
+      is never confirmed by itself, but `OnlineWaitsForHost` does not know it (it reads finish events only, no `rtt_ms`
+      nor the device's ready): the board says "just now", the page "saved", until a host decides. Fold it in.
 - [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
       none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
       not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
@@ -1008,6 +1064,14 @@ every modal and sheet on the site and in the apps and unify:
   system photo picker), the Android app's next binary (permission prompt, allowed / refused / "don't ask again",
   the camera at once, other pages' image inputs: copy photos, event photos, multiscan) - result-photos.md
   "Camera on Android"
+
+## Multiscan quick-add (`docs/features/multiscan/README.md`)
+
+- [ ] "Add puzzle" tapped while a field's own update is still on its way answers "Take a photo of the box first" although the photo is there (found 2026-12-22, a slow connection and a photo that was not uploaded in the background; the next tap works). `component.files('photo', …)` goes with the request already waiting - wait for it before attaching the file
+
+## Borrowing from a favorite's collection (`docs/features/wishlist-availability.md`, 2026-12-22)
+
+- [ ] Several puzzles in one ask from the collection page (today one card = one request, one e-mail to the owner and one of the asker's 10 sends an hour; the wishlist's selection bar already sends several at once)
 
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
@@ -1848,8 +1912,12 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Decide the two separate concepts (they can meet in one box): multipack (one box, several puzzles sharing name/EAN/brand code) and Wasgij (the image is
-      not the puzzle, solution picture = spoiler) - open questions in the doc
+- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - part 1 (boxes exist, strip on the puzzle page)
+      is done; left: linking + moderators, scanning + adding, collections, box photos
+- [ ] Part 2 of boxes: a puzzle's history shows box decisions (`details.puzzleIds`, `GetPuzzleHistory`), before moderators get the page
+- [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
+- [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
+- [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
 - [ ] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
 - [ ] **"Revert merge"** on an approved merge request - **admins only, never moderators** (own access rule above the
       moderators' `^/admin/puzzle(s/|-((change|merge)-requests…` rule): recreate the deleted puzzles with their ids,
@@ -2497,9 +2565,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Home feed: the place on a finish card ("5th of 17") counts players with a private profile, the puzzle page does
       not - leave them out in FeedFactsCalculator (a pair/team only when every member is private) and recompute the
       stored rows. Promised to Šárka (MSP #737, follow-up F378).
-- [ ] Insights → Pairs and teams ("How you do together"): fold the line-ups without a number ("Not sure yet", "No solo
-      pace") under a "Show more", keeping the ones with a result on top - a player with many one-off line-ups gets a
-      very long list. Promised to Allison (MSP #747, follow-up F389).
+- [x] Insights → Pairs and teams: the latest line-ups first, 5 pairs and 5 teams and the rest under "Show 10 more", find
+      someone / set up a team, the comparison with the solo paces behind a switch that is off. Tell Allison once it is
+      live (MSP #753, follow-up F393).
+- [ ] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
+      scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
+      F397).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

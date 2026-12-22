@@ -105,7 +105,7 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         $this->messageBus->dispatch(new AddPuzzleToSharedCollection(self::HOLDER, self::COLLECTION, PuzzleFixture::PUZZLE_4000));
 
         $addedBy = $this->database->fetchAllKeyValue(
-            'SELECT puzzle_id, added_by_id FROM collection_item WHERE collection_id = :id AND puzzle_id IN (:a, :b)',
+            'SELECT puzzle_id, added_by_id FROM collection_item WHERE collection_id = :id AND puzzle_id IN (:a, :b) ORDER BY puzzle_id',
             ['id' => self::COLLECTION, 'a' => PuzzleFixture::PUZZLE_3000, 'b' => PuzzleFixture::PUZZLE_4000],
         );
         self::assertSame([PuzzleFixture::PUZZLE_3000 => self::MAINTAINER, PuzzleFixture::PUZZLE_4000 => null], $addedBy);

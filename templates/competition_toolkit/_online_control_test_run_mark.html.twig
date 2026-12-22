@@ -1,0 +1,8 @@
+{#-
+    " (test run)" after the control room's "Start in 10 s" and "Schedule" (A-round-formats.md §4.3) - only on a round with
+    puzzles waiting for the stopwatch start. Shown while "Reveal … at GO" is off, so nobody presses the solid button
+    believing it reveals: online_control_controller.js renderTestRunMarks(). Drawn as the tick is drawn - ticked in
+    `waiting`. Variables: status (the round's screen)
+-#}
+<span class="online-control-test-run" data-online-control-test-run{{ status == 'waiting' ? ' hidden' }}> {{ 'competition_toolkit.reveal_stopwatch.control.test_run'|trans }}</span>
+{#- -#}

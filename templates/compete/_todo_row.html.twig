@@ -1,0 +1,15 @@
+{#
+    One to-do of Get ready in a camera round (_screen_checklist.html.twig): a circle that becomes a tick, the words, and the
+    one button it needs. It is a copy of a set-up row (data-compete-check): the page paints its level like every copy
+    (compete_controller.js), the to-do says no detail - the camera's trouble is the check line's (_ready_sum.html.twig).
+    Variables: name (camera | emptyMat), number, label.
+#}
+<li class="compete-todo" data-compete-check="{{ name }}" data-level="warn">
+    <span class="compete-todo__mark" aria-hidden="true"><i class="bi bi-check-lg compete-todo__tick"></i></span>
+    <span class="compete-todo__label">{{ number }}. {{ label|trans }}</span>
+    {% if name == 'camera' %}
+        <button type="button" class="btn btn-sm btn-outline-secondary compete-todo__action" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
+    {% elseif name == 'emptyMat' %}
+        <button type="button" class="btn btn-sm btn-outline-primary compete-todo__action" data-compete-show="emptyMatButton" data-action="compete#takeEmptyMat" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
+    {% endif %}
+</li>

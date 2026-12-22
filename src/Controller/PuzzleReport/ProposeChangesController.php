@@ -135,13 +135,16 @@ final class ProposeChangesController extends AbstractController
                 }
             }
 
+            // A new photo, or the current picture turned
+            $proposesPicture = $formData->photo !== null || ($puzzle->puzzleImage !== null && $formData->turnOfCurrentPicture() !== null);
+
             // The codes compared in their canonical form - the inputs show them as displayed (a UPC with its 12th digit)
             $changedFields = array_keys(array_filter([
                 PuzzleProposalField::Manufacturer->value => $formData->brand !== $puzzle->manufacturerId,
                 PuzzleProposalField::PiecesCount->value => $formData->piecesCount !== $puzzle->piecesCount,
                 PuzzleProposalField::Ean->value => $formData->eanList()->toStored() !== EanList::fromStored($puzzle->puzzleEan)->toStored(),
                 PuzzleProposalField::IdentificationNumber->value => $formData->brandCodeList()->toStored() !== BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->toStored(),
-                PuzzleProposalField::Image->value => $formData->photo !== null,
+                PuzzleProposalField::Image->value => $proposesPicture,
                 PuzzleProposalField::EanAbsent->value => $formData->eanAbsent && $record->eanAbsent === false,
                 PuzzleProposalField::Artists->value => $artistsChanged,
             ]));
@@ -244,6 +247,7 @@ final class ProposeChangesController extends AbstractController
             proposedNameLanguage: $formData->names->nameLanguage,
             proposedEanAbsent: $formData->eanAbsent,
             proposedArtists: $artistsChanged && $formData->artists !== null ? ArtistChoices::fromSubmitted($formData->artists) : null,
+            turnCurrentPicture: $formData->turnOfCurrentPicture(),
         ));
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);
@@ -256,7 +260,7 @@ final class ProposeChangesController extends AbstractController
                 'message' => $this->translator->trans('puzzle_report.flash.changes_submitted'),
                 'mark_improvement_row' => true,
                 'proposed_ean' => $formData->eanList()->isEmpty() === false,
-                'proposed_image' => $formData->photo !== null,
+                'proposed_image' => $formData->photo !== null || $formData->turnOfCurrentPicture() !== null,
             ]);
         }
 

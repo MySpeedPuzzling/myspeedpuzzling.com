@@ -1,0 +1,23 @@
+{#
+    The lobby of a round that does not ask for "I'm ready" (docs/features/online-competitions/ready-step.md): Get ready's
+    to-dos and its check line (_screen_checklist.html.twig), as information - never a gate. Only what needs a look stays
+    (compete.scss): an open to-do, a row that failed - the "works" and "checking" lines are Get ready's, never the lobby's,
+    and the whole part goes once nothing is left. The camera's preview with its frame is the page's own, above (kept large
+    while a to-do is open - compete.scss, the lobby's thumbnail).
+#}
+{% set lobby_rows = [
+    {name: 'camera', label: 'compete.checklist.row_camera', icon: 'bi-camera-video', camera_only: true},
+    {name: 'clock', label: 'compete.checklist.row_clock', icon: 'bi-clock'},
+    {name: 'connection', label: 'compete.checklist.row_connection', icon: 'bi-wifi'},
+    {name: 'uploads', label: 'compete.checklist.row_photos', icon: 'bi-cloud-arrow-up', camera_only: true},
+] %}
+<section class="compete-lobby-setup" data-compete-show="lobbySetup" aria-labelledby="compete-lobby-setup-title" hidden>
+    <h2 class="compete-lobby-setup__title" id="compete-lobby-setup-title">{{ 'compete.lobby.setup_title'|trans }}</h2>
+    <div class="compete-get-ready">
+        <ol class="compete-todos" data-camera-only>
+            {{ include('compete/_todo_row.html.twig', {name: 'camera', number: 1, label: 'compete.checklist.todo_frame'}, with_context = false) }}
+            {{ include('compete/_todo_row.html.twig', {name: 'emptyMat', number: 2, label: 'compete.checklist.todo_mat'}, with_context = false) }}
+        </ol>
+        {{ include('compete/_ready_sum.html.twig', {rows: lobby_rows}, with_context = false) }}
+    </div>
+</section>

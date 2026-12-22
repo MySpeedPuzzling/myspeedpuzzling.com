@@ -64,6 +64,10 @@ import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_so
 import { unnamedTrack } from './realtimekit_navigator.js';
 import { forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
+import { ConnectionQuality, RECOVER_MS } from './connection_quality.js';
+
+// A poor connection is asked again this long after it was told (nothing else may come to say it is good again)
+const QUALITY_RECHECK_MS = RECOVER_MS + 500;
 
 // Why a session ended, as the pages understand it (compete_video.js, console_room.js)
 export const CLIENT_INITIATED = 1;
@@ -790,6 +794,9 @@ export async function joinRoom({
 
     const entries = () => {
         const list = [];
+        // Who is muted among the hosts is for a host's page only (the stage's preview): a puzzler's or a spectator's page
+        // never gets microphoneState, heard or not
+        const asHost = parseIdentity(ownIdentity ?? meeting.self?.customParticipantId ?? '').kind === 'moderator';
 
         for (const [identity, peers] of peersByIdentity(peersNow())) {
             const published = { video: null, audio: null, screen: null };
@@ -803,11 +810,16 @@ export async function joinRoom({
             }
 
             const waiting = identity !== ownIdentity && mayShow(identity, 'video') ? waitingCamera(identity, peers) : null;
+            const parsed = parseIdentity(identity);
+            const micPeer = asHost && parsed.kind === 'moderator' ? pickPeer(peers, 'audio') : null;
 
             list.push({
                 identity,
                 name: '',
-                ...parseIdentity(identity),
+                ...parsed,
+                // A host's microphone as their page publishes it - 'open', 'paused' (muted) or null (none) - also when this
+                // page does not hear them: the other hosts see who is muted (venue-parts.md §3 "As built: two hosts")
+                ...(asHost && parsed.kind === 'moderator' ? { microphoneState: micPeer === null ? null : publishedBy(micPeer).audio } : {}),
                 camera: published.video,
                 microphone: published.audio,
                 screen: published.screen,
@@ -901,6 +913,7 @@ export async function joinRoom({
             entry.camera !== null,
             entry.microphone !== null,
             entry.screen !== null,
+            entry.microphoneState ?? null,
             entry.unvouchedSinceMs ?? null,
             ...KINDS.map((kind) => {
                 const peer = peerOf(entry.identity, peersByIdentity(peersNow()).get(entry.identity) ?? [], kind);
@@ -979,8 +992,43 @@ export async function joinRoom({
         // Never read before this: while it tries to come back `self.id` runs through ids that never join (measured)
         ownConnection = typeof meeting.self.id === 'string' && meeting.self.id !== '' ? meeting.self.id : null;
         reportConnection('connected');
-        emitRoom('connectionQualityChanged', 'good', roomFacade.localParticipant);
+        quality.joined();
+        tellQuality(true);
         peersChanged();
+    });
+
+    // How good this page's own connection is (connection_quality.js) - what the host's page and the puzzler's bar show
+    const quality = new ConnectionQuality({ now });
+    let toldQuality = null;
+    let qualityTimer = null;
+    const tellQuality = (always = false) => {
+        const value = quality.value();
+
+        if (always || value !== toldQuality) {
+            toldQuality = value;
+            emitRoom('connectionQualityChanged', value, roomFacade.localParticipant);
+        }
+
+        // "poor" turns good by time alone (connection_quality.js RECOVER_MS) - a muted page may get no score to say so
+        (win ?? globalThis).clearTimeout(qualityTimer);
+        qualityTimer = value === 'poor' ? (win ?? globalThis).setTimeout(() => tellQuality(), QUALITY_RECHECK_MS) : null;
+    };
+
+    onSdk(meeting.self, 'mediaScoreUpdate', (event) => {
+        quality.score(event?.isScreenshare === true ? 'screen' : String(event?.kind ?? ''), Number(event?.score));
+        tellQuality();
+    });
+    onSdk(meeting.meta, 'poorConnection', () => {
+        quality.poor();
+        tellQuality();
+    });
+    onSdk(meeting.meta, 'socketConnectionUpdate', (event) => {
+        quality.socketState(event?.state);
+        tellQuality();
+    });
+    onSdk(meeting.meta, 'mediaConnectionUpdate', (event) => {
+        quality.transport(event?.transport, event?.state);
+        tellQuality();
     });
 
     onSdk(meeting.self, 'roomLeft', (event) => {
@@ -1397,7 +1445,10 @@ export async function joinRoom({
             get identity() {
                 return ownIdentity ?? meeting.self?.customParticipantId ?? null;
             },
-            connectionQuality: 'good',
+            // Read off what RealtimeKit tells (connection_quality.js) - `unknown` before it said anything
+            get connectionQuality() {
+                return quality.value();
+            },
         },
         get canPlaybackAudio() {
             return canPlaybackAudio;
@@ -1563,6 +1614,7 @@ export async function joinRoom({
 
             left = true;
             clearGiveUp();
+            (win ?? globalThis).clearTimeout(qualityTimer);
 
             if (pollTimer !== null) {
                 (win ?? globalThis).clearInterval(pollTimer);

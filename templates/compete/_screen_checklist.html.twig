@@ -1,20 +1,25 @@
 {#
-    The set-up checklist (README §5.5): every row green / amber / red, set by the page (compete_flow.js checklistRows()).
+    Get ready (README §5.5, venue-parts.md §2 "As built: Get ready", 2026-12-21): what a first-timer must do, one line for
+    what the page checks by itself, and "I'm ready". Nothing else - every switch, the set-up tips, the second device and
+    who sees the camera wait behind "More options" (options_panel.js lends them into its sheet).
+    - Camera rounds: two to-dos - "1. Whole puzzle area in the frame" (ticked while the camera is live: the page cannot see
+      the frame, the preview above shows it) and "2. Photo of your empty mat" with its button.
+    - One line for the checks the page makes (compete_flow.js checklistRows(), painted on every copy of a row): "Camera,
+      clock and connection work" - "Checking…" while one is still on its way, and the first row that failed, with its one
+      fix, instead of both. Rows that are fine are never listed (compete.scss `.compete-ready-sum`).
     "I'm ready" needs the camera and the synced clock; its tap also unlocks the beeps and keeps the screen on.
-    The simple timer (join-link.md §3.1): no camera, photo or empty-mat row and no set-up tips - the clock, the screen
-    lock, the connection and the charger (data-camera-only / data-timer-only, by the root's data-camera-mode).
+    The simple timer (join-link.md §3.1): no to-dos, no camera, photo or empty-mat row (data-camera-only / data-timer-only,
+    by the root's data-camera-mode).
 #}
-{% set check_rows = [
+{% set sum_rows = [
     {name: 'camera', label: 'compete.checklist.row_camera', icon: 'bi-camera-video', camera_only: true},
     {name: 'clock', label: 'compete.checklist.row_clock', icon: 'bi-clock'},
-    {name: 'wake', label: 'compete.checklist.row_wake', icon: 'bi-brightness-high'},
     {name: 'connection', label: 'compete.checklist.row_connection', icon: 'bi-wifi'},
-    {name: 'uploads', label: 'compete.checklist.row_uploads', icon: 'bi-cloud-arrow-up', camera_only: true},
-    {name: 'emptyMat', label: 'compete.checklist.row_empty_mat', icon: 'bi-image', camera_only: true},
+    {name: 'uploads', label: 'compete.checklist.row_photos', icon: 'bi-cloud-arrow-up', camera_only: true},
 ] %}
 
 <section class="compete-screen compete-screen--checklist" data-compete-screen="checklist" aria-labelledby="compete-checklist-title" hidden>
-    <h1 class="compete-title" id="compete-checklist-title">{{ 'compete.checklist.title'|trans }}</h1>
+    <h1 class="compete-title" id="compete-checklist-title"><span data-camera-only>{{ 'compete.checklist.camera_title'|trans }}</span><span data-timer-only>{{ 'compete.checklist.title'|trans }}</span></h1>
 
     {{ include('compete/_start_banners.html.twig') }}
     <div class="compete-alert" data-compete-show="otherDevice" role="status" hidden>
@@ -24,51 +29,27 @@
     </div>
     {%~ if video is defined and video is not null %}
     {{ include('compete/_video_second_offer.html.twig') }}
+    {#- The lounge's puzzle wall (venue-parts.md §4, Jan 2026-12-20): only where the round shows it - compete_flow.js
+        othersMayWatch() on the state of the round shown, before "I'm ready", never later as a surprise -#}
+    <p class="compete-others-watch compete-intro small fw-semibold" data-compete-show="othersWatch" hidden><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'compete.checklist.others_watch'|trans }}</p>
     {%~ endif %}
 
-    <p class="compete-intro" data-camera-only>{{ 'compete.checklist.intro'|trans }}</p>
-    <p class="compete-intro" data-timer-only>{{ 'compete.checklist.timer_intro'|trans }}</p>
-    {# Who sees the camera (venue.md §2.2, §7): with live video every device in the round's video room can receive the
-       puzzle camera - our pages only choose what they show, so the page never promises "only the hosts" #}
-    {%~ if video is defined and video is not null %}
-    <p class="compete-camera-seen compete-intro small" data-camera-only>{{ 'compete.checklist.camera_seen'|trans }}</p>
-    {%~ endif %}
+    <div class="compete-get-ready">
+        <ol class="compete-todos" data-camera-only>
+            {{ include('compete/_todo_row.html.twig', {name: 'camera', number: 1, label: 'compete.checklist.todo_frame'}, with_context = false) }}
+            {{ include('compete/_todo_row.html.twig', {name: 'emptyMat', number: 2, label: 'compete.checklist.todo_mat'}, with_context = false) }}
+            {%~ if detection is defined and detection is not null %}
+            {{ include('compete/_detection_check.html.twig') }}
+            {%~ endif %}
+        </ol>
+        {{ include('compete/_ready_sum.html.twig', {rows: sum_rows}, with_context = false) }}
+        <p class="compete-get-ready__tip">{{ 'compete.checklist.tip_charger'|trans }}</p>
+    </div>
 
-    <ul class="compete-checks">
-        {% for row in check_rows %}
-            <li class="compete-check" data-compete-check="{{ row.name }}" data-level="warn"{% if row.camera_only ?? false %} data-camera-only{% endif %}>
-                <i class="bi {{ row.icon }} compete-check-icon" aria-hidden="true"></i>
-                <div class="compete-check-body">
-                    <span class="compete-check-label">{{ row.label|trans }}</span>
-                    <span class="compete-check-detail" data-compete-check-detail></span>
-                    {% if row.name == 'camera' %}
-                        <span class="compete-check-actions">
-                            <button type="button" class="btn btn-sm btn-primary" data-compete-show="cameraRetry" data-action="compete#restartCamera" hidden>{{ 'compete.checklist.camera_try_again'|trans }}</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
-                        </span>
-                    {% elseif row.name == 'emptyMat' %}
-                        <span class="compete-check-hint">{{ 'compete.checklist.empty_mat_hint'|trans }}</span>
-                        <span class="compete-check-actions">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-compete-show="emptyMatButton" data-action="compete#takeEmptyMat" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
-                        </span>
-                    {% endif %}
-                </div>
-            </li>
-        {% endfor %}
-        {%~ if detection is defined and detection is not null %}
-        {{ include('compete/_detection_check.html.twig') }}
-        {%~ endif %}
-        <li class="compete-check" data-level="info">
-            <i class="bi bi-plug compete-check-icon" aria-hidden="true"></i>
-            <div class="compete-check-body">
-                <span class="compete-check-label">{{ 'compete.checklist.row_charger'|trans }}</span>
-                <span class="compete-check-detail" data-camera-only>{{ 'compete.checklist.charger_text'|trans }}</span>
-                <span class="compete-check-detail" data-timer-only>{{ 'compete.checklist.timer_charger_text'|trans }}</span>
-            </div>
-        </li>
-    </ul>
-
-    <details class="compete-setup" data-camera-only>
+    {# Behind "More options" (options_panel.js): how to set up, and who sees the camera (venue.md §2.2, §7: with live video
+       every device in the round's video room can receive the puzzle camera - the page never promises "only the hosts";
+       the welcome screen's consent says it first) #}
+    <details class="compete-setup" data-camera-only data-compete-options-item>
         <summary>{{ 'compete.checklist.setup_title'|trans }}</summary>
         <ul class="mb-0">
             <li>{{ 'compete.checklist.setup_stand'|trans }}</li>
@@ -77,15 +58,16 @@
             <li>{{ 'compete.checklist.setup_one_device'|trans }}</li>
         </ul>
     </details>
+    {%~ if video is defined and video is not null %}
+    <p class="compete-camera-seen small" data-camera-only data-compete-options-item>{{ 'compete.checklist.camera_seen'|trans }}</p>
+    {%~ endif %}
 
     <button type="button" class="btn btn-success btn-lg compete-ready" data-compete-target="readyButton" data-action="compete#ready" disabled>
         <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'compete.checklist.ready'|trans }}
     </button>
-    {# The first thing that is missing (compete_flow.js readyBlocker()) - with what to do about it #}
+    {# What the line above does not say (compete_flow.js readyBlocker()): the camera and the clock are that line's own -
+       the finish detection's model and the other device that films are said here #}
     <p class="compete-ready-hint small text-muted" data-compete-show="readyHint" role="status">
-        <span data-compete-show="ready_camera_clock" hidden>{{ 'compete.checklist.ready_hint'|trans }}</span>
-        <span data-compete-show="ready_camera" hidden>{{ 'online_devices.ready.camera'|trans }}</span>
-        <span data-compete-show="ready_clock">{{ 'compete.checklist.timer_ready_hint'|trans }}</span>
         <span data-compete-show="ready_detection" hidden>{{ 'online_devices.ready.detection'|trans }}</span>
         <span data-compete-show="ready_partner" hidden>{{ 'online_devices.camera.missing'|trans }}</span>
     </p>

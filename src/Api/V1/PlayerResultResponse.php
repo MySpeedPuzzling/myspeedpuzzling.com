@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use ApiPlatform\Metadata\ApiProperty;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
+
 /**
  * One solving time of a result list, with the solved puzzle's community
  * statistics (public, always an object) and difficulty (members-only: null
@@ -25,7 +28,10 @@ final class PlayerResultResponse
         public null|int $timeSeconds,
         public null|string $finishedAt,
         public bool $firstAttempt,
+        #[ApiProperty(description: ApiImageUrl::PATH_DESCRIPTION, deprecationReason: ApiImageUrl::PATH_DEPRECATION)]
         public null|string $puzzleImage,
+        #[ApiProperty(description: ApiImageUrl::URL_DESCRIPTION)]
+        public null|string $puzzleImageUrl,
         public null|string $comment,
         public PuzzleStatisticsResponse $statistics,
         public null|PuzzleDifficultyResponse $difficulty = null,

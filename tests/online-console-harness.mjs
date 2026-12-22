@@ -19,11 +19,13 @@ import {
     TILE_DIMENSIONS,
     tileVideoState,
 } from '../assets/online/console_grid.js';
-import { ConsoleVideo } from '../assets/online/console_video.js';
+import { STUDIO_HINT_MS, StudioInvites } from '../assets/online/console_room.js';
+import { ConsoleVideo, OTHERS_SPOKE_MS } from '../assets/online/console_video.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
 import {
     formatRemaining,
     hasOpenInvite,
+    HIDDEN_BEAT_MS,
     IDLE_POLL_MS,
     inviteStatusAt,
     inviteView,
@@ -235,6 +237,9 @@ const scenarios = {
         assert.equal(spaceTalks(space({ tagName: 'SELECT' })), false);
         assert.equal(spaceTalks(space({ tagName: 'DIV', isContentEditable: true })), false);
         assert.equal(spaceTalks(space({ tagName: 'BODY' }, { ctrlKey: true })), false);
+        // An item of the bar's ▾ menu (call_devices_ui.js): Space picks it
+        assert.equal(spaceTalks(space({ tagName: 'BUTTON', closest: (selector) => (selector === '[role="menu"]' ? {} : null) })), false, 'a menu item');
+        assert.equal(spaceTalks(space({ tagName: 'BUTTON', closest: () => null })), true);
         assert.equal(spaceTalks(space({ tagName: 'BODY' }, { metaKey: true })), false);
         assert.equal(spaceTalks({ code: 'Enter', key: 'Enter', target: { tagName: 'BODY' } }), false);
         assert.equal(spaceTalks({ key: ' ', target: null }), true, 'an old browser without `code`');
@@ -336,6 +341,132 @@ const scenarios = {
         assert.equal(OPEN_POLL_MS < IDLE_POLL_MS, true);
     },
 
+    async 'invitations: the host\'s studio page keeps asking in a hidden tab while a guest is on air, the console does not'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        const timers = [];
+        let asks = 0;
+        let answer = [invite({ status: 'joined', onAirFromMs: NOW - 60_000 })];
+        globalThis.document = { visibilityState: 'hidden', addEventListener() {}, removeEventListener() {} };
+        globalThis.window = { setTimeout: (callback, ms) => timers.push({ callback, ms }) && timers.length, clearTimeout() {} };
+        globalThis.fetch = async () => {
+            asks += 1;
+
+            return { ok: true, status: 200, type: 'basic', headers: { get: () => 'application/json' }, json: async () => ({ serverNowMs: NOW, invites: answer }) };
+        };
+        const due = async () => {
+            const timer = timers.shift();
+            await timer.callback();
+
+            return timer.ms;
+        };
+
+        try {
+            // The studio page knows the guest on air (its last ask while shown), then OBS comes in front: it keeps asking
+            // every 30 s while the guest is on air
+            const studio = new StudioInvites({ url: '/studio?page=studio', serverNow: () => NOW, onChange() {}, asksWhileHidden: true });
+            studio.merge(answer);
+            await studio.refresh();
+            assert.equal(asks, 1);
+            assert.equal(timers.at(-1).ms, HIDDEN_BEAT_MS);
+            assert.equal(HIDDEN_BEAT_MS * 3 < 180_000, true, 'three asks fit before StudioGuestsLeftAlone ends a guest');
+            assert.equal(await due(), HIDDEN_BEAT_MS);
+            assert.equal(asks, 2);
+
+            // Nothing happening any more: a hidden page stops asking
+            answer = [invite({ status: 'ended', onAirFromMs: NOW - 60_000, onAirToMs: NOW })];
+            await due();
+            assert.equal(asks, 3);
+            assert.equal(timers.at(-1).ms, IDLE_POLL_MS);
+            await due();
+            assert.equal(asks, 3, 'hidden and quiet: no ask');
+            studio.close();
+
+            // The moderators' console in a hidden tab never asks, a guest on air or not
+            timers.length = 0;
+            answer = [invite({ status: 'joined', onAirFromMs: NOW - 60_000 })];
+            const console_ = new StudioInvites({ url: '/studio', serverNow: () => NOW, onChange() {} });
+            console_.merge(answer);
+            await console_.refresh();
+            assert.equal(asks, 3);
+            assert.equal(timers.at(-1).ms, OPEN_POLL_MS);
+            console_.close();
+        } finally {
+            Object.assign(globalThis, saved);
+        }
+    },
+
+    async 'invitations: a studio page hidden from the start, knowing of nothing, asks while it is in the studio room'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        let timers = [];
+        let asks = 0;
+        let answer = [];
+        globalThis.document = { visibilityState: 'hidden', addEventListener() {}, removeEventListener() {} };
+        globalThis.window = {
+            setTimeout: (callback, ms) => {
+                timers.push({ callback, ms });
+
+                return timers.length;
+            },
+            clearTimeout() {},
+        };
+        globalThis.fetch = async () => {
+            asks += 1;
+
+            return { ok: true, status: 200, type: 'basic', headers: { get: () => 'application/json' }, json: async () => ({ serverNowMs: NOW, invites: answer }) };
+        };
+        // The latest poll timer (a hint's 700 ms timer is apart: clearTimeout is a stub here, so the last one counts)
+        const runPoll = async () => {
+            const timer = timers.filter((t) => t.ms !== STUDIO_HINT_MS).at(-1);
+            timers = timers.filter((t) => t !== timer);
+            await timer.callback();
+
+            return timer.ms;
+        };
+
+        try {
+            let inRoom = false;
+            const studio = new StudioInvites({ url: '/studio?page=studio', serverNow: () => NOW, onChange() {}, asksWhileHidden: true, present: () => inRoom });
+
+            // Not in the room yet, nothing known, hidden: no ask
+            studio.start();
+            assert.equal(asks, 0);
+            assert.equal(await runPoll(), IDLE_POLL_MS);
+            assert.equal(asks, 0, 'hidden, not in the room, nothing known');
+
+            // A guest comes into the room (invited from the control room): the hint asks even while hidden
+            studio.hint();
+            const hint = timers.find((t) => t.ms === STUDIO_HINT_MS);
+            timers = timers.filter((t) => t !== hint);
+            await hint.callback();
+            assert.equal(asks, 1, 'a hint asks while hidden');
+
+            // In the studio room with an empty map: a beat every 30 s, so three minutes are never without an ask
+            inRoom = true;
+            answer = [];
+            studio.invites = new Map();
+            studio.schedule();
+            let waited = 0;
+            const before = asks;
+
+            while (waited < 200_000) {
+                waited += await runPoll();
+            }
+
+            assert.equal(asks - before >= 6, true, `asks in 200 s: ${asks - before}`);
+            assert.equal(timers.filter((t) => t.ms !== STUDIO_HINT_MS).at(-1).ms, HIDDEN_BEAT_MS);
+
+            // Out of the room again and nothing open: it stops asking
+            inRoom = false;
+            const stopped = asks;
+            await runPoll();
+            await runPoll();
+            assert.equal(asks - stopped <= 1, true, 'at most the beat already due');
+            studio.close();
+        } finally {
+            Object.assign(globalThis, saved);
+        }
+    },
+
     async 'studio: the audience is the count of the room less the visible ones and the host'() {
         assert.equal(audienceOf(4, 1), 2, 'the host, a co-host and two spectators');
         assert.equal(audienceOf(1, 0), 0);
@@ -433,6 +564,175 @@ const scenarios = {
         assert.equal(othersTalking.textContent, 'video_talk_others:Anna Host', 'once, with two pages open');
         console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host', true)]);
         assert.equal(othersTalking.hidden, true, 'a muted host does not talk');
+    },
+
+    async 'another microphone from the bar\'s ▾ keeps the call (replaceTrack), an unplug moves it, nothing to move to drops it'() {
+        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
+        const root = part();
+        const console_ = new ConsoleVideo({ element: { querySelector: () => root }, grid: null, config: {}, t: (key) => key, serverNow: () => NOW, render: () => {} });
+        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
+        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part(), talkError: part() };
+        console_.connection = 'connected';
+        const track = (deviceId) => {
+            const listeners = new Set();
+
+            return { kind: 'audio', deviceId, enabled: true, readyState: 'live', stops: 0, stop() { this.stops += 1; this.readyState = 'ended'; }, addEventListener: (type, listener) => type === 'ended' && listeners.add(listener), end() { this.readyState = 'ended'; listeners.forEach((listener) => listener()); } };
+        };
+        const asked = [];
+        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async (constraints) => { asked.push(constraints); const opened = track(constraints.audio.deviceId?.exact ?? constraints.audio.deviceId?.ideal ?? 'default'); return { getAudioTracks: () => [opened] }; } } } });
+        const publication = { isMuted: true, mute: async () => {}, unmute: async () => {} };
+        const calls = [];
+        console_.session = {
+            identity: 'h:1call',
+            replaceTrack: async (oldTrack, newTrack) => { calls.push(['replace', oldTrack.deviceId, newTrack.deviceId]); return publication; },
+            unpublish: async (old) => { calls.push(['unpublish', old.deviceId]); },
+        };
+        ['enable', 'enabled'].forEach((type) => console_.dispatchTalk({ type }));
+        const first = track('default');
+        console_.mic = { track: first, publication };
+        console_.watchMicrophone(first);
+
+        assert.deepEqual(await console_.useMicrophone('mic-usb'), { ok: true });
+        assert.deepEqual(asked.at(-1).audio.deviceId, { exact: 'mic-usb' });
+        assert.deepEqual(calls, [['replace', 'default', 'mic-usb']], 'the same place in the room, never unpublished');
+        assert.equal(console_.mic.publication, publication);
+        assert.equal(console_.mic.track.enabled, false, 'not on air: the new track silent too');
+        assert.equal(first.stops, 1);
+        assert.equal(console_.talk.mic, 'ready');
+
+        // Unplugged: the bar moves the call (call_devices_ui.js recover()) - the call stays
+        const second = console_.mic.track;
+        console_.devices = { recover: async () => { await console_.useMicrophone('default', { exact: false }); return true; }, refresh() {}, stop() {} };
+        second.end();
+        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(console_.talk.mic, 'ready');
+        assert.notEqual(console_.mic.track, second);
+
+        // Unplugged behind another tab: kept (nobody hears an ended track) until the page is in front again, then moved
+        globalThis.document = { visibilityState: 'hidden' };
+        let recovered = 0;
+        console_.devices = { recover: async () => { recovered += 1; await console_.useMicrophone('default', { exact: false }); return true; }, refresh() {}, stop() {} };
+        const hiddenOne = console_.mic.track;
+        hiddenOne.end();
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(recovered, 0, 'never moved behind the host\'s back');
+        assert.equal(console_.mic.track, hiddenOne, 'the call kept');
+        assert.equal(console_.talk.mic, 'ready');
+        globalThis.document.visibilityState = 'visible';
+        await console_.microphoneEnded(hiddenOne);
+        assert.equal(recovered, 1, 'in front again: moved');
+        assert.notEqual(console_.mic.track, hiddenOne);
+        delete globalThis.document;
+
+        // Nothing to move to (or hidden): the call's microphone is gone, as before
+        console_.devices = { recover: async () => false, refresh() {}, stop() {} };
+        console_.mic.track.end();
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(console_.mic, null);
+        assert.equal(console_.talk.mic, 'error');
+    },
+
+    async 'the session refuses the swap: the new microphone published from nothing, silent; refused again = the call\'s microphone goes, said'() {
+        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
+        const root = part();
+        const console_ = new ConsoleVideo({ element: { querySelector: () => root }, grid: null, config: {}, t: (key) => key, serverNow: () => NOW, render: () => {} });
+        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
+        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part(), talkError: part() };
+        console_.connection = 'connected';
+        const track = (deviceId) => ({ kind: 'audio', deviceId, enabled: true, readyState: 'live', stops: 0, stop() { this.stops += 1; this.readyState = 'ended'; }, addEventListener() {} });
+        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async (constraints) => ({ getAudioTracks: () => [track(constraints.audio.deviceId?.exact ?? 'default')] }) } } });
+        const calls = [];
+        const room = new Map();
+        let publishRefused = false;
+        const publicationOf = (published) => ({
+            isMuted: false,
+            async mute() { this.isMuted = true; calls.push(['mute', published.deviceId]); },
+            async unmute() { this.isMuted = false; published.enabled = true; calls.push(['unmute', published.deviceId]); },
+        });
+        console_.session = {
+            identity: 'h:1call',
+            // realtimekit_session.js: a failed turn-on forgets the old entry before it throws
+            replaceTrack: async (oldTrack, newTrack) => { calls.push(['replace', oldTrack.deviceId, newTrack.deviceId]); room.delete(oldTrack); throw new Error('turn on failed'); },
+            unpublish: async (gone) => { calls.push(['unpublish', gone.deviceId]); room.delete(gone); },
+            publish: async (published) => {
+                calls.push(['publish', published.deviceId, published.enabled]);
+
+                if (publishRefused) {
+                    throw new Error('refused');
+                }
+
+                const publication = publicationOf(published);
+                room.set(published, publication);
+
+                return publication;
+            },
+        };
+        ['enable', 'enabled'].forEach((type) => console_.dispatchTalk({ type }));
+        const first = track('default');
+        const firstPublication = { isMuted: true, mute: async () => {}, unmute: async () => {} };
+        room.set(first, firstPublication);
+        console_.mic = { track: first, publication: firstPublication };
+
+        assert.deepEqual(await console_.useMicrophone('mic-usb'), { ok: true });
+        assert.deepEqual(calls.slice(0, 4), [['replace', 'default', 'mic-usb'], ['unpublish', 'default'], ['publish', 'mic-usb', false], ['mute', 'mic-usb']], 'out, then in from nothing - silent from the first moment');
+        assert.equal(console_.mic.track.deviceId, 'mic-usb');
+        assert.equal(room.has(console_.mic.track), true, 'the host is in the room again');
+        assert.equal(first.stops, 1);
+        assert.equal(console_.talk.mic, 'ready');
+
+        // On air: heard through the new publication
+        console_.dispatchTalk({ type: 'latch' });
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(room.get(console_.mic.track).isMuted, false);
+
+        // Refused twice: nothing reaches the room - the call's microphone goes, as when its device ends
+        publishRefused = true;
+        const second = console_.mic.track;
+        assert.deepEqual(await console_.useMicrophone('mic-mac'), { ok: false, error: 'microphone_lost' });
+        assert.equal(console_.mic, null);
+        assert.equal(console_.talk.mic, 'error');
+        assert.equal(second.stops, 1, 'the one before stopped');
+        assert.equal([...room.keys()].some((left) => left.readyState === 'live'), false, 'no live microphone left in the room');
+    },
+
+    async 'the control room\'s hint: nothing at push-to-talk\'s rest, "Hold Space" only right after somebody spoke, Meet\'s after the host shut the latch'() {
+        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
+        const root = part();
+        const console_ = new ConsoleVideo({ element: { querySelector: () => root }, grid: null, config: {}, t: (key) => key, serverNow: () => NOW, render: () => {} });
+        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
+        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part(), talkError: part() };
+        console_.connection = 'connected';
+        const ME = 'h:0a1b';
+        console_.session = { identity: `${ME}call` };
+        const host = (identity, name, isMuted = false) => ({ kind: 'moderator', identity, name, microphone: { isMuted } });
+        ['enable', 'enabled'].forEach((type) => console_.dispatchTalk({ type }));
+
+        assert.equal(console_.hintKind(), false, 'resting push-to-talk: talking to the room around you is no mistake');
+
+        console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host')]);
+        assert.equal(console_.hintKind(), 'hold', 'somebody else speaks: the host may be answering');
+        console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host', true)]);
+        assert.equal(console_.hintKind(), 'hold', 'a moment after');
+        console_.othersSpokeAt = Date.now() - OTHERS_SPOKE_MS - 1;
+        assert.equal(console_.hintKind(), false, '10 s later: nothing');
+
+        // Held Space: on air - nothing; the pocket rule's latch is never the host's own
+        console_.dispatchTalk({ type: 'press', source: 'space' });
+        assert.equal(console_.hintKind(), false);
+        console_.dispatchTalk({ type: 'release', source: 'space' });
+
+        console_.latchByHost();
+        assert.equal(console_.hintKind(), false, 'latched: heard');
+        console_.latchByHost();
+        assert.equal(console_.hintKind(), 'muted', 'shut by the host: Meet\'s "You\'re muted - press ⌘D"');
+        console_.dispatchTalk({ type: 'press', source: 'space' });
+        console_.dispatchTalk({ type: 'release', source: 'space' });
+        assert.equal(console_.hintKind(), false, 'on air again by Space: back to push-to-talk\'s rest');
+
+        console_.dispatchTalk({ type: 'latch' });
+        console_.dispatchTalk({ type: 'latch' });
+        assert.equal(console_.hintKind(), false, 'a latch shut by the page (a phone in a pocket) is not the host\'s');
     },
 };
 

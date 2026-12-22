@@ -177,7 +177,8 @@
         </div>
     {% endif %}
 
-    {% if locks is not null and locks.fieldLocked('image') %}
+    {% set picture_locked = locks is not null and locks.fieldLocked('image') %}
+    {% if picture_locked %}
         {% set waiting = locks.waitingForField('image') %}
         <div class="mb-3" data-locked-field>
             <div class="form-label">{{ 'puzzle_report.form.photo'|trans }}</div>
@@ -196,6 +197,7 @@
             </div>
         </div>
         {% do propose_form.photo.setRendered %}
+        {% do propose_form.pictureTurn.setRendered %}
     {% else %}
     {# Photo upload with collapsible help #}
     <div class="mb-3">
@@ -241,14 +243,38 @@
     {% endif %}
 
     {% if puzzle.puzzleImage is not null %}
-        <div class="mb-3">
-            <label class="form-label">{{ 'puzzle_report.form.current_image'|trans }}</label>
-            <div>
-                <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
-                     alt="{{ puzzle.puzzleName }}"
-                     class="img-thumbnail"
-                     {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 100) }}
-                     style="max-height: 100px;">
+        {# A sideways picture is turned right here (picture_turn_controller.js) - no photo to take again. Not while a
+           picture waits for review #}
+        {% set can_turn = not picture_locked %}
+        <div class="mb-3" {% if can_turn %}data-controller="picture-turn"{% endif %}>
+            <div class="form-label">{{ 'puzzle_report.form.current_image'|trans }}</div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="picture-turn-stage">
+                    <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
+                         alt="{{ puzzle.puzzleName }}"
+                         class="picture-turn-image"
+                         {% if can_turn %}data-picture-turn-target="picture"{% endif %}
+                         {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 140) }}>
+                </div>
+                {% if can_turn %}
+                    <div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-secondary" data-action="picture-turn#left"
+                                    aria-label="{{ 'image_editor.rotate_left'|trans }}" title="{{ 'image_editor.rotate_left'|trans }}">
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="picture-turn#right"
+                                    aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
+                                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="form-text" role="status">
+                            <span data-picture-turn-target="hint">{{ 'puzzle_report.form.turn_help'|trans }}</span>
+                            <span data-picture-turn-target="turned" hidden>{{ 'puzzle_report.form.turned'|trans }}</span>
+                        </div>
+                        {{ form_widget(propose_form.pictureTurn, {attr: {'data-picture-turn-target': 'degrees'}}) }}
+                    </div>
+                {% endif %}
             </div>
         </div>
     {% endif %}

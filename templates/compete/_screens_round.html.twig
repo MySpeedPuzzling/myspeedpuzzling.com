@@ -4,15 +4,21 @@
     moment of the touch itself.
 #}
 <section class="compete-screen compete-screen--waiting" data-compete-screen="waiting" aria-labelledby="compete-waiting-line" hidden>
-    {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
     {# The lobby's one question is "when does it start?" (2026-12-21): the time to the start is the big number - "4:19",
        "until the start" under it; before a start is scheduled no big zero, only "Waiting for the host to start"
        (compete_controller.js paint(), compete_flow.js lobbyCountdownText()) #}
     <div class="compete-clock compete-clock--lobby" role="timer" data-compete-show="lobbyCountdown" data-compete-field="lobbyCountdown" hidden></div>
-    <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="lobbyLine">{{ 'compete.screen.waiting_host'|trans }}</p>
+    {# "until the start · 96 of 150 are ready": the count is the lobby panel's (lobby_panel.js lends its line into the
+       slot - only while the round asks for "I'm ready", ready-step.md), and so is the one card under it ("Keep this page
+       open. You'll hear 3 beeps, then GO." - the beeps only while they are on, on the device with the sound) #}
+    <p class="compete-clock-caption" id="compete-waiting-line"><span data-compete-field="lobbyLine">{{ 'compete.screen.waiting_host'|trans }}</span><span class="compete-lobby-count" data-compete-lobby-count></span></p>
+    {# What we will be solving, under the time (Jan 2026-12-21): "Secret puzzle · 500 pieces" until the reveal swaps it in place #}
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
+    <div class="compete-lobby-card-slot" data-compete-lobby-slot></div>
+    {# A round without the step: its open to-dos right under the card, where they are seen #}
+    {{ include('compete/_lobby_setup.html.twig') }}
     <p class="compete-limit" data-compete-show="round" data-compete-field="timeLimit"{% if round is null %} hidden{% endif %}>{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</p>
     {{ include('compete/_your_round.html.twig', {without_time: true}) }}
-    <p class="compete-keep-open small">{{ 'compete.screen.keep_open'|trans }}</p>
     {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
     {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}
     <p class="compete-organiser-start small" data-compete-organiser-start>

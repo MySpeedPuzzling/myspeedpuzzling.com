@@ -42,7 +42,7 @@ readonly final class AnswerStudioInviteHandler
      */
     public function __invoke(AnswerStudioInvite $message): StudioInvite
     {
-        $invite = $this->studioInviteRepository->getForUpdate($message->inviteId);
+        $invite = $this->studioInviteRepository->getInStudioForUpdate($message->inviteId);
 
         if ($invite->participant->id->toString() !== strtolower($message->participantId)) {
             throw new StudioInviteNotFound();

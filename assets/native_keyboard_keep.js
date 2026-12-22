@@ -7,12 +7,15 @@
  */
 
 // The forms whose field and button belong together: the comment composer and its in-place edit, the answer composer,
-// the ask / tip / edit form (classes the templates already carry: the web output stays byte-identical)
-export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form';
+// the ask / tip / edit form (classes the templates already carry: the web output stays byte-identical). Any other short
+// form at the end of a page of its own gets the class `keyboard-keep` (the admin pages' second factor)
+export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form, .keyboard-keep';
 
 // A web modal scrolls its own box (and iOS keeps its field in view there); scrolling the window would move the page
-// behind it (keyboard.md "Fix")
-const OWN_SCROLLER = '.modal';
+// behind it (keyboard.md "Fix"). The multiscan tray's own bottom sheets too ("Puzzle not found" with its catalogue
+// search and quick add): fixed to the page's bottom like a modal sheet, not a Bootstrap modal (keyboard.md
+// "The scanner's not-found sheet")
+export const OWN_SCROLLER = '.modal, .multiscan-sheet';
 
 // Tom Select: its field and list are fitted together (native_keyboard_fields_controller.js `fit()`)
 const PICKER = '.ts-wrapper';

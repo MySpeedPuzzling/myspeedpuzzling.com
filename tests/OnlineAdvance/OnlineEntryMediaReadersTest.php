@@ -82,6 +82,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
      */
     private const array ENTRY_CALLERS = [
         'Controller/Compete/ApiLoungeCameraController.php::__invoke' => self::THE_LIVE_ENTRY,
+        'Controller/Compete/ApiTableVideoTokenController.php::__invoke' => self::THE_LIVE_ENTRY . ' Only the active device, for the camera role of a lounge table\'s key (F3) - answers nothing of a run.',
         'Controller/Compete/ApiVideoTokenController.php::__invoke' => self::THE_LIVE_ENTRY,
         'MessageHandler/AddOnlineResultToProfileHandler.php::reconcile' => 'Runs on the official result, so after the release.',
         'MessageHandler/AnswerOnlineResultWindowHandler.php::__invoke' => 'The person\'s own answers on the window of their official result.',

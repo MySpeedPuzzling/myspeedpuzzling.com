@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetPlayerConnections;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Services\Api\ApiImageUrl;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -21,6 +22,7 @@ final readonly class MyFollowersResponseProvider implements ProviderInterface
     public function __construct(
         private Security $security,
         private GetPlayerConnections $getPlayerConnections,
+        private ApiImageUrl $imageUrl,
     ) {
     }
 
@@ -34,6 +36,7 @@ final readonly class MyFollowersResponseProvider implements ProviderInterface
         return PlayerConnectionsResponse::fromConnections(
             $playerId,
             $this->getPlayerConnections->followersOf($playerId),
+            $this->imageUrl,
         );
     }
 }

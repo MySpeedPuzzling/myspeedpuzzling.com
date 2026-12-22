@@ -1,0 +1,54 @@
+{#-
+    The host's call bar, Google Meet's (venue-parts.md §3 "As built: the host stays on air"): round buttons at the bottom,
+    each one thing, its word under it and what it does to the others in its tooltip. The script sets `is-off` (a crossed
+    icon, red-tinted - only for "off") and the words; both icons stand in the markup, so nothing reloads or jumps.
+    Leave is red and always last. Stage page: online_stage_controller.js; control room (its call): console_video.js.
+    The small ▾ beside Mic and Camera opens the devices' menu (call_devices_ui.js, "As built: choose camera and
+    microphone"); the hint ("You're muted…") and the notice ("Microphone unplugged…") stand above the buttons.
+
+    controller - the Stimulus identifier whose targets these are
+    camera / share / hide - which buttons this page has (the control room's call has the microphone and Leave only)
+-#}
+{% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+<div class="online-stage-bar online-stage-bar--{{ platform }}" role="toolbar" aria-label="{{ 'online_stage.bar.label'|trans }}" data-{{ controller }}-target="bar" data-call-devices-texts="{{ include('online_stage/_device_texts.html.twig')|e('html_attr') }}" hidden>
+    <div class="online-stage-bar__above">
+        {#- For the eyes: a screen reader hears both through the bar's one live region (call_devices_ui.js announce()) -#}
+        <span class="online-stage-bar__hint" data-{{ controller }}-target="barHint" aria-hidden="true" hidden></span>
+        <span class="online-stage-bar__notice" data-{{ controller }}-target="barNotice" aria-hidden="true" hidden></span>
+    </div>
+    <span class="online-stage-bar__quality" data-{{ controller }}-target="quality" role="status" hidden></span>
+    <div class="online-stage-bar__buttons">
+        <div class="online-stage-bar__group">
+            <button type="button" class="online-stage-bar__button" data-{{ controller }}-target="mute" data-action="{{ controller }}#toggleMute">
+                <span class="online-stage-bar__icon online-stage-bar__icon--mic" aria-hidden="true"><i class="bi bi-mic-fill is-on-icon"></i><i class="bi bi-mic-mute-fill is-off-icon"></i></span>
+                <span class="online-stage-bar__label">{{ 'online_stage.me.mute'|trans }}</span>
+            </button>
+            <button type="button" class="online-stage-bar__more" data-{{ controller }}-target="micDevices" data-call-devices="microphone" aria-haspopup="menu" aria-expanded="false" aria-label="{{ 'online_stage.devices.choose_microphone'|trans }}" title="{{ 'online_stage.devices.choose_microphone'|trans }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+        </div>
+        {% if camera|default(true) %}
+            <div class="online-stage-bar__group">
+                <button type="button" class="online-stage-bar__button" data-{{ controller }}-target="camera" data-action="{{ controller }}#toggleCamera">
+                    <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-camera-video-fill is-on-icon"></i><i class="bi bi-camera-video-off-fill is-off-icon"></i></span>
+                    <span class="online-stage-bar__label">{{ 'online_stage.me.camera_off'|trans }}</span>
+                </button>
+                <button type="button" class="online-stage-bar__more" data-{{ controller }}-target="cameraDevices" data-call-devices="camera" aria-haspopup="menu" aria-expanded="false" aria-label="{{ 'online_stage.devices.choose_camera'|trans }}" title="{{ 'online_stage.devices.choose_camera'|trans }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+            </div>
+        {% endif %}
+        {% if share|default(false) %}
+            <button type="button" class="online-stage-bar__button" data-{{ controller }}-target="share" data-action="{{ controller }}#toggleShare" hidden>
+                <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-display"></i></span>
+                <span class="online-stage-bar__label">{{ 'online_stage.me.share'|trans }}</span>
+            </button>
+        {% endif %}
+        {% if hide|default(false) %}
+            <button type="button" class="online-stage-bar__button online-stage-bar__button--hide" data-{{ controller }}-target="hide" data-action="{{ controller }}#toggleHidden">
+                <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-person-fill is-on-icon"></i><i class="bi bi-person-fill-slash is-off-icon"></i></span>
+                <span class="online-stage-bar__label">{{ 'online_stage.bar.hide'|trans }}</span>
+            </button>
+        {% endif %}
+        <button type="button" class="online-stage-bar__button online-stage-bar__button--leave" data-{{ controller }}-target="leave" data-action="{{ controller }}#leaveStage">
+            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-telephone-x-fill"></i></span>
+            <span class="online-stage-bar__label">{{ 'online_stage.bar.leave'|trans }}</span>
+        </button>
+    </div>
+</div>

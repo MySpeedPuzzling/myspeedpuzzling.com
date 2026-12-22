@@ -265,7 +265,7 @@ Stream W"). The two ways are radios written by hand (one label each, the Beta ba
 2026-12-12, `EventWizardOnlineTimingTest`). In an organisation with an online venue the switch is off as well,
 but behind it the camera, automatic results and live video are proposed (`OnlineRoundSettingsFormData::proposed()`, the
 same as on "Online timing for all dates"), and the row also asks how results are confirmed and - with the camera, while
-the server has live video (`LiveVideoSettings`) - "Live video" (on) and "Participants see each other" (off). The switch
+the server has live video (`LiveVideoSettings`) - "Live video" (on) and "Participants see each other" (on - Jan, 2026-12-20: the lounge's puzzle wall; the organiser can untick it). The switch
 does not start on: the wizard stores nothing about a visited step, so somebody who switched it off would get it back on
 the next visit (`EventWizardExtrasState::$hasVenue`; venue-parts.md "As built: season").
 
@@ -458,6 +458,54 @@ short name of the stopwatch's "Reveal the puzzle(s) when the stopwatch starts" b
   `EditCompetition::$moveRoundsWithDate`; not offered once a round has stopwatch state, an official result or a secret
   puzzle (a moved start would move its reveal).
 
+## An online evening (B2, 2026-12-22)
+
+For an organisation with an online venue a whole online evening is one page (`event_wizard_online_evening`,
+`/en/new-event/online-evening?organization=`, `EventWizardOnlineEveningController`):
+
+- **Entry:** "Your online events" → "An online evening", one link per organisation that has an `online_venue`, is not
+  rejected and the player created or maintains (`GetOnlineEvenings::organizationsOf()`). Its own section right under
+  "Continue where you left off", above "New dates for one of your series?" - not a radio among the kinds, because it
+  opens a page of its own with the organisation chosen. Everybody else sees the entry as before.
+- **Asked:** name, day, rounds (≤ 6: who competes, start, limit, team size for teams; numbered "Solo 1", "Solo 2" when a
+  kind repeats, sorted by start), one puzzle per round ("Find the puzzle" + brand / add as new, `EventWizardPuzzleSlotFormType`),
+  and "How people take part" (Camera on the puzzle, preselected / Simple timer). The zone only when the country has several
+  clocks or none (preselected from the last evening). "More options" (closed): "Part of one of your series?" (the
+  organisation's online series only) and the description. No logo - the organisation's is inherited.
+- **Never asked:** under the organisation (approved per `OrganizationApprovalPolicy`), online, one type Competition, every
+  round counts, no referees, each puzzle secret (`PuzzleHideMode::Entirely`) until its round's stopwatch starts
+  (`RoundPuzzleReveal::Stopwatch` with the `shownAutomaticRevealAt` contract), online timing on every round with the venue's
+  proposals (`OnlineRoundSettingsFormData::proposed(true)`: results automatic, live video with the camera while the server
+  has it), the join link on.
+- **The next evening is prefilled** from the organisation's latest online event (`GetOnlineEvenings::prefillOf()`: its
+  rounds' kinds, local starts, limits, team sizes; "The same rounds as at …"). Puzzles never.
+- **One message** `SetUpOnlineEvening` (`SerializedByLocks`: the event's participants key + the online timing's keys)
+  dispatches `AddCompetition` (a draft), the rounds, `AddPuzzleToCompetitionRound` + `ChangeRoundPuzzleReveal` per round,
+  `SaveEventWizardExtras` (online timing + join link) and then at most one ending - `PublishCompetition`, or with a series
+  `PublishEventIntoSeries`; Keep as draft = none, or `MoveEventToSeries` with a series. All in one transaction; the message
+  checks that every part belongs to this event before anything is written.
+- **Draft:** the event is created as a draft inside the same transaction, as every wizard path does (the draft is the
+  wizard's state). Publish (the solid button, also Enter) publishes it at once; Keep as draft leaves an ordinary wizard
+  draft that "Continue where you left off" resumes at Review (all its steps are done). Nothing is written before the page
+  is valid, so there is no half-made evening.
+- **A resend creates nothing twice:** the page carries the event's UUIDv7 (`draftId`); an id of an event that exists and
+  the player may edit goes to "All set" before anything is checked (its day may have passed meanwhile), and the handler
+  does nothing when the event exists.
+- **Refusals come back on the page (422):** a day or a start already past (the row's start field), a puzzle twice, a
+  changed automatic reveal, a hidden or public-named puzzle, an organisation no longer managed, a series that refuses.
+- **"All set"** of every wizard event with online timing now has "Online timing" (`online_links`) beside Manage.
+- **After midnight = the next day, by the rows' order** (`laterDays()`, twin in `online_evening_controller.js`): a start
+  earlier than the row before it is one day later (19:00, 20:30, 00:30 = the last one after midnight), said beside its
+  start ("· next day"); a time the clocks skip that night is the row's mistake. The prefill comes back the same way.
+  The event's `date_from` / `date_to` are the local days of its first and last start (the add-result picker reads
+  `date_to`, so the evening is still on at 00:30); its pages showed "19–20 Oct" for such an evening already - the
+  listings date it by its rounds (`OccurrenceDates::sessions()`).
+- **The prefill's times are moments, not numbers:** said in the zone the new evening uses (the last evening's own zone
+  when the country has it, else the country's default) - never the old wall clock under another zone.
+- **The page's id is only ever a new event's or the player's own:** an id of an existing event the player may not edit is
+  replaced by a fresh one (also in the hidden field), and the brand list counts no event's secret puzzles
+  (`brandChoices(null)`). Another organiser's secret puzzle sent by id = "Choose a puzzle." on the row (422).
+
 ## Click counts (browser-walked, from "Add event" to published)
 S1 one round, one puzzle: 5 (was 8-10) · S2 12 monthly dates with a round each: 6 (was ~77) · S3 groups → semis → final:
 7 (was ~67) · S4 6 solo + 6 pairs + 6 teams with sums: 7 (was ~132).
@@ -465,7 +513,7 @@ S1 one round, one puzzle: 5 (was 8-10) · S2 12 monthly dates with a round each:
 ## Tests
 `tests/Controller/EventWizard/*` (paths, Extras, checklist, series), `tests/Services/EventWizard/*`, handler tests
 (`StartEventWizardDraftTwiceTest`, `SetUpEventWizardStructureHandlerTest`, `AddEventWizardEditionsHandlerTest`,
-`PublishEventWizardSeriesHandlerTest`), `EventWizardSeriesDateRoundsTest` (each date's rounds, series page links), `DuplicateCompetitionControllerTest`,
+`PublishEventWizardSeriesHandlerTest`, `SetUpOnlineEveningHandlerTest`), `EventWizardOnlineEveningTest`, `EventWizardSeriesDateRoundsTest` (each date's rounds, series page links), `DuplicateCompetitionControllerTest`,
 `EditCompetitionMoveRounds*Test`,
 `LockUntilCommittedMiddlewareTest`, `PuzzleSearchAutocompleteControllerTest`. Classic create retired:
 `AddCompetitionControllerTest` (the old addresses' redirects, POSTs create nothing), `EventWizardCalendarTest`,

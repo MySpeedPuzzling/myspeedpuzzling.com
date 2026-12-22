@@ -54,6 +54,17 @@ final class GetBorrowRequestsTest extends KernelTestCase
 
         self::assertSame([$puzzle], array_keys($query->openOfAsker($asker, [$puzzle])));
 
+        // Before the owner sells it: who is waiting for it, a private asker by name too
+        $waiting = $query->openAsksOfPuzzle($owner, $puzzle);
+        self::assertCount(1, $waiting);
+        self::assertSame($requestId, $waiting[0]->requestId);
+        self::assertSame('Jana', $waiting[0]->askerDisplayName());
+        self::assertSame([], $query->openAsksOfPuzzle($asker, $puzzle));
+        self::assertSame([], $query->openAsksOfPuzzle($owner, $this->seedPuzzle(500, 'Another one')));
+
+        $this->borrowDatabase()->executeStatement("UPDATE borrow_request_item SET status = 'declined' WHERE request_id = :id", ['id' => $requestId]);
+        self::assertSame([], $query->openAsksOfPuzzle($owner, $puzzle), 'An answered no is nothing to wait for');
+
         // The owner turns private: the asker sees the code only
         $this->borrowDatabase()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => $owner]);
         self::assertSame('#ANNACODE', $query->askedBy($asker)[0]->counterpartDisplayName());

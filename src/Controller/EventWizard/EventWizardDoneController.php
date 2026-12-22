@@ -93,6 +93,9 @@ final class EventWizardDoneController extends AbstractController
             'manage_url' => $this->generateUrl('manage_competition', ['competitionId' => $competitionId]),
             'manage_key' => 'event_wizard.done.manage_event',
             'page_url' => $eventUrl,
+            // An event with online timing: its rounds' links, test run and Start timer are on "Online timing"
+            'online_timing_url' => $facts->firstOnlineRound() !== null ? $this->generateUrl('online_links', ['competitionId' => $competitionId]) : null,
+            'online_timing_key' => 'online_rounds.links.title',
         ]);
     }
 }

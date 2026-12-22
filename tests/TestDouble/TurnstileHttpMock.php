@@ -26,7 +26,10 @@ final class TurnstileHttpMock
     // A person on our host, a round's private address for solving in advance (SolveAheadController::TURNSTILE_ACTION)
     public const string PASSING_ADVANCE_TOKEN = 'turnstile-passed-online-advance';
 
-    // The same, good for one answer - as Cloudflare's real tokens are
+    // A person on our host, the login form after many wrong passwords (LoginFormAuthenticator::TURNSTILE_ACTION)
+    public const string PASSING_LOGIN_TOKEN = 'turnstile-passed-login';
+
+    // The venue's, good for one answer - as Cloudflare's real tokens are
     public const string SINGLE_USE_VENUE_TOKEN = 'turnstile-single-use-online-venue';
 
     /** @var list<string> */
@@ -54,6 +57,7 @@ final class TurnstileHttpMock
                 self::PASSING_JOIN_TOKEN => self::answer(['success' => true, 'action' => 'online_join', 'hostname' => 'localhost']),
                 self::PASSING_VENUE_TOKEN => self::answer(['success' => true, 'action' => 'online_venue', 'hostname' => 'localhost']),
                 self::PASSING_ADVANCE_TOKEN => self::answer(['success' => true, 'action' => 'online_advance', 'hostname' => 'localhost']),
+                self::PASSING_LOGIN_TOKEN => self::answer(['success' => true, 'action' => 'login', 'hostname' => 'localhost']),
                 self::WRONG_ACTION_TOKEN => self::answer(['success' => true, 'action' => 'login', 'hostname' => 'localhost']),
                 self::DOWN_TOKEN => new MockResponse('', ['error' => 'Connection refused']),
                 default => self::answer(['success' => false, 'error-codes' => ['invalid-input-response']]),

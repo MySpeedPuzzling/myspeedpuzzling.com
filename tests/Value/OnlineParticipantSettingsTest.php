@@ -68,6 +68,25 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
         self::assertSame($hashes[0], $this->hash($onlineRound));
     }
 
+    /**
+     * The "I'm ready" step (ready-step.md): on = no key at all, so every round of before keeps its hash and no phone
+     * refetches its state on a deploy; off = `asksReady: false`, a new hash - the phones go straight to the lobby
+     */
+    public function testTheReadyStepIsSentOnlyWhenItIsOff(): void
+    {
+        $onlineRound = $this->onlineRound();
+        $before = $this->hash($onlineRound);
+        self::assertTrue($onlineRound->asksReady);
+        self::assertArrayNotHasKey('asksReady', OnlineParticipantSettings::of($onlineRound)->toArray());
+
+        $onlineRound->changeReadyStep(false);
+        self::assertFalse(OnlineParticipantSettings::of($onlineRound)->toArray()['asksReady'] ?? null);
+        self::assertNotSame($before, $this->hash($onlineRound));
+
+        $onlineRound->changeReadyStep(true);
+        self::assertSame($before, $this->hash($onlineRound));
+    }
+
     public function testWhatNoPhoneUsesNeverChangesTheHash(): void
     {
         $onlineRound = $this->onlineRound();

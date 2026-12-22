@@ -5,7 +5,8 @@
  */
 let asked = null;
 
-window.addEventListener('popstate', event => asked?.(event), true);
+// (no window = a script test that loads a module importing this one: nothing to listen to)
+globalThis.window?.addEventListener('popstate', event => asked?.(event), true);
 
 /**
  * @param {function(PopStateEvent): void} question stops the event (stopImmediatePropagation) to stay on the page

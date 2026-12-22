@@ -1,20 +1,19 @@
 {#
-    Finish detection on the set-up checklist (docs/features/online-competitions/README.md §5.5, §5.7; stream P2I) - only
-    on a page whose round detects raised hands (CompetePageController `detection`). The detector loads here ("Preparing
-    the camera check…", a skip after a while), then the set-up test watches for raised hands and keeps the camera
-    placement it saw them with. A failed test is never a blocker: the Finished button. Painted by
-    assets/online/compete_detection_page.js (compete_detection.js checklistRow()).
+    Finish detection on Get ready (docs/features/online-competitions/README.md §5.5, §5.7; stream P2I) - only on a page
+    whose round detects raised hands (CompetePageController `detection`): the third to-do of a camera round, in the calm
+    pattern of the other two (_todo_row.html.twig) - a circle that becomes a tick, the words, the one button it needs.
+    The detector loads here, then the set-up test watches for raised hands and keeps the camera placement it saw them
+    with. Its line says something only while it matters (`data-code`, compete.scss): loading, the test running, or the
+    trouble with its fix - never the words of the to-do again, never once it passed. A failed test is never a blocker:
+    the Finished button. Painted by assets/online/compete_detection_page.js (compete_detection.js checklistRow()).
 #}
-<li class="compete-check" data-compete-detection="check" data-level="warn">
-    <i class="bi bi-person-raised-hand compete-check-icon" aria-hidden="true"></i>
-    <div class="compete-check-body">
-        <span class="compete-check-label">{{ 'compete.detection.row'|trans }}</span>
-        <span class="compete-check-detail" data-compete-field="detectionCheck" aria-live="polite">{{ 'compete.detection.check_loading'|trans }}</span>
-        <span class="compete-check-hint">{{ 'compete.detection.row_hint'|trans }}</span>
-        <span class="compete-check-actions">
-            <button type="button" class="btn btn-sm btn-outline-primary" data-compete-show="detectionTest" data-action="compete#detectionTest" hidden><i class="bi bi-person-raised-hand me-1" aria-hidden="true"></i><span data-compete-field="detectionTestLabel">{{ 'compete.detection.test'|trans }}</span></button>
-            <button type="button" class="btn btn-sm btn-outline-primary" data-compete-show="detectionRetry" data-action="compete#detectionRetry" hidden>{{ 'compete.detection.retry'|trans }}</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="detectionSkip" data-action="compete#detectionSkip" hidden>{{ 'compete.detection.skip'|trans }}</button>
-        </span>
-    </div>
+<li class="compete-todo compete-todo--detection" data-compete-detection="check" data-level="warn" data-code="loading">
+    <span class="compete-todo__mark" aria-hidden="true"><i class="bi bi-check-lg compete-todo__tick"></i></span>
+    <span class="compete-todo__body">
+        <span class="compete-todo__label">3. {{ 'compete.detection.check_untested'|trans }}</span>
+        <span class="compete-todo__detail" data-compete-field="detectionCheck" aria-live="polite">{{ 'compete.detection.check_loading'|trans }}</span>
+    </span>
+    <button type="button" class="btn btn-sm btn-outline-primary compete-todo__action" data-compete-show="detectionTest" data-action="compete#detectionTest" hidden><i class="bi bi-person-raised-hand me-1" aria-hidden="true"></i><span data-compete-field="detectionTestLabel">{{ 'compete.detection.test'|trans }}</span></button>
+    <button type="button" class="btn btn-sm btn-outline-primary compete-todo__action" data-compete-show="detectionRetry" data-action="compete#detectionRetry" hidden>{{ 'compete.detection.retry'|trans }}</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary compete-todo__action" data-compete-show="detectionSkip" data-action="compete#detectionSkip" hidden>{{ 'compete.detection.skip'|trans }}</button>
 </li>

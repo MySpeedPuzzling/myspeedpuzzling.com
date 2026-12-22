@@ -203,14 +203,18 @@ export function endedLeadsTo(waiting) {
  * @param {ReturnType<import('./review_control.js').countsOf>} counts
  * @param {string} screen  deriveView()'s screen
  * @param {Array<ReturnType<import('./review_control.js').participantView>>} views
- * @returns {{key: 'ready'|'finished', count: number, of: number, offline: number, ahead: number}}
+ * Without the "I'm ready" step (`asksReady` false, ready-step.md) every page is ready by itself: before the start the
+ * number says whose page is open now (`present` = countsOf()'s `online`).
+ *
+ * @returns {{key: 'ready'|'present'|'finished', count: number, of: number, offline: number, ahead: number}}
  */
-export function summaryOf(counts, screen, views = [], { stale = false } = {}) {
+export function summaryOf(counts, screen, views = [], { stale = false, asksReady = true } = {}) {
     const before = BEFORE_START.includes(screen);
+    const beforeKey = asksReady ? 'ready' : 'present';
 
     return {
-        key: before ? 'ready' : 'finished',
-        count: before ? counts.ready : counts.finished,
+        key: before ? beforeKey : 'finished',
+        count: before ? (asksReady ? counts.ready : counts.online) : counts.finished,
         of: counts.entered - (counts.ahead ?? 0),
         ahead: counts.ahead ?? 0,
         // Not known while the page itself has no fresh answer - "Offline: ?" in grey, never a red alarm

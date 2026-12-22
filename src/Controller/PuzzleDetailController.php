@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -64,6 +65,7 @@ final class PuzzleDetailController extends AbstractController
         readonly private PuzzleQaFeature $puzzleQaFeature,
         readonly private GetPuzzleQa $getPuzzleQa,
         readonly private GetPuzzleQaWriteContext $getPuzzleQaWriteContext,
+        readonly private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -210,6 +212,8 @@ final class PuzzleDetailController extends AbstractController
             // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement counts them
             // for the link under the puzzle's box
             'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
+            // The other puzzles of its box (docs/features/multi-box/README.md) - nothing for a puzzle sold alone
+            'puzzle_boxes' => $this->getPuzzleBoxes->ofPuzzle($puzzleId),
             'puzzle_qa' => $puzzleQa,
             'puzzle_qa_solved' => $puzzleQaSolved,
         ]);

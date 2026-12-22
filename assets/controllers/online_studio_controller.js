@@ -7,6 +7,7 @@ import { formatRemaining } from '../online/console_invites.js';
 import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
 import { formatOnAir } from '../online/console_talk.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { officialResultsRequest } from '../official_results_api.js';
 
 // The stage, the audience and the countdowns
 const TICK_MS = 1000;
@@ -48,6 +49,8 @@ export default class extends Controller {
         this.invites = new Map();
         this.busy = new Set();
         this.errors = new Map();
+        // A host's act that worked, said on the guest's row for a moment ("… can speak in the lounge.")
+        this.said = new Map();
         this.offset = 0;
         this.connection = 'connecting';
         // The host's own tracks - the page's, never the SDK's (host_publisher.js, shared with the stage page)
@@ -84,6 +87,11 @@ export default class extends Controller {
         this.studio = new StudioInvites({
             url: this.urlsValue.studio,
             serverNow: () => this.serverNow(),
+            // Its asks tell the server the studio page is there (StudioGuestsLeftAlone): OBS in front must not end a guest
+            asksWhileHidden: true,
+            // In the studio room: a background tab may know of no invitation (sent from the control room) and still
+            // be the host a joining guest finds
+            present: () => this.session !== null,
             onChange: (invites) => {
                 this.invites = invites;
                 this.render();
@@ -247,7 +255,7 @@ export default class extends Controller {
     }
 
     async toggleCamera() {
-        await this.publisher.camera(!this.publisher.has('camera'));
+        await this.publisher.camera(!this.publisher.cameraIsOn());
         this.showSelf();
         this.render();
     }
@@ -300,9 +308,53 @@ export default class extends Controller {
 
         const participantId = button.dataset.participantId;
 
-        if (button.dataset.studioAction === 'end' && typeof participantId === 'string') {
-            this.end(participantId);
+        if (typeof participantId !== 'string') {
+            return;
         }
+
+        if (button.dataset.studioAction === 'end') {
+            this.end(participantId);
+        } else if (button.dataset.studioAction === 'let_speak') {
+            this.hostAct(participantId, this.urlsValue.voice, { participantId, allowed: true }, 'let_speak_done');
+        } else if (button.dataset.studioAction === 'remove'
+            && window.confirm(this.t('remove_confirm', { name: button.dataset.name ?? '' }))) {
+            this.hostAct(participantId, this.urlsValue.ban, { participantId }, null);
+        }
+    }
+
+    /**
+     * "Let speak in the lounge" (`online_live_video_voice`: their voice in the day's hall) and "Remove from video"
+     * (`online_live_video_ban`: out of every room of the event for its rest, their invitations ended on the server -
+     * RemovedGuestsLeave) - the lounge moderation's actions, from the studio's lists. A refusal stands on the row
+     * (still solving, not in the lounge, …) like a refused Thank you; the lists follow from the studio's JSON.
+     */
+    async hostAct(participantId, url, body, doneKey) {
+        if (this.busy.has(participantId) || typeof url !== 'string') {
+            return;
+        }
+
+        this.busy.add(participantId);
+        this.errors.delete(participantId);
+        this.said.delete(participantId);
+        this.render();
+
+        const answer = await officialResultsRequest(url, { method: 'POST', body, csrfToken: this.csrfTokenValue });
+        this.busy.delete(participantId);
+
+        if (this.closed) {
+            return;
+        }
+
+        if (answer.kind !== 'ok') {
+            this.errors.set(participantId, { key: studioRefusal(answer), until: Date.now() + ERROR_MS });
+            window.setTimeout(() => this.render(), ERROR_MS + 50);
+        } else if (doneKey !== null) {
+            this.said.set(participantId, { key: doneKey, until: Date.now() + ERROR_MS });
+            window.setTimeout(() => this.render(), ERROR_MS + 50);
+        }
+
+        this.render();
+        this.studio.hint();
     }
 
     async end(participantId) {
@@ -385,7 +437,7 @@ export default class extends Controller {
         this.setLabel(this.micToggleTarget, this.t(this.publisher.micMuted ? 'controls_unmute' : 'controls_mute'));
 
         this.cameraToggleTarget.hidden = !this.onAir;
-        this.setLabel(this.cameraToggleTarget, this.t(this.publisher.has('camera') ? 'controls_camera_off' : 'controls_camera_on'));
+        this.setLabel(this.cameraToggleTarget, this.t(this.publisher.cameraIsOn() ? 'controls_camera_off' : 'controls_camera_on'));
 
         this.shareToggleTarget.hidden = !this.onAir || typeof navigator.mediaDevices?.getDisplayMedia !== 'function';
         this.setLabel(this.shareToggleTarget, this.t(sharing ? 'controls_stop_share' : 'controls_share'));
@@ -611,7 +663,7 @@ export default class extends Controller {
                 lost: () => this.t('lists_lost'),
             }[state]?.() ?? '';
 
-            return [line, this.listButton(invite, 'thank_you', 'btn-success')];
+            return [line, this.listButton(invite, 'thank_you', 'btn-success'), this.listButton(invite, 'remove', 'btn-outline-danger', 'remove')];
         });
 
         this.renderList(this.waitingListTarget, waiting, 'lists_waiting_none', (invite) => [
@@ -620,16 +672,32 @@ export default class extends Controller {
         ]);
 
         // studioSections() says `withdrawn` for one ended before anybody was on air
-        this.renderList(this.earlierListTarget, earlier, 'lists_earlier_none', (invite) => [this.t(`status_${invite.status}`)]);
+        // Back in the lounge after the studio: Let speak there, or Remove from video (the same person once, the newest row)
+        const shown = new Set();
+        this.renderList(this.earlierListTarget, earlier, 'lists_earlier_none', (invite) => {
+            const first = !shown.has(invite.participantId);
+            shown.add(invite.participantId);
+
+            return first
+                ? [this.t(`status_${invite.status}`), this.listButton(invite, 'let_speak', 'btn-outline-primary', 'let_speak'), this.listButton(invite, 'remove', 'btn-outline-danger', 'remove')]
+                : [this.t(`status_${invite.status}`)];
+        });
     }
 
     renderList(list, invites, emptyKey, describe) {
+        const now = Date.now();
         const rows = invites.map((invite) => {
-            const [line, button] = describe(invite);
+            const [line, ...buttons] = describe(invite);
+            const error = this.errors.get(invite.participantId);
+            const said = this.said.get(invite.participantId);
+            // A refused or done act of a host stands on the row for a moment, in place of its line
+            const note = error && error.until > now
+                ? this.t(`error_end_${error.key}`)
+                : (said && said.until > now ? this.t(said.key, { name: invite.name ?? '' }) : null);
 
-            return { invite, line, button };
+            return { invite, line: note ?? line, buttons };
         });
-        const key = JSON.stringify(rows.map(({ invite, button }) => [invite.id, invite.name, invite.status, button?.textContent ?? null, button?.disabled ?? null]));
+        const key = JSON.stringify(rows.map(({ invite, buttons }) => [invite.id, invite.name, invite.status, ...buttons.map((button) => [button.textContent, button.disabled])]));
 
         if (list.dataset.key === key) {
             // Only the times move: their text, never new buttons under a pointer about to click them
@@ -655,7 +723,7 @@ export default class extends Controller {
             return;
         }
 
-        list.replaceChildren(...rows.map(({ invite, line, button }) => {
+        list.replaceChildren(...rows.map(({ invite, line, buttons }) => {
             const item = document.createElement('li');
             item.className = 'online-studio-list-item';
             item.dataset.participantId = invite.participantId;
@@ -668,23 +736,20 @@ export default class extends Controller {
             detail.className = 'small text-body-secondary online-studio-list-detail';
             detail.textContent = line;
 
-            item.append(name, detail);
-
-            if (button) {
-                item.append(button);
-            }
+            item.append(name, detail, ...buttons);
 
             return item;
         }));
     }
 
-    listButton(invite, key, style) {
+    listButton(invite, key, style, action = 'end') {
         const busy = this.busy.has(invite.participantId);
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `btn btn-sm ${style}`;
-        button.dataset.studioAction = 'end';
+        button.dataset.studioAction = action;
         button.dataset.participantId = invite.participantId;
+        button.dataset.name = invite.name ?? '';
         button.disabled = busy;
         button.textContent = this.t(busy ? 'working' : key);
 

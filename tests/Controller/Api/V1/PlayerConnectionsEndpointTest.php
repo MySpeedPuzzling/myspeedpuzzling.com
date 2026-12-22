@@ -23,6 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class PlayerConnectionsEndpointTest extends WebTestCase
 {
+    use ImageUrlAssertions;
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
 
@@ -30,7 +31,7 @@ final class PlayerConnectionsEndpointTest extends WebTestCase
     private const string FOLLOWERS_PATH = '/api/v1/me/followers';
 
     /** @var list<string> */
-    private const array ITEM_KEYS = ['id', 'name', 'code', 'avatar', 'country', 'is_private', 'is_mutual'];
+    private const array ITEM_KEYS = ['id', 'name', 'code', 'avatar', 'avatar_url', 'country', 'is_private', 'is_mutual'];
 
     public function testAuthentication(): void
     {
@@ -181,7 +182,7 @@ final class PlayerConnectionsEndpointTest extends WebTestCase
         $this->assertSame(PlayerFixture::PLAYER_PRIVATE, $item['id']);
         $this->assertSame('player2', $item['code']);
         $this->assertNull($item['name']);
-        $this->assertNull($item['avatar']);
+        self::assertImage(null, $item, 'avatar');
         $this->assertNull($item['country']);
         $this->assertTrue($item['is_private']);
     }

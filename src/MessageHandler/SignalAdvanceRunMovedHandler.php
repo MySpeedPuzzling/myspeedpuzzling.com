@@ -10,11 +10,14 @@ use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Envelope;
@@ -31,6 +34,8 @@ readonly final class SignalAdvanceRunMovedHandler
         private AdvanceCamera $advanceCamera,
         private LoungeDays $loungeDays,
         private StudioLiveUpdates $studioLiveUpdates,
+        private CompetitionRoundRepository $competitionRoundRepository,
+        private StageGuestActs $stageGuestActs,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -96,7 +101,27 @@ readonly final class SignalAdvanceRunMovedHandler
             try {
                 $ended = $this->resultOf($this->messageBus->dispatch(new EndStudioGuest($inviteId, actingPlayerId: null)));
                 assert($ended instanceof EndedStudioGuest);
-                $this->studioLiveUpdates->ended($ended->invite);
+                $this->studioLiveUpdates->ended($ended->invite, $ended->wasOnAir);
+            } catch (\Throwable $e) {
+                $failed ??= $e;
+            }
+        }
+
+        // On a stage (venue-parts.md §3 "As built: E2"): they leave it as by a host's "Thank you" - off the spotlight, the
+        // voice and the lounge camera the stage gave them taken back. Nobody solving stands on a stage
+        foreach ($this->getEventsOfAdvanceRun->stageInvitesOpen($message->runId) as $invite) {
+            if ($this->advanceCamera->staysOffNowFor($invite['participant_id']) === null) {
+                continue;
+            }
+
+            try {
+                $round = $this->competitionRoundRepository->get($invite['round_id']);
+                $day = $this->loungeDays->ofScope($invite['competition_id'], LiveVideoScope::hall($round)->value);
+
+                // No lounge day of that scope (the round moved to another event): no stage of the invitation to leave
+                if ($day !== null) {
+                    $this->stageGuestActs->thank($day, $invite['id'], hostPlayerId: null);
+                }
             } catch (\Throwable $e) {
                 $failed ??= $e;
             }

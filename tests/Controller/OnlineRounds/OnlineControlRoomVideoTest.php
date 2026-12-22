@@ -93,6 +93,22 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertNotNull($crawler->filter('[data-online-console="onAir"]')->attr('hidden'));
         self::assertSame('Turn on the microphone', trim($crawler->filter('[data-online-console="micEnable"]')->text()));
 
+        // The round's puzzle as its puzzlers see it (join-link.md "As built: the puzzle card on the hosts' pages"): the
+        // public read, empty and hidden until painted - nothing of the puzzle in the markup
+        $puzzle = $crawler->filter('[data-online-console-panel] .online-host-puzzle[data-host-puzzle]');
+        self::assertCount(1, $puzzle);
+        self::assertSame('/en/online-rounds/' . self::ROUND . '/watch/puzzle', $puzzle->attr('data-host-puzzle-url'));
+        self::assertNotSame('', (string) $puzzle->attr('data-host-puzzle-zone'));
+        // The round has its one puzzle: a card, its room kept from the first paint (nothing under it jumps at the first read)
+        self::assertStringContainsString('online-host-puzzle--reserved', (string) $puzzle->attr('class'));
+        $words = json_decode((string) $puzzle->attr('data-host-puzzle-texts'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($words);
+        self::assertSame('Secret puzzle', $words['puzzle_secret'] ?? null);
+        $card = $puzzle->filter('.compete-puzzle--card[data-puzzle-card="card"]');
+        self::assertCount(1, $card);
+        self::assertNotNull($card->attr('hidden'));
+        self::assertSame('', trim($card->text()));
+
         $texts = json_decode((string) $room->attr('data-online-control-texts-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
         self::assertSame('Invite to the studio', $texts['video_studio_invite'] ?? null);
@@ -164,7 +180,7 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
     private static function assertWithoutVideo(string $html): void
     {
-        foreach (['data-online-control-video-value', 'data-online-console', 'data-online-tool="studio"', '/studio', 'video_studio', 'online-console'] as $trace) {
+        foreach (['data-online-control-video-value', 'data-online-console', 'data-online-tool="studio"', '/studio', 'video_studio', 'online-console', 'data-host-puzzle', 'compete-puzzle'] as $trace) {
             self::assertStringNotContainsString($trace, $html, $trace);
         }
 

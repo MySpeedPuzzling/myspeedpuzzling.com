@@ -8,7 +8,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Security\PasswordGuessGuard;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -185,7 +187,84 @@ final class PasswordLoginTest extends WebTestCase
         self::assertStringStartsWith('$2', $password);
     }
 
-    private function submitLogin(KernelBrowser $browser, string $email, string $password, null|string $returnUrl = null): void
+    public function testManyWrongPasswordsFromAnywhereAskForTheCheckAndLockNobodyOut(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|pwlogin13', 'pwlogin.thirteen', argon2idHashOf: self::PASSWORD);
+
+        // The guesses of others, each from an IP of its own: no per-minute limit sees them
+        $guard = self::getContainer()->get(PasswordGuessGuard::class);
+
+        for ($attempt = 1; $attempt <= 20; $attempt++) {
+            self::assertFalse($guard->needsCheck($email, '203.0.113.200'));
+            $guard->wrongPassword($email, '203.0.113.' . $attempt);
+        }
+
+        self::assertTrue($guard->needsCheck($email, '203.0.113.200'));
+
+        // The right password alone is not looked at any more ...
+        $this->submitLogin($browser, $email, self::PASSWORD);
+        self::assertResponseRedirects('/login');
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('#login-form[data-controller="turnstile"] [data-turnstile-target="widget"]'));
+        self::assertSelectorTextContains('.alert-warning', 'not a robot');
+
+        // ... nor with a check that failed or belongs to another form ...
+        foreach (['forged', TurnstileHttpMock::PASSING_TOKEN] as $token) {
+            $this->submitLogin($browser, $email, self::PASSWORD, turnstileToken: $token);
+            self::assertResponseRedirects('/login');
+        }
+
+        // ... and signs in with a passed one
+        $this->submitLogin($browser, $email, self::PASSWORD, turnstileToken: TurnstileHttpMock::PASSING_LOGIN_TOKEN);
+        self::assertResponseRedirects('/en/my-profile');
+    }
+
+    public function testCloudflareNotAnsweringDoesNotKeepPlayersOut(): void
+    {
+        $browser = self::createClient();
+        $email = $this->seedAccount($browser, 'msp|pwlogin14', 'pwlogin.fourteen', argon2idHashOf: self::PASSWORD);
+        $this->useUpTheAccountsCounter($email);
+
+        $this->submitLogin($browser, $email, self::PASSWORD, turnstileToken: TurnstileHttpMock::DOWN_TOKEN);
+
+        self::assertResponseRedirects('/en/my-profile');
+    }
+
+    public function testWrongPasswordsOfTheLoginFormCountForKnownAndUnknownAddresses(): void
+    {
+        $browser = self::createClient();
+        $known = $this->seedAccount($browser, 'msp|pwlogin15', 'pwlogin.fifteen', argon2idHashOf: self::PASSWORD);
+        $unknown = sprintf('nobody+%s@example.com', bin2hex(random_bytes(4)));
+
+        foreach ([$known, $unknown] as $email) {
+            $this->useUpTheAccountsCounter($email, leaving: 1);
+            $this->submitLogin($browser, $email, 'wrong-password');
+            self::assertSelectorNotExists('[data-turnstile-target="widget"]');
+
+            $browser->followRedirect();
+            self::assertSelectorExists('[data-turnstile-target="widget"]');
+        }
+    }
+
+    public function testStoreReviewAccountsAreNeverAskedForTheCheck(): void
+    {
+        self::createClient();
+        $this->useUpTheAccountsCounter('app-review@myspeedpuzzling.com');
+
+        self::assertFalse(self::getContainer()->get(PasswordGuessGuard::class)->needsCheck('App-Review@myspeedpuzzling.com', '203.0.113.200'));
+    }
+
+    private function useUpTheAccountsCounter(string $email, int $leaving = 0): void
+    {
+        $guard = self::getContainer()->get(PasswordGuessGuard::class);
+
+        for ($attempt = 0; $attempt < 20 - $leaving; $attempt++) {
+            $guard->wrongPassword($email, '203.0.113.7');
+        }
+    }
+
+    private function submitLogin(KernelBrowser $browser, string $email, string $password, null|string $returnUrl = null, null|string $turnstileToken = null): void
     {
         $parameters = [
             'email' => $email,
@@ -195,6 +274,10 @@ final class PasswordLoginTest extends WebTestCase
 
         if ($returnUrl !== null) {
             $parameters['return'] = $returnUrl;
+        }
+
+        if ($turnstileToken !== null) {
+            $parameters['cf-turnstile-response'] = $turnstileToken;
         }
 
         $browser->request('POST', '/login', $parameters, [], [

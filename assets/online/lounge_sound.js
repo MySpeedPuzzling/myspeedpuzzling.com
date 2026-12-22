@@ -625,23 +625,46 @@ export class LoungeSound {
 
 /**
  * How loud the played streams are, beside their playing: nothing of it goes to the loudspeaker. A browser that lets no
- * context run before a tap measures silence - then nobody is marked.
+ * context run before a tap measures silence - then nobody is marked. `context`: the page's own (the compete page's, unlocked
+ * by a tap), or a function giving it - read at every measure, so the context a later tap made (iOS) is the one measured
+ * in; never closed here.
  */
-export function streamAnalysers({ AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext ?? null } = {}) {
+export function streamAnalysers({ AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext ?? null, context: given = null } = {}) {
     const nodes = new Map();
     const samples = new Uint8Array(512);
-    let context = null;
+    const pageContext = () => (typeof given === 'function' ? given() : given) ?? null;
+    // A context made here (no page context yet) and the one the nodes live in now
+    let own = null;
+    let current = null;
+
+    const letGo = () => {
+        nodes.forEach(({ source }) => source.disconnect());
+        nodes.clear();
+    };
 
     return {
         level(stream) {
-            if (AudioContext === null || !stream?.getAudioTracks?.().length) {
+            const page = pageContext();
+
+            if ((AudioContext === null && page === null && own === null) || !stream?.getAudioTracks?.().length) {
                 return 0;
             }
 
             try {
-                context ??= new AudioContext();
+                if (page !== null && own !== null) {
+                    own.close().catch(() => {});
+                    own = null;
+                }
 
-                if (context.state === 'suspended') {
+                const context = page ?? (own ??= new AudioContext());
+
+                if (context !== current) {
+                    letGo();
+                    current = context;
+                }
+
+                // WebKit's `interrupted` too: the page back from the background resumes at the next measure
+                if (context.state === 'suspended' || context.state === 'interrupted') {
                     context.resume().catch(() => {});
                 }
 
@@ -665,10 +688,10 @@ export function streamAnalysers({ AudioContext = globalThis.AudioContext ?? glob
             nodes.delete(stream);
         },
         close() {
-            nodes.forEach(({ source }) => source.disconnect());
-            nodes.clear();
-            context?.close().catch(() => {});
-            context = null;
+            letGo();
+            own?.close().catch(() => {});
+            own = null;
+            current = null;
         },
     };
 }

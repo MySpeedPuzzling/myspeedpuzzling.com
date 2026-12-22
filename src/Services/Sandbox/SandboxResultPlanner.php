@@ -126,7 +126,8 @@ final readonly class SandboxResultPlanner
             }
 
             $finishedAt = $now->modify(sprintf('-%d minutes', $randomizer->getInt(1, 40)));
-            $planned[] = $this->planOne($randomizer, $player, $players, $puzzles, $puzzlesByPieces, $solved, $finishedAt, $now, savedAt: $now);
+            $result = $this->planOne($randomizer, $player, $players, $puzzles, $puzzlesByPieces, $solved, $finishedAt, $now, savedAt: $now);
+            $planned[] = self::withSecondsOfItsOwn($result, $planned);
         }
 
         return $planned;
@@ -181,6 +182,31 @@ final readonly class SandboxResultPlanner
             unboxed: $firstAttempt && $randomizer->nextFloat() < 0.35,
             groupPlayers: $groupPlayers,
         );
+    }
+
+    /**
+     * The results of one run are saved within seconds, where the add-time handler takes the same player, puzzle and
+     * time for one result sent twice and refuses it (GetRecentIdenticalSolvingTime) - a drawn twin is a second slower
+     *
+     * @param list<SandboxPlannedResult> $planned
+     */
+    private static function withSecondsOfItsOwn(SandboxPlannedResult $result, array $planned): SandboxPlannedResult
+    {
+        $taken = [];
+
+        foreach ($planned as $earlier) {
+            if ($earlier->player->id === $result->player->id && $earlier->puzzle->id === $result->puzzle->id) {
+                $taken[$earlier->seconds] = true;
+            }
+        }
+
+        $seconds = $result->seconds;
+
+        while (isset($taken[$seconds])) {
+            $seconds++;
+        }
+
+        return $result->withSeconds($seconds);
     }
 
     /**

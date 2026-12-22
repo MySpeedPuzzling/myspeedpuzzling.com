@@ -20,9 +20,10 @@ final readonly class PrivateAddress
 {
     /**
      * The same in the query: a mailed account link, the signature of an e-mail's unsubscribe link (UriSigner), a gift
-     * voucher (its QR code), what a report of a gallery shows to prove the reporter was let in
+     * voucher (its QR code), what a report of a gallery shows to prove the reporter was let in, the online venue QR
+     * code's door key (`k`, VenueDoorKeys - the address answers with a redirect at once, this is the second net)
      */
-    public const array QUERY_PARAMETERS = ['token', 'hash', '_hash', 'code', 'proof'];
+    public const array QUERY_PARAMETERS = ['token', 'hash', '_hash', 'code', 'proof', 'k'];
 
     public function __construct(
         private RequestStack $requestStack,

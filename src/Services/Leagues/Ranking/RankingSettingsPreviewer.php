@@ -43,6 +43,8 @@ readonly final class RankingSettingsPreviewer
         $entries = $this->getLeagueRoundEntries->forRounds(array_map(strval(...), array_keys($rounds)));
         $points = [];
         $days = [];
+        // What counts as one competition, by entry - the table's rule (GetRankingRounds::sqlCountKey())
+        $countKeys = [];
 
         foreach ($rounds as $roundId => $round) {
             $results = [];
@@ -56,6 +58,7 @@ readonly final class RankingSettingsPreviewer
             foreach (RankingRoundPoints::of($resolved, (string) $roundId, $round->minutesLimit, $results) as $entryId => $facts) {
                 $points[$entryId] = $facts->points;
                 $days[$entryId] = $round->day;
+                $countKeys[$entryId] = $round->countKey;
             }
         }
 
@@ -98,7 +101,9 @@ readonly final class RankingSettingsPreviewer
 
         foreach ($answer->settled->personIds as $key => $personId) {
             [$doubleKey, $doubleRank] = $answer->doubles->doubles[$key] ?? [null, 0];
-            $lines[$personId][] = new RankingLineInput((string) $key, ...$inputs[$key], eventKey: isset($lists[$key]) ? '' : $known[$key]->evidence->eventKey, doubleKey: $doubleKey, doubleRank: $doubleRank, imported: isset($lists[$key]));
+            $entryId = isset($stored[$key]) ? $stored[$key]->entry?->id->toString() : (string) $key;
+            $eventKey = isset($lists[$key]) ? '' : ($entryId !== null && isset($countKeys[$entryId]) ? $countKeys[$entryId] : $known[$key]->evidence->eventKey);
+            $lines[$personId][] = new RankingLineInput((string) $key, ...$inputs[$key], eventKey: $eventKey, doubleKey: $doubleKey, doubleRank: $doubleRank, imported: isset($lists[$key]));
         }
 
         $waiting = count($known) - count($answer->settled->personIds);

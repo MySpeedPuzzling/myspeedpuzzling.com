@@ -332,6 +332,31 @@ final class EditTimeControllerTest extends WebTestCase
         );
     }
 
+    /**
+     * The partner takes themselves off: the result stays with whoever tracked it, solo
+     */
+    public function testPartnerSwitchingToSoloLeavesTheResultToItsTracker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+        $this->assertResponseIsSuccessful();
+
+        $browser->request('POST', self::PAIR_EDIT_URL, [
+            'edit_puzzle_solving_time_form' => $this->pairSubmission($crawler),
+        ]);
+
+        $this->assertResponseRedirects();
+        self::assertSame('solo', $this->whoSolved($database)['puzzling_type']);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $database->fetchOne(
+            'SELECT player_id FROM puzzle_solving_time WHERE id = :id',
+            ['id' => PuzzleSolvingTimeFixture::TIME_12],
+        ));
+    }
+
     public function testPairSavedWithItsPartnerStaysAPair(): void
     {
         $browser = self::createClient();

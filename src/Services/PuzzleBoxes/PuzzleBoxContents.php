@@ -43,14 +43,12 @@ readonly final class PuzzleBoxContents
     {
         $name = $this->checkedName($name);
         $puzzles = $this->lockedPuzzles(array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $places));
-        $inside = 0;
+        $inside = PuzzleBoxPlace::countInside($places);
 
         foreach ($places as $place) {
             if (mb_strlen($place->label ?? '') > PuzzleBoxItem::LABEL_MAX_LENGTH) {
                 throw new InvalidPuzzleBox(sprintf('The label "%s" is too long, %d characters at most.', $place->label, PuzzleBoxItem::LABEL_MAX_LENGTH));
             }
-
-            $inside += $place->wholeAsOne ? 0 : 1;
         }
 
         $puzzlesCount ??= max(2, $inside);

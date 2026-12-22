@@ -32,7 +32,9 @@ function loadTurnstile() {
 /**
  * Cloudflare Turnstile ("are you a person?") on a form - the newsletter signup step. The widget writes its
  * single-use token into the form as `cf-turnstile-response`; the server checks it (TurnstileVerifier). The submit
- * button stays disabled until the check passed and again when the token expired. When the script cannot load
+ * button stays disabled until the check passed and again when the token expired; a form with more buttons hears it as
+ * `turnstile:passed` / `turnstile:expired` (an error too) on its element (the venue's partner step), and
+ * `turnstile:interactive` when the check wants a tap. When the script cannot load
  * (content blocker), a line says so instead of a button that never wakes up.
  */
 export default class extends Controller {
@@ -64,14 +66,21 @@ export default class extends Controller {
                     callback: () => {
                         this.unavailableTarget.hidden = true;
                         this.submitTarget.disabled = false;
+                        this.dispatch('passed');
                     },
                     'expired-callback': () => {
                         this.submitTarget.disabled = true;
+                        this.dispatch('expired');
                     },
                     'error-callback': () => {
                         // Cloudflare tries again by itself; until it passes, say why the button sleeps
                         this.unavailableTarget.hidden = false;
                         this.submitTarget.disabled = true;
+                        this.dispatch('expired');
+                    },
+                    // The check wants a tap: a form that hides the widget at the moment shows it (turnstile:interactive)
+                    'before-interactive-callback': () => {
+                        this.dispatch('interactive');
                     },
                 });
             })

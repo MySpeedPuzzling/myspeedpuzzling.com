@@ -67,8 +67,7 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertCount(0, $crawler->filter('[data-venue-sign-in-first]'));
-        self::assertNotNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('input[name="passcode"]')->attr('disabled'));
+        self::assertCount(0, $crawler->filter('[data-venue-passcode], input[name="passcode"]'), 'Not asked: not on the page at all');
         self::assertStringStartsWith('Puzzle as ', trim($crawler->filter('[data-online-venue-form-target="label"]')->text()));
         self::assertCount(0, $crawler->filter('[data-venue-you]'));
 
@@ -79,25 +78,103 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertNull($this->responseCookie(OnlineVenueCookie::KNOWN_NAME, self::PAGE));
     }
 
+    /**
+     * Signed in, linked to nobody here, a free name like theirs on the list (Balanced: signed-in people pick their name or
+     * join - OnlineVenueSignedInDoorTest has the rules): "Is this you?" with one solid "Yes, I'm …", a quiet "None of
+     * these", each answer a token - never the place's id - and the yes is the check-in
+     */
+    public function testASignedInPlayerLikeAFreeNameIsAskedIsThisYou(): void
+    {
+        // Nobody of the event's team: the door asks them the passcode
+        $this->database->executeStatement("UPDATE player SET name = 'Arthur Anonymous' WHERE id = :id", ['id' => PlayerFixture::PLAYER_PRIVATE]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        $this->browser->request('GET', self::PAGE);
+
+        $crawler = $this->browser->request('POST', self::PAGE, $this->fields([]));
+        self::assertResponseStatusCodeSame(422);
+        $step = $crawler->filter('[data-venue-match-step]');
+        self::assertCount(1, $step);
+        self::assertSame('Is this you?', trim($step->filter('h2')->text()));
+        // A puzzler's screen says "the host" (one name here; several = "these names")
+        self::assertSame('The host has this name on the list.', trim($step->filter('[data-venue-match-help]')->text()));
+        $yes = $step->filter('button[data-venue-match]');
+        self::assertCount(1, $yes);
+        self::assertSame("Yes, I'm Arthur Anonymous", trim($yes->filter('[data-venue-busy-label]')->text()));
+        self::assertStringContainsString('btn-primary', (string) $yes->attr('class'));
+        self::assertMatchesRegularExpression('/^[0-9a-f]{24}$/', (string) $yes->attr('value'));
+        self::assertSame("None of these, I'm new", trim($step->filter('button[data-venue-match-new] [data-venue-busy-label]')->text()));
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, (string) $this->browser->getResponse()->getContent());
+        // The answered step travels along out of sight, and so does everything but the question
+        self::assertNotNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-venue-more]')->attr('hidden'));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*)::int FROM online_check_in_request'));
+
+        // The page's own form, through its own button: the form key, the event, the kept passcode go along as rendered
+        self::assertSame(OnlineVenueScene::PASSCODE, $crawler->filter('input[name="passcode"]')->attr('value'));
+        $this->browser->submit($yes->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringStartsWith('/en/compete/', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame(PlayerFixture::PLAYER_PRIVATE, $this->database->fetchOne('SELECT player_id FROM competition_participant WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]));
+    }
+
     public function testAGuestWhoTypedTheAddressSeesSignInFirstAndTypesThePasscode(): void
     {
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
 
         self::assertCount(1, $crawler->filter('[data-venue-sign-in-first] [data-venue-sign-in]'));
-        self::assertCount(1, $crawler->filter('[data-venue-or-guest]'));
-        self::assertNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('input[name="passcode"]')->attr('required'));
-        self::assertCount(0, $crawler->filter('[data-venue-door-proof]'));
+        // One solid button on a Balanced door (Jan, 2026-12-22): "Sign in with MySpeedPuzzling"; the guest's way is an
+        // outline button over a folded form - its link the same form open, for a browser without the script
+        $solid = $crawler->filter('[data-venue-frame] .btn-primary')->reduce(static fn (Crawler $button): bool => $button->closest('[hidden]') === null);
+        self::assertSame(['Sign in with MySpeedPuzzling'], $solid->each(static fn (Crawler $button): string => trim($button->text())));
+        $guest = $crawler->filter('[data-venue-sign-in-first] [data-venue-guest-open]');
+        self::assertSame('Check in as a guest', trim($guest->text()));
+        self::assertStringContainsString('btn-outline-primary', (string) $guest->attr('class'));
+        self::assertCount(0, $crawler->filter('[data-venue-or-guest]'), 'The button says it');
+        self::assertNotNull($crawler->filter('[data-venue-guest-form]')->attr('hidden'));
+        self::assertCount(1, $crawler->filter('[data-venue-sign-in-first] [data-venue-event]'), 'Which event it is stands above the folded form');
+        self::assertCount(0, $crawler->filter('[data-venue-guest-form] [data-venue-event]'), 'Said once');
+        // The robot check starts with the form, never under a hidden one
+        self::assertStringNotContainsString('turnstile', (string) $crawler->filter('form[data-venue-form]')->attr('data-controller'));
+        self::assertCount(1, $crawler->filter('[data-venue-more]')->reduce(static fn (Crawler $more): bool => $more->closest('[hidden]') === null), 'Other options stay in reach while folded');
         // No guest sees the list's names
         $page = (string) $this->browser->getResponse()->getContent();
         self::assertStringNotContainsString('Arthur Anonymous', $page);
         self::assertStringNotContainsString('Nora Notoken', $page);
 
+        // The button's link: the same form, open
+        $crawler = $this->browser->request('GET', (string) $guest->attr('href'));
+        self::assertResponseIsSuccessful();
+        self::assertNull($crawler->filter('[data-venue-guest-form]')->attr('hidden'));
+        self::assertCount(0, $crawler->filter('[data-venue-guest-open]'));
+        self::assertCount(1, $crawler->filter('[data-venue-or-guest]'));
+        // The form open: its own button is the one solid button, signing in the outline one
+        $solidOpen = $crawler->filter('[data-venue-frame] .btn-primary')->reduce(static fn (Crawler $button): bool => $button->closest('[hidden]') === null);
+        self::assertSame([], array_filter($solidOpen->each(static fn (Crawler $button): string => trim($button->text())), static fn (string $text): bool => $text === 'Sign in with MySpeedPuzzling'));
+        self::assertStringContainsString('btn-outline-primary', (string) $crawler->filter('[data-venue-sign-in]')->attr('class'));
+        self::assertNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('input[name="passcode"]')->attr('required'));
+        self::assertCount(0, $crawler->filter('[data-venue-door-proof]'));
+        parse_str((string) parse_url((string) $crawler->filter('[data-venue-sign-in]')->attr('href'), PHP_URL_QUERY), $login);
+        self::assertSame(self::PAGE . '?form=1', $login['return'] ?? null, 'Signing in leads back to the form');
+
         // Without the passcode: the door's one 422
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="passcode"]'));
+        $crawler = $this->browser->getCrawler();
+        self::assertCount(1, $crawler->filter('[data-venue-error="passcode"]'));
+        self::assertNull($crawler->filter('[data-venue-guest-form]')->attr('hidden'), 'An answer: the form stays open');
+
+        // A wrong passcode is never sent back; one the door did not refuse stays (a lost robot check, a missing name)
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => 'Wrong 1']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('', $this->browser->getCrawler()->filter('input[name="passcode"]')->attr('value'));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => '']));
+        self::assertResponseStatusCodeSame(422);
+        $crawler = $this->browser->getCrawler();
+        self::assertCount(0, $crawler->filter('[data-venue-error="passcode"]'));
+        self::assertSame(OnlineVenueScene::PASSCODE, $crawler->filter('input[name="passcode"]')->attr('value'));
+        self::assertStringNotContainsString(rawurlencode(OnlineVenueScene::PASSCODE), (string) $crawler->filter('[data-venue-sign-in]')->attr('href'), 'Never in an address');
     }
 
     public function testTheQrCodesKeyLeavesTheAddressAtOnceAndSkipsThePasscode(): void
@@ -138,7 +215,7 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         $this->keepCookie(OnlineVenueCookie::KEY_NAME, $key);
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertCount(1, $crawler->filter('[data-venue-door-proof="qr"]'));
-        self::assertNotNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
+        self::assertCount(0, $crawler->filter('[data-venue-passcode], input[name="passcode"]'), 'Not asked: not on the page at all');
         self::assertCount(1, $crawler->filter('input[name="name"]'));
         // The key replaces the passcode, never the robot check
         self::assertCount(1, $crawler->filter('[data-turnstile-target="widget"]'));
@@ -190,7 +267,7 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Welcome back, Arthur Anonymous', $crawler->filter('[data-venue-remembered]')->text());
         self::assertSame('Arthur Anonymous', $crawler->filter('input[name="name"]')->attr('value'));
-        self::assertNotNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
+        self::assertCount(0, $crawler->filter('[data-venue-passcode], input[name="passcode"]'), 'Not asked: not on the page at all');
         self::assertCount(1, $crawler->filter('[data-venue-forget-device]'));
 
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => '']));
@@ -204,7 +281,9 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
 
         // A forged or another venue's value is nobody
         $this->browser->getCookieJar()->clear();
-        $this->keepCookie(OnlineVenueCookie::KNOWN_NAME, substr((string) $known->getValue(), 0, -1) . '0');
+        // (the last character changed for sure - a value already ending in '0' stayed valid: a flake one run in 16)
+        $value = (string) $known->getValue();
+        $this->keepCookie(OnlineVenueCookie::KNOWN_NAME, substr($value, 0, -1) . (str_ends_with($value, '0') ? '1' : '0'));
         self::assertCount(0, $this->browser->request('GET', self::PAGE)->filter('[data-venue-remembered]'));
     }
 
@@ -235,7 +314,7 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
 
         $crawler = $this->browser->request('GET', self::PAGE);
-        self::assertNotNull($crawler->filter('[data-venue-passcode]')->attr('hidden'));
+        self::assertCount(0, $crawler->filter('[data-venue-passcode], input[name="passcode"]'), 'Not asked: not on the page at all');
 
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Rowan Newcomer', 'passcode' => '']));
         self::assertResponseStatusCodeSame(303);
@@ -283,7 +362,16 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         $crawler = $this->browser->request('GET', $settings);
         self::assertSame('custom', $crawler->filter('[data-venue-door-card] input[name="door[preset]"][checked]')->attr('value'));
+        // "Signed-in people not on my list" not sent and no preset like the rest: they wait for a host
+        self::assertSame('wait', $crawler->filter('[data-venue-door-card] input[name="door[signed_in]"][checked]')->attr('value'));
         self::assertCount(0, $crawler->filter('[data-venue-door-qr]'));
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'door', 'door' => ['preset' => 'custom', 'who' => 'list', 'passcode' => 'everyone', 'qr' => '1', 'remember' => '1', 'signed_in' => 'pick']]);
+        self::assertSame('pick', $this->browser->request('GET', $settings)->filter('[data-venue-door-card] input[name="door[signed_in]"][checked]')->attr('value'));
+        // A preset wins over a switch sent with it, as for the other five
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'door', 'door' => ['preset' => 'secure', 'signed_in' => 'pick']]);
+        $crawler = $this->browser->request('GET', $settings);
+        self::assertSame('secure', $crawler->filter('[data-venue-door-card] input[name="door[preset]"][checked]')->attr('value'));
+        self::assertSame('wait', $crawler->filter('[data-venue-door-card] input[name="door[signed_in]"][checked]')->attr('value'));
         $this->browser->request('GET', '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION . '/qr.svg?door=1');
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'door', 'door' => ['preset' => 'balanced']]);
@@ -298,6 +386,10 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         self::assertNotNull($this->database->fetchOne('SELECT online_door FROM competition WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]));
         $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
         self::assertStringContainsString('Most secure', $crawler->filter('[data-venue-door-line]')->text());
+        // The switch on the event's own door: Most secure, but signed-in people pick their name or join
+        $this->browser->request('POST', $eventDoor, ['_token' => 'csrf-token', 'door' => ['preset' => 'custom', 'who' => 'list', 'passcode' => 'everyone', 'account' => '1', 'signed_in' => 'pick']]);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('pick', $this->browser->request('GET', $eventDoor)->filter('input[name="door[signed_in]"][checked]')->attr('value'));
 
         $this->browser->request('POST', $eventDoor, ['_token' => 'csrf-token', 'door' => ['preset' => 'venue']]);
         self::assertResponseStatusCodeSame(303);

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxSuggestionRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -41,6 +42,7 @@ readonly final class EscalateModerationItemHandler
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
+        private PuzzleBoxSuggestionRepository $puzzleBoxSuggestionRepository,
         private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
         private ClockInterface $clock,
@@ -120,6 +122,21 @@ readonly final class EscalateModerationItemHandler
                 }
 
                 return $puzzle->id->toString();
+
+            case EscalationSubject::PuzzleBox:
+                $suggestion = $this->puzzleBoxSuggestionRepository->get($subjectId);
+
+                if ($suggestion->isPending() === false) {
+                    throw new ModerationItemNotEscalatable('It was decided meanwhile.');
+                }
+
+                foreach ($suggestion->puzzleIds as $puzzleId) {
+                    if ($this->isPuzzleKeptSecret->byId($puzzleId)) {
+                        throw new PuzzleNotFound();
+                    }
+                }
+
+                return null;
 
             case EscalationSubject::TimeCase:
                 $case = $this->suspiciousTimeCaseRepository->get($subjectId);

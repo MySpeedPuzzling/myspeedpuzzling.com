@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 
+use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\FormData\ReportDuplicatePuzzleFormData;
@@ -39,6 +42,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly GetPuzzleRecord $getPuzzleRecord,
         private readonly PuzzleChoicesBuilder $puzzleChoicesBuilder,
+        private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
     ) {
     }
 
@@ -84,7 +88,15 @@ final class ReportDuplicatePuzzleController extends AbstractController
             // Parse URLs to extract puzzle IDs and filter out self-duplicates
             $duplicateIds = $this->parseDuplicatePuzzleIds($formData, $puzzleId);
 
-            if ($duplicateIds === []) {
+            // One barcode on two puzzles is a duplicate as often as a box with several inside - only the pictures tell
+            $sameBarcode = $request->request->has('same_picture') ? [] : $this->othersWithTheSameBarcode($puzzle, $duplicateIds);
+
+            if ($request->request->get('same_picture') === 'no') {
+                $activeTab = 'same-box';
+                $sameBoxPicked = $duplicateIds;
+            } elseif ($sameBarcode !== []) {
+                $askSamePicture = $sameBarcode;
+            } elseif ($duplicateIds === []) {
                 $reportForm->addError(new FormError($this->translator->trans('puzzle_report.flash.no_valid_duplicates')));
             } else {
                 try {
@@ -112,7 +124,10 @@ final class ReportDuplicatePuzzleController extends AbstractController
             'propose_form' => $this->createForm(ProposePuzzleChangesFormType::class, ProposePuzzleChangesFormData::forPuzzle($record, $puzzle)),
             'report_form' => $reportForm,
             'puzzle_id' => $puzzleId,
-            'active_tab' => 'report',
+            'active_tab' => $activeTab ?? 'report',
+            'same_box_picked' => $sameBoxPicked ?? [],
+            'ask_same_picture' => $askSamePicture ?? [],
+            'same_picture_box' => isset($askSamePicture) ? $this->getPuzzleBoxAnswers->boxOfAll([$puzzle->puzzleId, ...array_keys($askSamePicture)]) : null,
             'locks' => $locks,
             'selected_duplicate_option' => $this->selectedDuplicateOption($reportForm->getData(), $request->getLocale()),
         ];
@@ -126,6 +141,22 @@ final class ReportDuplicatePuzzleController extends AbstractController
     }
 
     /**
+     * @param list<string> $duplicateIds
+     * @return array<string, PuzzleOverview>
+     */
+    private function othersWithTheSameBarcode(PuzzleOverview $puzzle, array $duplicateIds): array
+    {
+        $eans = EanList::fromStored($puzzle->puzzleEan)->codes();
+        $hidden = $this->secretPuzzleAccess->hiddenFromPlayerAmong($duplicateIds, $this->retrieveLoggedUserProfile->getProfile()?->playerId, alsoWhileImageHidden: true);
+        $visible = array_values(array_filter($duplicateIds, static fn (string $id): bool => isset($hidden[strtolower($id)]) === false));
+
+        return array_filter(
+            $this->getPuzzleOverview->byIds($visible),
+            static fn (PuzzleOverview $other): bool => array_intersect($eans, EanList::fromStored($other->puzzleEan)->codes()) !== [],
+        );
+    }
+
+    /**
      * The picked duplicate as an option of the puzzle picker - its list is loaded by script, so the choice comes back
      * only with its own option.
      *
@@ -133,7 +164,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
      */
     private function selectedDuplicateOption(ReportDuplicatePuzzleFormData $formData, string $locale): null|array
     {
-        if ($formData->selectedPuzzleId === null || Uuid::isValid($formData->selectedPuzzleId) === false) {
+        if ($formData->selectedPuzzleId === null || Uuid::isValid($formData->selectedPuzzleId) === false || $this->secretPuzzleAccess->isHiddenFromViewer($formData->selectedPuzzleId, alsoWhileImageHidden: true)) {
             return null;
         }
 

@@ -11,9 +11,9 @@ a scan always replaced what was typed with the puzzle the code finds.
 1. **One puzzle found, nothing typed:** chosen at once as before, with "Not this one?" under it. That link and the
    cross on the puzzle do the same: the brand stays, the code goes to the EAN field, the picker opens for the name on
    the box. "Add as a new puzzle" stays the last row, so a search comes before a new puzzle.
-2. **Several found:** a card asks which one (five rows, the rest behind "Show all"), "None of these" leads to 1's search.
+2. **Several found:** a list right in the form's card (lines between the puzzles, no card of its own - Jan, 2026-12-22) asks which one (five rows, the rest behind "Show all"), "None of these" leads to 1's search.
    A puzzle chosen before the scan is cleared, so it is not saved under an open question.
-3. **A new puzzle already typed:** its name is never replaced. The code fills the EAN field and the card asks whether the
+3. **A new puzzle already typed:** its name is never replaced. The code fills the EAN field and the same list asks whether the
    found puzzle is the one; "This one" takes it and offers the typed name back.
 
 In every state the player can say "the code is right, the puzzle is not" and pick another puzzle or add a new one with the

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\StoreApiUnavailable;
+use SpeedPuzzling\Web\Message\AttributeReferral;
 use SpeedPuzzling\Web\Message\MoveStoreSubscriptionToNewOwner;
 use SpeedPuzzling\Web\Message\RecordStoreSubscriptionState;
 use SpeedPuzzling\Web\Message\SyncRevenue;
@@ -76,6 +77,18 @@ readonly final class SyncStoreSubscriptionHandler
         }
 
         $gateway->afterRecord($snapshot, $result);
+
+        // Before the revenue sync below, which books the affiliate's share of what this player pays
+        if ($result->membershipStarted && $result->playerId !== null) {
+            try {
+                $this->messageBus->dispatch(new AttributeReferral($result->playerId));
+            } catch (\Throwable $e) {
+                $this->logger->warning('The referral of a new store subscriber could not be recorded', [
+                    'player_id' => $result->playerId,
+                    'exception' => $e,
+                ]);
+            }
+        }
 
         // The revenue dashboard follows (docs/features/revenue.md "Sync") - queued, never in the way of the billing
         try {

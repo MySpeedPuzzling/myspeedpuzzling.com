@@ -699,7 +699,9 @@ Differences from H §15: `connect` sends the plan objects of §15.1 (not bare id
 **Open (WP4 leftovers, need Jan or other WPs)**
 - [ ] Jan: the wording for a Stripe member in the apps - built as "billed outside this app" (H §13.6), not "member via
   the website"; privacy policy §6 names both stores also inside the iOS app
-- [ ] Referral page "from subscriptions on the website", voucher claim page for store subscribers (H §13.4/§13.5, with
+- [x] Referral page "from subscriptions on the website" - not needed: store payments pay too since 2026-12-22
+  ([referral-program.md](../referral-program.md))
+- [ ] Voucher claim page for store subscribers (H §13.4/§13.5, with
   WP7's voucher defer), the store trial-ending reminder (H §8)
 - [ ] Device walk of the paywall with real components (WP5/WP6) - only rendered with a fake user agent so far
 - [ ] README D5 / D6 still carry the pre-billing text - H §21 has the proposed revision

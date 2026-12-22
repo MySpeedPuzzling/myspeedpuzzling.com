@@ -51,6 +51,12 @@ FROM puzzle p
 LEFT JOIN player decider ON decider.id = p.approved_by_id
 WHERE p.id = :id AND %s
 SQL, PuzzleSecrecy::sqlNotSecret('p')),
+            EscalationSubject::PuzzleBox => sprintf(<<<'SQL'
+SELECT suggestion.status, suggestion.decided_at, decider.id AS decider_id, decider.name AS decider_name, decider.code AS decider_code
+FROM puzzle_box_suggestion suggestion
+LEFT JOIN player decider ON decider.id = suggestion.decided_by_id
+WHERE suggestion.id = :id AND %s
+SQL, GetPuzzleBoxSuggestions::sqlNoSecretPuzzle()),
             EscalationSubject::TimeCase => throw new LogicException('Time cases are decided on cards of their own page - no presence, no refusal message from here.'),
         };
 

@@ -33,6 +33,9 @@
                    set-password - it also opens the e-mail + password and reset flows (auth hardening PR 2) #}
                 {{ rows.open(path('account_set_password'), 'edit_profile.social.set_password_button'|trans, {help: 'settings.security.add_password_help'|trans, testid: 'settings-set-password'}) }}
             {% endif %}
+            {% if two_factor_on is not null %}
+                {{ rows.open(path('settings_two_factor'), 'two_factor.title'|trans, {help: 'two_factor.row_help'|trans, value: (two_factor_on ? 'two_factor.on' : 'two_factor.off')|trans, value_ok: two_factor_on, row_id: 'two-factor', testid: 'settings-two-factor'}) }}
+            {% endif %}
         </div>
     </section>
 

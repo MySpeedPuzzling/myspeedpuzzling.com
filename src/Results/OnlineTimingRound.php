@@ -25,6 +25,8 @@ readonly final class OnlineTimingRound
         public bool $isEmpty,
         // The page's solid button stands in this row (rounds starting at the same moment share it)
         public bool $isMain,
+        // Who finished an earlier round of the day and is not in this one - only for the next round before its start
+        public null|OnlineRoundGap $gap = null,
     ) {
     }
 

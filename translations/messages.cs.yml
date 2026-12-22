@@ -1321,6 +1321,26 @@ competition_referees:
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
+  "same_box":
+    "tab": "Stejná krabice"
+    "question": "Co dalšího je v krabici?"
+    "missing": "Je v téhle krabici ještě jiné puzzle?"
+    "same_barcode": "Tyhle mají stejný čárový kód. Klepni na ty, které byly ve tvé krabici."
+    "find": "Najdi ostatní puzzle podle názvu, nebo naskenuj jejich čárový kód."
+    "search": "Jiné puzzle nebo čárový kód"
+    "submit": "Odeslat"
+    "sent": "Díky! Moderátor puzzle propojí."
+    "pick_one": "Klepni aspoň na jedno další puzzle z krabice."
+    "not_available": "Některé z těchto puzzlí není dostupné. Vyber prosím znovu."
+    "known_box": "Tyhle puzzle už jsou propojené jako krabice %name%."
+    "known_separate": "Tyhle puzzle už moderátor zkontroloval."
+    "nothing_found": "Žádné puzzle nenalezeno"
+    "comes_with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "same_picture":
+    "question": "Je to stejný obrázek?"
+    "known_box": "Obě jsou v krabici %name% jako různá puzzle."
+    "yes": "Ano, stejné puzzle dvakrát"
+    "no": "Ne, různá puzzle"
 
 "puzzle_detail":
   "details": "Podrobnosti"
@@ -2495,7 +2515,7 @@ badges:
   "beta_info": "Toto je úplně nová funkce, kterou stále ještě ladíme. Budeme velmi vděční za váš feedback."
   "instructions": "Namiřte vaší kameru na EAN (čárový kód) na krabic a zkuste své štěstí - pokud jsou puzzle v naší databázi, najdeme je ;-)."
   "not_found": "Bohužel puzzle s EAN %code% u nás nejsou. Budeme velmi vděční, pokud k nám přidáte svůj čas s těmito puzzlemi."
-  "puzzle_ean_barcode": "Naskenovat EAN kód puzzle"
+  "puzzle_ean_barcode": "Naskenovat kód"
   "hint": "Drž kód asi 20 cm od telefonu. Klepnutím na obraz zaostříš."
   "torch": "Světlo"
   "zoom_level": "Přiblížení %zoom%×"
@@ -2529,6 +2549,19 @@ badges:
     "add_it": "Přidat"
     "credit": "Údaje o výrobku: Icecat"
     "pieces": "%count% dílků"
+  "typed":
+    "type_it": "Napsat"
+    "type_instead": "Raději napsat číslo"
+    "find": "Najít"
+    "label": "Číslo pod čárovým kódem"
+    "hint": "Číslo pod čárovým kódem: 13 číslic, někdy 12 nebo 8, i s těmi malými na krajích."
+    "wrong": "Tohle číslo nesedí. Porovnej ho s krabicí, nejspíš je jedna číslice špatně."
+    "length": "Čárový kód má 13, 12 nebo 8 číslic, tenhle jich má %count%. Zkontroluj ty malé na obou koncích."
+    "complete": "Kód je kompletní. Klepni na Najít."
+    "not_found": "Čárový kód %ean% zatím nemá žádné puzzle. Najdi to své podle názvu, nebo ho přidej jako nové. Kód si v obou případech necháme."
+    "change_number": "Změnit číslo"
+    "proposed": "Navrhneme k tomuto puzzle čárový kód %ean%. Moderátor ho zkontroluje."
+    "decline": "Nenavrhovat"
   "shared_code":
     "not_this": "Není to ono?"
     "several": "Tento čárový kód má více puzzlí (%count%). Které máte?"
@@ -3156,7 +3189,7 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
     </ul>
     <p>Cookies můžete kdykoli smazat nebo zablokovat v nastavení prohlížeče; zablokováním nezbytných cookies ale přestane fungovat přihlášení.</p>
@@ -3238,6 +3271,7 @@ recap_progress:
         <li>Bezpečí našich uživatelů je pro nás prioritou – servery a databáze jsou chráněny proti neoprávněným přístupům, únikům dat a jiným kybernetickým hrozbám.</li>
         <li>Veškerá komunikace s webem je šifrovaná (HTTPS) a k databázi mají přístup jen lidé, kteří platformu provozují.</li>
         <li>Zachováváme všechny běžné bezpečnostní standardy a na zabezpečení neustále pracujeme.</li>
+        <li><strong>Dvoufázové přihlášení</strong> je dobrovolné: pokud si ho zapnete, ukládáme klíč sdílený s vaší ověřovací aplikací (šifrovaně), záložní kódy (pouze jako hash), datum zapnutí a časové okno naposledy použitého kódu. Údaje smažeme, když ho vypnete nebo smažete účet. Ověřovací aplikaci si volíte sami; nic jí neposíláme.</li>
     </ul>
     <h2>8. Přihlášení přes Google, Microsoft, Apple a Facebook (Meta)</h2>
     <p>Místo hesla se můžete přihlásit svým účtem Google, Microsoft, Apple nebo Facebook. Pokud používáte Instagram, můžete se přihlásit přes facebookový účet, který je s ním propojený v Centru účtů Meta. Tyto způsoby přihlášení jsou zcela dobrovolné – vždy se můžete přihlásit i e-mailem a heslem, případně odkazem, který vám pošleme e-mailem.</p>
@@ -3280,7 +3314,7 @@ recap_progress:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/cz/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Bezpečnostní záznam přihlášení</h2>
-    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu.</p>
+    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu. Do záznamu se ukládá také zapnutí a vypnutí dvoufázového přihlášení a to, zda byl zadaný kód správný – nikdy samotný kód.</p>
     <ul>
         <li>Každý záznam obsahuje druh události, kdy nastala, použitý způsob přihlášení, dotčenou e-mailovou adresu, IP adresu a identifikaci vašeho prohlížeče a zařízení (tzv. user agent).</li>
         <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení.</li>
@@ -3327,7 +3361,8 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Cookie dvoufázového přihlášení</strong> (<code>msp_2fa_…</code>): pokud používáte dvoufázové přihlášení, prohlížeč si 30 dní pamatuje, že jste na tomto zařízení zadali kód (smaže se po 31 dnech); pamatuje si také, že jste se přihlásili přes Google, Microsoft, Apple nebo Facebook, abychom se na kód neptali (nejvýše 400 dní).</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookie online soutěže:</strong> když se do online soutěže přihlásíte přes její odkaz bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz, aby vám ho stránka mohla znovu ukázat.</li>
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
         <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>
@@ -7170,7 +7205,7 @@ official_results:
     "how_it_works_title": "Jak to funguje"
     "how_it_works_step1": "Sdílejte svůj doporučovací odkaz nebo kód se svou komunitou"
     "how_it_works_step2": "Když se někdo přihlásí k odběru pomocí vašeho odkazu nebo kódu, stane se vaším podporovatelem"
-    "how_it_works_step3": "Vyděláte 10 % z jeho platby za předplatné po celou dobu, co zůstane předplatitelem"
+    "how_it_works_step3": "Vyděláte 10 % z každé jeho platby za předplatné, ať si ho pořídí kdekoli, po celou dobu, co zůstane předplatitelem"
     "clicks":
       "title": "Kliknutí na odkaz"
       "total": "Celkem %count%"
@@ -7652,10 +7687,10 @@ account_activity:
         account_deletion_requested: "Žádost o smazání účtu"
         sign_in_code_used: "Přihlášení kódem z e-mailu"
         sign_in_code_failed: "Zadán špatný přihlašovací kód"
-        admin_two_factor_enabled: "Zapnuto dvoufázové ověření správce"
-        admin_two_factor_passed: "Přijat kód dvoufázového ověření správce"
-        admin_two_factor_failed: "Zadán špatný kód dvoufázového ověření správce"
-        admin_two_factor_reset: "Dvoufázové ověření správce zrušeno"
+        admin_two_factor_enabled: "Zapnuto dvoufázové přihlášení"
+        admin_two_factor_passed: "Přijat kód dvoufázového přihlášení"
+        admin_two_factor_failed: "Zadán špatný kód dvoufázového přihlášení"
+        admin_two_factor_reset: "Vypnuto dvoufázové přihlášení"
 
 account_deletion:
     store_notice:
@@ -12212,6 +12247,11 @@ online_rounds:
             without: "Bez naší časomíry"
             to_confirm: "{1}1 k potvrzení|[0,Inf[%count% k potvrzení"
             not_entered: "{1}1 člověk, který jde, zatím není v tomto kole|[2,4]%count% lidé, kteří jdou, zatím nejsou v tomto kole|[0,Inf[%count% lidí, kteří jdou, zatím není v tomto kole"
+            gap: "{1}1 člověk, který dokončil kolo %earlier%, není v kole %round%|[2,4]%count% lidé, kteří dokončili kolo %earlier%, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dokončili kolo %earlier%, není v kole %round%"
+            gap_several: "{1}1 člověk, který dnes dokončil dřívější kolo, není v kole %round%|[2,4]%count% lidé, kteří dnes dokončili dřívější kola, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dnes dokončili dřívější kola, není v kole %round%"
+            gap_of_them: "{1}1 z nich dokončil kolo %earlier%|[2,4]%count% z nich dokončili kolo %earlier%|[0,Inf[%count% z nich dokončilo kolo %earlier%"
+            gap_of_them_several: "{1}1 z nich dnes dokončil dřívější kolo|[2,4]%count% z nich dnes dokončili dřívější kola|[0,Inf[%count% z nich dnes dokončilo dřívější kola"
+            gap_add: "Přidej je"
             nobody:
                 solo: "V tomto kole zatím nikdo není"
                 duo: "V tomto kole zatím není žádná dvojice"
@@ -12776,18 +12816,18 @@ online_rounds:
                 offline: "Žádné připojení - zkuste to znovu, až budete online."
                 failed: "To se nepovedlo - zkuste to znovu."
     studio:
-        title: "Studio"
-        intro: "Povídejte si ve vysílání s těmi, kdo dokončili - studio vidí a slyší každý, kdo kolo sleduje živě. Do studia je zvete z velínu: objeví se tady, jakmile se připojí."
+        title: "Veřejné vysílání"
+        intro: "Rozhovor ve vysílání s těmi, kdo dokončili - toto vysílání vidí a slyší každý, kdo kolo sleduje živě. Do studia se zvou z velínu a objeví se tady, jakmile se připojí."
         control_room: "Velín"
         live: "Živě"
         not_live: "Nevysílá se"
         audience: "{0}Zatím nikdo nesleduje|{1}Sleduje 1 člověk|[2,4]Sledují %count% lidé|[5,Inf[Sleduje %count% lidí"
         missing:
-            unavailable: "Živé video na tomto serveru zatím není k dispozici, proto studio nelze otevřít."
-            "off": "Živé video je pro toto kolo vypnuté. Zapněte ho v online časomíře kola a pak studio otevřete znovu."
+            unavailable: "Živé video na tomto serveru zatím není k dispozici, proto veřejné vysílání nelze otevřít."
+            "off": "Živé video je pro toto kolo vypnuté. Po zapnutí v online časomíře kola půjde veřejné vysílání otevřít."
         stage:
             name_loading: "Jméno se načítá…"
-            title: "Na scéně"
+            title: "Ve vysílání"
             you: "Vy"
             on_air: "Ve vysílání"
             off_air: "Mimo vysílání"
@@ -24345,8 +24385,21 @@ online_venue:
         not_let_in: "Pořadatel tě takhle pustit nemohl. Promluv si s ním, nebo se přihlas a zkus to znovu."
         account_now: "Tahle akce teď chce účet MySpeedPuzzling. Přihlas se a pustíme tě dál."
         request_ended: "Tvoje žádost skončila dřív, než ti organizátor odpověděl. Požádej znovu níže."
+    choose:
+        title: "Kterou soutěž jdeš hrát?"
+    more:
+        summary: "Další možnosti"
+        other_event: "Jiná soutěž"
+    partner_step:
+        next: "Dál"
+        later: "Řeknu to pořadateli později"
+    match:
+        title: "Jsi to ty?"
+        help: "Pořadatel má toto jméno na seznamu."
+        help_several: "Pořadatel má tato jména na seznamu."
+        yes: "Ano, jsem %name%"
+        new: "Nic z toho, jsem tu poprvé"
     form:
-        event: "Která soutěž?"
         finished: "skončila"
         earlier: "Tvoje soutěžní stránka: %event%"
         passcode: "Heslo"
@@ -24361,9 +24414,8 @@ online_venue:
         teams:
             question_pair: "Kdo hraje s tebou ve dvojici?"
             question_team: "Kdo je v tvém týmu?"
-            later: "Ještě nevím"
-            help_pair: "Druhý z dvojice se může přihlásit i na svém zařízení. Dvojice od pořadatele zůstane, jak je. Pokud si tě napsal někdo jiný, rozhodne pořadatel."
-            help_team: "Ostatní z týmu se mohou přihlásit i na svých zařízeních. Tým od pořadatele zůstane, jak je. Pokud si tě napsal někdo jiný, rozhodne pořadatel."
+            help_pair: "Druhý z dvojice se může přihlásit i na svém telefonu."
+            help_team: "Ostatní z týmu se mohou přihlásit i na svých telefonech."
             same_pair: "Stejná dvojice jako v kole %round%"
             same_team: "Stejný tým jako v kole %round%"
         submit: "Vstoupit"
@@ -24376,7 +24428,7 @@ online_venue:
         expired: "Stránka byla otevřená příliš dlouho - zkus to prosím znovu."
         name_missing: "Napiš své jméno."
         name_too_long: "To jméno je příliš dlouhé."
-        partner_missing: "Napiš, kdo hraje s tebou, nebo zaškrtni „Ještě nevím“."
+        partner_missing: "Napiš, kdo hraje s tebou, nebo klepni na „Řeknu to pořadateli později“."
         partner_is_you: "To je tvoje vlastní jméno. Napiš, kdo hraje s tebou."
         partner_twice: "Toto jméno je tu dvakrát."
         partner_name_too_long: "To jméno je příliš dlouhé."
@@ -24394,6 +24446,7 @@ online_venue:
         account_required: "Tahle soutěž je jen pro účty MySpeedPuzzling. Přihlas se a pustíme tě dál."
         sign_in_button: "Přihlásit se přes MySpeedPuzzling"
         or_guest: "Nebo přijď jako host"
+        guest_button: "Přijít jako host"
         by_qr: "Přišel(a) jsi přes QR kód pořadatele, takže heslo nepotřebuješ."
         welcome_back: "Vítej zpátky, %name%"
         not_you: "Nejsi %name%?"
@@ -24415,7 +24468,7 @@ online_venue:
                 help: "Jen lidé z tvého seznamu, s účtem na MySpeedPuzzling. Heslo píše každý."
             balanced:
                 title: "Vyvážený"
-                help: "Tvůj seznam a další, až je pustíš. Heslo píše jen ten, koho nepoznáme: přihlášení hráči z tvého seznamu, QR kód místa a zařízení zapamatovaná na %days% dní ho přeskočí."
+                help: "Tvůj seznam a další, až je pustíš - přihlášení hráči si vyberou své jméno, nebo se hned připojí. Heslo píše jen ten, koho nepoznáme: přihlášení hráči z tvého seznamu, QR kód místa a zařízení zapamatovaná na %days% dní ho přeskočí."
             convenient:
                 title: "Nejpohodlnější"
                 help: "Kdokoli s adresou, podle pravidel odkazu pro připojení. Heslo nepíše nikdo. Hosté vítáni."
@@ -24429,6 +24482,11 @@ online_venue:
             list_and_asked: "Můj seznam a lidé, které pustím"
             anyone: "Kdokoli s adresou"
             help: "Někdo nový se připojí hned jen přes odkaz pro připojení k soutěži a sólo kolo otevřené pro připojení. Jinak čeká na tebe."
+        signed_in:
+            label: "Přihlášení, kteří nejsou na mém seznamu"
+            pick: "Vyberou své jméno, nebo se hned připojí"
+            wait: "Počkají na mě"
+            help: "Vyberou si volné jméno z tvého seznamu, které odpovídá jménu v jejich profilu, nebo se připojí jako noví. Soutěž s registrací (třeba placená) vždy čeká na tebe, stejně jako soutěž, jejíž odkaz pro připojení teď nikoho nebere."
         passcode:
             label: "Kdo píše heslo"
             everyone: "Všichni"
@@ -24527,6 +24585,11 @@ online_venue:
         door_none: "U dveří nikdo není."
         arrived: "Přišli (%count%)"
         newcomers: "Nejsou na vašem seznamu (%count%)"
+        new_name: "Nové jméno"
+        waiting_help_open: "Zkontroluj tato jména, než budou soutěžit: někdo tady má stejné nebo podobné jméno, nebo odkaz teď nové lidi nebere."
+        account_name_open: "Tohle jméno patří někomu, kdo má účet na MySpeedPuzzling. Pokud je to on, ať se přihlásí: pak mu stačí heslo. 'Pustit jako nového' přidá druhého člověka s tímhle jménem."
+        alike_open: "Lidí se jménem %name% je tady víc (%count%) a nic je od sebe neodlišuje. Zeptej se na něco, co ví jen ten pravý."
+        instead_no_list: "Převzít nemůže nikdo: tvoje akce nemá seznam a nikdo tady se tak nejmenuje. Můžeš ho pustit jako nového, nebo ho nepouštět."
         missing: "Chybí (%count%)"
         replaced: "Nahrazeni (%count%)"
         replaced_by: "Místo nich hraje: %name%"
@@ -24543,6 +24606,7 @@ online_venue:
         round_with: "%round%, spolu s: %names%"
         round_with_by: "%round%, spolu s: %names% (napsal(a) %by%)"
         no_facts: "Na vašem seznamu o nich nic dalšího není"
+        no_facts_open: "Nic dalšího o nich nevíme"
         alike: "Na vašem seznamu jsou lidé se jménem %name% vícekrát (%count%) a nic je od sebe neodlišuje. Zeptejte se na něco, co ví jen ten pravý."
         instead_of: "Hraje místo: %name%"
         instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."
@@ -24629,6 +24693,7 @@ online_venue:
             passcode: "heslo"
             open: "otevřený vstup"
             personal_link: "osobní odkaz"
+            picked_name: "vybral/a si své jméno"
     links_card:
         title: "Online místo"
         line: "Lidé vstupují na %address%."
@@ -25461,7 +25526,7 @@ online_stage:
     on_air_badge: "Pořadatelé ve vysílání"
     off_air_badge: "Pořadatelé mimo vysílání"
     tabs:
-        label: "Studio"
+        label: "Scéna a veřejné vysílání"
         stage: "Scéna"
         broadcast: "Veřejné vysílání"
     scenes:
@@ -25948,3 +26013,45 @@ online_advance:
             other_account: "Tenhle člověk má účet a ten, kdo žádá, do něj není přihlášený. Požádej ho, ať se nejdřív přihlásí."
             not_in_round: "V tomhle kole nejsou. Dvojice a týmy se skládají v tabulce účastníků."
             name_taken: "Někdo s tímhle jménem už na akci je. Vyber ho, nebo požádej o delší jméno."
+
+two_factor:
+    title: "Dvoufázové přihlášení"
+    row_help: "Kód z telefonu na každém novém zařízení"
+    social: "Při přihlášení přes Google, Microsoft, Apple nebo Facebook se na něj neptáme."
+    on: "Zapnuto"
+    off: "Vypnuto"
+    turned_off: "Dvoufázové přihlášení je vypnuté."
+    error:
+        empty: "Zadej kód."
+        wrong: "Tenhle kód nefunguje. Zadej ten nejnovější, který aplikace ukazuje."
+        too_many: "Příliš mnoho pokusů. Počkej hodinu a zkus to znovu."
+    challenge:
+        title: "Zadej svůj kód"
+        lead: "Máš zapnuté dvoufázové přihlášení. Otevři ověřovací aplikaci a zadej šestimístný kód. Na tomhle zařízení se pak 30 dní nebudeme ptát."
+        submit: "Pokračovat"
+        backup_code: "Záložní kód"
+        use_backup: "Použít záložní kód"
+        use_app: "Použít kód z aplikace"
+        no_phone: "Nemáš telefon ani záložní kódy? Napiš nám z e-mailové adresy svého účtu."
+        contact: "Napiš nám"
+        log_out: "Odhlásit se"
+    set_up:
+        lead: "Po přihlášení na novém zařízení zadáš ještě kód z aplikace v telefonu. Se samotným heslem se k tobě nikdo nedostane."
+        lead_admin: "Tvůj účet má přístup do administrace, takže potřebuje druhé ověření: kód z aplikace v telefonu."
+        scan: "Naskenuj v ověřovací aplikaci (Google Authenticator, 1Password, Hesla od Applu…):"
+        key: "Jsi na tomhle telefonu? Zkopíruj klíč do aplikace:"
+        copy: "Zkopírovat klíč"
+        copied: "Zkopírováno"
+        password: "Současné heslo"
+        code: "Šestimístný kód z aplikace"
+        submit: "Zapnout"
+    manage:
+        save_codes: "Teď si ulož tyhle záložní kódy"
+        codes_help: "Každý funguje jednou, kdyby se ti ztratil telefon. Znovu je neukážeme."
+        saved: "Mám je uložené, pokračovat"
+        on_since: "Zapnuto od %date%."
+        codes_left: "Zbývá záložních kódů: %count%."
+        code: "Pro jakoukoli změnu zadej kód"
+        new_codes: "Vytvořit nové záložní kódy"
+        turn_off: "Vypnout"
+        another_app: "Nastavit jinou ověřovací aplikaci"

@@ -33,8 +33,10 @@ Admins may do everything. A ranking over time has no managers (nothing there is 
   uses it unless a manager is meant to get in.
 - **Results of a night:** `RoundResultsEntryVoter::ROUND_RESULTS_ENTRY` (subject = the `CompetitionRound`) = the event's
   organisers and referees (`COMPETITION_RESULTS_ENTRY`) or a manager of a league that holds the round **now**
-  (`GetLeagueManagerRounds`, read on every request). Out of the league, or the person removed = refused from the next request on. Only a live page that is still open gets the night's updates on until its Mercure token ends - at most an hour, as for a removed referee; it loads and saves nothing any more. In a league's
-  own reads `LeagueRoundRights` answers the same for THIS league: unpublished results, "Enter times", publish.
+  (`GetLeagueManagerRounds`, read on every request). Out of the league, or the person removed = refused from the
+  next request on. Only a live page that is still open goes on getting the night's updates until its Mercure token ends - at
+  most an hour, as for a removed referee; it loads and saves nothing any more.
+  In a league's own reads `LeagueRoundRights` answers the same for THIS league: unpublished results, "Enter times", publish.
 - **Only nights of events under the league's home.** Whoever adds the manager edits those events themselves. A night at
   somebody else's event came with that organiser's own yes to the league, not to a stranger entering its results.
 - **No night leaves the league by a manager who could not put it back** (`LeagueRounds::assertMayLeave()` in `SetLeagueWeeks` and

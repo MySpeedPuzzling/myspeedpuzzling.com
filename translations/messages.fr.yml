@@ -1304,6 +1304,13 @@ competition_referees:
 "puzzle_name_display":
   "matched": "Correspondance : %name%"
   "language_not_set": "langue non précisée"
+"puzzle_box":
+  "title": "{1}%count% puzzle dans cette boîte|[0,Inf[%count% puzzles dans cette boîte"
+  "position": "%number% sur %count%"
+  "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
+  "whole_as_one": "Tous en une seule image"
+  "solved": "Terminé"
+
 "puzzle_detail":
   "details": "Détails"
   "no_barcode_on_box": "Pas de code-barres sur la boîte"

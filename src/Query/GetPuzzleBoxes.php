@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
+use SpeedPuzzling\Web\Results\PuzzleInBox;
+
+/**
+ * The boxes a puzzle comes in together with others (docs/features/multi-box/README.md) - the strip on its page.
+ *
+ * Secret and unapproved puzzles are not in it, not even as a number, and neither is a puzzle whose picture is still
+ * hidden: its box would tell what it is, like its codes would - so it has no box on its own page either. A box with nobody
+ * else to show is left out.
+ */
+readonly final class GetPuzzleBoxes
+{
+    public function __construct(
+        private Connection $database,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * One statement over the indexes of puzzle_box_item.
+     *
+     * @return list<PuzzleBoxView>
+     */
+    public function ofPuzzle(string $puzzleId): array
+    {
+        /**
+         * @var list<array{
+         *     box_id: string,
+         *     box_name: string,
+         *     puzzle_id: string,
+         *     puzzle_name: string,
+         *     puzzle_image: null|string,
+         *     pieces_count: int,
+         *     label: null|string,
+         *     whole_as_one: bool,
+         * }> $rows
+         */
+        $rows = $this->database
+            ->executeQuery(<<<'SQL'
+SELECT
+    puzzle_box.id AS box_id,
+    puzzle_box.name AS box_name,
+    puzzle.id AS puzzle_id,
+    puzzle.name AS puzzle_name,
+    puzzle.image AS puzzle_image,
+    puzzle.pieces_count,
+    item.label,
+    item.whole_as_one
+FROM puzzle_box_item mine
+INNER JOIN puzzle this_puzzle ON this_puzzle.id = mine.puzzle_id
+    AND (this_puzzle.hide_until IS NULL OR this_puzzle.hide_until <= :now::timestamp)
+    AND (this_puzzle.hide_image_until IS NULL OR this_puzzle.hide_image_until <= :now::timestamp)
+INNER JOIN puzzle_box ON puzzle_box.id = mine.puzzle_box_id
+INNER JOIN puzzle_box_item item ON item.puzzle_box_id = mine.puzzle_box_id
+INNER JOIN puzzle ON puzzle.id = item.puzzle_id
+    AND (puzzle.approved = true OR puzzle.id = mine.puzzle_id)
+    AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp)
+    AND (puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= :now::timestamp)
+WHERE mine.puzzle_id = :puzzleId
+ORDER BY puzzle_box.confirmed_at, puzzle_box.id, item.position, item.id
+SQL, [
+                'puzzleId' => $puzzleId,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ])
+            ->fetchAllAssociative();
+
+        $names = [];
+        $puzzles = [];
+        $wholes = [];
+
+        foreach ($rows as $row) {
+            $boxId = $row['box_id'];
+            $names[$boxId] = $row['box_name'];
+            $puzzle = new PuzzleInBox(
+                puzzleId: $row['puzzle_id'],
+                puzzleName: $row['puzzle_name'],
+                puzzleImage: $row['puzzle_image'],
+                piecesCount: $row['pieces_count'],
+                label: $row['label'],
+                wholeAsOne: $row['whole_as_one'],
+                number: $row['whole_as_one'] ? 0 : count($puzzles[$boxId] ?? []) + 1,
+            );
+
+            if ($puzzle->wholeAsOne) {
+                $wholes[$boxId][] = $puzzle;
+            } else {
+                $puzzles[$boxId][] = $puzzle;
+            }
+        }
+
+        $boxes = [];
+
+        foreach ($names as $boxId => $name) {
+            $box = new PuzzleBoxView($boxId, $name, $puzzles[$boxId] ?? [], $wholes[$boxId] ?? []);
+
+            if (count($box->puzzles) + count($box->wholes) > 1) {
+                $boxes[] = $box;
+            }
+        }
+
+        return $boxes;
+    }
+}

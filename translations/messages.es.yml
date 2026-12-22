@@ -986,6 +986,13 @@
 "puzzle_name_display":
   "matched": "Coincidencia: %name%"
   "language_not_set": "idioma no indicado"
+"puzzle_box":
+  "title": "{1}%count% puzzle en esta caja|[0,Inf[%count% puzzles en esta caja"
+  "position": "%number% de %count%"
+  "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
+  "whole_as_one": "Todos como una sola imagen"
+  "solved": "Resuelto"
+
 "puzzle_detail":
   "details": "Detalles"
   "no_barcode_on_box": "La caja no tiene código de barras"

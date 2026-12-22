@@ -1271,6 +1271,13 @@ competition_referees:
 "puzzle_name_display":
   "matched": "Treffer: %name%"
   "language_not_set": "Sprache nicht angegeben"
+"puzzle_box":
+  "title": "{1}%count% Puzzle in dieser Schachtel|[0,Inf[%count% Puzzles in dieser Schachtel"
+  "position": "%number% von %count%"
+  "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
+  "whole_as_one": "Alle zusammen als ein Bild"
+  "solved": "Gelöst"
+
 "puzzle_detail":
   "details": "Details"
   "no_barcode_on_box": "Kein Strichcode auf der Schachtel"

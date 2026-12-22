@@ -1900,8 +1900,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Decide the two separate concepts (they can meet in one box): multipack (one box, several puzzles sharing name/EAN/brand code) and Wasgij (the image is
-      not the puzzle, solution picture = spoiler) - open questions in the doc
+- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - part 1 (boxes exist, strip on the puzzle page)
+      is done; left: linking + moderators, scanning + adding, collections, box photos
+- [ ] Part 2 of boxes: a puzzle's history shows box decisions (`details.puzzleIds`, `GetPuzzleHistory`), before moderators get the page
+- [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
 - [ ] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
 - [ ] **"Revert merge"** on an approved merge request - **admins only, never moderators** (own access rule above the
       moderators' `^/admin/puzzle(s/|-((change|merge)-requests…` rule): recreate the deleted puzzles with their ids,

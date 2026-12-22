@@ -1315,6 +1315,13 @@ competition_referees:
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
+"puzzle_box":
+  "title": "{1}%count% puzzle v této krabici|{2,3,4}%count% puzzle v této krabici|[0,Inf[%count% puzzlí v této krabici"
+  "position": "%number% z %count%"
+  "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
+  "whole_as_one": "Všechny jako jeden obrázek"
+  "solved": "Složeno"
+
 "puzzle_detail":
   "details": "Podrobnosti"
   "no_barcode_on_box": "Krabice nemá čárový kód"

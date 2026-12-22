@@ -405,6 +405,32 @@ final class EditTimeControllerTest extends WebTestCase
         }
     }
 
+    public function testPartnerSavingTheResultUntouchedChangesNobody(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $before = $this->whoSolved($database);
+
+        // Tracked by PLAYER_REGULAR
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $crawler = $browser->request('GET', self::PAIR_EDIT_URL);
+        $this->assertResponseIsSuccessful();
+        $browser->request('POST', self::PAIR_EDIT_URL, [
+            'edit_puzzle_solving_time_form' => $this->pairSubmission($crawler),
+            'group_players' => $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): string => (string) $input->attr('value')),
+        ]);
+
+        $this->assertResponseRedirects();
+        $after = $this->whoSolved($database);
+        self::assertSame(
+            [$before['puzzling_type'], $before['puzzlers_count'], $before['puzzling_team_id']],
+            [$after['puzzling_type'], $after['puzzlers_count'], $after['puzzling_team_id']],
+        );
+        self::assertIsString($after['team']);
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR, $after['team']);
+        self::assertStringContainsString(PlayerFixture::PLAYER_PRIVATE, $after['team']);
+    }
+
     public function testPairSavedWithItsPartnerStaysAPair(): void
     {
         $browser = self::createClient();

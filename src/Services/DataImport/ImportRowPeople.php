@@ -118,8 +118,9 @@ readonly final class ImportRowPeople
 
     /**
      * The people an unlisted result keeps - guests, every one of them (docs/features/data-import/people.md) - without
-     * whoever the importing player said is themself, and the kind that goes with who is left. Only their own answer
-     * counts: a code of theirs in the file stays the name it is, so nothing becomes solo on an assumption.
+     * the importing player themself, and the kind that goes with who is left - read like of() reads it. Their own code as
+     * the only partner changes nothing: a pair never becomes solo on an assumption (typeWithout()), and an unlisted
+     * result has nobody to ask.
      *
      * @param array<mixed> $people as the file writes them, or as the unlisted result kept them
      *
@@ -138,14 +139,16 @@ readonly final class ImportRowPeople
         }
 
         $guests = $texts;
+        $meByWord = true;
 
         foreach ($this->personRepository->ofImportByKeys($row->import, array_map(strval(...), array_keys($texts))) as $key => $person) {
-            if ($person->choice === ImportPersonChoice::Me && $person->decidedHow === ImportPersonDecidedHow::Player) {
+            if ($person->choice === ImportPersonChoice::Me) {
+                $meByWord = $meByWord && $person->decidedHow === ImportPersonDecidedHow::Player;
                 unset($guests[$key]);
             }
         }
 
-        if (count($guests) === count($texts)) {
+        if (count($guests) === count($texts) || ($guests === [] && $meByWord === false)) {
             return ['people' => ImportRowAdder::people($people), 'type' => $type];
         }
 

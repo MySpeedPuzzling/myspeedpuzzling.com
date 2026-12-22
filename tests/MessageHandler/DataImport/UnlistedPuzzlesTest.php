@@ -345,6 +345,9 @@ final class UnlistedPuzzlesTest extends KernelTestCase
         $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-02', 2400, ['type' => 'duo', 'people' => ['MC']]);
         $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-05', 2500, ['type' => 'team', 'people' => ['MC', 'Ana']]);
         $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-08', 2600, ['type' => 'duo', 'people' => ['Ana']]);
+        // Their own code: left out next to somebody else, but alone it never makes a pair a solo result by itself
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-14', 2800, ['type' => 'team', 'people' => ['#' . $player->code, 'Ana']]);
+        $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-17', 2900, ['type' => 'duo', 'people' => ['#' . $player->code]]);
         // Kept before the answer below was given
         $early = $this->resultRow($import, $sheet, 'Zq Me My Harbour', 750, 'Zqme', '2024-01-11', 2700, ['type' => 'duo', 'people' => ['MC']]);
         $this->pair($import);
@@ -362,14 +365,14 @@ final class UnlistedPuzzlesTest extends KernelTestCase
 
         $unlisted = $this->unlistedPuzzle($player, 'Zq Me My Harbour');
         self::assertEqualsCanonicalizing(
-            [['2024-01-02', 'solo', '[]'], ['2024-01-05', 'duo', '["Ana"]'], ['2024-01-08', 'duo', '["Ana"]'], ['2024-01-11', 'duo', '["MC"]']],
+            [['2024-01-02', 'solo', '[]'], ['2024-01-05', 'duo', '["Ana"]'], ['2024-01-08', 'duo', '["Ana"]'], ['2024-01-11', 'duo', '["MC"]'], ['2024-01-14', 'duo', '["Ana"]'], ['2024-01-17', 'duo', sprintf('["%s"]', $player->code)]],
             array_map(static fn (array $result): array => [$result['solved_on'], $result['puzzling_type'], $result['people']], $this->unlistedResults($unlisted['id'])),
         );
 
         $this->pairUnlisted($player, $unlisted['id'], $catalogue);
 
         self::assertSame(
-            [[2400, 'solo'], [2500, 'duo'], [2600, 'duo'], [2700, 'solo']],
+            [[2400, 'solo'], [2500, 'duo'], [2600, 'duo'], [2700, 'solo'], [2800, 'duo'], [2900, 'duo']],
             array_map(static fn (array $result): array => [$result['seconds_to_solve'], $result['puzzling_type']], $this->resultsOf($player, $catalogue)),
         );
     }

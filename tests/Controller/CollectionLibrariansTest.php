@@ -545,7 +545,7 @@ final class CollectionLibrariansTest extends WebTestCase
         return $this->database()->fetchOne('SELECT 1 FROM collection_item WHERE collection_id = :id AND puzzle_id = :puzzle', ['id' => self::COLLECTION, 'puzzle' => $puzzleId]) !== false;
     }
 
-    private function put(string $puzzleId, string $collectionId = self::COLLECTION, string $when = 'now'): void
+    private function put(string $puzzleId, string $collectionId = self::COLLECTION, string $when = '+0 seconds'): void
     {
         if ($collectionId !== self::COLLECTION || $this->holds($puzzleId) === false) {
             $this->database()->insert('collection_item', [

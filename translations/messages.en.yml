@@ -3695,7 +3695,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
         </ul>
         <p>You can delete or block cookies in your browser settings at any time; blocking the necessary ones will stop signing in from working.</p>
@@ -3866,7 +3866,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
             <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>
@@ -7596,7 +7596,7 @@ referral:
         how_it_works_title: "How it works"
         how_it_works_step1: "Share your referral link or code with your community"
         how_it_works_step2: "When someone subscribes using your link or code, they become your supporter"
-        how_it_works_step3: "You earn 10% of their subscription payment for as long as they stay subscribed"
+        how_it_works_step3: "You earn 10% of every subscription payment they make, wherever they subscribed, for as long as they stay subscribed"
         clicks:
             title: "Link clicks"
             total: "%count% in total"

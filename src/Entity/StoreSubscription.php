@@ -283,6 +283,15 @@ class StoreSubscription
         $this->updatedAt = $now;
     }
 
+    /**
+     * Access that reached its player - read before and after a sync it tells a subscription that has just started
+     * (or started again after a lapse) from one that goes on
+     */
+    public function isRunningForItsPlayer(): bool
+    {
+        return $this->player !== null && $this->accessGrantedAt !== null && $this->endedSeenAt === null;
+    }
+
     public function rememberEventSignedAt(null|DateTimeImmutable $signedAt): void
     {
         if ($signedAt !== null && ($this->lastEventSignedAt === null || $signedAt > $this->lastEventSignedAt)) {

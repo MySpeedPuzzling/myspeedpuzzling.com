@@ -3105,7 +3105,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
     </ul>
     <p>Puedes eliminar o bloquear las cookies en cualquier momento en la configuración de tu navegador; si bloqueas las necesarias, dejará de funcionar el inicio de sesión.</p>
@@ -3276,7 +3276,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
         <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>
@@ -7118,7 +7118,7 @@ official_results:
     "how_it_works_title": "Cómo funciona"
     "how_it_works_step1": "Comparte tu enlace o código de referido con tu comunidad"
     "how_it_works_step2": "Cuando alguien se suscribe usando tu enlace o código, se convierte en tu seguidor"
-    "how_it_works_step3": "Ganas el 10 % de su pago de suscripción mientras siga suscrito"
+    "how_it_works_step3": "Ganas el 10 % de cada pago de su suscripción, sin importar dónde se haya suscrito, mientras siga suscrito"
     "clicks":
       "title": "Clics en el enlace"
       "total": "%count% en total"

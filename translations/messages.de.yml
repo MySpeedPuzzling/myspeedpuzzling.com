@@ -3095,7 +3095,7 @@ badges:
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
         <li><strong>Notwendige Cookies</strong> halten Sie angemeldet (bis zu 30 Tage seit Ihrem letzten Besuch), schützen Formulare vor Missbrauch und helfen uns, echte Besucher von Bots zu unterscheiden. Ohne sie funktioniert die Website nicht.</li>
-        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden.</li>
+        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden. Wenn Sie angemeldet sind, speichern wir ihn ebenso lange auch in Ihrem Konto.</li>
         <li><strong>Google-Analytics-Cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) zählen Besuche; sie werden bis zu 2 Jahre gespeichert.</li>
     </ul>
     <p>Sie können Cookies jederzeit in den Einstellungen Ihres Browsers löschen oder blockieren; wenn Sie die notwendigen blockieren, funktioniert die Anmeldung nicht mehr.</p>
@@ -3266,7 +3266,7 @@ badges:
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
         <li><strong>Notwendige Cookies</strong> halten Sie angemeldet (bis zu 30 Tage seit Ihrem letzten Besuch), schützen Formulare vor Missbrauch und helfen uns, echte Besucher von Bots zu unterscheiden. Ohne sie funktioniert die Website nicht.</li>
-        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden.</li>
+        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden. Wenn Sie angemeldet sind, speichern wir ihn ebenso lange auch in Ihrem Konto.</li>
         <li><strong>Cookie für Online-Wettbewerbe:</strong> Wenn Sie ohne Konto über den Link eines Online-Wettbewerbs beitreten, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang, damit die Seite ihn Ihnen wieder zeigen kann.</li>
         <li><strong>Cookies zum Einchecken bei Online-Veranstaltungen:</strong> Wenn Sie ohne Konto auf der eigenen Seite einer Online-Veranstaltung einchecken, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang (<code>msp_venue</code>), damit die Seite Sie wiedererkennt, wenn Sie zurückkommen. Während Sie darauf warten, dass ein Veranstalter Sie hereinlässt, merkt er sich Ihr Einchecken 1 Tag lang (<code>msp_venue_wait</code>). Wenn Sie den Veranstaltern nach einer Runde Ihre Zeit schicken, merkt er sich das 60 Tage lang (<code>msp_unofficial</code>), damit Sie ihre Antwort sehen und die Zeit ändern können. Nur die Eincheck-Seiten dieser Organisation verwenden diese Cookies; „Nicht Sie?“ löscht dort die ersten beiden.</li>
         <li><strong>Cookie für die Ergebniseingabe:</strong> Wenn Sie als Veranstalter oder Schiedsrichter die Ergebnisse einer Veranstaltung eingeben, merkt sich Ihr Browser 30 Tage lang, welcher Spieler das auf diesem Gerät tut (<code>msp_live_player</code>), damit die Seite die dort gespeicherten Ergebnisse auch ohne Verbindung zeigen kann. Beim Abmelden wird es gelöscht.</li>
@@ -7117,7 +7117,7 @@ official_results:
     "how_it_works_title": "So funktioniert es"
     "how_it_works_step1": "Teile deinen Empfehlungslink oder Code mit deiner Community"
     "how_it_works_step2": "Wenn jemand über deinen Link oder Code abonniert, wird er dein Unterstützer"
-    "how_it_works_step3": "Du verdienst 10 % seiner Abo-Zahlung, solange er abonniert bleibt"
+    "how_it_works_step3": "Du verdienst 10 % jeder seiner Abo-Zahlungen, egal wo er das Abo abgeschlossen hat, solange er abonniert bleibt"
     "clicks":
       "title": "Link-Klicks"
       "total": "Insgesamt %count%"

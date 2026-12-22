@@ -3161,7 +3161,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
+        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Les cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) comptent les visites ; ils sont conservés jusqu'à 2 ans.</li>
     </ul>
     <p>Vous pouvez supprimer ou bloquer les cookies à tout moment dans les paramètres de votre navigateur ; si vous bloquez les cookies nécessaires, la connexion ne fonctionnera plus.</p>
@@ -3332,7 +3332,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
+        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Cookie de compétition en ligne :</strong> si vous rejoignez sans compte une compétition en ligne par son lien, votre navigateur mémorise votre lien personnel pendant 60 jours, afin que la page puisse vous le montrer à nouveau.</li>
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
         <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>
@@ -7174,7 +7174,7 @@ edition:
     "how_it_works_title": "Comment ça marche"
     "how_it_works_step1": "Partagez votre lien ou code de parrainage avec votre communauté"
     "how_it_works_step2": "Quand quelqu'un s'abonne via votre lien ou code, il devient votre soutien"
-    "how_it_works_step3": "Vous gagnez 10 % de son paiement d'abonnement tant qu'il reste abonné"
+    "how_it_works_step3": "Vous gagnez 10 % de chacun de ses paiements d'abonnement, où qu'il se soit abonné, tant qu'il reste abonné"
     "clicks":
       "title": "Clics sur le lien"
       "total": "%count% au total"

@@ -4,122 +4,142 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Entity\Referral;
 use SpeedPuzzling\Web\Exceptions\ReferralNotFound;
 use SpeedPuzzling\Web\Message\AttributeReferral;
+use SpeedPuzzling\Web\Message\ForgetReferral;
+use SpeedPuzzling\Web\Message\RememberReferral;
+use SpeedPuzzling\Web\Message\SuspendFromReferralProgram;
+use SpeedPuzzling\Web\Message\UnsuspendFromReferralProgram;
+use SpeedPuzzling\Web\Query\GetPendingReferral;
 use SpeedPuzzling\Web\Repository\ReferralRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\AffiliateFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\ReferralSource;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
+/**
+ * docs/features/referral-program.md "Remembered on the account": what the account keeps of links and codes, and who
+ * gets the referral once the player becomes a member. player1 = PLAYER_REGULAR and player4 = PLAYER_WITH_STRIPE (made
+ * active here) are affiliates.
+ */
 final class AttributeReferralHandlerTest extends KernelTestCase
 {
+    private const string VISITOR = PlayerFixture::PLAYER_WITH_FAVORITES;
+
     private MessageBusInterface $messageBus;
-    private ReferralRepository $referralRepository;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $container = self::getContainer();
-        $this->messageBus = $container->get(MessageBusInterface::class);
-        $this->referralRepository = $container->get(ReferralRepository::class);
+        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        $this->messageBus->dispatch(new UnsuspendFromReferralProgram(PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
-    public function testSessionCodeTakesPriorityOverCookieCode(): void
+    public function testALinkBecomesAReferral(): void
     {
-        // PLAYER_REGULAR is in referral program (from fixture), use their code
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_ADMIN,
-            sessionReferralCode: 'player1', // PLAYER_REGULAR's code
-            cookieReferralCode: 'IGNORED',
-        ));
+        $this->link('player1', '-2 days');
 
-        $referral = $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_ADMIN);
-        self::assertSame(ReferralSource::Code, $referral->source);
-        self::assertSame(PlayerFixture::PLAYER_REGULAR, $referral->affiliatePlayer->id->toString());
-    }
-
-    public function testCookieCodeUsedWhenNoSessionCode(): void
-    {
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_WITH_FAVORITES,
-            sessionReferralCode: null,
-            cookieReferralCode: 'player1',
-        ));
-
-        $referral = $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $referral = $this->attribute();
+        self::assertNotNull($referral);
         self::assertSame(ReferralSource::Link, $referral->source);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $referral->affiliatePlayer->id->toString());
+        self::assertNull($this->remembered(), 'used up');
     }
 
-    public function testNoReferralCreatedWhenBothCodesAreNull(): void
+    public function testTheNewestLinkWinsWhateverOrderTheDevicesBringThem(): void
     {
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_WITH_FAVORITES,
-            sessionReferralCode: null,
-            cookieReferralCode: null,
-        ));
+        $this->link('player4', '-2 days');
+        $this->link('player1', '-5 days');
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $this->remembered());
 
-        $this->expectException(ReferralNotFound::class);
-        $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->link('player1', '-1 day');
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->remembered());
     }
 
-    public function testNoReferralCreatedWhenCodeIsInvalid(): void
+    public function testATypedCodeBeatsLinks(): void
     {
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_WITH_FAVORITES,
-            sessionReferralCode: 'INVALID_CODE_XYZ',
-        ));
+        $this->link('player4', '-2 days');
+        $this->code('player1');
+        $this->link('player4', '-1 minute');
 
-        $this->expectException(ReferralNotFound::class);
-        $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertSame(ReferralSource::Code, $this->attribute()?->source);
     }
 
-    public function testNoReferralCreatedWhenPlayerNotInProgram(): void
+    public function testWhatThePlayerRemovedStaysRemovedUntilANewLink(): void
     {
-        // PLAYER_WITH_FAVORITES is not in referral program
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_ADMIN,
-            sessionReferralCode: PlayerFixture::PLAYER_WITH_FAVORITES_NAME, // not a code
-        ));
+        $this->link('player1', '-2 days');
+        $this->messageBus->dispatch(new ForgetReferral(self::VISITOR));
+        $this->link('player1', '-2 days');
+        $this->messageBus->dispatch(new RememberReferral(self::VISITOR, 'player1', ReferralSource::Link, null));
 
-        $this->expectException(ReferralNotFound::class);
-        $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_ADMIN);
+        self::assertNull($this->remembered());
+        self::assertNull($this->attribute());
     }
 
-    public function testNoReferralCreatedWhenPlayerIsSuspended(): void
+    public function testACookieWithoutItsTimeOnlyFillsAnEmptyAccount(): void
     {
-        // PLAYER_WITH_STRIPE is suspended from referral program
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_WITH_FAVORITES,
-            sessionReferralCode: 'player4', // PLAYER_WITH_STRIPE's code
-        ));
+        $this->messageBus->dispatch(new RememberReferral(self::VISITOR, 'player1', ReferralSource::Link, null));
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->remembered());
 
-        $this->expectException(ReferralNotFound::class);
-        $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->messageBus->dispatch(new RememberReferral(self::VISITOR, 'player4', ReferralSource::Link, null));
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->remembered());
     }
 
-    public function testNoDuplicateReferralCreated(): void
+    public function testALinkIsForgottenAfterThirtyDays(): void
     {
-        // PLAYER_PRIVATE already has a referral (from fixtures)
-        $existingReferral = $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_PRIVATE);
+        $this->link('player1', '-31 days');
 
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_PRIVATE,
-            sessionReferralCode: 'player1',
-        ));
-
-        $referral = $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_PRIVATE);
-        self::assertSame($existingReferral->id->toString(), $referral->id->toString());
+        self::assertNull($this->attribute());
     }
 
-    public function testSelfReferralIsBlocked(): void
+    public function testNobodyGetsAReferralForAnUnknownSuspendedOrOwnCode(): void
     {
-        $this->messageBus->dispatch(new AttributeReferral(
-            subscriberPlayerId: PlayerFixture::PLAYER_REGULAR,
-            sessionReferralCode: 'player1', // PLAYER_REGULAR's own code
-        ));
+        $this->code('INVALID_CODE_XYZ');
+        self::assertNull($this->attribute());
 
-        $this->expectException(ReferralNotFound::class);
-        $this->referralRepository->getBySubscriberId(PlayerFixture::PLAYER_REGULAR);
+        // Suspended between the click and the purchase
+        $this->link('player4', '-2 days');
+        $this->messageBus->dispatch(new SuspendFromReferralProgram(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertNull($this->attribute());
+
+        $this->code('player1', PlayerFixture::PLAYER_REGULAR);
+        self::assertNull($this->attribute(PlayerFixture::PLAYER_REGULAR));
+    }
+
+    public function testASupporterKeepsTheirAffiliate(): void
+    {
+        // PLAYER_PRIVATE is PLAYER_REGULAR's supporter (AffiliateFixture)
+        $this->code('player4', PlayerFixture::PLAYER_PRIVATE);
+
+        self::assertSame(AffiliateFixture::REFERRAL_ID, $this->attribute(PlayerFixture::PLAYER_PRIVATE)?->id->toString());
+    }
+
+    private function link(string $code, string $when): void
+    {
+        $this->messageBus->dispatch(new RememberReferral(self::VISITOR, $code, ReferralSource::Link, TestClock::now()->modify($when)));
+    }
+
+    private function code(string $code, string $playerId = self::VISITOR): void
+    {
+        $this->messageBus->dispatch(new RememberReferral($playerId, $code, ReferralSource::Code, TestClock::now()->modify('-1 hour')));
+    }
+
+    private function remembered(): null|string
+    {
+        return self::getContainer()->get(GetPendingReferral::class)->ofPlayer(self::VISITOR)?->playerId;
+    }
+
+    private function attribute(string $playerId = self::VISITOR): null|Referral
+    {
+        $this->messageBus->dispatch(new AttributeReferral($playerId));
+
+        try {
+            return self::getContainer()->get(ReferralRepository::class)->getBySubscriberId($playerId);
+        } catch (ReferralNotFound) {
+            return null;
+        }
     }
 }

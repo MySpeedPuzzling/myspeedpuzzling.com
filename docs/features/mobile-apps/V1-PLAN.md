@@ -533,7 +533,7 @@ Real iPhone and real Android phone, release builds, signed out and signed in, En
 | 14 | Box art of real puzzles in screenshots? | **Only brands that said yes, or pictures without a visible logo** | Other companies' artwork in store marketing |
 | 15 | Support addresses (the placeholders name two mailboxes)? | **One address for the stores and the app** - **decided 2026-12-02: support@myspeedpuzzling.com everywhere** (`SupportContact::EMAIL`) | It becomes public through the trader disclosure and gets every billing question |
 | 16 | A voucher's free months for a player with a live store subscription? | **Allow** (the grant adds days; the store keeps billing) - or as H §13 says | Simplest rule; nobody loses what they paid for |
-| 17 | Referral payouts for store revenue? | **None in v1** | Payouts are keyed on Stripe invoices |
+| 17 | Referral payouts for store revenue? | None in v1; **since 2026-12-22 10 % like the web** ([referral-program.md](../referral-program.md)) | Payouts were keyed on Stripe invoices |
 | 18 | Apple billing grace period 16 days, yearly ranked above monthly, Family Sharing off, no in-app plan switch? | **Yes** (F's defaults, unless H says otherwise) | Mirrors the web's behaviour with the least code |
 | 19 | Accountant before the first public sale: how store payouts are booked, and whether the seller on the web matches the individual developer accounts? | **Ask this week** | It does not block the build; it should not be discovered after launch |
 | 20 | Enrol in Apple's Small Business Program today? | **Yes** | 15% instead of 30%; it is unlikely to apply backwards |

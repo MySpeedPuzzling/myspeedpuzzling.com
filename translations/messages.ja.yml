@@ -11829,6 +11829,9 @@ compete:
         picture_at: "絵柄は%time%に公開"
         picture_later: "絵柄は主催者が公開します"
         pieces: "%count%ピース"
+        time_in_zone: "%time%（%zone%）"
+        time_in_zone_next_day: "翌日%time%（%zone%）"
+        time_in_zone_previous_day: "前日%time%（%zone%）"
     finish:
         button: "完成"
         button_hint: "パズルが完成した瞬間にタップしてください。"

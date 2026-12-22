@@ -11838,6 +11838,9 @@ compete:
         picture_at: "Motiv wird um %time% enthüllt"
         picture_later: "Motiv wird vom Veranstalter enthüllt"
         pieces: "%count% Teile"
+        time_in_zone: "%time% (%zone%)"
+        time_in_zone_next_day: "%time% am Folgetag (%zone%)"
+        time_in_zone_previous_day: "%time% am Vortag (%zone%)"
     finish:
         button: "Fertig"
         button_hint: "Tippen Sie, sobald Ihr Puzzle vollständig ist."

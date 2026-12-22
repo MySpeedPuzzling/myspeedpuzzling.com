@@ -627,7 +627,8 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     }
 
     /**
-     * An online participant's state (`/api/compete/{token}/state`) and page (its state inline) - the puzzle at GO,
+     * An online participant's state (`/api/compete/{token}/state`) and page (its state inline), and the public watch
+     * page with its puzzle card's read (`online_watch_puzzle`) - the puzzle at GO,
      * docs/features/online-competitions/join-link.md §3.5: before the stopwatch start with "Reveal the puzzles" ends its
      * countdown neither carries the secret's name (hidden entirely), its EAN, catalogue id or picture; at the start
      * they do. The full reveal matrix (scheduled, manual, the hash, the push) is OnlinePuzzleAtGoTest.
@@ -654,12 +655,16 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::roundHashKey(OnlineRoundsFixture::ROUND_ONLINE_SOLO));
         };
         $forget();
+        // The public watch page and its puzzle card's read (join-link.md "As built: the puzzle card on the watch page")
+        // are anybody's once the event is published
+        $connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $watch = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch';
 
-        $read = function () use ($browser): string {
+        $read = function () use ($browser, $watch): string {
             $content = '';
 
             // The live board (venue-parts.md §2) carries no puzzle at all - here so it never starts to
-            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board'] as $url) {
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board', $watch, $watch . '/puzzle'] as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
                 $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));
@@ -699,6 +704,9 @@ final class SecretPuzzleRoutesTest extends WebTestCase
 
         $revealed = $read();
         self::assertStringContainsString(self::SECRET_NAME, $revealed, 'at the start');
+        // The watch page's own read shows it too
+        $browser->request('GET', $watch . '/puzzle');
+        self::assertStringContainsString(self::SECRET_NAME, stripslashes((string) $browser->getResponse()->getContent()), 'the watch page at the start');
         self::assertStringContainsString($image, $revealed, 'at the start');
         self::assertStringNotContainsString(self::SECRET_EAN, $revealed, 'the page never needs the EAN');
     }

@@ -11838,6 +11838,9 @@ compete:
         picture_at: "La imagen se revela a las %time%"
         picture_later: "El organizador revela la imagen"
         pieces: "%count% piezas"
+        time_in_zone: "%time% (%zone%)"
+        time_in_zone_next_day: "%time% del día siguiente (%zone%)"
+        time_in_zone_previous_day: "%time% del día anterior (%zone%)"
     finish:
         button: "Terminado"
         button_hint: "Tócalo en cuanto tu puzzle esté completo."

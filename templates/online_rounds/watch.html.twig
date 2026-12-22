@@ -45,11 +45,13 @@
              people: path('online_watch_people', {roundId: round_id}),
              time: path('online_time'),
              state: path('round_stopwatch_state', {roundId: round_id}),
+             puzzle: path('online_watch_puzzle', {roundId: round_id}),
          }|json_encode|e('html_attr') }}"
          data-online-watch-stopwatch-value="{{ stopwatch|json_encode|e('html_attr') }}"
          data-online-watch-mercure-url-value="{{ mercure_public_url }}"
          data-online-watch-topic-value="{{ stopwatch_topic }}"
          data-online-watch-obs-value="{{ obs ? 'true' : 'false' }}"
+         data-online-watch-zone-value="{{ planned_start.zone }}"
          data-online-watch-texts-value="{{ include('online_rounds/watch_texts.html.twig')|e('html_attr') }}">
 
         {% if not obs %}
@@ -111,14 +113,23 @@
         </div>
 
         {% if not obs %}
-            <section class="online-watch-clock" aria-label="{{ 'online_rounds.watch.clock.label'|trans }}">
-                <span class="online-watch-clock-label" data-online-watch-target="clockLabel">{{ 'online_rounds.watch.clock.waiting'|trans }}</span>
-                <span class="online-watch-clock-time" role="timer" data-online-watch-target="clockTime" hidden></span>
-                <span class="online-watch-clock-left" data-online-watch-target="clockLeft" hidden></span>
-                <span class="online-watch-planned" data-online-watch-target="planned">
-                    {{ 'online_rounds.watch.clock.planned'|trans({'%day%': planned_day|events_date('yMMMMEEEEd'), '%time%': event_time(planned_start)}) }}
-                </span>
-            </section>
+            {# Under the video: the clock and the puzzle card - side by side on a phone held sideways #}
+            <div class="online-watch-below">
+                <section class="online-watch-clock" aria-label="{{ 'online_rounds.watch.clock.label'|trans }}">
+                    <span class="online-watch-clock-label" data-online-watch-target="clockLabel">{{ 'online_rounds.watch.clock.waiting'|trans }}</span>
+                    <span class="online-watch-clock-time" role="timer" data-online-watch-target="clockTime" hidden></span>
+                    <span class="online-watch-clock-left" data-online-watch-target="clockLeft" hidden></span>
+                    <span class="online-watch-planned" data-online-watch-target="planned">
+                        {{ 'online_rounds.watch.clock.planned'|trans({'%day%': planned_day|events_date('yMMMMEEEEd'), '%time%': event_time(planned_start)}) }}
+                    </span>
+                </section>
+
+                {# The round's puzzle - the compete page's card, empty here, filled by assets/online/watch_puzzle.js from
+                   online_watch_puzzle (a secret one: "Secret puzzle · 500 pieces" until its reveal) #}
+                <div class="online-watch-puzzle">
+                    {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
+                </div>
+            </div>
 
             <noscript><p class="online-watch-noscript">{{ 'online_rounds.watch.no_script'|trans }}</p></noscript>
         {% endif %}

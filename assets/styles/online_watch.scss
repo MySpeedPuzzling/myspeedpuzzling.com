@@ -426,6 +426,79 @@
     flex-basis: 100%;
 }
 
+// ---------------------------------------------------------------- the round's puzzle (the compete page's card)
+
+// The card's own rules first - the watch page's below win at the same specificity (the compact sideways sizes)
+@import 'round-puzzle-card';
+
+// Under the video: the clock, then the card - the page's own gap between them
+.online-watch-below {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+
+    // A phone held sideways: one line, so the video keeps the height
+    @media (orientation: landscape) and (max-height: 34rem) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+
+        .online-watch-clock {
+            flex: 0 1 auto;
+        }
+
+        .online-watch-puzzle {
+            flex: 0 1 22rem;
+            min-width: 0;
+        }
+    }
+}
+
+// The card reads the compete page's properties: here always its dark ones, on the theatre's own surface
+.online-watch-puzzle {
+    --compete-bg: var(--watch-bg);
+    --compete-surface: var(--watch-surface);
+    --compete-text: var(--watch-text);
+    --compete-muted: var(--watch-muted);
+    --compete-border: #2f3849;
+
+    display: flex;
+    justify-content: center;
+    color: var(--watch-text);
+
+    // Nothing to show (several puzzles, none): no gap is left
+    &:has(> .compete-puzzle[hidden]) {
+        display: none;
+    }
+
+    .compete-puzzle {
+        box-shadow: none;
+        border: 1px solid var(--compete-border);
+    }
+
+    // A phone held sideways: the video needs the height - the card as compact as the compete page's running row
+    @media (orientation: landscape) and (max-height: 34rem) {
+        .compete-puzzle {
+            --compete-puzzle-size: 2.5rem;
+
+            gap: .625rem;
+            padding: .375rem .625rem .375rem .375rem;
+            border-radius: .75rem;
+        }
+
+        .compete-puzzle-name {
+            display: block;
+            font-size: .9375rem;
+            white-space: nowrap;
+        }
+
+        .compete-puzzle-meta {
+            font-size: .75rem;
+        }
+    }
+}
+
 .online-watch-noscript {
     margin: 0;
     color: var(--watch-muted);

@@ -376,6 +376,56 @@ photo, the brand empty) - changed to the puzzle we are solving as soon as the re
   puzzle with its stand-in hide dates, a start without the tick - state, page and heartbeat), `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (both hide
   modes), two scenarios in `tests/online-compete-harness.mjs` (the card, the refetch: push, hash, moment).
 
+## As built: the puzzle card on the watch page (2026-12-22, branch `online-puzzle-card-everywhere`)
+
+Jan: "definitely spectators must have it".
+
+- **One wire shape:** `OnlineRoundPuzzleWire::puzzle()` / `reveal()` build `round.puzzle` / `round.puzzleReveal` for the
+  participant's state (`OnlineRoundState`, byte-identical - the Characterisation tests pass untouched) and for the watch
+  page, so a spectator never sees more of a secret puzzle than a puzzler (its piece count, nothing else). `piecesTotal`
+  (the pieces question) is the participant's alone and never in the public answer.
+- **The read:** `GET /{locale}/online-rounds/{roundId}/watch/puzzle` (`online_watch_puzzle`,
+  `OnlineWatchPuzzleController`): the page's gate (`OnlineWatchGate`: anybody for a public event, its editors for a
+  draft, 404 otherwise - JSON `not_found` / `round_not_online`), an IP limit of its own (`online_watch_puzzle_ip`, 2,000 a
+  minute like the people read), `private, no-store`, noindex. Answer `{round: {puzzle, puzzleReveal, startedAtMs},
+  serverNowMs}`. Not cached in `SharedAnswers`: one light read (`OnlineRoundPuzzle`), spread by the client.
+- **The page:** `watch.html.twig` includes `compete/_round_puzzle.html.twig` (variant `card`) under the clock, not with
+  `?obs=1`; texts are the compete page's `compete.puzzle.*` keys in `watch_texts.html.twig`. `assets/online/watch_puzzle.js`
+  reads through `paced_reader.js`: at load, on the data-free `online.puzzle` push (intercepted in the controller's stream
+  handler), on every open of the stream - the first one too: a reveal pushed while it was down never comes again -, on
+  a change of the clock's status (a start reveals at GO), every 20 s without a stream, when the page is
+  shown again, and right after the moment the answer names (`readDelayFor()`) - once per moment: an answer still
+  holding it back after its moment never makes a read every 3 s. A failed read keeps what is shown. It paints with
+  `puzzleCard()` / `puzzleCardLines()` / `paintPuzzleCard()`; times by `revealClock()` (the viewer's zone, the page's
+  language, English as en-GB - 24 hours with two-digit hours, "06:22", like the planned start above it and
+  `formatTime()` of the events pages). The planned start names the round's zone
+  (`data-online-watch-zone-value`), so when the viewer's clock reads otherwise at that moment the reveal line names the
+  viewer's zone like an event's "your time" (`visitorTime()`): "Revealed at 14:21 (Eastern Time)", written by
+  `compete.puzzle.time_in_zone` (ja with full-width brackets); another calendar day for the viewer than the round's
+  is said like the events page's "next day" (`time_in_zone_next_day` / `_previous_day`, `dayShift`: "Revealed at
+  04:21 next day (Japan Time)"; `zoneWords()` hands the three over); the same wall clock
+  = the time alone. The compete page uses `revealClock()` without a zone (its times are the puzzler's own): its card and
+  the partner-silent line ("… since 14:21", `compete_controller.js`) read 24 hours in English too since this change -
+  on purpose. After every paint the controller measures its stage again (`layout()`).
+- **Styles:** the card is one partial `assets/styles/_round-puzzle-card.scss`, imported by `compete.scss` and
+  `online_watch.scss` (there before the watch page's own rules, which win at the same specificity); the watch page sets
+  the `--compete-*` properties to its own dark ones on `.online-watch-puzzle`. The card's second line may wrap once
+  (the row keeps one line): "500 pieces · Revealed at 00:22 (Eastern Time)" stays whole on a 390 px phone (walked).
+  Clock and card sit in `.online-watch-below`: stacked, and on a phone held sideways (landscape, ≤ 34rem high) side by
+  side with the card as compact as the running row - at 844 × 390 the video kept 225 px instead of the 180 px minimum.
+- **Walked** (2026-12-22, 390 px, 844 × 390 and 1440 px, real RealtimeKit video): a public puzzle; hidden entirely
+  with a scheduled reveal ("Secret puzzle · 500 pieces · Revealed at …", then picture and name at the moment without a
+  reload, the card not moving); revealed by the host ("Revealed by the host", the push read ~2 s after Reveal now);
+  "Start in 10 s" with "Reveal the puzzle when the stopwatch starts" ("Revealed at GO" through the countdown, the puzzle
+  at GO); a host on air in the studio (the card under the video in all three sizes, nothing scrolls).
+- **Tests:** `OnlineWatchControllerTest` (the card, its URL and texts, none in OBS, the read's answer for a public and a
+  secret puzzle, a site-wide embargo of the puzzle and of its picture, its own IP limit (429), the 404s),
+  `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (page + read, both hide
+  modes), `DraftCanaryTest::testTheWatchPageOfADraftIsNotThere`, `OnlineWatchTextsTest` (the card's words in all six
+  locales), scenarios in `tests/online-watch-harness.mjs` (load, moment once, push, a reveal during a reconnect, no
+  card, 24 hours, the viewer's zone named).
+- **Not yet:** the card on the hosts' pages (control room, stage tab) and on the venue stage.
+
 ## As built: Stream C (the join link)
 
 - **Organiser:** the "Join link" card on the Online timing page (`templates/online_rounds/_join_link_card.html.twig`,

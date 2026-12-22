@@ -452,6 +452,13 @@ return App::config([
                 'lock_factory' => null,
                 'cache_pool' => 'online_watch_rate_limits',
             ],
+            'online_watch_puzzle_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_watch_rate_limits',
+            ],
         ],
     ],
     'services' => [
@@ -460,6 +467,9 @@ return App::config([
         ],
         'online_rate_limiter.online_watch_people_ip' => [
             'alias' => 'limiter.online_watch_people_ip',
+        ],
+        'online_rate_limiter.online_watch_puzzle_ip' => [
+            'alias' => 'limiter.online_watch_puzzle_ip',
         ],
         'online_rate_limiter.competitor_heartbeat' => [
             'alias' => 'limiter.competitor_heartbeat',

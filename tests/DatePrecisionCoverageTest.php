@@ -42,6 +42,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetPlayerOwnRecord.php' => self::ORDER . ' The days of v12\'s break from puzzling: a result known to its month stands on the first of it, the same for the fit and every reader - an old break off by days; the day it was recorded counts too, so an import is no break. The card counts such a result until the end of its month or year (GetPredictionBasis::awayDays()).',
         'Query/GetPlayerProfile.php' => self::FIRST_LAST . ' The "Estimates for" line-up\'s last time together ("1 day ago").',
         'Query/GetSolvingTimePrediction.php' => self::ORDER . ' The moment of the one pending time whose prediction is computed now.',
+        'Query/GetLineUpSynergyInputs.php' => self::FIRST_LAST . ' Insights "Pairs and teams": the list\'s order and "3 months ago", as GetViewerLineUps.',
         'Query/GetViewerLineUps.php' => self::FIRST_LAST . ' The line-ups\' order (D2): the last 30 days and a score that decays over a half-life of months, as GetCoPuzzlers.',
         'Query/GetComparisonPeople.php' => self::FIRST_LAST,
         'Query/GetCompetitionParticipants.php' => self::LONG_WINDOW,

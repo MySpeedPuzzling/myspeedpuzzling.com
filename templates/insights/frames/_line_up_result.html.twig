@@ -1,0 +1,25 @@
+{#
+    The line-up of the people ticked (InsightsLineUpPeopleController): what they did together, a link to the pair's/team's
+    page when there is one, and - with the comparison switched on - what their solo paces predict.
+    Inputs: line_up (null|LineUp), pieces (int), pace (null|int seconds), can_pick_puzzle (bool)
+#}
+<turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::RESULT_FRAME_ID') }}" aria-live="polite">
+    {%- if line_up is not null -%}
+        <div class="ins-people__result" data-testid="insights-people-result">
+            <span class="ins-row__name">
+                {%- if line_up.teamId is not null -%}
+                    <a href="{{ path('puzzling_team_detail', {teamId: line_up.teamId}) }}" data-turbo-frame="_top">{{ line_up.name ?? line_up.membersLabel(6) }}</a>
+                {%- else -%}
+                    {{ line_up.membersLabel(6) }}
+                {%- endif -%}
+            </span>
+            <span class="ins-row__meta">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</span>
+            {%- if pace is not null -%}
+                <span class="ins-row__meta" data-compare data-testid="insights-people-pace">{{ 'insights.pairs.synergy.paces'|trans({'%time%': pace|estimate_time, '%pieces%': pieces}) }}</span>
+            {%- endif -%}
+            {%- if line_up.teamId is not null and can_pick_puzzle -%}
+                <a class="ins-people__pick" href="{{ path('puzzle_picker', {solving: line_up.teamId}) }}" data-turbo-frame="_top" data-testid="insights-people-pick"><i class="bi bi-shuffle" aria-hidden="true"></i> {{ 'puzzling_team.pick_puzzle'|trans }}</a>
+            {%- endif -%}
+        </div>
+    {%- endif -%}
+</turbo-frame>

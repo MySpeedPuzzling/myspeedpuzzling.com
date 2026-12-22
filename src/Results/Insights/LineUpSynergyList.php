@@ -11,7 +11,7 @@ namespace SpeedPuzzling\Web\Results\Insights;
 readonly final class LineUpSynergyList
 {
     /**
-     * @param list<LineUpSynergy> $pairs most faster together first, then the ones without a number (by results)
+     * @param list<LineUpSynergy> $pairs the latest together first, the ones the viewer archived last
      * @param list<LineUpSynergy> $teams teams of 3+, the same order
      * @param array<int, float> $coordination size => what coordinating costs on a first try (c − 1: 0.18 = +18 %), the sizes listed only (6 = six or more)
      */
@@ -41,6 +41,22 @@ readonly final class LineUpSynergyList
     public function all(): array
     {
         return [...$this->pairs, ...$this->teams];
+    }
+
+    /**
+     * Who the viewer puzzles with most often (the later one on a tie) - an archived one never
+     */
+    public function mostOften(): null|LineUpSynergy
+    {
+        $most = null;
+
+        foreach ($this->all() as $lineUp) {
+            if ($lineUp->archived === false && ($most === null || $lineUp->resultsTogether > $most->resultsTogether)) {
+                $most = $lineUp;
+            }
+        }
+
+        return $most;
     }
 
     /**

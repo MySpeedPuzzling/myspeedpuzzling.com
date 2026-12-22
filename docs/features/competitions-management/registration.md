@@ -213,7 +213,7 @@ before they had a round goes to it. Silently - "Give a place" on the registratio
 - **Deleting a round people chose** asks first (`confirm_delete_round_registrations`): how many have a place and wait, who
   paid. Whoever waited only for it is taken off the event. A payment of somebody left without a place stays as "paid" for the
   event and goes to the next round they get; of somebody with another place it is deleted with the round - the page names them.
-  The yes is for exactly these payments (`RoundRemovalRegistrations::hash()`). The event wizard and the internal API refuse
+  The yes is for exactly what was shown (`RoundRemovalRegistrations::hash()`), compared again under the event's lock. The event wizard and the internal API refuse
   such a round (`CompetitionRoundHasRegistrations`, 409).
 - The online join link of a full round is refused (`OnlineJoinRefusal::RoundFull`), also when it is the event that is full.
 - A round somebody asked for is not moved to another event. A copy of an event takes the choice, the division question and the

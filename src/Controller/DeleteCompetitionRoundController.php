@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsChangedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationsChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Query\GetRoundRemovalRegistrations;
@@ -98,9 +99,18 @@ final class DeleteCompetitionRoundController extends AbstractController
                 // Re-checked after the handler's locks - another change in between asks again
                 confirmedRevealHash: SecretRevealPreview::hash($revealed),
                 confirmedOfficialResultsHash: $officialResultsHash,
+                confirmedRegistrationsHash: $registrations?->hash() ?? '',
             ));
         } catch (SecretPuzzlesWouldBeRevealed $changed) {
             return $this->askFirst($request, $this->competitionRoundRepository->get($roundId), $changed->puzzles, $officialResults !== [] ? $officialResultsHash : null);
+        } catch (RoundRegistrationsChangedMeanwhile) {
+            $round = $this->competitionRoundRepository->get($roundId);
+            $registrations = $this->getRoundRemovalRegistrations->of($competitionId, $roundId);
+
+            // Everybody left it meanwhile: nothing to ask, the organiser deletes it from the list again
+            return $registrations !== null
+                ? $this->askAboutRegistrations($request, $round, $registrations)
+                : $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         } catch (OfficialResultsChangedMeanwhile) {
             $round = $this->competitionRoundRepository->get($roundId);
             $officialResults = $this->officialResultsGuard->entriesWithOfficialData($round->id->toString());

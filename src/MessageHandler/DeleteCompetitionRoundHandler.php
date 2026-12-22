@@ -10,8 +10,9 @@ use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasResults;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsChangedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationsChangedMeanwhile;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
+use SpeedPuzzling\Web\Query\GetRoundRemovalRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
@@ -38,7 +39,7 @@ readonly final class DeleteCompetitionRoundHandler
         private CompetitionStandingRepository $standingRepository,
         private CompetitionAdvancementStepRepository $advancementStepRepository,
         private RoundRegistrations $roundRegistrations,
-        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
+        private GetRoundRemovalRegistrations $getRoundRemovalRegistrations,
         private ParticipantLinks $participantLinks,
     ) {
     }
@@ -47,6 +48,7 @@ readonly final class DeleteCompetitionRoundHandler
      * @throws CompetitionRoundNotFound a round of another event
      * @throws CompetitionRoundHasResults
      * @throws CompetitionRoundHasRegistrations
+     * @throws RoundRegistrationsChangedMeanwhile
      * @throws SecretPuzzlesWouldBeRevealed
      * @throws OfficialResultsChangedMeanwhile
      */
@@ -70,12 +72,20 @@ readonly final class DeleteCompetitionRoundHandler
             if ($resultsCount > 0) {
                 throw new CompetitionRoundHasResults($resultsCount);
             }
+        }
 
-            $asked = $this->competitionRoundRepository->get($message->roundId);
-            $registrationsCount = $asked->competition->takesRegistrationsByRound() ? count($this->roundRegistrationRepository->askedIn($asked)) : 0;
+        // Read under the event's lock: a payment noted a moment ago is never deleted without a word
+        if ($message->refuseWhenItHasResults || $message->confirmedRegistrationsHash !== null) {
+            $registrations = $this->competitionRoundRepository->get($message->roundId)->competition->takesRegistrationsByRound()
+                ? $this->getRoundRemovalRegistrations->of($message->competitionId, $message->roundId)
+                : null;
 
-            if ($registrationsCount > 0) {
-                throw new CompetitionRoundHasRegistrations($registrationsCount);
+            if ($message->refuseWhenItHasResults && $registrations !== null) {
+                throw new CompetitionRoundHasRegistrations($registrations->places + $registrations->waiting);
+            }
+
+            if ($message->confirmedRegistrationsHash !== null && hash_equals($registrations?->hash() ?? '', $message->confirmedRegistrationsHash) === false) {
+                throw new RoundRegistrationsChangedMeanwhile();
             }
         }
 

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotApprovable;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotConvertible;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationsChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasResults;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugAmbiguous;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
@@ -122,6 +123,7 @@ return App::config([
             CompetitionNotApprovable::class => ['log_level' => 'info'],
             CompetitionRoundHasResults::class => ['log_level' => 'info'],
             CompetitionRoundHasRegistrations::class => ['log_level' => 'info'],
+            RoundRegistrationsChangedMeanwhile::class => ['log_level' => 'info'],
             CompetitionTagShared::class => ['log_level' => 'info'],
             PuzzleInTwoRoundsOfCategory::class => ['log_level' => 'info'],
             PuzzleEanAlreadyInCatalogue::class => ['log_level' => 'info'],

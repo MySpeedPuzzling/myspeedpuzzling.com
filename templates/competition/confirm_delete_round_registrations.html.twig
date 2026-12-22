@@ -1,7 +1,7 @@
 {% extends 'event_manage/_layout.html.twig' %}
 
 {# Asked before deleting a round people chose (docs/features/competitions-management/registration.md "Per round") - the yes
-   counts only for exactly these payments (RoundRemovalRegistrations::hash()); the questions about official results and
+   counts only for exactly these people and payments (RoundRemovalRegistrations::hash()); the questions about official results and
    secret puzzles may follow. Variables: round, registrations (RoundRemovalRegistrations), action, token, cancel_url. #}
 
 {% set competition_id = round.competition.id.toString %}

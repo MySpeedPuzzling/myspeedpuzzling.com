@@ -22,7 +22,7 @@ readonly final class RoundRemovalRegistrations
     ) {
     }
 
-    /** The organiser's yes is for exactly these payments */
+    /** The organiser's yes is for exactly these payments and this many people */
     public function hash(): string
     {
         $kept = array_keys($this->paidKept);
@@ -30,6 +30,6 @@ readonly final class RoundRemovalRegistrations
         sort($kept);
         sort($lost);
 
-        return hash('xxh128', implode(',', $kept) . '|' . implode(',', $lost));
+        return hash('xxh128', implode(',', $kept) . '|' . implode(',', $lost) . '|' . $this->places . '|' . $this->waiting . '|' . $this->waitingOnlyHere);
     }
 }

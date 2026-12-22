@@ -204,6 +204,10 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $form['confirm_registrations'] = $crawler->filter('input[name="confirm_registrations"]')->attr('value') ?? '';
         $browser->submit($form);
         self::assertResponseRedirects('/en/manage-event-rounds/' . self::NATIONALS);
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM competition_round WHERE id = ?', [self::ROUND]));
+        self::assertSame('paid', $database->fetchOne('SELECT registration_status FROM competition_participant WHERE id = ?', [$participantId]));
+        self::assertSame(1, $this->people(), 'Whoever waited only for this round is off the event');
     }
 
     public function testTheSettingsSayWhoseRoundPaymentsTheEventCannotShow(): void
@@ -275,6 +279,6 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
     private function people(): mixed
     {
-        return self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ?', [self::NATIONALS]);
+        return self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND deleted_at IS NULL', [self::NATIONALS]);
     }
 }

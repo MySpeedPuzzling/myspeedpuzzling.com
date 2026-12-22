@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationsChangedMeanwhile;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
@@ -212,6 +213,10 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
             self::assertSame(4, $refused->registrationsCount);
         }
 
+        // Paid after the organiser was told: refused under the lock, nothing is gone
+        $before = self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST);
+        self::assertNotNull($before);
+
         // What the organiser is told first; the same person paid here and in another round loses this payment only
         $this->manage(self::FAVORITES, RoundRegistrationAction::GivePlaceAndMarkPaid, self::FIRST);
         $told = self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST);
@@ -220,12 +225,33 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         self::assertSame([$this->rowOf(self::REGULAR)], array_keys($told->paidKept));
         self::assertSame([$this->rowOf(self::FAVORITES)], array_keys($told->paidLost));
 
-        $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT));
+        try {
+            $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT, confirmedRegistrationsHash: $before->hash()));
+            self::fail('Somebody paid meanwhile');
+        } catch (RoundRegistrationsChangedMeanwhile) {
+            self::assertSame([self::FIRST => 'paid', self::SECOND => 'reserved'], $this->roundsOf(self::FAVORITES));
+        }
+
+        $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT, confirmedRegistrationsHash: $told->hash()));
 
         self::assertSame('paid', $this->sheetRow($this->rowOf(self::REGULAR))->status->value);
         self::assertNotNull($this->database->fetchOne('SELECT deleted_at FROM competition_participant WHERE id = ?', [$this->rowOf(self::ADMIN)]), 'They waited for this round only');
         self::assertNull($this->database->fetchOne("SELECT deleted_at FROM competition_participant WHERE id = '018d0005-0000-0000-0000-0000000000e1'"));
         self::assertSame([self::SECOND => 'reserved'], $this->roundsOf(self::FAVORITES));
+    }
+
+    /**
+     * Only the organiser put people there: the wizard and the internal API delete it as before
+     */
+    public function testARoundNobodyChoseIsDeletedAsBefore(): void
+    {
+        $this->byRound(on: false);
+        $this->listed('Robin Reed', self::FIRST);
+        $this->byRound();
+
+        self::assertNull(self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST));
+        $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT, refuseWhenItHasResults: true));
+        self::assertSame([], $this->roundsOfRow(self::LISTED));
     }
 
     /**

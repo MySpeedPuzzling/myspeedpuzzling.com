@@ -1682,6 +1682,153 @@ not hear the answer, and muted people they could not hear. `assets/online/lounge
   then playing), `online-lounge-sound-harness.mjs` (who is heard, the list's age, one window, no hall, the switch, the tap), `online-stage-harness.mjs`,
   `OnlineStageEndpointsTest`, `OnlineModerationControllerTest`, `OnlineGiveawayPagesTest` (the link in More).
 
+### As built: F3 - tables and "Knock first" (2026-12-20, branch `worktree-agent-a0baea62e45262ca1`, PR #1113)
+
+The design is "Tables" above; this is how it was built and where it differs. F1 and F2 above still hold at a table.
+
+**Data and writes.** `online_table` (scope = the hall's, "Table n+1" of the day, name ≤ 40 characters or empty,
+`knock_first`, `empty_since`, `called_back_at`, `closed_at`) and `online_table_seat` (`sitting` / `knocking` / `visiting` - a
+host, `h:{publicId}`). Messages `OpenOnlineTable`, `JoinOnlineTable`, `AnswerTableKnock`, `LeaveOnlineTable`,
+`VisitOnlineTable` (visit / leave), `CallTablesBack`, `TidyOnlineTables` - all `SerializedByLock` on `LoungeLock` (the
+caps of 25 tables and 8 seats are counted under it until the commit, `LoungeTablesTest`). Writes: `LoungeTableWrites`.
+One table per person: opening or joining another leaves the old one. A ban and a take-out delete the person's seats
+(`TakePersonOutOfVenueHandler`); somebody who starts solving keeps the row, it only stops counting (the read rule below)
+until the tidy; the daily prune (`PruneOnlineMessagesHandler`) deletes old tables, their seats by the foreign key.
+
+**The one rule of reading** is `LoungeTables` (its docblock): a seat counts while its person may be in the lounge now -
+not solving (`stillSolvingAmong()`, the 60 s before a start included), not taken since before a round of theirs began,
+and their page beats (62 s) - a knock for 60 s. A table is open until the earliest of: closed by a write, 2 min after it
+became empty, 30 s after "Call tables back", 5 min before the next round of the event (a round overdue by 15 min no longer
+counts), the lounge's end; every close but the empty one shows a 30 s countdown first (`closesAtMs`, `countdownFromMs`).
+**No cron**: the venue answer carries a fingerprint of what is due, and whoever reads it first dispatches
+`TidyOnlineTables` (`LoungeTablesTidy`, claimed like the lapses before the work, so 150 pages tidy once, and given back
+when the work fails, so the next read tries again), queues taking whoever no longer counts out of the table's video room
+(`LoungeRemoval::fromTables(queued: true)` → `RemoveFromLoungeTables` on `async`: up to 25 × 8 RealtimeKit calls never
+wait in a phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key)
+and signals the venue. Solving again (an undo or "Keep puzzling" in the events POST, `LoungeSolvingAgain`) queues it
+too: the solve's request never waits on RealtimeKit, and the read rule already leaves a solver out. After a person's
+own act in the lounge (a host's Leave or Close, somebody leaving or moving) the same message runs at once (`sync`): an
+old key must not keep hearing the table once its pages no longer show that person. A failed deletion is retried either
+way (`RetryLiveVideoRemoval` on `async`). The worker of a queued removal leaves in the room whoever sits at that table
+again by then. A live-video ban (`BanFromLiveVideo`) takes the person off every table and knock through
+`LeaveOnlineTable` per lounge day (its `LoungeLock` - seats are written under it only; a table left empty closes or
+counts down as on any leave).
+
+**No flooding** (2026-12-21): only tables somebody sits at count toward the 25 (`LoungeTables::countingTowardsTheCap()`,
+the open write and `tablesOpenable` alike) - an empty table waiting its 2 minutes holds none; a table its opener leaves
+within 60 s of opening it, with nobody else sitting or knocking, closes at once (`closesAsItsOpenerLeaves()`, in
+`LoungeTableWrites::leaveOthers()` - also when they open or join another). The worker (`RemoveFromLoungeTables`) empties
+the room of every closed table (whoever queued it: the tidy, the opener's leave, a host's Close) and then forgets its
+`live_video_room` row (`ForgetLiveVideoRoom`, members cascade) - only when every deletion succeeded, a failed one keeps
+the row for its retry and the 7-day prune. The RealtimeKit meeting is not ended: it bills only participants' minutes and
+nobody is left in it. Hosts get **Close** per table on the moderation page (`close_table` act → `CloseOnlineTable`,
+logged): it closes at once, its pages see it closed and go back to the hall - nothing else, no reason, nobody named.
+
+**A block counts both ways at a table** (in the hall it is one way: the blocker never sees the blocked). Whom the viewer
+blocked and who blocked them (`GetOnlinePeople::relationsOf()` `blockers`, read in the same statement as the blocks) is
+left out of a table's seats, knocks, voices, cameras, the table mates `people` meets and the table's chat. The two never
+sit together, and nothing tells a block apart from what happens anyway: such a table is not listed to the viewer at all
+(a listed table of two that refuses would hint at a hidden third) unless they sit or knock there themselves (a block made
+while both sat there: the table stays, the other is gone from it for them); sitting down or knocking there is answered as
+at a closed table (`table_gone`); letting in a knocker blocked either way by somebody sitting there (a block made since the
+knock) does not seat them - the knock goes, as a "Not now" ("Not this time" to them, a knock that went to whoever
+answered), never a "full" at a table that is not. A block made while both sit there also takes back the other's lines
+the page already shows: the table chat's `deleted` lists them (`GetLoungeMessages::forViewer()` with `since`, the same
+statement, only lines since the viewer's seat), so they go as a host's deleted line goes. A lounge Block
+(`compete_lounge_block`) signals the chat of the line's table and of the blocker's own table (a hall line while both
+sit together) and the venue at once (`CompeteLoungeBlockControllerTest`), so the pages there read again and let go;
+a block made elsewhere on the site is taken at the table's next read (walked 2026-12-21: gone 0.9 s after that read).
+
+**Answers.** `…/venue`: `lounge.tables` (refs `{id, number, name, knock, seats, knocks, hosts, closesAtMs, countdownFromMs}`
+- ids only, never a name; a table with somebody the viewer blocked or who blocked them is not listed, at their own table
+that person is left out of `seats` and `knocks` by seat player, `PrivateProfileAccess` masks by `people` as everywhere), `tablesOpenable`, `maxTables`,
+`maxSeats`, and `me.table` = `{id, status, knocks, voices, cameras, seats, moderator}` (`LoungeVenue::tableOf()`).
+`POST /api/compete/{token}/lounge/table` (open / join / answer / leave; refusals 200 `{done: false, refused}`),
+`POST …/lounge/table/video-token` (`ApiTableVideoTokenController`: only for whom the read rule seats there, read fresh,
+asked again after the key was made; `not_at_table` 409), the table's chat = `GET/POST …/lounge?table=` (channel `lounge`,
+scope `table:{id}`, only for who sits there; signal `online.table` `{table}`). **A newcomer reads only what was written
+since they sat down** (Jan, 2026-12-21: like walking up to a table in a room) - `LoungeTables::seatedSince()` (the seat's
+`since`: sat down, let in, or taken anew after leaving) bounds the read (`GetLoungeMessages::forViewer($since)`), so
+neither earlier lines nor those of somebody who left before are theirs. **The cut is by whole seconds, inclusive**
+(`received_at >= since`, both `timestamp(0)`): a line written in the same second just before somebody sits down is
+theirs too - on purpose, the cheap side (the line was said as they walked up); an exact cut would need a sequence
+number on the seat (`scope_seq` at sitting down), a column and migration of its own, not worth it for one second. Hosts
+on the moderation page keep the whole table's chat (moderation).
+
+**Voices at a table are not `*`** (the design said so): the room's default is `h:*` (the hosts) until the page's first
+read tells whom of the table this viewer hears and sees (`me.table.voices` / `cameras`), so somebody who blocked another
+never hears them, not even for a moment. A table camera is shown only while that person's lounge camera is shown in the
+hall answer (F2's rule).
+
+**The page** (`assets/online/lounge_tables.js`, inside the lounge card - F1/F2 built no Lounge / Results / Chat tabs, so
+the design's phone tab "Tables" is a section of the card, also in the apps' web views): the list (Join / Knock / Full),
+"Open a table" (name, Knock first), one's own table (knocks with Let in / Not now, Sit down, the table's microphone,
+Leave, its chat), all text by `textContent`. **The video moves only on the person's own tap** (Open, Join, Sit down after
+being let in); `compete_video_runtime.js` then joins `table:{id}` instead of the hall (`tableOf(plan)`) and back. **The
+round's camera always wins**: while the page publishes for the round (`plan.publish`) it stays in the hall and no table key
+is asked. A refused key is never asked again for that tap; a table room that ends (the table closed) goes back to the hall
+silently and reads the venue at once. "A moderator is here" comes from the room itself (`tableModerators`) before any read,
+and from `me.table.moderator`. A countdown counts down by itself (1 s tick only while it stands). Video down
+(`unreachable`), chat-only days and a round's camera = the table is a chat (no microphone; "No video now - the table is a
+chat"). A page's own act reads the venue at once (`PacedReader.readAtOnce()`); everybody else on the signal (spread).
+
+**Hosts** (`online_moderation`): the Tables card (name escaped, seats by name, knocking, "A moderator is here", "closing"
+only during a countdown), Visit / Leave the table (`visit_table` / `leave_table` acts, logged), "Call tables back"
+(`call_tables_back`), and while visiting the table's chat with the host's own line (`host_message` with `table_id`) and
+Delete. `assets/controllers/online_table_visit_controller.js` (lazy, outside the redrawn lists, only where the host can
+listen - `canListen`) joins the room as a moderator with `voices: ['*']`, plays it, shows its cameras and has a
+microphone; closing the page sends `leave_table` by `sendBeacon`.
+
+**Cost** (statements per request, `LoungeVenueQueryCountTest`): a cold venue build +1 without tables, +2 with one (tables,
+seats); a warm venue read unchanged (a seated viewer adds 0); `…/lounge?table=` = the hall chat + 2 (warm 12 vs 10);
+`people` of a seated viewer +0 warm, +1 cold (the shared tables read; the table mates come from the cached venue it
+already reads - pinned); the moderation page + the tables read for the visit and one chat statement while visiting. No new
+polling: the tables ride on the venue's paced reads and signals; the table chat reads only on its own signal (and the
+20 s pace without a stream). Since the blocks both ways (2026-12-21) a cold venue build and the warm venue and `people`
+reads are one statement cheaper: who blocked the viewer comes with the viewer's relations, not a read of its own.
+`GetLoungeMessages::writersOf()` (every `people` build) is a UNION of indexed arms - the hall's lines and each table's
+lines by `online_message_scope_seq`, the tables by `online_table_scope`. EXPLAIN ANALYZE on a seeded big day (808,000
+lounge lines in the database, 3,000 in the hall of the day, 25 tables × 200 lines, 150 people): the former
+`scope = :scope OR scope IN (…)` was a Seq Scan of every lounge line, 139 ms and 28,000 buffers; the UNION reads only the
+day's 8,000 lines by index, 9 ms.
+
+**Walk** (2026-12-20, real RealtimeKit dev app, 3 participants + the host, Selenium Chromium with fake devices, own
+Mercure hub; screenshots in the session's scratchpad): Open → own table 0.35-1.2 s, others see it 0.2-0.6 s later;
+knock seen by the table 2.1-2.6 s (the signal's spread); Let in → the knock gone on the host's page 0.35 s (before the
+fix 0.7-5 s, and a second tap on the gone knock was refused), the knocker may sit 0.5-0.9 s; Sit down → at the table at
+once, its key and room join behind it; Not now → gone on the knocker's page 1.2-1.7 s. Visit → "Joining the table…" 0.8 s,
+"A moderator is here" on both seated pages' own card 1.8 s (3.2-4.3 s on a slower run); the table's row in the list says
+it to everybody in the lounge (`hosts`), the own-card note only to who sits there; host tab closed → the note gone
+2.7-2.9 s. Table chat line on the other seated page 0.8-2.3 s, the host's 2.7-3.5 s; nobody else sees it.
+Call tables back → "Closes in 28 s" 2.4 s after the tap, counting each second, the table gone 30-31.5 s, back in the hall
+(own microphone, camera button) within 1.5-4.5 s more. A device whose video is blocked: "No video now - the table is a
+chat", no microphone, its chat read by the other 0.8 s. A lounge camera that sits down leaves the hall's tiles 1 s after
+Open; the table's other people see it after ~9 s (F2's camera rule). **Sound, measured by `getStats()`**: the table's room
+connected 2.5-3.6 s after Open / Join ("Moving to Table 1 · …" meanwhile); the table microphone sends 0.5 s after its tap,
+the other seated page receives it 1.6 s after the tap (~12 kbit/s); a page in the hall and the host's page (not visiting)
+receive 0 bytes. A table of three (after the `people` fix below): the one seated first hears a newcomer 2.6 s after
+the newcomer's tap, a third person hears an open microphone 2.1 s after their own join, both others hear the third 0.5-2.1 s
+after their tap; a lounge camera turned on at the table reaches the table's others after ~8 s (F2's camera rule, in TODO). "Start in 10 s" for a seated person's round: the other seated page stops receiving them 1.4-4.2 s after
+the press (before GO), their seat leaves the list within 2.5-4.6 s, and they send nothing afterwards.
+Fixed after the walk: own acts read at once, a close says nothing by itself, "closing" only during the countdown;
+**`people` gives the others at the viewer's own table their video id** (`OnlinePeople::loungeMetBy()` - without it the
+table's room played nobody: two re-walks measured 0 bytes at a table of two; the first audio run heard 13.8 kbit/s, its
+cause not confirmed - the two may have been met another way; a mate who solved the round in advance keeps the id without
+a camera, and the table's key refuses whom the hall keeps out of its video, `ApiTableVideoTokenControllerTest`); the page says "Moving to …" while the table's room joins, never
+"No video now" (`loungeStatus().videoRole`); a table's end (closed) reads the venue by the spread signal (every seated
+page at once), a refused key at once.
+
+**Left out** (docs/TODO.md): Report / Hide on table lines and knock names, the device's own hidden set at tables, a visit
+on a day without live video (the visit card stands under `canListen`), the phone tab row, applause and the log's page.
+
+- Tests: `LoungeTablesTest` (caps under the lock until the commit, knock, close rules, tidy, solving again), the
+  Blocklist / PrivateProfile / HtmlEscaping canaries (a table's seats, knocks, chat, the moderation list), 
+  `LoungeVenueQueryCountTest`, `SerializedByLockMessagesTest`, `OnlineModerationControllerTest` ("closing"),
+  `ApiLoungeControllerTest::testPeopleNameTheOthersAtTheViewersTable`, `ApiTableVideoTokenControllerTest` (only who sits
+  there; never more open than the hall),
+  `tests/online-lounge-panel-harness.mjs` (9 F3 scenarios), `tests/online-compete-video-harness.mjs` (a table is a room
+  of its own; the round's camera wins), `CompeteTextsTest` (the panel's own `lounge_*.js` parts).
+
 ## 5. Part H - unofficial results
 
 Somebody who did not take part live: a time for the record, beside the ranking and never in it.

@@ -20,6 +20,10 @@ readonly final class RemoveFromLiveVideo implements HandledOutsideTransaction
         public array $participantIds,
         // Only the room of this scope (LiveVideoScope) - null: every room of the event
         public null|string $scope = null,
+        /** @var list<string> hosts (`h:{random}`) in the room of `scope` - a host who left a table (F3) */
+        public array $hostIdentities = [],
+        // Everybody in the room of `scope` (a table that closed)
+        public bool $everybody = false,
     ) {
     }
 }

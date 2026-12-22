@@ -139,7 +139,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
 - [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
 - [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
-- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [x] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - PR #1113, venue-parts.md §4 "As built: F3"
+- [ ] F3: Report / Hide on a table's chat lines and on knock names (the hall chat has both; at a table only Leave and the hosts' Delete)
+- [ ] F3: the device's own "Hide" set of the hall (`hidden`) is not applied to a table's seats, knocks and lines
+- [ ] F3: a host's visit needs live video for the day (the visit card stands under `canListen`); on a day without it the visit is shown to the table, but closing the page does not end it - only Leave the table does
+- [ ] F3: the phone tab row (Lounge / Results / Tables / Chat) of the design - tables are a section of the lounge card until F1/F2 get tabs
+- [ ] F3: a lounge camera at a table shows to the others there ~9 s after they sit down (F2's camera rule: only while the hall answer shows it) - measure on phones, shorten if it matters
+- [ ] F3: walk it in the iOS and Android shells (table microphone, Back while at a table, the keyboard of the table chat)
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins

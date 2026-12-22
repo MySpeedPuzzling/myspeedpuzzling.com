@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -44,6 +45,7 @@ final class OnlineLiveVideoBanController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly LoungeDays $loungeDays,
         private readonly StageSignal $stageSignal,
+        private readonly LoungeSignal $loungeSignal,
     ) {
     }
 
@@ -101,6 +103,8 @@ final class OnlineLiveVideoBanController extends AbstractController
 
         if ($day !== null) {
             $this->stageSignal->changed($day);
+            // ... and their table seats are gone (F3): the tables' pages read the venue again
+            $this->loungeSignal->venueChanged($day);
         }
 
         $removal = new LiveVideoRemoval();

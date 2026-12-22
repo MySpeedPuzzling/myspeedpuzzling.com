@@ -2022,3 +2022,27 @@ $online-danger: #b92740;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: 0.25rem 1rem;
 }
+
+// F3: a host's visit to a lounge table (online_table_visit_controller.js) - its people's cameras
+.online-table-visit__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: 0.5rem;
+}
+
+.online-table-visit__tile {
+    margin: 0;
+    min-width: 0;
+
+    video {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 0.375rem;
+        background: #000;
+    }
+
+    figcaption {
+        overflow-wrap: anywhere;
+    }
+}

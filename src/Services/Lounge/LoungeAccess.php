@@ -186,19 +186,44 @@ final readonly class LoungeAccess
      */
     public function openedBeforeTheirRound(LoungeDay $day, array $voices): array
     {
-        if (LoungeVoices::participantsOf($voices) === []) {
+        $holders = [];
+
+        foreach ($voices as $index => $voice) {
+            if ($voice->participant !== null) {
+                $holders[$index] = ['participant' => $voice->participant->id->toString(), 'since' => $voice->allowedAt];
+            }
+        }
+
+        $before = $this->takenBeforeTheirRound($day, $holders);
+
+        return array_values(array_filter($voices, static fn (int $index): bool => isset($before[$index]), ARRAY_FILTER_USE_KEY));
+    }
+
+    /**
+     * The same rule for anything a person holds in the lounge since a moment - a voice, a seat at a table (LoungeTables): held
+     * since before the start of a round they are entered in (from SOLVING_BEFORE_START_MS before it on, for good) = does
+     * not count. After their Done only their own tap takes it again.
+     *
+     * @template K of array-key
+     * @param array<K, array{participant: string, since: \DateTimeImmutable}> $holders
+     * @return array<K, true> the keys of those held from before their round
+     */
+    public function takenBeforeTheirRound(LoungeDay $day, array $holders): array
+    {
+        if ($holders === []) {
             return [];
         }
 
         $startedAt = $this->startedAt($day);
 
         $people = array_column($this->onlinePeopleDirectory->of($day->competitionId)['people'], null, 'id');
+        $before = [];
 
-        return array_values(array_filter($voices, static function (LiveVideoVoice $voice) use ($people, $startedAt): bool {
-            $person = $voice->participant === null ? null : $people[strtolower($voice->participant->id->toString())] ?? null;
+        foreach ($holders as $key => $holder) {
+            $person = $people[strtolower($holder['participant'])] ?? null;
 
             if ($person === null) {
-                return false;
+                continue;
             }
 
             $starts = array_intersect_key($startedAt, array_flip(array_diff($person['rounds'], $person['recordedRounds'])));
@@ -207,8 +232,12 @@ final readonly class LoungeAccess
                 $starts[] = intdiv($person['filmedFromMs'], 1000);
             }
 
-            return $starts !== [] && $voice->allowedAt->getTimestamp() <= max($starts);
-        }));
+            if ($starts !== [] && $holder['since']->getTimestamp() <= max($starts)) {
+                $before[$key] = true;
+            }
+        }
+
+        return $before;
     }
 
     /**

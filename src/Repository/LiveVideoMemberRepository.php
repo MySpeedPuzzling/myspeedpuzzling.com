@@ -58,6 +58,35 @@ readonly final class LiveVideoMemberRepository
     }
 
     /**
+     * The members of the room of a scope with these ids (a host who left a table) - every member with null (a table that closed)
+     *
+     * @param null|list<string> $customParticipantIds
+     * @return list<LiveVideoMember>
+     */
+    public function ofScope(string $scope, null|array $customParticipantIds): array
+    {
+        if ($customParticipantIds === []) {
+            return [];
+        }
+
+        $query = $this->entityManager->createQueryBuilder()
+            ->select('live_member', 'room')
+            ->from(LiveVideoMember::class, 'live_member')
+            ->innerJoin('live_member.room', 'room')
+            ->where('room.scope = :scope')
+            ->setParameter('scope', strtolower($scope));
+
+        if ($customParticipantIds !== null) {
+            $query->andWhere('live_member.customParticipantId IN (:ids)')->setParameter('ids', $customParticipantIds);
+        }
+
+        /** @var list<LiveVideoMember> $members */
+        $members = $query->getQuery()->getResult();
+
+        return $members;
+    }
+
+    /**
      * The number (`p:{random}`) the participant carries in the rooms of that event day - null before their first key
      */
     public function numberOf(string $participantId, DateTimeImmutable $day): null|string

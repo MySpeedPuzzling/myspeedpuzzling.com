@@ -32,19 +32,20 @@ readonly final class GetLineUpSynergyInputs
     }
 
     /**
-     * One row per pair/team; the fit, the scaling exponent and the members' paces and sums only on the first row.
+     * One row per pair/team (only $teamId when given - a pair's/team's own page); the fit, the scaling exponent and the members' paces and sums only on the first row.
      *
      * @return list<array{team_id: string, team_name: null|string, results_count: int|string, pieces_count: int|string, last_together_at: null|string, archived: bool, people: string, team_results: null|int|string, team_weight_sum: null|float|string, team_residual_sum: null|float|string, team_last_ts: null|float|int|string, fit_parameters: null|string, scaling_exponent: null|float|string, members: null|string}>
      */
-    public function rows(string $viewerId, DateTimeImmutable $now, int $modelVersion): array
+    public function rows(string $viewerId, DateTimeImmutable $now, int $modelVersion, null|string $teamId = null): array
     {
-        if (Uuid::isValid($viewerId) === false) {
+        if (Uuid::isValid($viewerId) === false || ($teamId !== null && Uuid::isValid($teamId) === false)) {
             return [];
         }
 
         $fitAndBuild = GetLineUpEstimateInputs::fitAndBuildSql();
         $members = GetLineUpEstimateInputs::membersSql();
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('pl');
+        $onlyTeam = $teamId !== null ? 'AND me.team_id = CAST(:teamId AS uuid)' : '';
 
         /** @var list<array{team_id: string, team_name: null|string, results_count: int|string, pieces_count: int|string, last_together_at: null|string, archived: bool, people: string, team_results: null|int|string, team_weight_sum: null|float|string, team_residual_sum: null|float|string, team_last_ts: null|float|int|string, fit_parameters: null|string, scaling_exponent: null|float|string, members: null|string}> $rows */
         $rows = $this->connection->fetchAllAssociative("
@@ -66,6 +67,7 @@ readonly final class GetLineUpSynergyInputs
                 ) stats ON stats.results_count > 0
                 LEFT JOIN puzzling_team_archive archive ON archive.team_id = t.id AND archive.player_id = me.player_id
                 WHERE me.player_id = CAST(:viewerId AS uuid)
+                    {$onlyTeam}
                     AND NOT EXISTS (
                         SELECT 1
                         FROM puzzling_team_member other
@@ -111,6 +113,7 @@ readonly final class GetLineUpSynergyInputs
             'viewerId' => strtolower($viewerId),
             'now' => $now->format('Y-m-d H:i:s'),
             'version' => $modelVersion,
+            ...($teamId !== null ? ['teamId' => strtolower($teamId)] : []),
         ]);
 
         return $rows;

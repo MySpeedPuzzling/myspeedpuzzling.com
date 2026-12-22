@@ -47,11 +47,24 @@ readonly final class LineUpSynergies
     ) {
     }
 
+    /**
+     * One pair/team of the viewer - its own page. Null for somebody else's, one with a blocked member, or without a fit.
+     */
+    public function forTeam(string $viewerId, string $teamId): null|LineUpSynergy
+    {
+        return $this->load($viewerId, $teamId)->all()[0] ?? null;
+    }
+
     public function forViewer(string $viewerId): LineUpSynergyList
+    {
+        return $this->load($viewerId, null);
+    }
+
+    private function load(string $viewerId, null|string $teamId): LineUpSynergyList
     {
         $viewerId = strtolower($viewerId);
         $now = $this->clock->now();
-        $rows = $this->getLineUpSynergyInputs->rows($viewerId, $now, GroupPredictionModel::MODEL_VERSION);
+        $rows = $this->getLineUpSynergyInputs->rows($viewerId, $now, GroupPredictionModel::MODEL_VERSION, $teamId);
 
         if ($rows === []) {
             return LineUpSynergyList::none();

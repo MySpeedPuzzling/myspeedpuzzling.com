@@ -98,6 +98,9 @@ final class LineUpSynergiesTest extends KernelTestCase
             }
         }
 
+        self::assertEquals($lineUp, $this->synergies()->forTeam(PlayerFixture::PLAYER_REGULAR, $this->teamId), 'The team\'s own page says the same');
+        self::assertNull($this->synergies()->forTeam(PlayerFixture::PLAYER_ADMIN, $this->teamId), 'Somebody else\'s pair');
+
         // Mostly faster together than the paces: the verdict follows the number
         self::assertSame($lineUp->effect <= -LineUpSynergies::AS_EXPECTED ? SynergyVerdict::GreatMatch : ($lineUp->effect >= LineUpSynergies::AS_EXPECTED ? SynergyVerdict::FasterApart : SynergyVerdict::AsExpected), $lineUp->verdict);
     }

@@ -105,7 +105,7 @@
                                                 {% if line.teamName is not empty %}
                                                     <span class="ins-row__meta" data-testid="insights-together-people">{{ include('insights/frames/_partner_names.html.twig', {synergy: line}) }}</span>
                                                 {% endif %}
-                                                <span class="ins-row__meta" data-testid="insights-together-count">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}
+                                                <span class="ins-row__meta"><span data-testid="insights-together-count">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
                                                     {%- if line.lastTogetherAt is not null %}<span data-compare> · {{ line.lastTogetherAt|ago }}</span>{% endif -%}
                                                 </span>
                                                 {% if context.predictionsAllowed and line.ruleSeconds is not null %}

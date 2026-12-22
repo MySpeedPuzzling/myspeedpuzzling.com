@@ -561,6 +561,14 @@ a.ins-srow {
         }
     }
 
+    &__pick {
+        display: inline-flex;
+        align-items: center;
+        gap: .375rem;
+        min-height: 44px;
+        font-size: .875rem;
+    }
+
     &__result {
         display: grid;
         margin-top: .5rem;

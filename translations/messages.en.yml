@@ -8755,6 +8755,8 @@ puzzling_team:
     stats_puzzles: "Puzzles"
     stats_pieces: "Pieces"
     stats_since: "Since"
+    stats_synergy: "Compared with your solo paces"
+    pick_puzzle: "Pick a puzzle"
     stats_best: "Best times"
     stats_members_only: "How much they solved together and their best times are part of the membership."
     results_title: "Solved together"

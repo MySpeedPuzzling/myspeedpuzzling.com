@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\Insights\InsightsLineUpPeopleController;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\InsightsLadderSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -408,7 +409,10 @@ final class InsightsFramesControllerTest extends WebTestCase
     {
         $url = '/en/insights/pairs-and-teams/people';
         $browser = $this->browser(player: self::MEMBER);
-        $this->joinLadder($browser, self::MEMBER);
+        $this->joinLadder($browser, self::MEMBER, beforeRecalculating: static function (Connection $connection): void {
+            // The team page lists puzzles of a brand
+            $connection->executeStatement('UPDATE puzzle SET manufacturer_id = :brand WHERE manufacturer_id IS NULL', ['brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER]);
+        });
 
         $people = $this->frame($browser, $url, InsightsLineUpPeopleController::FRAME_ID);
         self::assertResponseIsSuccessful();
@@ -423,9 +427,25 @@ final class InsightsFramesControllerTest extends WebTestCase
         // The pair they have: its results and page, the paces behind the switch
         $result = $this->frame($browser, $url . '?with[]=' . $partner, InsightsLineUpPeopleController::RESULT_FRAME_ID);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $result->filter('[data-testid="insights-people-result"] a[href*="/en/"][data-turbo-frame="_top"]'));
+        self::assertCount(1, $result->filter('[data-testid="insights-people-result"] .ins-row__name a[href*="/en/teams/"][data-turbo-frame="_top"]'));
         self::assertStringContainsString('8 together', $result->filter('[data-testid="insights-people-result"]')->text());
         self::assertMatchesRegularExpression('/≈ .+ 500-piece/', $result->filter('[data-testid="insights-people-pace"][data-compare]')->text());
+
+        $pick = $result->filter('[data-testid="insights-people-pick"]')->attr('href');
+        self::assertIsString($pick);
+        self::assertStringContainsString('solving=', $pick);
+        $browser->request('GET', $pick);
+        $browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::PAIR_NAME, (string) $browser->getResponse()->getContent(), 'the picker picks for that pair');
+
+        // The pair's page says the same number as the section
+        $teamUrl = $result->filter('[data-testid="insights-people-result"] a[data-turbo-frame="_top"]')->first()->attr('href');
+        self::assertIsString($teamUrl);
+        $team = $browser->request('GET', $teamUrl);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $team->filter('[data-testid="team-synergy"]'));
+        self::assertCount(1, $team->filter('[data-testid="team-pick-puzzle"]'));
 
         // Nobody ticked, or a code that is nobody's
         foreach (['', '?with[]=NOBODY999'] as $query) {

@@ -68,6 +68,7 @@ final class InsightsLineUpPeopleController extends AbstractController
         return InsightsFrameRequest::privateResponse($this->render('insights/frames/_line_up_result.html.twig', [
             'line_up' => $lineUp,
             'pieces' => self::PIECES,
+            'can_pick_puzzle' => $context->predictionsAllowed,
             'pace' => $lineUp !== null && $context->predictionsAllowed ? $this->lineUpSynergies->combinedPace($lineUp->playerIds, self::PIECES) : null,
         ]));
     }

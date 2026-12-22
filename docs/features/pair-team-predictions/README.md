@@ -488,6 +488,9 @@ A player with 70+ line-ups got one endless list of "Not sure yet", and percentag
   (pinned by `LineUpSynergiesTest`). Codes travel, never player ids.
 - A pair/team with a name also says who is in it. A puzzle opened from this section or from a pair's/team's page opens its
   estimates on that kind's tab (`puzzle_path_from_result()`).
+- **The pair's/team's own page** shows the same number to its members with a membership (`LineUpSynergies::forTeam()`, one
+  statement; nothing below 5 compared results), and "Pick a puzzle" opens the Puzzle Picker with `solving` = that team. The
+  finder's result has the link too, for a pair/team that exists (the picker knows only those).
 - **Cache**: `InsightsCacheKey::FORMAT` 4; the fingerprint has the viewer's archived teams.
 - **Platforms**: Bootstrap's `form-switch` and `details`, as the apps' other pages use them; no bar button, no app release.
 - **Tests**: `LineUpSynergiesTest` (order, archived last, combined pace), `InsightsFramesControllerTest` (default off, the

@@ -23,6 +23,11 @@
         <a class="btn btn-sm btn-primary" href="{{ path('puzzle_add', {team: team.teamId}) }}">
             <i class="ci-add me-1"></i>{{ 'pairs_and_teams.add_time'|trans }}
         </a>
+        {% if can_pick_puzzle %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzle_picker', {solving: team.teamId}) }}" data-testid="team-pick-puzzle">
+                <i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'puzzling_team.pick_puzzle'|trans }}
+            </a>
+        {% endif %}
     {% endif %}
 
     {# The comparison of pairs/teams (docs/features/player-comparison.md) - its state rides on the viewer's profile row #}
@@ -63,6 +68,21 @@
             <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_pieces'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.pieces|plain_number }}</div></div>
             <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_since'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.first ? stats.first|date('m/Y') : '–' }}</div></div>
         </div>
+
+        {# The Insights number of this pair/team (LineUpSynergies) - only once there are enough results to say it #}
+        {% if synergy is not null and synergy.effect is not null %}
+            <p class="fs-sm mt-3 mb-0" data-testid="team-synergy">
+                <span class="text-muted">{{ 'puzzling_team.stats_synergy'|trans }}:</span>
+                <strong>
+                    {%- if synergy.verdict.value == 'as_expected' -%}
+                        {{ 'insights.pairs.verdict.as_expected'|trans }}
+                    {%- else -%}
+                        {{ (synergy.effect < 0 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower')|trans({'%percent%': (synergy.effect|abs * 100)|round}) }}
+                    {%- endif -%}
+                </strong>
+                {%- if synergy.earlyRead %} <span class="text-muted">· {{ 'insights.pairs.synergy.early'|trans }}</span>{% endif %}
+            </p>
+        {% endif %}
 
         {% if stats.best is not empty %}
             <h3 class="h6 mt-4">{{ 'puzzling_team.stats_best'|trans }}</h3>

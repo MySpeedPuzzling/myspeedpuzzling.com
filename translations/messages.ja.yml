@@ -8244,6 +8244,8 @@ favorite_puzzlers:
   "stats_puzzles": "パズル"
   "stats_pieces": "ピース"
   "stats_since": "開始"
+  "stats_synergy": "ソロのペースとの比較"
+  "pick_puzzle": "パズルを選ぶ"
   "stats_best": "ベストタイム"
   "stats_members_only": "一緒に解いた数とベストタイムは、メンバーシップの特典です。"
   "results_title": "一緒に解いたパズル"

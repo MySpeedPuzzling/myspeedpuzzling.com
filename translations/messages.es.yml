@@ -14091,6 +14091,14 @@ partner_finder:
         note_too_long: "La nota puede tener como máximo %max% caracteres."
 
 borrow_request:
+    from_collection:
+        lead: "%name% recibe una notificación y un correo. Te avisaremos cuando responda."
+        sent: "Solicitud enviada. Te avisaremos cuando %name% responda."
+        already_asked: "Ya le has pedido este puzzle a %name%."
+        unavailable: "Ahora mismo no se puede pedir este puzzle."
+        waiting: "Pedido · pendiente"
+        said_yes: "Te lo presta"
+        before_selling: "%name% quiere pedir prestado este puzzle."
     ask_action: "Pedir prestado"
     ask_action_short: "Pedir prestado"
     my_requests: "Mis solicitudes de préstamo"

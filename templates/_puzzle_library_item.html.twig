@@ -15,6 +15,7 @@
       menu renders (it holds the owner's actions and the owner's list states)
     - viewer_puzzle_statuses: UserPuzzleStatuses of a signed-in visitor (collection pages of somebody else):
       their own wishlist heart in place of the owner's menu (puzzle/_wishlist_toggle.html.twig)
+    - borrowable: BorrowableFromOwner on a favorite's collection page - "Ask to borrow" (borrow_requests/_ask_owner_action.html.twig)
     - owner_solved: puzzle id => true map of the owner's solves on somebody else's collection page, only for a viewer
       who may know them (CollectionOwnerSolves), else null: the card's data-owner-solved and its "Solved by …" line
     - owner_name: the owner's display name for that line
@@ -482,6 +483,9 @@
                                 puzzle_id: item.puzzleId,
                                 puzzle_statuses: viewer_puzzle_statuses,
                             }) }}
+                            {% if borrowable|default(null) is not null %}
+                                {{ include('borrow_requests/_ask_owner_action.html.twig', {puzzle_id: item.puzzleId, borrowable: borrowable}, with_context = false) }}
+                            {% endif %}
                             {% if removes_here %}
                                 {{ include('shared_collection/_remove_button.html.twig', {collection_id: currentCollectionId, item: item, counts_copies: list_type is null or list_type.countsAsOwned}, with_context = false) }}
                             {% endif %}

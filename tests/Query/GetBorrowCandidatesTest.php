@@ -153,15 +153,20 @@ final class GetBorrowCandidatesTest extends KernelTestCase
         $this->seedOwned($this->owner, $secret);
         $this->seedWished($this->asker, $secret);
 
-        self::assertSame([], self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, [$secret]));
+        self::assertSame([], $this->candidatesOf([$secret]));
     }
 
-    public function testOnlyPuzzlesOnTheAskersWishlist(): void
+    public function testAPuzzleNotWishedForIsAskedOnlyOnTheOwnersPage(): void
     {
         $notWished = $this->seedPuzzle(500, 'Not wished');
         $this->seedOwned($this->owner, $notWished);
 
-        self::assertSame([], self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, [$notWished]));
+        $query = self::getContainer()->get(GetBorrowCandidates::class);
+
+        self::assertSame([], $query->forPuzzles($this->asker, [$notWished]));
+        self::assertCount(1, $query->fromOwners($this->asker, [$this->owner], [$notWished]));
+        self::assertSame([], $query->fromOwners($this->asker, [$this->seedPlayer('Somebody else')], [$notWished]));
+        self::assertSame([], $query->fromOwners($this->asker, [], [$notWished]));
     }
 
     /**
@@ -169,7 +174,7 @@ final class GetBorrowCandidatesTest extends KernelTestCase
      */
     private function candidates(): array
     {
-        return self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, [$this->puzzle]);
+        return $this->candidatesOf([$this->puzzle]);
     }
 
     /**
@@ -178,6 +183,14 @@ final class GetBorrowCandidatesTest extends KernelTestCase
      */
     private function candidatesOf(array $puzzleIds): array
     {
-        return self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, $puzzleIds);
+        $query = self::getContainer()->get(GetBorrowCandidates::class);
+        $candidates = $query->forPuzzles($this->asker, $puzzleIds);
+
+        // Every wish here is seeded: a favorite's own collection page (fromOwners()) must say the same
+        /** @var list<string> $everybody */
+        $everybody = $this->borrowDatabase()->fetchFirstColumn('SELECT id FROM player');
+        self::assertEquals($candidates, $query->fromOwners($this->asker, $everybody, $puzzleIds));
+
+        return $candidates;
     }
 }

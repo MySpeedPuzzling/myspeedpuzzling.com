@@ -99,7 +99,7 @@ SQL;
             $parameters['participantId'] = $participantId;
         }
 
-        /** @var list<array{participant_id: string, round_id: string, name: string, country: null|string, has_entry: bool, status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int, division: null|string, team_name: null|string, is_own_choice: bool, is_fixed: bool}> $rows */
+        /** @var list<array{participant_id: string, round_id: string, name: string, country: null|string, has_entry: bool, status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int, division: null|string, team_name: null|string, is_own_choice: bool, is_fixed: bool, is_only_waiting: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT registrant.*
@@ -120,6 +120,7 @@ FROM (
         COALESCE(team_division.name, entry_division.name, asked_division.name) AS division,
         ct.name AS team_name,
         (cp.source = '{$selfJoined}' OR crr.registered_at IS NOT NULL) AS is_own_choice,
+        COALESCE(cp.source = '{$selfJoined}' AND cp.registration_status = '{$waitlisted}', false) AS is_only_waiting,
         -- In a pair or team, with a recorded result or an online record: the organiser's to change
         (cpr.id IS NOT NULL AND (
             cpr.team_id IS NOT NULL
@@ -167,6 +168,7 @@ SQL,
                 teamName: $row['team_name'],
                 isOwnChoice: $row['is_own_choice'],
                 isFixed: $row['is_fixed'],
+                isOnlyWaiting: $row['is_only_waiting'],
             );
         }
 

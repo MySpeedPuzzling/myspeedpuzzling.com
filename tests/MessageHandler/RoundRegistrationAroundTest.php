@@ -199,20 +199,23 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::FIRST);
         $this->choose(self::ADMIN, [self::FIRST]);
         $this->choose(self::FAVORITES, [self::FIRST, self::SECOND]);
+        // On the organiser's list without a round: they stay on it, whatever they waited for
+        $this->database->insert('competition_participant', ['id' => '018d0005-0000-0000-0000-0000000000e1', 'competition_id' => self::EVENT, 'name' => 'Robin Listed', 'source' => 'imported', 'player_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'connected_at' => '2026-01-01 10:00:00']);
+        $this->choose(PlayerFixture::PLAYER_WITH_STRIPE, [self::FIRST]);
 
         // Where nobody is shown who paid - the event wizard, the internal API - it is refused
         try {
             $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT, refuseWhenItHasResults: true));
             self::fail('People registered for the round');
         } catch (CompetitionRoundHasRegistrations $refused) {
-            self::assertSame(3, $refused->registrationsCount);
+            self::assertSame(4, $refused->registrationsCount);
         }
 
         // What the organiser is told first; the same person paid here and in another round loses this payment only
         $this->manage(self::FAVORITES, RoundRegistrationAction::GivePlaceAndMarkPaid, self::FIRST);
         $told = self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST);
         self::assertNotNull($told);
-        self::assertSame([2, 1, 1], [$told->places, $told->waiting, $told->waitingOnlyHere]);
+        self::assertSame([2, 2, 1], [$told->places, $told->waiting, $told->waitingOnlyHere]);
         self::assertSame([$this->rowOf(self::REGULAR)], array_keys($told->paidKept));
         self::assertSame([$this->rowOf(self::FAVORITES)], array_keys($told->paidLost));
 
@@ -220,6 +223,7 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
 
         self::assertSame('paid', $this->sheetRow($this->rowOf(self::REGULAR))->status->value);
         self::assertNotNull($this->database->fetchOne('SELECT deleted_at FROM competition_participant WHERE id = ?', [$this->rowOf(self::ADMIN)]), 'They waited for this round only');
+        self::assertNull($this->database->fetchOne("SELECT deleted_at FROM competition_participant WHERE id = '018d0005-0000-0000-0000-0000000000e1'"));
         self::assertSame([self::SECOND => 'reserved'], $this->roundsOf(self::FAVORITES));
     }
 

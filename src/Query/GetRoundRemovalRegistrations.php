@@ -39,7 +39,7 @@ readonly final class GetRoundRemovalRegistrations
 
             if ($here->isWaiting()) {
                 $waiting++;
-                $waitingOnlyHere += count($registrants) === 1 ? 1 : 0;
+                $waitingOnlyHere += $here->isOnlyWaiting && count($registrants) === 1 ? 1 : 0;
 
                 continue;
             }

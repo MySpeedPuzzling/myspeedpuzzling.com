@@ -312,16 +312,15 @@ readonly final class RoundRegistrations
 
         foreach ($this->registrationRepository->askedIn($round) as $registration) {
             $participant = $registration->participant;
-            $elsewhere = array_diff_key(
-                $this->getRoundRegistrations->ofParticipant($round->competition->id->toString(), $participant->id->toString()),
-                [$round->id->toString() => true],
-            );
+            $registrants = $this->getRoundRegistrations->ofParticipant($round->competition->id->toString(), $participant->id->toString());
+            $here = $registrants[$round->id->toString()] ?? null;
+            $elsewhere = array_diff_key($registrants, [$round->id->toString() => true]);
 
             if ($registration->status === RegistrationStatus::Paid) {
                 if (array_all($elsewhere, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting())) {
                     $participant->markPaid($registration->paidAt ?? $now);
                 }
-            } elseif ($elsewhere === [] && $participant->source === ParticipantSource::SelfJoined && $participant->registrationStatus === RegistrationStatus::Waitlisted) {
+            } elseif ($elsewhere === [] && $here?->isOnlyWaiting === true) {
                 $left[] = $participant;
             }
         }

@@ -92,7 +92,7 @@ final class AddFormTypedBarcodeScriptTest extends TestCase
         self::assertIsString($failed['message']);
         self::assertStringContainsString(self::CODE, $failed['message']);
         self::assertSame(self::FOUND, $again['puzzle']);
-        self::assertStringEndsWith('?input=typed', (string) $this->list($again['lookups'])[1]);
+        self::assertSame(array_fill(0, 2, '/en/puzzle-by-ean-search/' . self::CODE . '?input=typed'), $again['lookups']);
     }
 
     public function testAnUnknownNumberStaysWithTheNewPuzzle(): void

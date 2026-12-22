@@ -56,17 +56,19 @@ final readonly class StorePayments
 
             $currency = strtoupper($transaction['currency']);
             $minorUnits = self::minorUnits($currency);
+            $paidAt = (new DateTimeImmutable('@' . intdiv((int) $transaction['purchaseDate'], 1000)))->setTimezone(new DateTimeZone('UTC'));
 
             return [
                 'externalId' => 'apple:' . $transaction['transactionId'],
                 'source' => RevenueSource::AppStore,
-                'paidAt' => (new DateTimeImmutable('@' . intdiv((int) $transaction['purchaseDate'], 1000)))->setTimezone(new DateTimeZone('UTC')),
+                'paidAt' => $paidAt,
                 // thousandths → the currency's minor unit
                 'amount' => (int) round((int) $transaction['price'] / 1000 * $minorUnits),
                 'currency' => $currency,
                 'minorUnits' => $minorUnits,
                 'interval' => $interval,
-                'revokedAt' => $revokedAt,
+                // The chain keeps an old revocation for good: it returned the payment before it, not a later one
+                'revokedAt' => $revokedAt !== null && $revokedAt >= $paidAt ? $revokedAt : null,
             ];
         }
 

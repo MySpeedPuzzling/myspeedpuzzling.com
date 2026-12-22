@@ -99,6 +99,7 @@ SQL, $puzzleIds, ['digits' => $digits]);
          *     puzzle_name: string,
          *     puzzle_image: null|string,
          *     pieces_count: int,
+         *     brand_name: null|string,
          *     label: null|string,
          *     whole_as_one: bool,
          * }> $rows
@@ -112,6 +113,7 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.image AS puzzle_image,
     puzzle.pieces_count,
+    manufacturer.name AS brand_name,
     item.label,
     item.whole_as_one
 FROM puzzle_box
@@ -120,6 +122,7 @@ INNER JOIN puzzle ON puzzle.id = item.puzzle_id
     AND (puzzle.approved = true OR puzzle.id IN (:knownIds))
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp)
     AND (puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= :now::timestamp)
+LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 WHERE {$whichBoxes}
 ORDER BY puzzle_box.confirmed_at, puzzle_box.id, item.position, item.id
 SQL, [
@@ -145,6 +148,7 @@ SQL, [
                 label: $row['label'],
                 wholeAsOne: $row['whole_as_one'],
                 number: $row['whole_as_one'] ? 0 : count($puzzles[$boxId] ?? []) + 1,
+                brandName: $row['brand_name'],
             );
 
             if ($puzzle->wholeAsOne) {

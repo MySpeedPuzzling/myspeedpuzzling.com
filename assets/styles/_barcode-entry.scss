@@ -1,0 +1,73 @@
+// Scan or type a barcode in the add form (typed_barcode_controller.js) - docs/features/barcode-scanner/typed-barcode.md
+
+.barcode-entry {
+  &:focus {
+    outline: 0;
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  // The wider one of the two; each fills its row where they do not fit beside each other
+  &__scan {
+    flex: 4 1 auto;
+  }
+
+  &__type {
+    flex: 1 1 auto;
+  }
+
+  .input-group .btn {
+    padding-right: .75rem;
+    padding-left: .75rem;
+  }
+
+  // All 13 digits stay in sight on the narrowest phones, to compare them with the box
+  &__find {
+    i {
+      display: none;
+    }
+
+    @media (max-width: 359.98px) {
+      i {
+        display: inline;
+      }
+
+      span {
+        display: none;
+      }
+    }
+  }
+
+  // 16px: iOS zooms the page into a smaller field
+  &__number {
+    min-width: 0;
+    padding-right: .75rem;
+    padding-left: .75rem;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+
+    // The mark would cover the last digits; the text under the field says it
+    &.is-invalid {
+      padding-right: .75rem;
+      background-image: none;
+    }
+  }
+
+  // Room for two lines, so the form below does not jump when the hint changes
+  &__hint {
+    min-height: 2.6em;
+  }
+}
+
+.barcode-type-instead {
+  padding: .75rem 1rem 1rem;
+  text-align: center;
+
+  .btn {
+    min-height: 44px;
+  }
+}

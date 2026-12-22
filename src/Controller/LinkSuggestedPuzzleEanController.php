@@ -87,13 +87,22 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
         $puzzleId = strtolower($puzzleId);
 
         $alsoOnOtherPuzzles = ($body['alsoOnOtherPuzzles'] ?? false) === true;
+        // Picked by name after a code no puzzle has: any puzzle, because a moderator sees it before anything is written
+        $proposeOnly = ($body['proposeOnly'] ?? false) === true;
 
-        if ($alsoOnOtherPuzzles ? $this->findPuzzlesByExactEan->ids($ean) === [] : $this->isSuggested($ean->normalized(), $puzzleId) === false) {
+        $allowed = match (true) {
+            $proposeOnly => true,
+            $alsoOnOtherPuzzles => $this->findPuzzlesByExactEan->ids($ean) !== [],
+            default => $this->isSuggested($ean->normalized(), $puzzleId),
+        };
+
+        if ($allowed === false) {
             return self::refuse('not_suggested', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         try {
-            $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $ean->normalized(), $alsoOnOtherPuzzles));
+            // With its leading zeros: a UPC-A like 036000291452 is no barcode without them, the handler refused it
+            $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $ean->digits, $alsoOnOtherPuzzles, $proposeOnly));
         } catch (HandlerFailedException $e) {
             $reason = match (true) {
                 $e->getPrevious() instanceof EanAlreadyAssigned => 'already_assigned',

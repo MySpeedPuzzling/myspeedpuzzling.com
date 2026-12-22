@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * - change requests: pending, a puzzle a competition keeps secret only for admins (GetPuzzleChangeRequests::countByStatus())
  * - merge requests: pending, none touching a secret puzzle (GetPuzzleMergeReviewQueue::countPending())
  * - puzzle approvals: unapproved, not secret (GetPuzzleApprovals::countPending())
+ * - boxes: cards waiting, none touching a secret puzzle (GetPuzzleBoxSuggestions::countPending())
  * - time verification: pending cases, a moderator's without private players' times (GetSuspiciousTimeQueue::countPending())
  * - competition approvals: events (not series editions), series and organizations neither approved nor rejected, and
  *   not drafts - a draft is submitted by publishing it (GetCompetitionEvents::allUnapproved(),
@@ -53,6 +54,8 @@ readonly final class GetAdminQueueCounts
         $approvalsNotSecret = PuzzleSecrecy::sqlNotSecret('p');
         $mergeRequestsNoSecret = GetPuzzleMergeRequests::sqlNoSecretPuzzle();
 
+        $boxesNoSecret = GetPuzzleBoxSuggestions::sqlNoSecretPuzzle();
+
         $competitionApprovals = $isAdmin
             ? '(SELECT COUNT(*) FROM competition c WHERE c.approved_at IS NULL AND c.rejected_at IS NULL AND c.series_id IS NULL AND c.is_draft = false)'
                 . ' + (SELECT COUNT(*) FROM competition_series cs WHERE cs.approved_at IS NULL AND cs.rejected_at IS NULL AND cs.is_draft = false)'
@@ -81,6 +84,7 @@ SELECT
     ) AS change_requests,
     (SELECT COUNT(*) FROM puzzle_merge_request pmr WHERE pmr.status = :reportPending AND {$mergeRequestsNoSecret}) AS merge_requests,
     (SELECT COUNT(*) FROM puzzle p WHERE p.approved = false AND {$approvalsNotSecret}) AS puzzle_approvals,
+    (SELECT COUNT(*) FROM puzzle_box_suggestion suggestion WHERE suggestion.status = :reportPending AND {$boxesNoSecret}) AS puzzle_boxes,
     (SELECT COUNT(*) FROM suspicious_time_case t WHERE t.status = :casePending AND {$timeCasesShown}) AS time_verification,
     {$competitionApprovals} AS competition_approvals,
     {$oauth2Requests} AS oauth2_requests,
@@ -101,13 +105,14 @@ SQL;
             $parameters['artistClaimPending'] = ArtistClaimStatus::Pending->value;
         }
 
-        /** @var array{change_requests: int|string, merge_requests: int|string, puzzle_approvals: int|string, time_verification: int|string, competition_approvals: null|int|string, oauth2_requests: null|int|string, duplicate_puzzle_signals: null|int|string, escalations: null|int|string, artist_claims: null|int|string} $row */
+        /** @var array{change_requests: int|string, merge_requests: int|string, puzzle_approvals: int|string, puzzle_boxes: int|string, time_verification: int|string, competition_approvals: null|int|string, oauth2_requests: null|int|string, duplicate_puzzle_signals: null|int|string, escalations: null|int|string, artist_claims: null|int|string} $row */
         $row = $this->database->fetchAssociative($query, $parameters);
 
         return new AdminQueueCounts(
             changeRequests: (int) $row['change_requests'],
             mergeRequests: (int) $row['merge_requests'],
             puzzleApprovals: (int) $row['puzzle_approvals'],
+            puzzleBoxes: (int) $row['puzzle_boxes'],
             timeVerification: (int) $row['time_verification'],
             competitionApprovals: $row['competition_approvals'] !== null ? (int) $row['competition_approvals'] : null,
             oauth2Requests: $row['oauth2_requests'] !== null ? (int) $row['oauth2_requests'] : null,

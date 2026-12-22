@@ -17,6 +17,7 @@ readonly final class EditPuzzleBox implements SerializedByLock
     /**
      * @param list<PuzzleBoxPlace> $places All of them, in the order of the box
      * @param list<null|string> $eans
+     * @param null|list<string> $shownPuzzleIds What the moderator had in front of them, ticked or not - null = not from a page
      */
     public function __construct(
         public string $boxId,
@@ -25,6 +26,7 @@ readonly final class EditPuzzleBox implements SerializedByLock
         public array $places,
         public int $puzzlesCount,
         public array $eans,
+        public null|array $shownPuzzleIds = null,
     ) {
     }
 

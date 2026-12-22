@@ -8,13 +8,17 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\EditPuzzleBox;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +35,8 @@ readonly final class EditPuzzleBoxHandler
         private PuzzleBoxContents $contents,
         private PlayerRepository $playerRepository,
         private PuzzleBoxDecisionLog $decisionLog,
+        private PuzzleBoxSuggestions $suggestions,
+        private GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
     ) {
     }
 
@@ -39,6 +45,8 @@ readonly final class EditPuzzleBoxHandler
      * @throws PlayerNotFound
      * @throws PuzzleNotFound
      * @throws InvalidPuzzleBox
+     * @throws PuzzleBoxChangedMeanwhile
+     * @throws ModerationItemWithTheTeam
      */
     public function __invoke(EditPuzzleBox $message): void
     {
@@ -50,6 +58,14 @@ readonly final class EditPuzzleBoxHandler
             throw new InvalidPuzzleBox('A box needs its puzzles - undo the box instead.');
         }
 
+        $inBox = array_map(static fn (PuzzleBoxPlace $place): string => strtolower($place->puzzleId), $message->places);
+        $known = $this->getPuzzleBoxAnswers->puzzleIdsIn($message->boxId);
+
+        if ($message->shownPuzzleIds !== null && array_diff($known, $message->shownPuzzleIds) !== []) {
+            throw new PuzzleBoxChangedMeanwhile();
+        }
+
+        $this->suggestions->assertNotWithTheTeam($inBox, array_values(array_diff($inBox, $known)), $moderator);
         $this->contents->lock($box, array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $message->places));
         $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans);
         $itemsBefore = $this->puzzleBoxRepository->itemsOf($box);

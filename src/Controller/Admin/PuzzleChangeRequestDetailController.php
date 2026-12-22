@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
+use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
@@ -70,6 +72,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         private readonly DecidedMeanwhile $decidedMeanwhile,
         private readonly GetModerationPresence $getModerationPresence,
         private readonly IsHintDismissed $isHintDismissed,
+        private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
     ) {
     }
 
@@ -188,6 +191,11 @@ final class PuzzleChangeRequestDetailController extends AbstractController
             'present_moderators' => $this->getModerationPresence->othersOn(EscalationSubject::ChangeRequest, $id, $player->playerId),
             // "Always verify" collapsed once the reviewer clicked "Got it"
             'traps_dismissed' => ($this->isHintDismissed)($player->playerId, HintType::ModerationVerifyTraps),
+            // A proposed barcode that is a known box's: the puzzle may be one of those inside
+            'boxes_of_ean' => $changeRequest->hasEanChange() ? $this->getPuzzleBoxAnswers->boxesWithBarcodes(array_values(array_diff(
+                EanList::fromStored($changeRequest->proposedEan)->codes(),
+                EanList::fromStored($changeRequest->puzzleEan)->codes(),
+            ))) : [],
             // Several proposals of one puzzle may wait at once, each changing other fields (GetPendingPuzzleProposals)
             'other_pending_proposals' => array_values(array_filter(
                 $this->getPendingPuzzleProposals->forPuzzle($changeRequest->puzzleId),

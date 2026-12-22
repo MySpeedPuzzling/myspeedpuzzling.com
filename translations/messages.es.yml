@@ -992,6 +992,26 @@
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Todos como una sola imagen"
   "solved": "Resuelto"
+  "same_box":
+    "tab": "Misma caja"
+    "question": "¿Qué más hay en la caja?"
+    "missing": "¿Hay otro puzzle en esta caja?"
+    "same_barcode": "Estos tienen el mismo código de barras. Toca los que venían en tu caja."
+    "find": "Busca los otros puzzles por nombre o escanea su código de barras."
+    "search": "Otro puzzle o código de barras"
+    "submit": "Enviar"
+    "sent": "¡Gracias! Un moderador vinculará los puzzles."
+    "pick_one": "Toca al menos otro puzzle de la caja."
+    "not_available": "Uno de estos puzzles no está disponible. Elige de nuevo."
+    "known_box": "Estos puzzles ya están vinculados como la caja %name%."
+    "known_separate": "Un moderador ya ha revisado estos puzles."
+    "nothing_found": "No se encontró ningún puzzle"
+    "comes_with_others": "Viene en una caja con otros puzzles"
+  "same_picture":
+    "question": "¿Es la misma imagen?"
+    "known_box": "Los dos están en la caja %name%, como puzzles distintos."
+    "yes": "Sí, el mismo puzzle dos veces"
+    "no": "No, son puzzles distintos"
 
 "puzzle_detail":
   "details": "Detalles"

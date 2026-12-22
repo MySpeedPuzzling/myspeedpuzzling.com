@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Boxes{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-1">Boxes</h1>
+    <p class="text-muted mb-4">Puzzles that may come together in one box. Open one, check the pictures, answer.</p>
+
+    {% if cards is empty %}
+        <div class="alert alert-info">No boxes are waiting.</div>
+    {% else %}
+        <div class="card shadow">
+            <div class="list-group list-group-flush">
+                {% for card in cards %}
+                    {% set shown = card.puzzleIds|filter(id => puzzles[id] is defined)|map(id => puzzles[id]) %}
+                    {% set row_escalation = escalations[card.id] ?? null %}
+                    <a href="{{ path('admin_puzzle_box_card', {suggestionId: card.id}) }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                        <span class="puzzle-box-row" aria-hidden="true">
+                            {% for puzzle in shown|slice(0, 4) %}
+                                <span{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}')"{% endif %}></span>
+                            {% endfor %}
+                        </span>
+                        <span class="flex-grow-1 min-w-0">
+                            <span class="d-block fw-semibold text-body text-break">{{ shown|slice(0, 2)|map(p => p.puzzleName)|join(', ') }}{% if shown|length > 2 %} and {{ shown|length - 2 }} more{% endif %}
+                                {%- if row_escalation is not null and row_escalation.isOpen() %} <span class="badge bg-dark align-middle" data-role="with-the-team-badge">With the team</span>
+                                {%- elseif row_escalation is not null %} <span class="badge bg-info text-dark align-middle">Back from the team</span>{% endif %}
+                                {{- include('admin/_moderation_presence_badge.html.twig', {names: presence[card.id|lower] ?? []}) }}</span>
+                            <span class="d-block small text-muted text-break">{{ shown|map(p => p.manufacturerName)|reduce((all, name) => name in all ? all : all|merge([name]), [])|join(', ') }} &bull; {{ card.reasons|join(' &bull; ')|raw }}</span>
+                        </span>
+                        <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {{ include('admin/_pagination.html.twig', {route: 'admin_puzzle_boxes', route_parameters: {}, page: page, pages: pages}, with_context = false) }}
+{% endblock %}

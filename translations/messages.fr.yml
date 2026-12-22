@@ -1310,6 +1310,26 @@ competition_referees:
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
+  "same_box":
+    "tab": "Même boîte"
+    "question": "Qu'y a-t-il d'autre dans la boîte ?"
+    "missing": "Y a-t-il un autre puzzle dans cette boîte ?"
+    "same_barcode": "Ceux-ci ont le même code-barres. Touchez ceux qui étaient dans votre boîte."
+    "find": "Cherchez les autres puzzles par nom ou scannez leur code-barres."
+    "search": "Autre puzzle ou code-barres"
+    "submit": "Envoyer"
+    "sent": "Merci ! Un modérateur va relier les puzzles."
+    "pick_one": "Touchez au moins un autre puzzle de la boîte."
+    "not_available": "Un de ces puzzles n'est pas disponible. Choisissez à nouveau."
+    "known_box": "Ces puzzles sont déjà reliés dans la boîte %name%."
+    "known_separate": "Un modérateur a déjà vérifié ces puzzles."
+    "nothing_found": "Aucun puzzle trouvé"
+    "comes_with_others": "Il est dans une boîte avec d'autres puzzles"
+  "same_picture":
+    "question": "Est-ce la même image ?"
+    "known_box": "Les deux sont dans la boîte %name%, comme puzzles différents."
+    "yes": "Oui, deux fois le même puzzle"
+    "no": "Non, des puzzles différents"
 
 "puzzle_detail":
   "details": "Détails"

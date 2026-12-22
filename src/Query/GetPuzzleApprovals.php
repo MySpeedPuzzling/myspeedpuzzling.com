@@ -162,6 +162,7 @@ SQL,
     private function duplicatesOf(string $source, array $parameters, array $suggestedBrandIds, int $limit): array
     {
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $toldApart = GetPuzzleBoxAnswers::sqlToldApart('src.id', 'p.id');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 WITH src AS MATERIALIZED (
@@ -204,6 +205,8 @@ SELECT
     p.approved,
     COALESCE(ps.solved_times_count, 0) AS solved_times,
     EXISTS (SELECT 1 FROM unnest(src.barcodes) AS barcode WHERE p.search_codes LIKE '%' || chr(10) || barcode || chr(10) || '%') AS same_ean,
+    {$toldApart} AS told_apart,
+    src.names[1] AS compared_name,
     (p.manufacturer_id IS NOT DISTINCT FROM src.manufacturer_id) AS same_brand,
     (p.manufacturer_id = ANY(:suggestedBrandIds::uuid[])) AS suggested_brand,
     (
@@ -279,6 +282,7 @@ SQL,
     {
         // The artists in order - their ids are part of the record version (PuzzleRecordVersion)
         $artists = PuzzleArtists::sql('p.id');
+        $toldApart = GetPuzzleBoxAnswers::sqlToldApart('p.id', 'other.id');
 
         return <<<SQL
 SELECT
@@ -303,7 +307,7 @@ SELECT
     p.added_at,
     COALESCE(ps.solved_times_count, 0) AS solved_times,
     (p.ean IS NOT NULL AND EXISTS (
-        SELECT 1 FROM puzzle other WHERE other.ean = p.ean AND other.id <> p.id
+        SELECT 1 FROM puzzle other WHERE other.ean = p.ean AND other.id <> p.id AND NOT {$toldApart}
     )) AS has_same_ean_puzzle,
     EXISTS (
         SELECT 1 FROM puzzle_merge_request mr

@@ -1277,6 +1277,26 @@ competition_referees:
   "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
   "whole_as_one": "Alle zusammen als ein Bild"
   "solved": "Gelöst"
+  "same_box":
+    "tab": "Gleiche Schachtel"
+    "question": "Was ist noch in der Schachtel?"
+    "missing": "Ist noch ein anderes Puzzle in dieser Schachtel?"
+    "same_barcode": "Diese haben denselben Barcode. Tippen Sie auf die, die in Ihrer Schachtel waren."
+    "find": "Suchen Sie die anderen Puzzles nach Namen oder scannen Sie ihren Barcode."
+    "search": "Anderes Puzzle oder Barcode"
+    "submit": "Senden"
+    "sent": "Danke! Ein Moderator verknüpft die Puzzles."
+    "pick_one": "Tippen Sie auf mindestens ein weiteres Puzzle aus der Schachtel."
+    "not_available": "Eines dieser Puzzles ist nicht verfügbar. Bitte wählen Sie erneut."
+    "known_box": "Diese Puzzles sind bereits als Schachtel %name% verknüpft."
+    "known_separate": "Ein Moderator hat diese Puzzles schon geprüft."
+    "nothing_found": "Kein Puzzle gefunden"
+    "comes_with_others": "Es ist mit anderen Puzzles in einer Schachtel"
+  "same_picture":
+    "question": "Ist es dasselbe Bild?"
+    "known_box": "Beide sind als verschiedene Puzzles in der Schachtel %name%."
+    "yes": "Ja, zweimal dasselbe Puzzle"
+    "no": "Nein, verschiedene Puzzles"
 
 "puzzle_detail":
   "details": "Details"

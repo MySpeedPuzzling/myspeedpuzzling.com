@@ -82,7 +82,7 @@ final class ProposeChangesController extends AbstractController
         // submitted one is filed even then
         $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
 
-        if ($locks->locksEveryField() && $request->isMethod('POST') === false) {
+        if ($locks->locksEveryField() && $request->isMethod('POST') === false && $request->query->getString('tab') !== 'same-box') {
             return $this->pendingProposals($request, $puzzle);
         }
 

@@ -671,6 +671,19 @@ alone. Read by `AdminTwoFactorSubscriber` only. One locked-out admin does not ne
   `templates/_solving_time_form.html.twig` (no URL)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
 
+## Typing a barcode in the add form (`TYPED_BARCODE`)
+
+- **Feature:** "Type it" beside the add form's scan button, "Type the number instead" in its barcode reader, and a code no
+  puzzle has proposed for the existing puzzle picked by name (`docs/features/barcode-scanner/typed-barcode.md`)
+- **Flag:** env var `TYPED_BARCODE` → parameter `typedBarcode` (`config/services.php`, default `1` as the parameter
+  `env(TYPED_BARCODE)` - no `.env` line needed) → Twig `typed_barcode_enabled()`
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the scan button alone, and a missed scan is forgotten once an
+  existing puzzle is picked, as before. A page opened before the flip keeps working (the link endpoint is not gated: it
+  only files a change request).
+- **Gated files:** `src/Twig/TypedBarcodeTwigExtension.php`, `templates/_solving_time_form.html.twig` (the field, the
+  reader's button, the `missed-code-texts` value, the "not found" text)
+- **Remove when:** never - it is the off switch of a new part of the app's most important form.
+
 ## Pairs & teams picker rollout (`PAIRS_TEAMS_PICKER_PUBLIC`)
 
 - **Feature:** the Solo / Pair / Team picker of the add/edit time form (`docs/features/pairs-and-teams/README.md`)

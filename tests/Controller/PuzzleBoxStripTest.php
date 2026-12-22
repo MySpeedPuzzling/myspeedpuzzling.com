@@ -92,6 +92,17 @@ final class PuzzleBoxStripTest extends WebTestCase
         self::assertCount(0, $this->page(self::A)->filter('.puzzle-box'), 'nobody else to show');
     }
 
+    public function testOnePuzzleLeftToShowIsCountedInTheSingular(): void
+    {
+        $this->box([self::A, new PuzzleBoxPlace(self::B, wholeAsOne: true)]);
+
+        foreach ([self::A, self::B] as $puzzleId) {
+            $strip = $this->page($puzzleId)->filter('.puzzle-box');
+            self::assertSame('1 puzzle', $strip->filter('.puzzle-box-count')->text());
+            self::assertStringEndsWith('1 puzzle in this box', (string) $strip->attr('aria-label'));
+        }
+    }
+
     public function testABigBoxShowsNumbersAndItsWholePictureApart(): void
     {
         $days = [

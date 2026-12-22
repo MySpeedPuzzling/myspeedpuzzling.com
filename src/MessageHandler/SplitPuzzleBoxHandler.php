@@ -50,7 +50,7 @@ readonly final class SplitPuzzleBoxHandler
         $moderator = $this->playerRepository->get($message->moderatorId);
         $newName = $this->contents->checkedName($message->newName);
         // A merge moving a place at this moment finishes first
-        $this->contents->lock($this->puzzleBoxRepository->puzzleIdsOf($box));
+        $this->contents->lock($box);
         $itemsBefore = $this->puzzleBoxRepository->itemsOf($box);
         $wanted = array_unique(array_map(strtolower(...), $message->puzzleIds));
         $moves = static fn (PuzzleBoxItem $item): bool => in_array(strtolower($item->puzzle->id->toString()), $wanted, true);

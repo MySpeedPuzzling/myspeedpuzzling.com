@@ -31,6 +31,14 @@ readonly final class PuzzleBoxRepository
         return Uuid::isValid($boxId) ? $this->entityManager->find(PuzzleBox::class, $boxId) : null;
     }
 
+    /**
+     * What another transaction committed while this one waited for the puzzles' locks.
+     */
+    public function refresh(PuzzleBox $box): void
+    {
+        $this->entityManager->refresh($box);
+    }
+
     public function save(PuzzleBox $box): void
     {
         $this->entityManager->persist($box);

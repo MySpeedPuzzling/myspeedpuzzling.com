@@ -181,6 +181,16 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
         }
 
+        // A place whose box a moderator undid after the merge has nowhere to go back to
+        $placesWithoutBox = count(array_filter(
+            self::arrayOf(self::arrayOf($migrated['puzzleBoxItems'] ?? null)['givenUp'] ?? null),
+            fn (mixed $place): bool => $this->puzzleBoxRepository->find(self::stringOf(self::arrayOf($place)['boxId'] ?? null) ?? '') === null,
+        ));
+
+        if ($placesWithoutBox > 0) {
+            $notRestored['puzzleBoxItems'] = $placesWithoutBox;
+        }
+
         $this->puzzleModerationDecisionRecorder->record(
             action: PuzzleModerationAction::MergeRequestReverted,
             decidedBy: $admin,

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
+use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleBoxContent;
@@ -24,6 +25,7 @@ readonly final class PuzzleBoxContents
 {
     public function __construct(
         private PuzzleRepository $puzzleRepository,
+        private PuzzleBoxRepository $puzzleBoxRepository,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
     ) {
     }
@@ -49,13 +51,6 @@ readonly final class PuzzleBoxContents
             }
 
             $inside += $place->wholeAsOne ? 0 : 1;
-        }
-
-        // Like an approval, an edit or a merge: a puzzle a competition keeps secret waits for its reveal
-        foreach ($puzzles as $puzzle) {
-            if ($this->isPuzzleKeptSecret->byId($puzzle->id->toString())) {
-                throw new PuzzleIsStillSecret($puzzle->id->toString());
-            }
         }
 
         $puzzlesCount ??= max(2, $inside);
@@ -100,13 +95,15 @@ readonly final class PuzzleBoxContents
     }
 
     /**
-     * A merge locks the puzzles it joins: whoever changes a box locks them first and reads their places after.
+     * A merge locks the puzzles it joins, its revert the one that stayed: whoever changes a box locks its puzzles first
+     * and reads the box and its places after.
      *
-     * @param list<string> $puzzleIds
+     * @param list<string> $newPuzzleIds Puzzles about to come into the box
      */
-    public function lock(array $puzzleIds): void
+    public function lock(PuzzleBox $box, array $newPuzzleIds = []): void
     {
-        $this->puzzleRepository->findByIdsForUpdate($puzzleIds);
+        $this->puzzleRepository->findByIdsForUpdate([...$this->puzzleBoxRepository->puzzleIdsOf($box), ...$newPuzzleIds]);
+        $this->puzzleBoxRepository->refresh($box);
     }
 
     /**
@@ -117,6 +114,7 @@ readonly final class PuzzleBoxContents
      *
      * @throws InvalidPuzzleBox a puzzle is named twice
      * @throws PuzzleNotFound
+     * @throws PuzzleIsStillSecret
      */
     public function lockedPuzzles(array $puzzleIds): array
     {
@@ -134,6 +132,13 @@ readonly final class PuzzleBoxContents
 
         if (count($puzzles) !== count($puzzleIds)) {
             throw new PuzzleNotFound();
+        }
+
+        // Like an approval, an edit or a merge: a puzzle a competition keeps secret waits for its reveal
+        foreach ($puzzles as $puzzle) {
+            if ($this->isPuzzleKeptSecret->byId($puzzle->id->toString())) {
+                throw new PuzzleIsStillSecret($puzzle->id->toString());
+            }
         }
 
         return $puzzles;

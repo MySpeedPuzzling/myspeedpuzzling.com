@@ -142,6 +142,14 @@ final class PuzzleBoxHandlersTest extends KernelTestCase
         PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B]);
     }
 
+    public function testSeparateBoxesAreNotAnsweredAboutASecretPuzzleEither(): void
+    {
+        $this->database->executeStatement('UPDATE puzzle SET approved = false, hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id", ['id' => self::B]);
+
+        $this->expectException(PuzzleIsStillSecret::class);
+        $this->messageBus->dispatch(new ConfirmSeparatePuzzleBoxes(Uuid::uuid7(), PlayerFixture::PLAYER_ADMIN, [self::A, self::B]));
+    }
+
     public function testEditingKeepsThePlacesThatStay(): void
     {
         $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B, self::C]);

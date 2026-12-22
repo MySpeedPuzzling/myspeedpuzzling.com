@@ -50,7 +50,7 @@ readonly final class EditPuzzleBoxHandler
             throw new InvalidPuzzleBox('A box needs its puzzles - undo the box instead.');
         }
 
-        $this->contents->lock([...$this->puzzleBoxRepository->puzzleIdsOf($box), ...array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $message->places)]);
+        $this->contents->lock($box, array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $message->places));
         $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans);
         $itemsBefore = $this->puzzleBoxRepository->itemsOf($box);
         $before = PuzzleBoxDecisionLog::snapshot($box, $itemsBefore);

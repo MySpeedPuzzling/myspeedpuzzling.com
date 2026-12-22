@@ -37,7 +37,7 @@ readonly final class DeletePuzzleBoxHandler
     {
         $box = $this->puzzleBoxRepository->get($message->boxId);
         $moderator = $this->playerRepository->get($message->moderatorId);
-        $this->contents->lock($this->puzzleBoxRepository->puzzleIdsOf($box));
+        $this->contents->lock($box);
         $items = $this->puzzleBoxRepository->itemsOf($box);
 
         $this->decisionLog->record(

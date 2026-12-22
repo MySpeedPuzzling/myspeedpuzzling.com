@@ -77,7 +77,7 @@
   border: 1px solid $gray-300;
   background-color: #fff;
 
-  // The green tile says it, a tick beside every number would only crowd it
+  // A small bare tick in the corner beside the green: colour alone does not reach everybody
   &.is-solved {
     border-color: tint-color($success, 85%);
     background-color: tint-color($success, 85%);
@@ -85,7 +85,12 @@
   }
 
   .puzzle-box-solved {
-    display: none;
+    right: 0;
+    bottom: 0;
+    width: .875rem;
+    height: .875rem;
+    background: none;
+    color: inherit;
   }
 }
 

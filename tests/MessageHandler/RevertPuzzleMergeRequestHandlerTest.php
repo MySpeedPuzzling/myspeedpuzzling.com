@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\ConfirmSeparatePuzzleBoxes;
+use SpeedPuzzling\Web\Message\DeletePuzzleBox;
 use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
@@ -327,6 +328,18 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         $connection = $this->entityManager->getConnection();
         self::assertSame([PuzzleFixture::PUZZLE_500_05 => 'Second'], $connection->fetchAllKeyValue('SELECT puzzle_id, label FROM puzzle_box_item WHERE puzzle_box_id = :box AND label IS NOT NULL', ['box' => $boxId]));
         self::assertSame(3, $connection->fetchOne('SELECT puzzles_count FROM puzzle_box WHERE id = :box', ['box' => $boxId]));
+    }
+
+    public function testAPlaceWhoseBoxIsGoneIsReportedAsNotRestored(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [PuzzleFixture::PUZZLE_500_04, PuzzleFixture::PUZZLE_500_05, PuzzleFixture::PUZZLE_500_02]);
+        $mergeRequestId = $this->merge('Merged');
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new DeletePuzzleBox($boxId, PlayerFixture::PLAYER_ADMIN));
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(mergeRequestId: $mergeRequestId, adminId: PlayerFixture::PLAYER_ADMIN, survivorPuzzleId: PuzzleFixture::PUZZLE_500_04));
+
+        self::assertSame('1', $this->entityManager->getConnection()->fetchOne("SELECT details::jsonb -> 'notRestored' ->> 'puzzleBoxItems' FROM puzzle_moderation_decision WHERE merge_request_id = :id AND action = 'merge_request_reverted'", ['id' => $mergeRequestId]));
     }
 
     public function testRevertingTwiceIsRefused(): void

@@ -3,8 +3,8 @@
    pictures are backgrounds on purpose - the page's own picture stays the only candidate for search engines.
 
    box: PuzzleBoxView, puzzle_id, puzzle_statuses: UserPuzzleStatuses, return, return_title #}
-{# A box of numbers marks the day itself - "5 of 23" over a marked 6 (a day nobody added yet) would only confuse #}
-{% set number = box.showsPictures ? box.numberOf(puzzle_id) : null %}
+{# A box of numbers marks the day itself - "5 of 23" over a marked 6 (a day nobody added yet) would only confuse, and neither would "1 of 1" say anything #}
+{% set number = box.showsPictures and box.count > 1 ? box.numberOf(puzzle_id) : null %}
 <nav class="puzzle-box" aria-label="{{ box.name }}: {{ 'puzzle_box.title'|trans({'%count%': box.count}) }}">
     <div class="puzzle-box-head">
         <i class="bi bi-box-seam" aria-hidden="true"></i>

@@ -8,8 +8,8 @@
  *   result to my profile" comes with part B.
  * - **Test my microphone** (mic_level.js): opens it, a level bar for 10 s, closes it - nothing is sent. The tap also asks
  *   the system for the permission now, so the question does not come in the lounge.
- * - **Where**: Get ready (`checklist`) shows it open; the lobby (`waiting`) folds it behind "Change my settings" - the
- *   device stays ready (a puzzler who went back to the checklist would drop out of "96 of 150 are ready" and could miss
+ * - **Where**: Get ready (`checklist`) and the lobby (`waiting`) fold it behind "Change my settings" (Get ready since
+ *   2026-12-21: the defaults are right for nearly everyone) - in the lobby the device stays ready (a puzzler who went back to the checklist would drop out of "96 of 150 are ready" and could miss
  *   the start).
  * - **Which device** (compete_flow.js deviceLook(), never a rule of its own): a device that only films sees no switches
  *   (`look` camera); the Done button of a pairing and the simple timer see them.
@@ -214,7 +214,9 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
             return;
         }
 
-        const folded = screen === 'waiting';
+        // Folded on Get ready too (2026-12-21): the defaults are right for nearly everyone, and four controls more on the
+        // most stressful screen only hid "I'm ready"
+        const folded = SCREENS.includes(screen);
         parts.toggle.hidden = !folded;
         parts.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         parts.body.hidden = folded && !open;
@@ -262,7 +264,7 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
                 parts = build();
             }
 
-            // The lobby starts folded every time it comes - a test still listening closes with it
+            // Each screen starts folded every time it comes - a test still listening closes with it
             if (changedScreen) {
                 open = false;
                 stopTest();

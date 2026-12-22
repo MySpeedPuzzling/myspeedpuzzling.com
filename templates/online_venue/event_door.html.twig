@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{#
+    An event's own online venue door (OnlineEventDoorController, venue.md §3 "As built: the door"): "Same as the venue"
+    or a door of its own, with the venue's switches. Variables: competition, venue, door (the event's door now),
+    venue_door, own (bool), presets, remember_days, back_url, csrf_token_id.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.door_settings.event_title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
+        {label: 'online_rounds.links.title'|trans, url: back_url},
+        {label: 'online_venue.door_settings.event_title'|trans},
+    ]}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: 'online_rounds.links.title'|trans}) }}
+
+    <div class="mng pb-4" data-online-event-door>
+        {% embed 'organizer/_header.html.twig' with {
+            title: competition.name,
+            pill: null,
+            facts: ['/play/' ~ venue.slug],
+        } %}{% endembed %}
+
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'online_venue.door_settings.event_title'|trans, help: 'online_venue.door_settings.event_help'|trans}, with_context: false) }}
+            <div class="mng-card">
+                <form method="post" action="{{ path('online_event_door', {competitionId: competition.id}) }}" data-online-event-door-form>
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    {{ include('online_venue/_door_fields.html.twig', {door: door, presets: presets, remember_days: remember_days, id_prefix: 'event-door', venue_choice: true, venue_chosen: not own, venue_door: venue_door}, with_context: false) }}
+                    <button type="submit" class="btn btn-primary" data-online-event-door-save>{{ 'online_venue.settings.save'|trans }}</button>
+                </form>
+            </div>
+        </section>
+    </div>
+{% endblock %}

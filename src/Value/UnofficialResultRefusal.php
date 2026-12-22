@@ -29,6 +29,8 @@ enum UnofficialResultRefusal: string
     case ResultInvalid = 'result_invalid';
     case TooManyNames = 'too_many_names';
     case PhotoUnreadable = 'photo_unreadable';
+    // The event's online venue door wants a MySpeedPuzzling account (VenueDoorPolicy::$accountRequired)
+    case AccountRequired = 'account_required';
 
     public function translationKey(): string
     {

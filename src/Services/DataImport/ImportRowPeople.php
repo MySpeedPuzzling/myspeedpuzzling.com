@@ -117,6 +117,48 @@ readonly final class ImportRowPeople
     }
 
     /**
+     * The people an unlisted result keeps - guests, every one of them (docs/features/data-import/people.md) - without
+     * the importing player themself, and the kind that goes with who is left - read like of() reads it. Their own code as
+     * the only partner changes nothing: a pair never becomes solo on an assumption (typeWithout()), and an unlisted
+     * result has nobody to ask.
+     *
+     * @param array<mixed> $people as the file writes them, or as the unlisted result kept them
+     *
+     * @return array{people: list<string>, type: PuzzlingType}
+     */
+    public function guestsWithoutMe(DataImportRow $row, array $people, PuzzlingType $type): array
+    {
+        $texts = [];
+
+        foreach ($people as $person) {
+            $text = is_string($person) ? ImportPersonText::of($person) : null;
+
+            if ($text !== null) {
+                $texts[$text->key] ??= $person;
+            }
+        }
+
+        $guests = $texts;
+        $meByWord = true;
+
+        foreach ($this->personRepository->ofImportByKeys($row->import, array_map(strval(...), array_keys($texts))) as $key => $person) {
+            if ($person->choice === ImportPersonChoice::Me) {
+                $meByWord = $meByWord && $person->decidedHow === ImportPersonDecidedHow::Player;
+                unset($guests[$key]);
+            }
+        }
+
+        if (count($guests) === count($texts) || ($guests === [] && $meByWord === false)) {
+            return ['people' => ImportRowAdder::people($people), 'type' => $type];
+        }
+
+        return [
+            'people' => ImportRowAdder::people(array_values($guests)),
+            'type' => self::typeWithout($type, count($texts), count($guests)),
+        ];
+    }
+
+    /**
      * Solo, pair or team once "me" is left out of the people: a file that writes "Jan & Ana" for a pair of the
      * importing Jan names two people, and its kind was counted from them (ImportRowParser) - it is a pair, not a
      * team. Only a kind that was the count of the named people moves with them; a kind a column said stays.

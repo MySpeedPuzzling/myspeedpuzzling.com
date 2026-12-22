@@ -10,7 +10,9 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 ## Principles
 - **The draft is the wizard's state.** The first save creates a real draft (`AddCompetition` / `AddCompetitionSeries`
   with `isDraft: true`); every later step writes through the existing messages. No wizard storage: the step to resume
-  is derived from the draft's data (`EventWizardSteps::of()` → `firstNotDone()`), `event_wizard_continue` /
+  is derived from the draft's data (`EventWizardSteps::of()` → `firstNotDone()`; Extras is done once any row it writes
+  is on - `GetEventWizardState` `extras_on`, online timing, standings and table names included since the demo
+  rehearsal of 2026-12-21, which showed "4 Extras later" after Online timing was switched on), `event_wizard_continue` /
   `event_wizard_series_continue` send a draft there ("Continue setting up" on the edit page, the draft banner, "You
   organize").
 - **Ask only what cannot be inferred** (smart forms): the round's start = the event's date + start time in the zone of
@@ -66,7 +68,7 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 | Entry `event_wizard` (`/{_locale}/new-event`) | "What do you want to add?" an event that already happened (Backfill) / one round / several rounds / a regular series / a league / something else (→ calendar path), nothing preselected, Continue appears with an answer; above it the unfinished work and the player's series; "Copy one of your events" (no drafts) → Duplicate form | - |
 | Calendar ("Something else", 2026-11-18) | Basics → Review | Basics (`?path=calendar`) creates the draft alone - no round, no start time; "What kind of event" asked up front and required, never "Competition"; an online event may stay undated (ongoing), in person needs its day. See "Calendar path" |
 | One round | Basics → Puzzle & format → Extras → Review | Basics creates the draft **and its round** (hidden `draftId` makes a double submit idempotent); Puzzle: category, limit, puzzle(s) (catalogue or new), secret + reveal (automatic / when I start the stopwatch - with optional "Minutes after the stopwatch start", the round's `stopwatchRevealDelayMinutes` via `EditCompetitionRound`, also on the Puzzles grid for the rounds that get a stopwatch puzzle / manual), pick K of N |
-| Several rounds | Basics → Structure → Puzzles → Extras → Review | Basics without a start time. "Do competitors qualify for later rounds?" is asked here only. Structure templates "Qualification" (stages, top N go on) / "Every round counts" (solo/pairs/teams counts, add up per category) - a GET form listing the generated rounds, each with its name, day (prefilled only for a one-day event) and time (empty, required); "Create the rounds" (POST, the template's answer re-read from the query string) writes rounds + starts + steps/standings in one transaction and goes on to Puzzles - a missing start or one outside the event's days is a row error (422), nothing written before (no rounds with made-up starts in between); then the editable table; read-only once any entry, result or stopwatch run exists (re-checked under the lock). Stages → advancement steps, "add up" → one standing per category (`StandingsPerCategory`, never published). Puzzles grid: one row per round, one secret switch, a row error for a puzzle twice in one round; rounds of one category may share a puzzle (S2) - the grid says "Same puzzle as <round>" under a saved one |
+| Several rounds | Basics → Structure → Puzzles → Extras → Review | Basics without a start time. "Do competitors qualify for later rounds?" is asked here only. Structure templates "Qualification" (stages, top N go on) / "Every round counts" (solo/pairs/teams counts, add up per category) - a GET form listing the generated rounds, each with its name, day (prefilled only for a one-day event) and time (empty, required); "Create the rounds" (POST, the template's answer re-read from the query string) writes rounds + starts + steps/standings in one transaction and goes on to Puzzles - a missing start or one outside the event's days is a row error (422), nothing written before (no rounds with made-up starts in between); then the editable table; read-only once any entry, result or stopwatch run exists (re-checked under the lock). Stages → advancement steps, "add up" → one standing per category (`StandingsPerCategory`, never published). Puzzles grid: one row per round, one secret switch, a row error for a puzzle twice in one round; rounds of one category may share a puzzle (S2) - the grid says "Same puzzle as <round>" under a saved one; a row's "The automatic reveal of this round: 22:40" stands only while that round is revealed automatically (its own choice under "Change for this round", else the switch above - server and `event_wizard_puzzles_controller.js` alike, since the demo rehearsal of 2026-12-21) |
 | Backfill (WB) | The event → Puzzles → Link my results → Done | see "Backfill" below - submitted at once, never a draft |
 | Series | Series Basics → Dates and rounds → Review | rule (weekly / Nth weekday / picked days, `EditionsPreview` shared with "Add several dates"), "Rounds on each date" (one or more rounds, each with who competes, start, limit) then each date's own rounds in the list, or none (see "Each date's rounds"); re-sending creates nothing twice; the rule fills the series' "When it happens" in the creator's language while it is empty ("Third Saturday of the month at 7:00 PM", picked days: "At 7:00 PM on each date" - `SeriesScheduleText`, `CompetitionSeries::scheduleFromDatesRule()`, also on "Add the next dates"; a typed text is never replaced); Publish publishes the series and its draft dates. Series page: "Add the next dates" (prefilled from the last dates) and a quick "Add puzzle" per date |
 | League (WIZ, 2026-12) | Name and players → Where and when → How results add up → Puzzles → Teams → Check and publish | its own wizard (`LeagueWizardStep`, `src/Controller/LeagueWizard/`), see "A league" below; `EventWizardPath::League` has no event wizard steps |
@@ -91,6 +93,8 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   puzzles, the judges, the dates or the teams that are missing, and sharing the public page or publishing the draft. All of
   it is read from the data, the address can be opened again. The edit page still opens its checklist once after Publish.
   An online series with rounds has a button to "Online timing for all dates" beside "Manage" (venue-parts.md "As built: season").
+  With an online venue's check-in address (2026-12-21) its card stands right under the head, its Copy is the page's solid
+  button and the things follow in a card of their own, every one an outline ("Manage" too).
 - "Finish later" is offered from the moment there is a draft (not on a new event's Basics), also on Extras.
 - A day in the past is said on Basics ("Did the event already happen?" with the link to that path) and can be saved. "Add
   the next dates" starts today at the earliest, and a list whose answers changed since offers "Update the list of dates"
@@ -247,6 +251,12 @@ names the row), the event re-read from the database (`EntityManager::refresh`: t
 request's memory otherwise). The composite holds the event's participants lock and the referees' and displays' keys its
 nested messages take (`SerializedByLocks` - `LockUntilCommittedMiddleware` takes every key, sorted, until the commit).
 No Extras for a series - every feature belongs to a date.
+**An online event's Extras** (2026-12-21, host quick wins): Online timing first; Registration on MySpeedPuzzling and
+"Registration or results elsewhere" folded under "More options" (`data-event-wizard-more-options`, open while one is on
+or the step was refused; a field the browser refuses before sending - capacity 0, a bad link - opens it too, through
+`wizard_step_controller.js`'s `invalid` listener, so Continue never does nothing); the referees row stays in the form but is hidden while the event has no referee and it is
+off; no note about table numbers, and Review leaves out "Same table for a whole championship". Online timing still
+starts off (unchanged default). In person: as before.
 An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)
 or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `EnableOnlineRound` per round, the camera's
 settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
@@ -424,8 +434,8 @@ N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse reme
 
 **The list fits the event** (2026-12-12, organiser-guide screenshots): an online event (`GetReadyFacts::$isOnline` =
 `EventIsOnline` - an edition by its series) gets no judges suggestion (judges added anyway still show as done), no name
-tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round with "Start timer""
-(`StartTimerTip`, order 85, until the first online round's stopwatch is started or scheduled). **One test run**:
+tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round in the Control room"
+(`StartTimerTip`, order 85, its link the round's control room - since 2026-12-21, before the Round Stopwatch with "Start timer"; until the first online round's stopwatch is started or scheduled). **One test run**:
 `StopwatchTestRunTip` stays away while `OnlineTestRunTip::applies()`; the online tip's note then says to leave "Reveal"
 unticked when a round has a secret puzzle (`online_test_run_note_secret`). Page names as the UI says them: "Stopwatch
 screen" (the displays of kind `screen` - the wizard's Extras row, its Review line and the tip), "Reveal" quoted as the

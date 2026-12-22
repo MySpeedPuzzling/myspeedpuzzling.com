@@ -226,6 +226,9 @@ return static function (ContainerConfigurator $configurator): void {
     // hop, and what every host resolves to (static, like the SNS mock)
     $services->set('data_import.google_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\GoogleSheetHttpMock::class, 'client']);
+    // A player's Puzzle Tracker photos (ImportPhotoFile) never leave the process either
+    $services->set('data_import.photo_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\ImportPhotoHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses::class);
     $services->alias(\SpeedPuzzling\Web\Services\DataImport\HostAddresses::class, \SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses::class);
 

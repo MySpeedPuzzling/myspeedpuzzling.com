@@ -2,8 +2,9 @@
 
 {#
     The join page when nobody can join (OnlineJoinController): state = an OnlineJoinRefusal value (link_off,
-    round_not_open, joining_closed, registration_closed, already_joined, not_online), competition (null for a dead
-    link - nothing of the event is shown), known (the visitor's participant, when this browser knows them). Friendly,
+    round_not_open, joining_closed, registration_closed, already_joined, not_online, account_required, list_only),
+    competition (null for a dead link - nothing of the event is shown), known (the visitor's participant, when this
+    browser knows them), login_url (account_required only: sign in, back to the link). Friendly,
     one card, no event details for a dead link.
 #}
 
@@ -27,6 +28,9 @@
             <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-door-closed fs-1"></i></span>
             <h1 class="h4">{{ ('online_join.state.' ~ state ~ '.title')|trans }}</h1>
             <p class="mb-0">{{ ('online_join.state.' ~ state ~ '.line')|trans }}</p>
+            {% if login_url|default(null) is not null %}
+                <a href="{{ login_url }}" class="btn btn-primary mt-3" data-online-join-sign-in>{{ 'online_join.sign_in'|trans }}</a>
+            {% endif %}
         </section>
     </div>
 {% endblock %}

@@ -71,7 +71,7 @@ final class OnlineBoardTest extends KernelTestCase
 
         self::assertSame('running', $board['status']);
         // Olivia's phone said ready (the fixture's device.ready), Arthur's never
-        self::assertSame(['total' => 2, 'ready' => 1, 'finished' => 2, 'unfinished' => 0, 'puzzling' => 0], $board['counts']);
+        self::assertSame(['total' => 2, 'ready' => 1, 'joined' => 1, 'finished' => 2, 'unfinished' => 0, 'puzzling' => 0], $board['counts']);
         self::assertSame([
             ['ids' => [OnlineRoundsFixture::PARTICIPANT_ANONYMOUS], 'state' => 'official', 'place' => 1, 'seconds' => 900, 'pieces' => null],
             ['ids' => [OnlineRoundsFixture::PARTICIPANT_CONNECTED], 'state' => 'just_now', 'place' => 2, 'seconds' => 1000, 'pieces' => null],
@@ -155,7 +155,22 @@ final class OnlineBoardTest extends KernelTestCase
         self::assertSame(['ids' => [$other->participant->id->toString()], 'state' => 'unfinished', 'place' => 2], array_intersect_key($board['rows'][1], ['ids' => 0, 'state' => 0, 'place' => 0]));
         self::assertNull($board['rows'][1]['seconds']);
         self::assertIsInt($board['rows'][1]['pieces']);
-        self::assertSame(['total' => 3, 'ready' => 1, 'finished' => 1, 'unfinished' => 1, 'puzzling' => 1], $board['counts']);
+        // Tina's phone reported the pieces: joined, never ready
+        self::assertSame(['total' => 3, 'ready' => 1, 'joined' => 2, 'finished' => 1, 'unfinished' => 1, 'puzzling' => 1], $board['counts']);
+    }
+
+    /**
+     * A pair / team round has an entry per pair / team: the answer says so, so the lobby never says "1 of 6 people" for
+     * pairs (demo rehearsal 2026-12-21)
+     */
+    public function testAPairsRoundCountsItsPairsATeamsRoundItsTeams(): void
+    {
+        $connection = $this->entityManager()->getConnection();
+
+        foreach (['duo' => 'pairs', 'team' => 'teams'] as $category => $unit) {
+            $connection->executeStatement('UPDATE competition_round SET category = :category WHERE id = :id', ['category' => $category, 'id' => self::ROUND]);
+            self::assertSame($unit, $this->fresh()['unit'], $category);
+        }
     }
 
     public function testTheAnswerHoldsParticipantIdsOnlyNeverANameOrAPlayer(): void
@@ -172,7 +187,9 @@ final class OnlineBoardTest extends KernelTestCase
             self::assertStringNotContainsStringIgnoringCase($never, $json);
         }
 
-        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'rows', 'didNotStart'], array_keys($board));
+        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'unit', 'rows', 'didNotStart'], array_keys($board));
+        // A solo round counts people (a pairs round its pairs - testAPairsRoundCountsItsPairs())
+        self::assertSame('people', $board['unit']);
 
         foreach ($board['rows'] as $row) {
             self::assertSame(['ids', 'state', 'place', 'seconds', 'pieces'], array_keys($row));
@@ -215,7 +232,7 @@ final class OnlineBoardTest extends KernelTestCase
     /**
      * @phpstan-impure
      *
-     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
+     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, joined: int, finished: int, unfinished: int, puzzling: int}, unit: string, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
      */
     private function fresh(): array
     {

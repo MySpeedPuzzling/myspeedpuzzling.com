@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\LostStudioGuests;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioGuestsLeftAlone;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -40,7 +41,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * every participant's latest one, its status as of now) - read by the studio page and by the control room's console
  * while video is on. Who reads it also ends the guests who are gone (LostStudioGuests) - `ended` with
  * `connectionLostAtMs`. JSON on the official results API's rules (OnlineOrganiserApi); `video_unavailable` 409 without
- * live video.
+ * live video. The studio page's read (`?page=studio`) is the sign of a host in the studio (StudioGuestsLeftAlone).
  */
 final class OnlineStudioController extends AbstractController
 {
@@ -51,6 +52,7 @@ final class OnlineStudioController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly GetStudioInvites $getStudioInvites,
         private readonly LostStudioGuests $lostStudioGuests,
+        private readonly StudioGuestsLeftAlone $studioGuestsLeftAlone,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -117,6 +119,11 @@ final class OnlineStudioController extends AbstractController
 
         $now = $this->clock->now();
         $round = $access['round'];
+
+        // The host's studio page itself (its own address), never the control room's console: a host in the studio
+        if ($request->query->get('page') === 'studio') {
+            $this->studioGuestsLeftAlone->hostLooked($round->id->toString());
+        }
         $invites = $this->getStudioInvites->latestOfRound($round->id->toString(), $now);
         $joinedAtMs = [];
 

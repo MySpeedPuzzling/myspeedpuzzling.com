@@ -8,6 +8,7 @@ use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Results\PlayerStatsSnapshot;
 
 /**
@@ -94,6 +95,9 @@ readonly class GetPlayerStatsSnapshot
         // An unfinished result is not a solve and earns no achievement progress (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
         $soloCountsAsSolve = CountsAsSolve::condition('solo');
+        // A piece count is its class, like in every filter: a 504-piece box is a 500-piece puzzle (PiecesRange::CLASSES)
+        $soloIs500 = PiecesRange::sqlWithinClasses('solo_puzzle.pieces_count', [500]);
+        $is1000 = PiecesRange::sqlWithinClasses('p.pieces_count', [1000]);
 
         $sql = <<<SQL
 WITH competitor_events AS (
@@ -109,7 +113,7 @@ solo_500_per_puzzle AS (
       AND solo.puzzling_type = 'solo'
       AND solo.suspicious = false
       AND {$soloCountsAsSolve}
-      AND solo_puzzle.pieces_count = 500
+      AND {$soloIs500}
     GROUP BY solo.puzzle_id
 )
 SELECT
@@ -128,7 +132,7 @@ SELECT
     MIN(pst.seconds_to_solve) FILTER (
         WHERE pst.puzzling_type = 'solo'
           AND pst.seconds_to_solve IS NOT NULL
-          AND p.pieces_count = 1000
+          AND {$is1000}
     ) AS best_1000_solo_seconds,
     (SELECT COALESCE(MAX(solves), 0) FROM solo_500_per_puzzle) AS muscle_memory_solves,
     (SELECT COALESCE(MAX(unboxed_solves), 0) FROM solo_500_per_puzzle) AS muscle_memory_unboxed_solves,
@@ -334,6 +338,8 @@ SQL;
 
     private function best500PieceSoloSeconds(string $playerId): null|int
     {
+        $is500 = PiecesRange::sqlWithinClasses('p.pieces_count', [500]);
+
         $sql = <<<SQL
 SELECT MIN(pst.seconds_to_solve)
 FROM puzzle_solving_time pst
@@ -342,7 +348,7 @@ WHERE pst.player_id = :playerId
   AND pst.puzzling_type = 'solo'
   AND pst.suspicious = false
   AND pst.seconds_to_solve IS NOT NULL
-  AND p.pieces_count = 500
+  AND {$is500}
 SQL;
 
         $value = $this->database->executeQuery($sql, ['playerId' => $playerId])->fetchOne();

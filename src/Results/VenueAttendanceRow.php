@@ -34,8 +34,13 @@ readonly final class VenueAttendanceRow
         // The account picked for this place said yes after somebody else had come to it: the organiser decides on the
         // participants sheet (AnswerCompetitionJoinInviteHandler)
         public bool $accountAsks = false,
+        // How they got in (venue.md §3 "As built: the door"): a VenueCheckInVia value, VIA_PERSONAL_LINK, or null (not
+        // in, or a check-in from before the door's switches)
+        public null|string $cameVia = null,
     ) {
     }
+
+    public const string VIA_PERSONAL_LINK = 'personal_link';
 
     /**
      * Checked in themselves, or somebody who did brought them along

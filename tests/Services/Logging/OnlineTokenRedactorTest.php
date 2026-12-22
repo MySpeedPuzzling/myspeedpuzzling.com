@@ -57,6 +57,12 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the same in Czech' => ['/resit-predem/' . self::TOKEN, '/resit-predem/[redacted]'];
         yield 'its Czech wait page, URL-encoded' => ['/login?return=%2Fresit-predem%2Fcekani%2F' . self::TOKEN, '/login?return=%2Fresit-predem%2Fcekani%2F[redacted]'];
         yield 'another join path' => ['/en/join-us/' . self::TOKEN, '/en/join-us/' . self::TOKEN];
+        // The venue's QR code (VenueDoorKeys): its key in the address, wherever the address stands
+        yield 'the venue QR address' => ['https://myspeedpuzzling.com/play/riverbend?k=' . self::TOKEN, 'https://myspeedpuzzling.com/play/riverbend?k=[redacted]'];
+        yield 'the venue QR key after another parameter' => ['/en/play/riverbend?event=x&k=' . self::TOKEN, '/en/play/riverbend?event=x&k=[redacted]'];
+        yield 'the venue QR address URL-encoded' => ['/login?return=%2Fen%2Fplay%2Friverbend%3Fk%3D' . self::TOKEN, '/login?return=%2Fen%2Fplay%2Friverbend%3Fk%3D[redacted]'];
+        yield 'the venue QR address encoded twice' => ['/login?return=%2Fx%3Freturn%3D%252Fplay%252Friverbend%253Fk%253D' . self::TOKEN, '/login?return=%2Fx%3Freturn%3D%252Fplay%252Friverbend%253Fk%253D[redacted]'];
+        yield 'another parameter ending in k' => ['/en/puzzle?pack=' . self::TOKEN, '/en/puzzle?pack=' . self::TOKEN];
     }
 
     #[DataProvider('texts')]
@@ -166,11 +172,48 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('device [redacted], its number [redacted]', $redactor->redact('device AnonymousTestCupToken3.0123456789abcdef, its number AnonymousTestCupToken3'));
 
+        // The door's two: the QR code's key and the remembered device (its whole value and its signature)
+        $known = '0194e7a2-0000-7000-8000-000000000001.1797000000.0123456789abcdef0123456789abcdef';
+        $door = new RequestStack();
+        $doorRequest = Request::create('/en/play/riverbend', 'POST', cookies: [OnlineVenueCookie::KEY_NAME => 'DxrKeyxfRiverbend12345', OnlineVenueCookie::KNOWN_NAME => $known]);
+        $doorRequest->attributes->set('_route', 'online_venue_page');
+        $door->push($doorRequest);
+        $doorRedactor = new OnlineTokenRedactor($door);
+        self::assertSame('key [redacted]', $doorRedactor->redact('key DxrKeyxfRiverbend12345'));
+        self::assertSame('cookie [redacted]', $doorRedactor->redact('cookie ' . $known));
+        self::assertSame('sig [redacted]', $doorRedactor->redact('sig 0123456789abcdef0123456789abcdef'));
+
         $elsewhere = new RequestStack();
         $hub = Request::create('/en/hub', cookies: $cookies);
         $hub->attributes->set('_route', 'hub');
         $elsewhere->push($hub);
         self::assertSame('code ' . self::TOKEN, (new OnlineTokenRedactor($elsewhere))->redact('code ' . self::TOKEN));
+    }
+
+    /**
+     * `?k[]=x`, `msp_venue[]=…`, `code[]=…`: arrays where a string belongs - the request itself is a 400, and its log line
+     * must still be written (InputBag::get() would throw inside the logging), with the real secrets beside them redacted
+     */
+    public function testArraysWhereASecretBelongsNeitherBreakNorLeak(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/play/riverbend?k[]=x', 'POST', ['code' => ['abc 234']], cookies: [
+            OnlineVenueCookie::NAME => ['AnonymousTestCupToken2'],
+            OnlineVenueCookie::KNOWN_NAME => ['a.b.c'],
+            OnlineVenueCookie::DEVICE_NAME => ['x'],
+            OnlineVenueCookie::WAIT_NAME => self::TOKEN,
+        ]);
+        $request->attributes->set('_route', 'online_venue_page');
+        $requestStack->push($request);
+        $redactor = new OnlineTokenRedactor($requestStack);
+
+        self::assertSame('wait [redacted], array AnonymousTestCupToken2', $redactor->redact('wait ' . self::TOKEN . ', array AnonymousTestCupToken2'));
+
+        $pair = new RequestStack();
+        $pairRequest = Request::create('/en/pair', 'POST', ['code' => ['abc 234']], cookies: [OnlineJoinCookie::NAME => ['x']]);
+        $pairRequest->attributes->set('_route', 'online_pair_page');
+        $pair->push($pairRequest);
+        self::assertSame('code abc 234', (new OnlineTokenRedactor($pair))->redact('code abc 234'));
     }
 
     public function testTokensFoundInPathsAreKnownEverywhere(): void

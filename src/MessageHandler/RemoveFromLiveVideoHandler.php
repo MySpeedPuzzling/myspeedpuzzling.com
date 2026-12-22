@@ -37,7 +37,19 @@ readonly final class RemoveFromLiveVideoHandler
         $removed = 0;
         $failed = 0;
 
-        foreach ($this->liveVideoMemberRepository->ofParticipants($message->participantIds) as $member) {
+        $members = $this->liveVideoMemberRepository->ofParticipants($message->participantIds);
+
+        if ($message->scope !== null && ($message->hostIdentities !== [] || $message->everybody)) {
+            $members = [...$members, ...$this->liveVideoMemberRepository->ofScope($message->scope, $message->everybody ? null : $message->hostIdentities)];
+        }
+
+        $byId = [];
+
+        foreach ($members as $member) {
+            $byId[$member->id->toString()] = $member;
+        }
+
+        foreach ($byId as $member) {
             if ($message->scope !== null && $member->room->scope !== $message->scope) {
                 continue;
             }

@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CommunityPulse;
 use SpeedPuzzling\Web\Results\CommunityPulsePuzzle;
 use SpeedPuzzling\Web\Results\CommunityPulseSolve;
+use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
@@ -193,7 +194,7 @@ SQL;
      */
     private static function fastestQuery(string $inWindow, string $named, string $columns): string
     {
-        $fastestPieces = self::FASTEST_PIECES;
+        $withinFastestPieces = PiecesRange::sqlWithinClasses('puzzle.pieces_count', [self::FASTEST_PIECES]);
         $floor = self::FASTEST_FLOOR_SECONDS;
         $candidates = self::FASTEST_CANDIDATES;
         $minTimes = self::FASTEST_PUZZLE_MIN_TIMES;
@@ -210,7 +211,7 @@ WITH candidate AS MATERIALIZED (
         AND {$named}
         AND pst.seconds_to_solve >= {$floor}
         AND pst.tracked_at <= CAST(:settledBefore AS timestamp)
-        AND puzzle.pieces_count = {$fastestPieces}
+        AND {$withinFastestPieces}
         AND player.ranking_opted_out = false
         AND NOT EXISTS (
             SELECT 1 FROM suspicious_time_case stc WHERE stc.time_id = pst.id AND stc.status IN (:openCases)

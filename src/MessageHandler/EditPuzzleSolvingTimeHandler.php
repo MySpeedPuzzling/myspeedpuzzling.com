@@ -254,8 +254,11 @@ readonly final class EditPuzzleSolvingTimeHandler
             $puzzlingTeam?->nameIfUnnamed($currentPlayer, $message->teamName, $this->clock->now());
         }
 
-        // Several people can now change one result, so the others get told who did
-        if (count($membersBeforeEdit) > 1 || $solvingTime->team !== null) {
+        // Several people can now change one result, so the others get told who did - once for all of them when many
+        // results get their people at once (TellAboutSharedResults)
+        $toldTogether = $message->othersToldTogether && count($membersBeforeEdit) === 1;
+
+        if ($toldTogether === false && (count($membersBeforeEdit) > 1 || $solvingTime->team !== null)) {
             $solvingTime->recordGroupEdit($currentPlayer, $membersBeforeEdit);
         }
 

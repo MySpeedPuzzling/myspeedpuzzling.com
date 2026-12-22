@@ -7,22 +7,27 @@ namespace SpeedPuzzling\Web\Services\Stage;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineSlide;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
+use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
+use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * What a host's stage page reads (`online_stage_state`, venue-parts.md §3): the day's stage as the pages see it (the
  * preview - OnlineStageView), the number of the state a click is made on, the whole deck of slides (held-back ones too -
- * hosts only), whether every round of the day started, and the host's own place: their id in the hall, on air, sharing.
+ * hosts only), whether the day's first round started, and the host's own place: their id in the hall, on air, sharing.
  *
  * @phpstan-import-type StageAnswer from OnlineStageView
  * @phpstan-import-type OnlineBoardAnswer from OnlineBoard
@@ -39,8 +44,12 @@ final readonly class StageHostView
         private StageDays $stageDays,
         private LoungeVenue $loungeVenue,
         private OnlineBoard $onlineBoard,
+        private LoungeWall $loungeWall,
+        private OnlineRoundRepository $onlineRoundRepository,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private StudioInviteRepository $studioInviteRepository,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -71,7 +80,7 @@ final readonly class StageHostView
             'live' => $stage !== null && $stage->live,
             'scene' => $stage?->scene->value,
             'slideId' => $stage?->slide?->id->toString(),
-            'started' => $this->stageDays->everyRoundStarted($day),
+            'started' => $this->stageDays->dayStarted($day),
             'slides' => array_map(fn (OnlineSlide $slide): array => [
                 'id' => $slide->id->toString(),
                 'url' => $this->slideFiles->url($slide->path),
@@ -90,9 +99,79 @@ final readonly class StageHostView
             // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
             // how long ago it was built - the page plays nobody by one too old
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
-            'results' => ($preview['scene'] ?? null) === StageScene::Results->value ? $this->results($day) : null,
+            'results' => in_array($preview['scene'] ?? null, [StageScene::Results->value, StageScene::Live->value], true) ? $this->results($day) : null,
+            // The Live scene's puzzle cameras as a finisher's phone has them (LoungeWall) - ids only, the page's `people` gives
+            // the video ids; none in any other scene. Off air too, though the phones get none then: a host checks Live before
+            // going on air (the page says Off air; these cameras are the control room's anyway)
+            'wall' => ($preview['scene'] ?? null) === StageScene::Live->value ? $this->wall($day) : [],
+            // The scene a host most likely wants now - one obvious button on the page, never switched by itself: Host before
+            // the start, Live while a round runs, Results once one ended
+            'suggested' => $this->suggested($day)->value,
+            'counts' => $this->countsOf($day),
+            'guests' => $this->guests($day, $preview['guests'] ?? []),
+            'maxGuests' => StageGuests::MAX,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
         ];
+    }
+
+    /**
+     * The people asked to the stage and those on it (§3 "People on the stage"): asked = waiting for their answer (with
+     * when the two minutes end), on the stage = shown now (StageGuests, the preview's list). A joined one no longer
+     * shown is left out - the next ask or answer ends it. Names are the organiser's, as on the moderation page.
+     *
+     * @param list<string> $shown
+     * @return list<array{inviteId: string, participantId: string, name: string, onStage: bool, expiresAtMs: null|int}>
+     */
+    private function guests(LoungeDay $day, array $shown): array
+    {
+        $now = $this->clock->now();
+        $guests = [];
+
+        foreach ($this->studioInviteRepository->openOnStage($day->roundIds()) as $invite) {
+            $participantId = $invite->participant->id->toString();
+            $status = $invite->statusAt($now);
+            $onStage = $status === StudioInviteStatus::Joined && in_array($participantId, $shown, true);
+
+            if ($status !== StudioInviteStatus::Invited && $onStage === false) {
+                continue;
+            }
+
+            $guests[] = [
+                'inviteId' => $invite->id->toString(),
+                'participantId' => $participantId,
+                'name' => $invite->participant->name,
+                'onStage' => $onStage,
+                'expiresAtMs' => $onStage ? null : RoundClock::milliseconds($invite->expiresAt()),
+            ];
+        }
+
+        return $guests;
+    }
+
+    /**
+     * Counts of the round that runs, else the last one started (§3 "Who sees what": "counts (ready, solving, finished)"),
+     * from its live board's `counts` - the same shared answer every phone reads (2 s): warm it costs a host's read no
+     * statement, cold its build (2 statements, measured 2026-12-21), which then serves every phone of the round. One line, worded on the server: before the start who is ready, while it runs who solves and
+     * who finished, after it who finished. Named after the round when the day has several. Null without a board.
+     */
+    public function countsOf(LoungeDay $day): null|string
+    {
+        $round = $day->roundNow($this->clock->now());
+        $board = $this->onlineBoard->of($round->id->toString());
+
+        if ($board === null) {
+            return null;
+        }
+
+        $counts = $board['counts'];
+        $finished = $counts['finished'] + $counts['unfinished'];
+        $line = match ($board['status']) {
+            RoundClock::RUNNING => $this->translator->trans('online_stage.counts.running', ['%solving%' => $counts['puzzling'], '%finished%' => $finished, '%total%' => $counts['total']]),
+            RoundClock::ENDED => $this->translator->trans('online_stage.counts.ended', ['%finished%' => $finished, '%total%' => $counts['total']]),
+            default => $this->translator->trans('online_stage.counts.before', ['%ready%' => $counts['ready'], '%total%' => $counts['total']]),
+        };
+
+        return count($day->rounds) > 1 ? $this->translator->trans('online_stage.counts.of_round', ['%round%' => $round->name, '%line%' => $line]) : $line;
     }
 
     /**
@@ -107,5 +186,33 @@ final readonly class StageHostView
         $board = $this->onlineBoard->of($round->id->toString());
 
         return $board === null ? null : ['round' => count($day->rounds) > 1 ? $round->name : null, 'board' => OnlineBoard::forPages($board)];
+    }
+
+    /**
+     * @return list<array{kind: string, id: string}>
+     */
+    private function wall(LoungeDay $day): array
+    {
+        $round = $day->roundNow($this->clock->now());
+
+        return $this->loungeWall->forHosts($round, $this->onlineRoundRepository->ofRound($round->id->toString()));
+    }
+
+    private function suggested(LoungeDay $day): StageScene
+    {
+        $now = $this->clock->now();
+        $ended = false;
+
+        foreach ($day->rounds as $round) {
+            $status = RoundClock::fromRound($round, $now)->status;
+
+            if ($status === RoundClock::RUNNING) {
+                return StageScene::Live;
+            }
+
+            $ended = $ended || $status === RoundClock::ENDED;
+        }
+
+        return $ended ? StageScene::Results : StageScene::Host;
     }
 }

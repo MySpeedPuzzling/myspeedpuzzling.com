@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\UnofficialResultAnswer;
 use SpeedPuzzling\Web\Value\UnofficialResultRefusal;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -113,6 +114,18 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         self::assertCount(1, $this->openRounds());
 
         self::assertSame(0, $this->rowCount());
+    }
+
+    public function testADoorForAccountsOnlyTakesNoTimeFromAGuest(): void
+    {
+        OnlineVenueScene::door($this->bus, VenueDoorPolicy::mostSecure());
+
+        self::assertSame(UnofficialResultRefusal::AccountRequired, $this->send(['Zoe Zed']));
+        self::assertSame(0, $this->rowCount());
+
+        // Guests welcome again: the same send is taken
+        OnlineVenueScene::door($this->bus, VenueDoorPolicy::balanced());
+        self::assertNull($this->send(['Zoe Zed']));
     }
 
     public function testSomebodyWithAResultInTheRoundSendsNone(): void

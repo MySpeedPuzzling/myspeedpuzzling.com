@@ -87,7 +87,8 @@
     object-fit: contain;
 }
 
-.compete-live-stage__video .compete-video-tile-name {
+.compete-live-stage__video .compete-video-tile-name,
+.compete-live-stage__puzzles .compete-video-tile-name {
     position: absolute;
     // A pill as wide as the name, in the corner (the strip's tiles stretch it over the whole width)
     right: auto;
@@ -189,6 +190,100 @@
     background: var(--compete-warn-bg);
     color: var(--compete-warn);
     font-size: 0.875rem;
+}
+
+// Live (venue-parts.md §3 "As built: Live"): like a video call - the hosts' cameras, the puzzle cameras of those still
+// solving and the live results. A phone: one column (hosts, 2 × 2 puzzles, results under them); from 768 px the results
+// beside the cameras and up to 3 × 3 puzzles. The card is wider than for the other scenes, never wider than its column.
+.compete-live-stage[data-scene="live"] {
+    max-width: 72rem;
+}
+
+.compete-live-stage[data-scene="live"] .compete-live-stage__main {
+    aspect-ratio: auto;
+    display: block;
+    background: var(--compete-surface);
+    overflow: visible;
+}
+
+.compete-live-stage__live {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "hosts" "puzzles" "results";
+    gap: 0.5rem;
+}
+
+.compete-live-stage__live > .compete-live-stage__video {
+    grid-area: hosts;
+    height: auto;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.compete-live-stage__live > .compete-live-stage__video .compete-video-tile,
+.compete-live-stage__puzzles .compete-video-tile {
+    aspect-ratio: 16 / 9;
+}
+
+.compete-live-stage__live > .compete-live-stage__video[hidden],
+.compete-live-stage__puzzles[hidden] {
+    display: none;
+}
+
+.compete-live-stage__puzzles {
+    grid-area: puzzles;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.compete-live-stage__live[data-puzzles="1"] .compete-live-stage__puzzles {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.compete-live-stage__puzzles .compete-video-tile {
+    position: relative;
+    min-width: 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: var(--compete-bg);
+}
+
+.compete-live-stage__puzzles video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.compete-live-stage__live-results {
+    grid-area: results;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.625rem;
+    background: var(--compete-bg);
+    color: var(--compete-text);
+}
+
+// The newest finish: a calm green mark, the row's words unchanged
+.compete-live-stage__result--newest {
+    margin: 0 -0.375rem;
+    padding-inline: 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--compete-ok-bg);
+    color: var(--compete-text);
+    font-weight: 700;
+}
+
+@media (min-width: 768px) {
+    .compete-live-stage__live {
+        grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+        grid-template-areas: "hosts results" "puzzles results";
+        align-items: start;
+    }
+
+    .compete-live-stage__live:is([data-puzzles="5"], [data-puzzles="6"], [data-puzzles="7"], [data-puzzles="8"], [data-puzzles="9"]) .compete-live-stage__puzzles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 // The lobby: the stage above the clock (§3) - elsewhere under the screen like every panel

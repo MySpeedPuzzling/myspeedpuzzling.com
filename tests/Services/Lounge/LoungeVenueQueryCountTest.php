@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Lounge;
 
 use Doctrine\DBAL\Connection;
-use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -17,12 +16,16 @@ use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlinePeopleSeen;
 use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * A viewer's venue read costs the same whatever the number of lounge cameras (venue-parts.md §4 "As built: F2", 150
@@ -37,6 +40,18 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
+        // The site's cache on the test's clock. The answers counted here live 1-3 s (SharedAnswers: the venue 1 s, the boards
+        // 2 s, the people's directory 3 s; OnlineAccessLight's round hashes 2 s). SharedAnswers checks an answer's age on the
+        // frozen clock, but the test's filesystem pool dropped the item by real time - one stored for N s is a miss from the
+        // wall clock's next second + N - 1 on, a millisecond later perhaps - so a read slower than that (a busy machine)
+        // built an answer again in its middle and came out with statements more. In memory on the clock nothing runs out
+        // unless the test moves the clock; the numbers stay exact. Never emptied between two requests of the kept kernel
+        // (reset() of the pool on the site forgets nothing either). Traced, as the test's pools are (the profiler asks)
+        self::getContainer()->set('cache.app', new TraceableAdapter(new class (0, true, 0, 0, self::getContainer()->get(ClockInterface::class)) extends ArrayAdapter {
+            public function reset(): void
+            {
+            }
+        }));
         $this->connection = self::getContainer()->get(Connection::class);
         // The round began half an hour ago (TestClock 12:00 UTC), its clock not running: the lounge is open
         $this->connection->executeStatement(
@@ -56,6 +71,9 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
         // Exactly: a statement more is a decision, not an accident
+        // 18 since the tables (F3): one statement for the open tables of the day (none here - their seats are a second one
+        // only when a table is open); 17 since who blocked the viewer comes with their other relations (one statement
+        // for blocks both ways - a block counts both ways at a table) instead of a read of its own for the cameras
         self::assertSame(17, $one, 'a venue read that builds the shared answer');
         self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
         self::assertSame(2, $presenceOfOne, 'presence: are the cameras\' pages there (one round), and which connection each of them is');
@@ -96,7 +114,72 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $statements = $this->statementsOfReads();
 
-        self::assertSame(['venue' => 10, 'people' => 14], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        // One less each since who blocked the viewer is read with their other relations (GetOnlinePeople::relationsOf())
+        self::assertSame(['venue' => 9, 'people' => 13], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * F3: with a table open the viewer sits at, the shared answer reads the tables and their seats (two statements, once a
+     * second for the whole day), the viewer's own table comes from it (nothing more for a warm read), and a read of the
+     * table's chat (`?table=`) checks the seat on the shared tables read before its chat statement
+     */
+    public function testTablesCostTheVenueTwoStatementsAndTheTablesChatAFew(): void
+    {
+        $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $statementsWithout = $this->statementsOfReads(['venue', 'people']);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = LiveVideoScope::hall($round)->value;
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $tableId = Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'Tea', false));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $tableId));
+        $statements = $this->statementsOfReads(['venue', 'lounge?table=' . $tableId, 'lounge', 'people']);
+        // `people` of a seated viewer names the others at their table (OnlinePeople::loungeMetBy()) from the shared answer the
+        // cameras of the lounge already read: a warm read costs nothing more, a cold one only the shared answer's tables read
+        self::assertSame(
+            ['people cold' => count($statementsWithout['people cold']) + 1, 'people warm' => count($statementsWithout['people warm'])],
+            ['people cold' => count($statements['people cold']), 'people warm' => count($statements['people warm'])],
+            (string) json_encode([$statementsWithout['people cold'], $statements['people cold']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+        );
+        unset($statements['people cold'], $statements['people warm']);
+        $counts = array_map(count(...), $statements);
+        // Exactly: the venue +1 cold (the seats of the open tables), +0 warm (the viewer's table comes from the shared answer);
+        // the table's chat = the hall's chat + 2 (the day's tables and their seats, for "does this person sit there")
+
+        self::assertSame(
+            ['venue cold' => count($statementsWithout['venue cold']) + 1, 'venue warm' => count($statementsWithout['venue warm']), 'lounge?table=' . $tableId . ' cold' => 14, 'lounge?table=' . $tableId . ' warm' => 12, 'lounge cold' => 12, 'lounge warm' => 10],
+            $counts,
+            (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+        );
+    }
+
+    /**
+     * A block counts both ways for a lounge camera, the Puzzle wall and the round's strip: who blocked the viewer is one
+     * statement per read, however many of those parts show somebody (a running round - Arthur solving, on the wall and
+     * the strip - and a lounge camera)
+     */
+    public function testWhoBlockedTheViewerIsAskedOncePerRead(): void
+    {
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $statements = $this->statementsOfReads();
+
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
+        $venue = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('"cameras":[{', $venue, 'No lounge camera - no test.');
+        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', $venue, 'Nobody on the wall - no test.');
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
+        self::assertStringContainsString('"strip":true', (string) $this->browser->getResponse()->getContent(), 'Nobody on the strip - no test.');
+
+        // Who blocked the viewer comes with their other relations (GetOnlinePeople::relationsOf(), since the tables - F3);
+        // a read of its own (blockersOf()) would be a second one
+        $blockersOf = static fn (array $sql): int => count(array_filter($sql, static fn (mixed $statement): bool => is_string($statement) && (str_contains($statement, 'FROM user_block WHERE blocked_id') || str_contains($statement, 'user_block.blocked_id = viewer.id'))));
+        self::assertSame(
+            ['venue cold' => 1, 'venue warm' => 1, 'people cold' => 1, 'people warm' => 1],
+            array_map($blockersOf, $statements),
+        );
     }
 
     /**
@@ -125,31 +208,35 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     }
 
     /**
+     * @param list<string> $paths
      * @return array<string, list<mixed>> "path cold|warm" => its statements
      */
-    private function statementsOfReads(): array
+    private function statementsOfReads(array $paths = ['venue', 'people']): array
     {
         $statements = [];
 
-        foreach (['venue', 'people'] as $path) {
-            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
-
-            // Warm: the shortest of three - the shared answers live a second, a busy computer may take longer between two reads
-            for ($read = 0; $read < 4; $read++) {
-                self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
-                self::getContainer()->get('doctrine.debug_data_holder')->reset();
-                $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
-                self::assertResponseIsSuccessful();
-                $sql = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
-                $name = $path . ($read === 0 ? ' cold' : ' warm');
-
-                if (!isset($statements[$name]) || count($sql) < count($statements[$name])) {
-                    $statements[$name] = $sql;
-                }
-            }
+        foreach ($paths as $path) {
+            // Cold: from nothing cached; warm: right after another read built the shared answers. One read each - never
+            // the cheapest of several, that would hide a statement only some reads need
+            self::getContainer()->get('cache.app')->clear();
+            $statements[$path . ' cold'] = $this->statementsOfOneRead($path);
+            $statements[$path . ' warm'] = $this->statementsOfOneRead($path);
         }
 
         return $statements;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function statementsOfOneRead(string $path): array
+    {
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        self::getContainer()->get('doctrine.debug_data_holder')->reset();
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
+        self::assertResponseIsSuccessful();
+
+        return array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
     }
 
     /**
@@ -260,32 +347,10 @@ final class LoungeVenueQueryCountTest extends WebTestCase
      */
     private function costOfAVenueRead(mixed &$answer = null, bool $cold = true): array
     {
-        // Never the cheapest of several - that would hide a statement only some reads need. A cold read counts when it built
-        // the shared answer, once, from nothing cached; a warm one when it found it. The answer lives a second of real time:
-        // on a busy computer it may run out within one request (built twice) or before the next (built again) - asked anew
-        for ($try = 0; $try < 5; $try++) {
-            if (!$cold) {
-                $this->costOfOneVenueRead($answer, true);
-            }
-
-            $cost = $this->costOfOneVenueRead($answer, $cold);
-
-            if ($cost[2] === ($cold ? 1 : 0)) {
-                return $cost;
-            }
-        }
-
-        self::fail(sprintf('%s read of the venue asks for the camera rows %d times, five times in a row', $cold ? 'A cold' : 'A warm', $cost[2]));
-    }
-
-    /**
-     * @return array{int, int, int}
-     */
-    private function costOfOneVenueRead(mixed &$answer, bool $cold): array
-    {
+        // One read - never the cheapest of several, that would hide a statement only some reads need
         if ($cold) {
             // Nothing is cached, of the shared answer or of what it is worked out from
-            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
+            self::getContainer()->get('cache.app')->clear();
         }
 
         // The light access is computed again either way - not the people: the shared answer is made of them, a change there

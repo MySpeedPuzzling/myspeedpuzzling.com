@@ -58,8 +58,9 @@
                         <small class="d-block" data-event-wizard-review-standing-rules>{{ include('standing/_rules.html.twig', {rules: standing.rules}, with_context = false) }}</small></span></li>
                 {% endfor %}
             </ul>
-            {% if standings is not empty %}
-                {#- The same table for a whole championship can only be copied once entries exist (seating.md "Same tables") -#}
+            {% if standings is not empty and not competition.isOnline %}
+                {#- The same table for a whole championship can only be copied once entries exist (seating.md "Same tables");
+                    an online event has no tables -#}
                 <p class="form-text mb-0" data-event-wizard-review-same-tables>{{ 'event_wizard.review.same_tables'|trans }}</p>
             {% endif %}
         </div>

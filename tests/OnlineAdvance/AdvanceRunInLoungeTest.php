@@ -39,11 +39,14 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\RoundResultChangesParser;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
@@ -287,12 +290,17 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement("UPDATE online_round SET camera_mode = 'required'");
         $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'round' => self::MORNING]);
         $this->database->executeStatement("INSERT INTO online_entry (id, entry_id, active_device_id, review_status, first_seen_at) SELECT gen_uuid_v7(), id, :device, 'pending', :at FROM competition_participant_round WHERE participant_id = :arthur AND round_id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'device' => 'arthurs-phone', 'arthur' => self::ARTHUR, 'round' => self::MORNING]);
-        self::assertSame(['drawn' => true, 'studio' => true, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
+        // He solves this round live: the studio refuses him as anybody still solving (since 2026-12-20, venue-parts.md "As built: E2")
+        self::assertSame(['drawn' => true, 'studio' => false, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
+        self::assertContains(self::ARTHUR, $this->stageWallOfTheHosts());
 
         $this->scene->sent();
 
         self::assertSame(['drawn' => false, 'studio' => false, 'organiser' => true, 'hostsOnly' => $this->nameOf(self::LATER)], $this->placesShowingArthur());
         self::assertNotContains(self::ARTHUR, $this->cameras(self::OLIVIA));
+        // The stage's Live scene shows everybody what its preview shows the hosts: never their camera (venue-parts.md §3 "As built: Live")
+        self::assertNotContains(self::ARTHUR, $this->stageWallOfTheHosts());
+        self::assertContains(self::NORA, $this->stageWallOfTheHosts());
     }
 
     /**
@@ -498,6 +506,19 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
+     * @return list<string> participant ids
+     */
+    private function stageWallOfTheHosts(): array
+    {
+        $container = self::getContainer();
+        $container->get(EntityManagerInterface::class)->clear();
+        $round = $container->get(EntityManagerInterface::class)->find(CompetitionRound::class, self::MORNING);
+        self::assertInstanceOf(CompetitionRound::class, $round);
+
+        return array_column($container->get(LoungeWall::class)->forHosts($round, $container->get(OnlineRoundRepository::class)->ofRound(self::MORNING)), 'id');
+    }
+
+    /**
      * @return array{drawn: bool, studio: bool, organiser: bool, hostsOnly: null|string}
      */
     private function placesShowingArthur(): array
@@ -526,7 +547,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             $studio = true;
             $this->database->executeStatement('DELETE FROM studio_invite');
         } catch (StudioInviteRefused $refused) {
-            self::assertSame(self::SOLVED_AHEAD, $refused->reason);
+            self::assertContains($refused->reason, [self::SOLVED_AHEAD, StudioInviteRefused::STILL_SOLVING]);
             $studio = false;
         }
 
@@ -561,6 +582,32 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
 
         self::assertSame('ended', $this->database->fetchOne('SELECT status FROM studio_invite'));
         self::assertSame(['arthur-in-the-studio'], $this->deletedAtRealtimeKit());
+    }
+
+    /**
+     * On the stage when they ask for their code (venue-parts.md §3 "As built: E2"): they leave it as by a host's "Thank you" -
+     * the invitation ends, off the spotlight - and the studio is left alone (a stage invitation is no studio invitation, so
+     * ending it as one was refused and tried again for ever)
+     */
+    public function testAGuestOnTheStageLeavesIt(): void
+    {
+        $this->database->executeStatement('UPDATE online_round SET video_enabled = true, studio_enabled = true WHERE round_id = :round', ['round' => self::MORNING]);
+        $invite = Uuid::uuid7()->toString();
+        $this->database->insert('studio_invite', [
+            'id' => $invite,
+            'round_id' => self::MORNING,
+            'participant_id' => self::ARTHUR,
+            'invited_by_id' => AdvanceRunScene::HOST,
+            'invited_at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-1 minute')->format('Y-m-d H:i:s'),
+            'answered_at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-30 seconds')->format('Y-m-d H:i:s'),
+            'status' => 'joined',
+            'place' => 'stage',
+        ]);
+
+        $this->scene->prepare();
+
+        self::assertSame('ended', $this->database->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]));
+        self::assertSame([], $this->deletedAtRealtimeKit(), 'nobody of the studio is touched');
     }
 
     /**
@@ -856,6 +903,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             $container->get(AdvanceCamera::class),
             $container->get(LoungeDays::class),
             $container->get(StudioLiveUpdates::class),
+            $container->get(CompetitionRoundRepository::class),
+            $container->get(StageGuestActs::class),
             $bus,
             $container->get(ClockInterface::class),
             new NullLogger(),

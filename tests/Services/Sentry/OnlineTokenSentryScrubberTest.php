@@ -115,6 +115,31 @@ final class OnlineTokenSentryScrubberTest extends TestCase
     }
 
     /**
+     * The venue's QR code (venue.md §3 "As built: the door"): its key in the address (`?k=`, also in the query string and a
+     * Referer), and that key wherever else it stands - the cookie it went into, a statement - even with no request on
+     * the stack (a worker, a late flush)
+     */
+    public function testAVenueQrCodesKeyIsScrubbedEverywhere(): void
+    {
+        $event = Event::createEvent();
+        $event->setRequest([
+            'url' => 'https://myspeedpuzzling.com/play/riverbend?k=' . self::TOKEN,
+            'method' => 'GET',
+            'query_string' => 'k=' . self::TOKEN,
+            'cookies' => ['msp_venue_key' => self::TOKEN],
+            'headers' => ['Referer' => ['https://myspeedpuzzling.com/en/play/riverbend?event=x&k=' . self::TOKEN]],
+        ]);
+        $event->setTransaction('GET /play/{slug}');
+        $event->setExtra(['sql' => 'door key ' . self::TOKEN]);
+
+        $scrubbed = (new OnlineTokenSentryScrubber(new OnlineTokenRedactor(new RequestStack())))->beforeSend()($event, null);
+
+        $everything = (string) json_encode([$scrubbed->getRequest(), $scrubbed->getTransaction(), $scrubbed->getExtra()], JSON_UNESCAPED_SLASHES);
+        self::assertStringNotContainsString(self::TOKEN, $everything);
+        self::assertStringContainsString('/play/riverbend?k=[redacted]', $everything);
+    }
+
+    /**
      * The e-mailed account deletion and password reset links: `send_default_pii` sends their URL (the token is the path)
      * and a Referer pointing at them
      */

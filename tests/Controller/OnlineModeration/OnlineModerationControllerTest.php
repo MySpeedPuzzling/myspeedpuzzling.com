@@ -274,6 +274,37 @@ final class OnlineModerationControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-moderation-cameras]'), 'with video');
     }
 
+    /**
+     * A table's row says "closing" only while its 30 s countdown stands (Call tables back), never for the close time every
+     * table has anyway (the lounge's end) - walk of 2026-12-20
+     */
+    public function testATableIsClosingOnlyOnceItsCountdownStands(): void
+    {
+        $browser = self::createClient();
+        $connection = $this->connection();
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => self::COMPETITION, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $scope = $this->scope();
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $tableId = Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, self::COMPETITION, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Corner', false));
+        $venue = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class);
+        $venue->forget($scope);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $closing = self::getContainer()->get(TranslatorInterface::class)->trans('online_moderation.tables.closing', [], null, 'en');
+
+        $crawler = $browser->request('GET', self::PAGE . '/list');
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('[data-moderation-table="' . $tableId . '"]');
+        self::assertCount(1, $row, 'the table is listed - no test otherwise');
+        self::assertStringNotContainsString($closing, $row->text(), 'nobody called the tables back');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\CallTablesBack(self::COMPETITION, $scope, PlayerFixture::PLAYER_ADMIN));
+        $venue->forget($scope);
+        $crawler = $browser->request('GET', self::PAGE . '/list');
+        self::assertStringContainsString($closing, $crawler->filter('[data-moderation-table="' . $tableId . '"]')->text());
+    }
+
     private function scope(): string
     {
         return LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;

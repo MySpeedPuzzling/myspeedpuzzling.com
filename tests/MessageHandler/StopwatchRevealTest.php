@@ -202,10 +202,13 @@ final class StopwatchRevealTest extends KernelTestCase
     }
 
     /**
-     * Test run unticked → reset → the real start ticked; a reset after the real start hides nothing again
+     * Test run unticked → reset → the real start ticked; a reset after the real start hides nothing again. The control
+     * room left open through the test run and the Reset ticks the box again with the hash it was drawn with (B3,
+     * A-round-formats.md §4.3) - the reset stopwatch is the state that page showed, so that hash still starts it
      */
     public function testATestRunThenTheRealStartAndAResetAfterIt(): void
     {
+        $drawnBeforeTheTestRun = $this->shownHash();
         $this->dispatch(new StartRoundStopwatch(self::ROUND));
         $this->advance(120);
         $this->dispatch(new ResetRoundStopwatch(self::ROUND, CompetitionApiFixture::COMPETITION_API));
@@ -213,8 +216,9 @@ final class StopwatchRevealTest extends KernelTestCase
         self::assertSame(self::NEVER, $this->row()['hide_until']);
 
         $this->advance(300);
+        self::assertSame($drawnBeforeTheTestRun, $this->shownHash());
         $realStart = $this->clock->now();
-        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $drawnBeforeTheTestRun));
         self::assertSame($realStart->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
 
         $this->advance(60);

@@ -36,6 +36,7 @@
 import { register } from './panels.js';
 import { boardShare, ownPlace } from './board_panel.js';
 import { clockText, UNDO_GUARD_MS } from './compete_flow.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 export const SCREENS = Object.freeze(['finished', 'after']);
 // The mount elements the window holds while it is open, in its order (templates/compete/_panels.html.twig)
@@ -100,6 +101,8 @@ export function createResultPanel({
     let wantsOpen = false;
     // What of the studio the page showed at the last look (context.studio())
     let studioSeen = null;
+    // "Go to the lounge": the lounge's card to bring into view once the window has closed
+    let toLoungeAfterClose = null;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -162,8 +165,10 @@ export function createResultPanel({
         title.id = 'compete-window-title';
         title.tabIndex = -1;
         title.textContent = context.t('result_title');
+        // A ✕ in the corner (the word "Close" read as the main way on; the way on is the button at the bottom)
         const close = button('btn btn-link compete-window__close', () => closeWindow());
-        close.textContent = context.t('result_close');
+        close.textContent = '✕';
+        close.setAttribute('aria-label', context.t('result_close'));
         head.append(title, close);
 
         const result = make('section', 'compete-window__result');
@@ -189,8 +194,15 @@ export function createResultPanel({
             return [name, slot];
         }));
 
+        // The way on after a result: the lounge, while there is one to go to (2026-12-21)
+        const foot = make('div', 'compete-window__foot');
+        foot.hidden = true;
+        const toLounge = button('btn btn-primary btn-lg w-100 compete-window__to-lounge', () => goToLounge());
+        toLounge.textContent = context.t('result_to_lounge');
+        foot.append(toLounge);
+
         const top = make('div', 'compete-window__top');
-        dialog.append(head, top, result, ...slots.values());
+        dialog.append(head, top, result, ...slots.values(), foot);
 
         const nodes = [entry, backdrop, dialog];
         let guard = null;
@@ -207,7 +219,7 @@ export function createResultPanel({
 
         element.replaceChildren(...nodes);
 
-        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard };
+        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard, foot };
     };
 
     // ---- lending the board's and the time-lapse's own elements
@@ -359,6 +371,7 @@ export function createResultPanel({
         }
 
         opener = null;
+        scrollToLounge();
     };
 
     // ---- drawing
@@ -388,6 +401,8 @@ export function createResultPanel({
         const guarded = (result.undoGuardLeftMs ?? 0) > 0;
         const mine = ownPlace(share.latest(), context.participantId ?? null);
         const { status, detail } = resultStatus(result);
+        const lounge = openLounge();
+        parts.foot.hidden = lounge === null;
         const key = JSON.stringify([result.seconds, result.limitMs ?? null, undoSeconds, guarded, status, detail, mine?.place ?? null, mine?.running ?? null]);
 
         if (key === drawn) {
@@ -411,6 +426,38 @@ export function createResultPanel({
         parts.headline.hidden = status !== 'final' && status !== 'waiting';
         parts.detail.textContent = detailText(detail);
         parts.detail.hidden = parts.detail.textContent === '';
+    };
+
+    // The lounge's card on the page, only while the lounge panel shows it and this person may be in it now: never for
+    // somebody taken out or banned, nor while it is closed (lounge_panel.js `data-lounge-out`)
+    const openLounge = () => {
+        const scope = element.parentElement ?? element.ownerDocument;
+        const panel = scope?.querySelector?.('[data-compete-panel="lounge"]') ?? null;
+        const card = panel?.querySelector?.('.compete-lounge') ?? null;
+
+        if (panel === null || panel.hidden === true || card === null || card.hidden === true) {
+            return null;
+        }
+
+        return (card.getAttribute?.('data-lounge-out') ?? '') === '' ? card : null;
+    };
+
+    // Scrolled to once the window has closed (closed()): only then are the lent parts back above the lounge - the
+    // dialog's `close` event comes after close() returns
+    const goToLounge = () => {
+        toLoungeAfterClose = openLounge();
+        closeWindow();
+    };
+
+    const scrollToLounge = () => {
+        const card = toLoungeAfterClose;
+        toLoungeAfterClose = null;
+
+        try {
+            card?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' });
+        } catch (e) {
+            // Only where it shows
+        }
     };
 
     const detailText = (detail) => {

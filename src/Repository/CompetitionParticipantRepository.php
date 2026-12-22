@@ -166,6 +166,29 @@ readonly final class CompetitionParticipantRepository
     }
 
     /**
+     * How many of the event's people are going (not removed, not waitlisted) - the online venue sizes its queue by it
+     */
+    public function countGoing(string $competitionId): int
+    {
+        if (!Uuid::isValid($competitionId)) {
+            return 0;
+        }
+
+        $count = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(participant.id)')
+            ->from(CompetitionParticipant::class, 'participant')
+            ->where('participant.competition = :competitionId')
+            ->andWhere('participant.deletedAt IS NULL')
+            ->andWhere('(participant.registrationStatus IS NULL OR participant.registrationStatus <> :waitlisted)')
+            ->setParameter('competitionId', $competitionId)
+            ->setParameter('waitlisted', RegistrationStatus::Waitlisted)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count;
+    }
+
+    /**
      * The event's people who may get a personal claim link (docs/features/competitions-management/participant-linking.md
      * §5.2): on the list (not removed - the waitlist included, a claim slip is handed out with the badge), not linked to
      * an account, without a claim token yet - or, given ids, only those of them.

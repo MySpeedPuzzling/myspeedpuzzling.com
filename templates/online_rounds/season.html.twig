@@ -69,6 +69,7 @@
                     <details class="mng-more" data-season-more{{ more_refused ? ' open' }}>
                         <summary>{{ 'online_rounds.season.more'|trans }}</summary>
                         <div class="mng-form-card pt-2">
+                            {{ form_row(form.asksReady) }}
                             {{ form_row(form.publishesItself) }}
                             {{ form_row(form.unofficialDays) }}
                             <div>

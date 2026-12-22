@@ -76,7 +76,15 @@ final class CompeteTextsTest extends KernelTestCase
                 self::assertStringContainsString('data-compete-panel-texts=', $line, $name);
             }
 
-            self::assertSame([], $this->panelTextProblems((string) file_get_contents($file), is_file($partial) ? (string) file_get_contents($partial) : null), $name);
+            // A panel's own parts (`<name>_*.js` it imports, e.g. lounge_tables.js) use its texts: checked with it
+            $script = (string) file_get_contents($file);
+            preg_match_all("~from '\\./(" . preg_quote($name, '~') . "_[a-z_]+\\.js)'~", $script, $parts);
+
+            foreach ($parts[1] as $part) {
+                $script .= "\n" . (string) file_get_contents(dirname($file) . '/' . $part);
+            }
+
+            self::assertSame([], $this->panelTextProblems($script, is_file($partial) ? (string) file_get_contents($partial) : null), $name);
             $checked[] = $name;
         }
 
@@ -206,7 +214,7 @@ final class CompeteTextsTest extends KernelTestCase
         self::assertSame(['message' => '1 other participant|%count% other participants', 'locale' => 'en'], $texts['video_strip_title'] ?? null);
         self::assertSame('Your time in the studio is over - thanks!', $texts['video_outcome_moved_on'] ?? null);
         self::assertSame('On - %width% × %height%', $texts['check_camera_live'] ?? null);
-        self::assertSame('Synced (± %ms% ms)', $texts['check_clock_synced'] ?? null);
+        self::assertSame('In sync', $texts['check_clock_synced'] ?? null);
         self::assertSame('I tapped by mistake (%seconds%)', $texts['undo'] ?? null);
     }
 

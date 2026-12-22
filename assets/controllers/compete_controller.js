@@ -33,7 +33,9 @@ import { FrameGrabber } from '../online/frame_grabber.js';
 import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
+    asksReadyOf,
     autoConfirmOf,
+    autoReadyStep,
     browserStorage,
     buildEvent,
     CAMERA_NONE,
@@ -45,9 +47,12 @@ import {
     connectionStatus,
     clockText,
     countdownText,
+    lobbyCountdownText,
+    plannedStartText,
     deviceIdFrom,
     fill,
     finishCaption,
+    filmsBeforeReady,
     followsTeam,
     GO_ON_WAITS_AT_MOST_MS,
     GO_SHOWN_MS,
@@ -226,6 +231,10 @@ const REOPEN_DELAY_MS = 600;
 const HIDDEN_WARNING_MS = 3000;
 // The start photo is taken only when the page was there at GO
 const START_PHOTO_WITHIN_MS = 3000;
+// A still asked for during Switch camera waits this long for the other camera's first picture (stillOf())
+const STILL_AFTER_SWITCH_MS = 3000;
+// ...and takes the ring's frame of the moment from this far (a switch takes 1-3 s; the frame keeps its own time)
+const RING_STILL_WITHIN_MS = 5000;
 // A push without asOfMs (an older payload) - the state is fetched, spread over this much time
 const REFRESH_JITTER_MS = 2000;
 // The organiser saved the online timing settings: every open page fetches its state - spread over this much time
@@ -430,6 +439,11 @@ export default class extends Controller {
             onTrackEvent: (event) => this.cameraTrackEvent(event),
         });
         this.element.dataset.facing = this.camera.facing;
+        // Switch camera on the round's screens is under way (switchCameraInRound()); resolves when it is over
+        this.cameraSwitching = false;
+        this.cameraSwitched = null;
+        // The switch whose end a ready waits for to be told again (announceReady()) - one telling per switch
+        this.announceAfterSwitch = null;
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => this.clock.toServerMs(perf) });
         // The time-lapse (venue.md §5) - its own consent, behind all evidence in the outbox
         this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
@@ -513,20 +527,40 @@ export default class extends Controller {
 
     // ---- actions
 
+    // The welcome's button comes disabled from the server: a tap before this controller is there would send the form
+    // as a plain GET (a reload, nothing recorded). Once it is connected it takes the tap - a box, where there is one,
+    // still decides
+    consentButtonTargetConnected(button) {
+        button.disabled = this.hasConsentBoxTarget && !this.consentBoxTarget.checked;
+    }
+
     consentChanged() {
-        this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;
+        if (this.hasConsentBoxTarget && this.hasConsentButtonTarget) {
+            this.consentButtonTarget.disabled = !this.consentBoxTarget.checked;
+        }
     }
 
     giveConsent(event) {
         event?.preventDefault();
 
-        if (!this.consentBoxTarget.checked) {
+        // The welcome's button is the confirmation itself since 2026-12-21 (no box); a page with the box still asks it
+        if (this.hasConsentBoxTarget && !this.consentBoxTarget.checked) {
             return;
         }
 
         this.acceptPhotos();
         this.ensureConsentRecorded();
+        this.unlockFromWelcome();
         this.render();
+    }
+
+    /**
+     * The welcome's tap unlocks the beeps and the host's voice too (browsers grant them only from a tap): a page that gets
+     * ready by itself later (ready-step.md) has had no other tap
+     */
+    unlockFromWelcome() {
+        this.beeps.unlock();
+        this.voiceUnlock();
     }
 
     acceptPhotos() {
@@ -573,6 +607,7 @@ export default class extends Controller {
             saveIntroSeen(this.storage, this.participantId, Date.now());
         }
 
+        this.unlockFromWelcome();
         this.render();
     }
 
@@ -587,13 +622,108 @@ export default class extends Controller {
             return;
         }
 
+        this.becomeReady();
+        this.render();
+    }
+
+    /**
+     * Ready - by the person's tap ("I'm ready", "Use this device instead" in a round without the step), or by the page
+     * itself (`automatic`, ready-step.md: at the countdown of a page that never tapped, in the lobby of a round that does
+     * not ask). The same `device.ready`, marked `auto`, which never takes the entry from another device that holds it -
+     * the page makes no claim for it either, so a heartbeat naming another holder is believed at once (takeoverVerdict()).
+     */
+    becomeReady({ automatic = false, takeover = false } = {}) {
         this.progress.ready = true;
         // The lobby counts this device itself until a read surely holds it - only after this tap, never after a reload
-        this.readyTappedAt = Date.now();
+        this.readyTappedAt = automatic ? null : Date.now();
         this.saveProgress();
-        this.finishClaim(this.startClaim(), this.recordDeviceReady(false));
+
+        if (automatic) {
+            const event = this.recordDeviceReady(false, { automatic: true });
+
+            // Once it is stored, a heartbeat at once: two phones of a pair ready by themselves at the same moment - the one
+            // the server did not keep hears it within a second, not with the next beat (noteAutoReady())
+            if (event !== null) {
+                this.eventsReady.then(() => {
+                    this.autoReadyEventId = event.id;
+                    this.noteAutoReady();
+                });
+            }
+            // Chrome keeps the screen on without a tap; where the sound or the lock still needs one, "Tap here once" asks
+            this.wakeLock.request();
+
+            if (!this.beeps.isUnlocked()) {
+                this.touched = false;
+            }
+        } else {
+            this.finishClaim(this.startClaim(), this.recordDeviceReady(takeover));
+        }
+
         this.beat();
-        this.render();
+    }
+
+    /**
+     * The ready this page sent by itself left the outbox (the server stored it): a heartbeat now, which says who holds
+     * the entry
+     */
+    noteAutoReady() {
+        const id = this.autoReadyEventId ?? null;
+
+        if (id === null || !this.eventsOutbox || this.eventsOutbox.isPending(id)) {
+            return;
+        }
+
+        this.autoReadyEventId = null;
+        this.beatAgain();
+    }
+
+    /**
+     * Ready by itself (compete_flow.js autoReadyStep(), ready-step.md) - asked on every frame, before the screen is chosen
+     */
+    autoReady(view) {
+        const starting = view?.screen === 'countdown' || view?.screen === 'running';
+
+        if (!starting || this.autoReadyWaitSince === undefined) {
+            this.autoReadyWaitSince = null;
+        }
+
+        const step = autoReadyStep({
+            asksReady: this.asksReady(),
+            view,
+            ready: this.progress.ready === true,
+            welcomeDone: this.welcomeDone(),
+            hasEntry: this.state?.entry !== null && typeof this.state?.entry === 'object',
+            preview: this.preview,
+            linkDead: this.linkDead,
+            secondScreen: this.secondScreen,
+            holderKnown: this.holderKnown === true,
+            heldElsewhere: this.heldElsewhere(),
+            controls: this.isControls(),
+            cameraMissing: this.isCameraMissing(),
+            clockSynced: this.clock.quality().synced === true,
+            withCamera: this.withCamera() && !this.isControls(),
+            cameraLive: this.camera.status === 'live',
+            waitedMs: this.autoReadyWaitSince === null ? 0 : performance.now() - this.autoReadyWaitSince,
+        });
+
+        if (step === 'wait' && starting && this.autoReadyWaitSince === null) {
+            this.autoReadyWaitSince = performance.now();
+        }
+
+        if (step === 'now') {
+            this.becomeReady({ automatic: true });
+        }
+    }
+
+    asksReady() {
+        return asksReadyOf(this.state);
+    }
+
+    /**
+     * The last heartbeat named another device as the one holding the entry (applyTakeover())
+     */
+    heldElsewhere() {
+        return this.holderKnown === true && typeof this.lastHolder === 'string' && this.lastHolder !== this.deviceId;
     }
 
     /**
@@ -731,7 +861,63 @@ export default class extends Controller {
         this.reportPieces({ measure: 'left', pieces: 0 }, { complete: true });
     }
 
+    /**
+     * "Switch camera" on the camera picture of the waiting and running screens (a paired camera device too): the same
+     * switch as on Get ready, while the round goes on - the clock, the frames kept so far and the photo schedule stay,
+     * nothing is recorded as the camera lost, live video keeps its publication and sends the new camera
+     * (compete_video_runtime.js `holdCamera`), and a camera that does not open gives back the one it had.
+     */
+    async switchCameraInRound() {
+        if (!this.mayPutSwitchInRound(this.screen)) {
+            return;
+        }
+
+        const before = this.camera.facing;
+        this.cameraSwitching = true;
+        this.requestRender();
+        let switched = () => {};
+        // A still asked for meanwhile (GO, time's up) waits for the other camera when the ring has no frame of its moment
+        this.cameraSwitched = new Promise((resolve) => { switched = resolve; });
+
+        try {
+            const status = await this.camera.switchFacing();
+
+            // Refused, not there, failed: the camera it had, again (blocked = blocked for every camera)
+            if (['unavailable', 'busy', 'error'].includes(status) && !this.closed && this.cameraIsWanted()) {
+                await this.camera.open({ facing: before });
+            }
+        } finally {
+            this.cameraSwitching = false;
+            this.cameraSwitched = null;
+            switched();
+            this.requestRender();
+        }
+    }
+
+    /**
+     * The switch on the camera picture: on the round's screens, while this device films and its camera is live - and
+     * while it switches (disabled then, so nothing blinks); a tap counts only when it is usable. Only where there is
+     * another camera to go to (camera.js offersCameraSwitch(): a phone or tablet, or two cameras listed)
+     */
+    showsSwitchInRound(screen) {
+        return ['waiting', 'running'].includes(screen)
+            && this.cameraWantedNow === true
+            && this.withCamera()
+            && this.practice === null
+            && this.camera.offersSwitch()
+            && (this.cameraSwitching || this.camera.status === 'live');
+    }
+
+    mayPutSwitchInRound(screen) {
+        return this.showsSwitchInRound(screen) && !this.cameraSwitching && this.camera.status === 'live';
+    }
+
     switchCamera() {
+        // A second tap while the other camera opens: nothing (camera.js switchFacing() ignores it too)
+        if (this.camera.status === 'opening') {
+            return;
+        }
+
         this.frameBuffer.cancelAll();
         this.camera.switchFacing();
     }
@@ -1008,7 +1194,26 @@ export default class extends Controller {
         this.otherDeviceActive = false;
         this.filmAsk = null;
 
-        if (!this.progress.ready) {
+        if (!this.progress.ready && what === 'claim' && !this.asksReady()) {
+            // "Use this device instead" in a round without the "I'm ready" step (ready-step.md): the person's choice -
+            // ready here, taking the entry as the tap always did; the camera first, as takeOver() does (it reports with
+            // the ready - one that failed to open is held for a host, `no_camera`)
+            this.progress.ready = true;
+            this.readyTappedAt = Date.now();
+            this.saveProgress();
+
+            if (this.withCamera()) {
+                this.takeOver();
+            } else {
+                this.touched = true;
+                this.beeps.unlock();
+                this.voiceUnlock();
+                this.wakeLock.request();
+                this.finishClaim(this.startClaim(), this.recordDeviceReady(true));
+                this.beat();
+                this.render();
+            }
+        } else if (!this.progress.ready) {
             this.render();
         } else if (what === 'claim' || (this.withCamera() && this.camera.status !== 'live')) {
             this.takeOver();
@@ -1048,7 +1253,7 @@ export default class extends Controller {
         this.soundOverride = !this.devices().sound;
 
         if (this.progress.ready) {
-            this.recordDeviceReady(false);
+            this.announceReady();
         }
 
         this.refreshSoon(PUSH_REFRESH_JITTER_MS);
@@ -1180,8 +1385,44 @@ export default class extends Controller {
         this.setDeviceMode(next);
 
         if (this.devices().mode !== before && this.progress.ready && this.mayRecord()) {
-            this.recordDeviceReady(false);
+            this.announceReady();
         }
+    }
+
+    /**
+     * A ready device tells the server again what it is (its mode, its sound): a device that films and wants its camera
+     * opens it first - the ready says `camera.ok`, and one without it does not film (`no_camera`, ready-step.md)
+     */
+    announceReady() {
+        // "Switch camera" in the round is turning to the other camera: tell once it is there (never open one over it) -
+        // one telling however often it was asked meanwhile
+        if (this.cameraSwitched) {
+            if (this.announceAfterSwitch !== this.cameraSwitched) {
+                const switching = this.cameraSwitched;
+                this.announceAfterSwitch = switching;
+                switching.then(() => {
+                    if (this.announceAfterSwitch === switching) {
+                        this.announceAfterSwitch = null;
+                    }
+
+                    this.announceReady();
+                });
+            }
+
+            return;
+        }
+
+        if (this.withCamera() && !this.isControls() && this.camera.status !== 'live' && this.cameraIsWanted()) {
+            this.ensureCamera({ force: true }).catch(() => {}).finally(() => {
+                if (this.progress.ready && this.mayRecord()) {
+                    this.recordDeviceReady(false);
+                }
+            });
+
+            return;
+        }
+
+        this.recordDeviceReady(false);
     }
 
     /**
@@ -1197,7 +1438,7 @@ export default class extends Controller {
 
         if (this.announcedRoles !== announced) {
             this.announcedRoles = announced;
-            this.recordDeviceReady(false);
+            this.announceReady();
         }
     }
 
@@ -1437,11 +1678,13 @@ export default class extends Controller {
             this.screens.set(element.dataset.competeScreen, element);
         }
 
+        // A row on the Get ready screen and its copy in the lobby of a round without the step (_lobby_setup.html.twig)
         for (const element of this.element.querySelectorAll('[data-compete-check]')) {
-            this.checks.set(element.dataset.competeCheck, {
+            const name = element.dataset.competeCheck;
+            this.checks.set(name, [...(this.checks.get(name) ?? []), {
                 row: element,
                 detail: element.querySelector('[data-compete-check-detail]'),
-            });
+            }]);
         }
 
         // Live video's containers and buttons (templates/compete/_video_*.html.twig) - none without its parts
@@ -1482,6 +1725,7 @@ export default class extends Controller {
             send: (events) => this.api.events({ deviceId: this.deviceId, events }),
             onChange: () => {
                 this.noteClaim();
+                this.noteAutoReady();
                 this.watchLateReport();
                 this.requestRender();
             },
@@ -2159,6 +2403,11 @@ export default class extends Controller {
     applyTakeover(activeDevice, beatSentAt) {
         this.noteClaim();
         this.lastHolder = typeof activeDevice === 'string' ? activeDevice : null;
+        // Who holds the entry is known from now on - a page gets ready by itself only then (autoReady())
+        if (this.holderKnown !== true) {
+            this.holderKnown = true;
+            this.requestRender();
+        }
 
         // What the page before this one knew is over: nobody else holds the link any more
         if (this.takenOverRemembered) {
@@ -2375,12 +2624,14 @@ export default class extends Controller {
         }
     }
 
-    recordDeviceReady(takeover) {
+    recordDeviceReady(takeover, { automatic = false } = {}) {
         const quality = this.clock.quality();
         const settings = this.camera.settings();
 
         return this.record('device.ready', {
             takeover,
+            // Sent by the page itself (ready-step.md) - it never takes the entry from a device that holds it
+            ...(automatic ? { auto: true } : {}),
             userAgent: navigator.userAgent,
             platform: navigator.userAgentData?.platform ?? navigator.platform ?? null,
             standalone: window.matchMedia?.('(display-mode: standalone)')?.matches === true || navigator.standalone === true,
@@ -2390,6 +2641,8 @@ export default class extends Controller {
                 ok: this.camera.status === 'live',
                 facing: this.camera.facing,
                 pick: this.camera.pick,
+                // Which way the open camera looks as the browser says (null: it does not) - `facing` is what was asked
+                lens: settings.facingMode ?? null,
                 w: settings.width ?? null,
                 h: settings.height ?? null,
                 fps: settings.frameRate ?? null,
@@ -2454,17 +2707,52 @@ export default class extends Controller {
         }
     }
 
-    async takeStill(kind, { eventId = null } = {}) {
-        if (!this.withCamera() || !this.mayRecord() || !this.grabber.hasFrames()) {
+    /**
+     * A photo of a moment (GO, time's up, the empty mat). `momentMs` (server clock): a moment that must not be lost
+     * while Switch camera has no picture (stillOf()).
+     */
+    async takeStill(kind, { eventId = null, momentMs = null } = {}) {
+        if (!this.withCamera() || !this.mayRecord()) {
             return;
         }
 
         const roundId = this.state.round.id;
-        const shot = await this.grabber.still();
+        const shot = momentMs === null
+            ? (this.grabber.hasFrames() ? await this.grabber.still() : null)
+            : await this.stillOf(momentMs);
 
         if (shot !== null) {
             await this.enqueueMedia({ kind, blob: shot.blob, takenMs: shot.captureMs, eventId, roundId });
         }
+    }
+
+    /**
+     * The photo of a moment: the camera's full-resolution still - or, while Switch camera has no picture (the other
+     * camera takes 1-3 s to open), the ring's frame nearest to the moment (as a Done made on the other device,
+     * collectPartnerEvidence()), and with none there the new camera's first still once it is there.
+     *
+     * @returns {Promise<{blob: Blob, captureMs: number}|null>}
+     */
+    async stillOf(momentMs) {
+        const shot = this.grabber.hasFrames() ? await this.grabber.still().catch(() => null) : null;
+
+        if (shot !== null) {
+            return shot;
+        }
+
+        const kept = this.frameBuffer.frameNear(momentMs, RING_STILL_WITHIN_MS);
+
+        if (kept !== null || this.cameraSwitched === null) {
+            return kept;
+        }
+
+        await this.cameraSwitched;
+
+        for (let waited = 0; !this.grabber.hasFrames() && waited < STILL_AFTER_SWITCH_MS; waited += 100) {
+            await new Promise((resolve) => { window.setTimeout(resolve, 100); });
+        }
+
+        return this.grabber.hasFrames() ? this.grabber.still().catch(() => null) : null;
     }
 
     async takePeriodic(serverNow) {
@@ -2493,13 +2781,12 @@ export default class extends Controller {
 
         const roundId = this.state.round.id;
 
-        if (this.grabber.hasFrames()) {
-            this.grabber.still().then((shot) => {
-                if (shot !== null) {
-                    this.enqueueMedia({ kind: 'button', blob: shot.blob, takenMs: shot.captureMs, eventId, roundId });
-                }
-            }).catch(() => {});
-        }
+        // Also during Switch camera (stillOf(): the ring's frame of the tap - Finished stays usable while it switches)
+        this.stillOf(momentMs).then((shot) => {
+            if (shot !== null) {
+                this.enqueueMedia({ kind: 'button', blob: shot.blob, takenMs: shot.captureMs, eventId, roundId });
+            }
+        }).catch(() => {});
 
         if (this.frameBuffer.size() > 0 || this.grabber.isRunning()) {
             this.frameBuffer.burst(momentMs).then((burst) => {
@@ -2604,11 +2891,18 @@ export default class extends Controller {
         const stream = this.camera.stream;
 
         if (this.videoTarget.srcObject !== stream) {
-            this.frameBuffer.cancelAll();
+            // Switched during the round: the frames kept so far stay (a burst waiting for frames, a paired camera
+            // device's 60 s for the other device's Done) - the new camera's follow them
+            if (!this.cameraSwitching) {
+                this.frameBuffer.cancelAll();
+            }
+
             this.videoTarget.srcObject = stream;
 
             if (stream) {
                 this.videoTarget.play()?.catch?.(() => {});
+                // Whether Switch camera has another camera to go to (the browser lists them once it is allowed)
+                this.camera.countCameras().then(() => this.requestRender()).catch(() => {});
             }
         }
 
@@ -2829,6 +3123,8 @@ export default class extends Controller {
             const serverNow = this.clock.serverNow();
             const view = deriveView(this.state, serverNow);
             this.view = view;
+            // Ready by itself before the screen is chosen (ready-step.md): the countdown, never the Get ready screen
+            this.autoReady(view);
             const screen = screenFor({
                 state: this.state,
                 view,
@@ -2839,6 +3135,8 @@ export default class extends Controller {
                 secondScreen: this.secondScreen,
                 // Of whichever device of the entry, once the state names the run's taps (venue.md §4)
                 finish: Array.isArray(this.state?.entry?.runTaps) ? this.shownFinish() : undefined,
+                asksReady: this.asksReady(),
+                heldElsewhere: this.heldElsewhere() && !this.isControls(),
             });
 
             // The real round comes first: a countdown or a running round ends a practice, whatever step it is on
@@ -2899,8 +3197,15 @@ export default class extends Controller {
             return false;
         }
 
-        // A phone that only follows its pair's/team's other one films nothing - getting ready (and a practice) still does
-        const follows = this.followsTeam() && this.screen !== 'checklist' && this.practice === null;
+        // A phone that only follows its pair's/team's other one films nothing - getting ready (and a practice) still does,
+        // also in the lobby of a round without the "I'm ready" step (filmsBeforeReady(), ready-step.md)
+        const follows = this.followsTeam() && this.practice === null && !filmsBeforeReady({
+            screen: this.screen,
+            ready: this.progress.ready === true,
+            asksReady: this.asksReady(),
+            holderKnown: this.holderKnown === true,
+            heldElsewhere: this.heldElsewhere(),
+        });
 
         return (!follows && cameraWanted(this.screen, this.practice !== null)) || this.videoHolds === true;
     }
@@ -2960,7 +3265,7 @@ export default class extends Controller {
                 // Only at GO itself: the unwrapped package, the pieces not touched yet
                 if (view.elapsedMs < START_PHOTO_WITHIN_MS) {
                     this.beeps.goVibration();
-                    this.takeStill('start');
+                    this.takeStill('start', { momentMs: view.startedAtMs });
                 }
             });
         }
@@ -2972,7 +3277,7 @@ export default class extends Controller {
                 }
 
                 if (screen === 'timeup') {
-                    this.takeStill('end');
+                    this.takeStill('end', { momentMs: Number.isFinite(view.endedAtMs) ? view.endedAtMs : this.clock.serverNow() });
                 }
             });
         }
@@ -3091,6 +3396,17 @@ export default class extends Controller {
         this.setField('waitingLine', Number.isFinite(view.countdownMs) && view.countdownMs > 0
             ? this.t('starts_in', { time: countdownText(view.countdownMs) })
             : this.t('waiting'));
+        // The lobby (waiting screen): the time to the start is the big number, its words under it - text only
+        const lobbyStartsIn = Number.isFinite(view.countdownMs) && view.countdownMs > 0;
+        this.setShown('lobbyCountdown', lobbyStartsIn);
+        this.setField('lobbyCountdown', lobbyStartsIn ? lobbyCountdownText(view.countdownMs) : '');
+        this.setField('lobbyLine', this.t(lobbyStartsIn ? 'until_start' : 'waiting_host'));
+        // No start scheduled yet: the round's planned time as a small line, in the viewer's own zone (_your_round.html.twig)
+        for (const planned of this.element.querySelectorAll('[data-compete-planned-at]')) {
+            const at = plannedStartText(Number(planned.dataset.competePlannedAt), serverNow, document.documentElement.lang || undefined);
+            planned.textContent = at === '' ? '' : this.t('planned_start', { time: at });
+            planned.hidden = lobbyStartsIn || at === '';
+        }
         this.setField('startsIn', startsInText(view.countdownMs, this.t('starts_in_seconds')));
         this.setField('countdown', digit === 0 ? this.t('go') : String(digit));
         this.setField('timeLimit', Number.isFinite(round?.minutesLimit) ? this.tc('time_limit', round.minutesLimit) : '');
@@ -3106,7 +3422,11 @@ export default class extends Controller {
         this.paintStatus();
         this.paintConnect();
 
-        if (screen === 'checklist' && this.practice === null) {
+        // The lobby of a round without the "I'm ready" step holds the checks as information (ready-step.md)
+        const lobbySetup = screen === 'waiting' && !this.asksReady() && !this.isControls();
+        this.setShown('lobbySetup', lobbySetup);
+
+        if ((screen === 'checklist' || lobbySetup) && this.practice === null) {
             this.paintChecklist();
         }
 
@@ -3305,7 +3625,11 @@ export default class extends Controller {
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
-        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !this.cameraSwitching && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraSwitchInRound', this.showsSwitchInRound(screen));
+        this.setDisabled('cameraSwitchInRound', this.cameraSwitching);
+        // Ready by itself before its clock synced (ready-step.md) - until the sync that keeps going comes
+        this.setShown('clockAlert', competing && live && this.clock.quality().synced !== true);
         const startBannerShown = startBanner(screen, view);
         this.setShown('liveBanner', startBannerShown === 'live');
         this.setShown('countdownBanner', startBannerShown === 'countdown');
@@ -3489,23 +3813,19 @@ export default class extends Controller {
         };
 
         for (const [name, row] of Object.entries(rows)) {
-            const check = this.checks.get(name);
-
-            if (!check) {
-                continue;
-            }
-
-            if (check.row.dataset.level !== row.level) {
-                check.row.dataset.level = row.level;
-            }
-
             const key = `check_${name}_${row.code}`;
             const entry = this.textsValue?.[key];
             // Plural texts come as {message, locale} (browser_translation())
             const text = entry !== null && typeof entry === 'object' ? this.tc(key, row.count ?? 0) : this.t(key, params);
 
-            if (check.detail && check.detail.textContent !== text) {
-                check.detail.textContent = text;
+            for (const check of this.checks.get(name) ?? []) {
+                if (check.row.dataset.level !== row.level) {
+                    check.row.dataset.level = row.level;
+                }
+
+                if (check.detail && check.detail.textContent !== text) {
+                    check.detail.textContent = text;
+                }
             }
         }
 
@@ -3530,7 +3850,7 @@ export default class extends Controller {
 
         this.setShown('readyFilm', blocker === 'partner' && this.filmAsk === null);
         this.setShown('cameraRetry', ['denied', 'unavailable', 'busy', 'error', 'ended', 'idle'].includes(this.camera.status));
-        this.setShown('cameraSwitch', this.camera.status === 'live');
+        this.setShown('cameraSwitch', this.camera.status === 'live' && this.camera.offersSwitch());
         this.setShown('emptyMatButton', !this.progress.emptyMat && this.camera.status === 'live' && this.mayRecord());
     }
 
@@ -3819,6 +4139,8 @@ export default class extends Controller {
             secondScreen: this.secondScreen || this.isControls(),
             cameraStatus: this.camera.status,
             cameraTrack: this.camera.track,
+            // The publication waits for the other camera instead of going (switchCameraInRound())
+            cameraSwitching: this.cameraSwitching,
             practice: this.practice !== null,
             otherDeviceActive: this.otherDeviceActive,
         };

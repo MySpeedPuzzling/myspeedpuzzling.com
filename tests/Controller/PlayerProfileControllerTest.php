@@ -43,6 +43,24 @@ final class PlayerProfileControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testEveryLabelBelongsToOneFieldOnly(): void
+    {
+        $browser = self::createClient();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('input[data-model="onlyFirstTries"]'), 'The average time chart and the solved puzzles both have the switch');
+
+        // A label acts on the first element with its id: a shared id would flip the switch of another component
+        foreach ($crawler->filter('label[for]')->extract(['for']) as $target) {
+            self::assertIsString($target);
+            self::assertCount(1, $crawler->filter(sprintf('[id="%s"]', $target)), sprintf('The label for "%s" must have exactly one field', $target));
+        }
+    }
+
     public function testNewcomerSeesGettingStartedOnTheirOwnProfileOnly(): void
     {
         $browser = self::createClient();

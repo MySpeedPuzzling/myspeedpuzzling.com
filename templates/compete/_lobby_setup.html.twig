@@ -1,0 +1,20 @@
+{#
+    The lobby of a round that does not ask for "I'm ready" (docs/features/online-competitions/ready-step.md): what the Get
+    ready screen would check, as information - never a gate. Only what needs a look stays (a row that is fine hides,
+    compete.scss), the empty mat photo until it is taken. The camera's preview with its frame is the page's own, above.
+#}
+{% set lobby_rows = [
+    {name: 'camera', label: 'compete.checklist.row_camera', icon: 'bi-camera-video', camera_only: true},
+    {name: 'clock', label: 'compete.checklist.row_clock', icon: 'bi-clock'},
+    {name: 'connection', label: 'compete.checklist.row_connection', icon: 'bi-wifi'},
+    {name: 'uploads', label: 'compete.checklist.row_uploads', icon: 'bi-cloud-arrow-up', camera_only: true},
+    {name: 'emptyMat', label: 'compete.checklist.row_empty_mat', icon: 'bi-image', camera_only: true},
+] %}
+<section class="compete-lobby-setup" data-compete-show="lobbySetup" aria-labelledby="compete-lobby-setup-title" hidden>
+    <h2 class="compete-lobby-setup__title" id="compete-lobby-setup-title">{{ 'compete.lobby.setup_title'|trans }}</h2>
+    <ul class="compete-checks compete-checks--lobby">
+        {% for row in lobby_rows %}
+            {{ include('compete/_check_row.html.twig', {row: row}, with_context = false) }}
+        {% endfor %}
+    </ul>
+</section>

@@ -17,7 +17,7 @@
 
             {{ form_label(form.avatar) }}
             {{ form_errors(form.avatar) }}
-            <div class="file-drop-area mb-3">
+            <div class="file-drop-area mb-3" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}">
                 <div class="file-drop-icon">
                     {% if player.avatar is not null %}
                         <div class="file-drop-preview img-thumbnail rounded">

@@ -5,10 +5,14 @@
 #}
 <section class="compete-screen compete-screen--waiting" data-compete-screen="waiting" aria-labelledby="compete-waiting-line" hidden>
     {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
-    <div class="compete-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
-    <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="waitingLine">{{ 'compete.screen.waiting'|trans }}</p>
+    {# The lobby's one question is "when does it start?" (2026-12-21): the time to the start is the big number - "4:19",
+       "until the start" under it; before a start is scheduled no big zero, only "Waiting for the host to start"
+       (compete_controller.js paint(), compete_flow.js lobbyCountdownText()) #}
+    <div class="compete-clock compete-clock--lobby" role="timer" data-compete-show="lobbyCountdown" data-compete-field="lobbyCountdown" hidden></div>
+    <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="lobbyLine">{{ 'compete.screen.waiting_host'|trans }}</p>
     <p class="compete-limit" data-compete-show="round" data-compete-field="timeLimit"{% if round is null %} hidden{% endif %}>{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</p>
-    {{ include('compete/_your_round.html.twig') }}
+    {{ include('compete/_your_round.html.twig', {without_time: true}) }}
+    {{ include('compete/_lobby_setup.html.twig') }}
     <p class="compete-keep-open small">{{ 'compete.screen.keep_open'|trans }}</p>
     {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
     {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}
@@ -75,16 +79,17 @@
         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-compete-field="undoLabel"></span>
     </button>
 
-    <div class="compete-keep-puzzling" data-compete-show="keepPuzzling" hidden>
-        <button type="button" class="btn btn-outline-secondary" data-action="compete#keepPuzzling">{{ 'compete.finish.keep_puzzling'|trans }}</button>
-        <p class="small text-muted mb-0">{{ 'compete.finish.keep_puzzling_hint'|trans }}</p>
-    </div>
-
     <p class="compete-round-clock">
         {{ 'compete.finish.round_clock'|trans }}
         <span class="compete-mono" data-compete-field="elapsed">00:00:00</span>
         · <span data-compete-field="remaining"></span>
     </p>
+
+    {# A quiet text link under the round clock, not a bordered button right under a fresh time (a mistaken tap) #}
+    <div class="compete-keep-puzzling" data-compete-show="keepPuzzling" hidden>
+        <button type="button" class="btn btn-link btn-sm compete-keep-puzzling__link" data-action="compete#keepPuzzling">{{ 'compete.finish.keep_puzzling'|trans }}</button>
+        <p class="small text-muted mb-0">{{ 'compete.finish.keep_puzzling_hint'|trans }}</p>
+    </div>
 </section>
 
 <section class="compete-screen compete-screen--timeup" data-compete-screen="timeup" aria-labelledby="compete-timeup-title" hidden>
@@ -137,5 +142,4 @@
     {% endif %}
 
     {{ include('compete/_connect.html.twig') }}
-    {{ include('compete/_practice_button.html.twig', {practice_hint: false}) }}
 </section>

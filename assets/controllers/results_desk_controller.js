@@ -71,6 +71,8 @@ export default class extends Controller {
         texts: Object,
         replaceTexts: Object,
         onlineTiming: Boolean,
+        // Nobody goes on from this round (an online event without steps or a later round of its category - the page)
+        nothingGoesOn: Boolean,
         countries: Object,
         locale: String,
     };
@@ -657,11 +659,12 @@ export default class extends Controller {
     }
 
     /**
-     * "Qualified" has something to say: always, but on a night of a league (`leagueNight` - nobody advances from it) only
+     * "Qualified" has something to say: always, but on a night of a league (`leagueNight` - nobody advances from it) or a
+     * round nobody goes on from (`nothingGoesOn`: an online event without steps or a later round of its category) only
      * once somebody is marked - a mark, saved or not, is never hidden. The helpers ("Mark top N") stay the way in.
      */
     showsQualified() {
-        return this.round.leagueNight !== true || [...this.entries.values()].some((entry) => entry.qualified === true || this.shown(entry, QUALIFIED) === true);
+        return (this.round.leagueNight !== true && this.nothingGoesOnValue !== true) || [...this.entries.values()].some((entry) => entry.qualified === true || this.shown(entry, QUALIFIED) === true);
     }
 
     renderQualifiedColumn() {

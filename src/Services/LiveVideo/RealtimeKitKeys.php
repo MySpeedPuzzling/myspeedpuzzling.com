@@ -156,6 +156,16 @@ final readonly class RealtimeKitKeys
      *
      * @throws RealtimeKitRequestFailed
      */
+    /**
+     * The host's id in the event's video rooms if they ever had one - never made here (no call to RealtimeKit)
+     */
+    public function knownHostIdentity(string $competitionId, string $playerId): null|string
+    {
+        $host = $this->liveVideoHostRepository->of($competitionId, $playerId);
+
+        return $host === null ? null : LiveVideoIdentity::host($host->publicId);
+    }
+
     public function hostIdentity(Competition $competition, string $playerId): string
     {
         $host = $this->liveVideoHostRepository->of($competition->id->toString(), $playerId);

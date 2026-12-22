@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Lounge;
 
+use SpeedPuzzling\Web\Message\RemoveFromLoungeTables;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
@@ -11,6 +12,7 @@ use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
 /**
  * Takes people out of the video rooms of a lounge day right after a host's "Remove" was committed (venue-parts.md §4
@@ -28,6 +30,37 @@ final readonly class LoungeRemoval
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * Out of tables' video rooms (F3), after the commit that took them away: whoever left (a key of theirs would be a
+     * silent way back in), a host who left (`h:…`), everybody of a table that closed (RemoveFromLoungeTables). Never
+     * fails the read or the write before.
+     *
+     * At once (`sync`, the default) after a person's own act - a host leaving a table, somebody leaving or moving, a
+     * host's Close: their old key must not keep hearing the table while the table's pages no longer show them (no silent
+     * listening), and it is a call or a few for whoever tapped. **Queued** (`$queued`, the `async` transport) only for the
+     * lazy tidy: it runs inside whichever phone's venue read comes first and may hold up to 25 × 8 calls - those people
+     * are out of every page's voices and of the key by the read rule already.
+     *
+     * @param array<string, list<string>> $participantsByTable table id => participant ids
+     * @param list<string> $closedTables
+     * @param array<string, list<string>> $hostsByTable table id => host identities
+     */
+    public function fromTables(string $competitionId, array $participantsByTable, array $closedTables = [], array $hostsByTable = [], bool $queued = false): void
+    {
+        if ($this->liveVideoSettings->isAvailable() === false || ($participantsByTable === [] && $closedTables === [] && $hostsByTable === [])) {
+            return;
+        }
+
+        try {
+            $this->messageBus->dispatch(
+                new RemoveFromLoungeTables($competitionId, $participantsByTable, $closedTables, $hostsByTable),
+                $queued ? [] : [new TransportNamesStamp(['sync'])],
+            );
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not take somebody out of a lounge table\'s video room', ['exception' => $exception]);
+        }
     }
 
     /**

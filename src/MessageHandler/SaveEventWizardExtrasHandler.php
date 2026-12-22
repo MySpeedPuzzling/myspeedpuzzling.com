@@ -127,7 +127,7 @@ readonly final class SaveEventWizardExtrasHandler
             $confirmation = $message->onlineConfirmation ?? ($cameraMode === OnlineCameraMode::Required ? OnlineConfirmation::Review : OnlineConfirmation::Automatic);
 
             // What EnableOnlineRound gives a new round
-            if ($cameraMode === OnlineCameraMode::None && $confirmation === OnlineConfirmation::Automatic) {
+            if ($cameraMode === OnlineCameraMode::None && $confirmation === OnlineConfirmation::Automatic && $message->onlineAsksReady) {
                 continue;
             }
 
@@ -144,6 +144,7 @@ readonly final class SaveEventWizardExtrasHandler
                 missingPieceRule: $onlineRound->missingPieceRule,
                 cameraMode: $cameraMode,
                 confirmation: $confirmation,
+                asksReady: $message->onlineAsksReady,
             ));
         }
 

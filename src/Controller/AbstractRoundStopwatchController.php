@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
+use SpeedPuzzling\Web\Message\CancelRoundStart;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
+use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,6 +47,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   revealed. A start that revealed tells the round's results pages to fetch it again (the reveal push) - the public
  *   stopwatch topic never carries anything of the puzzles.
  * - A start carries `clicked_at`, the moment of the press on the page's synced server clock - clickedAt().
+ * - A cancel answered as JSON also carries `revealHash`: the stopwatchStartHash() of the round as it is after the
+ *   cancel (null with nothing waiting for the stopwatch). A control room opened during the countdown shows a hash of
+ *   that state, which no start after the cancel matches - it takes this one, so its tick comes back usable
+ *   (online_control_controller.js). Organisers only, like the whole answer.
  */
 abstract class AbstractRoundStopwatchController extends AbstractController
 {
@@ -59,6 +65,7 @@ abstract class AbstractRoundStopwatchController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private ClockInterface $clock,
         readonly private OfficialResultsLiveUpdates $officialResultsLiveUpdates,
+        readonly private SecretRevealPreview $secretRevealPreview,
     ) {
     }
 
@@ -111,6 +118,17 @@ abstract class AbstractRoundStopwatchController extends AbstractController
 
         if (($dispatched instanceof StartRoundStopwatch || $dispatched instanceof ScheduleRoundStart) && $dispatched->revealPuzzles) {
             $this->officialResultsLiveUpdates->puzzlesRevealed($roundId);
+        }
+
+        if ($wantsJson && $dispatched instanceof CancelRoundStart) {
+            // Read again: the round as the cancel left it (the object read above may be the one from before)
+            $after = $this->competitionRoundRepository->get($roundId);
+            $revealed = $this->secretRevealPreview->byStopwatchStart($after, $this->now());
+
+            return self::privateJson([
+                'stopwatch' => $state ?? $this->getRoundStopwatchState->forRound($roundId),
+                'revealHash' => $revealed !== [] ? SecretRevealPreview::stopwatchStartHash($revealed, $after) : null,
+            ]);
         }
 
         if ($wantsJson) {

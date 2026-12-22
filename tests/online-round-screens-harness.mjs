@@ -63,7 +63,7 @@ window.Storage.prototype.setItem = function setItem(key, value) {
 
 const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere } = await import('../assets/online/round_settings.js');
 const { createSettingsPanel, showsSettings } = await import('../assets/online/settings_panel.js');
-const { createLobbyPanel, readyCount, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
+const { createLobbyPanel, readyCount, readyUnit, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
 const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus, TOP_LINE } = await import('../assets/online/result_panel.js');
 const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
@@ -308,7 +308,7 @@ const scenarios = {
         assert.equal(showsSettings(flow.deviceLook({ mode: 'camera', state: simpleTimer, deviceId: 'd1' })), true);
     },
 
-    'settings: open on Get ready, folded on the lobby behind "Change my settings"': async () => {
+    'settings: folded on Get ready and on the lobby behind "Change my settings"': async () => {
         const element = mountElement('settings');
         const panel = createSettingsPanel({ storage: memoryStorage(), mic: () => ({ stop() {} }) });
         const { context } = contextFor('en', 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
@@ -316,9 +316,13 @@ const scenarios = {
         panel.update({}, { screen: 'checklist' });
         const toggle = element.querySelector('.compete-settings__toggle');
         const body = element.querySelector('.compete-settings__body');
-        assert.equal(toggle.hidden, true);
+        assert.equal(toggle.hidden, false, 'Get ready folds it too');
+        assert.equal(text(toggle), 'Change my settings');
+        assert.equal(body.hidden, true);
+        toggle.click();
         assert.equal(body.hidden, false);
 
+        // The lobby starts folded again
         panel.update({}, { screen: 'waiting' });
         assert.equal(toggle.hidden, false);
         assert.equal(text(toggle), 'Change my settings');
@@ -404,12 +408,19 @@ const scenarios = {
     },
 
     'lobby: right after the "I\'m ready" tap the own phone counts at once; the read at 4 s holds it - no double count; then every 20 s': async () => {
-        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, total: 150 });
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, joined: 96, total: 150 }, 'an answer of before: joined = ready');
+        // Without the "I'm ready" step a page still waiting for its camera has joined (ready-step.md)
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96, joined: 100 } }), { ready: 96, joined: 100, total: 150 });
+        assert.deepEqual(readyCount({ counts: { total: 150, ready: 96, joined: 90 } }), { ready: 96, joined: 96, total: 150 }, 'never fewer than the ready');
         assert.equal(readyCount({ counts: { total: 0, ready: 0 } }), null);
         assert.equal(readyCount(null), null);
-        assert.deepEqual(shownCount({ ready: 95, total: 150 }, true), { ready: 96, total: 150 });
-        assert.deepEqual(shownCount({ ready: 5, total: 5 }, true), { ready: 5, total: 5 }, 'never over the total');
-        assert.deepEqual(shownCount({ ready: 95, total: 150 }, false), { ready: 95, total: 150 });
+        assert.deepEqual(shownCount({ ready: 95, joined: 95, total: 150 }, true), { ready: 96, joined: 96, total: 150 });
+        assert.deepEqual(shownCount({ ready: 5, joined: 5, total: 5 }, true), { ready: 5, joined: 5, total: 5 }, 'never over the total');
+        assert.deepEqual(shownCount({ ready: 95, joined: 99, total: 150 }, false), { ready: 95, joined: 99, total: 150 });
+        // Without the step, the page in the lobby has joined: never "Joined: 0 of 1" from a read before its first contact
+        assert.deepEqual(shownCount({ ready: 0, joined: 0, total: 1 }, false, true), { ready: 0, joined: 1, total: 1 });
+        assert.deepEqual(shownCount({ ready: 0, joined: 3, total: 6 }, false, true), { ready: 0, joined: 3, total: 6 }, 'already among them');
+        assert.deepEqual(shownCount({ ready: 0, joined: 0, total: 1 }, false, false), { ready: 0, joined: 0, total: 1 }, 'with the step: as read');
 
         const timers = fakeTimers();
         // The server: this phone's ready arrives after the first read; somebody else gets ready later
@@ -449,6 +460,64 @@ const scenarios = {
         await timers.advance(60_000);
         assert.equal(reads, 3, 'nothing read once the lobby is gone');
         element.remove();
+    },
+
+    'lobby: a pairs round counts pairs, a teams round teams - never "people" for them': async () => {
+        assert.equal(readyUnit({ unit: 'pairs' }), 'pairs');
+        assert.equal(readyUnit({ unit: 'teams' }), 'teams');
+        assert.equal(readyUnit({ unit: 'people' }), 'people');
+        assert.equal(readyUnit({ unit: 'nonsense' }), 'people');
+        assert.equal(readyUnit({}), 'people', 'an older answer without a unit');
+
+        for (const [unit, said] of [['pairs', 'Ready: 1 of 6 pairs'], ['teams', 'Ready: 1 of 1 team'], [undefined, '1 of 6 people are ready']]) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const total = unit === 'teams' ? 1 : 6;
+            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: 1 }, unit, rows: [] } }) } });
+            panel.mount(element, context);
+            await timers.advance(0);
+            assert.equal(text(element), said);
+            panel.unmount();
+            element.remove();
+        }
+    },
+
+    'lobby: without the "I\'m ready" step it says who has joined - every page is ready by itself (ready-step.md)': async () => {
+        const off = { asksReady: false };
+
+        for (const [unit, total, said] of [[undefined, 6, '2 of 6 people have joined'], ['pairs', 6, 'Joined: 2 of 6 pairs'], ['teams', 1, 'Joined: 1 of 1 team']]) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            // One page more has joined than is ready: it waits for its camera
+            const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: Math.min(1, total), joined: Math.min(2, total) }, unit, rows: [] } }) } });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
+            await timers.advance(0);
+            assert.equal(text(element), said);
+
+            // The organiser turns the step on again (the settings push): "ready" at once, no read needed
+            panel.update({ round: { id: 'r1', settings: {} } }, { screen: 'waiting' });
+            assert.match(text(element), /ready|Ready/u);
+            assert.ok(text(element).includes(`${Math.min(1, total)} `), `the ready ones: ${text(element)}`);
+            panel.unmount();
+            element.remove();
+        }
+
+        // In every locale the joined texts render for the counts the lobby shows, with no % left
+        for (const locale of LOCALES) {
+            const timers = fakeTimers();
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total: 5, ready: 3 }, rows: [] } }) } });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
+            await timers.advance(0);
+            assert.ok(text(element).includes('3') && text(element).includes('5') && !text(element).includes('%'), `${locale}: ${text(element)}`);
+            panel.unmount();
+            element.remove();
+        }
     },
 
     'lobby: a reload (ready before this page) shows the server\'s count at once - no +1, no extra read': async () => {
@@ -715,7 +784,7 @@ const scenarios = {
 
         assert.equal(dialog().open, true, 'opens by itself at Done');
         const order = [...dialog().children].map((node) => node.className.split(' ').find((name) => name.startsWith('compete-window__')));
-        assert.deepEqual(order, ['compete-window__head', 'compete-window__top', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot')]);
+        assert.deepEqual(order, ['compete-window__head', 'compete-window__top', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot'), 'compete-window__foot']);
         assert.deepEqual([...dialog().querySelectorAll('.compete-window__slot > [data-compete-panel]')].map((node) => node.getAttribute('data-compete-panel')), ['profile', 'next_round', 'timelapse_video', 'board'], 'the result on the profile, what comes next after the round, the time-lapse, then the live results');
         assert.equal(text(dialog().querySelector('.compete-window__time')), '12:34');
         assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 3 so far');
@@ -885,6 +954,53 @@ const scenarios = {
         setResult({ seconds: 90, limitMs: null, undoLeftMs: 9_500, caption: 'undo', forPictures: false, pictures: false, decided: false });
         await timers.advance(250);
         assert.equal(dialog().open, true);
+        cleanup();
+    },
+
+    'result: Close is a ✕ named "Close"; "Go to the lounge" at the bottom only while the lounge shows, it closes and goes there': async () => {
+        const { panel, dialog, setResult, timers, cleanup, lent } = resultWindow();
+        const lounge = mountElement('lounge');
+        const card = document.createElement('section');
+        card.className = 'compete-lounge';
+        card.hidden = true;
+        lounge.append(card);
+        let scrolled = 0;
+        // Only once the lent parts are back on the page above the lounge - else they push it away again
+        card.scrollIntoView = () => {
+            scrolled++;
+            assert.ok(LENT.every((name) => lent[name].parentElement === PAGE()), 'scrolled after the lent parts went home');
+        };
+
+        setResult({ seconds: 90, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        await timers.advance(250);
+        assert.equal(dialog().open, true);
+        const close = dialog().querySelector('.compete-window__close');
+        assert.equal(text(close), '✕');
+        assert.equal(close.getAttribute('aria-label'), 'Close');
+        const foot = dialog().querySelector('.compete-window__foot');
+        assert.equal(foot.hidden, true, 'a closed lounge: no way to it');
+
+        // Shown, but this person may not be in: taken out / banned (or still solving) - no way to it
+        card.hidden = false;
+        card.setAttribute('data-lounge-out', 'taken_out');
+        await timers.advance(250);
+        assert.equal(foot.hidden, true, 'taken out or banned: no "Go to the lounge"');
+        card.setAttribute('data-lounge-out', 'still_solving');
+        await timers.advance(250);
+        assert.equal(foot.hidden, true, 'still solving (a partner\'s round): none either');
+
+        card.setAttribute('data-lounge-out', '');
+        await timers.advance(250);
+        assert.equal(foot.hidden, false);
+        const go = foot.querySelector('.compete-window__to-lounge');
+        assert.equal(text(go), 'Go to the lounge');
+        await timers.advance(OPEN_GUARD_MS);
+        go.click();
+        assert.equal(dialog().open, false, 'the window closes');
+        // A browser fires the dialog's `close` after close() returns
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+        assert.equal(scrolled, 1, 'and the lounge comes into view');
         cleanup();
     },
 
@@ -1135,6 +1251,37 @@ const scenarios = {
         assert.match(moved, /inset:\s*auto 0 0/, 'at the bottom, not over the window\'s top');
         assert.match(block('.compete:has(.compete-messages__notice:not([hidden])) .compete-window[open]'), /padding-bottom:/, 'the window\'s content scrolls clear of it');
         assert.ok(zIndex('.compete-messages__notice') > zIndex('.compete-window'), 'the notice stays above the window - a host\'s word is never covered');
+
+        // "Go to the lounge" stays on a phone's screen however long the board is
+        const foot = block('.compete-window__foot');
+        assert.match(foot, /position:\s*sticky/);
+        assert.match(foot, /bottom:\s*0/);
+        assert.match(foot, /background:/, 'never see-through over the rows');
+    },
+
+    'live results fold to their line while the stage shows the results (scene Results or Live) - the look only, never in the window (compete.scss)': async () => {
+        const sass = require('sass');
+        // Sass writes the attribute without quotes
+        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css
+            .replaceAll('[data-scene=results]', '[data-scene="results"]')
+            .replaceAll('[data-scene=live]', '[data-scene="live"]');
+
+        for (const scene of ['results', 'live']) {
+            const scope = `.compete:has(.compete-live-stage[data-scene="${scene}"]:not([hidden])) .compete-board:not(.is-off):not(.compete-window .compete-board)`;
+            const at = css.indexOf(`${scope} .compete-board__rows`);
+            assert.notEqual(at, -1, `${scene}: the rows fold`);
+            const rule = css.slice(at, css.indexOf('}', at));
+            assert.ok(rule.includes(`${scope} .compete-board__switch`), `${scene}: and the switch's button goes with them (no switch turned off for good)`);
+            assert.match(rule, /display:\s*none/);
+            assert.ok(!rule.includes('.compete-board__line'), `${scene}: the line "2 finished" stays`);
+        }
+        assert.ok(!/data-scene="?(host|break|wall)/.test(css), 'other scenes keep the page\'s board');
+
+        // The host speaking: no pill over the person's own camera while the stage names the speaker
+        const pill = '.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {';
+        const pillAt = css.indexOf(pill);
+        assert.notEqual(pillAt, -1, 'the speaking pill gives way to the stage caption');
+        assert.match(css.slice(pillAt, css.indexOf('}', pillAt)), /display:\s*none/);
     },
 
     'dark mode: every heading of the page takes a colour token, outline buttons lose the site\'s white background (compete.scss)': async () => {
@@ -1279,18 +1426,20 @@ const scenarios = {
                 element.remove();
             }
 
-            // The lobby: one, a few, many
-            for (const [ready, total] of [[1, 1], [2, 3], [5, 5], [96, 150]]) {
-                const element = mountElement('lobby');
-                const timers = fakeTimers();
-                const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
-                const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready }, rows: [] } }) } });
-                panel.mount(element, context);
-                await timers.advance(0);
-                assert.match(text(element), new RegExp(String(total)), `${locale} lobby ${total}`);
-                check(`lobby ${ready}/${total}`, element);
-                panel.unmount();
-                element.remove();
+            // The lobby: one, a few, many - of people, pairs and teams
+            for (const unit of ['people', 'pairs', 'teams']) {
+                for (const [ready, total] of [[1, 1], [2, 3], [5, 5], [96, 150]]) {
+                    const element = mountElement('lobby');
+                    const timers = fakeTimers();
+                    const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+                    const { context } = contextFor(locale, 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready }, unit, rows: [] } }) } });
+                    panel.mount(element, context);
+                    await timers.advance(0);
+                    assert.match(text(element), new RegExp(String(total)), `${locale} lobby ${total} ${unit}`);
+                    check(`lobby ${ready}/${total} ${unit}`, element);
+                    panel.unmount();
+                    element.remove();
+                }
             }
 
             // The practice through its steps, and its bar's "Round 1 starts in N minutes"

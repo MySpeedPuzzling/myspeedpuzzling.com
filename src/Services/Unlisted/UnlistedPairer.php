@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Services\DataImport\ImportedResultsFollowUp;
 use SpeedPuzzling\Web\Services\DataImport\ImportResultQuestions;
 use SpeedPuzzling\Web\Services\DataImport\ImportNeverTwice;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAdder;
+use SpeedPuzzling\Web\Services\DataImport\ImportRowPeople;
 use SpeedPuzzling\Web\Services\DataImport\ImportWriteLock;
 use SpeedPuzzling\Web\Services\AwaitedPuzzles;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -77,6 +78,7 @@ readonly final class UnlistedPairer
         private UnlistedPuzzleRepository $unlistedRepository,
         private DataImportRowRepository $rowRepository,
         private ImportResultQuestions $questions,
+        private ImportRowPeople $rowPeople,
         private ImportedResultsFollowUp $followUp,
         private ImportNeverTwice $neverTwice,
         private GetImportPuzzleCandidates $candidates,
@@ -307,6 +309,10 @@ readonly final class UnlistedPairer
             return;
         }
 
+        // "That is me", as it is answered now: a result kept before the answer counted (or before it was given) still
+        // names the importing player as somebody else
+        $said = $this->rowPeople->guestsWithoutMe($row, $result->people, $result->puzzlingType);
+
         // Every question an "Add" asks before it writes, and the writer - the import's own code, not a copy of it
         // (ImportResultQuestions): what would be a question to the player keeps the result unlisted, with the reason
         $asked = $this->questions->ask(
@@ -316,8 +322,8 @@ readonly final class UnlistedPairer
             sourceKey: $result->sourceKey,
             day: $dated['day'],
             seconds: $result->secondsToSolve !== null && $result->secondsToSolve > 0 ? $result->secondsToSolve : null,
-            type: $result->puzzlingType,
-            people: ImportRowAdder::people($result->people),
+            type: $said['type'],
+            people: $said['people'],
             firstTry: $result->firstAttempt,
             comment: $result->comment,
             position: $result->rowNumber,
@@ -425,6 +431,7 @@ readonly final class UnlistedPairer
 
         if ($existing !== null) {
             $ownership->converted($existing->id, false, null, $now);
+            $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
 
             return;
         }
@@ -468,6 +475,8 @@ readonly final class UnlistedPairer
         }
 
         $ownership->converted($item->id, true, $made, $now);
+        // The photo of the player's file, once asked for, has a place now (docs/features/data-import/photos.md)
+        $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
     }
 
     private function takeBackOwnership(UnlistedPairing $pairing, UnlistedOwnership $ownership): void

@@ -68,7 +68,8 @@ final class ManageRoundStopwatchController extends AbstractController
         // their names), and the list + stopwatch the tick confirms - nothing of it without such a puzzle
         $stopwatchReveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
 
-        $onlineTiming = $this->onlineRoundRepository->ofRound($round->id->toString()) !== null;
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+        $onlineTiming = $onlineRound !== null;
 
         return $this->render('manage_round_stopwatch.html.twig', [
             'round' => $round,
@@ -79,6 +80,8 @@ final class ManageRoundStopwatchController extends AbstractController
             'state_url' => $this->generateUrl('round_stopwatch_state', ['roundId' => $round->id->toString()]),
             // An ended online round is never resumed - no Start while it is stopped, only Reset (README §5.1)
             'online_timing' => $onlineTiming,
+            // Without the "I'm ready" step "ready" means nothing: the line counts who has the page open (ready-step.md)
+            'online_asks_ready' => $onlineRound === null || $onlineRound->asksReady,
             // Null: no such round, no such line (venue-parts.md §9)
             'pairs_to_confirm' => $onlineTiming && $round->category !== RoundCategory::Solo ? $this->partnersOfEvent->toConfirmIn($competitionId, $round->id->toString()) : null,
             'timezone' => $timezone,

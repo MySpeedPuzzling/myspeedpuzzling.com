@@ -10,11 +10,11 @@ use SpeedPuzzling\Web\Exceptions\ImportRowsChangedMeanwhile;
 use SpeedPuzzling\Web\Message\AddImportRows;
 use SpeedPuzzling\Web\Message\AnswerImportRows;
 use SpeedPuzzling\Web\Query\GetImportAddScreen;
+use SpeedPuzzling\Web\Results\ImportRowsWithoutPeople;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAnswers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DataImport\AddImportRowsOutcome;
 use SpeedPuzzling\Web\Value\DataImport\ImportField;
-use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,8 +31,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * One answer for all rows that could not be added because they say pair or team and name nobody
  * (docs/features/data-import/adding-screens.md "Who did you solve these with?") - an export that marks pair / team
  * by a tag leaves dozens of them. Either the names (guests, separated by commas: one name makes the rows pair
- * results, more make them team results) or "they were solo" - written as the rows' own answers through the pairing
- * screens' message (AnswerImportRows: "solved with" and "solo / pair / team"), then those rows are added
+ * results, more make them team results), "they were solo", or "I will add the names later" (a stand-in guest in a pair,
+ * two in a team - only for rows that name nobody; the player changes them in My data, "Who solved these?") - written
+ * as the rows' own answers through the pairing screens' message (AnswerImportRows: "solved with" and "solo / pair / team"), then those rows are added
  * (AddImportRows by their ids). POST + CSRF + the form's `request_id`; always a redirect.
  *
  * Which rows: every row of the import (of the "Add" named by `batch`) that waits with that very reason - worked
@@ -72,9 +73,10 @@ final class SettleImportRowsPeopleController extends AbstractController
         // Another player's import is "not found" before anything else is looked at
         $this->getImportAddScreen->summary($importId, $player->playerId);
 
-        if ($form->getString('action') === 'solo') {
-            $answers = [ImportField::SolvingType->value => PuzzlingType::Solo->value];
-        } else {
+        $action = $form->getString('action');
+        $names = [];
+
+        if ($action !== 'later' && $action !== 'solo') {
             $names = array_values(array_filter(array_map(trim(...), preg_split('/[,;\n]/u', $form->getString('names')) ?: []), static fn (string $name): bool => $name !== ''));
 
             if ($names === []) {
@@ -82,14 +84,26 @@ final class SettleImportRowsPeopleController extends AbstractController
 
                 return $back;
             }
-
-            $answers = [
-                ImportField::SolvedWith->value => implode(', ', $names),
-                ImportField::SolvingType->value => (count($names) === 1 ? PuzzlingType::Duo : PuzzlingType::Team)->value,
-            ];
         }
 
-        $rowIds = $this->getImportAddScreen->rowIdsNotAddedFor($importId, $player->playerId, ImportRowRefusal::PeopleDoNotFitType->value, $batchId, ImportRowAnswers::MAX_ROWS);
+        $rows = $this->getImportAddScreen->rowsWithoutPeople($importId, $player->playerId, $batchId, ImportRowAnswers::MAX_ROWS);
+        $messages = array_values(array_filter(
+            $action === 'later'
+                ? $this->namesLater($importId, $player->playerId, $rows)
+                : [new AnswerImportRows(
+                    $importId,
+                    $player->playerId,
+                    $rows->rowIds,
+                    $names === []
+                        ? [ImportField::SolvingType->value => PuzzlingType::Solo->value]
+                        : [
+                            ImportField::SolvedWith->value => implode(', ', $names),
+                            ImportField::SolvingType->value => (count($names) === 1 ? PuzzlingType::Duo : PuzzlingType::Team)->value,
+                        ],
+                )],
+            static fn (AnswerImportRows $message): bool => $message->rowIds !== [],
+        ));
+        $rowIds = array_merge(...array_map(static fn (AnswerImportRows $message): array => $message->rowIds, $messages));
 
         if (Uuid::isValid($requestId) === false) {
             $this->addFlash('info', $this->translator->trans('data_import.add.flash.nothing_ready'));
@@ -100,8 +114,8 @@ final class SettleImportRowsPeopleController extends AbstractController
         try {
             // No row waits with that reason any more: most often this very form, sent twice - the "Add" below then
             // answers the same batch, and "nothing is ready" otherwise
-            if ($rowIds !== []) {
-                $this->messageBus->dispatch(new AnswerImportRows($importId, $player->playerId, $rowIds, $answers));
+            foreach ($messages as $message) {
+                $this->messageBus->dispatch($message);
             }
         } catch (HandlerFailedException $exception) {
             $cause = $exception->getPrevious();
@@ -132,5 +146,20 @@ final class SettleImportRowsPeopleController extends AbstractController
         }));
 
         return $back;
+    }
+
+    /**
+     * A stand-in guest in a pair, two in a team.
+     *
+     * @return list<AnswerImportRows>
+     */
+    private function namesLater(string $importId, string $playerId, ImportRowsWithoutPeople $rows): array
+    {
+        $buddy = $this->translator->trans('data_import.not_added.people.buddy');
+
+        return [
+            new AnswerImportRows($importId, $playerId, $rows->unnamedPairRowIds, [ImportField::SolvedWith->value => $buddy]),
+            new AnswerImportRows($importId, $playerId, $rows->unnamedTeamRowIds, [ImportField::SolvedWith->value => $buddy . ' 1, ' . $buddy . ' 2']),
+        ];
     }
 }

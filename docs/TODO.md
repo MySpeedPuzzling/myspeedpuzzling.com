@@ -2496,6 +2496,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Home feed: the place on a finish card ("5th of 17") counts players with a private profile, the puzzle page does
       not - leave them out in FeedFactsCalculator (a pair/team only when every member is private) and recompute the
       stored rows. Promised to Šárka (MSP #737, follow-up F378).
+- [ ] Insights → Pairs and teams ("How you do together"): fold the line-ups without a number ("Not sure yet", "No solo
+      pace") under a "Show more", keeping the ones with a result on top - a player with many one-off line-ups gets a
+      very long list. Promised to Allison (MSP #747, follow-up F389).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

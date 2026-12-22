@@ -202,8 +202,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
 - [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
-- [ ] Accepted rows kept like official ones (Jan, 2026-12-20): on the merge day set `PrivacyPolicyController::UPDATED_ON` to
-      that day (the pull request says 24 December 2026), the privacy table changes then
+- [x] Accepted rows kept like official ones (Jan, 2026-12-20): `PrivacyPolicyController::UPDATED_ON` is 2026-12-22, the
+      merge day (#1116)
 - [ ] The first prune after that merge trims the accepted rows older than 90 days (photo, note, browser key) - check its
       answer (`kept`) once on production
 

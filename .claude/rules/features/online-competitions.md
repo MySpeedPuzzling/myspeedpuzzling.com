@@ -169,7 +169,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (redacted); a double tap = same `form_key` → same outcome; nothing moves under a host's finger (`HeldList`,
   `FreshControls`). In the Draft and HtmlEscaping canaries.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
-  `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
+  `RoundPuzzlesVisibleNow` - of a held-back puzzle only its pieces reach a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
 - **Starting the round** = `manage_round_stopwatch`, reached by **"Start timer"** (`online_round_tools()`: the event page,
   Online timing, the compete page's waiting screen - join-link.md "As built: Start timer where…").

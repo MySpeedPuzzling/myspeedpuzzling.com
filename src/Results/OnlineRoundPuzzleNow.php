@@ -16,6 +16,9 @@ namespace SpeedPuzzling\Web\Results;
  *   the results of an unboxed round - a reveal never brings that one).
  * - `revealsAtMs`: the next moment something of it comes out - null when none is known (a manual reveal, a stopwatch
  *   reveal before its start). A moment, never a puzzle: the page fetches its state then.
+ * - `hiddenPieces`: while the name is held back (`heldBack` = name), the piece count of the hidden puzzle - the one
+ *   thing of it a page may show ("Secret puzzle · 500 pieces", Jan 2026-12-21; RoundPuzzleSlot::$piecesWhileHidden).
+ *   Null otherwise.
  */
 readonly final class OnlineRoundPuzzleNow
 {
@@ -30,6 +33,7 @@ readonly final class OnlineRoundPuzzleNow
         public null|array $puzzle,
         public null|string $heldBack,
         public null|int $revealsAtMs,
+        public null|int $hiddenPieces = null,
     ) {
     }
 
@@ -53,6 +57,11 @@ readonly final class OnlineRoundPuzzleNow
         }
 
         $parts = [$clockHash, 'puzzle', $this->heldBack];
+
+        // The piece count a hidden puzzle shows - only once there is one, so the hash of a round without stays as it was
+        if ($this->hiddenPieces !== null) {
+            $parts[] = ['pieces', $this->hiddenPieces];
+        }
 
         if ($this->puzzle !== null) {
             $parts[] = [$this->puzzle['name'], $this->puzzle['brand'], $this->puzzle['pieces'], $this->puzzle['imageUrl']];

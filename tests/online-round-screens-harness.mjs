@@ -61,9 +61,10 @@ window.Storage.prototype.setItem = function setItem(key, value) {
     return realSetItem.call(this, key, value);
 };
 
-const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere } = await import('../assets/online/round_settings.js');
+const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere, watchSettings } = await import('../assets/online/round_settings.js');
 const { createSettingsPanel, showsSettings } = await import('../assets/online/settings_panel.js');
-const { createLobbyPanel, readyCount, readyUnit, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
+const { createLobbyPanel, readyCount, readyUnit, SELF_SETTLE_MS, saysBeeps, shownCount } = await import('../assets/online/lobby_panel.js');
+const { createOptionsPanel, GUARD_ATTRIBUTE: OPTIONS_GUARD, SWIPE_CLOSE_PX } = await import('../assets/online/options_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
 const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus, TOP_LINE } = await import('../assets/online/result_panel.js');
 const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
@@ -223,6 +224,8 @@ function contextFor(locale, panel, extra = {}) {
 }
 
 const text = (element) => element.textContent.replace(/\s+/g, ' ').trim();
+// The lobby's count line (its card "Keep this page open…" stands beside it in the same element)
+const ready = (element) => text(element.querySelector('.compete-lobby__ready') ?? element);
 const visible = (node) => {
     for (let at = node; at !== null && at !== document.body; at = at.parentElement) {
         if (at.hidden) {
@@ -308,31 +311,298 @@ const scenarios = {
         assert.equal(showsSettings(flow.deviceLook({ mode: 'camera', state: simpleTimer, deviceId: 'd1' })), true);
     },
 
-    'settings: folded on Get ready and on the lobby behind "Change my settings"': async () => {
+    'settings: no fold of its own - the "More options" sheet is the fold (options_panel.js)': async () => {
         const element = mountElement('settings');
         const panel = createSettingsPanel({ storage: memoryStorage(), mic: () => ({ stop() {} }) });
         const { context } = contextFor('en', 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
         panel.mount(element, context);
-        panel.update({}, { screen: 'checklist' });
-        const toggle = element.querySelector('.compete-settings__toggle');
-        const body = element.querySelector('.compete-settings__body');
-        assert.equal(toggle.hidden, false, 'Get ready folds it too');
-        assert.equal(text(toggle), 'Change my settings');
-        assert.equal(body.hidden, true);
-        toggle.click();
-        assert.equal(body.hidden, false);
 
-        // The lobby starts folded again
-        panel.update({}, { screen: 'waiting' });
-        assert.equal(toggle.hidden, false);
-        assert.equal(text(toggle), 'Change my settings');
-        assert.equal(body.hidden, true);
-        assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-        toggle.click();
-        assert.equal(body.hidden, false);
-        assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+        for (const screen of ['checklist', 'waiting']) {
+            panel.update({}, { screen });
+            assert.equal(element.querySelector('.compete-settings__toggle'), null, screen);
+            assert.equal(element.querySelector('.compete-settings__body').hidden, false, screen);
+            assert.equal(element.querySelectorAll('input[role="switch"]').length, 3, screen);
+            assert.match(text(element), /^While I puzzle/, screen);
+        }
+
         panel.unmount();
         element.remove();
+    },
+
+    'settings: a switch changed is heard on the page (watchSettings) - the lobby\'s beeps line follows it': async () => {
+        const storage = memoryStorage();
+        const heard = [];
+        const stop = watchSettings((name, on) => heard.push([name, on]));
+        saveSetting(storage, 'startBeeps', false);
+        saveSetting(storage, 'liveResults', true);
+        stop();
+        saveSetting(storage, 'startBeeps', true);
+        assert.deepEqual(heard, [['startBeeps', false], ['liveResults', true]], 'nothing after stop()');
+
+        // A watcher that throws stops neither the others nor the switch
+        const quiet = [];
+        const stopBad = watchSettings(() => {
+            throw new Error('x');
+        });
+        const stopGood = watchSettings((name) => quiet.push(name));
+        saveSetting(storage, 'hearTalk', true);
+        stopBad();
+        stopGood();
+        assert.deepEqual(quiet, ['hearTalk']);
+        assert.equal(settingOn(storage, 'hearTalk'), true);
+
+        // The card's rule: Beeps on and the device has the sound (a device not known yet: has it)
+        assert.equal(saysBeeps(storage, { sound: true }), true);
+        assert.equal(saysBeeps(storage, null), true);
+        assert.equal(saysBeeps(storage, { sound: false }), false, 'the other device of a pairing has the sound');
+        saveSetting(storage, 'startBeeps', false);
+        assert.equal(saysBeeps(storage, { sound: true }), false);
+    },
+
+    'options: Get ready lends the switches, the time-lapse, the profile, how to set up and the second device into its sheet; "Try it first" stands beside the link': async () => {
+        const page = document.createElement('div');
+        page.className = 'compete';
+        page.innerHTML = `
+            <section data-compete-screen="checklist"><details class="compete-setup" data-compete-options-item></details><p class="compete-camera-seen" data-compete-options-item></p><div class="compete-practice-entry" id="practice-checklist"></div></section>
+            <section data-compete-screen="waiting"><div class="compete-practice-entry" id="practice-waiting"></div></section>
+            <div class="compete-main"><div class="compete-panel" data-compete-panel="options"></div><div class="compete-panel" data-compete-panel="profile"></div><div class="compete-panel" data-compete-panel="settings"></div><div class="compete-panel" data-compete-panel="timelapse"></div></div>
+            <details class="compete-devices"></details>`;
+        PAGE().append(page);
+        const element = page.querySelector('[data-compete-panel="options"]');
+        const homes = new Map([...page.querySelectorAll('[data-compete-panel]:not([data-compete-panel="options"]), .compete-devices, [data-compete-options-item], .compete-practice-entry')].map((node) => [node, node.parentElement]));
+        const panel = createOptionsPanel();
+        const { context } = contextFor('en', 'options');
+        panel.mount(element, context);
+        panel.update({}, { screen: 'checklist' });
+
+        const sheet = element.querySelector('dialog.compete-sheet');
+        const open = element.querySelector('.compete-options__open');
+        assert.equal(text(open), 'More options');
+        assert.equal(sheet.open, false, 'closed until tapped');
+        const body = sheet.querySelector('.compete-sheet__body');
+        const order = [...body.querySelectorAll('[data-compete-panel], [data-compete-options-item], .compete-devices, .compete-practice-entry')].map((node) => node.dataset.competePanel ?? node.className);
+        assert.deepEqual(order, ['settings', 'profile', 'timelapse', 'compete-setup', 'compete-camera-seen', 'compete-devices'], 'in the sheet\'s order');
+        assert.equal(element.querySelector('.compete-options__beside #practice-checklist') !== null, true, '"Try it first" beside "More options"');
+        assert.equal(page.querySelector('#practice-waiting').parentElement.dataset.competeScreen, 'waiting', 'the lobby\'s practice stays home on Get ready');
+
+        // A look again moves nothing
+        const before = body.innerHTML;
+        panel.update({}, { screen: 'checklist' });
+        assert.equal(body.innerHTML, before);
+
+        // Opened: the title says it, toggle told (Android's Back), focus on the title; ✕ named "Close"
+        let toggles = 0;
+        sheet.addEventListener('toggle', () => toggles++);
+        open.click();
+        assert.equal(sheet.open, true);
+        assert.equal(toggles, 1);
+        assert.equal(text(sheet.querySelector('.compete-sheet__title')), 'More options');
+        assert.equal(document.activeElement, sheet.querySelector('.compete-sheet__title'));
+        assert.equal(element.querySelector('.compete-sheet-backdrop').hidden, false);
+        const close = sheet.querySelector('.compete-sheet__close');
+        assert.equal(close.getAttribute('aria-label'), 'Close');
+        close.click();
+        assert.equal(sheet.open, false);
+        assert.equal(element.querySelector('.compete-sheet-backdrop').hidden, true);
+
+        // The backdrop and Escape close it too
+        open.click();
+        element.querySelector('.compete-sheet-backdrop').click();
+        assert.equal(sheet.open, false);
+        open.click();
+        document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        assert.equal(sheet.open, false);
+
+        // The lobby: "Change my settings", Get ready's own parts home, the lobby's practice in the sheet
+        open.click();
+        panel.update({}, { screen: 'waiting' });
+        assert.equal(sheet.open, false, 'a new screen starts closed');
+        assert.equal(text(open), 'Change my settings');
+        assert.equal(page.querySelector('.compete-setup').parentElement.dataset.competeScreen, 'checklist');
+        assert.equal(page.querySelector('#practice-checklist').parentElement.dataset.competeScreen, 'checklist');
+        assert.ok(body.contains(page.querySelector('#practice-waiting')));
+        assert.ok(body.contains(page.querySelector('[data-compete-panel="settings"]')));
+
+        // The countdown (unmount): closed, everything home where it stood
+        open.click();
+        panel.unmount();
+        for (const [node, home] of homes) {
+            assert.equal(node.parentElement, home, node.dataset.competePanel ?? node.className ?? node.id);
+        }
+        assert.equal(element.children.length, 0);
+        page.remove();
+    },
+
+    'options: swipe down closes the sheet on a phone; a short pull springs back; in the iOS app Back closes it, never leaves the round': async () => {
+        let now = 0;
+        const element = mountElement('options', { [OPTIONS_GUARD]: '1' });
+        const panel = createOptionsPanel({ now: () => now });
+        const { context } = contextFor('en', 'options');
+        panel.mount(element, context);
+        panel.update({}, { screen: 'checklist' });
+        const sheet = element.querySelector('dialog.compete-sheet');
+        const grab = sheet.querySelector('.compete-sheet__grab');
+        const guard = element.querySelector('[data-controller="native-leave-guard"]');
+        const pointer = (target, type, y) => target.dispatchEvent(Object.assign(new window.Event(type, { bubbles: true }), { pointerId: 1, clientY: y, button: 0 }));
+        element.querySelector('.compete-options__open').click();
+        assert.equal(guard.getAttribute('data-native-leave-guard-held-value'), 'true', 'held while open');
+
+        pointer(grab, 'pointerdown', 100);
+        now = 400;
+        pointer(window, 'pointermove', 140);
+        assert.equal(sheet.style.transform, 'translateY(40px)', 'follows the finger');
+        pointer(window, 'pointerup', 140);
+        assert.equal(sheet.open, true, 'a short, slow pull springs back');
+        assert.equal(sheet.style.transform, '');
+
+        now = 1000;
+        pointer(grab, 'pointerdown', 100);
+        now = 1400;
+        pointer(window, 'pointermove', 100 + SWIPE_CLOSE_PX);
+        pointer(window, 'pointerup', 100 + SWIPE_CLOSE_PX);
+        assert.equal(sheet.open, false, 'pulled far enough');
+        assert.equal(guard.getAttribute('data-native-leave-guard-held-value'), 'false');
+
+        // A flick: short but fast
+        element.querySelector('.compete-options__open').click();
+        now = 2000;
+        pointer(grab, 'pointerdown', 100);
+        now = 2040;
+        pointer(window, 'pointermove', 140);
+        pointer(window, 'pointerup', 140);
+        assert.equal(sheet.open, false, 'a flick closes');
+
+        // iOS Back
+        element.querySelector('.compete-options__open').click();
+        let left = 0;
+        guard.dispatchEvent(new window.CustomEvent('native-leave-guard:back', { detail: { leave: () => left++ } }));
+        assert.equal(sheet.open, false);
+        assert.equal(left, 0);
+
+        // The page behind an open sheet is inert (Tab stays in the sheet), its backdrop is not; closed = as before
+        const behind = mountElement('behind');
+        const alreadyInert = mountElement('kept');
+        alreadyInert.inert = true;
+        // A host's message stands above the sheet (its OK must work, also when it comes while the sheet is open)
+        const messages = mountElement('messages');
+        messages.innerHTML = '<section class="compete-messages__notice" role="alertdialog" hidden><button>OK</button></section><div class="compete-messages__box"></div>';
+        element.querySelector('.compete-options__open').click();
+        assert.equal(behind.inert, true, 'the page behind');
+        assert.equal(messages.querySelector('[role="alertdialog"]').inert ?? false, false, 'a host\'s message stays live');
+        assert.equal(messages.inert ?? false, false);
+        assert.equal(messages.querySelector('.compete-messages__box').inert, true, 'the rest of its panel is behind');
+        // A notice drawn only once the sheet is open is live too
+        const late = document.createElement('section');
+        late.setAttribute('role', 'alertdialog');
+        messages.append(late);
+        const inertAbove = (node) => {
+            for (let one = node; one !== null; one = one.parentElement) {
+                if (one.inert === true) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        assert.equal(inertAbove(late), false, 'a host\'s message that comes while the sheet is open');
+        late.remove();
+        assert.equal(element.querySelector('.compete-sheet-backdrop').inert ?? false, false, 'the backdrop still closes it');
+        assert.equal(sheet.inert ?? false, false);
+        element.querySelector('.compete-sheet__close').click();
+        assert.equal(behind.inert, false, 'let go on close');
+        assert.equal(messages.querySelector('.compete-messages__box').inert, false);
+        assert.equal(alreadyInert.inert, true, 'what was inert before stays');
+        messages.remove();
+
+        // Unmounted mid-drag: no pointer listener stays on the window, nothing stays inert
+        element.querySelector('.compete-options__open').click();
+        pointer(grab, 'pointerdown', 100);
+        const removed = [];
+        const remove = window.removeEventListener.bind(window);
+        window.removeEventListener = (type, listener) => {
+            removed.push(type);
+            remove(type, listener);
+        };
+        panel.unmount();
+        window.removeEventListener = remove;
+        assert.deepEqual(['pointermove', 'pointerup', 'pointercancel'].every((type) => removed.includes(type)), true, 'the drag\'s listeners gone');
+        assert.equal(behind.inert, false);
+        behind.remove();
+        alreadyInert.remove();
+        element.remove();
+
+        // The web and Android: no guard
+        const web = mountElement('options');
+        const webPanel = createOptionsPanel();
+        webPanel.mount(web, contextFor('en', 'options').context);
+        assert.equal(web.querySelector('[data-controller="native-leave-guard"]'), null);
+        webPanel.unmount();
+        web.remove();
+    },
+
+    'lobby: the count goes after "until the start", the card under it, the stage to the top - all given back on unmount; the beeps follow the switch': async () => {
+        const page = document.createElement('div');
+        page.className = 'compete';
+        page.innerHTML = `
+            <div data-compete-lobby-top><div data-compete-lobby-top-slot></div></div>
+            <section data-compete-screen="waiting"><p id="compete-waiting-line"><span data-compete-field="lobbyLine">until the start</span><span data-compete-lobby-count></span></p><div data-compete-lobby-slot></div></section>
+            <div class="compete-main" id="main"><div class="compete-panel" data-compete-panel="stage"><section class="compete-live-stage"></section></div><div class="compete-panel" data-compete-panel="lobby"></div></div>`;
+        PAGE().append(page);
+        const element = page.querySelector('[data-compete-panel="lobby"]');
+        const stage = page.querySelector('[data-compete-panel="stage"]');
+        const storage = memoryStorage();
+        const timers = fakeTimers();
+        let sound = true;
+        const panel = createLobbyPanel({ storage, readerOptions: { timers, random: () => 0, now: timers.now } });
+        const { context } = contextFor('en', 'lobby', {
+            api: { board: async () => ({ kind: 'ok', data: { counts: { total: 150, ready: 96 }, unit: 'people', rows: [] } }) },
+            context: { device: () => ({ look: 'both', sound }) },
+        });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', settings: { asksReady: true } } }, { screen: 'waiting' });
+        await timers.advance(0);
+
+        assert.equal(text(page.querySelector('#compete-waiting-line')), 'until the start96 of 150 people are ready', 'on the caption\'s line (" · " by CSS)');
+        assert.equal(element.parentElement, page.querySelector('[data-compete-lobby-slot]'), 'the card under the caption');
+        assert.equal(stage.parentElement, page.querySelector('[data-compete-lobby-top-slot]'), 'the stage on the top');
+        assert.equal(text(element), 'Keep this page open. You\'ll hear 3 beeps, then GO.');
+
+        // Beeps off in the sheet: the sentence goes at once, back with the switch
+        const beeps = element.querySelector('.compete-lobby__beeps');
+        saveSetting(storage, 'startBeeps', false);
+        assert.equal(beeps.hidden, true);
+        saveSetting(storage, 'startBeeps', true);
+        assert.equal(beeps.hidden, false);
+        // The sound moved to the other device of a pairing
+        sound = false;
+        panel.update({ round: { id: 'r1', settings: { asksReady: true } } }, { screen: 'waiting' });
+        assert.equal(beeps.hidden, true);
+        sound = true;
+
+        panel.unmount();
+        assert.equal(element.parentElement.id, 'main', 'its element home');
+        assert.equal(stage.parentElement.id, 'main', 'the stage home, before its own screens after the lobby');
+        assert.equal(page.querySelector('[data-compete-lobby-count]').children.length, 0, 'no count left behind');
+        assert.equal(element.children.length, 0);
+        saveSetting(storage, 'startBeeps', false);
+
+        // A device that only films gets no stage (the stage panel never shows there either): it stays home
+        const filming = createLobbyPanel({ storage, readerOptions: { timers, random: () => 0, now: timers.now } });
+        let look = 'camera';
+        const camera = contextFor('en', 'lobby', {
+            api: { board: async () => ({ kind: 'ok', data: { counts: { total: 150, ready: 96 }, unit: 'people', rows: [] } }) },
+            context: { device: () => ({ look, sound: false }) },
+        });
+        filming.mount(element, camera.context);
+        assert.equal(stage.parentElement.id, 'main', 'no stage on the filming device');
+        assert.equal(element.parentElement, page.querySelector('[data-compete-lobby-slot]'), 'the card still under the caption');
+        // "Use only this device" mid-lobby: it does everything now, the stage comes
+        look = 'both';
+        filming.update({ round: { id: 'r1', settings: { asksReady: true } } }, { screen: 'waiting' });
+        assert.equal(stage.parentElement, page.querySelector('[data-compete-lobby-top-slot]'), 'the stage once it stops only filming');
+        filming.unmount();
+        assert.equal(stage.parentElement.id, 'main');
+        page.remove();
     },
 
     'settings: the microphone test opens it, shows a level for 10 s, closes it and sends nothing': async () => {
@@ -444,17 +714,17 @@ const scenarios = {
         panel.update({ round: { id: 'r1' } }, { screen: 'waiting' });
         await timers.advance(0);
         assert.equal(reads, 1);
-        assert.equal(text(element), '96 of 150 people are ready', 'right after "I\'m ready" the own phone counts');
+        assert.equal(ready(element), '96 of 150 people are ready', 'right after "I\'m ready" the own phone counts');
 
         await timers.advance(SELF_SETTLE_MS);
         assert.equal(reads, 2, 'the read that holds the own phone, not 20 s later');
-        assert.equal(text(element), '96 of 150 people are ready', 'not counted twice');
+        assert.equal(ready(element), '96 of 150 people are ready', 'not counted twice');
 
         await timers.advance(19_000);
         assert.equal(reads, 2, 'then never sooner than 20 s without a signal');
         await timers.advance(1_500);
         assert.equal(reads, 3);
-        assert.equal(text(element), '97 of 150 people are ready');
+        assert.equal(ready(element), '97 of 150 people are ready');
 
         panel.unmount();
         await timers.advance(60_000);
@@ -477,7 +747,7 @@ const scenarios = {
             const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total, ready: 1 }, unit, rows: [] } }) } });
             panel.mount(element, context);
             await timers.advance(0);
-            assert.equal(text(element), said);
+            assert.equal(ready(element), said);
             panel.unmount();
             element.remove();
         }
@@ -495,12 +765,12 @@ const scenarios = {
             panel.mount(element, context);
             panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
             await timers.advance(0);
-            assert.equal(text(element), said);
+            assert.equal(ready(element), said);
 
             // The organiser turns the step on again (the settings push): "ready" at once, no read needed
             panel.update({ round: { id: 'r1', settings: {} } }, { screen: 'waiting' });
-            assert.match(text(element), /ready|Ready/u);
-            assert.ok(text(element).includes(`${Math.min(1, total)} `), `the ready ones: ${text(element)}`);
+            assert.match(ready(element), /ready|Ready/u);
+            assert.ok(ready(element).includes(`${Math.min(1, total)} `), `the ready ones: ${ready(element)}`);
             panel.unmount();
             element.remove();
         }
@@ -514,7 +784,7 @@ const scenarios = {
             panel.mount(element, context);
             panel.update({ round: { id: 'r1', settings: off } }, { screen: 'waiting' });
             await timers.advance(0);
-            assert.ok(text(element).includes('3') && text(element).includes('5') && !text(element).includes('%'), `${locale}: ${text(element)}`);
+            assert.ok(ready(element).includes('3') && ready(element).includes('5') && !text(element).includes('%'), `${locale}: ${text(element)}`);
             panel.unmount();
             element.remove();
         }
@@ -540,10 +810,10 @@ const scenarios = {
             panel.mount(element, context);
             await timers.advance(0);
             // The walk's case: "3 of 3" for 6 s, then "2 of 3" - the server already counted this phone among the 2
-            assert.equal(text(element), '2 of 3 people are ready', why);
+            assert.equal(ready(element), '2 of 3 people are ready', why);
             await timers.advance(SELF_SETTLE_MS + 2_000);
             assert.equal(reads, 1, `${why}: the 20 s cadence only`);
-            assert.equal(text(element), '2 of 3 people are ready', why);
+            assert.equal(ready(element), '2 of 3 people are ready', why);
             panel.unmount();
             element.remove();
         }
@@ -560,10 +830,10 @@ const scenarios = {
         });
         panel.mount(element, context);
         await timers.advance(0);
-        assert.equal(text(element), '3 of 3 people are ready');
+        assert.equal(ready(element), '3 of 3 people are ready');
         await timers.advance(SELF_SETTLE_MS);
         assert.equal(reads, 2);
-        assert.equal(text(element), '3 of 3 people are ready', 'never 4 of 3, never back to 2');
+        assert.equal(ready(element), '3 of 3 people are ready', 'never 4 of 3, never back to 2');
         panel.unmount();
         element.remove();
     },
@@ -1390,7 +1660,7 @@ const scenarios = {
     'the panels are registered by their modules': async () => {
         const names = registeredPanels().list().map((panel) => panel.name);
 
-        for (const name of ['settings', 'lobby', 'practice', 'result']) {
+        for (const name of ['settings', 'lobby', 'practice', 'result', 'options']) {
             assert.ok(names.includes(name), name);
         }
     },
@@ -1416,12 +1686,27 @@ const scenarios = {
                 const { context } = contextFor(locale, 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
                 panel.mount(element, context);
                 panel.update({}, { screen: 'waiting' });
-                check('settings folded', element);
-                element.querySelector('.compete-settings__toggle').click();
+                check('settings', element);
                 element.querySelector('.compete-settings__mic-button').click();
                 check('settings listening', element);
                 finish(end);
                 check(`settings ${end}`, element);
+                panel.unmount();
+                element.remove();
+            }
+
+            // "More options" / "Change my settings" and its sheet
+            {
+                const element = mountElement('options');
+                const panel = createOptionsPanel();
+                panel.mount(element, contextFor(locale, 'options').context);
+
+                for (const screen of ['checklist', 'waiting']) {
+                    panel.update({}, { screen });
+                    check(`options ${screen}`, element);
+                    assert.notEqual(text(element.querySelector('.compete-options__open')), '', `${locale} options ${screen}`);
+                }
+
                 panel.unmount();
                 element.remove();
             }

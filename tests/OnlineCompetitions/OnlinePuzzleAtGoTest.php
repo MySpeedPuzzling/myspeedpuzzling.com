@@ -108,6 +108,16 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
         // Nothing shown, nothing held back: the round clock's own hash, as before the puzzle at GO
         self::assertSame($this->clockHash(), $round['stateHash']);
         self::assertSame($round['stateHash'], $this->heartbeatHash());
+
+        // Both hidden entirely: still nothing - not even a piece count (that is for the round's one puzzle only)
+        $this->connection()->executeStatement("UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'manual' WHERE round_id = :round", ['round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::forgetCachedAccess($this->browser);
+        $hidden = $this->round();
+        self::assertNull($hidden['puzzle']);
+        self::assertNull($hidden['puzzleReveal']);
+        self::assertNull($hidden['piecesTotal']);
+        self::assertSame($this->clockHash(), $hidden['stateHash']);
     }
 
     /**
@@ -122,7 +132,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
         $this->assertNothingOfThePuzzle('waiting');
         self::assertNull($waiting['puzzle']);
         self::assertNull($waiting['piecesTotal']);
-        self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => true], $waiting['puzzleReveal']);
+        self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => true, 'pieces' => 3000], $waiting['puzzleReveal'], 'its piece count - the one thing of it');
         self::assertNotSame($this->clockHash(), $waiting['stateHash'], 'held back: not the clock\'s own hash');
         self::assertSame($waiting['stateHash'], $this->heartbeatHash());
 
@@ -130,7 +140,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
         $startMs = $this->scheduleStartWithReveal();
         $counting = $this->round();
         $this->assertNothingOfThePuzzle('scheduled - 1 s');
-        self::assertSame(['held' => 'name', 'atMs' => $startMs, 'atGo' => true], $counting['puzzleReveal']);
+        self::assertSame(['held' => 'name', 'atMs' => $startMs, 'atGo' => true, 'pieces' => 3000], $counting['puzzleReveal']);
         self::assertSame($counting['stateHash'], $this->heartbeatHash());
 
         self::getContainer()->get(ClockInterface::class)->sleep(1);
@@ -154,7 +164,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
 
         $waiting = $this->round();
         self::assertSame(['name' => self::NAME, 'brand' => self::BRAND, 'pieces' => 3000, 'imageUrl' => null], $waiting['puzzle']);
-        self::assertSame(['held' => 'image', 'atMs' => null, 'atGo' => true], $waiting['puzzleReveal']);
+        self::assertSame(['held' => 'image', 'atMs' => null, 'atGo' => true, 'pieces' => null], $waiting['puzzleReveal']);
         $this->assertNoPicture('waiting');
         self::assertNotSame($this->clockHash(), $waiting['stateHash']);
         self::assertSame($waiting['stateHash'], $this->heartbeatHash());
@@ -183,7 +193,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
 
         $before = $this->round();
         $this->assertNothingOfThePuzzle('before the moment');
-        self::assertSame(['held' => 'name', 'atMs' => RoundClock::milliseconds($revealAt), 'atGo' => false], $before['puzzleReveal']);
+        self::assertSame(['held' => 'name', 'atMs' => RoundClock::milliseconds($revealAt), 'atGo' => false, 'pieces' => 3000], $before['puzzleReveal']);
 
         self::getContainer()->get(ClockInterface::class)->sleep(300);
         self::forgetCachedAccess($this->browser);
@@ -192,6 +202,33 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
         self::assertSame(self::NAME, self::puzzleOf($after)['name'] ?? null);
         self::assertNotSame($before['stateHash'], $after['stateHash']);
         self::assertSame($after['stateHash'], $this->heartbeatHash());
+    }
+
+    /**
+     * The puzzle's site-wide embargo (`puzzle.hide_until`) gives nothing either - not even the piece count, which only
+     * the round's own reveal gives: with the round's reveal already past, and with the round hiding it too
+     */
+    public function testASiteWideEmbargoGivesNoPieceCount(): void
+    {
+        $this->connection()->executeStatement('UPDATE puzzle SET hide_until = :until WHERE id = :id', [
+            'until' => TestClock::now()->modify('+1 day')->format('Y-m-d H:i:s'),
+            'id' => PuzzleFixture::PUZZLE_3000,
+        ]);
+
+        $cases = [
+            'the round\'s reveal past' => TestClock::now()->modify('-5 minutes'),
+            'the round hiding it too' => TestClock::now()->modify('+5 minutes'),
+        ];
+
+        foreach ($cases as $case => $revealAt) {
+            $this->makeSecret(PuzzleHideMode::Entirely, RoundPuzzleReveal::Scheduled, $revealAt);
+            $round = $this->round();
+
+            self::assertNull($round['puzzle'], $case);
+            self::assertIsArray($round['puzzleReveal'], $case);
+            self::assertNull($round['puzzleReveal']['pieces'], $case);
+            $this->assertNothingOfThePuzzle($case);
+        }
     }
 
     /**
@@ -204,7 +241,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
 
         $before = $this->round();
         $this->assertNothingOfThePuzzle('manual reveal not made');
-        self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => false], $before['puzzleReveal']);
+        self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => false, 'pieces' => 3000], $before['puzzleReveal']);
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RevealRoundPuzzleNow(OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO));
         $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
@@ -281,7 +318,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
                 self::assertStringStartsWith('9999-12-31', $hiddenUntil, 'No canary: the puzzle keeps the far-future stand-in.');
 
                 $round = $this->round();
-                self::assertSame(['held' => $held, 'atMs' => null, 'atGo' => $atGo], $round['puzzleReveal'], "{$hideMode->value} {$reveal->value}");
+                self::assertSame(['held' => $held, 'atMs' => null, 'atGo' => $atGo, 'pieces' => $held === 'name' ? 1000 : null], $round['puzzleReveal'], "{$hideMode->value} {$reveal->value}");
             }
         }
 
@@ -293,7 +330,7 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
         self::forgetCachedAccess($this->browser);
         $running = $this->round();
         self::assertSame(RoundClock::RUNNING, $running['status']);
-        self::assertSame(['held' => 'image', 'atMs' => null, 'atGo' => false], $running['puzzleReveal']);
+        self::assertSame(['held' => 'image', 'atMs' => null, 'atGo' => false, 'pieces' => null], $running['puzzleReveal']);
     }
 
     private function makeSecret(PuzzleHideMode $hideMode, RoundPuzzleReveal $reveal, null|DateTimeImmutable $revealAt = null): void
@@ -334,8 +371,18 @@ final class OnlinePuzzleAtGoTest extends WebTestCase
      */
     private function assertNothingOfThePuzzle(string $when): void
     {
+        // Its brand's id and any code of it too - only its piece count may be there (puzzleReveal.pieces, 2026-12-21)
+        $identifiers = $this->connection()->fetchAssociative('SELECT manufacturer_id, identification_number FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_3000]);
+        self::assertIsArray($identifiers);
+        $secrets = [self::NAME, self::BRAND, self::IMAGE, PuzzleFixture::EAN_PUZZLE_3000, PuzzleFixture::PUZZLE_3000, OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO, 'preset:', '7c1d9e2a'];
+        foreach ($identifiers as $value) {
+            if (is_string($value) && $value !== '') {
+                $secrets[] = $value;
+            }
+        }
+
         foreach ($this->surfaces() as $surface => $content) {
-            foreach ([self::NAME, self::BRAND, self::IMAGE, PuzzleFixture::EAN_PUZZLE_3000, PuzzleFixture::PUZZLE_3000, OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO, 'preset:'] as $secret) {
+            foreach ($secrets as $secret) {
                 self::assertStringNotContainsString($secret, $content, "{$when}: {$surface}");
             }
         }

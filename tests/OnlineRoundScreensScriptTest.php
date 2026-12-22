@@ -24,7 +24,7 @@ use Twig\Environment;
 final class OnlineRoundScreensScriptTest extends KernelTestCase
 {
     private const array LOCALES = ['en', 'cs', 'de', 'es', 'fr', 'ja'];
-    private const array PANELS = ['settings', 'lobby', 'practice', 'result'];
+    private const array PANELS = ['settings', 'lobby', 'practice', 'result', 'options'];
 
     public function testEveryScenarioOfTheHarnessPasses(): void
     {

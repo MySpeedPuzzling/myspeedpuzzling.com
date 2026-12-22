@@ -370,6 +370,47 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
     };
 
+    // The speaker's name once: the pill names them, so their own tile's corner label goes (`is-named-above`,
+    // _compete-stage.scss) - again whenever the page's video puts tiles into the box (a MutationObserver on it alone).
+    // Whose tile it is = its `data-tile` (`{identity}:{what}`, compete_video_runtime.js), the identity being the
+    // speaker's video reference - never a name (two hosts may share one)
+    let tilesWatch = null;
+
+    const markNamedAbove = () => {
+        if (parts === null) {
+            return;
+        }
+
+        const ref = parts.caption.hidden ? null : stage?.speaker?.video;
+        // Their camera only - a screen they share keeps its own corner label and its place before every camera
+        const cameraKey = typeof ref === 'string' && ref !== '' ? `${ref}:stage-camera` : null;
+
+        for (const label of parts.videoBox.querySelectorAll('.compete-video-tile-name')) {
+            const tile = label.parentNode;
+            const named = cameraKey !== null && tile?.getAttribute?.('data-tile') === cameraKey;
+
+            if (label.classList.contains('is-named-above') !== named) {
+                label.classList.toggle('is-named-above', named);
+            }
+
+            // Their camera first, under the pill (a shared screen stays before every camera)
+            if (tile?.classList && tile.classList.contains('is-speaking') !== named) {
+                tile.classList.toggle('is-speaking', named);
+            }
+        }
+    };
+
+    const watchTiles = (on) => {
+        tilesWatch?.disconnect();
+        tilesWatch = null;
+        const Observer = element?.ownerDocument?.defaultView?.MutationObserver ?? null;
+
+        if (on && parts !== null && typeof Observer === 'function') {
+            tilesWatch = new Observer(() => markNamedAbove());
+            tilesWatch.observe(parts.videoBox, { childList: true, subtree: true });
+        }
+    };
+
     const hostName = (ref) => {
         if (ref === null || typeof ref !== 'object' || ref.hidden === true || typeof ref.video !== 'string') {
             return '';
@@ -498,6 +539,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const speaker = hostName(stage?.speaker ?? null);
         parts.caption.textContent = speaker === '' ? '' : speaker;
         parts.caption.hidden = speaker === '';
+        markNamedAbove();
         parts.line.hidden = layout.line === null;
         parts.line.textContent = layout.line === null ? '' : t('stage_video_down');
 
@@ -617,6 +659,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             boardAsked = false;
             parts = build();
             parts.card.hidden = true;
+            watchTiles(true);
             people = typeof context.people === 'function' ? context.people() : null;
             offPeople = people?.onChange?.(() => draw()) ?? null;
             reader = new PacedReader({
@@ -731,6 +774,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             endsAt = null;
             offPeople?.();
             offPeople = null;
+            watchTiles(false);
 
             try {
                 video()?.stage?.({});

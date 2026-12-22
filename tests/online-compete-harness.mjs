@@ -94,7 +94,7 @@ import {
 } from '../assets/online/compete_flow.js';
 import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
-import { puzzleCard } from '../assets/online/round_puzzle.js';
+import { paintPuzzleCard, puzzleCard, puzzleCardLines } from '../assets/online/round_puzzle.js';
 
 const ROUND = '018d0050-0000-0000-0000-000000000101';
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -1511,10 +1511,21 @@ const scenarios = {
         assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: null } })), { kind: 'none' });
         assert.deepEqual(puzzleCard({ ...state(), round: null }), { kind: 'none' });
 
-        // Hidden entirely: when it comes out, nothing of the puzzle
-        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true } } })), { kind: 'secret', reveal: { when: 'go', atMs: null } });
-        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START + 5 * MINUTE, atGo: false } } })), { kind: 'secret', reveal: { when: 'at', atMs: START + 5 * MINUTE } });
-        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false } } })), { kind: 'secret', reveal: { when: 'later', atMs: null } });
+        // Hidden entirely: when it comes out and its piece count (the one thing the server gives), nothing else
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true } } })), { kind: 'secret', pieces: null, reveal: { when: 'go', atMs: null } });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START + 5 * MINUTE, atGo: false, pieces: 500 } } })), { kind: 'secret', pieces: 500, reveal: { when: 'at', atMs: START + 5 * MINUTE } });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false, pieces: 0 } } })), { kind: 'secret', pieces: null, reveal: { when: 'later', atMs: null } });
+        assert.equal(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true, pieces: '500' } } })).pieces, null, 'a count only');
+
+        // The one wording (puzzleCardLines): "Secret puzzle", "500 pieces · Revealed at GO" - no brand, no stand-in for it
+        const t = (key, params = {}) => ({ puzzle_secret: 'Secret puzzle', puzzle_pieces: `${params.count} pieces`, puzzle_reveal_go: 'Revealed at GO', puzzle_reveal_at: `Revealed at ${params.time}`, puzzle_reveal_later: 'Revealed by the host', puzzle_picture_go: 'Picture at GO', puzzle_picture_at: `Picture at ${params.time}`, puzzle_picture_later: 'Picture revealed by the host' })[key];
+        const time = (atMs) => `t${atMs}`;
+        const lines = (round, startedAtMs = null) => puzzleCardLines(puzzleCard(state({ round })), { t, time, startedAtMs });
+        assert.deepEqual(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true, pieces: 500 } }), { name: 'Secret puzzle', meta: '500 pieces · Revealed at GO', placeholder: true, imageUrl: null });
+        assert.deepEqual(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: 90, atGo: false, pieces: null } }), { name: 'Secret puzzle', meta: 'Revealed at t90', placeholder: true, imageUrl: null });
+        assert.equal(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: 90, atGo: false, pieces: 500 } }, 90).meta, '500 pieces · Revealed at GO', 'a moment that is the start');
+        assert.equal(lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false, pieces: 500 } }).meta, '500 pieces · Revealed by the host');
+        assert.equal(lines({ puzzle: null, puzzleReveal: null }), null);
 
         const puzzle = { name: 'Starry Night', brand: 'Ravensburger', pieces: 1000, imageUrl: 'https://img.example/preset:puzzle_medium/plain/puzzles/x.jpg' };
 
@@ -1533,6 +1544,47 @@ const scenarios = {
         assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, imageUrl: '//evil.example/x.jpg' }, puzzleReveal: null } })).imageUrl, null);
         assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, brand: null, pieces: 0 }, puzzleReveal: null } })).pieces, null);
         assert.deepEqual(puzzleCard(state({ round: { puzzle: { ...puzzle, name: ' ' }, puzzleReveal: null } })), { kind: 'none' });
+
+        // Public and picture-only lines: brand, pieces and when the picture comes; a picture only once it is out
+        assert.deepEqual(lines({ puzzle, puzzleReveal: null }), { name: 'Starry Night', meta: 'Ravensburger · 1000 pieces', placeholder: false, imageUrl: puzzle.imageUrl });
+        assert.deepEqual(lines({ puzzle, puzzleReveal: { held: 'image', atMs: START, atGo: true, pieces: 1000 } }), { name: 'Starry Night', meta: 'Ravensburger · 1000 pieces · Picture at GO', placeholder: true, imageUrl: null });
+        assert.equal(puzzleCard(state({ round: { puzzle, puzzleReveal: { held: 'image', atMs: null, atGo: false, pieces: 1 } } })).pieces, 1000, 'picture only: the puzzle\'s own count');
+
+        // The one painter (paintPuzzleCard): the placeholder stays under the picture until it has loaded, a picture that
+        // fails leaves the placeholder (never an empty box), the same URL again changes nothing (no blink on a repaint)
+        const element = () => {
+            const classes = new Set();
+            const attributes = new Map();
+            return {
+                hidden: true, textContent: '', src: '', complete: false, naturalWidth: 0, onload: null, onerror: null,
+                classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+                getAttribute: (name) => attributes.get(name) ?? null,
+                setAttribute: (name, value) => attributes.set(name, String(value)),
+                removeAttribute: (name) => attributes.delete(name),
+            };
+        };
+        const parts = { box: element(), image: element(), name: element(), meta: element() };
+        const root = { ...element(), querySelector: (selector) => parts[/data-puzzle-card="(\w+)"/.exec(selector)[1]] ?? null };
+
+        paintPuzzleCard(root, lines({ puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true, pieces: 500 } }));
+        assert.deepEqual([root.hidden, parts.box.hidden, parts.image.hidden, parts.name.textContent, parts.meta.textContent], [false, false, true, 'Secret puzzle', '500 pieces · Revealed at GO']);
+
+        paintPuzzleCard(root, lines({ puzzle, puzzleReveal: null }));
+        assert.deepEqual([parts.box.hidden, parts.image.hidden, parts.image.src, parts.image.classList.contains('is-loaded')], [false, false, puzzle.imageUrl, false], 'loading: the placeholder shows through');
+        parts.image.onload();
+        assert.equal(parts.image.classList.contains('is-loaded'), true);
+        paintPuzzleCard(root, lines({ puzzle, puzzleReveal: null }));
+        assert.equal(parts.image.classList.contains('is-loaded'), true, 'a repaint keeps the picture');
+
+        paintPuzzleCard(root, lines({ puzzle: { ...puzzle, imageUrl: 'https://img.example/broken.jpg' }, puzzleReveal: null }));
+        parts.image.onerror();
+        assert.deepEqual([parts.box.hidden, parts.image.hidden], [false, true], 'a broken picture: the placeholder, never an empty box');
+
+        paintPuzzleCard(root, lines({ puzzle: { ...puzzle, imageUrl: null }, puzzleReveal: null }));
+        assert.deepEqual([parts.box.hidden, parts.image.hidden], [true, true], 'no picture: text only');
+
+        paintPuzzleCard(root, null);
+        assert.equal(root.hidden, true);
     },
 
     async 'the puzzle at GO: the page fetches its state at the reveal - the push, the heartbeat\'s hash, the known moment (join-link.md §3.5)'() {

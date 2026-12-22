@@ -362,6 +362,11 @@ export class CompeteDetectionPage {
                 element.dataset.level = row.level;
             }
 
+            // Get ready's to-do shows its line only while it matters (compete.scss .compete-todo--detection)
+            if (element && element.dataset.code !== row.code) {
+                element.dataset.code = row.code;
+            }
+
             paint.field('detectionCheck', paint.t(`detection_check_${row.code}`, {
                 seconds: this.setUp === null ? 0 : Math.ceil(this.setUp.leftMs(this.now()) / 1000),
             }));

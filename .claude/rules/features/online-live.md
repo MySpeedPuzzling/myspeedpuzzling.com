@@ -268,8 +268,8 @@ changing behaviour; update both when behaviour changes.
   the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
-  countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
-  `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s; +1 for this phone only right after its "I'm ready" tap on this page), `practice` (browser only:
+  countdown via `startBeepsHere()`), panels `settings` (in the `options` sheet, never on a camera-only device -
+  `device()` = `deviceLook()`), `lobby` (board answer's count, 20 s, +1 right after this page's "I'm ready"; lends line, card, stage), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.

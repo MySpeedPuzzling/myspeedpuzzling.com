@@ -126,6 +126,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
 - Waiting screen: a hatched placeholder "Revealed at GO" when hidden, the picture when public. Running: name + picture
   above the clock, compact.
 - `SecretPuzzleRoutesTest` / reveal tests cover the state endpoint: no name, image URL or code before the reveal.
+- Since 2026-12-21 a hidden single puzzle gives its piece count, nothing else ("As built: the piece count of a hidden
+  puzzle" below).
 
 ### 3.6 Wizard and checklist (D2)
 - Extras row "Online timing" only for an online event with rounds: off by default; on → "How people take part"
@@ -341,6 +343,31 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   camera box). Styles only in the `compete` entry; the card has the soft card shadow (a border in dark mode).
 - **Texts (English only, `compete.puzzle.*`):** `secret`, `reveal_go`, `reveal_at`, `reveal_later`, `picture_go`,
   `picture_at`, `picture_later`, `pieces` - JS keys `puzzle_*` in `_texts.html.twig`.
+
+## As built: the piece count of a hidden puzzle (2026-12-21, branch `online-get-ready-lobby-calm`)
+
+Jan: "I would like to see the puzzle somewhere … with the least information configured (only 500 pieces, a placeholder
+photo, the brand empty) - changed to the puzzle we are solving as soon as the reveal happens."
+
+- **The rule changed from "nothing of a hidden puzzle" to "nothing but its piece count"** - for the round's one puzzle
+  only (several puzzles still show nothing), and only while the round's own secret reveal hides it entirely: the slot's
+  `RoundPuzzleSlot::$piecesWhileHidden` (`RoundPuzzlesVisibleNow`, read by `OnlineRoundPuzzle` alone - every other
+  surface of the toolkit ignores it), `OnlineRoundPuzzleNow::$hiddenPieces`, state `round.puzzleReveal.pieces`
+  (int | null; null for picture only - the puzzle's own `pieces` is out then - and for a puzzle under a site-wide embargo
+  (`puzzle.hide_until`), whether the round's reveal is past or the round hides it too, unless that embargo is this
+  row's own secret: `hides_everywhere`, a puzzle made for the round with its stand-in `hide_until` -
+  `testASiteWideEmbargoGivesNoPieceCount`). `piecesTotal` (the pieces question) is unchanged - it still gives the count
+  of a puzzle only an embargo hides (as before this change). The hash folds `['pieces', n]` in only when there is a count, so
+  a round without one keeps its hash. `OnlinePuzzleAtGoTest` proves name, brand, picture file, preset URL, EAN, catalogue
+  number, brand id, puzzle id and round puzzle id stay out of the state and the page in every hiding mode, and pins the
+  exact `puzzleReveal`; the push stays data-free.
+- **Card:** in the lobby right under the time to the start ("4:19 until the start · …"), a bigger picture box
+  (4.5rem); the row above the running clock unchanged. Hidden: a calm placeholder (Lucide's puzzle piece on a quiet hatch,
+  no lock), "Secret puzzle", "500 pieces · Revealed at GO" (or "Revealed at 17:34" / "Revealed by the host") - no brand
+  and nothing standing in for it. Picture only: name, brand · pieces · "Picture at GO" with the placeholder. At the reveal
+  the picture fades in where the placeholder stood once it has loaded (0.45 s, none with reduced motion), nothing moves;
+  a picture that fails to load leaves the placeholder. The wording is `round_puzzle.js` `puzzleCardLines()`, the
+  painting `paintPuzzleCard()` - the one place for every page that shows the card.
 - **Pairs and teams (stream B):** the card is the round's, so every member's link shows the same one, and a secret one
   stays out of every member's state and page (`PairsAndTeams/OnlineTeamPuzzleAtGoTest`). The simple timer (stream A)
   has no camera box, so the running screen has more room. Both modes were checked at 360 × 640.

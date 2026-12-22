@@ -168,16 +168,11 @@
     }
 }
 
+// `translate`, not `transform`: the sheet's own transform (centred on tablets, lifted onto the iOS keyboard -
+// _native-app.scss) stays as it is while it opens, and nothing replays when the keyboard comes or goes
 @keyframes multiscan-sheet-up {
-    from { transform: translateY(24px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-}
-
-@media (min-width: 768px) {
-    @keyframes multiscan-sheet-up {
-        from { transform: translate(-50%, 24px); opacity: 0; }
-        to { transform: translate(-50%, 0); opacity: 1; }
-    }
+    from { translate: 0 24px; opacity: 0; }
+    to { translate: 0 0; opacity: 1; }
 }
 
 .multiscan-teaser-viewfinder {

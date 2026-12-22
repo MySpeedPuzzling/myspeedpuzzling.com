@@ -46,11 +46,24 @@ final readonly class TwoFactorPending
 
         $twoFactor = $this->twoFactorRepository->findByUserId($user->userId);
 
-        if ($twoFactor !== null && $this->cookie->isValid($twoFactor, $request) === false) {
+        if ($twoFactor !== null && $this->cookie->isValid($twoFactor, $request, self::opensPage($request)) === false) {
             $request->attributes->set(self::ATTRIBUTE, true);
         }
 
         return $twoFactor;
+    }
+
+    public static function wantsHtml(Request $request): bool
+    {
+        return str_contains((string) $request->headers->get('Accept', 'text/html'), 'text/html')
+            && $request->isXmlHttpRequest() === false;
+    }
+
+    private static function opensPage(Request $request): bool
+    {
+        return $request->isMethodSafe()
+            && $request->headers->has('Turbo-Frame') === false
+            && self::wantsHtml($request);
     }
 
     public function isPending(): bool

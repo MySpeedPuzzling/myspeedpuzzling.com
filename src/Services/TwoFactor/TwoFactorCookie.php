@@ -47,7 +47,11 @@ final readonly class TwoFactorCookie
             ->withSameSite(Cookie::SAMESITE_LAX);
     }
 
-    public function isValid(TwoFactor $twoFactor, Request $request): bool
+    /**
+     * $opensPage: a page about to be opened - the only moment to ask for the code. Everything a page already open does
+     * (saving its form, its pickers and frames) has the grace day.
+     */
+    public function isValid(TwoFactor $twoFactor, Request $request, bool $opensPage = true): bool
     {
         $value = $request->cookies->get(self::nameFor($twoFactor));
 
@@ -56,7 +60,7 @@ final readonly class TwoFactorCookie
         }
 
         $expiresAt = (int) $match[1];
-        $validUntil = $request->isMethodSafe() ? $expiresAt : $expiresAt + self::GRACE_SECONDS;
+        $validUntil = $opensPage ? $expiresAt : $expiresAt + self::GRACE_SECONDS;
 
         return $validUntil > $this->clock->now()->getTimestamp()
             && hash_equals($this->crypto->signDevice($twoFactor->id->toString(), $expiresAt), $match[2]);

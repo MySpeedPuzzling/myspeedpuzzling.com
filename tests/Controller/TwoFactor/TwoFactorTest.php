@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\ResetTwoFactor;
 use SpeedPuzzling\Web\Services\TwoFactor\Totp;
+use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorCrypto;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -135,6 +136,49 @@ final class TwoFactorTest extends WebTestCase
         self::assertSelectorExists('meta[name="turbo-visit-control"][content="reload"]');
         $browser->request('GET', '/two-factor');
         self::assertSelectorNotExists('meta[name="turbo-visit-control"]');
+    }
+
+    public function testAPageLeftOpenOverTheEndOfTheThirtyDaysStillSaves(): void
+    {
+        $browser = $this->browserOf(PlayerFixture::PLAYER_REGULAR);
+        [$secret] = $this->turnOn($browser);
+        $crawler = $browser->request('GET', self::SETTINGS);
+
+        // Thirty days and an hour since the code
+        $trusted = $this->forgetDevice($browser);
+        $twoFactorId = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM admin_two_factor');
+        self::assertIsString($twoFactorId);
+        $ended = TestClock::now()->modify('-1 hour')->getTimestamp();
+        $browser->getCookieJar()->set(new BrowserCookie(
+            $trusted->getName(),
+            $ended . '.' . self::getContainer()->get(TwoFactorCrypto::class)->signDevice($twoFactorId, $ended),
+        ));
+
+        $browser->request('GET', '/en/puzzle', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $this->submit($browser, $crawler, 'Make new backup codes', ['code' => $this->codeOf($secret, stepsLater: 1)]);
+        self::assertResponseRedirects(self::SETTINGS);
+        $browser->followRedirect();
+        self::assertResponseRedirects('/two-factor?return=' . self::SETTINGS);
+    }
+
+    public function testTheRememberMeCookieAloneIsAskedToo(): void
+    {
+        $browser = $this->browserOf(PlayerFixture::PLAYER_REGULAR);
+        $this->givePassword($browser);
+        $crawler = $browser->request('GET', self::SETTINGS);
+        $this->submit($browser, $crawler, 'Turn on', ['current_password' => self::PASSWORD, 'code' => $this->codeOf($this->secretOn($crawler))]);
+        $email = $this->emailOf(PlayerFixture::PLAYER_REGULAR);
+        $browser->getCookieJar()->clear();
+
+        $browser->submit($browser->request('GET', '/login')->filter('#login-form')->form(['email' => $email, 'password' => self::PASSWORD]), serverParameters: ['HTTP_ORIGIN' => 'http://localhost']);
+        $rememberMe = $browser->getCookieJar()->get('REMEMBERME');
+        self::assertNotNull($rememberMe);
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set($rememberMe);
+
+        $browser->request('GET', '/en/puzzle');
+        self::assertResponseRedirects('/two-factor?return=/en/puzzle');
     }
 
     public function testNewBackupCodesAndTurningItOffNeedACode(): void

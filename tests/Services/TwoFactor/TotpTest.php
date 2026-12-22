@@ -83,12 +83,11 @@ final class TotpTest extends TestCase
         $request->cookies->set(TwoFactorCookie::nameFor($setUpAgain), (string) $issued->getValue());
         self::assertFalse($cookie->isValid($setUpAgain, $request));
 
-        // A form still open is saved for one more day
+        // What an open page does is accepted for one more day
         $clock->sleep(1);
         self::assertFalse($cookie->isValid($twoFactor, $request));
-        $request->setMethod('POST');
-        self::assertTrue($cookie->isValid($twoFactor, $request));
+        self::assertTrue($cookie->isValid($twoFactor, $request, opensPage: false));
         $clock->sleep(86400);
-        self::assertFalse($cookie->isValid($twoFactor, $request));
+        self::assertFalse($cookie->isValid($twoFactor, $request, opensPage: false));
     }
 }

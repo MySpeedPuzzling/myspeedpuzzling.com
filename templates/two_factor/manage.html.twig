@@ -3,6 +3,7 @@
 {# Settings → Sign-in and security → Two-factor sign-in (TwoFactorSettingsController) #}
 
 {% set settings_page = 'security' %}
+{% set settings_parent = {url: path('settings_security'), label: 'settings.security.title'|trans} %}
 
 {% block settings_title %}{{ 'two_factor.title'|trans }}{% endblock %}
 

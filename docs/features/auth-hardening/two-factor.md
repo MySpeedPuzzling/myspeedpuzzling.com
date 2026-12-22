@@ -17,8 +17,8 @@ test vectors). Built for the admin pages first (#1158), offered to everybody the
 - **The gate is the session, not the login form** (`TwoFactorSubscriber`, right after the firewall). Until the code is given
   the visitor is a guest: `RetrieveLoggedUserProfile` answers null (`TwoFactorPending`) and every page leads to the code,
   except it, signing out, contact, FAQ, terms and privacy. A fetch or poll gets 403, a frame leaves for the whole page.
-- **An open form is never lost to the 30 days**: what is not a GET is accepted one day longer (`TwoFactorCookie`), the code
-  is asked on the next page.
+- **An open form is never lost to the 30 days**: only opening a page asks for the code. What an open page does - saving its
+  form, its pickers, frames and polls - is accepted one day longer (`TwoFactorCookie`).
 - In the apps the code is one of the sign-in pages: a sheet (`NativePathConfiguration::MODAL_ROUTES`), no release needed.
 
 ## Rules

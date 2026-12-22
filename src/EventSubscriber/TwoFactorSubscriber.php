@@ -101,7 +101,7 @@ final readonly class TwoFactorSubscriber implements EventSubscriberInterface
         }
 
         // A poll or a fetch has nobody to type a code
-        if (self::isPageRequest($request) === false) {
+        if (TwoFactorPending::wantsHtml($request) === false) {
             $event->setResponse(new Response(status: Response::HTTP_FORBIDDEN, headers: ['Cache-Control' => 'no-store, private']));
 
             return;
@@ -130,12 +130,6 @@ final readonly class TwoFactorSubscriber implements EventSubscriberInterface
     private static function isAdminPath(Request $request): bool
     {
         return preg_match('#^/admin(/|$)#', rawurldecode($request->getPathInfo())) === 1;
-    }
-
-    private static function isPageRequest(Request $request): bool
-    {
-        return str_contains((string) $request->headers->get('Accept', 'text/html'), 'text/html')
-            && $request->isXmlHttpRequest() === false;
     }
 
     /**

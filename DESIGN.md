@@ -112,7 +112,7 @@ your bar), and a small icon that leads a row or a button. Never on table heads, 
 - A colour that means nothing (another tile colour per list) goes.
 
 **The White Rule.** Cards stay white. No tints taken from puzzle pictures (Jan, 2026-12-22: "i do not like so many different
-colors"). What deserves attention gets one soft glow, the same everywhere.
+colors").
 
 ## Typography
 
@@ -140,6 +140,9 @@ inside of a row, `chapter` for long pages. No other gaps.
 - A section's heading and choices stand on the page, only its content is in the card.
 
 ## Elevation & Depth
+
+**The Lift Rule.** A card lifts softly off the page: a close shadow plus a wide faint one below, always our dark blue. Only the
+picture of a big moment has a glow, behind the picture and never around the card.
 
 **The One Box Rule.** A white card with the soft shadow (`$box-shadow-sm`) and at most a hairline edge; inside it nothing is
 boxed again except fields and grey tiles. No coloured frames. Buttons have no shadow. Menus, sheets and dialogs:
@@ -190,7 +193,7 @@ three wait behind "Filters". *Many options*: a select or a sheet.
 - **Don't** ship a visible change Jan has not seen before and after.
 - **Don't** lose what helped people on the old page.
 - **Don't** build a page of equal cards with icon, heading and sentence.
-- **Don't** decorate with gradients, glow, glass, blobs, 3D props or jigsaw patterns.
+- **Don't** decorate with gradients, glow (except The Lift Rule), glass, blobs, 3D props or jigsaw patterns.
 - **Don't** explain a control; make it clear.
 - **Don't** shrink type to fit; cut words.
 

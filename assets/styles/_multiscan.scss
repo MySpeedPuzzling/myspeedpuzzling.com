@@ -70,6 +70,95 @@
     &.multiscan-chip-not_in_library { background: #f1f3f5; color: #6c757d; }
 }
 
+// A scanned box: its puzzles under its name, each a line (or a number) to tap off (docs/features/multi-box/README.md)
+.multiscan-box-icon {
+    width: 48px;
+    color: $gray-700;
+    font-size: 1.5rem;
+    text-align: center;
+}
+
+.multiscan-box-puzzles {
+    margin-top: .25rem;
+}
+
+.multiscan-box-puzzle {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .25rem 0;
+    border: 0;
+    border-top: 1px solid rgba($gray-800, .1);
+    background: none;
+    color: $gray-800;
+    font-size: $font-size-sm;
+    text-align: start;
+
+    &[aria-checked="false"] > :not(.multiscan-box-tick) {
+        opacity: .5;
+    }
+}
+
+.multiscan-box-tick {
+    flex: none;
+    padding: 0 .25rem;
+    color: $gray-600;
+    font-size: 1.125rem;
+
+    [aria-checked="true"] > & {
+        color: $primary;
+    }
+}
+
+.multiscan-box-numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+    gap: .375rem;
+    margin-top: .5rem;
+}
+
+.multiscan-box-number {
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid $primary;
+    border-radius: .5rem;
+    background: rgba($primary, .1);
+    color: $gray-800;
+    font-weight: 500;
+
+    &[aria-checked="false"] {
+        border: 1px dashed $gray-500;
+        background: #fff;
+        color: $gray-600;
+        text-decoration: line-through;
+    }
+}
+
+.multiscan-box-puzzle,
+.multiscan-box-number {
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+// The box among the choices of a code: its first four pictures in the place of one
+.multiscan-box-pictures {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    width: 36px;
+    height: 36px;
+
+    > span {
+        border-radius: 2px;
+        background: $gray-300 center / cover no-repeat;
+    }
+}
+
 .multiscan-unknown-thumb {
     width: 48px;
     height: 48px;

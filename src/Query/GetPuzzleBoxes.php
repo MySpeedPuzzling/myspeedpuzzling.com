@@ -54,6 +54,18 @@ SQL, [$puzzleId]);
     }
 
     /**
+     * @param list<string> $boxIds
+     * @param list<string> $puzzleIds Shown in their box also when not approved yet - the caller shows them anyway
+     * @return list<PuzzleBoxView>
+     */
+    public function byIds(array $boxIds, array $puzzleIds = []): array
+    {
+        $boxIds = array_values(array_filter($boxIds, Uuid::isValid(...)));
+
+        return $boxIds === [] ? [] : $this->views('puzzle_box.id IN (:boxIds)', $puzzleIds, ['boxIds' => $boxIds]);
+    }
+
+    /**
      * The boxes a scanned barcode is printed on: the box carries it, or at least two of its puzzles do. A code only one
      * puzzle of a box carries is that puzzle's own.
      *
@@ -86,7 +98,7 @@ SQL, $puzzleIds, ['digits' => $digits]);
 
     /**
      * @param list<string> $knownIds Puzzles shown although not approved yet
-     * @param array<string, string> $parameters
+     * @param array<string, string|list<string>> $parameters
      * @return list<PuzzleBoxView>
      */
     private function views(string $whichBoxes, array $knownIds, array $parameters = []): array
@@ -130,7 +142,7 @@ SQL, [
                 // Never an empty list
                 'knownIds' => $knownIds === [] ? [Uuid::NIL] : $knownIds,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ], ['knownIds' => ArrayParameterType::STRING])
+            ], ['knownIds' => ArrayParameterType::STRING, 'boxIds' => ArrayParameterType::STRING])
             ->fetchAllAssociative();
 
         $names = [];

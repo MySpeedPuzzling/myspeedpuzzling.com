@@ -9038,9 +9038,14 @@ multiscan:
         none_of_these: "None of these - find the right puzzle"
         remove: "Remove"
         ambiguous: "%count% puzzles share the code %ean% - which one is it?"
+        which_one: "Which one do you have?"
+        all_in_my_box: "They are all in my box"
         unknown: "Unknown puzzle"
         resolve: "Resolve"
         pick_source: "In several collections - which one does it leave?"
+    box:
+        all: "{1}%count% puzzle|]1,Inf[All %count% puzzles"
+        some: "%ticked% of %count% puzzles"
     action:
         label: "What to do with the scanned puzzles"
         add_to_library: "Add to library"

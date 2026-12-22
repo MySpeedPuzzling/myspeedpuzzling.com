@@ -6389,6 +6389,7 @@ round_registration:
         left: "{1}1 place left|[0,Inf[%count% places left"
         by_organiser: "Only the organiser can change it"
     page:
+        not_on_list: "You register as yourself. The name on the list you are connected to now is let go of and stays with the organiser."
         title: "Choose your rounds"
         title_change: "Your rounds"
         only_give_back: "Registration is closed. You can still give back a place in a round that has not started."
@@ -6444,7 +6445,8 @@ round_registration:
         no_limit: "No limit"
         places_of: "Places in %round%"
         wrong_places: "The places of a round are a whole number from 1, or empty."
-        switch_off_warning: "Some people wait for a round. If you switch this off, those waitlists end; the places people have stay."
+        switch_off_warning: "Some people wait for a round. If you switch this off, those waitlists end and nobody gets an e-mail about it. The places people have stay; whoever has no round stays on the event's waitlist."
+        registration_off_warning: "{1}One person waits for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it.|[0,Inf[%count% people wait for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it."
         division: "Ask for the division"
         division_question:
             'off': "Do not ask"
@@ -6476,6 +6478,18 @@ round_registration:
             unmarkPaid: "Marked as not paid."
             checkIn: "Checked in."
             undoCheckIn: "Check-in undone."
+    check_in:
+        no_rounds: "No rounds yet"
+        no_rounds_text: "People choose their rounds, so they are checked in round by round. Add a round first."
+    delete_round:
+        title: "Delete the round and its registrations?"
+        places: "{1}One person has a place in this round.|[0,Inf[%count% people have a place in this round."
+        waiting: "{1}One person waits for a place.|[0,Inf[%count% people wait for a place."
+        waiting_only: "{1}One of them has no other round, so their registration ends.|[0,Inf[%count% of them have no other round, so their registration ends."
+        paid_kept: "{1}One person paid for this round and has a place in no other. They stay marked as paid:|[0,Inf[%count% people paid for this round and have a place in no other. They stay marked as paid:"
+        paid_lost: "{1}One person paid for this round and has another round too. This payment is deleted with the round - note it down first:|[0,Inf[%count% people paid for this round and have another round too. These payments are deleted with the round - note them down first:"
+        no_email: "Nobody gets an e-mail about it."
+        checkbox: "I understand that these registrations will be deleted"
 
 competition_registration:
     status:
@@ -18457,6 +18471,7 @@ event_wizard:
         advance_mixed_categories: "Competitors can only go on to a stage of the same category."
         secret_would_be_revealed: "A round with a secret puzzle would start earlier and reveal it earlier. Change that round on its own page, where you can confirm it."
         round_has_results: "A round you removed already has results - remove it on the rounds page."
+        round_has_registrations: "People registered for a round you removed - remove it on the rounds page."
         default_group: "Group"
         default_semifinal: "Semifinal"
         default_final: "Final"

@@ -5903,6 +5903,7 @@ round_registration:
         left: "{1}Zbývá 1 místo|[2,4]Zbývají %count% místa|[0,Inf[Zbývá %count% míst"
         by_organiser: "Změnit to může jen organizátor"
     page:
+        not_on_list: "Registruješ se za sebe. Jméno na seznamu, se kterým máš teď propojený profil, se odpojí a zůstane pořadateli."
         title: "Vyber si kola"
         title_change: "Tvoje kola"
         only_give_back: "Registrace je uzavřená. Místo v kole, které ještě nezačalo, můžeš pořád vrátit."
@@ -5958,7 +5959,8 @@ round_registration:
         no_limit: "Bez limitu"
         places_of: "Místa v kole %round%"
         wrong_places: "Místa v kole jsou celé číslo od 1, nebo prázdné."
-        switch_off_warning: "Někdo čeká na místo v kole. Když tohle vypneš, čekací listiny kol skončí; získaná místa zůstanou."
+        switch_off_warning: "Někdo čeká na místo v kole. Když tohle vypneš, čekací listiny kol skončí a nikomu o tom nepřijde e-mail. Získaná místa zůstanou; kdo žádné kolo nemá, zůstane na čekací listině události."
+        registration_off_warning: "{1}Jeden člověk čeká na místo v kole. Když registraci vypneš, bude se účastnit jako všichni ostatní, ale nebude v žádném kole. E-mail o tom nedostane.|[2,4]%count% lidé čekají na místo v kole. Když registraci vypneš, budou se účastnit jako všichni ostatní, ale nebudou v žádném kole. E-mail o tom nedostanou.|[0,Inf[%count% lidí čeká na místo v kole. Když registraci vypneš, budou se účastnit jako všichni ostatní, ale nebudou v žádném kole. E-mail o tom nedostanou."
         division: "Ptát se na divizi"
         division_question:
             'off': "Neptat se"
@@ -5990,6 +5992,18 @@ round_registration:
             unmarkPaid: "Označeno jako nezaplacené."
             checkIn: "Příchod zapsán."
             undoCheckIn: "Příchod zrušen."
+    check_in:
+        no_rounds: "Zatím žádná kola"
+        no_rounds_text: "Lidé si vybírají kola, takže se prezence dělá po kolech. Nejdřív přidej kolo."
+    delete_round:
+        title: "Smazat kolo i s registracemi?"
+        places: "{1}Jeden člověk má v tomto kole místo.|[2,4]%count% lidé mají v tomto kole místo.|[0,Inf[%count% lidí má v tomto kole místo."
+        waiting: "{1}Jeden člověk čeká na místo.|[2,4]%count% lidé čekají na místo.|[0,Inf[%count% lidí čeká na místo."
+        waiting_only: "{1}Jeden z nich nemá žádné jiné kolo, takže jeho registrace skončí.|[2,4]%count% z nich nemají žádné jiné kolo, takže jejich registrace skončí.|[0,Inf[%count% z nich nemá žádné jiné kolo, takže jejich registrace skončí."
+        paid_kept: "{1}Jeden člověk za toto kolo zaplatil a v jiném místo nemá. Zůstane označený jako zaplacený:|[2,4]%count% lidé za toto kolo zaplatili a v jiném místo nemají. Zůstanou označení jako zaplacení:|[0,Inf[%count% lidí za toto kolo zaplatilo a v jiném místo nemá. Zůstanou označení jako zaplacení:"
+        paid_lost: "{1}Jeden člověk za toto kolo zaplatil a má i jiné kolo. Tato platba se smaže s kolem - nejdřív si ji poznamenej:|[2,4]%count% lidé za toto kolo zaplatili a mají i jiné kolo. Tyto platby se smažou s kolem - nejdřív si je poznamenej:|[0,Inf[%count% lidí za toto kolo zaplatilo a má i jiné kolo. Tyto platby se smažou s kolem - nejdřív si je poznamenej:"
+        no_email: "Nikomu o tom nepřijde e-mail."
+        checkbox: "Rozumím, že se tyto registrace smažou"
 
 competition_registration:
   status:
@@ -18207,6 +18221,7 @@ event_wizard:
         advance_mixed_categories: "Soutěžící mohou postoupit jen do fáze stejné kategorie."
         secret_would_be_revealed: "Kolo s tajným puzzle by začalo dřív a dřív by ho i odhalilo. Toto kolo změň na jeho vlastní stránce, kde to můžeš potvrdit."
         round_has_results: "Odebrané kolo už má výsledky – odeber ho na stránce kol."
+        round_has_registrations: "Na kolo, které odebíráš, se někdo zaregistroval - odeber ho na stránce kol."
         default_group: "Skupina"
         default_semifinal: "Semifinále"
         default_final: "Finále"

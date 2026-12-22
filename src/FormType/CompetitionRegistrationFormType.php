@@ -73,6 +73,8 @@ final class CompetitionRegistrationFormType extends AbstractType
             $builder->add('divisionQuestion', EnumType::class, [
                 'class' => RegistrationDivisionQuestion::class,
                 'label' => 'round_registration.settings.division',
+                // A page opened before the event had divisions does not send it
+                'empty_data' => RegistrationDivisionQuestion::Off->value,
                 'choice_label' => static fn (RegistrationDivisionQuestion $question): string => 'round_registration.settings.division_question.' . $question->value,
             ]);
         }

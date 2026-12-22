@@ -73,7 +73,7 @@ readonly final class GetRoundRegistrations
         $holdsOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('cpr');
         $selfJoined = ParticipantSource::SelfJoined->value;
         $parameters = ['competitionId' => $competitionId];
-        $where = '';
+        $person = '';
         $round = '';
 
         if ($roundId !== null) {
@@ -81,9 +81,21 @@ readonly final class GetRoundRegistrations
             $parameters['roundId'] = $roundId;
         }
 
-        // The wait's position is counted over the whole round, so the person is picked afterwards
+        // The place in the queue, counted over the whole round in one pass ...
+        $position = 'ROW_NUMBER() OVER (PARTITION BY cr.id, cpr.id IS NULL ORDER BY crr.registered_at, crr.id)';
+
+        // ... or for one person: who waits in their rounds before them - the other people of the event are not read
         if ($participantId !== null) {
-            $where = 'WHERE registrant.participant_id = :participantId';
+            $isAhead = RoundRegistrationState::sqlIsWaiting('ahead', 'ahead_person');
+            $position = <<<SQL
+(
+                SELECT COUNT(*) + 1
+                FROM competition_round_registration ahead
+                INNER JOIN competition_participant ahead_person ON ahead_person.id = ahead.participant_id
+                WHERE ahead.round_id = cr.id AND {$isAhead} AND (ahead.registered_at, ahead.id) < (crr.registered_at, crr.id)
+            )
+SQL;
+            $person = 'AND cp.id = :participantId';
             $parameters['participantId'] = $participantId;
         }
 
@@ -104,10 +116,7 @@ FROM (
         crr.registered_at,
         crr.paid_at,
         crr.checked_in_at,
-        CASE WHEN cpr.id IS NULL THEN ROW_NUMBER() OVER (
-            PARTITION BY cr.id, cpr.id IS NULL
-            ORDER BY crr.registered_at, crr.id
-        ) END AS waitlist_position,
+        CASE WHEN cpr.id IS NULL THEN {$position} END AS waitlist_position,
         COALESCE(team_division.name, entry_division.name, asked_division.name) AS division,
         ct.name AS team_name,
         (cp.source = '{$selfJoined}' OR crr.registered_at IS NOT NULL) AS is_own_choice,
@@ -127,9 +136,9 @@ FROM (
     LEFT JOIN competition_division asked_division ON asked_division.id = crr.division_id
     WHERE cp.competition_id = :competitionId
         {$round}
+        {$person}
         AND ((cpr.id IS NOT NULL AND {$going}) OR (crr.status = '{$waitlisted}' AND {$isWaiting}))
 ) AS registrant
-{$where}
 ORDER BY registrant.starts_at, registrant.round_name, registrant.round_id, registrant.waitlist_position NULLS FIRST, registrant.name, registrant.participant_id
 SQL,
             $parameters,

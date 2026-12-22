@@ -6,10 +6,12 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasResults;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsChangedMeanwhile;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
@@ -36,6 +38,7 @@ readonly final class DeleteCompetitionRoundHandler
         private CompetitionStandingRepository $standingRepository,
         private CompetitionAdvancementStepRepository $advancementStepRepository,
         private RoundRegistrations $roundRegistrations,
+        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
         private ParticipantLinks $participantLinks,
     ) {
     }
@@ -43,6 +46,7 @@ readonly final class DeleteCompetitionRoundHandler
     /**
      * @throws CompetitionRoundNotFound a round of another event
      * @throws CompetitionRoundHasResults
+     * @throws CompetitionRoundHasRegistrations
      * @throws SecretPuzzlesWouldBeRevealed
      * @throws OfficialResultsChangedMeanwhile
      */
@@ -65,6 +69,13 @@ readonly final class DeleteCompetitionRoundHandler
 
             if ($resultsCount > 0) {
                 throw new CompetitionRoundHasResults($resultsCount);
+            }
+
+            $asked = $this->competitionRoundRepository->get($message->roundId);
+            $registrationsCount = $asked->competition->takesRegistrationsByRound() ? count($this->roundRegistrationRepository->askedIn($asked)) : 0;
+
+            if ($registrationsCount > 0) {
+                throw new CompetitionRoundHasRegistrations($registrationsCount);
             }
         }
 

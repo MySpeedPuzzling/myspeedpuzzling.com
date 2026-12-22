@@ -268,7 +268,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $entry->handOverTo($substitute);
         }
 
-        $this->roundRegistrations->entriesMade(...array_values($entries));
+        $this->roundRegistrations->entriesMade(...$entries);
 
         // The original keeps their row, their account link and the other rounds; with no round left, their personal link
         // opens nothing any more

@@ -5838,6 +5838,7 @@ round_registration:
         left: "{1}Queda 1 plaza|[0,Inf[Quedan %count% plazas"
         by_organiser: "Solo el organizador puede cambiarlo"
     page:
+        not_on_list: "Te inscribes con tu propio nombre. El nombre de la lista con el que estás conectado ahora se suelta y sigue siendo del organizador."
         title: "Elige tus rondas"
         title_change: "Tus rondas"
         only_give_back: "La inscripción está cerrada. Todavía puedes devolver tu plaza en una ronda que no haya empezado."
@@ -5893,7 +5894,8 @@ round_registration:
         no_limit: "Sin límite"
         places_of: "Plazas en %round%"
         wrong_places: "Las plazas de una ronda son un número entero desde 1, o vacío."
-        switch_off_warning: "Hay personas esperando una ronda. Si lo desactivas, esas listas de espera terminan; las plazas dadas se conservan."
+        switch_off_warning: "Hay personas esperando una ronda. Si lo desactivas, esas listas de espera terminan y nadie recibe un correo. Las plazas dadas se conservan; quien no tiene ronda sigue en la lista de espera del evento."
+        registration_off_warning: "{1}Una persona espera una ronda. Si desactivas la inscripción, irá como todos los demás, pero sin ninguna ronda. No recibirá ningún correo.|[0,Inf[%count% personas esperan una ronda. Si desactivas la inscripción, irán como todos los demás, pero sin ninguna ronda. No recibirán ningún correo."
         division: "Preguntar por la división"
         division_question:
             'off': "No preguntar"
@@ -5925,6 +5927,18 @@ round_registration:
             unmarkPaid: "Marcado como no pagado."
             checkIn: "Llegada registrada."
             undoCheckIn: "Llegada anulada."
+    check_in:
+        no_rounds: "Aún no hay rondas"
+        no_rounds_text: "La gente elige sus rondas, así que la asistencia se marca por ronda. Añade primero una ronda."
+    delete_round:
+        title: "¿Eliminar la ronda y sus inscripciones?"
+        places: "{1}Una persona tiene plaza en esta ronda.|[0,Inf[%count% personas tienen plaza en esta ronda."
+        waiting: "{1}Una persona espera una plaza.|[0,Inf[%count% personas esperan una plaza."
+        waiting_only: "{1}Una de ellas no tiene otra ronda, así que su inscripción termina.|[0,Inf[%count% de ellas no tienen otra ronda, así que su inscripción termina."
+        paid_kept: "{1}Una persona pagó esta ronda y no tiene plaza en ninguna otra. Sigue marcada como pagada:|[0,Inf[%count% personas pagaron esta ronda y no tienen plaza en ninguna otra. Siguen marcadas como pagadas:"
+        paid_lost: "{1}Una persona pagó esta ronda y tiene también otra. Este pago se elimina con la ronda; anótalo antes:|[0,Inf[%count% personas pagaron esta ronda y tienen también otra. Estos pagos se eliminan con la ronda; anótalos antes:"
+        no_email: "Nadie recibe un correo."
+        checkbox: "Entiendo que estas inscripciones se eliminarán"
 
 competition_registration:
   status:
@@ -18211,6 +18225,7 @@ event_wizard:
         advance_mixed_categories: "Los participantes solo pueden pasar a una fase de la misma categoría."
         secret_would_be_revealed: "Una ronda con un puzzle secreto empezaría antes y lo revelaría antes. Cambia esa ronda en su propia página, donde puedes confirmarlo."
         round_has_results: "Una ronda que has quitado ya tiene resultados: quítala en la página de rondas."
+        round_has_registrations: "Hay gente inscrita en una ronda que has quitado: quítala en la página de rondas."
         default_group: "Grupo"
         default_semifinal: "Semifinal"
         default_final: "Final"

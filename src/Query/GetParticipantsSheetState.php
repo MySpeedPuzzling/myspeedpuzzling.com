@@ -443,6 +443,8 @@ SQL,
                     registeredAt: self::date($row['registered_at']),
                     waitlistPosition: $row['waitlist_position'] !== null ? (int) $row['waitlist_position'] : null,
                     rounds: $places[strtolower($row['id'])] ?? [],
+                    eventPaidAt: self::date($row['paid_at']),
+                    eventCheckedInAt: self::date($row['checked_in_at']),
                 ) : ($managed ? new ParticipantsSheetRegistration(
                     // A row without a status holds a spot - it reads as reserved
                     status: RegistrationStatus::tryFrom((string) $row['registration_status']) ?? RegistrationStatus::Reserved,

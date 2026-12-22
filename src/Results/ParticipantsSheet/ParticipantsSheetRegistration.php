@@ -30,11 +30,11 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
 
     /**
      * People choose their rounds: the person's status is told from their rounds - paid = every place of theirs is. Without
-     * a place, a payment noted for the event before they had one is said (RoundRegistrations::takePaymentAlong())
+     * a place, a payment or check-in noted for the event before they had one is said (RoundRegistrations::takePaymentAlong())
      *
      * @param list<RoundRegistrant> $rounds
      */
-    public static function byRound(RegistrationStatus $eventStatus, null|DateTimeImmutable $registeredAt, null|int $waitlistPosition, array $rounds, null|DateTimeImmutable $eventPaidAt = null): self
+    public static function byRound(RegistrationStatus $eventStatus, null|DateTimeImmutable $registeredAt, null|int $waitlistPosition, array $rounds, null|DateTimeImmutable $eventPaidAt = null, null|DateTimeImmutable $eventCheckedInAt = null): self
     {
         $places = array_filter($rounds, static fn (RoundRegistrant $round): bool => $round->isWaiting() === false);
         $paid = $places !== [] ? array_all($places, static fn (RoundRegistrant $round): bool => $round->isPaid()) : $eventStatus === RegistrationStatus::Paid;
@@ -44,7 +44,7 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
             status: $eventStatus === RegistrationStatus::Waitlisted ? $eventStatus : ($paid ? RegistrationStatus::Paid : RegistrationStatus::Reserved),
             registeredAt: $registeredAt,
             paidAt: $paid && $paidAt !== [] ? max($paidAt) : null,
-            checkedInAt: null,
+            checkedInAt: $places === [] ? $eventCheckedInAt : null,
             waitlistPosition: $waitlistPosition,
             rounds: $rounds,
         );

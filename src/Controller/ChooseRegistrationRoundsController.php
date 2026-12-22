@@ -91,6 +91,16 @@ final class ChooseRegistrationRoundsController extends AbstractController
         $registration = $this->getEventAttendance->forEvent($competition, $profile->playerId, true)->registration;
         assert($registration !== null && $registration->choice !== null);
 
+        // "Not on the list?" of the join page: they register themselves, not the name they are connected to
+        $notOnTheList = ($request->query->getBoolean('not_on_list') || $request->request->getBoolean('not_on_list'))
+            && $registration->isRegistered()
+            && $registration->playerSelfJoined === false;
+
+        if ($notOnTheList) {
+            $registration = $registration->ofSomebodyNew();
+            assert($registration->choice !== null);
+        }
+
         if ($refusal === null && $registration->choice->canChange($registration->isOpen()) === false) {
             return $this->redirect($competitionUrl . '#registration');
         }
@@ -102,6 +112,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
             'registration' => $registration,
             'choice' => $registration->choice,
             'refusal' => $refusal,
+            'not_on_list' => $notOnTheList,
             // What was ticked stays ticked after a refusal
             'ticked' => $request->isMethod('POST') ? self::ids($request, 'rounds') : array_keys($registration->choice->mine),
             'division_id' => $request->request->getString('division'),
@@ -124,6 +135,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
                 divisionId: $request->request->getString('division'),
                 releasePaid: $request->request->getBoolean('release_paid'),
+                notOnTheList: $request->request->getBoolean('not_on_list'),
             ))->last(HandledStamp::class)?->getResult();
         } catch (RoundRegistrationRefused $refused) {
             return $refused->refusal === RoundRegistrationRefusal::NotByRound

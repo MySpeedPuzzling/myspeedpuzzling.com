@@ -5894,6 +5894,7 @@ round_registration:
         left: "{1}1 place restante|[0,Inf[%count% places restantes"
         by_organiser: "Seul l'organisateur peut le modifier"
     page:
+        not_on_list: "Vous vous inscrivez en votre nom. Le nom de la liste auquel votre profil est relié maintenant est libéré et reste à l'organisateur."
         title: "Choisissez vos manches"
         title_change: "Vos manches"
         only_give_back: "Les inscriptions sont closes. Vous pouvez encore rendre une place dans une manche qui n'a pas commencé."
@@ -5949,7 +5950,8 @@ round_registration:
         no_limit: "Sans limite"
         places_of: "Places dans %round%"
         wrong_places: "Les places d'une manche sont un nombre entier à partir de 1, ou vide."
-        switch_off_warning: "Des personnes attendent une manche. Si vous désactivez ce choix, ces listes d'attente prennent fin ; les places attribuées restent."
+        switch_off_warning: "Des personnes attendent une manche. Si vous désactivez ce choix, ces listes d'attente prennent fin et personne ne reçoit d'e-mail. Les places attribuées restent ; qui n'a pas de manche reste sur la liste d'attente de l'événement."
+        registration_off_warning: "{1}Une personne attend une manche. Si vous désactivez l'inscription, elle participera comme tout le monde, mais sans manche. Elle ne reçoit pas d'e-mail.|[0,Inf[%count% personnes attendent une manche. Si vous désactivez l'inscription, elles participeront comme tout le monde, mais sans manche. Elles ne reçoivent pas d'e-mail."
         division: "Demander la division"
         division_question:
             'off': "Ne pas demander"
@@ -5981,6 +5983,18 @@ round_registration:
             unmarkPaid: "Marqué comme non payé."
             checkIn: "Arrivée enregistrée."
             undoCheckIn: "Arrivée annulée."
+    check_in:
+        no_rounds: "Pas encore de manche"
+        no_rounds_text: "Chacun choisit ses manches, les présences se notent donc manche par manche. Ajoutez d'abord une manche."
+    delete_round:
+        title: "Supprimer la manche et ses inscriptions ?"
+        places: "{1}Une personne a une place dans cette manche.|[0,Inf[%count% personnes ont une place dans cette manche."
+        waiting: "{1}Une personne attend une place.|[0,Inf[%count% personnes attendent une place."
+        waiting_only: "{1}L'une d'elles n'a pas d'autre manche, son inscription prend donc fin.|[0,Inf[%count% d'entre elles n'ont pas d'autre manche, leur inscription prend donc fin."
+        paid_kept: "{1}Une personne a payé cette manche et n'a de place dans aucune autre. Elle reste marquée comme payée :|[0,Inf[%count% personnes ont payé cette manche et n'ont de place dans aucune autre. Elles restent marquées comme payées :"
+        paid_lost: "{1}Une personne a payé cette manche et en a aussi une autre. Ce paiement est supprimé avec la manche - notez-le d'abord :|[0,Inf[%count% personnes ont payé cette manche et en ont aussi une autre. Ces paiements sont supprimés avec la manche - notez-les d'abord :"
+        no_email: "Personne ne reçoit d'e-mail."
+        checkbox: "Je comprends que ces inscriptions seront supprimées"
 
 competition_registration:
   status:
@@ -18204,6 +18218,7 @@ event_wizard:
         advance_mixed_categories: "Les concurrents ne peuvent passer qu'à une phase de la même catégorie."
         secret_would_be_revealed: "Une manche avec un puzzle secret commencerait plus tôt et le révélerait plus tôt. Modifiez cette manche sur sa propre page, où vous pouvez le confirmer."
         round_has_results: "Une manche que vous avez retirée a déjà des résultats - retirez-la sur la page des manches."
+        round_has_registrations: "Des personnes sont inscrites à une manche que vous avez retirée - retirez-la sur la page des manches."
         default_group: "Groupe"
         default_semifinal: "Demi-finale"
         default_final: "Finale"

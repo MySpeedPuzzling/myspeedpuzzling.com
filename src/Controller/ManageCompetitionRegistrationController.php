@@ -76,7 +76,8 @@ final class ManageCompetitionRegistrationController extends AbstractController
             $this->competitionRepository->get($competitionId)->registrationByRound,
         );
         $form = $this->createForm(CompetitionRegistrationFormType::class, $formData, [
-            'has_divisions' => $this->competitionDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) !== [],
+            // Asked with the rounds only (_registration_rounds.html.twig)
+            'has_divisions' => $rounds !== [] && $this->competitionDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) !== [],
         ]);
         $form->handleRequest($request);
 

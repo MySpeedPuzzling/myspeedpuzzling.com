@@ -44,7 +44,7 @@
                     <p class="mng-together mng-together--inset mng-switched-on" data-registration-going-count="{{ counts.spotsTaken }}">{{ 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}) }}</p>
                 {% endif %}
             {% elseif counts.waitlisted > 0 %}
-                <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}) }}</p>
+                <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ (competition.registrationByRound ? 'round_registration.settings.registration_off_warning' : 'competition_registration.settings.waitlist_switch_off_warning')|trans({'%count%': counts.waitlisted}) }}</p>
             {% endif %}
             {% if competition.registrationLink %}
                 <p class="form-text mng-switched-on">{{ 'competition_registration.settings.external_link_kept'|trans }}</p>
@@ -70,7 +70,6 @@
                 {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, refused: refused}, with_context: false) }}
             {% else %}
                 {% do form.registrationByRound.setRendered %}
-                {% if form.divisionQuestion is defined %}{% do form.divisionQuestion.setRendered %}{% endif %}
             {% endif %}
 
             <section class="mng-form-section">

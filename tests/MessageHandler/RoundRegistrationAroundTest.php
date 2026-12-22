@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundHasRegistrations;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Query\GetParticipantClaimPage;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
+use SpeedPuzzling\Web\Query\GetRoundRemovalRegistrations;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\ClaimLinkOutcome;
@@ -137,12 +139,12 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         $this->choose(self::REGULAR, [self::FIRST, self::SECOND]);
         $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::FIRST);
         $this->listed('Robin Reed');
-        $token = str_repeat('a1', 16);
+        $token = str_repeat('a1', 11);
         $this->database->executeStatement('UPDATE competition_participant SET claim_token = ? WHERE id = ?', [$token, self::LISTED]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         self::assertTrue(self::getContainer()->get(GetParticipantClaimPage::class)->byToken($token, self::REGULAR)?->viewerOtherPaid);
-        self::assertSame(ClaimLinkOutcome::ReleaseNotConfirmed, $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $token, self::REGULAR))->last(HandledStamp::class)?->getResult());
+        self::assertSame(ClaimLinkOutcome::ReleaseNotConfirmed, $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $token, self::REGULAR, switch: true))->last(HandledStamp::class)?->getResult());
 
         $this->database->executeStatement("UPDATE competition SET participant_claims = 'approval' WHERE id = ?", [self::EVENT]);
         $this->manage(self::REGULAR, RoundRegistrationAction::UnmarkPaid, self::FIRST);
@@ -198,6 +200,22 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         $this->choose(self::ADMIN, [self::FIRST]);
         $this->choose(self::FAVORITES, [self::FIRST, self::SECOND]);
 
+        // Where nobody is shown who paid - the event wizard, the internal API - it is refused
+        try {
+            $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT, refuseWhenItHasResults: true));
+            self::fail('People registered for the round');
+        } catch (CompetitionRoundHasRegistrations $refused) {
+            self::assertSame(3, $refused->registrationsCount);
+        }
+
+        // What the organiser is told first; the same person paid here and in another round loses this payment only
+        $this->manage(self::FAVORITES, RoundRegistrationAction::GivePlaceAndMarkPaid, self::FIRST);
+        $told = self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST);
+        self::assertNotNull($told);
+        self::assertSame([2, 1, 1], [$told->places, $told->waiting, $told->waitingOnlyHere]);
+        self::assertSame([$this->rowOf(self::REGULAR)], array_keys($told->paidKept));
+        self::assertSame([$this->rowOf(self::FAVORITES)], array_keys($told->paidLost));
+
         $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT));
 
         self::assertSame('paid', $this->sheetRow($this->rowOf(self::REGULAR))->status->value);
@@ -205,18 +223,20 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         self::assertSame([self::SECOND => 'reserved'], $this->roundsOf(self::FAVORITES));
     }
 
+    /**
+     * Every other maker of an entry is held to the same by RoundEntryMakersTest
+     */
     public function testAPlaceMadeByARecordedResultEndsTheWait(): void
     {
         $this->byRound([new RoundPlaces(self::FIRST, 1, false)]);
         $this->choose(self::REGULAR, [self::FIRST]);
-        $this->choose(self::ADMIN, [self::FIRST]);
+        $this->choose(self::ADMIN, [self::FIRST, self::SECOND]);
 
         $this->messageBus->dispatch(new RecordRoundResults(self::EVENT, self::FIRST, self::ADMIN, [
             RoundResultChange::forEntry(Uuid::uuid7()->toString(), new NewRoundEntry(Uuid::uuid7()->toString(), NewRoundEntry::KIND_PERSON, null, participantId: $this->rowOf(self::ADMIN)), RoundResultField::TableNumber, null, 7),
         ]));
 
-        self::assertSame('reserved', $this->eventStatusOf(self::ADMIN));
-        self::assertSame([self::FIRST => 'reserved'], $this->roundsOf(self::ADMIN));
+        self::assertSame([self::FIRST => 'reserved', self::SECOND => 'reserved'], $this->roundsOf(self::ADMIN));
         self::assertSame(0, $this->database->fetchOne("SELECT COUNT(*) FROM competition_round_registration WHERE status = 'waitlisted'"), 'Taken out of the round again they would wait once more');
     }
 

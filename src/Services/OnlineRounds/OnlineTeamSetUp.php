@@ -121,6 +121,7 @@ readonly final class OnlineTeamSetUp
 
             $memberRound = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team);
             $this->participantRoundRepository->save($memberRound);
+            $this->roundRegistrations->entriesMade($memberRound);
             $added[] = ['participant' => $participant, 'created' => true, 'entered' => true];
 
             if ($member->pickedPlayerId === null) {

@@ -17,6 +17,11 @@
         <a href="{{ path('participants_sheet', {competitionId: competition_id, tab: 'people', return: path('competition_check_in', {competitionId: competition_id}), return_title: page_title}) }}" class="btn btn-outline-secondary" data-check-in-add><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.add'|trans }}</a>
     </div>
 
+    {% if competition.registrationByRound and not round %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-plus', title: 'round_registration.check_in.no_rounds'|trans, text: 'round_registration.check_in.no_rounds_text'|trans} %}
+            {% block actions %}<a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'competition.rounds'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% else %}
     {% if round %}
         {# People choose their rounds: here = here for this round #}
         <form method="get" action="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="mb-3" data-controller="auto-submit" data-check-in-round="{{ round.id }}">
@@ -41,4 +46,5 @@
          }|json_encode|e('html_attr') }}">
         <twig:CompetitionCheckIn competitionId="{{ competition.id }}" :claimLinks="claim_links" :feeDue="competition.entryFeeText is not empty" :roundId="round ? round.id : null" />
     </div>
+    {% endif %}
 {% endblock %}

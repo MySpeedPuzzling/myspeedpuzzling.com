@@ -5837,6 +5837,7 @@ round_registration:
         left: "{1}Noch 1 Platz frei|[0,Inf[Noch %count% Plätze frei"
         by_organiser: "Nur der Veranstalter kann es ändern"
     page:
+        not_on_list: "Du meldest dich als du selbst an. Der Name auf der Liste, mit dem du jetzt verbunden bist, wird gelöst und bleibt beim Veranstalter."
         title: "Wähle deine Runden"
         title_change: "Deine Runden"
         only_give_back: "Die Anmeldung ist geschlossen. Einen Platz in einer Runde, die noch nicht begonnen hat, kannst du weiterhin zurückgeben."
@@ -5892,7 +5893,8 @@ round_registration:
         no_limit: "Kein Limit"
         places_of: "Plätze in %round%"
         wrong_places: "Die Plätze einer Runde sind eine ganze Zahl ab 1 oder leer."
-        switch_off_warning: "Einige Leute warten auf eine Runde. Wenn du das ausschaltest, enden diese Wartelisten; vergebene Plätze bleiben."
+        switch_off_warning: "Einige Leute warten auf eine Runde. Wenn du das ausschaltest, enden diese Wartelisten, und niemand bekommt eine E-Mail darüber. Vergebene Plätze bleiben; wer keine Runde hat, bleibt auf der Warteliste der Veranstaltung."
+        registration_off_warning: "{1}Eine Person wartet auf eine Runde. Wenn du die Anmeldung ausschaltest, nimmt sie wie alle anderen teil, ist aber in keiner Runde. Sie bekommt keine E-Mail darüber.|[0,Inf[%count% Personen warten auf eine Runde. Wenn du die Anmeldung ausschaltest, nehmen sie wie alle anderen teil, sind aber in keiner Runde. Sie bekommen keine E-Mail darüber."
         division: "Nach der Division fragen"
         division_question:
             'off': "Nicht fragen"
@@ -5924,6 +5926,18 @@ round_registration:
             unmarkPaid: "Als nicht bezahlt markiert."
             checkIn: "Eingecheckt."
             undoCheckIn: "Check-in zurückgenommen."
+    check_in:
+        no_rounds: "Noch keine Runden"
+        no_rounds_text: "Die Leute wählen ihre Runden, deshalb wird die Anwesenheit pro Runde erfasst. Füge zuerst eine Runde hinzu."
+    delete_round:
+        title: "Runde mit ihren Anmeldungen löschen?"
+        places: "{1}Eine Person hat einen Platz in dieser Runde.|[0,Inf[%count% Personen haben einen Platz in dieser Runde."
+        waiting: "{1}Eine Person wartet auf einen Platz.|[0,Inf[%count% Personen warten auf einen Platz."
+        waiting_only: "{1}Eine davon hat keine andere Runde, ihre Anmeldung endet also.|[0,Inf[%count% davon haben keine andere Runde, ihre Anmeldung endet also."
+        paid_kept: "{1}Eine Person hat für diese Runde bezahlt und hat in keiner anderen einen Platz. Sie bleibt als bezahlt markiert:|[0,Inf[%count% Personen haben für diese Runde bezahlt und haben in keiner anderen einen Platz. Sie bleiben als bezahlt markiert:"
+        paid_lost: "{1}Eine Person hat für diese Runde bezahlt und hat noch eine andere Runde. Diese Zahlung wird mit der Runde gelöscht – notiere sie vorher:|[0,Inf[%count% Personen haben für diese Runde bezahlt und haben noch eine andere Runde. Diese Zahlungen werden mit der Runde gelöscht – notiere sie vorher:"
+        no_email: "Niemand bekommt eine E-Mail darüber."
+        checkbox: "Ich verstehe, dass diese Anmeldungen gelöscht werden"
 
 competition_registration:
   status:
@@ -18208,6 +18222,7 @@ event_wizard:
         advance_mixed_categories: "Teilnehmer können nur in eine Stufe derselben Kategorie weiterkommen."
         secret_would_be_revealed: "Eine Runde mit einem geheimen Puzzle würde früher beginnen und es früher enthüllen. Ändere diese Runde auf ihrer eigenen Seite, wo du es bestätigen kannst."
         round_has_results: "Eine Runde, die du entfernt hast, hat bereits Ergebnisse – entferne sie auf der Rundenseite."
+        round_has_registrations: "Für eine Runde, die du entfernt hast, haben sich Leute angemeldet – entferne sie auf der Rundenseite."
         default_group: "Gruppe"
         default_semifinal: "Halbfinale"
         default_final: "Finale"

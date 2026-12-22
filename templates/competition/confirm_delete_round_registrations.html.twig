@@ -1,0 +1,43 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{# Asked before deleting a round people chose (docs/features/competitions-management/registration.md "Per round") - the yes
+   counts only for exactly these payments (RoundRemovalRegistrations::hash()); the questions about official results and
+   secret puzzles may follow. Variables: round, registrations (RoundRemovalRegistrations), action, token, cancel_url. #}
+
+{% set competition_id = round.competition.id.toString %}
+{% set active = 'rounds' %}
+{% set crumbs = [{label: 'competition.rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition_id})}] %}
+{% set page_title = 'round_registration.delete_round.title'|trans %}
+
+{% block event_content %}
+    <div class="mng-narrow">
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: round.name}, with_context: false) }}
+        <form method="post" action="{{ action }}" class="mng-card mng-card--ask mng-form-card">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <div data-confirm-registrations>
+                <ul class="mb-0 ps-3">
+                    {% if registrations.places > 0 %}<li>{{ 'round_registration.delete_round.places'|trans({'%count%': registrations.places}) }}</li>{% endif %}
+                    {% if registrations.waiting > 0 %}
+                        <li>{{ 'round_registration.delete_round.waiting'|trans({'%count%': registrations.waiting}) }}
+                            {%- if registrations.waitingOnlyHere > 0 %} {{ 'round_registration.delete_round.waiting_only'|trans({'%count%': registrations.waitingOnlyHere}) }}{% endif %}</li>
+                    {% endif %}
+                    {% if registrations.paidKept %}
+                        <li data-paid-kept="{{ registrations.paidKept|length }}">{{ 'round_registration.delete_round.paid_kept'|trans({'%count%': registrations.paidKept|length}) }} <span class="text-muted">{{ registrations.paidKept|join(', ') }}</span></li>
+                    {% endif %}
+                    {% if registrations.paidLost %}
+                        <li data-paid-lost="{{ registrations.paidLost|length }}"><strong>{{ 'round_registration.delete_round.paid_lost'|trans({'%count%': registrations.paidLost|length}) }}</strong> <span class="text-muted">{{ registrations.paidLost|join(', ') }}</span></li>
+                    {% endif %}
+                </ul>
+                <p class="form-text mt-2 mb-0">{{ 'round_registration.delete_round.no_email'|trans }}</p>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="confirm_registrations" value="{{ registrations.hash }}" id="confirm-registrations" required>
+                <label class="form-check-label" for="confirm-registrations">{{ 'round_registration.delete_round.checkbox'|trans }}</label>
+            </div>
+            <div class="mng-form-end mt-0">
+                <button type="submit" class="btn mng-danger-button">{{ 'official_results.delete_round.submit'|trans }}</button>
+                <a href="{{ cancel_url }}" class="mng-quiet">{{ 'official_results.delete_round.cancel'|trans }}</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

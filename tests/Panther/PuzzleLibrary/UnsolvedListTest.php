@@ -51,6 +51,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->first()
             ->click();
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process and update the count
         $expectedCount = (string) ($initialCount - 1);
@@ -102,6 +103,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->first()
             ->click();
+        self::acceptQuestion($client);
 
         // Wait a moment for Turbo Stream to process
         usleep(500000);
@@ -377,6 +379,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
                 }
             }
         ");
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
         usleep(1500000);

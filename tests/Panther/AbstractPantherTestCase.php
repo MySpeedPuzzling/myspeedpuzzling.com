@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Panther;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\WebDriverBy;
+use Facebook\WebDriver\WebDriverExpectedCondition;
 use Symfony\Component\Panther\Client;
 use Symfony\Component\Panther\PantherTestCase;
 
@@ -74,6 +75,32 @@ abstract class AbstractPantherTestCase extends PantherTestCase
             ->filter($toggleSelector)
             ->first()
             ->click();
+    }
+
+    /**
+     * Clicks an item of an open card menu with the item in the middle of the window: a long menu opens over the card and
+     * reaches under the sticky header or the player's tabs, where a person would scroll first.
+     */
+    protected static function clickMenuItem(Client $client, string $itemSelector): void
+    {
+        $client->executeScript(
+            'document.querySelector(arguments[0]).scrollIntoView({block: "center", inline: "nearest"});',
+            [$itemSelector],
+        );
+
+        $client->getCrawler()
+            ->filter($itemSelector)
+            ->first()
+            ->click();
+    }
+
+    /**
+     * Says yes to the browser's own question ("Remove it from …?") that a removal asks first.
+     */
+    protected static function acceptQuestion(Client $client): void
+    {
+        $client->wait()->until(WebDriverExpectedCondition::alertIsPresent());
+        $client->switchTo()->alert()->accept();
     }
 
     /**

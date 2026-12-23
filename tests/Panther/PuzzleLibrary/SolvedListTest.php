@@ -50,6 +50,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->first()
             ->click();
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
         usleep(1500000);
@@ -93,10 +94,7 @@ final class SolvedListTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
         // Click "Add to collection" link to open modal
-        $client->getCrawler()
-            ->filter($puzzleCardSelector . ' .dropdown-menu a[href*="/collections/"]')
-            ->first()
-            ->click();
+        self::clickMenuItem($client, $puzzleCardSelector . ' .dropdown-menu a[href*="/collections/"]');
 
         // Wait for modal to open
         $client->waitForVisibility('#modal-frame');
@@ -241,6 +239,7 @@ final class SolvedListTest extends AbstractPantherTestCase
                 }
             }
         ");
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
         usleep(1500000);
@@ -285,10 +284,7 @@ final class SolvedListTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
         // Click "Mark as sold" link to open modal
-        $client->getCrawler()
-            ->filter($puzzleCardSelector . ' .dropdown-menu a[href*="mark-sold"]')
-            ->first()
-            ->click();
+        self::clickMenuItem($client, $puzzleCardSelector . ' .dropdown-menu a[href*="mark-sold"]');
 
         // Wait for modal to open
         $client->waitForVisibility('#modal-frame');

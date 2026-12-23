@@ -51,6 +51,12 @@ const CLOCK_FIELDS = ['startedAtMs', 'stoppedAtMs', 'startedAt', 'stoppedAt', 'm
  * @property {number|null} endedAtMs     the stop, or the limit - whichever came first
  * @property {'stop'|'limit'|null} endedBy
  * @property {number|null} limitMs
+ * In a round with extra time (docs/features/online-competitions/extra-time.md - the state's `round.extraEndsAtMs`) the
+ * view keeps `ended` at the limit, as the server does, and adds - only then, every other view keeps its keys:
+ * @property {number} [extraEndsAtMs]    when the extra time ends (a host's stop inside it ends it there)
+ * @property {boolean} [inExtraTime]     past the limit, before that end: whoever is not done may keep going
+ * @property {number} [extraLeftMs]      until that end (0 once over)
+ * @property {number} [totalMs]          the time since the start, still running in the extra time (frozen at its end)
  */
 
 function finiteOrNull(value) {
@@ -112,7 +118,7 @@ export function readClock(state) {
         endsAtMs = finiteOrNull(round.endsAtMs);
     }
 
-    return {
+    const clock = {
         roundId: typeof round.id === 'string' ? round.id : (typeof round.roundId === 'string' ? round.roundId : null),
         startedAtMs,
         // A stop without a start means nothing
@@ -120,6 +126,31 @@ export function readClock(state) {
         limitMs,
         endsAtMs,
     };
+    const extraEndsAtMs = extraEndOf(finiteOrNull(round.extraEndsAtMs), endsAtMs, clock.stoppedAtMs);
+
+    // Only in a round with extra time - every other clock keeps its keys
+    if (extraEndsAtMs !== null) {
+        clock.extraEndsAtMs = extraEndsAtMs;
+    }
+
+    return clock;
+}
+
+/**
+ * The end of the extra time (RoundClock::$extraEndsAtMs) as the clock stands now: none without the limit, none after a
+ * stop before the limit ("End now" ends the round as without extra time), a stop inside the extra time ends it there - so
+ * a push of the clock (which carries no extra time) is right before the state that follows it
+ */
+function extraEndOf(extraEndsAtMs, endsAtMs, stoppedAtMs) {
+    if (extraEndsAtMs === null || endsAtMs === null || extraEndsAtMs <= endsAtMs) {
+        return null;
+    }
+
+    if (stoppedAtMs === null) {
+        return extraEndsAtMs;
+    }
+
+    return stoppedAtMs > endsAtMs ? Math.min(stoppedAtMs, extraEndsAtMs) : null;
 }
 
 /**
@@ -164,7 +195,7 @@ export function deriveView(state, serverNowMs) {
     }
 
     if (endedAtMs !== null) {
-        return {
+        const ended = {
             ...view,
             screen: 'ended',
             countdownMs: 0,
@@ -173,6 +204,22 @@ export function deriveView(state, serverNowMs) {
             endedAtMs,
             endedBy,
         };
+        const extraEndsAtMs = endedBy === 'limit' ? (clock.extraEndsAtMs ?? null) : null;
+
+        // The extra time (extra-time.md): ended at the limit, as on the server - and who is not done keeps going until its end
+        if (extraEndsAtMs !== null) {
+            const inExtraTime = serverNowMs < extraEndsAtMs;
+
+            return {
+                ...ended,
+                extraEndsAtMs,
+                inExtraTime,
+                extraLeftMs: Math.max(0, extraEndsAtMs - serverNowMs),
+                totalMs: Math.max(0, Math.min(serverNowMs, extraEndsAtMs) - startedAtMs),
+            };
+        }
+
+        return ended;
     }
 
     if (serverNowMs < startedAtMs) {
@@ -495,7 +542,10 @@ export function heartbeatEveryMs(state, view, streamLive) {
         return HEARTBEAT_BEFORE_START_MS;
     }
 
-    return view?.screen === 'running' && streamLive !== true ? HEARTBEAT_WITHOUT_STREAM_MS : HEARTBEAT_MS;
+    // The extra time runs like the round (extra-time.md): a host's "End now" in it reaches the phone the same way
+    const running = view?.screen === 'running' || view?.inExtraTime === true;
+
+    return running && streamLive !== true ? HEARTBEAT_WITHOUT_STREAM_MS : HEARTBEAT_MS;
 }
 
 /**
@@ -519,6 +569,11 @@ export function nextStateCheckAt(state, serverNowMs) {
         if (clock.endsAtMs !== null) {
             moments.push(clock.endsAtMs + CHECK_AFTER_MS);
         }
+    }
+
+    // ... and 1 s after the end of the extra time (a stop inside it is the end)
+    if (Number.isFinite(clock.extraEndsAtMs)) {
+        moments.push(clock.extraEndsAtMs + CHECK_AFTER_MS);
     }
 
     const revealAtMs = finiteOrNull(roundOf(state)?.puzzleReveal?.atMs);

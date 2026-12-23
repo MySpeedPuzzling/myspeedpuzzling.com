@@ -40,7 +40,9 @@
 <section class="compete-screen compete-screen--running" data-compete-screen="running" aria-labelledby="compete-running-clock" hidden>
     {{ include('compete/_round_puzzle.html.twig', {variant: 'row'}) }}
     <div class="compete-clock compete-clock--running" id="compete-running-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
-    <p class="compete-clock-caption" data-compete-field="remaining"></p>
+    {# The extra time (docs/features/online-competitions/extra-time.md): the same line under the clock - "Time is up · up to
+       12:48 more" - while the clock goes on as the total time; nothing above Finished moves #}
+    <p class="compete-clock-caption"><span class="compete-time-up" data-compete-show="extraTime" hidden>{{ 'compete.extra.time_up'|trans }}<span aria-hidden="true"> · </span></span><span data-compete-field="remaining"></span></p>
     {%~ if detection is defined and detection is not null %}
     {{ include('compete/_detection_running.html.twig') }}
     {%~ endif %}
@@ -52,6 +54,8 @@
         <span class="compete-finish-hint compete-finish-hint--full">{{ 'compete.finish.button_hint'|trans }}</span>
         <span class="compete-finish-hint compete-finish-hint--small">{{ 'online_devices.finish.or_elsewhere'|trans }}</span>
     </button>
+    {# Under Finished, never in its place: a completed tap, as Finished's (compete_controller.js stopPuzzling()) #}
+    <button type="button" class="btn btn-outline-secondary btn-lg compete-not-finished" data-compete-show="notFinished" data-action="pointerdown->compete#pressStop pointercancel->compete#cancelStop click->compete#stopPuzzling" hidden>{{ 'compete.extra.not_finished'|trans }}</button>
     <p class="compete-keep-open small" data-compete-show="keepOpen" hidden>{{ 'compete.screen.keep_open'|trans }}</p>
 </section>
 
@@ -99,7 +103,7 @@
 
 <section class="compete-screen compete-screen--timeup" data-compete-screen="timeup" aria-labelledby="compete-timeup-title" hidden>
     <h1 class="compete-timeup-title" id="compete-timeup-title"><i class="bi bi-alarm me-2" aria-hidden="true"></i>{{ 'compete.timeup.title'|trans }}</h1>
-    <p class="compete-timeup-stop">{{ 'compete.timeup.stop'|trans }}</p>
+    <p class="compete-timeup-stop" data-compete-show="timeupStop">{{ 'compete.timeup.stop'|trans }}</p>
     {%~ if detection is defined and detection is not null %}
     {{ include('compete/_detection_timeup.html.twig') }}
     {%~ endif %}
@@ -113,6 +117,8 @@
         <p class="compete-pieces-error" id="compete-pieces-error" data-compete-target="piecesError" role="alert" hidden></p>
         <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'compete.timeup.send'|trans }}</button>
     </form>
+    {# After "I have not finished" in the extra time: back to puzzling until the pieces are sent (extra-time.md) #}
+    <button type="button" class="btn btn-outline-secondary compete-still-going" data-compete-show="stillGoing" data-action="compete#undoStop" hidden><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'compete.extra.still_going'|trans }}</button>
 </section>
 
 <section class="compete-screen compete-screen--after" data-compete-screen="after" aria-labelledby="compete-after-title" hidden>
@@ -123,6 +129,8 @@
         <div class="compete-clock compete-clock--result" data-compete-field="finishTime"></div>
     </div>
     <p class="compete-reported" data-compete-show="afterPieces" data-compete-field="piecesReported" hidden></p>
+    {# ... and for a few seconds after they were sent #}
+    <button type="button" class="btn btn-outline-secondary compete-still-going" data-compete-show="stillGoingAfter" data-action="compete#undoStop" hidden><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-compete-field="stillGoingLabel"></span></button>
     <p data-compete-show="afterDecidedTime" hidden>{{ 'online_devices.decided.time'|trans }}</p>
     <p data-compete-show="afterDecidedResult" hidden>{{ 'online_devices.decided.result'|trans }}</p>
     <p class="compete-reported" data-compete-show="afterDecidedPieces" data-compete-field="decidedPieces" hidden></p>

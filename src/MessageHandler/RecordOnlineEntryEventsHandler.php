@@ -304,7 +304,9 @@ readonly final class RecordOnlineEntryEventsHandler
                 $unpaired[$entryId] = true;
             }
 
-            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued], true)) {
+            // The entry's other devices fetch their state: a Done, its undo, "Keep puzzling" - and "I have not finished" with its
+            // undo (extra-time.md), so every device of the entry asks for the pieces while one stands
+            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued, OnlineEventType::TimeUpStopped, OnlineEventType::TimeUpStoppedUndone], true)) {
                 $signalled[$entryId] = $onlineEntry;
             }
 

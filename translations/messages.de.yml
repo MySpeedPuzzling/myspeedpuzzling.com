@@ -12110,6 +12110,12 @@ compete:
         keep_puzzling: "Nicht vollständig? Weiterpuzzeln"
         keep_puzzling_hint: "Tippen Sie erneut auf „Fertig“, wenn es so weit ist – es zählt die erste Zielzeit mit vollständigem Puzzle."
         round_clock: "Rundenuhr"
+    extra:
+        time_up: "Die Zeit ist um"
+        left: "noch bis zu %time%"
+        not_finished: "Ich bin nicht fertig"
+        still_going: "Zurück, ich puzzle weiter"
+        still_going_seconds: "Zurück, ich puzzle weiter (%seconds%)"
     timeup:
         title: "Zeit abgelaufen"
         stop: "Hören Sie auf zu puzzeln."

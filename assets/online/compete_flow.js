@@ -87,10 +87,20 @@ export const DEVICE_KEY = 'msp-online-device';
  *                                    puzzling" ('continued') made here of another device's tap (venue.md §4) and its
  *                                    moment, by the tap's event id - until the state knows it
  * @property {string[]} evidence      this run's taps of another device whose photo and burst this camera device took
+ * @property {Stop[]} stops           this run's "I have not finished" made here (a round with extra time, extra-time.md) -
+ *                                    another device's stop taken back here is kept in `takenBack` ('undone')
+ */
+
+/**
+ * @typedef {object} Stop   "I have not finished" in the extra time (`timeup.stopped`)
+ * @property {string} eventId
+ * @property {number} momentMs        the tap on the server's clock
+ * @property {boolean} undone         "Back, I'm still going" (`timeup.stopped.undone`)
+ * @property {number|null} [undoneAtMs]
  */
 
 export function emptyProgress() {
-    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [] };
+    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [], stops: [] };
 }
 
 /**
@@ -215,6 +225,97 @@ export function pageFinish(state, progress, deviceId) {
         lastMomentMs: finish.lastMomentMs,
         own: finish.deviceId === deviceId || ownIds.has(finish.eventId.toLowerCase()),
     };
+}
+
+/**
+ * The "I have not finished" that stands in the extra time (docs/features/online-competitions/extra-time.md) - of any device
+ * of the entry: the state's `entry.runStops` and this device's own stops the server may not have yet, an undo known on
+ * either side counting (this device's own carry theirs, another device's taken back here is in `progress.takenBack`). The
+ * last one not taken back stands, as on the server (OnlineExtraTime::standingStop()): `{eventId, momentMs, own}`, null
+ * when none stands. The phone never says what the stop means for the ranking - the server decides that.
+ *
+ * @param {object|null} state
+ * @param {Progress} progress
+ * @returns {{eventId: string, momentMs: number, own: boolean}|null}
+ */
+export function pageStop(state, progress) {
+    const key = (id) => String(id).toLowerCase();
+    const stops = new Map();
+    const runStops = state?.entry?.runStops;
+
+    for (const stop of Array.isArray(runStops) ? runStops : []) {
+        if (stop && typeof stop.eventId === 'string' && Number.isFinite(stop.momentMs)) {
+            stops.set(key(stop.eventId), { eventId: stop.eventId, momentMs: stop.momentMs, undone: stop.undone === true, own: false });
+        }
+    }
+
+    for (const own of Array.isArray(progress?.stops) ? progress.stops : []) {
+        if (!own || typeof own.eventId !== 'string' || !Number.isFinite(own.momentMs)) {
+            continue;
+        }
+
+        const known = stops.get(key(own.eventId));
+        stops.set(key(own.eventId), {
+            eventId: own.eventId,
+            momentMs: own.momentMs,
+            undone: own.undone === true || known?.undone === true,
+            own: true,
+        });
+    }
+
+    for (const [id, taken] of Object.entries(progress?.takenBack ?? {})) {
+        const stop = stops.get(key(id));
+
+        if (stop && (taken === 'undone' || taken?.how === 'undone')) {
+            stop.undone = true;
+        }
+    }
+
+    let standing = null;
+
+    for (const stop of stops.values()) {
+        if (!stop.undone && (standing === null || stop.momentMs > standing.momentMs)) {
+            standing = stop;
+        }
+    }
+
+    return standing === null ? null : { eventId: standing.eventId, momentMs: standing.momentMs, own: standing.own };
+}
+
+/**
+ * "Back, I'm still going" after "I have not finished" (extra-time.md): offered while the pieces question is open, and for
+ * UNDO_WINDOW_MS after the pieces were sent (under the automatic confirmation's 30 s, so the answer is taken back with
+ * them) - never before UNDO_GUARD_MS after the stop (the pieces question appears under the finger that tapped). `leftMs`:
+ * the countdown after the pieces (null while the question is open), `guardLeftMs` the wait before it may be tapped.
+ *
+ * @param {{momentMs: number}|null} stop       pageStop()
+ * @param {{momentMs?: number}|null} pieces    the pieces sent from this device after the stop, else null
+ * @param {number} serverNowMs
+ * @returns {{shown: boolean, leftMs: number|null, guardLeftMs: number}}
+ */
+export function stopBack(stop, pieces, serverNowMs) {
+    if (stop === null || !Number.isFinite(stop?.momentMs) || !Number.isFinite(serverNowMs)) {
+        return { shown: false, leftMs: null, guardLeftMs: 0 };
+    }
+
+    const guardLeftMs = Math.max(0, stop.momentMs + UNDO_GUARD_MS - serverNowMs);
+    const sentMs = Number.isFinite(pieces?.momentMs) && pieces.momentMs >= stop.momentMs ? pieces.momentMs : null;
+
+    if (sentMs === null) {
+        return { shown: true, leftMs: null, guardLeftMs };
+    }
+
+    const leftMs = Math.max(0, sentMs + UNDO_WINDOW_MS - serverNowMs);
+
+    return { shown: leftMs > 0, leftMs, guardLeftMs };
+}
+
+/**
+ * Whether "I have not finished" counts a tap now (extra-time.md): only in the extra time, and not in the first
+ * UNDO_GUARD_MS after the limit - the button appears there, and a press meant for Finished just before must not land on it
+ */
+export function stopAccepted(view, serverNowMs) {
+    return view?.inExtraTime === true && Number.isFinite(view.endsAtMs) && serverNowMs - view.endsAtMs >= UNDO_GUARD_MS;
 }
 
 /**
@@ -477,6 +578,15 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         ? shownFinish !== null
         : finish !== null || (!tappedHere && Number(state.entry.taps ?? 0) > 0);
 
+    // The extra time (docs/features/online-competitions/extra-time.md): the round ended at the limit, as on the server, and
+    // whoever is not done keeps going on the round's screens until it ends - "I have not finished" (pageStop()) asks for
+    // the pieces. Pieces count there only while a stop stands: a stop taken back takes its pieces along
+    const extra = view?.screen === 'ended' && view.inExtraTime === true;
+    const stop = extra ? pageStop(state, progress) : null;
+    const reported = ((progress?.pieces !== null && progress?.pieces !== undefined)
+        || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined))
+        && (!extra || stop !== null);
+
     // Watching next to the camera phone - the round's clock to its end, never Finished. In a pair/team also what the team's
     // phone recorded, and how the round ended: the pieces question is that phone's
     if (secondScreen) {
@@ -484,18 +594,20 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
             return 'second_screen';
         }
 
-        return view?.screen === 'ended' ? 'after' : (finished ? 'finished' : 'second_screen');
+        return (view?.screen === 'ended' && !extra) || (extra && reported) ? 'after' : (finished ? 'finished' : 'second_screen');
     }
-
-    const reported = (progress?.pieces !== null && progress?.pieces !== undefined)
-        || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined);
 
     // A person decided the result (personDecision()): it is shown as final - no pieces question, no Finished button
     const decided = personDecision(state) !== null;
 
-    if (view?.screen === 'ended') {
+    if (view?.screen === 'ended' && !extra) {
         // Still puzzling when the time ran out: the pieces question - for a page that took part in the round
         return ready && consent && !finished && !reported && !decided ? 'timeup' : 'after';
+    }
+
+    // Not in the round when it reached the limit, or answered already: it is over for this page
+    if (extra && (!ready || !consent || reported)) {
+        return 'after';
     }
 
     // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4).
@@ -525,6 +637,14 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         }
 
         return ['countdown', 'running'].includes(view?.screen) ? 'countdown' : 'waiting';
+    }
+
+    if (extra) {
+        if (finished || decided) {
+            return 'finished';
+        }
+
+        return stop !== null ? 'timeup' : 'running';
     }
 
     switch (view?.screen) {
@@ -675,6 +795,11 @@ export function startBanner(screen, view) {
  */
 export function nextDisplayChangeAt(view, serverNowMs) {
     const startedAtMs = view?.startedAtMs;
+
+    // The extra time's clock runs on (the total, extra-time.md): its next second, or its end
+    if (view?.inExtraTime === true && Number.isFinite(startedAtMs) && Number.isFinite(serverNowMs)) {
+        return Math.min(startedAtMs + (Math.floor((serverNowMs - startedAtMs) / 1000) + 1) * 1000, view.extraEndsAtMs);
+    }
 
     if (!Number.isFinite(startedAtMs) || !Number.isFinite(serverNowMs) || view.screen === 'ended') {
         return null;
@@ -889,6 +1014,11 @@ export function wakeTapNeeded({ ready, screen, practice = false, touched, soundL
  * @returns {'start'|'timeup'|null}
  */
 export function wakeTapText(view) {
+    // In the extra time the end of it still sounds (extra-time.md)
+    if (view?.inExtraTime === true) {
+        return 'timeup';
+    }
+
     if (view?.screen === 'ended') {
         return null;
     }
@@ -1782,6 +1912,11 @@ function uploadsRow(uploads) {
  * @param {object} view   deriveView()
  */
 export function periodicGapMs(view) {
+    // The extra time is filmed like the round (extra-time.md): the pictures around a finish in it
+    if (view?.inExtraTime === true) {
+        return PERIODIC_EVERY_MS;
+    }
+
     switch (view?.screen) {
         case 'waiting':
         case 'running':
@@ -1874,6 +2009,11 @@ export function practiceStartAt(serverNowMs) {
  */
 export function practiceAllowed(view) {
     const screen = view?.screen ?? 'waiting';
+
+    // The extra time is still the round (extra-time.md): no practice on a phone of it
+    if (view?.inExtraTime === true) {
+        return false;
+    }
 
     if (screen === 'waiting' || screen === 'ended') {
         return true;
@@ -2142,6 +2282,20 @@ function readDetections(stored) {
         .map((item) => ({ eventId: item.eventId, momentMs: item.momentMs }));
 }
 
+function readStops(stored) {
+    if (!Array.isArray(stored)) {
+        return [];
+    }
+
+    return stored.filter((stop) => stop && typeof stop.eventId === 'string' && Number.isFinite(stop.momentMs))
+        .map((stop) => ({
+            eventId: stop.eventId,
+            momentMs: stop.momentMs,
+            undone: stop.undone === true,
+            undoneAtMs: Number.isFinite(stop.undoneAtMs) ? stop.undoneAtMs : null,
+        }));
+}
+
 function readTakenBack(stored) {
     const takenBack = {};
 
@@ -2258,6 +2412,7 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
         progress.pieces = readReportedPieces(run.pieces);
         progress.takenBack = readTakenBack(run.takenBack);
         progress.evidence = Array.isArray(run.evidence) ? run.evidence.filter((id) => typeof id === 'string') : [];
+        progress.stops = readStops(run.stops);
     } else if (stored !== null && typeof stored === 'object') {
         // Kept by an older page in the round's part: the run's own taps lie from its start on; pieces can not be told
         // apart from an earlier run's - left out
@@ -2275,7 +2430,7 @@ export function saveProgress(storage, participantId, roundId, progress, runKey =
         return false;
     }
 
-    const { finishes, detections, pieces, takenBack, evidence, ...setUp } = progress;
+    const { finishes, detections, pieces, takenBack, evidence, stops, ...setUp } = progress;
     const savedSetUp = write(storage, `${PROGRESS_PREFIX}${participantId}:${roundId}`, setUp);
 
     if (!Number.isFinite(runKey)) {
@@ -2291,6 +2446,11 @@ export function saveProgress(storage, participantId, roundId, progress, runKey =
 
     if (Array.isArray(evidence) && evidence.length > 0) {
         run.evidence = evidence;
+    }
+
+    // Only in the extra time (extra-time.md) - every other run keeps its shape
+    if (Array.isArray(stops) && stops.length > 0) {
+        run.stops = stops;
     }
 
     return write(storage, `${PROGRESS_PREFIX}${participantId}:${roundId}${RUN_INFIX}${runKey}`, run) && savedSetUp;

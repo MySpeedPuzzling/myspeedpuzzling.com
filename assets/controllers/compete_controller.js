@@ -127,6 +127,9 @@ import {
     PAIRED_BUFFER_SECONDS,
     PAIRED_POLL_MS,
     pageFinish,
+    pageStop,
+    stopAccepted,
+    stopBack,
     pairingLive,
     pairingPollMs,
     pairingsOf,
@@ -252,6 +255,8 @@ const START_SYNC_SPREAD_MS = 4000;
 const CLOCK_SAMPLE_REQUESTS = ['heartbeat', 'state'];
 const CLOCK_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup'];
 const COMPETING_SCREENS = ['countdown', 'running', 'finished'];
+// A page that comes to a round with extra time later than this after the limit does not beep for it (extra-time.md)
+const LIMIT_BEEP_WITHIN_MS = 10000;
 
 /**
  * The panels of the page (venue-parts.md §0): every assets/online/<name>_panel.js, imported once with this chunk - each
@@ -327,6 +332,8 @@ export default class extends Controller {
         this.wakeHold = new TapHold();
         // The Finished button's touch, until its click makes it a finish (a scroll never does)
         this.finishTap = new FinishTap();
+        // "I have not finished" in the extra time counts a completed tap the same way (extra-time.md)
+        this.stopTap = new FinishTap();
         this.state = this.readInitialState();
         this.roundId = this.state?.round?.id ?? null;
         // The run = the start of the round clock: the Finished taps and the pieces are kept per run (compete_flow.js)
@@ -998,6 +1005,71 @@ export default class extends Controller {
             this.record('finish.button.continued', { eventId: finish.eventId }, { stamp: at });
             this.render();
         }
+    }
+
+    /**
+     * "I have not finished" in the extra time (docs/features/online-competitions/extra-time.md): its touch keeps only its
+     * moment, as Finished's does - the stop is the click
+     */
+    pressStop(event) {
+        this.stopTap.press(event);
+    }
+
+    cancelStop() {
+        this.stopTap.cancel();
+    }
+
+    /**
+     * The stop: sent at once with the moment of its touch (the server decides from it what it counts as - the phone never
+     * says), then the pieces question. Never while a stop stands (one of the entry's devices made it), never in the first
+     * moment after the limit (stopAccepted())
+     */
+    stopPuzzling(event) {
+        const perf = this.stopTap.click(event);
+        const stamp = this.clock.stamp(perf);
+
+        if (this.screen !== 'running' || !this.competesHere() || !stopAccepted(this.view, stamp.clientMs) || pageStop(this.state, this.progress) !== null) {
+            return;
+        }
+
+        const eventId = uuidv7(stamp.clientMs);
+        this.progress.stops = [...(this.progress.stops ?? []), { eventId, momentMs: stamp.clientMs, undone: false, undoneAtMs: null }];
+        this.saveProgress();
+        this.record('timeup.stopped', {}, { stamp, id: eventId });
+        this.beeps.tap();
+        this.render();
+    }
+
+    /**
+     * "Back, I'm still going": the stop that stands is taken back - this device's or another's of the entry - and the
+     * pieces sent from it with it (the server clears them too); the round's screen again, Finished in its place
+     */
+    undoStop() {
+        const stop = pageStop(this.state, this.progress);
+        const serverNow = this.clock.serverNow();
+        const back = stopBack(stop, this.progress.pieces, serverNow);
+
+        if (stop === null || !this.competesHere() || this.view?.inExtraTime !== true || !back.shown || back.guardLeftMs > 0) {
+            return;
+        }
+
+        const at = this.clock.stamp();
+        const own = (this.progress.stops ?? []).find((one) => one.eventId === stop.eventId);
+
+        if (own) {
+            own.undone = true;
+            own.undoneAtMs = at.clientMs;
+        } else {
+            this.progress.takenBack = { ...this.progress.takenBack, [stop.eventId]: { how: 'undone', atMs: at.clientMs } };
+        }
+
+        if (Number.isFinite(this.progress.pieces?.momentMs) && this.progress.pieces.momentMs >= stop.momentMs) {
+            this.progress.pieces = null;
+        }
+
+        this.saveProgress();
+        this.record('timeup.stopped.undone', { eventId: stop.eventId }, { stamp: at });
+        this.render();
     }
 
     /**
@@ -3285,7 +3357,15 @@ export default class extends Controller {
             });
         }
 
-        if (view.screen === 'ended' && this.sawRunning !== null && this.sawRunning === startKey) {
+        // The extra time (docs/features/online-competitions/extra-time.md) is still the run: a page (re)opened in it sounds
+        // its end too
+        if (view.inExtraTime === true && COMPETING_SCREENS.includes(screen) && !this.followsTeam()) {
+            this.sawRunning = startKey;
+        }
+
+        if (view.screen === 'ended' && Number.isFinite(view.extraEndsAtMs) && this.sawRunning !== null && this.sawRunning === startKey) {
+            this.extraTimeEffects(screen, view, serverNow, startKey);
+        } else if (view.screen === 'ended' && this.sawRunning !== null && this.sawRunning === startKey) {
             this.once(`end:${startKey}`, () => {
                 if (screen === 'timeup' && this.soundsHere()) {
                     this.away.alarm();
@@ -3342,6 +3422,40 @@ export default class extends Controller {
         if (this.state?.participant?.timelapse === false) {
             this.mediaOutbox?.dropTimelapse().catch(() => {});
         }
+    }
+
+    /**
+     * A round with extra time (extra-time.md): at the limit a beep - on the device with the sound while its Beeps are on,
+     * through the silent switch (puzzler_away.js) - and the end photo for whoever is still puzzling, the screen stays;
+     * at the end of the extra time today's time's up: the alarm and the end photo where the pieces are asked for.
+     */
+    extraTimeEffects(screen, view, serverNow, startKey) {
+        this.once(`end:${startKey}`, () => {
+            if (screen !== 'running') {
+                return;
+            }
+
+            // A page opened long after the limit does not beep for it
+            if (serverNow - view.endsAtMs < LIMIT_BEEP_WITHIN_MS && startBeepsHere(this.deviceStorage, this.soundsHere())) {
+                this.away.alarm();
+            }
+
+            this.takeStill('end', { momentMs: Number.isFinite(view.endedAtMs) ? view.endedAtMs : serverNow });
+        });
+
+        if (view.inExtraTime === true) {
+            return;
+        }
+
+        this.once(`extraEnd:${startKey}`, () => {
+            if (screen === 'timeup' && this.soundsHere()) {
+                this.away.alarm();
+            }
+
+            if (screen === 'timeup') {
+                this.takeStill('end', { momentMs: view.extraEndsAtMs });
+            }
+        });
     }
 
     /**
@@ -3406,8 +3520,12 @@ export default class extends Controller {
         const digit = countdownDigit(view.countdownMs);
 
         this.setData('clock', shortClock(this.practice !== null ? PRACTICE_MINUTES * 60000 : limitMs) ? 'short' : 'long');
-        this.setField('elapsed', clockText(view.elapsedMs, { limitMs }));
-        this.setField('remaining', view.remainingMs === null ? '' : this.t('left', { time: clockText(view.remainingMs, { limitMs, ceil: true }) }));
+        // The extra time (extra-time.md): the clock runs on as the total time, "Time is up · up to 12:48 more" under it
+        const extraTime = view.inExtraTime === true;
+        this.setField('elapsed', clockText(Number.isFinite(view.totalMs) ? view.totalMs : view.elapsedMs, { limitMs }));
+        this.setField('remaining', extraTime
+            ? this.t('extra_left', { time: clockText(view.extraLeftMs, { limitMs, ceil: true }) })
+            : (view.remainingMs === null ? '' : this.t('left', { time: clockText(view.remainingMs, { limitMs, ceil: true }) })));
         this.setField('waitingLine', Number.isFinite(view.countdownMs) && view.countdownMs > 0
             ? this.t('starts_in', { time: countdownText(view.countdownMs) })
             : this.t('waiting'));
@@ -3433,6 +3551,7 @@ export default class extends Controller {
         this.paintNames(view);
         this.paintPuzzle(view);
         this.paintFinish(screen, view, serverNow);
+        this.paintExtraTime(screen, view, serverNow);
         this.paintBanners(screen, view);
         this.paintStatus();
         this.paintConnect();
@@ -3528,6 +3647,31 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * The extra time (docs/features/online-competitions/extra-time.md) - nothing of it in a round without: the calm shift
+     * (`data-extra`, compete.scss), "I have not finished" under Finished, and after it the pieces question with
+     * "Back, I'm still going" - until the pieces are sent and a few seconds after (compete_flow.js stopBack())
+     */
+    paintExtraTime(screen, view, serverNow) {
+        const extraTime = view.inExtraTime === true;
+
+        if (!Number.isFinite(view.extraEndsAtMs) && this.painted.get('d:extra') === undefined) {
+            return;
+        }
+
+        const competes = this.competesHere() && this.practice === null;
+        const stop = extraTime ? pageStop(this.state, this.progress) : null;
+        const back = stopBack(stop, this.progress.pieces, serverNow);
+        this.setData('extra', extraTime && ['running', 'finished'].includes(screen) ? 'on' : 'off');
+        this.setShown('extraTime', extraTime);
+        this.setShown('notFinished', extraTime && screen === 'running' && competes);
+        this.setShown('timeupStop', !(extraTime && screen === 'timeup'));
+        this.setShown('stillGoing', extraTime && screen === 'timeup' && competes && back.shown);
+        this.setDisabled('stillGoing', back.guardLeftMs > 0);
+        this.setShown('stillGoingAfter', extraTime && screen === 'after' && competes && back.shown && back.leftMs !== null);
+        this.setField('stillGoingLabel', back.leftMs === null ? '' : this.t('still_going_seconds', { seconds: Math.ceil(back.leftMs / 1000) }));
+    }
+
     paintFinish(screen, view, serverNow) {
         const finish = this.shownFinish();
         const startedAtMs = view.startedAtMs;
@@ -3564,7 +3708,7 @@ export default class extends Controller {
         // The Finished tap's own click must not undo it (UNDO_GUARD_MS): until then the button says so - disabled
         const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setDisabled('undo', undoGuard > 0);
-        this.setShown('keepPuzzling', screen === 'finished' && competes && !decided && undoLeft <= 0 && view.screen === 'running');
+        this.setShown('keepPuzzling', screen === 'finished' && competes && !decided && undoLeft <= 0 && (view.screen === 'running' || view.inExtraTime === true));
         // On a phone that only follows, the tap was a teammate's - not one of a device of their own
         const tappedElsewhere = screen === 'finished' && !decided && finish !== null && !finish.own && !noResult;
         this.setShown('finishElsewhere', tappedElsewhere && competes);

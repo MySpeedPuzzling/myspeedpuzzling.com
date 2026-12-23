@@ -35,21 +35,13 @@
     </div>
 
     {% if not hint_dismissed %}
-        <div
-            class="alert alert-info small mb-3 d-flex align-items-start"
-            {{ stimulus_controller('dismiss-hint', {
-                url: path('dismiss_hint'),
-                type: 'feature_requests_intro',
-            }) }}
-        >
-            <div class="flex-grow-1">
-                <i class="bi bi-megaphone me-1"></i>
-                {{ 'feature_requests.hint_banner'|trans }}
-            </div>
-            {% if logged_user.profile is not null %}
-                <button type="button" class="btn-close ms-2 flex-shrink-0" aria-label="{{ 'forms.close'|trans }}" {{ stimulus_action('dismiss-hint', 'dismiss') }}></button>
-            {% endif %}
-        </div>
+        {{ include('_notice.html.twig', {
+            kind: 'tip',
+            icon: 'say',
+            title: 'feature_requests.hint_title'|trans,
+            text: 'feature_requests.hint_text'|trans,
+            hint: 'feature_requests_intro',
+        }, with_context = false) }}
     {% endif %}
 
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}

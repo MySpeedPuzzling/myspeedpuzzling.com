@@ -43,7 +43,11 @@
     {% endif %}
 
     {% if row.needsAttention %}
-        <div class="alert alert-warning fs-sm py-1 px-2 mt-1 mb-0">{{ (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans }}</div>
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            text: (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans,
+            inside: true,
+        }, with_context = false) }}
     {% endif %}
 
     {% if row.isTracker %}

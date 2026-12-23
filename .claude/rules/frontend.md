@@ -61,6 +61,13 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A script: `await ask(question, { yes, danger: true, opener })`.
 - The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
 
+## Notices (DESIGN.md "The One Notice Rule")
+
+- **A box that stays on a page** is `templates/_notice.html.twig` (`problem`, `waiting`, `info`, `done`, `tip`), never `class="alert"`:
+  `NoticeTest` holds the list of pages that still have one, and it only gets shorter. Always `with_context = false` / `only`.
+- In a card or a form `inside: true`. Rich words and forms go into the blocks `body` / `actions` of an embed. A tip gets × from
+  its `hint` (a `HintType`), only for somebody signed in.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:

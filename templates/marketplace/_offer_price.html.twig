@@ -24,7 +24,7 @@
     {%- else -%}
         {%- set digits = {fraction_digit: price == price|round ? 0 : 2} -%}
         <span class="offer-amount" data-testid="listing-price">
-            {{- known_currency ? price|format_currency(currency, digits, app.request.locale) : (price|format_number(digits, locale=app.request.locale) ~ ' ' ~ (custom_currency ?? currency ?? ''))|trim -}}
+            {{- known_currency ? price|format_currency(currency, digits, (app.request.locale ?? null)) : (price|format_number(digits, locale=(app.request.locale ?? null)) ~ ' ' ~ (custom_currency ?? currency ?? ''))|trim -}}
         </span>
     {%- endif -%}
 </span>

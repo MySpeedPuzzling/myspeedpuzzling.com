@@ -43,6 +43,17 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   @include media-breakpoint-down(md) {
     border-bottom: 1px solid $offer-line;
   }
+
+  // Nothing below it: a guest on the seller's own list
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+// How often the puzzle was completed, on the seller's own list
+.offer-head > div {
+  margin-top: .4rem;
 }
 
 .offer-puzzle {
@@ -223,7 +234,8 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   overflow-wrap: anywhere;
 }
 
-.offer-card > .est-line {
+.offer-card > .est-line,
+.offer-card > .listing-photos {
   margin-top: .5rem;
 }
 
@@ -240,6 +252,25 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   .est-line + .offer-comment {
     margin-top: 0;
+  }
+}
+
+// ----- the bottom of a card on the seller's own list: the actions alone
+
+.offer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 46px;
+  margin-top: auto;
+  padding-top: .5rem;
+
+  @include media-breakpoint-up(md) {
+    border-top: 1px solid $offer-line;
+  }
+
+  .offer-report {
+    margin-left: 0;
   }
 }
 

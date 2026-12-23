@@ -78,7 +78,7 @@ Reserved items show:
 ### Seller's Own List
 
 On the seller's sell/swap list, reserved items show:
-- "RESERVED" badge
+- The picture grey and pale, "Reserved" above the price, the named person under the facts (the card is the marketplace's without the seller: `sell-swap/_item_card.html.twig`)
 - "Remove reservation" button in the dropdown menu
 - "Mark as sold" button still available
 

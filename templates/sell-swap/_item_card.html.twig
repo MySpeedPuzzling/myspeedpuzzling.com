@@ -1,4 +1,9 @@
-<div class="card h-100 shadow position-relative">
+{#
+    An offer on its seller's own list: the marketplace's card (marketplace/_listing_card.html.twig, styles
+    _offer-card.scss) without the seller - the page is theirs. More than there: the name in the viewer's language, how
+    often the puzzle was completed, the photos themselves and whether the offer is on the marketplace too.
+#}
+<div class="card offer-card h-100 position-relative">
     {% if selectable|default(false) %}
         {# On the card's top left corner, outside the puzzle link (docs/features/collections/bulk-actions.md) #}
         <label class="collection-select-check">
@@ -11,149 +16,45 @@
     {% if buyer_selectable|default(false) %}
         {{ include('listing_requests/_select_check.html.twig', {listing_id: item.sellSwapListItemId, seller_id: seller_id, puzzle_name: item.puzzleName}) }}
     {% endif %}
-    {% if item.reserved %}
-        <div class="position-absolute start-0 top-0" style="z-index: 2;{{ selectable|default(false) or buyer_selectable|default(false) ? ' margin-left: 1.25rem;' }}">
-            {% if isOwnProfile and item.reservedForPlayerName is not null %}
-                <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.sellSwapListItemId}) }}"
-                   class="badge bg-dark text-light px-2 py-1 mt-2 text-decoration-none"
-                   style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem; letter-spacing: 0.03em;"
-                   data-turbo="true"
-                   data-turbo-frame="modal-frame">{{ 'sell_swap_list.reserved'|trans }}<br><i class="bi bi-envelope me-1"></i>{{ item.reservedForPlayerName|length > 10 ? item.reservedForPlayerName|slice(0, 10) ~ '…' : item.reservedForPlayerName }}</a>
-            {% else %}
-                <span class="badge bg-dark text-light px-2 py-1 mt-2" style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem; letter-spacing: 0.03em;">{{ 'sell_swap_list.reserved'|trans }}</span>
-            {% endif %}
-        </div>
-    {% endif %}
 
-    {% if isOwnProfile %}
-        <div class="dropdown position-absolute" style="top: 0.25rem; right: 0.25rem;">
-            <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                    type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
-                <i class="ci-menu" aria-hidden="true"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li>
-                    <a class="dropdown-item"
-                       href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}?context=list"
-                       data-turbo="true"
-                       data-turbo-frame="modal-frame">
-                        <i class="bi bi-pencil me-1"></i> {{ 'edit_my_puzzle_offer'|trans }}
-                    </a>
-                </li>
-                {% if item.reserved %}
-                    <li>
-                        <form action="{{ path('sell_swap_remove_reservation', {itemId: item.sellSwapListItemId}) }}" method="post" data-turbo="true">
-                            <input type="hidden" name="context" value="list">
-                            <button type="submit" class="dropdown-item">
-                                <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                {% if item.reservedForPlayerName is not null %}
-                                    <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                {% endif %}
-                            </button>
-                        </form>
-                    </li>
-                {% else %}
-                    <li>
-                        <a class="dropdown-item text-warning"
-                           href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context=list"
-                           data-turbo="true"
-                           data-turbo-frame="modal-frame">
-                            <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
-                        </a>
-                    </li>
-                {% endif %}
-                <li>
-                    <a class="dropdown-item text-success"
-                       href="{{ path('sellswap_mark_sold', {itemId: item.sellSwapListItemId}) }}?context=list"
-                       data-turbo="true"
-                       data-turbo-frame="modal-frame">
-                        <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
-                    </a>
-                </li>
-                <li>
-                    <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post" data-turbo="true">
-                        <input type="hidden" name="context" value="list">
-                        <button type="submit" class="dropdown-item text-danger">
-                            <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
-                        </button>
-                    </form>
-                </li>
-            </ul>
-        </div>
-    {% endif %}
+    <div class="offer-head">
+        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: sellSwapReturnUrl|default(null), return_title: sellSwapReturnTitle|default(null)}) }}" class="offer-puzzle">
+            {{ include('marketplace/_offer_picture.html.twig', {
+                image: item.image,
+                ratio: item.imageRatio,
+                name: item.puzzleName,
+                reserved: item.reserved,
+            }, with_context = false) }}
 
-    <div class="card-body p-2 d-flex flex-column">
-        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: sellSwapReturnUrl|default(null), return_title: sellSwapReturnTitle|default(null)}) }}" class="text-decoration-none">
-            <div class="d-flex gap-2 mb-1">
-                <div class="flex-shrink-0 text-center" style="width: 90px;">
-                    {{ lazy_puzzle_image(
-                        item.image,
-                        'puzzle_small',
-                        item.puzzleName,
-                        999,
-                        90,
-                        'rounded lazy-img-marketplace' ~ (item.reserved ? ' grayscale' : ''),
-                        60,
-                        item.imageRatio
-                    ) }}
-                </div>
-
-                <div class="flex-grow-1 min-width-0">
-                    <h6 class="card-title mb-0 text-dark" style="padding-right: 45px; font-size: 0.8rem; line-height: 125% !important;" title="{{ item.puzzleName }}">
-                        {{ item.puzzleName|length > 55 ? item.puzzleName|slice(0, 52) ~ '...' : item.puzzleName }}
-                    </h6>
-                    {{ include('puzzle/_name.html.twig', {
-                        name: item.puzzleName,
-                        alternative_names: item.puzzleAlternativeNames,
-                        class: 'sell-swap-card-name',
+            <div class="offer-about">
+                <div class="offer-top">
+                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    {{ include('marketplace/_offer_price.html.twig', {
+                        listing_type: item.listingType.value,
+                        price: item.price,
+                        currency: settings.currency,
+                        custom_currency: settings.customCurrency,
+                        swap_label: 'sell_swap_list.listing_type.swap'|trans,
+                        free_label: 'sell_swap_list.listing_type.free'|trans,
+                        reserved: item.reserved,
                     }, with_context = false) }}
-
-                    <div class="fs-xs text-muted">
-                        {{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}
-                    </div>
-
-                    <div class="mt-1 d-flex align-items-center flex-wrap gap-1">
-                        {% if item.listingType.value != 'free' and item.listingType.value != 'swap' %}
-                            {% if item.price is not null and item.price > 0 %}
-                                <span class="fw-bold text-dark" style="font-size: 0.8rem;">{{ item.price }} {{ settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : '') }}</span>
-                            {% else %}
-                                <small class="text-muted"><i class="bi bi-exclamation-circle me-1"></i>{{ 'marketplace.price_not_disclosed'|trans }}</small>
-                            {% endif %}
-                        {% endif %}
-
-                        {% if item.listingType.value == 'sell' %}
-                            <span class="badge bg-success" style="font-size: 0.75rem;">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                        {% elseif item.listingType.value == 'swap' %}
-                            <span class="badge bg-info" style="font-size: 0.75rem;">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                        {% elseif item.listingType.value == 'free' %}
-                            <span class="badge bg-danger" style="font-size: 0.75rem;">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                        {% else %}
-                            <span class="badge bg-primary" style="font-size: 0.75rem;">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                        {% endif %}
-
-                        {% if item.condition.value == 'new' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'sell_swap_list.condition.new'|trans }}</span>
-                        {% elseif item.condition.value == 'like_new' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'sell_swap_list.condition.like_new'|trans }}</span>
-                        {% elseif item.condition.value == 'normal' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'sell_swap_list.condition.normal'|trans }}</span>
-                        {% elseif item.condition.value == 'not_so_good' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'sell_swap_list.condition.not_so_good'|trans }}</span>
-                        {% else %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'sell_swap_list.condition.missing_pieces'|trans }}</span>
-                        {% endif %}
-
-                        {{ include('sell-swap/_listing_photos_badge.html.twig', {count: item.photoPaths|default([])|length}, with_context = false) }}
-
-                        {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
-                            <span class="badge border border-primary text-primary" style="font-size: 0.75rem;">
-                                <i class="bi bi-shop"></i>
-                            </span>
-                        {% endif %}
-                    </div>
                 </div>
+                {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
+                <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>
+                {{ include('marketplace/_offer_facts.html.twig', {
+                    condition: ('sell_swap_list.condition.' ~ item.condition.value)|trans,
+                    swap_too: item.listingType.value == 'both',
+                    photo_count: item.photoPaths|length,
+                    on_marketplace: item.publishedOnMarketplace,
+                }, with_context = false) }}
             </div>
         </a>
+
+        {% if isOwnProfile and item.reserved and item.reservedForPlayerName is not null %}
+            <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.sellSwapListItemId}) }}" class="offer-reserved-for" data-testid="listing-reserved-for" data-turbo="true" data-turbo-frame="modal-frame">
+                {{- own_icon('chat') }}<span class="text-truncate">{{ item.reservedForPlayerName }}</span>
+            </a>
+        {% endif %}
 
         {% if with_difficulty or insight is not null %}
             {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
@@ -164,26 +65,74 @@
                 {% endif %}
             </div>
         {% endif %}
-
-        {% if item.comment %}
-            <div class="fs-xs text-muted mb-1">{{ item.comment|length > 80 ? item.comment|slice(0, 77) ~ '...' : item.comment }}</div>
-        {% endif %}
-
-        {{ include('sell-swap/_listing_photos.html.twig', {paths: item.photoPaths|default([]), puzzle_name: item.puzzleName}, with_context = false) }}
-
-        {# docs/features/content-reports.md #}
-        {% if not isOwnProfile and logged_user.profile is not null %}
-            <div class="mt-auto text-end">
-                <a href="{{ path('report_content', {type: 'listing', subjectId: item.sellSwapListItemId}) }}" class="btn btn-link btn-sm text-muted py-0 px-1" style="font-size: 0.7rem;" title="{{ 'content_report.action.listing'|trans }}" aria-label="{{ 'content_report.action.listing'|trans }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-listing">
-                    <i class="bi bi-flag" aria-hidden="true"></i>
-                </a>
-            </div>
-        {% endif %}
     </div>
 
-    {% if not isOwnProfile and logged_user.profile is not null %}
-        <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.sellSwapListItemId}) }}" class="btn btn-outline-primary shadow btn-xs position-absolute" style="top: 0.25rem; right: 0.25rem;" title="{{ 'marketplace.contact_seller'|trans }}" data-turbo="true" data-turbo-frame="modal-frame">
-            <i class="bi bi-envelope"></i>
-        </a>
+    {% if item.comment %}
+        {{ include('marketplace/_offer_comment.html.twig', {comment: item.comment}, with_context = false) }}
+    {% endif %}
+
+    {{ include('sell-swap/_listing_photos.html.twig', {paths: item.photoPaths, puzzle_name: item.puzzleName}, with_context = false) }}
+
+    {% if isOwnProfile %}
+        <div class="offer-foot">
+            <div class="dropdown offer-menu" data-testid="listing-own-menu">
+                <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
+                        type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
+                    <i class="ci-menu" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item"
+                           href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}?context=list"
+                           data-turbo="true"
+                           data-turbo-frame="modal-frame">
+                            <i class="bi bi-pencil me-1"></i> {{ 'edit_my_puzzle_offer'|trans }}
+                        </a>
+                    </li>
+                    {% if item.reserved %}
+                        <li>
+                            <form action="{{ path('sell_swap_remove_reservation', {itemId: item.sellSwapListItemId}) }}" method="post" data-turbo="true">
+                                <input type="hidden" name="context" value="list">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+                                    {% if item.reservedForPlayerName is not null %}
+                                        <small class="text-muted">({{ item.reservedForPlayerName }})</small>
+                                    {% endif %}
+                                </button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li>
+                            <a class="dropdown-item text-warning"
+                               href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context=list"
+                               data-turbo="true"
+                               data-turbo-frame="modal-frame">
+                                <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                            </a>
+                        </li>
+                    {% endif %}
+                    <li>
+                        <a class="dropdown-item text-success"
+                           href="{{ path('sellswap_mark_sold', {itemId: item.sellSwapListItemId}) }}?context=list"
+                           data-turbo="true"
+                           data-turbo-frame="modal-frame">
+                            <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
+                        </a>
+                    </li>
+                    <li>
+                        <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post" data-turbo="true">
+                            <input type="hidden" name="context" value="list">
+                            <button type="submit" class="dropdown-item text-danger">
+                                <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    {% elseif logged_user.profile is not null %}
+        <div class="offer-foot">
+            {{ include('marketplace/_offer_contact.html.twig', {listing_id: item.sellSwapListItemId}, with_context = false) }}
+        </div>
     {% endif %}
 </div>

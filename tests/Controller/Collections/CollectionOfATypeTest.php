@@ -267,15 +267,15 @@ final class CollectionOfATypeTest extends WebTestCase
         }
 
         self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM wish_list_item WHERE player_id = :owner AND puzzle_id = :puzzle', ['owner' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_9000]));
-        $badges = '#puzzle-badges-' . PuzzleFixture::PUZZLE_9000;
+        $badges = '.puzzle-toggles-' . PuzzleFixture::PUZZLE_9000;
         $onAList = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000)->filter($badges);
         self::assertCount(1, $onAList);
-        self::assertCount(0, $onAList->filter('.bi-collection'));
+        self::assertCount(0, $onAList->filter('.is-on[data-toggle="collection"]'));
 
         // The same with a collection of her own puzzles
         $browser->request('POST', $add, [...$form, 'context' => 'list', 'collection_puzzle_action_form' => ['collection' => CollectionFixture::COLLECTION_PUBLIC, 'collectionVisibility' => 'private']], server: $stream);
         self::assertStringContainsString('library-wishlist-' . PuzzleFixture::PUZZLE_9000, (string) $browser->getResponse()->getContent());
-        self::assertCount(1, $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000)->filter($badges . ' .bi-collection'));
+        self::assertCount(1, $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000)->filter($badges . ' .is-on[data-toggle="collection"]'));
     }
 
     /**

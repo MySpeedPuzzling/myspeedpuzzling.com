@@ -991,7 +991,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
     }
 
     /**
-     * Turbo streams (wishlist, collection, for sale, lending) replace the whole content of #puzzle-badges-…: what else stands
+     * Turbo streams (wishlist, collection, for sale, lending) replace the whole content of .puzzle-pills-… and the switches: what else stands
      * in it is gone after the first change
      */
     public function testOnlyTheMarksStandWhereTheStreamsPutThem(): void
@@ -1003,9 +1003,12 @@ final class PuzzleDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.puzzle-head-facts > a.puzzle-offers-badge'));
-        $marks = $crawler->filter('#puzzle-badges-' . PuzzleFixture::PUZZLE_500_01);
+        $marks = $crawler->filter('.puzzle-pills-' . PuzzleFixture::PUZZLE_500_01);
         self::assertCount(1, $marks);
-        self::assertGreaterThan(0, $marks->filter('.badge')->count(), 'control: the member has marks here');
+        self::assertCount(1, $crawler->filter('.puzzle-toggles-' . PuzzleFixture::PUZZLE_500_01));
+        self::assertGreaterThan(0, $crawler->filter('.puzzle-status-toggle.is-on')->count(), 'control: the member has this puzzle');
+        // The lists' marks would say it all twice
+        self::assertCount(0, $crawler->filter('#puzzle-badges-' . PuzzleFixture::PUZZLE_500_01));
         self::assertCount(0, $marks->filter('.puzzle-offers-badge, a[href*="pending-proposals"]'));
     }
 

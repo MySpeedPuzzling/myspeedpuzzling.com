@@ -220,6 +220,155 @@ $puzzle-head-chip-ground: $gray-200;
     display: contents;
 }
 
+// Solved · wishlist · collection · sell or lend: a circle over its word (components/PuzzleStatusToggles.html.twig). A long word
+// takes two lines, the circles stay in line
+.puzzle-status-toggles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: .25rem;
+    margin: .5rem 0 .125rem;
+}
+
+.puzzle-status-toggle-cell {
+    position: relative;
+    min-width: 0;
+}
+
+.puzzle-status-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $puzzle-head-text;
+    font: inherit;
+    font-size: .75rem;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+
+    &:disabled {
+        // Turned off by Turbo while the change is on its way: it shows the new state already
+        color: $puzzle-head-text;
+        opacity: 1;
+    }
+
+    &.is-on {
+        color: $gray-900;
+        font-weight: 500;
+    }
+
+    &:hover {
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 0;
+
+        .puzzle-status-toggle-disc {
+            outline: 2px solid $gray-900;
+            outline-offset: 2px;
+        }
+    }
+
+    &:active .puzzle-status-toggle-disc {
+        transform: scale(.94);
+    }
+}
+
+.puzzle-status-toggle-disc {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: $puzzle-head-chip-ground;
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform .1s;
+
+    .is-on > & {
+        background: $white;
+        box-shadow: $shadow-chosen;
+    }
+}
+
+.puzzle-status-toggle-word {
+    max-width: 100%;
+    hyphens: manual;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    // "Wunschliste" is one word: whole in a quarter of a 320 px screen
+    @media (max-width: 359.98px) {
+        font-size: .6875rem;
+        letter-spacing: -.01em;
+    }
+}
+
+#my-times,
+#puzzle-times {
+    scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
+}
+
+// A message that offers Undo (_toast_stream.html.twig) - every other message keeps its colour
+.toast.toast-undo {
+    width: auto;
+    max-width: min(26rem, calc(100vw - 2rem));
+    border-radius: 12px;
+    background: $gray-900;
+    color: $white;
+    font-size: .9375rem;
+    box-shadow: 0 6px 18px rgba($gray-900, .3);
+}
+
+.toast-undo-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .625rem;
+    padding: .25rem .5rem .25rem 1rem;
+}
+
+.toast-undo-icon {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+}
+
+.toast-undo-words {
+    flex: 1 1 8rem;
+    padding-block: .5rem;
+    line-height: 1.3;
+}
+
+.toast-undo-actions {
+    display: flex;
+    margin-inline-start: auto;
+}
+
+.toast-undo-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .5rem;
+    border: 0;
+    background: none;
+    color: $white;
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+
+    &:hover {
+        color: $white;
+        text-decoration-thickness: 2px;
+    }
+}
+
 // Add time · Stopwatch · ⋯ - always one row. The main button takes what is left; a label longer than that takes a second
 // line inside the button instead of running out of it
 .puzzle-head-actions {

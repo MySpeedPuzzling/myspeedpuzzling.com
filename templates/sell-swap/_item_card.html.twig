@@ -32,8 +32,8 @@
                     {{ include('marketplace/_offer_price.html.twig', {
                         listing_type: item.listingType.value,
                         price: item.price,
-                        currency: settings.currency,
-                        custom_currency: settings.customCurrency,
+                        currency: settings.currency ?? null,
+                        custom_currency: settings.customCurrency ?? null,
                         swap_label: 'sell_swap_list.listing_type.swap'|trans,
                         free_label: 'sell_swap_list.listing_type.free'|trans,
                         reserved: item.reserved,

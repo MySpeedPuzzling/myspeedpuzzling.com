@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\SellSwap;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -38,6 +39,22 @@ final class SellSwapListCardTest extends WebTestCase
         // Reserved, but for whom is the seller's business
         self::assertGreaterThan(0, $crawler->filter('[data-testid="listing-reserved"]')->count());
         self::assertCount(0, $crawler->filter('[data-testid="listing-reserved-for"]'));
+    }
+
+    public function testAPriceNeedsNoCurrency(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $settings = 'UPDATE player SET sell_swap_list_settings = :settings WHERE id = :id';
+
+        // A seller who never opened the list's settings, and one who chose their own currency and typed none
+        foreach ([null, '{"currency": "custom", "customCurrency": null}'] as $value) {
+            $connection->executeStatement($settings, ['settings' => $value, 'id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+
+            $sale = $this->card($browser->request('GET', self::LIST), PuzzleFixture::PUZZLE_500_01);
+            self::assertResponseIsSuccessful();
+            self::assertSame('25', $this->text($sale, 'listing-price'));
+        }
     }
 
     public function testAVisitorCanWriteAndReport(): void

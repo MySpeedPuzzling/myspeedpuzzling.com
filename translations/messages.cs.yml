@@ -22381,7 +22381,12 @@ home_feed:
         old_record: "o %delta% rychleji než starý rekord"
         faster_than_before: "o %delta% rychleji než dřív na %pieces% dílků"
         your_time: "Ty %time%"
+    heading:
+        today: "Dnes"
+        puzzles: "%n% puzzle"
+        puzzlers: "{1}od %m% puzzlera|[0,Inf[od %m% puzzlerů"
     card:
+        no_picture: "Bez obrázku"
         milestone: "%n% složených puzzle"
         open_result: "Otevřít výsledek: %puzzle%"
         puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"

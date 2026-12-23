@@ -6,7 +6,6 @@ $offer-text:      $gray-700;
 $offer-soft:      $text-soft;
 $offer-line:      $gray-300;
 $offer-reserved:  $primary-ink;
-$offer-edge:      #cfd7e2;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
@@ -594,7 +593,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   gap: .35rem;
   height: 36px;
   padding: 0 .875rem;
-  border: 1px solid $offer-edge;
+  border: 1px solid $edge;
   border-radius: 99px;
   background: $white;
   color: $offer-ink;

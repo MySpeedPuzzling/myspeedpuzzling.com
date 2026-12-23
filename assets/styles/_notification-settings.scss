@@ -29,9 +29,11 @@ $ns-ios-footnote: #6d6d72;
 
 .ns-section-title {
     margin: 0 0 .5rem;
-    font-size: 1.0625rem;
-    font-weight: $font-weight-semibold;
+    // The heading of every page on the web; the apps have the section names of their own settings below
     color: $gray-900;
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
 }
 
 .ns-section-subtitle {

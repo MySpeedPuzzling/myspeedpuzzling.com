@@ -10,7 +10,7 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PrivateProfile\\PrivateProfileViewersController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2"><i class="bi bi-incognito me-2"></i>{{ 'private_profile_viewers.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'private_profile_viewers.title'|trans}, with_context = false) }}
 <p class="text-muted">{{ 'private_profile_viewers.intro'|trans }}</p>
 
 {% if not owner.isPrivate %}
@@ -29,7 +29,7 @@
     </div>
 {% else %}
     <div class="card card-body shadow-sm mb-4">
-        <h2 class="h5">{{ 'private_profile_viewers.add_title'|trans }}</h2>
+        {{ include('_part_head.html.twig', {title: 'private_profile_viewers.add_title'|trans}, with_context = false) }}
 
         {{ form_start(form, {action: path('private_profile_viewers')}) }}
             <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
@@ -57,7 +57,7 @@
     </div>
 {% endif %}
 
-<h2 class="h5">{{ 'private_profile_viewers.list_title'|trans({'%count%': viewers|length}) }}</h2>
+{{ include('_part_head.html.twig', {title: 'private_profile_viewers.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
 
 {% if viewers is empty %}
     <div class="text-center py-4 text-muted">

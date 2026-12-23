@@ -14,7 +14,7 @@
 
     <div class="row fp-sections">
         <section class="col-md-6 fp-section" aria-labelledby="fp-favorites-title">
-            <h2 class="fp-title" id="fp-favorites-title">
+            <h2 class="part-title fp-title" id="fp-favorites-title">
                 {{ 'favorite_puzzlers.favorites.title'|trans }}
                 {%- if favorite_players is not empty %} <span class="fp-count">{{ favorite_players|length }}</span>{% endif -%}
             </h2>
@@ -35,7 +35,7 @@
         </section>
 
         <section class="col-md-6 fp-section" aria-labelledby="fp-followers-title">
-            <h2 class="fp-title" id="fp-followers-title">
+            <h2 class="part-title fp-title" id="fp-followers-title">
                 {{ 'favorite_puzzlers.followers.title'|trans }}
                 {%- if followers.total > 0 %} <span class="fp-count">{{ followers.total }}</span>{% endif -%}
             </h2>

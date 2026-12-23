@@ -6,7 +6,7 @@
 {% block content %}
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('guest_claims'), fallbackTitle: 'pairs_and_teams.guest_claims.title'|trans} %}
 
-<h1 class="h3 mb-2"><i class="bi bi-person-check me-2"></i>{{ 'pairs_and_teams.guest_claims.preview_title'|trans({'%guest%': preview.guestName}) }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_claims.preview_title'|trans({'%guest%': preview.guestName})}, with_context = false) }}
 <p class="lead fs-6">
     {{ 'pairs_and_teams.guest_claims.preview_lead'|trans({'%player%': preview.partnerLabel, '%guest%': preview.guestName, '%count%': preview.results|length}) }}
     <a href="{{ path('player_profile', {playerId: preview.partnerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>

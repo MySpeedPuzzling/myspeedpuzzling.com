@@ -8,7 +8,7 @@
     <div class="container py-4">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-6">
-                <h1 class="h3 mb-4">{{ 'rating.rate_your_transaction'|trans }}</h1>
+                {{ include('_page_head.html.twig', {title: 'rating.rate_your_transaction'|trans}, with_context = false) }}
 
                 <div class="card shadow-sm">
                     <div class="card-body">

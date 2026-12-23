@@ -4,7 +4,7 @@
     and name, whose it is, how many puzzles. Parameters: shared_collections (list<SharedCollectionOverview>).
 #}
 <section class="mb-4 collection-sharing-with-you" aria-labelledby="shared-with-you-title" data-testid="library-shared-with-you-section">
-    <h2 class="h5 mb-2" id="shared-with-you-title"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collection_sharing.with_you.title'|trans }}</h2>
+    <h2 class="part-title mb-2" id="shared-with-you-title">{{ 'collection_sharing.with_you.title'|trans }}</h2>
     <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.with_you.intro'|trans }}</p>
     <ul class="library-rows list-unstyled mb-0" style="--rows-2: {{ (shared_collections|length / 2)|round(0, 'ceil') }}; --rows-3: {{ (shared_collections|length / 3)|round(0, 'ceil') }}">
         {% for shared in shared_collections %}

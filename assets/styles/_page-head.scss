@@ -51,12 +51,40 @@
     white-space: nowrap;
 }
 
-.page-head-facts {
+// ---- A line of facts with dots between them (.facts-line) --------------------------------------------------------------
+// Under a page's name, in a player's head, on Community. Every fact but the first begins with <span class="facts-dot">·</span>.
+// The dots stand in a strip at the left, and the line cuts that strip off its own edge: a dot between two facts is seen, the
+// one at the start of a wrapped line is not, and none is left alone at the end of a line.
+
+$facts-dot-room: .875rem;
+
+.facts-line {
     display: flex;
     flex-wrap: wrap;
+    row-gap: .125rem;
     align-items: center;
-    gap: .125rem .375rem;
-    margin: .25rem 0 0;
+    margin-left: -$facts-dot-room;
+    // The strip without its last bit, and a little more at the other edges: a focus ring stays whole
+    clip-path: inset(-.25rem -.25rem -.25rem #{$facts-dot-room * .85});
+
+    > * {
+        position: relative;
+        min-width: 0;
+        max-width: 100%;
+        padding-left: $facts-dot-room;
+    }
+}
+
+.facts-dot {
+    position: absolute;
+    left: 0;
+    width: $facts-dot-room;
+    text-align: center;
+}
+
+.page-head-facts {
+    margin-top: .25rem;
+    margin-bottom: 0;
     color: $text-soft;
     font-size: .8125rem;
     line-height: 1.4;

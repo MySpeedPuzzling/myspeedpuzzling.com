@@ -3942,6 +3942,7 @@ recap_progress:
   type:
     "owned":
       "name": "Moje puzzle"
+      "name_other": "Vlastněná puzzle"
       "short": "Mám je doma"
     "wishlist":
       "name": "Seznam přání"

@@ -8,7 +8,7 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2">{{ own_icon('team', 'line', 'bi me-2') }}{{ 'pairs_and_teams.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.title'|trans}, with_context = false) }}
 <p class="text-muted">{{ 'pairs_and_teams.intro'|trans }}</p>
 
 {# "Find results with you" (guest-claims.md): a link, no statement on this page #}
@@ -75,7 +75,7 @@
 {% endif %}
 
 <div class="card card-body shadow-sm mb-5">
-    <h2 class="h5">{{ 'pairs_and_teams.new_title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'pairs_and_teams.new_title'|trans}, with_context = false) }}
     <p class="fs-sm text-muted">{{ 'pairs_and_teams.new_help'|trans }}</p>
 
     <form action="{{ path('pairs_and_teams_prepare') }}" method="post" name="prepare_team">

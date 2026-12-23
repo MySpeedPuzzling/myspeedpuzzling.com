@@ -89,7 +89,7 @@
                 </section>
 
                 <section class="ns-section" aria-labelledby="profile-mine">
-                    <h2 class="ns-section-title" id="profile-mine"><i class="bi bi-lock me-2" aria-hidden="true"></i>{{ 'settings.profile.just_you'|trans }}</h2>
+                    <h2 class="ns-section-title" id="profile-mine">{{ 'settings.profile.just_you'|trans }}</h2>
                     <div class="set-fields">
                         {{ include('_timezone_field.html.twig', {field: form.timezone, row: {help: 'settings.profile.timezone_help'|trans, row_attr: {class: 'set-field'}}}) }}
                         {# Private, never shown (docs/features/player-birth-year.md) - a native select on every platform #}

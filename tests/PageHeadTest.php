@@ -60,6 +60,14 @@ final class PageHeadTest extends KernelTestCase
         self::assertStringNotContainsString('<b>', $html);
     }
 
+    public function testALongNameMayGoOnAfterItsSlash(): void
+    {
+        self::assertStringContainsString('>Sell/<wbr>swap &amp; lend</h1>', $this->html("{{ include('_page_head.html.twig', {title: 'Sell/swap & lend'}, with_context = false) }}"));
+
+        // Markup of the page itself stays as it is
+        self::assertStringContainsString('>Czechia <i class="fi"></i></h1>', $this->html("{% set title %}Czechia <i class=\"fi\"></i>{% endset %}{{ include('_page_head.html.twig', {title: title}, with_context = false) }}"));
+    }
+
     public function testThePartsNameTakesTheLevelOfThePage(): void
     {
         $head = $this->render("{{ include('_part_head.html.twig', {title: 'Popular', level: 3, id: 'popular', link: {url: '/all'}}, with_context = false) }}");

@@ -17,7 +17,7 @@
 {% block content %}
     {% set place = [player.countryCode ? player.countryCode.localizedName(app.request.locale) : null, player.city]|filter(part => part is not empty)|join(' · ') %}
     <div class="ns ns-{{ ns_platform }}" data-testid="settings">
-        <h1 class="ns-title">{{ 'settings.title'|trans }}</h1>
+        <h1 class="page-title ns-title">{{ 'settings.title'|trans }}</h1>
 
         <section class="ns-section">
             <div class="ns-group">

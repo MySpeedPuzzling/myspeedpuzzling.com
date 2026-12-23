@@ -23,7 +23,7 @@
 <div class="collection-sharing">
     {% include '_return_back_button.html.twig' with {fallbackUrl: collection_url, fallbackTitle: collection_name} %}
 
-    <h1 class="h3 mb-1"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collection_sharing.title'|trans({'%name%': collection_name}) }}</h1>
+    <h1 class="page-title mb-1">{{ 'collection_sharing.title'|trans({'%name%': collection_name}) }}</h1>
     <p class="text-muted mb-3">{{ 'collection_sharing.intro'|trans }}</p>
 
     {# Where the collection stands right now: the list counts only while it is "Only people I choose" #}

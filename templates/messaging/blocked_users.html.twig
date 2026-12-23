@@ -5,7 +5,7 @@
 {% block content %}
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'blocklist.back_to_messages'|trans} %}
 
-<h1 class="h3 mb-4"><i class="bi bi-slash-circle me-2"></i>{{ 'blocklist.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'blocklist.title'|trans}, with_context = false) }}
 
 {% if blocked_users is empty %}
     <div class="text-center py-5 text-muted">

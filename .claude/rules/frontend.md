@@ -19,7 +19,8 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
 - **A page's name and its buttons = `_page_head.html.twig`, the name of a part = `_part_head.html.twig`** (`DESIGN.md` "The Page Title
   Rule"; sizes `$title-size`, `$title-size-wide`, `$heading-size` in `_variables.scss`). Never an own `<h1>` with buttons beside it. The
-  buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time.
+  buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time. A line of facts with dots
+  between them = `.facts-line` with a `.facts-dot` at the start of every fact but the first: no dot is left alone where it wraps.
 - **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
   fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.

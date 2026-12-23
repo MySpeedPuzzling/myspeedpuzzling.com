@@ -101,7 +101,8 @@ would commit immediately, and lending sends a notification that cannot be unsent
   tray's header removes them. A row whose puzzle changes is no longer done. **"Clear all"** is a small trash icon
   that asks first ("Clear all N scans from the list? Nothing in your library changes." Cancel / Clear all) - one tap
   never empties a pile.
-- **One "Scan" entry point** (2026-12-03, Jan): every page has the same "Scan" button and passes the page only as
+- **One "Scan" entry point** (2026-12-03, Jan): every page has the same "Scan" (a button under its title, on
+  a collection, sell/swap and lend/borrow in the ⋯ beside the buttons) and passes the page only as
   context - the collection page `?context=<collection id or system marker>`, the wishlist `?hint=wishlist`, the
   lend/borrow page `?hint=return`; library, solved, unsolved and sell/swap pass nothing. The collection page lost its
   second button ("Scan to move or remove"). Older links keep working: `?action=` counts as an action already picked,

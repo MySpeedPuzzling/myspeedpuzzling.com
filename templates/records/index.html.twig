@@ -27,7 +27,7 @@
     {{ include('_leaderboards_nav.html.twig') }}
 
     <div class="records-head">
-        <h1 class="h3 mb-1">{{ records_title }}{% if f.country %} <span class="fi fi-{{ f.country.name }} records-head-flag" aria-hidden="true"></span>{% endif %}</h1>
+        <h1 class="page-title mb-1">{{ records_title }}{% if f.country %} <span class="fi fi-{{ f.country.name }} records-head-flag" aria-hidden="true"></span>{% endif %}</h1>
         <p class="text-muted fs-sm mb-0">{{ 'records.subtitle'|trans }}</p>
     </div>
 

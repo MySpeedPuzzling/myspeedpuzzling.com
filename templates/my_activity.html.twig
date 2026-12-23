@@ -19,7 +19,7 @@
         {# Back to ?return= or the own profile (design-spec §3) #}
         {{ include('_page_crumbs.html.twig', {levels: [], back: {name: player_display_name(logged_user.profile.playerName, logged_user.profile.code), url: path('player_profile', {playerId: logged_user.profile.playerId})}}) }}
         <header class="mb-3">
-            <h1 class="h3 mb-1">
+            <h1 class="page-title mb-1">
                 {{ ('my_activity.title.' ~ length)|trans }}
                 {% if in_progress %}{{ include('_label.html.twig', {kind: 'waiting', label: 'my_activity.so_far'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
             </h1>
@@ -120,7 +120,7 @@
         {% if activity.achievementsEarned is not empty %}
             <section id="achievements" class="card card-body mb-3">
                 {% if activity.isMember %}
-                    <h2 class="h6 mb-2">
+                    <h2 class="part-title mb-2">
                         {{ 'my_activity.achievements_title'|trans({'%count%': activity.achievementsEarned|length}) }}
                         <span class="text-success ms-1">+{{ activity.achievementPointsGained }} AP</span>
                     </h2>
@@ -156,7 +156,7 @@
         {% if drop is not null or activity.unrevealedAchievements > 0 %}
             <section id="achievement-news" class="card card-body mb-3">
                 {% if drop is not null %}
-                    <h2 class="h6 mb-2">{{ 'badges.drop.title'|trans({'%count%': drop.types|length}) }}</h2>
+                    <h2 class="part-title mb-2">{{ 'badges.drop.title'|trans({'%count%': drop.types|length}) }}</h2>
                     <ul class="list-unstyled d-flex flex-wrap gap-2 mb-2">
                         {% for type in drop.types %}
                             <li><a href="{{ path('badges_overview') }}#{{ type.value }}">{{ badge_art(type, 1, 48) }}</a></li>
@@ -211,7 +211,7 @@
         {# The times logged #}
         {% if activity.results is not empty %}
             <section id="results" class="mb-4">
-                <h2 class="h5 mb-2">{{ 'my_activity.results_title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'my_activity.results_title'|trans }}</h2>
                 <ul class="list-unstyled mb-0 my-activity-results">
                     {% for result in activity.results %}
                         <li class="d-flex gap-3 py-2 border-bottom" data-testid="my-activity-result">
@@ -250,7 +250,7 @@
 
         {% if activity.favoritesActivity is not empty %}
             <section id="favorites" class="mb-4">
-                <h2 class="h5 mb-2">{{ 'my_activity.favorites_title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'my_activity.favorites_title'|trans }}</h2>
                 <ul class="list-unstyled mb-0">
                     {% for favorite in activity.favoritesActivity %}
                         <li>
@@ -266,7 +266,7 @@
 
         {% if activity.mostSolved is not null %}
             <section id="community" class="mb-4">
-                <h2 class="h5 mb-2">{{ 'my_activity.community_title'|trans }}</h2>
+                <h2 class="part-title mb-2">{{ 'my_activity.community_title'|trans }}</h2>
                 <a class="d-block my-activity-link" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">
                     {{ 'my_activity.most_solved'|trans({'%puzzle%': activity.mostSolved.name, '%count%': activity.mostSolved.solvers}) }}
                 </a>
@@ -275,7 +275,7 @@
 
         {# What next #}
         <section id="next" class="mb-4">
-            <h2 class="h5 mb-2">{{ 'my_activity.next_title'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'my_activity.next_title'|trans }}</h2>
             {% for candidate in activity.nextAchievements %}
                 <a class="d-flex align-items-center gap-3 py-2 border-bottom text-decoration-none text-reset my-activity-link" href="{{ path('achievement_detail', {type: candidate.type.value}) }}">
                     {{ badge_art(candidate.type, candidate.progress.nextTier, 40) }}

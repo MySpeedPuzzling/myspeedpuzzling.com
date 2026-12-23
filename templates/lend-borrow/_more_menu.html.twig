@@ -1,0 +1,11 @@
+{# Behind the ⋯ of the own list (_page_head.html.twig). Variables: player_id, is_member #}
+<li>
+    <a class="dropdown-item" href="{{ path('multiscan', {hint: 'return'}) }}">
+        {% if is_member %}<i class="bi bi-upc-scan me-2" aria-hidden="true"></i>{% else %}{{ own_icon('lock', 'line', 'bi me-2') }}{% endif %}{{ 'multiscan.entry.scan'|trans }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('lend_borrow_history', {playerId: player_id}) }}">
+        {{ own_icon('period', 'line', 'bi me-2') }}{{ 'lend_borrow.history.button'|trans }}
+    </a>
+</li>

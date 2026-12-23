@@ -200,7 +200,7 @@
             <li class="nav-item">
                 <a class="nav-link active" href="#recent-activity" data-bs-toggle="tab" role="tab" {{ stimulus_action('tabs', 'showTab') }}>
                     <div class="text-center">
-                        <h6 class="media-tab-title text-nowrap pt-2 mb-0">{{ 'profile.recent_activity'|trans|raw }}</h6>
+                        <span class="media-tab-title h6 d-block text-nowrap pt-2 mb-0">{{ 'profile.recent_activity'|trans|raw }}</span>
                     </div>
                 </a>
             </li>
@@ -208,7 +208,7 @@
             <li class="nav-item">
                 <a class="nav-link" href="#info" data-bs-toggle="tab" role="tab" {{ stimulus_action('tabs', 'showTab') }}>
                     <div class="text-center">
-                        <h6 class="media-tab-title text-nowrap pt-2 mb-0">{{ 'profile.personal_info'|trans|raw }}</h6>
+                        <span class="media-tab-title h6 d-block text-nowrap pt-2 mb-0">{{ 'profile.personal_info'|trans|raw }}</span>
                     </div>
                 </a>
             </li>
@@ -295,13 +295,12 @@
         {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
         {% if affiliate_supporters is not null and shows_referral_program() %}
             <div class="mt-4">
-                <h3>
-                    {{ own_icon('gift', 'line', 'bi me-1') }}
+                <h2 class="part-title mb-2">
                     {{ 'referral.supporters.title'|trans }}
                     {% if affiliate_supporters.total_count > 0 %}
                         {{ include('_label.html.twig', {kind: 'count', label: affiliate_supporters.total_count, class: 'ms-1'}, with_context = false) }}
                     {% endif %}
-                </h3>
+                </h2>
 
                 {% if logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
                     <div class="mb-3" style="max-width: 450px;" data-controller="clipboard">
@@ -355,7 +354,7 @@
         {% endif %}
 
         <div>
-            <h2 class="h4 mt-3">{{ 'profile.solved_puzzles'|trans }}</h2>
+            {{ include('_part_head.html.twig', {title: 'profile.solved_puzzles'|trans, class: 'mt-4'}, with_context = false) }}
 
             {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to #}
             {% set team_filter = app.request.query.get('team') %}

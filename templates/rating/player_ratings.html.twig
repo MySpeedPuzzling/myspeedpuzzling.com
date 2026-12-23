@@ -4,9 +4,7 @@
 
 {% block content %}
     <div class="mb-4">
-        <h1 class="h3">
-            {{ 'rating.title_for_player'|trans({'%name%': profile_name(player)}) }}
-        </h1>
+        <h1 class="page-title mb-2">{{ 'rating.title_for_player'|trans({'%name%': profile_name(player)}) }}</h1>
 
         {% if summary is not null %}
             <div class="d-flex align-items-center gap-2 mb-3">

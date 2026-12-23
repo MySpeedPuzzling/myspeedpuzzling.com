@@ -8,7 +8,7 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2"><i class="bi bi-person-check me-2"></i>{{ 'pairs_and_teams.guest_link.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_link.title'|trans}, with_context = false) }}
 
 {% set claim = link_request.isClaim %}
 <p class="lead fs-6">

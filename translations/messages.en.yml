@@ -6357,6 +6357,7 @@ competition:
             mapping:
                 ignore: "Ignore"
                 team_in_round: "Team in %round%"
+                team_in_file_round: "Team in “%round%” (your file's round)"
                 name_missing: "Choose the column with the participants' names (Name, or First name and Last name)."
                 name_twice: "Choose either Name or First name + Last name, not both."
                 field_twice: "“%field%” is chosen for more than one column."

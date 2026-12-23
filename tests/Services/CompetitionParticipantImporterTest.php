@@ -525,6 +525,38 @@ final class CompetitionParticipantImporterTest extends KernelTestCase
         self::assertSame('Night Owls', $this->teamOf('Late Teammate'));
     }
 
+    public function testATeamColumnOfAGuessedRoundNameKeepsThePairs(): void
+    {
+        $pairs = $this->addRound(CompetitionSeriesFixture::EDITION_OFFLINE_1, 'Pairs', RoundCategory::Duo);
+        $file = $this->createXlsx([
+            ['Name', 'Country', 'Rounds', 'Team: Pairs 1'],
+            ['Avery Example', 'ca', 'Solo Round 1, Pairs 1', 'Maple Duo'],
+            ['Blake Sample', 'ca', 'Pairs 1', 'Maple Duo'],
+            ['Casey Demo', 'us', 'Individual qualifier', ''],
+        ]);
+
+        $result = $this->importer->import(CompetitionSeriesFixture::EDITION_OFFLINE_1, $file);
+        unlink($file);
+
+        self::assertSame(3, $result->added);
+        $warnings = $this->texts($result->warnings);
+        self::assertContains('Round "Pairs 1" is not a round of this event - imported into "Pairs", the one round it can mean.', $warnings);
+        self::assertSame([], array_values(array_filter($warnings, static fn (string $text): bool => str_contains($text, 'column'))), 'The team column is read, not skipped');
+        // A kind alone is never a guess: "Individual qualifier" enters nobody, said as before
+        self::assertContains('Round "Individual qualifier" does not exist in this event (row 4), not assigned. Rounds of this event: "Solo Round", "Team Round", "Pairs".', $warnings);
+        self::assertSame([], $this->roundsOf(CompetitionSeriesFixture::EDITION_OFFLINE_1, 'Casey Demo'));
+
+        /** @var list<string> $teams */
+        $teams = $this->database->executeQuery(
+            'SELECT ct.name FROM competition_participant_round cpr
+             INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
+             INNER JOIN competition_team ct ON ct.id = cpr.team_id
+             WHERE cpr.round_id = :round ORDER BY cp.name',
+            ['round' => $pairs],
+        )->fetchFirstColumn();
+        self::assertSame(['Maple Duo', 'Maple Duo'], $teams);
+    }
+
     private function teamOf(string $participantName): null|string
     {
         /** @var false|null|string $team */

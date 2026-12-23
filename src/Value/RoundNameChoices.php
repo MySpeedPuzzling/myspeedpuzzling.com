@@ -27,6 +27,11 @@ final class RoundNameChoices
         return 'r' . substr(hash('sha256', PlanBuilder::roundKey($name)), 0, 12);
     }
 
+    public static function isKey(string $value): bool
+    {
+        return preg_match(self::KEY_PATTERN, $value) === 1;
+    }
+
     /**
      * The organiser's choices from the query / confirm form, each a round of this event or NONE - anything else dropped.
      *
@@ -58,12 +63,14 @@ final class RoundNameChoices
     }
 
     /**
-     * The round a name means when it is beyond doubt, else null (the organiser chooses):
-     * - it differs from exactly one round's name only by a trailing number on one side ("Solo 1" → "Solo", "Pairs" →
-     *   "Pairs 1"; never "Heat 2" → "Heat 1"),
-     * - else it names one kind of round (solo, pair, team) and the event has exactly one round of that kind.
-     * A round the file names by its own name too ($namedRoundIds) is never guessed for another name ("Solo 2" while the
-     * file has "Solo 1" rows for the round "Solo 1").
+     * The round a name means when it is beyond doubt, else null (the organiser chooses): it differs from exactly one of
+     * the event's rounds only by a trailing number on one side ("Solo 1" → "Solo", "Pairs" → "Pairs 1"; case and spaces
+     * never matter). Never a guess:
+     * - two rounds of that name ("Solo" while the event has "Solo 1" and "Solo 2"), counted over all the event's rounds,
+     * - a number on both sides ("Heat 2" for "Heat 1"),
+     * - the one round of that name when the file names it exactly too ($namedRoundIds: "Solo 2" while the file has
+     *   rows for the round "Solo 1" - those are another round's people),
+     * - by the kind of round alone ("Individual qualifier" is not the event's only solo round - the organiser says).
      *
      * @param list<ParticipantImportRound> $rounds
      * @param list<string> $namedRoundIds rounds the file names exactly
@@ -77,42 +84,20 @@ final class RoundNameChoices
             return null;
         }
 
-        $rounds = array_values(array_filter($rounds, static fn (ParticipantImportRound $round): bool => !in_array($round->id, $namedRoundIds, true)));
-        $numbered = $base !== $key;
-
         $sameBase = array_values(array_filter(
             $rounds,
             static fn (ParticipantImportRound $round): bool => self::withoutTrailingNumber(PlanBuilder::roundKey($round->name)) === $base,
         ));
 
-        if ($sameBase !== []) {
-            $roundKey = PlanBuilder::roundKey($sameBase[0]->name);
-
-            // One round of that name, the number on one side only ("Solo 1" → "Solo"). Two rounds of that name ("Solo"
-            // and "Solo 2"), or a number on both sides ("Heat 2" for "Heat 1") - never guessed, not by the kind either
-            return count($sameBase) === 1 && !($numbered && self::withoutTrailingNumber($roundKey) !== $roundKey)
-                ? $sameBase[0]->id
-                : null;
-        }
-
-        $categories = [];
-        if (self::names($base, 'teams?|groups?')) {
-            $categories[] = RoundCategory::Team;
-        }
-        if (self::names($base, 'pairs?|duos?|doubles?|couples?')) {
-            $categories[] = RoundCategory::Duo;
-        }
-        if (self::names($base, 'solos?|individuals?|singles?')) {
-            $categories[] = RoundCategory::Solo;
-        }
-
-        if (count($categories) !== 1) {
+        if (count($sameBase) !== 1) {
             return null;
         }
 
-        $sameCategory = array_values(array_filter($rounds, static fn (ParticipantImportRound $round): bool => $round->category === $categories[0]));
+        $round = $sameBase[0];
+        $roundKey = PlanBuilder::roundKey($round->name);
+        $bothNumbered = $base !== $key && self::withoutTrailingNumber($roundKey) !== $roundKey;
 
-        return count($sameCategory) === 1 ? $sameCategory[0]->id : null;
+        return $bothNumbered || in_array($round->id, $namedRoundIds, true) ? null : $round->id;
     }
 
     private static function withoutTrailingNumber(string $key): string
@@ -120,10 +105,5 @@ final class RoundNameChoices
         $stripped = trim((string) preg_replace('/[\s\-_#.]*\d+$/u', '', $key));
 
         return $stripped !== '' ? $stripped : $key;
-    }
-
-    private static function names(string $key, string $words): bool
-    {
-        return preg_match('/(^|[^\p{L}])(' . $words . ')($|[^\p{L}])/u', $key) === 1;
     }
 }

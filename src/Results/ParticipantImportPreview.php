@@ -68,6 +68,27 @@ readonly final class ParticipantImportPreview
     }
 
     /**
+     * The round names of the file the event has no round of, as a column's "Team in …" option (`team_in_round:<key>`):
+     * the names the rows use, and the one a column's header gives ("Team: Pairs 1") - RoundNameChoices::keyOf() => name.
+     *
+     * @return array<string, string>
+     */
+    public function fileRoundTeamOptions(): array
+    {
+        $options = [];
+
+        foreach ($this->plan?->unknownRounds ?? [] as $unknown) {
+            $options[$unknown->key] = $unknown->name;
+        }
+
+        if ($this->mapping !== null && $this->sheet !== null) {
+            $options += $this->mapping->fileRoundTeamColumns($this->sheet->headers);
+        }
+
+        return $options;
+    }
+
+    /**
      * A `division(s)` column of an event with divisions is read as the entries' division, not as rounds (A14) - the
      * header, for the preview's line saying so; null otherwise.
      */

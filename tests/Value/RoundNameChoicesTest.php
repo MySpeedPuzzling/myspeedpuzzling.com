@@ -41,11 +41,13 @@ final class RoundNameChoicesTest extends TestCase
         yield 'a trailing number, other case' => ['pairs 1', $soloAndPairs, 'id-1'];
         yield 'a trailing number glued on' => ['Pairs#2', $soloAndPairs, 'id-1'];
         yield 'the round has the number' => ['Solo', [['Solo 1', RoundCategory::Solo], ['Pairs 1', RoundCategory::Duo]], 'id-0'];
-        yield 'one round of the kind it names' => ['Individual qualifier', $soloAndPairs, 'id-0'];
-        yield 'team words, one team round' => ['Teams heat', [['Solo', RoundCategory::Solo], ['Group race', RoundCategory::Team]], 'id-1'];
+        yield 'spaces around the number' => ['  Final   Round 1 ', [['Final Round', RoundCategory::Solo], ['Qualification', RoundCategory::Solo]], 'id-0'];
 
         // Not beyond doubt: the organiser chooses
         yield 'two rounds of that name' => ['Solo 1', [['Solo', RoundCategory::Solo], ['Solo 2', RoundCategory::Solo]], null];
+        yield 'two numbered rounds of that name' => ['Solo', [['Solo 1', RoundCategory::Solo], ['Solo 2', RoundCategory::Solo]], null];
+        yield 'never by the kind alone' => ['Individual qualifier', $soloAndPairs, null];
+        yield 'never by team words alone' => ['Teams heat', [['Solo', RoundCategory::Solo], ['Group race', RoundCategory::Team]], null];
         yield 'two rounds of the kind' => ['Solo heat', [['Qualification', RoundCategory::Solo], ['Final', RoundCategory::Solo]], null];
         yield 'two kinds named' => ['Solo and pairs', $soloAndPairs, null];
         yield 'no kind, no near name' => ['Morning heat', $soloAndPairs, null];
@@ -59,10 +61,17 @@ final class RoundNameChoicesTest extends TestCase
     {
         $rounds = [new ParticipantImportRound('solo', 'Solo', RoundCategory::Solo), new ParticipantImportRound('pairs', 'Pairs', RoundCategory::Duo)];
 
-        self::assertSame('solo', RoundNameChoices::guess('Solo heat', $rounds));
-        self::assertNull(RoundNameChoices::guess('Solo heat', $rounds, ['solo']));
+        self::assertSame('solo', RoundNameChoices::guess('Solo 1', $rounds));
         self::assertNull(RoundNameChoices::guess('Solo 1', $rounds, ['solo']));
         self::assertSame('pairs', RoundNameChoices::guess('Pairs 1', $rounds, ['solo']));
+
+        // "Solo Qualification" + "Solo Final", the file names "Solo Qualification" and "Solo Semifinal": no guess
+        $qualificationAndFinal = [new ParticipantImportRound('q', 'Solo Qualification', RoundCategory::Solo), new ParticipantImportRound('f', 'Solo Final', RoundCategory::Solo)];
+        self::assertNull(RoundNameChoices::guess('Solo Semifinal', $qualificationAndFinal, ['q']));
+
+        // "Solo 1" + "Solo 2", the file names "Solo" and "Solo 1": "Solo" is never "Solo 2" - counted over all rounds
+        $numbered = [new ParticipantImportRound('s1', 'Solo 1', RoundCategory::Solo), new ParticipantImportRound('s2', 'Solo 2', RoundCategory::Solo)];
+        self::assertNull(RoundNameChoices::guess('Solo', $numbered, ['s1']));
     }
 
     public function testOnlyRoundsOfTheEventOrNoneAreTakenFromTheForm(): void

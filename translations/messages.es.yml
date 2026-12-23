@@ -5807,6 +5807,7 @@ fair_use_policy:
       "mapping":
         "ignore": "Ignorar"
         "team_in_round": "Equipo en %round%"
+        "team_in_file_round": "Equipo en «%round%» (ronda de tu archivo)"
         "name_missing": "Elige la columna con los nombres de los participantes (Nombre, o Nombre de pila y Apellido)."
         "name_twice": "Elige Nombre o Nombre de pila + Apellido, no ambos."
         "field_twice": "«%field%» está elegido para más de una columna."

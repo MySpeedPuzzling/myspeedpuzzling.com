@@ -5796,6 +5796,7 @@ qr_code:
       "mapping":
         "ignore": "無視"
         "team_in_round": "%round% のチーム"
+        "team_in_file_round": "「%round%」のチーム（ファイル内のラウンド）"
         "name_missing": "参加者の名前の列を選んでください（名前、または名と姓）。"
         "name_twice": "「名前」か「名 + 姓」のどちらか一方を選んでください。"
         "field_twice": "「%field%」が複数の列で選ばれています。"

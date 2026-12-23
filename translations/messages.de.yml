@@ -5806,6 +5806,7 @@ qr_code:
       "mapping":
         "ignore": "Ignorieren"
         "team_in_round": "Team in %round%"
+        "team_in_file_round": "Team in „%round%“ (Runde aus Ihrer Datei)"
         "name_missing": "Wählen Sie die Spalte mit den Namen der Teilnehmer (Name, oder Vorname und Nachname)."
         "name_twice": "Wählen Sie entweder Name oder Vorname + Nachname, nicht beides."
         "field_twice": "„%field%“ ist für mehr als eine Spalte gewählt."

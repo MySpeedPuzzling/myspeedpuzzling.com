@@ -112,6 +112,14 @@ final class PlanBuilder
     private array $ownTeamColumnRounds = [];
 
     /**
+     * The row's team cells (ParticipantImportRowData::$teamsByRound keys: a round id, or RoundNameChoices::keyOf() of a
+     * round name the event has no round of) => the round they are the team of; null = of no usable round
+     *
+     * @var array<string, null|string>
+     */
+    private array $teamColumnRounds = [];
+
+    /**
      * Round names of the file the event has no round of, and the round each stands for - the organiser's choice, else
      * the guess (RoundNameChoices), null = none yet: nothing can be imported then
      *
@@ -291,9 +299,40 @@ final class PlanBuilder
             foreach (array_keys($row->teamsByRound) as $roundId) {
                 if (isset($this->roundsById[$roundId]) && $this->roundsById[$roundId]->hasTeams()) {
                     $this->ownTeamColumnRounds[$roundId] = true;
+                    $this->teamColumnRounds[$roundId] = $roundId;
                 }
             }
         }
+
+        // "Team: Pairs 1": the team column of the round chosen (or guessed) for that name - a round's own column wins
+        foreach ($file->rows as $row) {
+            foreach (array_keys($row->teamsByRound) as $key) {
+                if (!RoundNameChoices::isKey($key) || array_key_exists($key, $this->teamColumnRounds)) {
+                    continue;
+                }
+
+                $roundId = $this->chosenRoundOfKey($key) ?? $this->guessedRounds[$key] ?? null;
+                $usable = $roundId !== null && $this->roundsById[$roundId]->hasTeams() && !isset($this->ownTeamColumnRounds[$roundId]);
+                $this->teamColumnRounds[$key] = $usable ? $roundId : null;
+            }
+        }
+
+        foreach ($this->teamColumnRounds as $roundId) {
+            if ($roundId !== null) {
+                $this->ownTeamColumnRounds[$roundId] = true;
+            }
+        }
+    }
+
+    /**
+     * The round the organiser chose for a round name of the file (RoundNameChoices::keyOf()) - a round of this event
+     * only; null for none, "nobody" or anything else.
+     */
+    private function chosenRoundOfKey(string $key): null|string
+    {
+        $chosen = $this->file->roundChoices[$key] ?? null;
+
+        return $chosen !== null && isset($this->roundsById[$chosen]) ? $chosen : null;
     }
 
     public function build(): BuiltPlan
@@ -569,8 +608,10 @@ final class PlanBuilder
 
         /** @var array<string, null|string> $rowTeams round id => the row's own team cell of that round */
         $rowTeams = [];
-        foreach ($data->teamsByRound as $roundId => $cell) {
-            if (isset($this->ownTeamColumnRounds[$roundId])) {
+        foreach ($data->teamsByRound as $column => $cell) {
+            $roundId = $this->teamColumnRounds[$column] ?? null;
+
+            if ($roundId !== null) {
                 $rowTeams[$roundId] = $this->cleanTeamName($cell, $row);
             }
         }
@@ -830,11 +871,7 @@ final class PlanBuilder
         $key = RoundNameChoices::keyOf($name);
 
         if (!isset($this->unknownRounds[$key])) {
-            $chosen = $this->file->roundChoices[$key] ?? null;
-
-            if ($chosen !== null && $chosen !== RoundNameChoices::NONE && !isset($this->roundsById[$chosen])) {
-                $chosen = null;
-            }
+            $chosen = ($this->file->roundChoices[$key] ?? null) === RoundNameChoices::NONE ? RoundNameChoices::NONE : $this->chosenRoundOfKey($key);
 
             $guess = $chosen === null ? ($this->guessedRounds[$key] ?? null) : null;
             $this->unknownRounds[$key] = ['name' => $name, 'rows' => [], 'choice' => $chosen ?? $guess, 'guessed' => $chosen === null && $guess !== null];

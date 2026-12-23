@@ -142,6 +142,7 @@
                         {% endif %}
 
                         {% set duplicate_columns = preview.duplicateColumns %}
+                        {% set file_round_team_options = preview.fileRoundTeamOptions %}
                         {# position-relative: the visually hidden labels stay inside the scroller (no page overflow on a phone) #}
                         <div class="table-responsive position-relative mb-3">
                             <table class="table align-middle mb-0 import-table import-table--stacked" id="participant-import-columns">
@@ -181,6 +182,11 @@
                                                             {% for round in preview.rounds|filter(round => round.hasTeams) %}
                                                                 {% set team_value = constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TEAM_IN_ROUND_PREFIX') ~ round.id %}
                                                                 <option value="{{ team_value }}" {{ value == team_value ? 'selected' }}>{{ 'competition.participants.import.mapping.team_in_round'|trans({'%round%': round.name}) }}</option>
+                                                            {% endfor %}
+                                                            {# A round name of the file the event has no round of: the team of the round chosen for it below #}
+                                                            {% for key, file_round in file_round_team_options %}
+                                                                {% set team_value = constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TEAM_IN_ROUND_PREFIX') ~ key %}
+                                                                <option value="{{ team_value }}" {{ value == team_value ? 'selected' }}>{{ 'competition.participants.import.mapping.team_in_file_round'|trans({'%round%': file_round}) }}</option>
                                                             {% endfor %}
                                                         {% endif %}
                                                         {% if field.value == 'division' %}

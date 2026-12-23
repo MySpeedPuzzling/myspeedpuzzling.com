@@ -5863,6 +5863,7 @@ competition:
       "mapping":
         "ignore": "Ignorer"
         "team_in_round": "Équipe dans %round%"
+        "team_in_file_round": "Équipe dans « %round% » (manche de votre fichier)"
         "name_missing": "Choisissez la colonne avec les noms des participants (Nom, ou Prénom et Nom de famille)."
         "name_twice": "Choisissez soit Nom, soit Prénom + Nom de famille, pas les deux."
         "field_twice": "« %field% » est choisi pour plusieurs colonnes."

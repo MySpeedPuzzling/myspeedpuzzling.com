@@ -627,21 +627,21 @@ final class ParticipantImportPlannerTest extends KernelTestCase
     public function testARoundNameTheEventHasNoRoundOfNeedsAChoice(): void
     {
         $rows = $this->rows([
-            self::row(2, 'Avery Example', roundNames: 'Solo 1, Team 1', team: 'Corner Crew'),
+            self::row(2, 'Avery Example', roundNames: 'Solo Round 1, Team Round 1', team: 'Corner Crew'),
             self::row(3, 'Blake Sample', roundNames: 'Morning heat'),
-            self::row(4, 'Casey Demo', roundNames: 'morning  HEAT, Solo 1'),
+            self::row(4, 'Casey Demo', roundNames: 'morning  HEAT, solo round 1'),
         ], roundsMapped: true);
         $morning = RoundNameChoices::keyOf('Morning heat');
 
-        // "Solo 1" / "Team 1": the event's one solo / team round, preselected; "Morning heat": nothing to go by
+        // "Solo Round 1" / "Team Round 1": only a trailing number more, preselected; "Morning heat": nothing to go by
         $plan = $this->planner->plan(self::EVENT, $rows, ParticipantImportMode::Update);
         $unknown = [];
         foreach ($plan->unknownRounds as $name) {
             $unknown[$name->name] = [$name->choice, $name->guessed, $name->rows];
         }
         self::assertSame([
-            'Solo 1' => [self::SOLO, true, [2, 4]],
-            'Team 1' => [self::TEAM, true, [2]],
+            'Solo Round 1' => [self::SOLO, true, [2, 4]],
+            'Team Round 1' => [self::TEAM, true, [2]],
             'Morning heat' => [null, false, [3, 4]],
         ], $unknown);
         self::assertFalse($plan->canBeApplied());
@@ -650,7 +650,7 @@ final class ParticipantImportPlannerTest extends KernelTestCase
             $this->texts($plan->errors),
         );
         self::assertSame(['In Team Round, "Corner Crew" has only one person.'], $this->texts($plan->warnings), 'No grey "does not exist" warning: the choice is asked');
-        self::assertEquals([RoundNameChoices::keyOf('Solo 1') => self::SOLO, RoundNameChoices::keyOf('Team 1') => self::TEAM], $plan->roundNamesQuery());
+        self::assertEquals([RoundNameChoices::keyOf('Solo Round 1') => self::SOLO, RoundNameChoices::keyOf('Team Round 1') => self::TEAM], $plan->roundNamesQuery());
 
         // A round of another event is no choice
         $foreign = $this->planner->plan(self::EVENT, $rows->withRoundChoices([$morning => CompetitionSeriesFixture::ROUND_PAST_ONLY]), ParticipantImportMode::Update);
@@ -684,16 +684,63 @@ final class ParticipantImportPlannerTest extends KernelTestCase
         $known = $this->planner->plan(self::EVENT, $this->rows([self::row(2, 'Avery Example', roundNames: 'Solo Round')]), ParticipantImportMode::Update);
         self::assertSame([], $known->unknownRounds);
 
-        // Not beyond doubt: the file names "Solo Round" itself too, or two names would both go into the team round
+        // Not beyond doubt: the file names "Solo Round" itself too, two names would both go into the team round, a
+        // kind alone ("Individual qualifier" for the one solo round) is never a guess
         $doubt = $this->planner->plan(self::EVENT, $this->rows([
-            self::row(2, 'Avery Example', roundNames: 'Solo Round, Team A'),
-            self::row(3, 'Blake Sample', roundNames: 'Solo 1, Team B'),
+            self::row(2, 'Avery Example', roundNames: 'Solo Round, Team Round 1'),
+            self::row(3, 'Blake Sample', roundNames: 'Solo Round 1, Team Round 2, Individual qualifier'),
         ], roundsMapped: true), ParticipantImportMode::Update);
         self::assertSame(
-            ['Team A' => null, 'Solo 1' => null, 'Team B' => null],
+            ['Team Round 1' => null, 'Solo Round 1' => null, 'Team Round 2' => null, 'Individual qualifier' => null],
             array_combine(array_map(static fn (ParticipantImportUnknownRound $name): string => $name->name, $doubt->unknownRounds), array_map(static fn (ParticipantImportUnknownRound $name): null|string => $name->choice, $doubt->unknownRounds)),
         );
         self::assertFalse($doubt->canBeApplied());
+    }
+
+    /**
+     * A team column of a round name the event has no round of ("Team: Pairs 1") is the team column of the round chosen
+     * for that name - the pairs come along, never people without their partner.
+     */
+    public function testATeamColumnOfAnUnknownRoundNameFollowsTheRoundChosenForIt(): void
+    {
+        $pairs = $this->addRound('Pairs', RoundCategory::Duo);
+        $headers = ['Name', 'Country', 'Rounds', 'Team: Pairs 1'];
+        $sheet = new ParticipantSheet($headers, [
+            2 => ['Avery Example', 'CA', 'Solo Round 1, Pairs 1', 'Maple Duo'],
+            3 => ['Blake Sample', 'CA', 'Solo Round 1, Pairs 1', 'Maple Duo'],
+            4 => ['Casey Demo', 'US', 'Pairs 1', 'Cedar Duo'],
+            5 => ['Devon Trial', 'US', 'Pairs 1', 'Cedar Duo'],
+            6 => ['Emery Mock', 'GB', 'Solo Round 1', ''],
+        ]);
+        $mapping = ColumnMapping::detect($headers, $this->planner->rounds(self::EVENT));
+        self::assertSame([3 => RoundNameChoices::keyOf('Pairs 1')], $mapping->teamRounds);
+        $rows = $mapping->toRows($sheet);
+
+        $choices = [RoundNameChoices::keyOf('Solo Round 1') => self::SOLO, RoundNameChoices::keyOf('Pairs 1') => $pairs];
+        foreach (['guessed' => $rows, 'chosen' => $rows->withRoundChoices($choices)] as $case => $file) {
+            $plan = $this->planner->plan(self::EVENT, $file, ParticipantImportMode::Update);
+
+            self::assertTrue($plan->canBeApplied(), $case);
+            self::assertSame([], $this->texts($plan->warnings), $case . ': nobody without a partner');
+            self::assertSame(['Pairs' => 'Maple Duo'], $plan->rows[0]->teams, $case);
+            self::assertSame(['Pairs' => 'Cedar Duo'], $plan->rows[3]->teams, $case);
+            self::assertSame(
+                [['Solo Round', 3, 0, 0], ['Pairs', 4, 2, 0]],
+                array_map(static fn (ParticipantImportRoundSummary $round): array => [$round->roundName, $round->people, $round->teams, $round->withoutTeam], $plan->roundSummary),
+                $case,
+            );
+        }
+
+        // "Nobody into a round" for "Pairs 1": its team column has no round either
+        $none = $this->planner->plan(self::EVENT, $rows->withRoundChoices([RoundNameChoices::keyOf('Pairs 1') => RoundNameChoices::NONE]), ParticipantImportMode::Update);
+        self::assertSame([], $none->rows[0]->teams);
+        self::assertSame([['Solo Round', 3, 0, 0]], array_map(static fn (ParticipantImportRoundSummary $round): array => [$round->roundName, $round->people, $round->teams, $round->withoutTeam], $none->roundSummary));
+
+        // The mapping travels through the preview's URL as it was detected
+        $headersQuery = $mapping->toQuery($headers);
+        self::assertSame('team_in_round:' . RoundNameChoices::keyOf('Pairs 1'), $headersQuery[3]);
+        self::assertSame($mapping->teamRounds, ColumnMapping::fromQuery($headersQuery, $headers, $this->planner->rounds(self::EVENT))->teamRounds);
+        self::assertSame([RoundNameChoices::keyOf('Pairs 1') => 'Pairs 1'], $mapping->fileRoundTeamColumns($headers));
     }
 
     public function testParticipantsWithResultsAreNeverRemoved(): void

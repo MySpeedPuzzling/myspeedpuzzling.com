@@ -49,11 +49,13 @@
     asked for its ranking instead of the season's tables.
 
     Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional), with_puzzles (bool, optional),
-    part_links (a league shown in parts only - _parts.html.twig).
+    part_links (a league shown in parts only - _parts.html.twig), with_card (bool, default true, league/_people.html.twig).
 #}
 {%- set league = tables.view -%}
 {%- set prefix = division_anchor_prefix|default('league-division-') -%}
 {%- set long_table = 20 -%}
+{#- Not `|default(true)`: that turns the embed's false into true -#}
+{%- set with_card = with_card is not defined or with_card -%}
 {%- set noun = league.category.value -%}
 {%- set solo = noun == 'solo' -%}
 {%- set division_names = {} -%}
@@ -108,7 +110,7 @@
 
 {% if league.part and part_links|default(null) %}{{ include('league/_parts.html.twig', {league: league, week_days: week_days, links: part_links, season_word: season_word}, with_context = false) }}{% endif %}
 {% if league.weekRanking %}
-{{ include('league/_week_ranking.html.twig', {league: league, week_day: week_days[league.weekRanking.weekId] ?? null, side_names: side_names, noun: noun, solo: solo, season_word: season_word}, with_context = false) }}
+{{ include('league/_week_ranking.html.twig', {league: league, week_day: week_days[league.weekRanking.weekId] ?? null, side_names: side_names, noun: noun, solo: solo, season_word: season_word, with_card: with_card}, with_context = false) }}
 {% else %}
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}" data-league-board>
     {#- First places once every table is settled, else where the season is. A division without nights has no say in it -#}
@@ -282,7 +284,7 @@
                             {% set usual_id = usual[row.entrantId] ?? null %}
                             <tr class="{{ row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? 'lg-first-unplaced' }}{{ row.rank is not null and row.rank <= 3 ? ' lg-podium' }}{{ podium_rows > 0 and loop.index == podium_rows and rows|length > podium_rows ? ' lg-podium-end' }}" data-league-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
                                 <td class="lg-col-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</td>
-                                <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null}, with_context = false) }}</td>
+                                <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card}, with_context = false) }}</td>
                                 {% for week in weeks %}
                                     {% set cell = row.cells[week.id] ?? null %}
                                     <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {season_word: season_word, cell: cell, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id}, with_context = false) }}</td>
@@ -315,6 +317,7 @@
                             marks: cell_marks,
                             usual_id: usual[row.entrantId] ?? null,
                             season_word: season_word,
+                            with_card: with_card,
                         }, with_context = false) }}
                     {% endfor %}
                 </ol>
@@ -384,7 +387,7 @@
                                 {% set players = _self.players(team)|trim %}
                                 {% set usual_id = usual[row.entrantId] ?? null %}
                                 <li class="lg-unplaced-row" data-league-unplaced-row{% if players %} data-league-players="{{ players }}"{% endif %}>
-                                    <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null}, with_context = false) }}</span>
+                                    <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card}, with_context = false) }}</span>
                                     <span class="lg-unplaced-played">{{ 'league_public.unplaced.played'|league_trans({'%count%': row.played}) }}</span>
                                     <span class="lg-unplaced-total"><span class="visually-hidden">{{ 'league_public.total'|trans }}:</span> {{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
                                 </li>

@@ -219,7 +219,8 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   page, official results, standings, brackets, competitor pages. It passes its own `hidden`, so a masked name has nothing to tap. The
   ladder turns the name's card off (`with_card: false`): its whole row opens the rating card. In the result modal a name goes to the profile.
   Templates with a name of their own: the Home feed's cards, pair and team pages, "Your place" on the result page, who applauded,
-  comments, puzzle questions and tips, the photo grids, a shared gallery.
+  comments, puzzle questions and tips, the photo grids, a shared gallery, a public league's teams and people (on a phone in the
+  unfolded part of a row - its closed line unfolds). The embeds have no script for the card: the league's passes `with_card: false`.
 - **Apps, sheets**: a page the shells show as a sheet (`NativePathConfiguration::ALL_MODAL_ROUTES`, e.g. who applauded) has no
   card: `base.html.twig` leaves the controller out, a name closes the sheet and opens the profile.
 - **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,

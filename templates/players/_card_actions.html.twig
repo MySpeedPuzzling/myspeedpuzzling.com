@@ -1,0 +1,46 @@
+{#
+    The bottom of a player card: what Favorite / Compare just did, then the buttons - the star (on the web; in the apps it is in
+    the card's head), Compare, View profile. The star and Compare stay in the card's frame. One's own card has only the profile.
+
+    Inputs: player (PlayerProfile), actions (PlayerCardActions), card_path (string)
+#}
+{%- set profile_path = path('player_profile', {playerId: player.playerId}) -%}
+{# Read only by a visitor with a session - reading starts one otherwise #}
+{% if app.request.hasPreviousSession %}
+    {% set comparison_added_flash = constant('SpeedPuzzling\\Web\\Controller\\AddComparisonSubjectController::ADDED_FLASH') %}
+    {% for label in ['success', 'info', 'warning', 'danger'] %}
+        {% for message in app.flashes(label) %}
+            <p class="players-card-notice players-card-notice-{{ label }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+    {% for added in app.flashes(comparison_added_flash) %}
+        <p class="players-card-notice players-card-notice-success" role="status">
+            {{ added.message }}
+            <a href="{{ path('comparison', added.kind ? {kind: added.kind} : {}) }}" data-turbo-frame="_top">{{ 'comparison_entry.open'|trans }}</a>
+        </p>
+    {% endfor %}
+{% endif %}
+
+{% set compare_icon %}{{ own_icon('compare', 'line', 'me-1') }}{% endset %}
+<div class="players-card-buttons{{ is_android() ? ' is-android' }}{{ actions.isOwn ? ' is-own' }}">
+    {% if not is_native_app() %}
+        {{ include('players/_card_star.html.twig', {button_class: 'btn btn-outline-secondary players-card-action players-card-action-icon'}) }}
+    {% endif %}
+
+    {% if actions.compare == 'add' %}
+        {{ include('comparison_entry/_subject_form.html.twig', {
+            action: 'add',
+            subject: actions.comparisonRef,
+            form_class: 'players-card-action-form',
+            button_class: 'btn btn-outline-secondary players-card-action',
+            icon_html: compare_icon,
+            label: 'players.card.compare'|trans,
+        }) }}
+    {% elseif actions.compare == 'open' %}
+        <a class="btn btn-outline-secondary players-card-action is-on" href="{{ path('comparison', {kind: 'solo'}) }}" data-turbo-frame="_top" title="{{ 'player_header.compare_open'|trans }}">{{ compare_icon }} {{ 'players.card.compare_open'|trans }}</a>
+    {% elseif actions.compare == 'sign_in' %}
+        <a class="btn btn-outline-secondary players-card-action" href="{{ path('login', {return: profile_path}) }}" rel="nofollow" data-turbo-frame="_top">{{ compare_icon }} {{ 'players.card.compare'|trans }}</a>
+    {% endif %}
+
+    <a class="btn btn-primary players-card-action players-card-profile" href="{{ profile_path }}" data-turbo-frame="_top">{{ 'league_public.view_profile'|trans }}</a>
+</div>

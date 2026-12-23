@@ -1,0 +1,13 @@
+{#
+    The favorite star of a player card, an icon without a word: empty when off, solid when on. It stays in the card's
+    frame and comes back to card_path. A guest signs in first (the route asks) and lands on the profile, the player in favorites.
+
+    Inputs: player (PlayerProfile), actions (PlayerCardActions), card_path (string), button_class (string)
+#}
+{%- if actions.favorite == 'on' -%}
+    <a class="{{ button_class }} players-card-favorite is-on" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: card_path}) }}" rel="nofollow" data-turbo-prefetch="false" title="{{ 'profile.remove_from_favorites'|trans }}" aria-label="{{ 'profile.remove_from_favorites'|trans }}">{{ own_icon('fav', 'on', 'own-icon--empty') }}</a>
+{%- elseif actions.favorite == 'off' -%}
+    <a class="{{ button_class }} players-card-favorite" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: card_path}) }}"{% if is_native_app() %} data-native-haptic="success"{% endif %} rel="nofollow" data-turbo-prefetch="false" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">{{ own_icon('fav', 'off', 'own-icon--empty') }}</a>
+{%- elseif actions.favorite == 'sign_in' -%}
+    <a class="{{ button_class }} players-card-favorite" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: path('player_profile', {playerId: player.playerId})}) }}" rel="nofollow" data-turbo-prefetch="false" data-turbo-frame="_top" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">{{ own_icon('fav', 'off', 'own-icon--empty') }}</a>
+{%- endif -%}

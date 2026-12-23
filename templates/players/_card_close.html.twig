@@ -1,0 +1,7 @@
+{# Closes the card's layer (players_card_controller.js); not shown on the card's own page. In the apps nobody sees it - the
+   sheet closes by a swipe down, a tap beside it or the system's Back - but a screen reader finds it. #}
+{%- if is_native_app() -%}
+    <button type="button" class="players-card-close visually-hidden" data-players-card-close>{{ 'players.card.close'|trans }}</button>
+{%- else -%}
+    <button type="button" class="players-card-close players-card-corner" data-players-card-close aria-label="{{ 'players.card.close'|trans }}" title="{{ 'players.card.close'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+{%- endif -%}

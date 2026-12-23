@@ -9,8 +9,8 @@ use SpeedPuzzling\Web\Value\SkillTier;
 
 /**
  * The numbers and facts of the player card on the Players page (docs/features/players-page/README.md): one row of
- * community_player_stats with the player's MSP Rating, skill tier and a few cheap facts. Who the player is comes from
- * GetPlayerProfile, which also decides whether the viewer may see them.
+ * community_player_stats with the player's skill tier and two counts that have a page behind them. Who the player is comes
+ * from GetPlayerProfile, which also decides whether the viewer may see them.
  */
 readonly final class PlayerCard
 {
@@ -21,19 +21,18 @@ readonly final class PlayerCard
     public function __construct(
         public int $solvedTotal,
         public int $piecesTotal,
-        public int $favoritesCount,
+        // The two best times are for the partner request e-mail (SendPartnerRequestEmailHandler), the card shows none
         public null|int $best500Seconds,
         public null|int $best1000Seconds,
         public null|DateTimeImmutable $lastSolvedAt,
         public null|array $monthlySolves,
         public bool $rankingOptedOut,
-        // MSP Rating on 500 pieces (elo × 1000, rounded); null when not rated or opted out of rankings
-        public null|int $mspRating,
         // Skill tier on 500 pieces; null when none yet or opted out of rankings - shown to members only
         public null|SkillTier $skillTier,
-        public bool $competesInEvents,
-        public bool $swapsPuzzles,
-        public bool $onInstagram,
+        // Puzzles the viewer and the player have both solved alone with a time; 0 for a guest and on one's own card
+        public int $bothSolvedCount,
+        // Rows of the player's sell/swap list; 0 for a seller banned from the marketplace
+        public int $forSaleCount,
     ) {
     }
 
@@ -41,17 +40,14 @@ readonly final class PlayerCard
      * @param array{
      *     solved_total: int|string,
      *     pieces_total: int|string,
-     *     favorites_count: int|string,
      *     best500_seconds: null|int|string,
      *     best1000_seconds: null|int|string,
      *     last_solved_at: null|string,
      *     monthly_solves: null|string,
      *     ranking_opted_out: bool,
-     *     elo_rating: null|float|string,
      *     skill_tier: null|int|string,
-     *     competes_in_events: bool,
-     *     swaps_puzzles: bool,
-     *     on_instagram: bool,
+     *     both_solved: int|string,
+     *     for_sale: int|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -69,17 +65,14 @@ readonly final class PlayerCard
         return new self(
             solvedTotal: (int) $row['solved_total'],
             piecesTotal: (int) $row['pieces_total'],
-            favoritesCount: (int) $row['favorites_count'],
             best500Seconds: $row['best500_seconds'] === null ? null : (int) $row['best500_seconds'],
             best1000Seconds: $row['best1000_seconds'] === null ? null : (int) $row['best1000_seconds'],
             lastSolvedAt: $row['last_solved_at'] === null ? null : new DateTimeImmutable($row['last_solved_at']),
             monthlySolves: $monthly,
             rankingOptedOut: $row['ranking_opted_out'],
-            mspRating: $row['elo_rating'] === null ? null : (int) round((float) $row['elo_rating'] * 1000),
             skillTier: $row['skill_tier'] === null ? null : SkillTier::tryFrom((int) $row['skill_tier']),
-            competesInEvents: $row['competes_in_events'],
-            swapsPuzzles: $row['swaps_puzzles'],
-            onInstagram: $row['on_instagram'],
+            bothSolvedCount: (int) $row['both_solved'],
+            forSaleCount: (int) $row['for_sale'],
         );
     }
 

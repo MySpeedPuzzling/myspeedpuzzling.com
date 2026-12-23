@@ -1,0 +1,55 @@
+{#
+    The head of a player card - the player card and the MSP Rating card: who, their level and skill tier, and top right the
+    way out: × on the web, in the apps the favorite star (a sheet there closes by a swipe down, a tap beside it or the
+    system's Back; the close button stays for screen readers). The name is the link to the profile.
+
+    Inputs: player (PlayerProfile), viewer_is_member (bool), actions (PlayerCardActions), card_path (string: where the star
+    comes back to)
+#}
+{%- set name = player_display_name(player.playerName, player.code) -%}
+{# The tier is for members, never for a player who opted out of rankings; the same rules as PlayerHeader::tierChip() #}
+{%- set tier = null -%}
+{%- if not player.rankingOptedOut -%}
+    {%- if not viewer_is_member -%}
+        {%- set tier = player.isPrivateProfile ? null : 'locked' -%}
+    {%- elseif player.skillTier is not null -%}
+        {%- set tier = player.skillTier.name|lower -%}
+    {%- elseif not player.isPrivateProfile -%}
+        {%- set tier = 'none_yet' -%}
+    {%- endif -%}
+{%- endif -%}
+{%- set shows_level = xp_system_visible() and not player.experienceSystemOptedOut -%}
+<div class="players-card-head">
+    <span class="players-card-avatar">
+        {%- if player.avatar -%}
+            <img class="players-card-face" src="{{ player.avatar|thumbnail('puzzle_small') }}" alt="" decoding="async">
+        {%- else -%}
+            <span class="players-card-face" aria-hidden="true">{{ name|trim('#')|first|upper }}</span>
+        {%- endif -%}
+        {%- if player.countryCode -%}
+            <span class="players-card-flag fi fis fi-{{ player.countryCode.name|lower }}" title="{{ player.countryCode.value }}" aria-hidden="true"></span>
+        {%- endif -%}
+    </span>
+    <div class="players-card-who">
+        <h2 class="players-card-title" id="players-card-name"><a href="{{ path('player_profile', {playerId: player.playerId}) }}" data-turbo-frame="_top">{{ name }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></h2>
+        {% if player.countryCode %}<span class="visually-hidden">{{ player.countryCode.value }}</span>{% endif %}
+        {% if shows_level or tier is not null %}
+            <div class="players-card-facts">
+                {% if shows_level %}
+                    <span class="players-card-level" title="{{ 'xp.total_tooltip'|trans({'%xp%': player.xpTotal}) }}">{{ 'xp.leaderboard.level'|trans({'%level%': player.level}) }}</span>
+                {% endif %}
+                {% if tier == 'locked' %}
+                    <button type="button" class="players-card-tier-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" title="{{ 'player_header.tier_locked_title'|trans }}">{{ own_icon('lock') }}{{ 'players.card.tier_locked'|trans }}</button>
+                {% elseif tier == 'none_yet' %}
+                    <span class="players-card-no-tier">{{ 'player_header.no_tier_yet'|trans }}</span>
+                {% elseif tier is not null %}
+                    <span class="players-card-tier" style="--tier-color: var(--rank-{{ tier }})"><svg class="rank-icon" width="15" height="15" aria-hidden="true"><use href="/rank-icons-sprite.svg#rank-{{ tier }}"/></svg>{{ ('puzzle_intelligence.skill.tiers.' ~ tier)|trans }}</span>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+    {% if is_native_app() %}
+        {{ include('players/_card_star.html.twig', {button_class: 'players-card-corner'}) }}
+    {% endif %}
+    {{ include('players/_card_close.html.twig') }}
+</div>

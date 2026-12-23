@@ -237,10 +237,12 @@ the button still said "Add 14". Everything on the day (ready counts, pairs, subs
   are validated on every request (`RoundNameChoices::fromInput()`: a round of another event or anything else is dropped)
   and again in `PlanBuilder::roundOfName()` (only `roundsById` of this event).
 - **Preselected only beyond doubt** (`RoundNameChoices::guess()`, shown with "Chosen because the names match"): the name
-  differs from exactly one round's name only by a trailing number ("Solo 1" → "Solo", "Final Round 1" → "Final Round",
-  "Solo" → "Solo 1"; two rounds of that base name = no guess), else it names one kind of round (solo / individual /
-  single, pair / duo / double / couple, team / group) and the event has exactly one round of that kind. Never the
-  ticket types' "name contained in" rule (it would read "Semi Final" as "Final").
+  differs from exactly one round's name only by a trailing number on one side ("Solo 1" → "Solo", "Final Round 1" →
+  "Final Round", "Solo" → "Solo 1"; never "Heat 2" → "Heat 1"; two rounds of that base name = no guess), else it names
+  one kind of round (solo / individual / single, pair / duo / double / couple, team / group) and the event has exactly
+  one round of that kind. Read over the whole file first (`PlanBuilder::guessUnknownRoundNames()`): a round the file
+  also names exactly is never guessed for another name, and a round two names would both land in is guessed for
+  neither. Never the ticket types' "name contained in" rule (it would read "Semi Final" as "Final").
 - **No choice = an error of the plan** (`unknown_round_choose`, `ParticipantImportPlan::$errors`): Add is disabled, a
   posted confirm is refused (`canBeApplied()`, also in `ApplyParticipantImportHandler`). The old `unknown_round` warning
   is gone from the preview. Chosen round = the person is entered as if the file had named it (team cells apply);
@@ -254,6 +256,6 @@ the button still said "Add 14". Everything on the day (ready counts, pairs, subs
   with a rounds column that enters nobody into any round says "· nobody into a round".
 - **Console command** (`CompetitionParticipantImporter`, also the sandbox demo): it cannot ask, so a name without a
   guess enters nobody as before and is reported with the old `unknown_round` warning (one per name); a guessed name is
-  taken.
+  taken and said (`unknown_round_guessed` warning) - new behaviour, before it entered nobody.
 - Tests: `tests/Value/RoundNameChoicesTest.php` (guesses, foreign ids), `ParticipantImportPlannerTest::testARoundNameTheEventHasNoRoundOfNeedsAChoice`,
   `ParticipantImportFlowTest::testRoundNamesTheEventHasNoRoundOfAreChosenOnThePreview`, `CompetitionParticipantImporterTest::testUnknownRoundsAndColumnsAreReported`.

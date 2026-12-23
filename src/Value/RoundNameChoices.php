@@ -59,31 +59,40 @@ final class RoundNameChoices
 
     /**
      * The round a name means when it is beyond doubt, else null (the organiser chooses):
-     * - it differs from exactly one round's name only by a trailing number ("Solo 1" → "Solo", "Pairs" → "Pairs 1"),
+     * - it differs from exactly one round's name only by a trailing number on one side ("Solo 1" → "Solo", "Pairs" →
+     *   "Pairs 1"; never "Heat 2" → "Heat 1"),
      * - else it names one kind of round (solo, pair, team) and the event has exactly one round of that kind.
+     * A round the file names by its own name too ($namedRoundIds) is never guessed for another name ("Solo 2" while the
+     * file has "Solo 1" rows for the round "Solo 1").
      *
      * @param list<ParticipantImportRound> $rounds
+     * @param list<string> $namedRoundIds rounds the file names exactly
      */
-    public static function guess(string $name, array $rounds): null|string
+    public static function guess(string $name, array $rounds, array $namedRoundIds = []): null|string
     {
-        $base = self::withoutTrailingNumber(PlanBuilder::roundKey($name));
+        $key = PlanBuilder::roundKey($name);
+        $base = self::withoutTrailingNumber($key);
 
         if ($base === '') {
             return null;
         }
+
+        $rounds = array_values(array_filter($rounds, static fn (ParticipantImportRound $round): bool => !in_array($round->id, $namedRoundIds, true)));
+        $numbered = $base !== $key;
 
         $sameBase = array_values(array_filter(
             $rounds,
             static fn (ParticipantImportRound $round): bool => self::withoutTrailingNumber(PlanBuilder::roundKey($round->name)) === $base,
         ));
 
-        if (count($sameBase) === 1) {
-            return $sameBase[0]->id;
-        }
-
-        // Two rounds of that name ("Solo 1" while the event has "Solo" and "Solo 2") - never guessed
         if ($sameBase !== []) {
-            return null;
+            $roundKey = PlanBuilder::roundKey($sameBase[0]->name);
+
+            // One round of that name, the number on one side only ("Solo 1" → "Solo"). Two rounds of that name ("Solo"
+            // and "Solo 2"), or a number on both sides ("Heat 2" for "Heat 1") - never guessed, not by the kind either
+            return count($sameBase) === 1 && !($numbered && self::withoutTrailingNumber($roundKey) !== $roundKey)
+                ? $sameBase[0]->id
+                : null;
         }
 
         $categories = [];

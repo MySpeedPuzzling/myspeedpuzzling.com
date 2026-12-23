@@ -119,6 +119,9 @@ final class PlanBuilder
      */
     private array $unknownRounds = [];
 
+    /** @var array<string, string> RoundNameChoices::keyOf() => the round guessed for it beyond doubt (guessUnknownRoundNames()) */
+    private array $guessedRounds = [];
+
     /**
      * Removed self-joined participants - the player's own "I left" record: never matched, never a second record
      *
@@ -233,6 +236,7 @@ final class PlanBuilder
             $namesByKey[$key][] = $round->name;
         }
         $this->roundCollisions = array_values(array_filter($namesByKey, static fn (array $names): bool => count($names) > 1));
+        $this->guessedRounds = $this->guessUnknownRoundNames($file);
 
         $this->teams = $site->teams;
         foreach ($site->teams as $team) {
@@ -832,7 +836,7 @@ final class PlanBuilder
                 $chosen = null;
             }
 
-            $guess = $chosen === null ? RoundNameChoices::guess($name, array_values($this->roundsById)) : null;
+            $guess = $chosen === null ? ($this->guessedRounds[$key] ?? null) : null;
             $this->unknownRounds[$key] = ['name' => $name, 'rows' => [], 'choice' => $chosen ?? $guess, 'guessed' => $chosen === null && $guess !== null];
         }
 
@@ -843,6 +847,49 @@ final class PlanBuilder
         $choice = $this->unknownRounds[$key]['choice'];
 
         return $choice !== null && $choice !== RoundNameChoices::NONE ? $this->roundsById[$choice] : null;
+    }
+
+    /**
+     * The round each round name of the file the event has no round of means beyond doubt - read over the whole file
+     * first, so a round the file also names exactly is never guessed for another name, and a round two names would
+     * both be guessed into is guessed for neither (the organiser chooses).
+     *
+     * @return array<string, string> RoundNameChoices::keyOf() => round id
+     */
+    private function guessUnknownRoundNames(ParticipantImportRows $file): array
+    {
+        $named = [];
+        $unknown = [];
+
+        foreach ($file->rows as $row) {
+            $names = $row->roundNames !== null ? $this->splitRoundNames($row->roundNames) : [];
+            if ($row->roundName !== null && $row->roundName !== '') {
+                $names[] = $row->roundName;
+            }
+
+            foreach ($names as $name) {
+                $round = $this->roundsByKey[self::roundKey($name)] ?? null;
+
+                if ($round !== null) {
+                    $named[$round->id] = true;
+                } else {
+                    $unknown[RoundNameChoices::keyOf($name)] ??= $name;
+                }
+            }
+        }
+
+        $guesses = [];
+        foreach ($unknown as $key => $name) {
+            $guess = RoundNameChoices::guess($name, array_values($this->roundsById), array_keys($named));
+
+            if ($guess !== null) {
+                $guesses[$key] = $guess;
+            }
+        }
+
+        $counts = array_count_values($guesses);
+
+        return array_filter($guesses, static fn (string $roundId): bool => $counts[$roundId] === 1);
     }
 
     /**

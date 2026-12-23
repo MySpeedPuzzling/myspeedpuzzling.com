@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Results\ParticipantImportPlan;
 use SpeedPuzzling\Web\Results\ParticipantImportRoundSummary;
+use SpeedPuzzling\Web\Results\ParticipantImportUnknownRound;
 use SpeedPuzzling\Web\Services\CompetitionParticipantExporter;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
@@ -682,6 +683,17 @@ final class ParticipantImportPlannerTest extends KernelTestCase
         // A file without unknown names keeps its fingerprint as before (nothing more is hashed)
         $known = $this->planner->plan(self::EVENT, $this->rows([self::row(2, 'Avery Example', roundNames: 'Solo Round')]), ParticipantImportMode::Update);
         self::assertSame([], $known->unknownRounds);
+
+        // Not beyond doubt: the file names "Solo Round" itself too, or two names would both go into the team round
+        $doubt = $this->planner->plan(self::EVENT, $this->rows([
+            self::row(2, 'Avery Example', roundNames: 'Solo Round, Team A'),
+            self::row(3, 'Blake Sample', roundNames: 'Solo 1, Team B'),
+        ], roundsMapped: true), ParticipantImportMode::Update);
+        self::assertSame(
+            ['Team A' => null, 'Solo 1' => null, 'Team B' => null],
+            array_combine(array_map(static fn (ParticipantImportUnknownRound $name): string => $name->name, $doubt->unknownRounds), array_map(static fn (ParticipantImportUnknownRound $name): null|string => $name->choice, $doubt->unknownRounds)),
+        );
+        self::assertFalse($doubt->canBeApplied());
     }
 
     public function testParticipantsWithResultsAreNeverRemoved(): void

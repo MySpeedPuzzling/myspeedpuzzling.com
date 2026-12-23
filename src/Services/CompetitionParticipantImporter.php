@@ -140,7 +140,20 @@ readonly final class CompetitionParticipantImporter
 
         $warnings = [...$warnings, ...$collisions];
 
+        $roundNames = [];
+        foreach ($rounds as $round) {
+            $roundNames[$round->id] = $round->name;
+        }
+
         foreach ($plan->unknownRounds as $unknown) {
+            // Taken without a preview to show it on: said, so nobody wonders where the people went
+            if ($unknown->guessed && $unknown->choice !== null && isset($roundNames[$unknown->choice])) {
+                $warnings[] = PlanBuilder::message('unknown_round_guessed', [
+                    '%round%' => $unknown->name,
+                    '%used%' => $roundNames[$unknown->choice],
+                ]);
+            }
+
             if ($unknown->entersNobody()) {
                 $warnings[] = PlanBuilder::message('unknown_round', [
                     '%round%' => $unknown->name,

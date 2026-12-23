@@ -444,6 +444,24 @@ final class CompetitionParticipantImporterTest extends KernelTestCase
         self::assertSame([], $this->roundsOf(CompetitionFixture::COMPETITION_WJPC_2024, 'Only Unknown'));
     }
 
+    public function testARoundNameThatCanMeanOneRoundOnlyIsTakenAndSaid(): void
+    {
+        $file = $this->createXlsx([
+            ['name', 'round_names'],
+            ['Numbered Round', 'Final Round 1'],
+        ]);
+
+        $result = $this->importer->import(CompetitionFixture::COMPETITION_WJPC_2024, $file);
+        unlink($file);
+
+        self::assertSame(1, $result->added);
+        self::assertContains(
+            'Round "Final Round 1" is not a round of this event - imported into "Final Round", the one round it can mean.',
+            $this->texts($result->warnings),
+        );
+        self::assertSame([CompetitionRoundFixture::ROUND_WJPC_FINAL], $this->roundsOf(CompetitionFixture::COMPETITION_WJPC_2024, 'Numbered Round'));
+    }
+
     public function testTeamNameGoesToTheTeamRoundsOfTheRowOnly(): void
     {
         $file = $this->createXlsx([

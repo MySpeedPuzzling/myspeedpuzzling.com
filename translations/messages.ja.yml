@@ -5665,6 +5665,7 @@ qr_code:
       "team_round_not_listed": "%row% 行目: ラウンド \"%round%\" のチーム \"%team%\" は無視しました — この行の round_names にそのラウンドがありません。"
       "unknown_round": "ラウンド \"%round%\" はこのイベントにありません（%rows% 行目）。割り当てていません。このイベントのラウンド: %rounds%。"
       "no_rounds_yet": "まだありません — 先にラウンドを追加してください"
+      "unknown_round_guessed": "「%round%」はこのイベントのラウンドではありません。該当しうる唯一のラウンド「%used%」にインポートしました。"
       "unknown_round_choose": "{0}「%round%」（%rows%行目）がどのラウンドかを選んでください。このイベントにはその名前のラウンドがありません。このイベントのラウンド: %rounds%。|]0,Inf[「%round%」（%rows%行目）がどのラウンドかを選んでください。このイベントにはその名前のラウンドがありません。このイベントのラウンド: %rounds%。"
       "external_id_kept": "%row% 行目: \"%name%\" の external_id は \"%current%\" のままです。ファイルの \"%id%\" はこのイベントの別の参加者が使っているため無視しました。"
       "player_id_kept": "%row% 行目: \"%name%\" は MySpeedPuzzling のプレイヤーとの連携をそのまま保ちます。ファイルの msp_player_id \"%id%\" は無視しました（インポートで連携済みのプレイヤーを置き換えることはありません）。"

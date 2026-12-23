@@ -51,6 +51,18 @@ final class RoundNameChoicesTest extends TestCase
         yield 'no kind, no near name' => ['Morning heat', $soloAndPairs, null];
         yield 'a word inside another' => ['Semi Final', [['Final', RoundCategory::Solo], ['Qualification', RoundCategory::Solo]], null];
         yield 'no rounds at all' => ['Solo 1', [], null];
+        yield 'a number on both sides' => ['Heat 2', [['Heat 1', RoundCategory::Solo], ['Pairs', RoundCategory::Duo]], null];
+        yield 'a number on both sides, not by the kind either' => ['Solo 2', [['Solo 1', RoundCategory::Solo], ['Pairs', RoundCategory::Duo]], null];
+    }
+
+    public function testARoundTheFileNamesExactlyIsNeverGuessedForAnotherName(): void
+    {
+        $rounds = [new ParticipantImportRound('solo', 'Solo', RoundCategory::Solo), new ParticipantImportRound('pairs', 'Pairs', RoundCategory::Duo)];
+
+        self::assertSame('solo', RoundNameChoices::guess('Solo heat', $rounds));
+        self::assertNull(RoundNameChoices::guess('Solo heat', $rounds, ['solo']));
+        self::assertNull(RoundNameChoices::guess('Solo 1', $rounds, ['solo']));
+        self::assertSame('pairs', RoundNameChoices::guess('Pairs 1', $rounds, ['solo']));
     }
 
     public function testOnlyRoundsOfTheEventOrNoneAreTakenFromTheForm(): void

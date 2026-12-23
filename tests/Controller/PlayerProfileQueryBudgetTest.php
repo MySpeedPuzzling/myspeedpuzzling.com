@@ -50,7 +50,7 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 24];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1];
-        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 23];
+        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 22];
         yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 20];
     }
 

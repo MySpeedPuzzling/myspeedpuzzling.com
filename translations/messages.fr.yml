@@ -26570,8 +26570,11 @@ emails_stop:
 
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
+    you: "Vous"
     column:
         picture: "Image"
+        who: "Qui"
+        when: "Quand"
         puzzle: "Puzzle"
         details: "Détails"
         place: "Place"

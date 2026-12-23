@@ -36,7 +36,7 @@
             </li>
         {% else %}
         <li>
-            {% if edit_context is defined %}
+            {% if edit_context|default(null) is not null %}
                 <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id, context: edit_context}) }}" data-turbo-frame="modal-frame">
                     <i class="ci-edit me-2"></i> {{ 'edit'|trans }}
                 </a>

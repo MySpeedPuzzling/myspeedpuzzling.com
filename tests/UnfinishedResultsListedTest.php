@@ -68,7 +68,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         $html = $this->render('RecentActivity', ['playerId' => self::PLAYER, 'limit' => 20, 'isOnProfile' => true]);
 
         self::assertSame(1, substr_count($html, self::BADGE));
-        self::assertStringContainsString('479 / 500 pcs', $html);
+        self::assertStringContainsString('479 / 500 pcs', strip_tags($html));
     }
 
     public function testTheActivityCalendarMarksTheDayAndListsThePiecesPlaced(): void

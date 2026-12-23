@@ -7,8 +7,8 @@
     'data-relative-time-locale-value': app.request.locale,
     'data-relative-time-server-now-value': now()|date('U'),
 }) }}>
-    {# Same row as the ladders and the profile results (_leaderboard_player, _leaderboard_time_badges, _leaderboard.scss):
-       image · who solved what · time - never scrolls sideways. A tap on the row opens the result detail (docs/features/puzzle-result-detail.md) #}
+    {# The row of every list of results (result/_row.html.twig, docs/features/result-row.md), here as a feed: who, what, when.
+       A tap on the row opens the result detail (docs/features/puzzle-result-detail.md) #}
     {# "Show more" expands this element with a class: Live Component lays a class changed by JavaScript back over every
        re-render, so an automatic refresh keeps the list open #}
     <div class="ra-list" data-show-more-recent-activity-target="list">
@@ -18,137 +18,44 @@
                 {{ include('_live_refresh_status.html.twig', {placement: 'above'}) }}
             {% endif %}
 
-            <div class="custom-table-wrapper ps-wrapper mt-4">
-                <table class="table table-hover ps-table mb-0">
+            {% set row_id_prefix = this.playerId is not null ? 'player' : 'all' %}
+            {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
+            {% set difficulty_tiers = this.difficultyTiers %}
+            {#- Applause and comments: one counts statement and one comment summaries statement for the whole list, never one
+                per row. A guest's sign-in returns to the page - the profile or Recent activity - never to the component's
+                endpoint (the page refreshes itself through it) -#}
+            {%- set social = result_social_for(this.items|map(item => item.id)) -%}
+            {%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
+            {%- set page_url = this.isOnProfile ? path('player_profile', {playerId: this.playerId}) : path('recent_activity') %}
+            <div class="result-rows mt-4">
+                <table class="result-table{{ this.isOnProfile ? '' : ' result-table-people' }}">
+                    {{ include('result/_list_head.html.twig', {feed: true, with_who: not this.isOnProfile}, with_context = false) }}
                     <tbody>
-                        {% set row_id_prefix = this.playerId is not null ? 'player' : 'all' %}
-                        {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
-                        {% set difficulty_tiers = this.difficultyTiers %}
-                        {#- Each result gets the feed post's footer (phase-3-reactions-share.md "On the profile", Jan 2026-12-10; the Recent activity page too since "Everywhere", 2026-12-11):
-                            one counts statement and one comment summaries statement for the whole list, never one per
-                            row. A guest's sign-in returns to the page - the profile or Recent activity - never to the
-                            component's endpoint (the page refreshes itself through it) -#}
-                        {%- set social_ids = this.items|map(i => i.id) -%}
-                        {%- set rx_counts = result_reaction_counts(social_ids) -%}
-                        {%- set rc_summaries = result_comment_summaries(social_ids) -%}
-                        {%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
-                        {%- set profile_url = this.isOnProfile ? path('player_profile', {playerId: this.playerId}) : path('recent_activity') %}
                         {% for item in this.items %}
-                            {% set is_own_row = this.isOnProfile is same as false and logged_user.profile is not null and (
+                            {% set is_viewers = viewer_id is not null and (
                                 item.players is null
-                                    ? item.playerId is same as logged_user.profile.playerId
-                                    : logged_user.profile.playerId in item.players|map(member => member.playerId)
+                                    ? item.playerId is same as viewer_id
+                                    : viewer_id in item.players|map(member => member.playerId)
                             ) %}
-                            {# The id lets the morph insert a new row at the top instead of rewriting every row below it #}
-                            <tr id="activity-{{ row_id_prefix }}-{{ item.id }}" class="{{ is_own_row ? 'table-active-player' }} {{ this.showLimit > 0 and loop.index > this.showLimit ? 'ra-extra' }}" data-controller="row-link" data-action="click->row-link#open">
-                                <td class="ps-image">
-                                    <div class="position-relative diff-corner-host">
-                                        <a href="{{ puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}">
-                                            {{ include('_puzzle_row_image.html.twig', {image: item.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': item.manufacturerName ~ ' ' ~ item.puzzleName}), position: loop.index, ratio: item.puzzleImageRatio}) }}
-                                        </a>
-
-                                        {% if difficulty_tiers is not null %}
-                                            {{ include('_difficulty_corner.html.twig', {tier: difficulty_tiers[item.puzzleId] ?? null}) }}
-                                        {% endif %}
-
-                                        {# An imported event result is the event's: its people get "Remove from my profile" only,
-                                           like in the profile's results (docs/features/event-results-import/README.md "Gates") #}
-                                        {% if logged_user.profile is not null and (item.isEditableBy(logged_user.profile.playerId) or item.isReleasableBy(logged_user.profile.playerId)) %}
-                                            {{ include('_time_actions_menu.html.twig', {
-                                                time_id: item.id,
-                                                puzzle_name: item.puzzleName,
-                                                can_delete: item.playerId is same as logged_user.profile.playerId,
-                                                imported: item.importedFromEvent,
-                                                relay: item.isRelay,
-                                            }) }}
-                                        {% endif %}
-                                    </div>
-                                </td>
-
-                                <td class="ps-info">
-                                    {# The player leads, like on the ladders; on the player's own profile a solo time needs no
-                                       name (it is theirs), so the puzzle leads there #}
-                                    {% if this.isOnProfile and item.players is null %}
-                                        <a class="ps-puzzle-name" href="{{ puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}">{{ item.puzzleName }}</a>
-                                        <div class="ps-puzzle-meta">
-                                            {{ include('_pieces_brand.html.twig', {pieces: item.piecesCount, brand: item.manufacturerName}) }}
-                                        </div>
-                                    {% else %}
-                                        <div class="ps-members ps-members-lead">
-                                            {% if item.players is null %}
-                                                {{ include('_leaderboard_player.html.twig', {player: item}) }}
-                                            {% else %}
-                                                {% for puzzle_solver in item.players|filter(p => p.anonymousSlot is null) %}
-                                                    {{ include('_leaderboard_player.html.twig', {player: puzzle_solver, small: true}) }}
-                                                {% endfor %}
-                                                {#- An imported event result: the spots nobody claimed yet as "+N" -#}
-                                                {% if item.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: item.players}) }}{% endif %}
-                                            {% endif %}
-                                        </div>
-
-                                        <div class="ps-puzzle-line">
-                                            <a href="{{ puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}">{{ item.puzzleName }}</a>
-                                        </div>
-                                        <div class="ps-puzzle-sub">
-                                            {{ include('_pieces_brand.html.twig', {pieces: item.piecesCount, brand: item.manufacturerName}) }}
-                                        </div>
-                                    {% endif %}
-
-                                    <div class="ps-tags">
-                                        {{ include('_leaderboard_time_badges.html.twig', {time: item}) }}
-                                    </div>
-                                    {{ include('result_social/_recent_activity_footer.html.twig', {item: item, rx: rx_counts[item.id|lower]|default(null), rc: rc_summaries[item.id|lower]|default(null), viewer_id: viewer_id, return_url: profile_url}) }}
-
-                                </td>
-
-                                <td class="ps-time">
-                                    {# The row's real link to the result detail - a tap anywhere else on the row clicks it. A relay team's
-                                       result is no result of the puzzle (solo-and-relays.md §2): its row links the event's round #}
-                                    {% if item.isRelay %}
-                                    <a
-                                        class="ps-time-value"
-                                        href="{{ item.competitionSlug is not null and item.relayRoundSlug is not null ? path('event_round_results', {slug: item.competitionSlug, roundSlug: item.relayRoundSlug}) : puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}"
-                                        data-row-link-target="link"
-                                        data-testid="relay-result"
-                                    >
-                                        {{ include('_result_pill.html.twig', {kind: 'relay'}) }}
-                                        <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': item.relayPuzzleCount, '%time%': item.relayTotalSeconds|puzzlingTime}) }}</span>
-                                    </a>
-                                    {% else %}
-                                    <a
-                                        class="ps-time-value"
-                                        href="{{ path('puzzle_result_detail', {timeId: item.id}) }}"
-                                        data-row-link-target="link"
-                                        data-turbo-frame="modal-frame"
-                                        rel="nofollow"
-                                    >
-                                        {%- if item.isSpeedMode -%}
-                                            {{ item.time|puzzlingTime }}
-                                        {%- elseif item.isUnfinished -%}
-                                            {{ include('_unfinished_result_badge.html.twig', {placed: item.piecesPlaced, total: item.piecesCount, finished_later: item.finishedLaterSeconds, stacked: true}) }}
-                                        {%- else -%}
-                                            {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
-                                        {%- endif -%}
-                                    </a>
-                                    {% endif %}
-
-                                    {# On a feed "1st try" says more at a glance than the PPM (that one is in the result detail) #}
-                                    {# A result known to its month or year only: "5 years ago" would be counted from a day nobody knows -
-                                       the month or year itself is shown, and nothing counts it up (date-precision.md) #}
-                                    {% if item.finishedAt is not null and item.datePrecision.value != 'day' %}
-                                        <time class="lb-time-date" datetime="{{ result_date_machine(item.finishedAt, item.datePrecision) }}">{{ result_date(item.finishedAt, item.datePrecision) }}</time>
-                                    {% else %}
-                                        <time class="lb-time-date" datetime="{{ item.trackedAt|date('c') }}" data-relative-time>{{ item.trackedAt|ago }}</time>
-                                    {% endif %}
-
-                                    {% if item.isSpeedMode and logged_user.profile is not null and item.playerId is not same as logged_user.profile.playerId %}
-                                        {% set my_best_times = this.myBestTimes %}
-                                        {% if item.players is null and my_best_times[item.puzzleId] is defined %}
-                                            <span class="ps-ppm">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_best_times[item.puzzleId]|puzzlingTime }}</span></span>
-                                        {% endif %}
-                                    {% endif %}
-                                </td>
-                            </tr>
+                            {# The id lets the morph insert a new row at the top instead of rewriting every row below it. On a
+                               player's own profile the puzzle leads: a solo result needs no name there #}
+                            {{ include('result/_row.html.twig', {
+                                row_id: 'activity-' ~ row_id_prefix ~ '-' ~ item.id,
+                                row_class: this.showLimit > 0 and loop.index > this.showLimit ? 'ra-extra' : '',
+                                result: item,
+                                feed: true,
+                                with_who: not this.isOnProfile,
+                                own: is_viewers and not this.isOnProfile,
+                                my_time: item.isSpeedMode and item.players is null and viewer_id is not null and not is_viewers ? this.myBestTimes[item.puzzleId] ?? null : null,
+                                position: loop.index,
+                                puzzle_url: puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length),
+                                with_difficulty: difficulty_tiers is not null,
+                                tier: difficulty_tiers[item.puzzleId] ?? null,
+                                rx: social.rx[item.id|lower] ?? null,
+                                rc: social.rc[item.id|lower] ?? null,
+                                return_url: page_url,
+                                surface: 'activity',
+                            }, with_context = false) }}
                         {% endfor %}
                     </tbody>
                 </table>
@@ -170,36 +77,3 @@
         {% endif %}
     </div>
 </div>
-
-{% macro placeholder(props) %}
-    {# Same structure and row height as the rows above, so the swap does not shift the page #}
-    <div class="custom-table-wrapper ps-wrapper mt-4">
-        <table class="table ps-table mb-0 placeholder-glow">
-            <tbody>
-                {% set rowCount = props.showLimit > 0 ? props.showLimit : props.limit|default(5) %}
-                {% for i in 1..rowCount %}
-                    <tr>
-                        <td class="ps-image">
-                            <span class="rounded-2 d-inline-block" style="width: 60px; height: 60px; background: #e9ecef;"></span>
-                        </td>
-                        <td class="ps-info">
-                            <div class="ps-members ps-members-lead"><span class="placeholder" style="width: 110px;"></span></div>
-                            <div class="ps-puzzle-line"><span class="placeholder placeholder-sm" style="width: 150px;"></span></div>
-                        </td>
-                        <td class="ps-time">
-                            <span class="placeholder" style="width: 64px;"></span>
-                            <span class="ps-date"><span class="placeholder placeholder-sm" style="width: 50px;"></span></span>
-                            <span class="ps-ppm"><span class="placeholder placeholder-sm" style="width: 44px;"></span></span>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    {% if props.showLimit > 0 %}
-        <button class="mt-3 btn btn-outline-primary btn-sm disabled" style="width: 100px;">
-            <span class="spinner-border spinner-border-sm"></span>
-        </button>
-    {% endif %}
-{% endmacro %}

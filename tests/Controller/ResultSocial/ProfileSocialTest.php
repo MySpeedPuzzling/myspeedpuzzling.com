@@ -22,7 +22,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * Applause and comments on the player profile (docs/features/home-feed/phase-3-reactions-share.md / phase-4-comments.md
- * "On the profile", Jan 2026-12-10): Recent activity's rows get the feed post's footer, Solved puzzles' rows the compact
+ * "On the profile", Jan 2026-12-10): Recent activity's and Solved puzzles' rows get the compact
  * control of the result each row opens ("Everywhere", 2026-12-11); nothing for a viewer who hid both, never a player
  * id in the new markup, one statement per list for applause and one for comments - never one per row.
  */
@@ -51,7 +51,7 @@ final class ProfileSocialTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
 
-        $footer = $crawler->filter('#ra-social-' . self::TIME);
+        $footer = $crawler->filter('#sc-activity-' . self::TIME);
         self::assertCount(1, $footer, 'The Recent activity row has no post footer');
         self::assertNotNull($footer->attr('data-live-ignore'));
         self::assertNotNull($footer->attr('data-row-link-ignore'));
@@ -61,7 +61,7 @@ final class ProfileSocialTest extends WebTestCase
         self::assertStringContainsString('focus=comments', (string) $footer->filter('a.post-comments')->attr('href'));
         self::assertSame('', trim($footer->filter('.rc-entry-unread-' . self::TIME)->text()), 'Neither owner nor commenter: never "new"');
         self::assertCount(0, $footer->filter('.post-edit'), 'Edit on somebody else\'s result');
-        self::assertGreaterThan(1, $crawler->filter('.ra-post-footer')->count(), 'Only one footer - the statement budget would not catch one statement per row');
+        self::assertGreaterThan(1, $crawler->filter('[id^="sc-activity-"]')->count(), 'Only one footer - the statement budget would not catch one statement per row');
 
         // Solved puzzles: every row the compact control of the result it opens - applause can be given at 0 too
         $rows = $crawler->filter('tr[id^="solved-solo-"]');
@@ -118,7 +118,7 @@ final class ProfileSocialTest extends WebTestCase
     public function testTheOwnerGetsCountsAndGuestsASignIn(): void
     {
         TestingLogin::asPlayer($this->browser, self::PROFILE);
-        $footer = $this->browser->request('GET', self::URL)->filter('#ra-social-' . self::TIME);
+        $footer = $this->browser->request('GET', self::URL)->filter('#sc-activity-' . self::TIME);
         self::assertCount(1, $footer);
         self::assertCount(0, $footer->filter('button.rx-clap'), 'An applause toggle on the owner\'s own result');
         self::assertCount(1, $footer->filter('.rx-clap.is-static'));
@@ -131,7 +131,7 @@ final class ProfileSocialTest extends WebTestCase
         $this->browser = self::createClient();
         $crawler = $this->browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        $footer = $crawler->filter('#ra-social-' . self::TIME);
+        $footer = $crawler->filter('#sc-activity-' . self::TIME);
         $signIn = $footer->filter('a.rx-clap');
         self::assertCount(1, $signIn, 'A guest gets no sign-in on the hands');
         self::assertStringContainsString('return=/en/player-profile/' . self::PROFILE, (string) $signIn->attr('href'));
@@ -152,14 +152,13 @@ final class ProfileSocialTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
         // Somebody else's results and nothing to show: no footer at all, not an empty one
-        self::assertCount(0, $crawler->filter('.ra-post-footer, .post-footer, .rx-row, .post-comments, .social-compact'));
+        self::assertCount(0, $crawler->filter('.post-footer, .rx-row, .post-comments, .social-compact'));
     }
 
     /**
-     * One counts statement and one comments statement per list - Recent activity (the footer) and Solved puzzles (the
+     * One counts statement and one comments statement per list - Recent activity and Solved puzzles (the
      * compact control) - for a guest and a signed-in player alike: + 4 over the page without the controls (guest 14,
-     * signed-in other 19; PlayerProfileQueryBudgetTest pins 18 / 23); + 1 for a viewer who hid both
-     * (Recent activity still asks which of its results may be applauded - the feed's footer does the same)
+     * signed-in other 19; PlayerProfileQueryBudgetTest pins 18 / 23); none for a viewer who hid both
      */
     public function testEachListAddsOneStatementForApplauseAndOneForComments(): void
     {
@@ -173,7 +172,7 @@ final class ProfileSocialTest extends WebTestCase
             'UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
-        self::assertSame(19 + 1, $this->measure(PlayerFixture::PLAYER_WITH_FAVORITES, footers: false), 'opted out of both');
+        self::assertSame(19, $this->measure(PlayerFixture::PLAYER_WITH_FAVORITES, footers: false), 'opted out of both');
     }
 
     /**
@@ -184,7 +183,7 @@ final class ProfileSocialTest extends WebTestCase
     {
         $recent = $this->createLiveComponent('RecentActivity', ['playerId' => self::PROFILE, 'limit' => 20, 'showLimit' => 3, 'isOnProfile' => true], $this->browser);
         $recent->setRouteLocale('en');
-        $footer = (new Crawler($recent->refresh()->render()->toString()))->filter('#ra-social-' . self::TIME);
+        $footer = (new Crawler($recent->refresh()->render()->toString()))->filter('#sc-activity-' . self::TIME);
         self::assertCount(1, $footer);
         self::assertNotNull($footer->attr('data-live-ignore'));
         self::assertStringContainsString('return=/en/player-profile/' . self::PROFILE, (string) $footer->filter('a.rx-clap')->attr('href'));
@@ -233,7 +232,7 @@ final class ProfileSocialTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         if ($footers) {
-            self::assertStringContainsString('ra-post-footer', (string) $this->browser->getResponse()->getContent());
+            self::assertStringContainsString('sc-activity-', (string) $this->browser->getResponse()->getContent());
         }
 
         return $this->queryCount($this->browser);
@@ -245,18 +244,8 @@ final class ProfileSocialTest extends WebTestCase
      */
     private function assertNoPlayerIdInTheNewMarkup(Crawler $crawler): void
     {
-        $crawler->filter('.ra-post-footer')->each(static function (Crawler $footer): void {
-            $timeId = substr((string) $footer->attr('id'), strlen('ra-social-'));
-            $html = str_replace('return=/en/player-profile/' . self::PROFILE, 'return=/en/player-profile/PROFILE', $footer->outerHtml());
-            preg_match_all(self::UUID, $html, $matches);
-
-            foreach ($matches[0] as $uuid) {
-                self::assertSame($timeId, strtolower($uuid), 'A footer carries an id that is not its result\'s');
-            }
-        });
-
         $crawler->filter('.social-compact')->each(static function (Crawler $control): void {
-            $timeId = substr((string) $control->attr('id'), strlen('sc-solved-solo-'));
+            $timeId = substr((string) $control->attr('id'), -36);
             $html = str_replace('return=/en/player-profile/' . self::PROFILE, 'return=/en/player-profile/PROFILE', $control->outerHtml());
             preg_match_all(self::UUID, $html, $matches);
 

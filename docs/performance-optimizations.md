@@ -70,7 +70,7 @@ Instead of `import 'bootstrap'`, we import only used JS components:
 ## CLS Fixes
 
 ### Live Component Skeletons
-- All placeholder macros in `MostSolvedPuzzles`, `RecentActivity`, and `LadderTable` use `height: 80px` for image placeholders, matching the real `lazy-img-wrapper lazy-img-80` wrapper size.
+- All placeholder macros in `MostSolvedPuzzles` and `LadderTable` use `height: 80px` for image placeholders, matching the real `lazy-img-wrapper lazy-img-80` wrapper size.
 
 ### Hub Page First RecentActivity
 - The first `<twig:RecentActivity>` on the hub page does NOT use `loading="lazy"` since it's above-the-fold. This eliminates the deferred AJAX round-trip and skeleton-to-content shift.

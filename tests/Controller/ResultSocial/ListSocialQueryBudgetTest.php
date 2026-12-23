@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -79,18 +80,24 @@ final class ListSocialQueryBudgetTest extends WebTestCase
     private function measureRecentActivity(null|string $viewerId): int
     {
         $browser = $this->client($viewerId);
+        // A guest sees the hands only where somebody applauded
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at)
+            SELECT gen_uuid_v7(), id, :fan, 'applause', " . TestClock::SQL_NOW . '
+            FROM (SELECT id FROM puzzle_solving_time WHERE suspicious = false AND player_id <> :fan ORDER BY tracked_at DESC LIMIT 20) newest
+            ON CONFLICT DO NOTHING',
+            ['fan' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
         $browser->request('GET', '/en/recent-activity');
         $this->startCountingQueries($browser);
         $page = $browser->request('GET', '/en/recent-activity');
         self::assertResponseIsSuccessful();
-        $footers = $page->filter('.ra-post-footer');
+        $footers = $page->filter('[id^="sc-activity-"]');
 
         self::assertGreaterThan(1, $footers->count(), 'One footer only - the budget would not catch one statement per row');
         // A guest's sign-in comes back to the page, never to the component's endpoint
-        $signIn = $footers->filter('a.rx-clap')->first();
-
-        if ($signIn->count() > 0) {
-            self::assertStringContainsString('return=/en/recent-activity', (string) $signIn->attr('href'));
+        if ($viewerId === null) {
+            self::assertStringContainsString('return=/en/recent-activity', (string) $footers->filter('a.rx-clap')->first()->attr('href'));
         }
 
         $count = $this->queryCount($browser);

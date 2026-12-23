@@ -142,6 +142,17 @@ $result-row-ppm: 1200px;
         display: inline-flex;
     }
 
+    .result-row-you-pill {
+        padding: 0 7px;
+        border: 1px solid $primary;
+        border-radius: 999px;
+        background: $white;
+        color: $primary-ink;
+        font-size: .6875rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.5;
+    }
+
     // --- Own results: a quiet ⋯ in a 44 px target (48 in the Android app)
     .ps-actions > .dropdown-toggle {
         display: flex;
@@ -196,10 +207,14 @@ $result-row-ppm: 1200px;
         column-gap: .875rem;
         align-items: start;
         padding: .75rem 1rem;
-        border-bottom: 1px solid $gray-300;
 
-        &:last-child {
-            border-bottom: 0;
+        + .result-row {
+            border-top: 1px solid $gray-300;
+        }
+
+        &.result-row-you {
+            background: $primary-tint;
+            box-shadow: inset 3px 0 $primary;
         }
 
         > td {
@@ -255,6 +270,12 @@ $result-row-ppm: 1200px;
         .result-row-date {
             flex: none;
             white-space: pre;
+
+            .ps-date {
+                display: inline;
+                color: inherit;
+                font-size: inherit;
+            }
         }
 
         .lb-pcs-long {
@@ -279,6 +300,20 @@ $result-row-ppm: 1200px;
 
             .lb-player {
                 min-width: 0;
+            }
+        }
+
+        // In a feed the people come first
+        &.result-row-people {
+            .ps-members {
+                grid-row: 1;
+                margin: 0 0 .25rem;
+                padding-right: 0;
+            }
+
+            a.ps-puzzle-name,
+            .ps-time-value {
+                grid-row: 2;
             }
         }
 
@@ -338,6 +373,11 @@ $result-row-ppm: 1200px;
         .social-compact {
             order: 5;
             margin-left: .125rem;
+        }
+
+        .result-row-mine {
+            order: 4;
+            color: $text-soft;
         }
 
         // One line high, what does not fit wraps below it and is not shown
@@ -419,6 +459,11 @@ $result-row-ppm: 1200px;
             width: 114px;
         }
 
+        // "18 minutes ago" on one line, a longer one takes two
+        .result-col-when {
+            width: 146px;
+        }
+
         .result-col-time {
             width: 156px;
         }
@@ -427,9 +472,22 @@ $result-row-ppm: 1200px;
             width: 60px;
         }
 
+        .result-col-who,
         .result-col-puzzle,
         .result-col-labels {
             text-align: left;
+        }
+
+        // On a small window the puzzle's name needs the room most
+        &.result-table-people {
+            .result-col-who,
+            .result-col-labels {
+                width: 164px;
+            }
+
+            .result-col-when {
+                width: 136px;
+            }
         }
 
         @media (max-width: ($result-row-ppm - .02px)) {
@@ -452,6 +510,18 @@ $result-row-ppm: 1200px;
             .result-col-time {
                 width: 192px;
             }
+
+            // With room, who, the puzzle and the labels share it
+            &.result-table-people {
+                .result-col-who,
+                .result-col-labels {
+                    width: auto;
+                }
+
+                .result-col-when {
+                    width: 146px;
+                }
+            }
         }
     }
 
@@ -464,7 +534,16 @@ $result-row-ppm: 1200px;
             background: $gray-100;
         }
 
-        &:last-child > td {
+        &.result-row-you > td {
+            background: $primary-tint;
+
+            &:first-child {
+                box-shadow: inset 3px 0 $primary;
+            }
+        }
+
+        &:last-child > td,
+        .ra-list:not(.is-expanded) &:not(.ra-extra):has(+ .ra-extra) > td {
             &:first-child {
                 border-bottom-left-radius: $card-border-radius;
             }
@@ -474,9 +553,14 @@ $result-row-ppm: 1200px;
             }
         }
 
+        .result-row-who,
         .result-row-puzzle,
         .result-row-labels {
             text-align: left;
+        }
+
+        .result-row-who .ps-members {
+            margin-top: 0;
         }
 
         // The whole name is in its title
@@ -541,6 +625,10 @@ $result-row-ppm: 1200px;
                 color: $text-soft;
                 font-size: .75rem;
             }
+        }
+
+        .result-row-when {
+            white-space: normal;
         }
 
         .ps-time-value {

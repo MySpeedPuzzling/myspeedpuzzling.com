@@ -26538,8 +26538,11 @@ emails_stop:
 
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
+    you: "あなた"
     column:
         picture: "画像"
+        who: "パズラー"
+        when: "日時"
         puzzle: "パズル"
         details: "詳細"
         place: "順位"

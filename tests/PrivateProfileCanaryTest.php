@@ -470,7 +470,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 => '.social-compact',
             '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01 => '.social-compact',
             '/en/ladder/pairs/1000-pieces' => '.social-compact',
-            '/en/recent-activity' => '.ra-post-footer',
+            '/en/recent-activity' => '[id^="sc-activity-"]',
         ];
         $friendSees = false;
 
@@ -3897,13 +3897,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::STRANGERS['member']);
         $crawler = new Crawler($this->get($browser, '/en/player-profile/' . self::FRIEND));
-        $footer = $crawler->filter('#ra-social-' . $friendsTime);
+        $footer = $crawler->filter('#sc-activity-' . $friendsTime);
         self::assertCount(1, $footer, 'No footer on the friend\'s result - it is no canary.');
         self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()), 'Her applause is not counted - it is no canary.');
         self::assertSame('1', trim($footer->filter('.rc-entry-n-' . $friendsTime)->text()), 'Her comment is not counted - it is no canary.');
         self::assertSame('1', trim($crawler->filter('#sc-solved-solo-' . $friendsTime . ' .rc-entry-n-' . $friendsTime)->text()), 'No Solved puzzles control counting her comment - it is no canary.');
 
-        $crawler->filter('.ra-post-footer, .social-compact')->each(static function (Crawler $node): void {
+        $crawler->filter('.social-compact')->each(static function (Crawler $node): void {
             self::assertStringNotContainsString(self::OWNER_NAME, $node->outerHtml(), 'The profile counts name her.');
             self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), 'The profile counts carry her id.');
             self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), 'The profile counts carry her code.');
@@ -3916,7 +3916,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::STRANGERS['member'], 'content' => 'An earlier word'],
         );
         $crawler = new Crawler($this->get($browser, '/en/player-profile/' . self::FRIEND));
-        $footer = $crawler->filter('#ra-social-' . $friendsTime);
+        $footer = $crawler->filter('#sc-activity-' . $friendsTime);
         self::assertSame('1 new', trim($footer->filter('.rc-entry-unread-' . $friendsTime)->text()), 'Her comment is not new to the stranger - it is no canary.');
         $entry = $footer->filter('a.post-comments')->outerHtml();
         self::assertStringNotContainsString(self::OWNER_NAME, $entry, 'The unread mark names her.');

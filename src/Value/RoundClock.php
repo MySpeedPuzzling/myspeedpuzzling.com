@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Value;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 
 /**
  * A round's clock as the online rounds read it (docs/features/online-competitions/README.md §5.1) - one answer to "has
@@ -21,6 +22,14 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
  * once stored. The phones never trust `status` alone - they derive the screen from the moments and their synced clock.
  * The state hash is made of the stored values only (stateHash()) - the one hash of a round's stopwatch state, also in
  * every stopwatch payload (RoundStopwatchState).
+ *
+ * Extra time (docs/features/online-competitions/extra-time.md): "ended" stays the time limit (or the stop before it) for
+ * every reader - `status`, `endsAtMs` and hasEnded() mean what they always meant. A clock built with the online round's
+ * extra minutes (ofOnlineRound()) also knows the end of the extra time (`extraEndsAtMs`), and each rule that runs on to
+ * it asks for it on purpose (finalEndsAtMs(), isInExtraTime(), isOverForEverybody()). Without extra time - the setting
+ * off, an "End now" before the limit, a clock built without the minutes - `extraEndsAtMs` is null and those answers are
+ * the plain end's. The extra minutes are not in the state hash: they are fixed from the start (OnlineRound::
+ * extraTimeLockedAt()) and travel in the round's settings and their hash (OnlineParticipantSettings).
  */
 final readonly class RoundClock
 {
@@ -41,10 +50,19 @@ final readonly class RoundClock
         // When the round ends or ended: the stop when it came before the time limit, the time limit otherwise
         public null|int $endsAtMs,
         public int $minutesLimit,
+        // When the extra time after the limit ends or ended (extra-time.md): the limit + the extra minutes, or a stop
+        // inside the extra time ("End the extra time now"); null = no extra time
+        public null|int $extraEndsAtMs = null,
+        // The limit has passed and the extra time still runs
+        private bool $inExtraTime = false,
     ) {
     }
 
-    public static function fromRound(CompetitionRound $round, DateTimeImmutable $now): self
+    /**
+     * @param null|int $extraMinutes the online round's extra time (OnlineRound::$extraMinutes) - null: none, the clock
+     *                               every reader had before extra time
+     */
+    public static function fromRound(CompetitionRound $round, DateTimeImmutable $now, null|int $extraMinutes = null): self
     {
         return self::fromStopwatch(
             $round->stopwatchStatus,
@@ -52,7 +70,16 @@ final readonly class RoundClock
             $round->stopwatchStoppedAt,
             $round->minutesLimit ?? 0, // only an imported round has no limit - it is never timed
             $now,
+            $extraMinutes,
         );
+    }
+
+    /**
+     * The clock of an online round with its extra time (extra-time.md)
+     */
+    public static function ofOnlineRound(OnlineRound $onlineRound, DateTimeImmutable $now): self
+    {
+        return self::fromRound($onlineRound->round, $now, $onlineRound->extraMinutes);
     }
 
     /**
@@ -65,6 +92,7 @@ final readonly class RoundClock
         null|DateTimeImmutable $stoppedAt,
         int $minutesLimit,
         DateTimeImmutable $now,
+        null|int $extraMinutes = null,
     ): self {
         $nowMs = self::milliseconds($now);
         $startedAtMs = $startedAt === null ? null : $startedAt->getTimestamp() * 1000;
@@ -89,6 +117,17 @@ final readonly class RoundClock
             $endsAtMs = min($stoppedAtMs, $limitEndsAtMs);
         }
 
+        // Extra time follows the limit only: "End now" before it ends the round with none, a stop inside it ends it there
+        $extraEndsAtMs = null;
+
+        if ($extraMinutes !== null && $extraMinutes > 0 && $limitEndsAtMs !== null && $minutesLimit > 0) {
+            $extraEndsAtMs = $limitEndsAtMs + $extraMinutes * 60_000;
+
+            if ($stopped && $stoppedAtMs !== null) {
+                $extraEndsAtMs = $stoppedAtMs > $limitEndsAtMs ? min($stoppedAtMs, $extraEndsAtMs) : null;
+            }
+        }
+
         return new self(
             status: $status,
             stopwatchStatus: $stopwatchStatus,
@@ -96,6 +135,8 @@ final readonly class RoundClock
             stoppedAtMs: $stoppedAtMs,
             endsAtMs: $endsAtMs,
             minutesLimit: $minutesLimit,
+            extraEndsAtMs: $extraEndsAtMs,
+            inExtraTime: $status === self::ENDED && $extraEndsAtMs !== null && $nowMs < $extraEndsAtMs,
         );
     }
 
@@ -123,6 +164,38 @@ final readonly class RoundClock
     }
 
     /**
+     * The time limit has passed and the extra time still runs (extra-time.md) - false without extra time
+     */
+    public function isInExtraTime(): bool
+    {
+        return $this->inExtraTime;
+    }
+
+    /**
+     * Over for everybody: ended, and no extra time runs any more - hasEnded() without extra time
+     */
+    public function isOverForEverybody(): bool
+    {
+        return $this->hasEnded() && $this->inExtraTime === false;
+    }
+
+    /**
+     * Until when anybody may still be puzzling: the end of the extra time, else the end (extra-time.md)
+     */
+    public function finalEndsAtMs(): null|int
+    {
+        return $this->extraEndsAtMs ?? $this->endsAtMs;
+    }
+
+    /**
+     * A moment after the time limit, inside the extra time (a finish there counts, marked "Extra time")
+     */
+    public function isInExtraTimeAt(int $momentMs): bool
+    {
+        return $this->extraEndsAtMs !== null && $this->endsAtMs !== null && $momentMs > $this->endsAtMs && $momentMs <= $this->extraEndsAtMs;
+    }
+
+    /**
      * Heartbeat answers carry it - a phone whose own state has another hash fetches the state again (README §5.3). It
      * changes only with a write: the organiser starts, schedules, cancels or ends the round, or changes its time limit.
      *
@@ -145,11 +218,13 @@ final readonly class RoundClock
     }
 
     /**
-     * @return array{status: self::WAITING|self::SCHEDULED|self::RUNNING|self::ENDED, startedAtMs: null|int, stoppedAtMs: null|int, endsAtMs: null|int, minutesLimit: int, stateHash: string}
+     * `extraEndsAtMs` only for a clock with extra time (extra-time.md) - every other answer stays as it was
+     *
+     * @return array{status: self::WAITING|self::SCHEDULED|self::RUNNING|self::ENDED, startedAtMs: null|int, stoppedAtMs: null|int, endsAtMs: null|int, minutesLimit: int, stateHash: string, extraEndsAtMs?: int}
      */
     public function toArray(): array
     {
-        return [
+        $clock = [
             'status' => $this->status,
             'startedAtMs' => $this->startedAtMs,
             'stoppedAtMs' => $this->stoppedAtMs,
@@ -157,5 +232,11 @@ final readonly class RoundClock
             'minutesLimit' => $this->minutesLimit,
             'stateHash' => $this->stateHash(),
         ];
+
+        if ($this->extraEndsAtMs !== null) {
+            $clock['extraEndsAtMs'] = $this->extraEndsAtMs;
+        }
+
+        return $clock;
     }
 }

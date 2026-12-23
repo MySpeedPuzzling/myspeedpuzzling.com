@@ -33,7 +33,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     private const array COPIED = [
         'camera_mode', 'confirmation', 'publishes_itself', 'asks_ready', 'unofficial_days', 'join_closes', 'detection_mode',
         'video_enabled', 'participants_see_each_other', 'studio_enabled', 'recording_enabled', 'unfinished_measure',
-        'missing_piece_rule', 'advance_access', 'advance_limit',
+        'missing_piece_rule', 'advance_access', 'advance_limit', 'extra_minutes',
     ];
 
     /** Follows from what is copied: true when the copy allows it, whatever the first event once did */
@@ -83,7 +83,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     {
         // Every column away from its default, so a forgotten one shows
         $this->database->executeStatement(
-            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, asks_ready = false, unofficial_days = 21,
+            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, asks_ready = false, unofficial_days = 21, extra_minutes = 15,
                 join_open = true, join_closes = 'round_end', detection_mode = 'shadow', video_enabled = true, participants_see_each_other = true,
                 studio_enabled = true, recording_enabled = true, unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s',
                 advance_access = 'link', advance_limit = 12, advance_ever_allowed = true, advance_token = 'TheAddressOfTheFirst', advance_from = '2031-04-28',

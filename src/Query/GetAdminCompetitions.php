@@ -293,6 +293,7 @@ SQL, ['id' => $id]);
          *     online_recording_enabled: null|bool,
          *     online_camera_mode: null|string,
          *     online_confirmation: null|string,
+         *     online_extra_minutes: null|int,
          * }> $roundRows
          */
         $roundRows = $this->database->fetchAllAssociative(<<<SQL
@@ -332,7 +333,8 @@ SELECT
     online.studio_enabled AS online_studio_enabled,
     online.recording_enabled AS online_recording_enabled,
     online.camera_mode AS online_camera_mode,
-    online.confirmation AS online_confirmation
+    online.confirmation AS online_confirmation,
+    online.extra_minutes AS online_extra_minutes
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id

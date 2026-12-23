@@ -5881,6 +5881,7 @@ round_registration:
         event_full: "Die Veranstaltung ist voll, daher kommst du bei jeder gewählten Runde auf die Warteliste. Wenn der Veranstalter dir einen Platz gibt, schicken wir dir eine E-Mail."
         save: "Speichern"
         hint: "Kreuze die Runden an, die du spielen möchtest."
+        hint_change: "Kreuze eine Runde an, um sie hinzuzufügen; nimm das Kreuz weg, um sie aufzugeben."
         place: "Ort"
         all_places: "Überall"
         rounds: "{1}1 Runde|[0,Inf[%count% Runden"

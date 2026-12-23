@@ -5938,6 +5938,7 @@ round_registration:
         event_full: "L'événement est complet : vous serez en liste d'attente pour chaque manche choisie. Si l'organisateur vous donne une place, nous vous enverrons un e-mail."
         save: "Enregistrer"
         hint: "Cochez les manches que vous voulez jouer."
+        hint_change: "Cochez une manche pour l'ajouter, décochez-la pour y renoncer."
         place: "Lieu"
         all_places: "Partout"
         rounds: "{1}1 manche|[0,Inf[%count% manches"

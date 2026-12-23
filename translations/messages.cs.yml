@@ -5947,6 +5947,7 @@ round_registration:
         event_full: "Událost je plná, takže budeš na čekací listině každého kola, které si vybereš. Když ti organizátor dá místo, pošleme ti e-mail."
         save: "Uložit"
         hint: "Zaškrtni kola, která chceš hrát."
+        hint_change: "Zaškrtni kolo, které chceš přidat, a odškrtni to, kterého se vzdáváš."
         place: "Místo konání"
         all_places: "Všude"
         rounds: "{1}1 kolo|[2,4]%count% kola|[0,Inf[%count% kol"

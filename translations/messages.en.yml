@@ -6433,6 +6433,7 @@ round_registration:
         event_full: "The event is full, so you will be on the waitlist of every round you choose. If the organiser gives you a place, we will e-mail you."
         save: "Save"
         hint: "Tick the rounds you want to play."
+        hint_change: "Tick a round to add it, untick it to give it up."
         place: "Place"
         all_places: "Everywhere"
         rounds: "{1}1 round|[0,Inf[%count% rounds"

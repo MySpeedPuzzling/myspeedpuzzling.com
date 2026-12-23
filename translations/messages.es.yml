@@ -5882,6 +5882,7 @@ round_registration:
         event_full: "El evento está completo, así que estarás en la lista de espera de cada ronda que elijas. Si el organizador te da una plaza, te enviaremos un correo."
         save: "Guardar"
         hint: "Marca las rondas que quieres jugar."
+        hint_change: "Marca una ronda para añadirla y desmárcala para renunciar a ella."
         place: "Lugar"
         all_places: "En todas partes"
         rounds: "{1}1 ronda|[0,Inf[%count% rondas"

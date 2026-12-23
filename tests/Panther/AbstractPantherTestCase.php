@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Panther;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\WebDriverBy;
-use Facebook\WebDriver\WebDriverExpectedCondition;
 use Symfony\Component\Panther\Client;
 use Symfony\Component\Panther\PantherTestCase;
 
@@ -95,12 +94,15 @@ abstract class AbstractPantherTestCase extends PantherTestCase
     }
 
     /**
-     * Says yes to the browser's own question ("Remove it from …?") that a removal asks first.
+     * Says yes to the site's own question ("Remove it from …?", assets/question.js) that a removal asks first.
      */
     protected static function acceptQuestion(Client $client): void
     {
-        $client->wait()->until(WebDriverExpectedCondition::alertIsPresent());
-        $client->switchTo()->alert()->accept();
+        $client->waitForVisibility('#question [data-question-yes]');
+        // A click in its first moment is taken for the second half of a double click (isJustOpened())
+        usleep(600000);
+        $client->getCrawler()->filter('#question [data-question-yes]')->click();
+        $client->waitForInvisibility('#question');
     }
 
     /**

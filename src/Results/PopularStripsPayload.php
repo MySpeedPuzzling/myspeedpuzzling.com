@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\PopularChipKind;
 
 /**
- * The cached strips (`popular_strips_v3`: Trending, At events this week), computed with the week ranking - more items
+ * The cached strips (`popular_strips_v4`: Trending, At events this week), computed with the week ranking - more items
  * than shown, so the read-time guard dropping one and Trending skipping the list's first rows still fill the strip.
  * Read through PopularPuzzles into PopularStrips.
  */

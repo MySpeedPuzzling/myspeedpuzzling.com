@@ -3,7 +3,7 @@
 {#
     The organization page (docs/features/organizations/README.md "Organization page", owner: workstream A): the shared
     header (logo, name, kind · flag + region · short name, Follow, Website, social links, ⋯ for its team), About,
-    "Coming up" (the series page's rows), "What we run" (a card per series, then the coming one-time events), "Past" by
+    "Our puzzles" (its collections), "Coming up" (the series page's rows), "What we run" (a card per series, then the coming one-time events), "Past" by
     year. No public team list (D19). Phones first: one column; from 992 px "What we run" moves to a side column.
     Variables: organization (OrganizationDetail), page (OrganizationPage), can_manage, manage (ManageRef), draft_state
     (null|DraftState - only its team ever gets a draft's page), show_menu.
@@ -43,20 +43,24 @@
         {{ include('event_parts/_draft_banner.html.twig', {draft_state: draft_state}) }}
         {{ include('organization/_header.html.twig') }}{% if organization.leagues is not empty %}<div class="mt-3">{{ include('league/_links.html.twig', {leagues: organization.leagues}, with_context = false) }}</div>{% endif %}
 
-        <div class="ev-org-body{{ organization.about ? ' ev-org-body-about' }}{{ page.seriesCards is not empty or page.eventCards is not empty ? ' ev-org-body-run' }}">
-            {% if organization.about %}
-                <section class="ev-detail-section ev-org-about" aria-labelledby="org-about-title" data-org-about>
-                    <h2 class="ev-detail-section-title" id="org-about-title">{{ 'organization_page.about'|trans }}</h2>
-                    <p class="ev-org-about-text">{{ organization.about|nl2br }}</p>
-                </section>
+        {# About and the collections are one block on the wide page's grid: the description, then the shelf right under it #}
+        {% set collections = collections|default([]) %}
+        <div class="ev-org-body{{ organization.about or collections is not empty ? ' ev-org-body-intro' }}{{ page.seriesCards is not empty or page.eventCards is not empty ? ' ev-org-body-run' }}">
+            {% if organization.about or collections is not empty %}
+                <div class="ev-org-intro">
+                    {% if organization.about %}
+                        <section class="ev-detail-section" aria-labelledby="org-about-title" data-org-about>
+                            <h2 class="ev-detail-section-title" id="org-about-title">{{ 'organization_page.about'|trans }}</h2>
+                            <p class="ev-org-about-text">{{ organization.about|nl2br }}</p>
+                        </section>
+                    {% endif %}
+                    {{ include('organization/_collections.html.twig', {collections: collections, is_team: is_collection_team|default(false)}, with_context = false) }}
+                </div>
             {% endif %}
             {{ include('organization/_coming_up.html.twig') }}
             {{ include('organization/_what_we_run.html.twig') }}
             {{ include('organization/_past.html.twig') }}
         </div>
-
-        {{ include('organization/_collections.html.twig', {collections: collections|default([]), is_team: is_collection_team|default(false)}, with_context = false) }}
-
         {{ include('event_parts/_manage_menu_host.html.twig', {show_menu: show_menu}) }}
     </div>
 {% endblock %}

@@ -13,6 +13,8 @@
 {# The holder's own page: never an organization's collection - there the holder is one of the team (O3) #}
 {% set own_collection_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and organization is null %}
 {% set is_team = is_team|default(false) %}
+{# The team, or a librarian of this very collection (O23) #}
+{% set looks_after = looks_after|default(false) %}
 {% set can_select = own_collection_page and logged_user.profile.activeMembership %}
 {# "Add to event…" is free: an owner with an event to add to ticks puzzles without a membership, with that as the only action
    (docs/features/collections/event-collections.md) #}
@@ -27,7 +29,10 @@
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
      {% endif %}>
-    {% if organization is not null %}
+    {% if organization is not null and looks_after and not is_team %}
+        {# A librarian comes from their own library #}
+        {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: logged_user.profile.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
+    {% elseif organization is not null %}
         {% include '_return_back_button.html.twig' with {fallbackUrl: path('organization_detail', {slug: organization.slug}), fallbackTitle: organization.name} %}
     {% else %}
         {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
@@ -76,14 +81,19 @@
                         <span class="text-muted px-2">•</span>
                     {% endif %}
                 {% endif %}
-                {% if collection.collectionId is not null and collection.type is not null and not (own_collection_page and collection.countsAsOwned) %}
-                    {# The type in words, never by colour alone #}
+                {% if collection.collectionId is not null and collection.type is not null and organization is null and not (own_collection_page and collection.countsAsOwned) %}
+                    {# The type in words, never by colour alone - an organization's collection says whose it is instead #}
                     <span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>
                     <span class="text-muted px-2">•</span>
                 {% endif %}
+                {% if organization is not null %}<span class="text-nowrap">{% endif %}
                 {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
+                {% if organization is not null %}</span>{% endif %}
             </p>
+            {% if looks_after %}
+                {{ include('organization_collection/_who_looks_after.html.twig', {collection_id: collection.collectionId, viewer_id: logged_user.profile.playerId, is_team: is_team, librarian_count: librarian_count|default(0)}, with_context = false) }}
+            {% endif %}
             {% if own_collection_page and collection.collectionId is not null and collection.countsAsOwned and logged_user.profile.activeMembership %}
                 {# A quiet line for the owner: an existing collection counts as their own puzzles - the type can say otherwise #}
                 <p class="text-muted mb-0 small" data-testid="collection-counts-as-yours">
@@ -108,7 +118,7 @@
                 </a>
             {% endif %}
             {% if organization is not null %}
-                {{ include('organization_collection/_team_actions.html.twig', {collection: collection, organization: organization, is_team: is_team, asks_club: asks_club|default(false), items: items}, with_context = false) }}
+                {{ include('organization_collection/_team_actions.html.twig', {collection: collection, organization: organization, is_team: is_team, looks_after: looks_after, asks_club: asks_club|default(false), is_guest: logged_user.profile is null, items: items}, with_context = false) }}
             {% endif %}
             {% if own_collection_page and collection.visibility.value == 'public' %}
                 {% if collection.collectionId %}
@@ -157,6 +167,10 @@
         </div>
     </div>
 
+    {% if organization is not null and logged_user.profile is not null %}
+        {# What a loan or a return did, for screen readers - organization_loan_controller.js #}
+        <div id="organization-collection-status" class="visually-hidden" role="status"></div>
+    {% endif %}
 
     {% if collection and collection.description %}
         <p class="small">
@@ -225,10 +239,11 @@
                 {% set box = box_of[item.puzzleId] ?? null %}
                 {% if box is not null and box.boxId not in boxes_shown %}
                     {% set boxes_shown = boxes_shown|merge([box.boxId]) %}
+                    {# `lent`: on an organization's collection its loans, never the holder's own lists (organization-collections.md O13) #}
                     {{ include('collections/_box_card.html.twig', {
                         box: box,
                         solved_statuses: own_collection_page ? puzzle_statuses : viewer_puzzle_statuses|default(null),
-                        lent: own_collection_page or is_team ? box.puzzleIds|filter(id => id in puzzle_statuses.lent)|length : null,
+                        lent: looks_after ? box.puzzleIds|filter(id => club_loans[id] is defined)|length : (own_collection_page ? box.puzzleIds|filter(id => id in puzzle_statuses.lent)|length : null),
                         selectable: can_tick,
                     }, with_context = false) }}
                 {% endif %}
@@ -241,7 +256,7 @@
                     puzzle_statuses: puzzle_statuses,
                     logged_user: logged_user,
                     isOwnProfile: own_collection_page,
-                    team_lends: is_team ? organization : null,
+                    team_lends: looks_after ? organization : null,
                     asks_club: asks_club|default(false) ? organization : null,
                     viewer_puzzle_statuses: viewer_puzzle_statuses,
                     borrowable: borrowable|default(null),
@@ -268,6 +283,10 @@
         </div>
     {% endif %}
     </div>
+
+    {% if looks_after %}
+        {{ include('organization_collection/_lent_off_the_list.html.twig', {loans: lent_off_the_list|default([]), collection_id: collection.collectionId}, with_context = false) }}
+    {% endif %}
 
     {# To do and Ordered: what is finished, for the owner alone - the component asks who is looking #}
     {% if own_collection_page %}

@@ -48,7 +48,7 @@ final class RevertPuzzleMergeRequestController extends AbstractController
         $mergeRequest = $this->getPuzzleMergeRequests->byId($id) ?? throw new PuzzleMergeRequestNotFound();
 
         if ($mergeRequest->finalMergedPuzzleId === null) {
-            $this->addFlash('error', 'Only an approved merge can be reverted.');
+            $this->addFlash('danger', 'Only an approved merge can be reverted.');
 
             return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id]);
         }
@@ -63,7 +63,7 @@ final class RevertPuzzleMergeRequestController extends AbstractController
                 note: $note !== '' ? $note : null,
             ));
         } catch (InvalidPuzzleValues $refusal) {
-            $this->addFlash('error', $refusal->getMessage());
+            $this->addFlash('danger', $refusal->getMessage());
 
             return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id]);
         }

@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Value\PopularChipKind;
 use SpeedPuzzling\Web\Value\PopularWindow;
 
 /**
- * The cached ranking of one window (`popular_puzzles_v3_week` / `_month`), fully hydrated like All time's `initial_puzzles_v7`.
+ * The cached ranking of one window (`popular_puzzles_v4_week` / `_month`), fully hydrated like All time's `initial_puzzles_v8`.
  * `previousRanks`: the places the rows had in the previous window of the same length (the movement) - only the rows' own
  * puzzles, so the payload names no puzzle the ranking does not.
  * Never rendered as it is: PopularPuzzles reads it through the read-time guard into a PopularPuzzlesList. The event

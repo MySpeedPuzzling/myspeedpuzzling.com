@@ -1,0 +1,6 @@
+{# A puzzle taken off an organization's collection while it was out came back: the place below the list is drawn again
+   (organization-collections.md O24). Variables: loans (list of ClubLoanOffTheList), collection_id, message, type (of the toast) #}
+<turbo-stream action="replace" target="organization-collection-off-the-list">
+    <template>{{ include('organization_collection/_lent_off_the_list.html.twig', {loans: loans, collection_id: collection_id, message: message}, with_context = false) }}</template>
+</turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message, type: type|default('success')}, with_context = false) }}

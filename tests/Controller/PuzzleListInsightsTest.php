@@ -120,7 +120,7 @@ final class PuzzleListInsightsTest extends WebTestCase
         }
     }
 
-    public function testNonMemberSeesLockedIconsAndNoChips(): void
+    public function testNonMemberSeesNoDifficultyInAList(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -128,21 +128,23 @@ final class PuzzleListInsightsTest extends WebTestCase
         // His own collection (9 items, so the filters are there) ...
         $crawler = $browser->request('GET', '/en/puzzle-collection/' . PlayerFixture::PLAYER_REGULAR);
         $this->assertResponseIsSuccessful();
-        $this->assertLockedWithoutChips($crawler);
+        $this->assertNoDifficultyAtAll($crawler);
 
         // ... and a member's public collection: the viewer's membership decides
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         $this->assertResponseIsSuccessful();
-        $this->assertLockedWithoutChips($crawler);
+        $this->assertNoDifficultyAtAll($crawler);
     }
 
-    public function testGuestSeesLockedIconsAndNoChips(): void
+    public function testGuestSeesNoDifficultyInAList(): void
     {
         $browser = self::createClient();
 
-        $crawler = $browser->request('GET', '/en/puzzle-collection/' . self::STRIPE);
-        $this->assertResponseIsSuccessful();
-        $this->assertLockedWithoutChips($crawler);
+        foreach (['/en/puzzle-collection/' . self::STRIPE, '/en/sell-swap-list/' . self::STRIPE] as $url) {
+            $crawler = $browser->request('GET', $url);
+            $this->assertResponseIsSuccessful();
+            $this->assertNoDifficultyAtAll($crawler);
+        }
     }
 
     public function testQueriesDoNotGrowWithTheList(): void
@@ -190,12 +192,10 @@ final class PuzzleListInsightsTest extends WebTestCase
         }
     }
 
-    private function assertLockedWithoutChips(Crawler $crawler): void
+    private function assertNoDifficultyAtAll(Crawler $crawler): void
     {
         self::assertGreaterThan(0, $crawler->filter('.puzzle-solved-times')->count());
-        self::assertGreaterThan(0, $this->icons($crawler, 'diff-locked')->count());
-        self::assertCount($this->icons($crawler)->count(), $this->icons($crawler, 'diff-locked'));
-        self::assertSame('#membersExclusiveModal', $this->icons($crawler, 'diff-locked')->closest('svg')?->attr('data-bs-target'));
+        self::assertCount(0, $this->icons($crawler), 'No tier and no lock in its place');
         self::assertCount(0, $crawler->filter('[data-difficulty-tier]'));
         self::assertCount(0, $crawler->filter('[data-difficulty-score]'));
         self::assertCount(0, $crawler->filter('input[data-collection-filter-target="difficultyTier"]'));

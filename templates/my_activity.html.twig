@@ -32,15 +32,20 @@
                     </a>
                 {% endif %}
 
-                <div class="btn-group flex-grow-1" role="group" aria-label="{{ 'my_activity.length_label'|trans }}">
-                    {% for length_value, length_period in lengths %}
-                        <a class="btn btn-sm {{ length_value == length ? 'btn-primary' : 'btn-outline-primary' }} my-activity-length"
-                           href="{{ path('my_activity', {period: length_period.key}) }}"
-                           {% if length_value == length %}aria-current="page"{% endif %}>
-                            {{ ('my_activity.length.' ~ length_value)|trans }}
-                        </a>
-                    {% endfor %}
-                </div>
+                {% set length_options = [] %}
+                {% for length_value, length_period in lengths %}
+                    {% set length_options = length_options|merge([{
+                        label: ('my_activity.length.' ~ length_value)|trans,
+                        selected: length_value == length,
+                        href: path('my_activity', {period: length_period.key}),
+                    }]) %}
+                {% endfor %}
+                {{ include('_seg_switch.html.twig', {
+                    label: 'my_activity.length_label'|trans,
+                    class: 'flex-grow-1',
+                    chosen: {'aria-current': 'page'},
+                    options: length_options,
+                }, with_context = false) }}
 
                 {% if next_period %}
                     <a class="btn btn-icon btn-outline-secondary" href="{{ path('my_activity', {period: next_period.key}) }}" rel="next" data-testid="my-activity-next">

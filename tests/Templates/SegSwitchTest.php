@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Templates;
+
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Twig\Environment;
+
+/**
+ * templates/_seg_switch.html.twig, the only markup of "one of a few" (docs/design-system/README.md): links, buttons,
+ * radio buttons and tabs with the page's own hooks, the chosen one told to screen readers, a look per platform
+ */
+final class SegSwitchTest extends KernelTestCase
+{
+    private const string ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: []';
+
+    public function testLinksWithCountsAndHooks(): void
+    {
+        $switch = $this->render([
+            'label' => 'Period',
+            'class' => 'my-place',
+            'attributes' => ['data-testid' => 'my-switch'],
+            'chosen' => ['aria-current' => 'true', 'class' => ['active']],
+            'option_class' => 'my-option',
+            'options' => [
+                ['label' => 'A & <b>', 'selected' => true, 'href' => '/en?a=1&b=2', 'count' => 1234, 'attributes' => ['data-period' => 'week']],
+                ['label' => 'Month', 'selected' => false, 'href' => '/en', 'count' => 0, 'attributes' => ['rel' => null]],
+            ],
+        ]);
+
+        self::assertCount(1, $switch->filter('div.seg-switch.my-place[role="group"][aria-label="Period"][data-testid="my-switch"]'));
+        self::assertCount(0, $switch->filter('.seg-switch--android, .seg-switch--fit, .seg-switch--icons'));
+
+        $chosen = $switch->filter('a.seg-switch-option.my-option.active[aria-current="true"][data-period="week"]');
+        self::assertSame('A & <b> 1,234', $chosen->text());
+        self::assertSame('/en?a=1&b=2', $chosen->attr('href'));
+
+        $other = $switch->filter('a.seg-switch-option.my-option:not(.active):not([aria-current]):not([rel])');
+        self::assertSame('Month 0', $other->text());
+    }
+
+    public function testButtonsAndTabsSayTheirStateOnEveryOption(): void
+    {
+        $switch = $this->render([
+            'role' => 'tablist',
+            'fit' => true,
+            'chosen' => ['aria-selected' => 'true', 'tabindex' => '0'],
+            'other' => ['aria-selected' => 'false', 'tabindex' => '-1'],
+            'options' => [
+                ['label' => 'One', 'selected' => false, 'attributes' => ['role' => 'tab']],
+                ['label' => 'Two', 'selected' => true, 'attributes' => ['role' => 'tab']],
+                ['label' => 'Three', 'selected' => false, 'disabled' => true, 'attributes' => ['role' => 'tab']],
+            ],
+        ]);
+
+        self::assertCount(1, $switch->filter('.seg-switch--fit[role="tablist"]'));
+        self::assertSame('Two', $switch->filter('button[type="button"][role="tab"][aria-selected="true"][tabindex="0"]')->text());
+        self::assertCount(2, $switch->filter('button[role="tab"][aria-selected="false"][tabindex="-1"]'));
+        self::assertSame('Three', $switch->filter('button[disabled]')->text());
+    }
+
+    public function testRadioButtonsOfAFormAndANavWithAnOptionThatLeadsNowhere(): void
+    {
+        $radios = $this->render([
+            'options' => [
+                ['label' => 'All time', 'selected' => false, 'input' => ['name' => 'period', 'id' => 'p-all', 'value' => '']],
+                ['label' => 'This month', 'selected' => true, 'input' => ['name' => 'period', 'id' => 'p-month', 'value' => 'month'], 'attributes' => ['data-action' => 'x#y']],
+            ],
+        ]);
+
+        self::assertCount(2, $radios->filter('input.btn-check[type="radio"][name="period"]'));
+        self::assertCount(1, $radios->filter('input[checked]'));
+        self::assertCount(1, $radios->filter('input#p-month[value="month"][checked][data-action="x#y"] + label.seg-switch-option[for="p-month"]'));
+        self::assertCount(1, $radios->filter('input#p-all[value=""]'));
+
+        $nav = $this->render([
+            'tag' => 'nav',
+            'chosen' => ['aria-current' => 'page'],
+            'options' => [
+                ['label' => 'Hardest', 'selected' => true, 'tag' => 'span'],
+                ['label' => 'Easiest', 'selected' => false, 'href' => '/en'],
+            ],
+        ]);
+
+        self::assertCount(1, $nav->filter('nav.seg-switch:not([role]) > span[aria-current="page"]'));
+    }
+
+    public function testIconsStandAboveTheWordsAndAndroidGetsItsOwnLook(): void
+    {
+        $switch = $this->render([
+            'options' => [
+                ['label' => 'Solo', 'selected' => true, 'icon' => 'one'],
+                ['label' => 'Pair', 'selected' => false, 'icon' => 'pair'],
+            ],
+        ], self::ANDROID);
+
+        self::assertCount(1, $switch->filter('.seg-switch--icons.seg-switch--android'));
+        self::assertCount(2, $switch->filter('.seg-switch-option > .own-icon'));
+    }
+
+    /**
+     * @param array<string, mixed> $variables
+     */
+    private function render(array $variables, string $userAgent = ''): Crawler
+    {
+        self::bootKernel();
+        $request = Request::create('/en', server: ['HTTP_USER_AGENT' => $userAgent]);
+        $request->setLocale('en');
+        self::getContainer()->get(RequestStack::class)->push($request);
+
+        return new Crawler(self::getContainer()->get(Environment::class)->render('_seg_switch.html.twig', $variables));
+    }
+}

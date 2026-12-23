@@ -442,14 +442,14 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::seedPopularWeek();
 
         $crawler = $this->browser->request('GET', '/en/puzzle');
-        self::assertCount(1, $crawler->filter('.popular-switch-web.btn-group .btn.active[aria-current="true"][data-period="week"]'));
+        self::assertCount(1, $crawler->filter('.seg-switch.popular-switch:not(.seg-switch--android) .popular-switch-option.active[aria-current="true"][data-period="week"]'));
 
         $crawler = $this->browser->request('GET', '/en/puzzle', server: ['HTTP_USER_AGENT' => self::IOS]);
-        self::assertCount(1, $crawler->filter('.popular-switch-ios .popular-switch-option.active[data-period="week"]'));
+        self::assertCount(1, $crawler->filter('.seg-switch.popular-switch:not(.seg-switch--android) .popular-switch-option.active[data-period="week"]'));
         self::assertCount(0, $crawler->filter('.popular-switch .btn'));
 
         $crawler = $this->browser->request('GET', '/en/puzzle', server: ['HTTP_USER_AGENT' => self::ANDROID]);
-        self::assertCount(1, $crawler->filter('.popular-switch-android .popular-switch-option.active[data-period="week"] .popular-switch-check'));
+        self::assertCount(1, $crawler->filter('.seg-switch--android.popular-switch .popular-switch-option.active[data-period="week"]'));
     }
 
     /**

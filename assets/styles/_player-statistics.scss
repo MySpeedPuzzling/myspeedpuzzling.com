@@ -26,36 +26,6 @@ $pstats-soft: #fff0f0;
     margin-bottom: .75rem;
 }
 
-.pstats-segmented {
-    display: inline-flex;
-    padding: .1875rem;
-    border-radius: 999px;
-    background: $pstats-track;
-}
-
-.pstats-segmented__option {
-    min-height: 32px;
-    padding: 0 .75rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: $pstats-ink-2;
-    font-size: .8125rem;
-    font-weight: $font-weight-medium;
-    white-space: nowrap;
-
-    &.is-active {
-        background: $white;
-        box-shadow: $box-shadow-sm;
-        color: $pstats-ink;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 1px;
-    }
-}
-
 .pstats-stepper {
     display: inline-flex;
     align-items: center;

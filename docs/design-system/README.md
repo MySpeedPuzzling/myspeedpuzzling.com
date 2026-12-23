@@ -135,6 +135,18 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
   padding, weight and place stay as walked, also in the Android app (`$btn-sizes-kept` in `components/_buttons.scss`)
 - No heavy shadows on buttons
 
+### One of a few (the switch)
+
+A small set of choices where exactly one is on (This week / This month / All time). **One template,
+`templates/_seg_switch.html.twig`** (inputs in its head comment), one stylesheet, `assets/styles/_seg-switch.scss`; no page
+writes this markup or a look of its own. It carries what the page needs: links, buttons, radio buttons or tabs, counts, hooks.
+
+- **Web and iPhone app**: a grey round track, the chosen one a white plate with a coral edge (`$shadow-chosen`)
+- **Android app**: separate segments with a small gap, the chosen one round, tinted, with the same edge
+- On a phone it takes the whole line, `fit: true` keeps it as wide as its words. Words wrap when they must, they are never cut.
+- The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-selected`, a checked radio), so a
+  controller changes the attribute and nothing else
+
 ### Badges & Pills
 
 - **Competition badges**: Coral-salmon background, white text, rounded pill shape, small diamond/heart icon prefix (e.g., "WJPC 2024", "Australia National 2024")

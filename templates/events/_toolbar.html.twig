@@ -20,10 +20,19 @@
         </button>
     </form>
     <div class="ev-toolbar-row">
-        <div class="ev-view-switch" role="group" aria-label="{{ 'events_page.view.label'|trans }}">
-            <a class="ev-view-option" href="{{ path('events', view_keep) }}" data-ev-view="list" data-action="events-page#chooseView" aria-current="{{ view.value == 'list' ? 'true' : 'false' }}">{{ 'events_page.view.list'|trans }}</a>
-            <a class="ev-view-option" href="{{ path('events', view_keep|merge({view: 'calendar'})) }}" data-ev-view="calendar" data-action="events-page#chooseView" aria-current="{{ view.value == 'calendar' ? 'true' : 'false' }}">{{ 'events_page.view.calendar'|trans }}</a>
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'events_page.view.label'|trans,
+            class: 'ev-view-switch',
+            fit: true,
+            chosen: {'aria-current': 'true'},
+            other: {'aria-current': 'false'},
+            options: ['list', 'calendar']|map(view_key => {
+                label: ('events_page.view.' ~ view_key)|trans,
+                selected: view.value == view_key,
+                href: path('events', view_key == 'calendar' ? view_keep|merge({view: 'calendar'}) : view_keep),
+                attributes: {'data-ev-view': view_key, 'data-action': 'events-page#chooseView'},
+            }),
+        }, with_context = false) }}
         <nav class="ev-chips" aria-label="{{ 'events_page.scope.label'|trans }}" data-events-page-target="chips">
             <a class="ev-chip" href="{{ path('events', keep) }}" data-ev-scope="all" data-ev-name="{{ 'events_page.scope.everywhere'|trans }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == 'all' ? 'true' : 'false' }}">
                 {{- 'events_page.scope.everywhere'|trans }}{% if page.everywhereUpcoming > 0 %} <span class="ev-chip-n">{{ page.everywhereUpcoming }}</span>{% endif -%}

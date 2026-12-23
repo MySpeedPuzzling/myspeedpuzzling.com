@@ -56,6 +56,13 @@ $players-countries-down: #9a4622;
     .players-section-title {
         margin-bottom: 0;
     }
+
+    // Three longer labels take the phone's whole line
+    > .seg-switch {
+        @include media-breakpoint-down(md) {
+            flex: 1 1 100%;
+        }
+    }
 }
 
 .players-tiles {

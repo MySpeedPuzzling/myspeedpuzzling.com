@@ -15,28 +15,30 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 /**
- * What a person asked for in one round of an event where people choose their rounds
- * (docs/features/competitions-management/registration.md "Per round"). It never says who plays the round: a place is a
- * CompetitionParticipantRound, and whoever waits has none - so nothing that reads the entries can show them. The two are
- * read together by RoundRegistrationState.
+ * What is noted of a person and one round where people choose their rounds (docs/features/competitions-management/
+ * registration.md "Per round"): that they asked for it, that they wait for it, that they paid, that they are here. Each is
+ * a fact of its own and none overwrites another. Whether they have a place is not said here: a place is a
+ * CompetitionParticipantRound, and whoever waits has none - so nothing that reads the entries can show them. What the
+ * facts mean together is told by GetRoundRegistrations.
  */
 #[Entity]
 #[UniqueConstraint(name: 'competition_round_registration_unique', columns: ['participant_id', 'round_id'])]
 class CompetitionRoundRegistration
 {
-    // Null = cancelled; the row stays for the organiser's record of a payment
-    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-    #[Column(type: Types::STRING, length: 20, nullable: true, enumType: RegistrationStatus::class)]
-    public null|RegistrationStatus $status = null;
-
-    // When the person asked for the round themselves - null = the organiser put them there
+    // When the person asked for the round themselves - null = the organiser put them there, or they gave it back
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $registeredAt = null;
 
+    // Their turn in the round's queue. A place they get another way than from the organiser's "Give a place" leaves it: it
+    // rests under the place, and they wait again when the place is taken back
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $waitingSince = null;
+
+    // One payment for one round. It stays here also without the place; what it pays for then: RoundPayments
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $paidAt = null;
@@ -60,48 +62,55 @@ class CompetitionRoundRegistration
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public CompetitionParticipant $participant,
-        #[Immutable]
+        // Null = a payment only: its round was deleted, or it was noted before they had any
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
-        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
-        public CompetitionRound $round,
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|CompetitionRound $round,
     ) {
     }
 
     /**
-     * The person asks for the round (again): a fresh registration at the end of the queue, not paid, not checked in - when it
-     * was paid before stays, the organiser's record of a payment they hold (like CompetitionParticipant::register()).
+     * The person asks for the round (again), with a place or a turn in the queue
      */
-    public function register(bool $waitlisted, null|CompetitionDivision $division, DateTimeImmutable $at): void
+    public function askFor(bool $waits, null|CompetitionDivision $division, DateTimeImmutable $at): void
     {
-        $this->status = $waitlisted ? RegistrationStatus::Waitlisted : RegistrationStatus::Reserved;
-        $this->division = $division;
         $this->registeredAt = $at;
+        $this->waitingSince = $waits ? $at : null;
+        $this->division = $division;
         $this->checkedInAt = null;
     }
 
-    /** The wait is over for good: the caller makes the entry */
-    public function givePlace(): void
+    /** Put on the round's waitlist by the event's own (RoundRegistrations::takeOverFromEvent()) */
+    public function waitSince(DateTimeImmutable $since, null|CompetitionDivision $division): void
     {
-        if ($this->status === RegistrationStatus::Waitlisted) {
-            $this->status = RegistrationStatus::Reserved;
-        }
-    }
-
-    public function cancel(): void
-    {
-        $this->status = null;
+        $this->registeredAt ??= $since;
+        $this->waitingSince = $since;
+        $this->division ??= $division;
         $this->checkedInAt = null;
     }
 
-    public function markPaid(DateTimeImmutable $at): void
+    /** For good: the organiser gives the place, or nobody waits for rounds any more */
+    public function endWait(): void
     {
-        $this->status = RegistrationStatus::Paid;
-        $this->paidAt = $at;
+        $this->waitingSince = null;
     }
 
-    public function unmarkPaid(): void
+    /** They give the round back - not what they paid: a payment goes by takePaymentBack() only */
+    public function giveBack(): void
     {
-        $this->status = RegistrationStatus::Reserved;
+        $this->registeredAt = null;
+        $this->waitingSince = null;
+        $this->checkedInAt = null;
+    }
+
+    public function pay(DateTimeImmutable $at): void
+    {
+        $this->paidAt ??= $at;
+    }
+
+    public function takePaymentBack(): void
+    {
         $this->paidAt = null;
     }
 
@@ -115,38 +124,29 @@ class CompetitionRoundRegistration
         $this->checkedInAt = null;
     }
 
-    /** The payment is for another round of the person now, or for the event (RoundRegistrations) - nothing is left of it here */
-    public function movePaymentAway(): void
-    {
-        $this->status = null;
-        $this->paidAt = null;
-    }
-
     /**
-     * The same person goes on with another row (RoundRegistrations::moveOwnChoices()): what they had on the old one comes
-     * to this one - the earlier turn in the queue, a payment never lost
+     * The same person goes on with this row instead of the old one (RoundRegistrations::moveOwnChoices()): the earlier turn
+     * in the queue, the division and the check-in come along. What they paid is moved apart from it.
      */
-    public function takeOver(self $old, bool $hasPlace): void
+    public function takeOver(self $old): void
     {
-        if ($this->status !== RegistrationStatus::Paid) {
-            $this->status = match (true) {
-                $old->status === RegistrationStatus::Paid => RegistrationStatus::Paid,
-                $hasPlace => RegistrationStatus::Reserved,
-                default => RegistrationStatus::Waitlisted,
-            };
-            $this->paidAt = $old->status === RegistrationStatus::Paid ? $old->paidAt : $this->paidAt;
-        }
-
-        $this->registeredAt = min($this->registeredAt ?? $old->registeredAt, $old->registeredAt);
+        $this->registeredAt = self::earlier($this->registeredAt, $old->registeredAt);
+        $this->waitingSince = self::earlier($this->waitingSince, $old->waitingSince);
         $this->division ??= $old->division;
         $this->checkedInAt ??= $old->checkedInAt;
-        $old->status = null;
-        $old->paidAt = null;
-        $old->checkedInAt = null;
+        $old->giveBack();
     }
 
-    public function wasAskedForByThePerson(): bool
+    /** The round is being deleted: only the payment is left */
+    public function letGoOfTheRound(): void
     {
-        return $this->registeredAt !== null;
+        $this->giveBack();
+        $this->round = null;
+        $this->division = null;
+    }
+
+    private static function earlier(null|DateTimeImmutable $one, null|DateTimeImmutable $other): null|DateTimeImmutable
+    {
+        return $one === null || $other === null ? $one ?? $other : min($one, $other);
     }
 }

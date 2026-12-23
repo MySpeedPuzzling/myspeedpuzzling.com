@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
-use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
@@ -70,7 +69,7 @@ final class RoundRegistrationTest extends RoundRegistrationTestCase
         // The place is free, but a third person does not overtake the one who waits
         $this->choose(PlayerFixture::PLAYER_WITH_FAVORITES, [self::FIRST]);
         self::assertSame([self::FIRST => 'waitlisted #2'], $this->roundsOf(PlayerFixture::PLAYER_WITH_FAVORITES));
-        self::assertTrue($this->rounds()[self::FIRST]->hasPlaceToGive());
+        self::assertFalse($this->rounds()[self::FIRST]->hasNoFreePlace());
 
         $this->manage(PlayerFixture::PLAYER_ADMIN, RoundRegistrationAction::GivePlace, self::FIRST);
         self::assertSame([self::FIRST => 'reserved'], $this->roundsOf(PlayerFixture::PLAYER_ADMIN));
@@ -105,7 +104,7 @@ final class RoundRegistrationTest extends RoundRegistrationTestCase
         $this->manage(PlayerFixture::PLAYER_REGULAR, RoundRegistrationAction::CheckIn, self::SECOND);
         self::assertSame([self::FIRST => 'paid', self::SECOND => 'reserved'], $this->roundsOf(PlayerFixture::PLAYER_REGULAR));
 
-        $places = self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->rowOf(PlayerFixture::PLAYER_REGULAR));
+        $places = $this->places($this->rowOf(PlayerFixture::PLAYER_REGULAR));
         self::assertNull($places[self::FIRST]->checkedInAt);
         self::assertNotNull($places[self::SECOND]->checkedInAt);
 
@@ -121,7 +120,7 @@ final class RoundRegistrationTest extends RoundRegistrationTestCase
 
         // A paid round goes only on an explicit yes
         $this->assertRefused(RoundRegistrationRefusal::Paid, new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [], [self::FIRST]));
-        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [], [self::FIRST], releasePaid: true));
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [], [self::FIRST], releasedPayments: $this->paymentIdsOf(PlayerFixture::PLAYER_REGULAR)));
         self::assertSame([self::SECOND => 'paid'], $this->roundsOf(PlayerFixture::PLAYER_REGULAR));
     }
 
@@ -212,7 +211,7 @@ final class RoundRegistrationTest extends RoundRegistrationTestCase
         $this->assertRefused(RoundRegistrationRefusal::DivisionMissing, new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [self::FIRST]));
         $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_REGULAR, [self::FIRST], divisionId: $division));
 
-        $places = self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->rowOf(PlayerFixture::PLAYER_REGULAR));
+        $places = $this->places($this->rowOf(PlayerFixture::PLAYER_REGULAR));
         self::assertSame('Juniors', $places[self::FIRST]->division);
         self::assertNull($places[self::SECOND]->division);
     }

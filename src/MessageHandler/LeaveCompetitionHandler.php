@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\PartnerListingClosedReason;
+use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -52,17 +54,27 @@ readonly final class LeaveCompetitionHandler
         $participantIds = $this->getCompetitionParticipants->getPlayerConnections($message->competitionId, $message->playerId);
         $player = $participantIds !== [] ? $this->playerRepository->get($message->playerId) : null;
 
-        foreach ($participantIds as $participantId) {
-            $participant = $this->participantRepository->get($participantId);
+        $participants = array_map($this->participantRepository->get(...), $participantIds);
+
+        foreach ($participants as $participant) {
+            if ($this->roundRegistrations->mayEnd($participant, $message->releasedPayments) === false) {
+                throw new RoundRegistrationRefused(RoundRegistrationRefusal::Paid);
+            }
+        }
+
+        foreach ($participants as $participant) {
+            $participantId = $participant->id->toString();
 
             // A row holding official results is the organiser's record - the player only lets go of it
             if ($participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
+                $this->roundRegistrations->endPayments($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
             } else {
                 if ($participant->competition->takesRegistrationsByRound()) {
-                    // What they registered for themselves is theirs to give back; the organiser's rounds of the row stay
-                    $this->roundRegistrations->releaseOwnChoices($participant, $this->clock->now());
+                    // What they registered for themselves is theirs to give back; the organiser's rounds of the row stay, and
+                    // so does what they paid for
+                    $this->roundRegistrations->releaseOwnChoices($participant, withPayments: false);
                 }
 
                 // Not going is no "this is not me" - the player may pick the name again (a refused pair is L2's "Not me")
@@ -113,7 +125,7 @@ readonly final class LeaveCompetitionHandler
         if ($participant->competition->takesRegistrationsByRound()) {
             // Rounds they chose on it would be second ones of theirs once they register. A paid one stays with the name for
             // the organiser to sort out - nobody asked about the payment here
-            $this->roundRegistrations->releaseOwnChoices($participant, $this->clock->now(), keepPaid: true);
+            $this->roundRegistrations->releaseOwnChoices($participant, withPayments: false);
         }
 
         $this->participantLinks->unlink($participant, ParticipantLinkAction::NotMe, $player, $this->clock->now());

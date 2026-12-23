@@ -603,8 +603,8 @@ final class SheetPlanRun
     /**
      * R1: the claimant's other active rows of the event let go of before the approved link - the rules of
      * CompetitionSelfJoin::releaseOtherParticipants(): their own self-joined row is removed unless it holds a result
-     * (then only unlinked), an organiser's row is only unlinked. Their own paid registration goes only on the yes they gave
-     * at the claim (`releases_own_registration`).
+     * (then only unlinked), an organiser's row is only unlinked. Their own paid registration - also of rounds they chose
+     * themselves on another name - goes only on the yes they gave at the claim (`releases_own_registration`).
      *
      * @param Request $request
      */
@@ -615,7 +615,7 @@ final class SheetPlanRun
                 continue;
             }
 
-            if ($other['selfJoined'] && isset($this->ownPaidRegistrations[$otherId]) && $request['releasesOwnRegistration'] === false) {
+            if (isset($this->ownPaidRegistrations[$otherId]) && $request['releasesOwnRegistration'] === false) {
                 return $this->refused($change, $index, 'claimant_registration_paid', ['name' => $other['name']]);
             }
         }

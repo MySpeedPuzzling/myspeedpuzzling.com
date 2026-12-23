@@ -210,13 +210,12 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         $before = self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST);
         self::assertNotNull($before);
 
-        // What the organiser is told first; the same person paid here and in another round loses this payment only
+        // What the organiser is told first
         $this->manage(self::FAVORITES, RoundRegistrationAction::GivePlaceAndMarkPaid, self::FIRST);
         $told = self::getContainer()->get(GetRoundRemovalRegistrations::class)->of(self::EVENT, self::FIRST);
         self::assertNotNull($told);
         self::assertSame([2, 2, 1], [$told->places, $told->waiting, $told->waitingOnlyHere]);
-        self::assertSame([$this->rowOf(self::REGULAR)], array_keys($told->paidKept));
-        self::assertSame([$this->rowOf(self::FAVORITES)], array_keys($told->paidLost));
+        self::assertEqualsCanonicalizing([$this->rowOf(self::REGULAR), $this->rowOf(self::FAVORITES)], array_keys($told->paid));
 
         try {
             $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT, confirmedRegistrationsHash: $before->hash()));
@@ -230,7 +229,8 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         self::assertSame('paid', $this->sheetRow($this->rowOf(self::REGULAR))->status->value);
         self::assertNotNull($this->database->fetchOne('SELECT deleted_at FROM competition_participant WHERE id = ?', [$this->rowOf(self::ADMIN)]), 'They waited for this round only');
         self::assertNull($this->database->fetchOne("SELECT deleted_at FROM competition_participant WHERE id = '018d0005-0000-0000-0000-0000000000e1'"));
-        self::assertSame([self::SECOND => 'reserved'], $this->roundsOf(self::FAVORITES));
+        self::assertSame(1, $this->paymentsOf($this->rowOf(self::REGULAR)));
+        self::assertSame([self::SECOND => 'paid'], $this->roundsOf(self::FAVORITES), 'The payment of the round that is gone pays for their other one');
     }
 
     /**
@@ -250,7 +250,7 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
     /**
      * Every other maker of an entry is held to the same by RoundEntryMakersTest
      */
-    public function testAPlaceMadeByARecordedResultEndsTheWait(): void
+    public function testAWaitRestsUnderAPlaceMadeByARecordedResult(): void
     {
         $this->byRound([new RoundPlaces(self::FIRST, 1, false)]);
         $this->choose(self::REGULAR, [self::FIRST]);
@@ -261,7 +261,7 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         ]));
 
         self::assertSame([self::FIRST => 'reserved', self::SECOND => 'reserved'], $this->roundsOf(self::ADMIN));
-        self::assertSame(0, $this->database->fetchOne("SELECT COUNT(*) FROM competition_round_registration WHERE status = 'waitlisted'"), 'Taken out of the round again they would wait once more');
+        self::assertSame(0, $this->rounds()[self::FIRST]->waiting);
     }
 
     public function testSomebodyOnTheOrganisersListNeverFallsBackToTheWaitlist(): void

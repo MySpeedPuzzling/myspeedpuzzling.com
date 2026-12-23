@@ -55,7 +55,7 @@ const texts = {
 async function mount(rounds, { paidAhead = false, asksPaid = false } = {}) {
     const row = (round) => `
         <label data-round-choice-target="row" data-place="${round.place ?? ''}">
-            <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had === true}"
+            <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had ?? false}"
                    data-paid="${round.paid === true}" data-full="${round.full === true}"${round.start ? ` data-start="${round.start}"` : ''}${round.had ? ' checked' : ''}>
             <span data-round-note hidden></span>
         </label>`;
@@ -120,6 +120,15 @@ const scenarios = {
         tick('Final');
 
         return { oneLeft, nothingLeft: question() };
+    },
+
+    // "Not on the list?": the rounds they chose on the name they let go of, ticked
+    async letGoOf() {
+        await mount([{ name: 'Evening 1', had: 'name', paid: true }, { name: 'Evening 2', had: 'name', full: true }, { name: 'Night' }], { asksPaid: true });
+        const again = { bar: bar(), question: question() };
+        tick('Evening 1');
+
+        return { again, without: { bar: bar(), question: question() } };
     },
 
     async places() {

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +32,7 @@ readonly final class ConnectCompetitionParticipantHandler
         private ClockInterface $clock,
         private GetCompetitionParticipants $getCompetitionParticipants,
         private ParticipantLinks $participantLinks,
+        private RoundRegistrations $roundRegistrations,
         private MessageBusInterface $messageBus,
     ) {
     }
@@ -77,6 +79,14 @@ readonly final class ConnectCompetitionParticipantHandler
             }
 
             $connectedParticipant = $this->participantRepository->get($participantId);
+
+            if ($participant !== null && $participant->competition->takesRegistrationsByRound()) {
+                // Nobody asked them to give up a round: what they chose goes on with the row they go on with
+                $this->roundRegistrations->moveOwnChoices($connectedParticipant, $participant);
+            } else {
+                $this->roundRegistrations->releaseOwnChoicesOf([$connectedParticipant]);
+            }
+
             $this->participantLinks->unlink($connectedParticipant, ParticipantLinkAction::Unlinked, $player, $now);
         }
 

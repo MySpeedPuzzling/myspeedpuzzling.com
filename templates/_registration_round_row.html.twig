@@ -2,13 +2,14 @@
     One round to tick on "Choose your rounds" (docs/features/competitions-management/registration.md "Per round").
     The whole row is the label. Variables: round (RegistrationRound), mine (null|RoundRegistrant), ticked (bool),
     may_add (registration is open), event_full (somebody new waits everywhere), show_place, again (null|RoundRegistrant: what
-    they have in it on a name they let go of - chosen again it stays as it is).
+    they have in it on a name they let go of - chosen again it goes on with them; at a full event a place becomes a wait).
 #}
 {% set shown = mine ?? again|default(null) %}
 {% set locked = mine ? not mine.isCancellable : not may_add %}
-{% set full = shown ? shown.isWaiting : round.isFull or event_full %}
+{% set loses_place = not mine and shown and not shown.isWaiting and event_full %}
+{% set full = shown ? shown.isWaiting or loses_place : round.isFull or event_full %}
 <label class="rr-row{{ locked ? ' is-locked' }}{{ mine ? ' is-mine' }}" data-round-choice-target="row" data-place="{{ round.place }}" data-round-row="{{ round.id }}">
-    <input type="checkbox" class="form-check-input rr-tick"{% if not (mine and locked) %} name="rounds[]"{% endif %} value="{{ round.id }}"{{ ticked or (mine and locked) ? ' checked' }}{{ locked ? ' disabled' }} data-round-choice-target="box" data-had="{{ mine ? 'true' : 'false' }}" data-paid="{{ mine and mine.isPaid ? 'true' : 'false' }}" data-full="{{ full ? 'true' : 'false' }}" data-name="{{ round.name }}"{% if round.startTimeKnown and round.dayKnown %} data-start="{{ round.startsAt|date('U') }}"{% endif %}>
+    <input type="checkbox" class="form-check-input rr-tick"{% if not (mine and locked) %} name="rounds[]"{% endif %} value="{{ round.id }}"{{ ticked or (mine and locked) ? ' checked' }}{{ locked ? ' disabled' }} data-round-choice-target="box" data-had="{{ mine ? 'true' : (shown ? 'name' : 'false') }}" data-paid="{{ shown and shown.isPaid ? 'true' : 'false' }}" data-full="{{ full ? 'true' : 'false' }}" data-name="{{ round.name }}"{% if round.startTimeKnown and round.dayKnown %} data-start="{{ round.startsAt|date('U') }}"{% endif %}>
     {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
     <span class="rr-main">
         <span class="rr-name">{{ round.name }}</span>
@@ -22,7 +23,7 @@
     <span class="rr-state">
         {% if shown and shown.isWaiting %}
             <span class="mng-pill mng-pill--warn">{{ 'round_registration.state.waiting'|trans({'%position%': shown.waitlistPosition}) }}</span>
-        {% elseif shown %}
+        {% elseif shown and not loses_place %}
             <span class="mng-pill mng-pill--ok">{{ (shown.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans }}</span>
         {% elseif full %}
             <span class="mng-pill mng-pill--warn">{{ 'round_registration.state.full'|trans }}</span>

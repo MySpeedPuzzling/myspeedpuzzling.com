@@ -21,8 +21,8 @@ readonly final class RoundChoicePlan
         public bool $holdsAPlace,
         // ... or waits for one
         public bool $waits,
-        // They paid for the event before they had any round: the payment goes to the rounds they get now
-        public bool $isPaidAlready = false,
+        /** @var list<RoundPayment> payments that go with the rounds given back - the person said yes to each */
+        public array $released = [],
         // Rounds ahead they have a place in afterwards, and rounds they wait for
         public int $placesCount = 0,
         public int $waitsCount = 0,

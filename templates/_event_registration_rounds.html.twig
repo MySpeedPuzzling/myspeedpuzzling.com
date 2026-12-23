@@ -57,6 +57,7 @@
             <p class="mb-2">{{ ('round_registration.card.leave.' ~ (leave_kind == 'listed' and registration.isPaid ? 'listed_paid' : leave_kind))|trans }}</p>
             <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
+                {% if registration.playerSelfJoined %}{% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}{% endif %}
                 <button type="submit" class="btn btn-sm btn-danger">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
             </form>
         </div>

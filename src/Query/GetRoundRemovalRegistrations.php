@@ -25,11 +25,11 @@ readonly final class GetRoundRemovalRegistrations
     {
         $roundId = strtolower($roundId);
         $places = $waiting = $waitingOnlyHere = 0;
-        $paidKept = $paidLost = [];
+        $paid = [];
         $isAskedFor = false;
 
-        foreach ($this->getRoundRegistrations->ofCompetition($competitionId) as $participantId => $registrants) {
-            $here = array_find($registrants, static fn (RoundRegistrant $registrant): bool => $registrant->roundId === $roundId);
+        foreach ($this->getRoundRegistrations->ofCompetition($competitionId) as $participantId => $person) {
+            $here = $person->rounds[$roundId] ?? null;
 
             if ($here === null) {
                 continue;
@@ -39,7 +39,8 @@ readonly final class GetRoundRemovalRegistrations
 
             if ($here->isWaiting()) {
                 $waiting++;
-                $waitingOnlyHere += $here->isOnlyWaiting && count($registrants) === 1 ? 1 : 0;
+                $isOnlyHere = array_all($person->rounds, static fn (RoundRegistrant $registrant): bool => $registrant === $here);
+                $waitingOnlyHere += $here->isOnlyWaiting && $isOnlyHere && $person->payments() === [] ? 1 : 0;
 
                 continue;
             }
@@ -47,11 +48,10 @@ readonly final class GetRoundRemovalRegistrations
             $places++;
 
             if ($here->isPaid()) {
-                $hasAnotherPlace = array_any($registrants, static fn (RoundRegistrant $registrant): bool => $registrant !== $here && $registrant->isWaiting() === false);
-                $hasAnotherPlace ? $paidLost[$participantId] = $here->name : $paidKept[$participantId] = $here->name;
+                $paid[$participantId] = $here->name;
             }
         }
 
-        return $isAskedFor ? new RoundRemovalRegistrations($places, $waiting, $waitingOnlyHere, $paidKept, $paidLost) : null;
+        return $isAskedFor ? new RoundRemovalRegistrations($places, $waiting, $waitingOnlyHere, $paid) : null;
     }
 }

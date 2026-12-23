@@ -357,6 +357,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->exclude([
             // league provider subclass, constructed by SocialLoginProviders - not a service
             __DIR__ . '/../src/Services/SocialLogin/AppleProviderWithInlineKey.php',
+            // what is noted of one person, made by RoundRegistrations for a change of it - not a service
+            __DIR__ . '/../src/Services/PersonsRoundRegistrations.php',
             // value object, not a service
             __DIR__ . '/../src/Services/Storage/SpooledOperation.php',
             // made per operation by ObjectStorageTracing / around the S3 client's transport, not services

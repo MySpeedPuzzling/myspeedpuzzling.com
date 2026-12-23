@@ -62,7 +62,18 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::CHOOSE);
         self::assertSelectorExists('[data-round-row="' . self::ROUND . '"] input[type="checkbox"][checked]');
-        $this->send($browser, $crawler, ['had' => [self::ROUND]]);
+        self::assertSelectorNotExists('[name="release_paid"]');
+
+        // Paid after the page was opened: asked about, whatever the old page says yes to
+        $database = self::getContainer()->get(Connection::class);
+        $participantId = $database->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? AND player_id = ?', [self::NATIONALS, PlayerFixture::PLAYER_ADMIN]);
+        self::assertIsString($participantId);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ManageRoundRegistration(self::NATIONALS, $participantId, RoundRegistrationAction::MarkPaid, self::ROUND));
+        $crawler = $this->send($browser, $crawler, ['had' => [self::ROUND], 'release_paid' => '1']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[name="release_paid"]');
+
+        $this->send($browser, $crawler, ['had' => [self::ROUND], 'release_paid' => '1', 'paid' => [$crawler->filter('input[name="paid[]"]')->attr('value') ?? '']]);
         self::assertResponseRedirects();
         $browser->followRedirect();
         self::assertSelectorNotExists('#registration [data-my-round]');
@@ -202,8 +213,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-confirm-registrations]', 'One person has a place in this round.');
         self::assertSelectorTextContains('[data-confirm-registrations]', 'One of them has no other round');
-        self::assertSelectorExists('[data-paid-kept="1"]');
-        self::assertSelectorNotExists('[data-paid-lost]');
+        self::assertSelectorTextContains('[data-paid="1"]', 'One of them paid. The payment stays with them');
 
         // The yes is for the payments shown - one noted meanwhile asks again
         $browser->request('POST', '/en/delete-event-round/' . self::ROUND, ['confirm_registrations' => 'stale']);
@@ -215,7 +225,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/manage-event-rounds/' . self::NATIONALS);
         $database = self::getContainer()->get(Connection::class);
         self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM competition_round WHERE id = ?', [self::ROUND]));
-        self::assertSame('paid', $database->fetchOne('SELECT registration_status FROM competition_participant WHERE id = ?', [$participantId]));
+        self::assertSame(1, $database->fetchOne('SELECT COUNT(*) FROM competition_round_registration WHERE participant_id = ? AND round_id IS NULL AND paid_at IS NOT NULL', [$participantId]));
         self::assertSame(1, $this->people(), 'Whoever waited only for this round is off the event');
     }
 
@@ -279,11 +289,11 @@ final class RoundRegistrationControllerTest extends WebTestCase
     }
 
     /**
-     * @param array<string, list<string>> $values
+     * @param array<string, string|list<string>> $values
      */
-    private function send(KernelBrowser $browser, Crawler $page, array $values): void
+    private function send(KernelBrowser $browser, Crawler $page, array $values): Crawler
     {
-        $browser->request('POST', self::CHOOSE, ['_token' => (string) $page->filter('.rr-page input[name="_token"]')->attr('value')] + $values);
+        return $browser->request('POST', self::CHOOSE, ['_token' => (string) $page->filter('.rr-page input[name="_token"]')->attr('value')] + $values);
     }
 
     private function people(): mixed

@@ -115,7 +115,7 @@ final class ParticipantsSheetRegistrationController extends AbstractController
         }
 
         try {
-            $this->messageBus->dispatch($byRound ? new ManageRoundRegistration($competitionId, $participantId, $roundAction, $roundId) : match ($action) {
+            $this->messageBus->dispatch($byRound ? new ManageRoundRegistration($competitionId, $participantId, $roundAction, $roundId, onlyPaidAhead: ($body['ahead'] ?? false) === true) : match ($action) {
                 'markPaid' => new MarkParticipantPaid(competitionId: $competitionId, participantId: $participantId),
                 // Paid while on the waitlist: a spot and the payment in one explicit step
                 'promoteAndMarkPaid' => new MarkParticipantPaid(competitionId: $competitionId, participantId: $participantId, promoteFromWaitlist: true),

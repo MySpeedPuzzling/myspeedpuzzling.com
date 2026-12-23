@@ -10,12 +10,10 @@ use SpeedPuzzling\Web\Exceptions\InvalidRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -38,7 +36,6 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionRegistrationMailer $registrationMailer,
         private CompetitionRoundRepository $roundRepository,
-        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
         private RoundRegistrations $roundRegistrations,
         private ClockInterface $clock,
     ) {
@@ -80,14 +77,6 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
 
         if ($wasByRound && $competition->takesRegistrationsByRound() === false) {
             $this->roundRegistrations->handBackToEvent($competition, $this->clock->now());
-
-            // Nobody waits for a round any more where nobody chooses one - the places people got stay theirs
-            foreach ($this->roundRegistrationRepository->waitingOfCompetition($message->competitionId) as $registration) {
-                // Not somebody the organiser put into the round meanwhile
-                if ($registration->status === RegistrationStatus::Waitlisted) {
-                    $registration->cancel();
-                }
-            }
         }
 
         if ($switchedOff) {

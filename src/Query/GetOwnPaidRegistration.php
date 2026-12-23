@@ -61,7 +61,7 @@ SQL,
         OR EXISTS (
             SELECT 1
             FROM competition_round_registration paid_round
-            WHERE paid_round.participant_id = {$participant}.id AND paid_round.status = '{$paid}'
+            WHERE paid_round.participant_id = {$participant}.id AND paid_round.paid_at IS NOT NULL
                 AND ({$participant}.source = '{$selfJoined}' OR paid_round.registered_at IS NOT NULL)
         )
     ))

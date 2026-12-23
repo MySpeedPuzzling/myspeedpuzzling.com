@@ -9,7 +9,6 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Results\RoundDivision;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundRegistrationState;
 use SpeedPuzzling\Web\Value\RoundStartWindow;
@@ -38,9 +37,8 @@ readonly final class GetRegistrationRounds
         $going = CompetitionParticipantGoing::sql('cp');
         $isWaiting = RoundRegistrationState::sqlIsWaiting('crr', 'wp');
         $divisions = RoundDivisionsJson::sql('cr.id');
-        $paid = RegistrationStatus::Paid->value;
 
-        /** @var list<array{id: string, name: string, category: string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, registration_capacity: null|int, registration_left_out: bool, country_code: null|string, series_country_code: null|string, place: null|string, taken: int, paid: int, waiting: int, divisions: null|string}> $rows */
+        /** @var list<array{id: string, name: string, category: string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, registration_capacity: null|int, registration_left_out: bool, country_code: null|string, series_country_code: null|string, place: null|string, taken: int, waiting: int, divisions: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -65,7 +63,6 @@ SELECT
         WHERE lwr.round_id = cr.id AND l.published_at IS NOT NULL
     ) AS place,
     held.taken,
-    held.paid,
     (
         SELECT COUNT(*)
         FROM competition_round_registration crr
@@ -77,10 +74,9 @@ FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 CROSS JOIN LATERAL (
-    SELECT COUNT(*) AS taken, COUNT(*) FILTER (WHERE own.status = '{$paid}') AS paid
+    SELECT COUNT(*) AS taken
     FROM competition_participant_round cpr
     INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
-    LEFT JOIN competition_round_registration own ON own.participant_id = cpr.participant_id AND own.round_id = cpr.round_id
     WHERE cpr.round_id = cr.id AND {$going}
 ) held
 WHERE cr.competition_id = :competitionId
@@ -120,7 +116,6 @@ SQL,
                 ),
                 taken: $row['taken'],
                 waiting: $row['waiting'],
-                paid: $row['paid'],
                 divisions: RoundDivision::listFromJson($row['divisions']),
             );
         }

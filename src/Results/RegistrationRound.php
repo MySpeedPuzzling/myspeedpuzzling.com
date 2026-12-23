@@ -31,7 +31,6 @@ readonly final class RegistrationRound
         public bool $isAhead,
         public int $taken,
         public int $waiting,
-        public int $paid,
         /** @var list<RoundDivision> the divisions the round uses */
         public array $divisions,
     ) {
@@ -67,10 +66,10 @@ readonly final class RegistrationRound
         return $this->capacity === null ? null : max(0, $this->capacity - $this->taken);
     }
 
-    /** Somebody waits and a place is free: the organiser's next click */
-    public function hasPlaceToGive(): bool
+    /** Every place of its own limit is taken - whoever waits: isFull() */
+    public function hasNoFreePlace(): bool
     {
-        return $this->waiting > 0 && ($this->capacity === null || $this->taken < $this->capacity);
+        return $this->capacity !== null && $this->taken >= $this->capacity;
     }
 
     public function takenPercent(): int

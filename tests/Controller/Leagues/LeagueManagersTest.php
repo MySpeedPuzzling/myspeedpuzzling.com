@@ -669,7 +669,7 @@ final class LeagueManagersTest extends WebTestCase
         $this->database->executeStatement('UPDATE competition_series SET approved_at = NULL WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
         self::assertSame($intro . ' This event is not public yet - the results page stays hidden and the players are told once the event is approved.', $question());
         $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
-        self::assertStringStartsWith($intro . ' This is a draft - ', $question());
+        self::assertStringStartsWith($intro . ' The event is a draft - its results pages stay hidden. ', $question());
         self::assertStringNotContainsString('once the event is approved', $question());
 
         // A standing the public reads scores the missing pair; one only the organisers see is not told to a manager

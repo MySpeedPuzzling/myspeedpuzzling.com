@@ -20426,6 +20426,7 @@ league_manage:
             duo: "Výsledek má 1 z %total% dvojic.|Výsledek mají %count% z %total% dvojic.|Výsledek má %count% z %total% dvojic."
             team: "Výsledek má 1 z %total% týmů.|Výsledek mají %count% z %total% týmů.|Výsledek má %count% z %total% týmů."
         publish_missing: "Ostatní se na seznamu objeví, jakmile se jejich čas zadá."
+        publish_draft: "Akce je zatím koncept - stránky s výsledky zůstanou skryté. Hráči se o zveřejněných výsledcích dozvědí, až ji její pořadatelé zveřejní."
         publish_no_puzzle:
             solo: "%count% účastník nemá vybrané puzzle.|%count% účastníci nemají vybrané puzzle.|%count% účastníků nemá vybrané puzzle."
             duo: "%count% dvojice nemá vybrané puzzle.|%count% dvojice nemají vybrané puzzle.|%count% dvojic nemá vybrané puzzle."

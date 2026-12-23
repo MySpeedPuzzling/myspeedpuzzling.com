@@ -6,7 +6,7 @@
 #}
 <fieldset class="online-setting"{% if fieldset_attr|default %} {{ fieldset_attr|raw }}{% endif %}{% if help|default %} aria-describedby="{{ field.vars.id }}_help"{% endif %}>
     <legend class="visually-hidden">{{ field.vars.label|trans }}</legend>
-    {% if help|default %}<p class="mng-section-help mb-3" id="{{ field.vars.id }}_help">{{ help }}</p>{% endif %}
+    {% if help|default %}<p class="mng-section-help" id="{{ field.vars.id }}_help">{{ help }}</p>{% endif %}
     <div class="mng-options mng-options--list">
         {% for choice in field %}
             {% set value = choice.vars.value %}

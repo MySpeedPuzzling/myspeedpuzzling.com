@@ -1421,6 +1421,10 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         padding: 0 0 1rem 1.75rem;
     }
 
+    .mng-option-more > .form-text {
+        margin: 0;
+    }
+
     .mng-option-text {
         max-width: 44rem;
     }
@@ -1439,6 +1443,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     .mng-option:has(> .mng-option-label > input:disabled) .mng-option-text {
         color: $mng-muted;
     }
+}
+
+// The same room above the choices in a setting's panel and in a form of several (_setting_options.html.twig)
+.online-setting > .mng-section-help {
+    margin-bottom: .5rem;
 }
 
 // … and nothing of it while another one is chosen

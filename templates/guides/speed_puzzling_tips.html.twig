@@ -132,6 +132,6 @@
 {% endblock %}
 
 {% block guide_cta_buttons %}
-    <a href="{{ path('stopwatch') }}" class="btn btn-light btn-lg"><i class="ci-time me-2" aria-hidden="true"></i>{{ 'guides.ui.cta_stopwatch'|trans }}</a>
+    <a href="{{ path('stopwatch') }}" class="btn btn-light btn-lg">{{ own_icon('time', 'line', 'bi me-2') }}{{ 'guides.ui.cta_stopwatch'|trans }}</a>
     <a href="{{ path('events') }}" class="btn btn-outline-light btn-lg">{{ 'guides.ui.cta_events'|trans }}</a>
 {% endblock %}

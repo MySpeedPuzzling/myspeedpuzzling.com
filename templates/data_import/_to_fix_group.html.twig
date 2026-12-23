@@ -63,7 +63,7 @@
                     {% if group.field == 'time' %}
                         {# Solved, but not timed: every row of the group becomes a result without a time #}
                         <button type="submit" name="action" value="no_time" class="btn btn-outline-secondary w-100 mt-2 text-wrap" style="min-height: 44px;" formnovalidate data-testid="import-to-fix-no-time">
-                            <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.no_time'|trans({'%number%': group.rows|format_number}) }}
+                            {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.no_time'|trans({'%number%': group.rows|format_number}) }}
                         </button>
                     {% endif %}
                 </form>

@@ -1,7 +1,7 @@
 {# "Since you were here" (D20, D-since-links): computed once at the visit's first render, inside the held block, so a
    refresh or Back within the visit keeps it. Each part is a shortcut to its chip. #}
 <p class="hf-since">
-    <i class="bi bi-clock-history" aria-hidden="true"></i>
+    {{ own_icon('period', 'line', 'bi') }}
     <span class="hf-since-lead">{{ 'home_feed.since.line'|trans }}</span>
     {% if since.followed > 0 %}
         <a class="hf-since-part" href="{{ path('hub', {chip: 'following'}) }}" data-chip="following" data-action="home-feed#switchChip" data-turbo="false">{{ 'home_feed.since.followed_finishes'|trans({'%count%': since.followed}) }}</a>

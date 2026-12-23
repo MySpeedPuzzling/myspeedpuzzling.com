@@ -18,6 +18,7 @@ final class OwnIconScriptTemplatesTest extends TestCase
      * @param list<string> $scripts
      */
     #[TestWith(['favoriteIcon', "own_icon('fav', 'on'", ['comparison-add', 'copuzzler-picker', 'guest-link-picker', 'partner-co-members', 'stopwatch']])]
+    #[TestWith(['teamIcon', "own_icon(kind == 'pairs' ? 'pair' : 'team', 'line'", ['comparison-add']])]
     #[TestWith(['eventIcon', "own_icon('event', 'line'", ['partner-finder-gate']])]
     public function testEveryPageOfAScriptWithAnIconPrintsIt(string $target, string $icon, array $scripts): void
     {

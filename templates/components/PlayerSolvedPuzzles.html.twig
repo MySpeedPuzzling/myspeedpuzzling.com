@@ -201,7 +201,7 @@
                             {{ this.onlyRelax ? 'checked' }}
                             {{ not isMember ? 'disabled' }}>
                         <label for="only-relax" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            <i class="bi bi-cup-hot"></i> {{ 'filters.only_relax'|trans }}
+                            {{ own_icon('relax', 'line', 'bi') }} {{ 'filters.only_relax'|trans }}
                         </label>
                     </div>
 

@@ -35,7 +35,7 @@ const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g,
  * are never offered (the endpoints leave them out).
  */
 export default class extends Controller {
-    static targets = ['search', 'suggestions', 'tierIcon', 'favoriteIcon'];
+    static targets = ['search', 'suggestions', 'tierIcon', 'favoriteIcon', 'teamIcon'];
 
     static values = {
         kind: String,
@@ -399,7 +399,9 @@ export default class extends Controller {
     /** _player_avatar.html.twig (size lg) inside the compared subjects' wrapper (_subject_avatar.html.twig) */
     avatarHtml(item) {
         if (item.team) {
-            return '<span class="cmp-avatar cmp-avatar--lg" aria-hidden="true"><span class="cmp-avatar__icon"><i class="bi bi-people-fill"></i></span></span>';
+            const icon = this.hasTeamIconTarget ? this.teamIconTarget.innerHTML : '';
+
+            return `<span class="cmp-avatar cmp-avatar--lg" aria-hidden="true"><span class="cmp-avatar__icon">${icon}</span></span>`;
         }
 
         const country = String(item.country || '').toLowerCase().replace(/[^a-z]/g, '');

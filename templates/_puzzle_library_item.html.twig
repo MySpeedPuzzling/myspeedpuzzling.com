@@ -235,7 +235,7 @@
                             {% endif %}
                             {% if my_time.fastestSeconds is not null %}
                                 <div class="collection-my-times-solo">
-                                    <i class="bi bi-person me-1" aria-hidden="true"></i>{{ 'collections.display.solo'|trans }}
+                                    {{ own_icon('one', 'line', 'bi me-1') }}{{ 'collections.display.solo'|trans }}
                                     <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} {{ own_icon('best', 'line', 'bi text-primary') }}</span>
                                     {% if my_time.latestDiffersFromFastest %}
                                         <span class="text-muted">·</span>
@@ -417,7 +417,7 @@
                             </li>
                             <li>
                                 <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: item.puzzleId}) }}">
-                                    <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
+                                    {{ own_icon('time', 'line', 'bi me-1') }} {{ 'start_solving'|trans }}
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
@@ -429,7 +429,7 @@
                                     <form action="{{ path('collection_item_done', {itemId: item.collectionItemId}) }}" method="post" data-turbo="true">
                                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
                                         <button type="submit" class="dropdown-item" data-testid="collection-item-done">
-                                            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> {{ 'collections.done.mark'|trans }}
+                                            {{ own_icon('solved', 'line', 'bi me-1') }} {{ 'collections.done.mark'|trans }}
                                         </button>
                                     </form>
                                 </li>

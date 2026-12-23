@@ -580,7 +580,7 @@
                         <i class="bi bi-pencil me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.edit'|trans }}
                     </a>
                     <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.history'|trans }}
+                        {{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_detail.moderation.history'|trans }}
                     </a>
                     <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" data-turbo-frame="modal-frame">
                         <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'puzzle_box.same_box.tab'|trans }}

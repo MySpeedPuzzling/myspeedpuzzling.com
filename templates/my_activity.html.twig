@@ -228,7 +228,7 @@
                                 {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
                                 <span class="result-pills mt-1">
                                     {%- if result.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
-                                    {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}) }}{% endif -%}
+                                    {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', pair: result.puzzlersCount == 2, label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}) }}{% endif -%}
                                     {%- if result.awaitingVerification %}{{ include('_result_pill.html.twig', {kind: 'verification', label: 'my_activity.mark.awaiting_verification'|trans}) }}{% endif -%}
                                     {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1">{{ own_icon('best', 'line', 'bi') }}{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
                                 </span>

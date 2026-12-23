@@ -176,7 +176,7 @@
     {#- A co-puzzler pick on an online event's join link (docs/features/online-competitions/join-link.md D5): who picked the
         reader (named even when private, never by picture), the event; leads to the answer page -#}
     {%- set testid = 'join-invite-notification' -%}
-    {%- set who = {name: null, icon: 'bi-people'} -%}
+    {%- set who = {name: null, icon: 'team'} -%}
     {%- set text -%}{{ 'online_join.notification.invited'|trans({'%name%': '<b>' ~ (n.targetPlayerName ?? '')|e ~ '</b>', '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
     {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('competition_join_invite', {participantId: n.participantLinkParticipantId}) }}" data-row-link-target="link" data-testid="join-invite-notification-answer">{{ 'online_join.notification.answer'|trans }}</a>{%- endset -%}
 {%- elseif n.isParticipantLinkNotification -%}
@@ -251,7 +251,7 @@
     {%- set text = m.sentence(path('unofficial_result_of_round', {roundId: n.roundId}), ('unofficial_results.notification.' ~ (n.isUnofficialResultAccepted ? 'accepted' : 'refused'))|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isPuzzlingTeamRenamedNotification -%}
     {#- A pair/team of the player was named or renamed by another member -#}
-    {%- set who = target_who|merge({icon: 'bi-people'}) -%}
+    {%- set who = target_who|merge({icon: 'team'}) -%}
     {%- set text = m.sentence(
         path('puzzling_team_detail', {teamId: n.teamId, return: path('notifications'), return_title: 'notifications.title'|trans}),
         n.teamName is not null
@@ -260,7 +260,7 @@
     ) -%}
 {%- elseif n.isResultsSharedNotification -%}
     {#- Many results at once became a pair's/team's with the reader on them (docs/features/my-data.md) - one row for all -#}
-    {%- set who = target_who|merge({icon: 'bi-people'}) -%}
+    {%- set who = target_who|merge({icon: 'team'}) -%}
     {%- set text = m.sentence(
         path('puzzling_team_detail', {teamId: n.teamId, return: path('notifications'), return_title: 'notifications.title'|trans}),
         'notifications.puzzling_team.results_shared'|trans({'%player%': n.targetPlayerName}),
@@ -291,7 +291,7 @@
     {#- An imported event result (docs/features/event-results-import/README.md "Gates"): somebody joined a team the player
         claimed (named, like the editor of a shared time), or the player's claim was taken back (never by whom) -#}
     {%- set testid = 'event-result-notification' -%}
-    {%- set who = {name: null, icon: 'bi-people'} -%}
+    {%- set who = {name: null, icon: 'team'} -%}
     {%- set text -%}
         {%- if type == 'EventResultClaimed' -%}
             {{ 'event_result_claim.notification.claimed'|trans({'%player%': n.targetPlayerName, '%team%': n.teamName ?? '', '%event%': n.roundCompetitionName ?? ''}) }}

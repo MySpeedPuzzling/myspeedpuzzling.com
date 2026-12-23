@@ -26,7 +26,7 @@ as text. The event of a result stays a line of its own under the row (`_competit
 |---|---|---|---|
 | 1st try | 1.5 px `$info` outline, 10 % `$info` tint, ink #0f65bd | `own_icon('first')`, the target | `first_attempt` ("1st try", "1. pokus" …) - everywhere, also the feed |
 | Unboxed | 1.5 px `$warning` outline, 10 % `$warning` tint, ink #aa4d0e | `own_icon('unboxed')`, the crossed picture | `unboxed` |
-| Relax, relay, Solved N×, team, photos | 1.5 px `$gray-400` outline, white, `$gray-700` | cup-hot, arrow-repeat, arrow-repeat, people-fill, camera | `badge.relax`, `relay_result.badge`, `puzzle_times.leaderboard.attempts`, the team's name, the count |
+| Relax, relay, Solved N×, team, photos | 1.5 px `$gray-400` outline, white, `$gray-700` | `own_icon('relax')`, `bi-arrow-repeat` (a relay only), `own_icon('times')`, `own_icon('pair')` for two people and `own_icon('team')` for more (the partial's `pair`), `bi-camera` | `badge.relax`, `relay_result.badge`, `puzzle_times.leaderboard.attempts`, the team's name, the count |
 | Needs verification | dashed 1.5 px `$gray-600` outline, white, `$gray-700` | `bi-hourglass-split` | `badge.suspicious` ("Verification needed"; My activity keeps "Awaiting verification") - never the orange of Unboxed, never "suspicious" |
 
 11 px in ranking rows (the rows' 14 / 12 / 11 px scale), a size up in the feed.

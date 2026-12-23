@@ -108,7 +108,7 @@
                             {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds}) }}
                         {% else %}
                             <span class="badge rounded-pill bg-secondary text-dark">
-                                <i class="bi bi-cup-hot"></i> {{ 'badge.relax'|trans }}
+                                {{ own_icon('relax', 'line', 'bi') }} {{ 'badge.relax'|trans }}
                             </span>
                         {% endif %}
 

@@ -122,7 +122,7 @@
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 {% if row.solvingTimeId is not null %}
                                     <a href="{{ path('puzzle_result_detail', {timeId: row.solvingTimeId}) }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-added-result">
-                                        <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'data_import.added.see_result'|trans }}
+                                        {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.added.see_result'|trans }}
                                     </a>
                                 {% endif %}
                                 <a href="{{ path('data_import_undo', {importId: import.importId, row: row.rowId}) }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-added-take-back" rel="nofollow">

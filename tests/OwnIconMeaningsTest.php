@@ -19,8 +19,12 @@ use Symfony\Component\Finder\Finder;
 final class OwnIconMeaningsTest extends TestCase
 {
     private const string ORGANISER = 'organiser page, moves with the organiser and compete pages';
+    private const string ADD_FORM = 'the switch above the form changes with the form';
     private const string MENU = 'the menus change as a whole in a part of their own';
     private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
+
+    /** @var null|array<string, string> file => contents */
+    private static null|array $sources = null;
 
     /**
      * @param array<string, string> $allowed file, or a folder ending with "/" => why its glyph stays
@@ -212,6 +216,97 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-fire text-danger"></i>',
         ];
 
+        yield 'The steaming cup is Relax and is drawn by our own set' => [
+            'glyph' => '~\bbi-cup-hot~',
+            'words' => null,
+            'allowed' => [
+                'templates/edit-time.html.twig' => self::ADD_FORM,
+                'templates/edit-time_modal.html.twig' => self::ADD_FORM,
+                'templates/puzzle_add.html.twig' => self::ADD_FORM,
+            ],
+            'instead' => "own_icon('relax')",
+            'old' => '<i class="bi bi-cup-hot"></i> {{ \'badge.relax\'|trans }}',
+        ];
+
+        yield 'The stopwatch is a time (how long) and is drawn by our own set' => [
+            'glyph' => '~\bbi-stopwatch~',
+            'words' => null,
+            'allowed' => [
+                'templates/edit-time.html.twig' => self::ADD_FORM,
+                'templates/edit-time_modal.html.twig' => self::ADD_FORM,
+                'templates/puzzle_add.html.twig' => self::ADD_FORM,
+                'templates/home_feed/_group_meta.html.twig' => 'the fastest time of a group: choices to be drawn',
+                'templates/home_feed/cards/puzzle_group.html.twig' => 'the fastest time of a group: choices to be drawn',
+                'templates/_admin_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/for-organizers.html.twig' => self::ORGANISER,
+                'templates/compete/' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/live_results/' => self::ORGANISER,
+                'templates/manage_competition_rounds.html.twig' => self::ORGANISER,
+                'templates/manage_competition_series.html.twig' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/online_join/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/round_results.html.twig' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'templates/series_manage/' => self::ORGANISER,
+                'assets/controllers/live_results_controller.js' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('time')",
+            'old' => '<i class="bi bi-stopwatch me-1"></i>',
+        ];
+
+        yield 'The clock turning back is "when": a history, a period' => [
+            'glyph' => '~\bbi-clock-history\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/puzzle/_difficulty_section.html.twig' => 'the prediction of a time: changes with the puzzle page',
+                'templates/puzzle_picker/_card.html.twig' => 'no prediction yet: a state, no history',
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/admin/' => 'administration',
+                'templates/compete/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'assets/controllers/live_results_controller.js' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('period')",
+            'old' => '<i class="bi bi-clock-history me-1"></i>',
+        ];
+
+        yield 'I solved it is the circle with a tick of our own set' => [
+            'glyph' => '~\b(?:bi|ci)-(?:check|check2|check2-circle|check-circle(?:-fill)?)(?![-\w])~',
+            'words' => '~mark_solved\.|\bstatus\.solved|puzzles_solved_by_user|isSolvedPuzzles~',
+            'allowed' => [],
+            'instead' => "own_icon('solved')",
+            'old' => '<span class="badge"><i class="ci-check"></i> {{ \'status.solved\'|trans }}</span>',
+        ];
+
+        yield 'How many times solved is the piece with a tick' => [
+            'glyph' => '~\bbi-arrow-repeat\b~',
+            'words' => '~attempts\b|\btries\b~',
+            'allowed' => ['templates/_result_pill.html.twig' => 'the relay, on the line beside, keeps the round arrows'],
+            'instead' => "own_icon('times')",
+            'old' => '<i class="bi bi-arrow-repeat"></i>{{ \'result_page.tries\'|trans }}',
+        ];
+
+        yield 'A pair is two people, a team is three, one is solo' => [
+            'glyph' => '~\bbi-(?:people|person)(?:-fill)?(?![-\w])~',
+            'words' => '~\bis_?(?:team|group|pair)\b|line_?up|teamName|display\.(?:solo|pair|team)|item\.team\b|pairs_and_teams\.title~i',
+            'allowed' => [
+                'templates/competition/' => self::ORGANISER,
+                'templates/league/' => self::ORGANISER,
+                'templates/event_parts/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'templates/standing/' => self::ORGANISER,
+                'templates/competitor_page/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
+            'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',
+        ];
+
         yield 'Two bubbles are messages between players, one bubble a comment or a question - no bubble glyph' => [
             'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
             'words' => null,
@@ -311,17 +406,29 @@ final class OwnIconMeaningsTest extends TestCase
     }
 
     /**
-     * Templates, scripts and the PHP that names an icon - not the icon font's own style sheets.
+     * Templates, scripts and the PHP that names an icon - not the icon font's own style sheets. Read once for all rules.
      *
-     * @return iterable<string, string>
+     * @return array<string, string>
      */
-    private static function sources(): iterable
+    private static function sources(): array
     {
+        if (self::$sources !== null) {
+            return self::$sources;
+        }
+
         $root = dirname(__DIR__);
         $files = new Finder()->files()->in([$root . '/templates', $root . '/assets', $root . '/src'])->name(['*.twig', '*.js', '*.php'])->notPath('icons/');
+        self::$sources = [];
 
         foreach ($files as $file) {
-            yield substr($file->getPathname(), strlen($root) + 1) => $file->getContents();
+            self::$sources[substr($file->getPathname(), strlen($root) + 1)] = $file->getContents();
         }
+
+        return self::$sources;
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::$sources = null;
     }
 }

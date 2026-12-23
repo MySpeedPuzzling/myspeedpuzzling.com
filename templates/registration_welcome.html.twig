@@ -45,12 +45,12 @@
             {% if continues_to_import %}{{ import_choice }}{% endif %}
 
             <a class="btn {{ continues_to_import ? 'btn-outline-primary' : 'btn-primary' }} btn-lg onboarding-choice" href="{{ path('puzzle_add') }}">
-                <i class="ci-time"></i>
+                {{ own_icon('time', 'line', 'bi') }}
                 <span>{{ 'onboarding.welcome.log_puzzle'|trans }}</span>
             </a>
 
             <a class="btn btn-outline-primary btn-lg onboarding-choice" href="{{ path('stopwatch') }}">
-                <i class="bi bi-stopwatch"></i>
+                {{ own_icon('time', 'line', 'bi') }}
                 <span>{{ 'onboarding.welcome.start_stopwatch'|trans }}</span>
             </a>
 

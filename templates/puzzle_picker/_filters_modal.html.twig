@@ -258,9 +258,9 @@
                             </div>
                             <div class="form-text puzzle-picker-budget-engine">
                                 {% if criteria.usesPersonalPrediction %}
-                                    <i class="bi bi-person-check me-1"></i>{{ 'puzzle_picker.filters.budget.engine_personal'|trans }}
+                                    {{ own_icon('one', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_personal'|trans }}
                                 {% else %}
-                                    <i class="bi bi-people me-1"></i>{{ 'puzzle_picker.filters.budget.engine_community'|trans }}
+                                    {{ own_icon('team', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_community'|trans }}
                                 {% endif %}
                             </div>
                         </div>

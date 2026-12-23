@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -248,7 +249,9 @@ final class ComparisonAddSheetTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/compare?kind=pairs');
         $sheet = $crawler->filter('[data-testid="comparison-add-sheet"]');
         self::assertSame('/en/compare/teams.json?kind=pairs', $sheet->attr('data-comparison-add-suggestions-url-value'));
-        self::assertCount(0, $sheet->filter('template'));
+        // No level marks for a pair - only the icon its rows are drawn with
+        self::assertSame(['teamIcon'], $sheet->filter('template')->each(static fn ($template): string => (string) $template->attr('data-comparison-add-target')));
+        self::assertCount(1, OwnIconFinder::find($sheet->filter('template'), 'pair'));
     }
 
     /**

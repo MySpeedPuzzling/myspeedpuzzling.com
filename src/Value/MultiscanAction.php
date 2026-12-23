@@ -63,7 +63,7 @@ enum MultiscanAction: string
             self::Lend => 'bi-box-arrow-up-right',
             self::Borrow => 'bi-box-arrow-in-down-left',
             self::Return => 'bi-box-arrow-in-left',
-            self::MarkSolved => 'bi-check2-circle',
+            self::MarkSolved => 'solved',
         };
     }
 }

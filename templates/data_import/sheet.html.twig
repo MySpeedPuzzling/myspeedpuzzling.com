@@ -97,7 +97,7 @@
                         <p class="fs-sm mb-1">{{ ('data_import.columns.sheet.check_first.' ~ check_first ~ '_text')|trans }}</p>
                         <p class="fs-sm mb-0">{{ 'data_import.columns.sheet.check_first.held'|trans }}</p>
                         {% if time_hint %}
-                            <p class="fs-sm fw-medium mb-0 mt-2" data-testid="import-sheet-no-time"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.check_first.no_time'|trans }}</p>
+                            <p class="fs-sm fw-medium mb-0 mt-2" data-testid="import-sheet-no-time">{{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.columns.sheet.check_first.no_time'|trans }}</p>
                         {% endif %}
                     </div>
                 </div>

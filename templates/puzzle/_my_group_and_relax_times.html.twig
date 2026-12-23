@@ -10,11 +10,11 @@
     - class_prefix: prefix of each line's class (`collection-my-times` → `collection-my-times-pair`, …)
 #}
 {% if pair_seconds is not null %}
-    <div class="{{ class_prefix }}-pair"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collections.display.pair'|trans }} {{ 'collections.display.fastest'|trans({'%time%': pair_seconds|puzzlingTime}) }}</div>
+    <div class="{{ class_prefix }}-pair">{{ own_icon('pair', 'line', 'bi me-1') }}{{ 'collections.display.pair'|trans }} {{ 'collections.display.fastest'|trans({'%time%': pair_seconds|puzzlingTime}) }}</div>
 {% endif %}
 {% if team_seconds is not null %}
-    <div class="{{ class_prefix }}-team"><i class="bi bi-people-fill me-1" aria-hidden="true"></i>{{ 'collections.display.team'|trans }} {{ 'collections.display.fastest'|trans({'%time%': team_seconds|puzzlingTime}) }}</div>
+    <div class="{{ class_prefix }}-team">{{ own_icon('team', 'line', 'bi me-1') }}{{ 'collections.display.team'|trans }} {{ 'collections.display.fastest'|trans({'%time%': team_seconds|puzzlingTime}) }}</div>
 {% endif %}
 {% if relax_count > 0 %}
-    <div class="text-muted {{ class_prefix }}-relax"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'collections.display.relax'|trans({'%count%': relax_count}) }}</div>
+    <div class="text-muted {{ class_prefix }}-relax">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'collections.display.relax'|trans({'%count%': relax_count}) }}</div>
 {% endif %}

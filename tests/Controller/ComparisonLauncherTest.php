@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -49,10 +50,10 @@ final class ComparisonLauncherTest extends WebTestCase
         self::assertSame('Move the Compare button aside', $launcher->filter('button.comparison-launcher-aside')->attr('aria-label'));
         self::assertSame('Show the Compare button, 3 in your line-up', $launcher->filter('button.comparison-launcher-tab')->attr('aria-label'));
 
-        // Newest first: the pair is a people icon, never faces; the players are avatars (never the viewer)
+        // Newest first: the pair is the icon of a pair, never faces; the players are avatars (never the viewer)
         $faces = $pill->filter('.comparison-launcher-face');
         self::assertCount(3, $faces);
-        self::assertCount(1, $faces->eq(0)->filter('.bi-people-fill'));
+        self::assertCount(1, OwnIconFinder::find($faces->eq(0), 'pair'));
         self::assertCount(1, $faces->eq(1)->filter('.lb-avatar'));
         self::assertCount(1, $faces->eq(2)->filter('.lb-avatar'));
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $pill->outerHtml());

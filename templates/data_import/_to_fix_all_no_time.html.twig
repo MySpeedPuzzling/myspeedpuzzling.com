@@ -18,7 +18,7 @@
             <input type="hidden" name="page" value="{{ page }}">
             <p class="mb-2">{{ 'data_import.to_fix.all_no_time.text'|trans({'%number%': time_groups.rows|format_number}) }}</p>
             <button type="submit" name="action" value="no_time_all" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="import-to-fix-all-no-time-use">
-                <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.all_no_time.use'|trans({'%number%': time_groups.rows|format_number}) }}
+                {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.all_no_time.use'|trans({'%number%': time_groups.rows|format_number}) }}
             </button>
         </form>
     {% endif %}

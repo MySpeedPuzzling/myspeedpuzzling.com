@@ -49,7 +49,7 @@
 {%- endif -%}
 {#- A new puzzler's first result is the "New" tag after the name (cards/finish.html.twig), not a fact -#}
 {%- if viewer_seconds|default(null) is not null -%}
-    {%- set parts = parts|merge([{icon: 'bi-person', text: 'home_feed.fact.your_time'|trans({'%time%': home_feed_delta(viewer_seconds)}), win: false}]) -%}
+    {%- set parts = parts|merge([{icon: 'one', text: 'home_feed.fact.your_time'|trans({'%time%': home_feed_delta(viewer_seconds)}), win: false}]) -%}
 {%- endif -%}
 {%- if facts.firstTry or facts.unboxed or parts is not empty -%}
     <p class="hf-facts">

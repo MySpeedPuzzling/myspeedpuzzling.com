@@ -106,10 +106,10 @@
                 <a href="#merge-requests"><i class="bi bi-intersect" aria-hidden="true"></i>Merge requests</a>
                 <a href="#boxes"><i class="bi bi-box-seam" aria-hidden="true"></i>Boxes</a>
                 <a href="#approvals"><i class="bi bi-patch-check" aria-hidden="true"></i>New puzzles and brands</a>
-                <a href="#direct-edits"><i class="bi bi-clock-history" aria-hidden="true"></i>Edit and history</a>
+                <a href="#direct-edits">{{ own_icon('period', 'line', 'bi') }}Edit and history</a>
                 <a href="#artists"><i class="bi bi-palette" aria-hidden="true"></i>Artists</a>
                 <a href="#improvement"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>Needing improvement</a>
-                <a href="#time-verification"><i class="bi bi-stopwatch" aria-hidden="true"></i>Time verification</a>
+                <a href="#time-verification">{{ own_icon('time', 'line', 'bi') }}Time verification</a>
                 <p class="mg-toc-group">Good to know</p>
                 <a href="#talking-to-players">{{ own_icon('chat', 'line', 'bi') }}Talking to players</a>
                 <a href="#cannot-be-undone"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i>What cannot be undone</a>
@@ -388,7 +388,7 @@
 
                 {# ---------- Edit + history ---------- #}
                 <section id="direct-edits" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>Edit a puzzle, history, restoring a picture</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('period', 'line', 'bi') }}</span>Edit a puzzle, history, restoring a picture</h2>
                     <div class="mg-where"><i class="bi bi-three-dots" aria-hidden="true"></i>Any puzzle page → ⋯ → Moderation → Edit puzzle / History</div>
                     <p>The same form as in the reviews, without a proposal. Each puzzle also has a <strong>history</strong>: who changed, approved or merged what, and when, with before and after.</p>
                     <div class="mg-situations">
@@ -447,7 +447,7 @@
 
                 {# ---------- Time verification ---------- #}
                 <section id="time-verification" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-stopwatch" aria-hidden="true"></i></span>Time verification</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('time', 'line', 'bi') }}</span>Time verification</h2>
                     <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_time_verification') }}">Time verification</a></div>
                     <p>Times far off what the player's own times predict - usually a typo (minutes in the hours box, a pair saved as solo, another edition of the puzzle). Each card shows the time, what we expected, the reasons, and the player's numbers. Most are honest mistakes: the goal is correct leaderboards, not catching anybody.</p>
                     <dl class="mg-actions">

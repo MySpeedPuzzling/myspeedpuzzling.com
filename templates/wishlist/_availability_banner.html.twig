@@ -26,7 +26,7 @@
         {% if wishlist_availability.canAskSomebody %}
             <div class="alert alert-light border shadow d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2">
                 <span class="fs-sm">
-                    <i class="bi bi-people me-1 text-primary"></i>
+                    {{ own_icon('fav', 'line', 'bi me-1 text-primary') }}
                     {{ 'wishlist_availability.banner.borrow'|trans({'%count%': wishlist_availability.suggestedPuzzleIds|length, '%people%': wishlist_availability.suggestedPeople})|raw }}
                 </span>
                 <span class="d-flex flex-wrap gap-2">

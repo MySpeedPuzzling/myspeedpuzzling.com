@@ -11,7 +11,7 @@
     <div class="d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2 mb-4">
         <div>
             <h1 class="h3 mb-0 d-flex align-items-center">
-                <span><i class="bi bi-check2-circle me-2"></i>{{ collection.name }}</span>
+                <span>{{ own_icon('solved', 'line', 'bi me-2') }}{{ collection.name }}</span>
                 {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
                     <a href="{{ path('edit_solved_puzzles', {playerId: player.playerId, 'return': path('solved_puzzles_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'public' ? 'text-primary' : 'text-muted' }} ms-2 me-2 text-decoration-underline">
                         <i class="{{ collection.visibility.value == 'public' ? 'ci-eye' : 'ci-locked' }} me-1"></i>{{ collection.visibility.value == 'public' ? 'collections.public'|trans : 'collections.private'|trans }}

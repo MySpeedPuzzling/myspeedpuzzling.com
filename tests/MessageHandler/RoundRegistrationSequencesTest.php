@@ -98,7 +98,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
         $asked = $_SERVER['ROUND_REGISTRATION_SEEDS'] ?? null;
         $range = is_string($asked) ? array_map(intval(...), explode('-', $asked)) : [];
 
-        foreach ($range !== [] ? range($range[0], $range[1] ?? $range[0]) : [5, 7, 9, 19, 36, 40, 47, 75, 115, 121] as $seed) {
+        foreach ($range !== [] ? range($range[0], $range[1] ?? $range[0]) : [5, 7, 9, 19, 36, 40, 47, 75, 115, 121, 359] as $seed) {
             yield 'seed ' . $seed => [$seed];
         }
     }

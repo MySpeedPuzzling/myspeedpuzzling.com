@@ -135,7 +135,7 @@ final class PuzzleListCardTest extends WebTestCase
      */
     private function marks(Crawler $part): array
     {
-        return array_values($part->filter('.search-highlight')->each(static fn (Crawler $mark): string => $mark->text()));
+        return $part->filter('.search-highlight')->each(static fn (Crawler $mark): string => $mark->text());
     }
 
     private function giveBrandCodes(string $puzzleId, string $codes): void

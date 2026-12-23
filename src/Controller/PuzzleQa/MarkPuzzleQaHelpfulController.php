@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
- * "Helpful" on or off (D-helpful): the stream morphs the section and the question body, so the toggle keeps its focus.
+ * "Helpful" on or off (D-helpful): the stream morphs the section, the question body and the tip's row on the Q&A page, so the toggle keeps its focus.
  * Over the limit the toggle simply stays as it was (logged `info`).
  */
 final class MarkPuzzleQaHelpfulController extends AbstractController
@@ -57,6 +57,6 @@ final class MarkPuzzleQaHelpfulController extends AbstractController
             $this->messageBus->dispatch(new MarkPuzzleQaHelpful(strtolower($entryId), $viewer->playerId, $request->request->getBoolean('on')));
         }
 
-        return $this->responder->changed($request, $location['puzzle_id'], $location['question_id'], null);
+        return $this->responder->changed($request, $location['puzzle_id'], $location['question_id'], null, tipId: $entryId);
     }
 }

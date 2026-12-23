@@ -38,10 +38,11 @@ readonly final class GetCollectionLibrarians
 
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('librarian');
 
-        /** @var list<array{player_id: string, player_code: string, player_name: null|string, player_avatar: null|string, is_private: bool}> $rows */
+        /** @var list<array{collection_librarian_id: string, player_id: null|string, player_code: string, player_name: null|string, player_avatar: null|string, is_private: bool}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
 SELECT
-    librarian.id AS player_id,
+    collection_librarian.id AS collection_librarian_id,
+    CASE WHEN {$isPrivate} THEN NULL ELSE librarian.id END AS player_id,
     librarian.code AS player_code,
     CASE WHEN {$isPrivate} THEN NULL ELSE librarian.name END AS player_name,
     CASE WHEN {$isPrivate} THEN NULL ELSE librarian.avatar END AS player_avatar,
@@ -53,6 +54,7 @@ ORDER BY collection_librarian.added_at, collection_librarian.id
 SQL, ['collectionId' => $collectionId])->fetchAllAssociative();
 
         return array_map(static fn (array $row): CollectionLibrarianOverview => new CollectionLibrarianOverview(
+            collectionLibrarianId: $row['collection_librarian_id'],
             playerId: $row['player_id'],
             playerCode: $row['player_code'],
             playerName: $row['player_name'],

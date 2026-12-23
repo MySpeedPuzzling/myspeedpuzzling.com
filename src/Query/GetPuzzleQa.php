@@ -190,6 +190,33 @@ SQL, [...$this->parameters($viewerId), 'questionId' => $questionId])->fetchAllAs
     }
 
     /**
+     * One tip as the viewer is shown it - null for another kind, and for a tip the viewer is not shown
+     */
+    public function tip(string $tipId, string $viewerId): null|PuzzleQaEntryView
+    {
+        if (Uuid::isValid($tipId) === false) {
+            return null;
+        }
+
+        $columns = $this->columns('e', 'a');
+        $shown = $this->shown('e');
+        $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
+
+        $row = $this->database->executeQuery(<<<SQL
+SELECT {$columns}
+FROM puzzle_qa_entry e
+    INNER JOIN puzzle ON puzzle.id = e.puzzle_id
+    LEFT JOIN player a ON a.id = e.player_id
+WHERE e.id = :tipId
+    AND e.kind = 'tip'
+    AND {$open}
+    AND {$shown}
+SQL, [...$this->parameters($viewerId), 'tipId' => $tipId])->fetchAssociative();
+
+        return $row === false ? null : PuzzleQaEntryView::fromRow($row);
+    }
+
+    /**
      * The Q&A page's one list (tips or questions), LIST_PAGE a page plus one to tell whether there is more
      *
      * @return list<PuzzleQaEntryView>

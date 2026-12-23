@@ -38,7 +38,7 @@
                                 {% if librarian.isPrivate %}{{ librarian_name }}{% else %}<a href="{{ path('player_profile', {playerId: librarian.playerId}) }}"{{ player_card(librarian.playerId, hidden: librarian.isPrivate) }}>{{ librarian_name }}</a>{% endif %}
                                 <span class="fs-sm text-muted d-block d-sm-inline">#{{ librarian.playerCode|upper }}</span>
                             </span>
-                            <form method="post" action="{{ path('collection_librarian_remove', {collectionId: collection.id, playerId: librarian.playerId}) }}" class="flex-shrink-0">
+                            <form method="post" action="{{ path('collection_librarian_remove', {collectionId: collection.id, collectionLibrarianId: librarian.collectionLibrarianId}) }}" class="flex-shrink-0">
                                 <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ 'organization_collection.librarians.remove_label'|trans({'%name%': librarian_name}) }}">{{ 'organization_collection.librarians.remove'|trans }}</button>
                             </form>

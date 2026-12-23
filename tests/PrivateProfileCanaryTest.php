@@ -2172,15 +2172,16 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
     /**
      * The librarians of an organization's collection (organization-collections.md O23), read by its team: her name and her
-     * card for the member of the team she allows. Anybody else on the team reads her #code - her id is only in the address
-     * that takes her off the list.
+     * card for the member of the team she allows. Anybody else on the team reads her #code and can take her off the list -
+     * her id is nowhere in it.
      */
     public function testALibrariansCardIsForTheFriendOnTheTeamOnly(): void
     {
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
         $database->update('collection', ['organization_id' => OrganizationFixture::ORGANIZATION_RIVERBEND], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
-        $database->insert('collection_librarian', ['id' => Uuid::uuid7()->toString(), 'collection_id' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'player_id' => self::OWNER, 'added_at' => TestClock::sqlParameter()]);
+        $entryId = Uuid::uuid7()->toString();
+        $database->insert('collection_librarian', ['id' => $entryId, 'collection_id' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'player_id' => self::OWNER, 'added_at' => TestClock::sqlParameter()]);
         $url = '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL . '/organization';
         $librarians = static fn (string $html): string => (new Crawler($html))->filter('[data-testid="organization-collection-librarians"]')->html();
 
@@ -2192,9 +2193,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
         // Created the organization, so on its team - and never allowed by her
         TestingLogin::asPlayer($browser, self::STRANGERS['member']);
         $list = $librarians($this->get($browser, $url));
-        $remove = '/librarians/' . self::OWNER . '/remove';
-        self::assertSame(1, substr_count($list, $remove), 'Her row is not on the list - no canary.');
-        self::assertStringNotContainsString(self::OWNER, str_replace($remove, '', $list), 'A masked row carries her id.');
+        self::assertStringContainsString('/librarians/' . $entryId . '/remove', $list, 'Her row is not on the list - no canary.');
+        self::assertStringNotContainsString(self::OWNER, $list, 'A masked row carries her id.');
         self::assertStringNotContainsString('data-player-card', $list);
         self::assertStringNotContainsString(self::OWNER_NAME, $list);
     }

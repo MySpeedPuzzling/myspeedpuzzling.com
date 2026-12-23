@@ -97,7 +97,8 @@ lent stands there as "Secret puzzle" for everybody but its organisers, without i
 page and without its name (`SecretPuzzleAccess`); a card in the list itself names it, like every collection does. Lending locks the
 collection (`IdLock`) before the loan and reads it again, so nothing is lent from one just taken out of the organization;
 a return draws that place again (`_off_the_list_changed_stream`). Everybody who adds somebody to an organization's team calls `CollectionLibrarians::teamChanged()`.
-`EditCollectionHandler` saves only name, description and look for them. Messages `AddCollectionLibrarian` / `RemoveCollectionLibrarian`; the team chooses on
+`EditCollectionHandler` saves only name, description and look for them. Messages `AddCollectionLibrarian` / `RemoveCollectionLibrarian` (by the
+id of the entry, so a masked librarian's row carries no player id) / `StopLookingAfterCollection` (themselves); the team chooses on
 the collection's "Manage" page (`organization_collection`, section "Librarians", linked from the quiet line "Looked after
 by the team …" on the collection page). A librarian finds the collection under "Collections you look after" on their own
 library (`GetCollectionLibrarians::lookedAfterBy()`, one statement). `CollectionLibrariansTest` tries every write route as a

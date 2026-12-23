@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionLibrarian;
 use SpeedPuzzling\Web\Entity\Organization;
@@ -22,6 +23,21 @@ readonly final class CollectionLibrarianRepository
         return $this->entityManager->getRepository(CollectionLibrarian::class)->findOneBy([
             'collection' => $collection,
             'player' => $player,
+        ]);
+    }
+
+    /**
+     * An entry of another collection is none of this one's
+     */
+    public function findInCollection(Collection $collection, string $collectionLibrarianId): null|CollectionLibrarian
+    {
+        if (Uuid::isValid($collectionLibrarianId) === false) {
+            return null;
+        }
+
+        return $this->entityManager->getRepository(CollectionLibrarian::class)->findOneBy([
+            'id' => $collectionLibrarianId,
+            'collection' => $collection,
         ]);
     }
 

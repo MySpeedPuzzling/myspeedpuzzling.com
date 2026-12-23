@@ -119,6 +119,48 @@ final class CollectionLibrariansTest extends WebTestCase
     }
 
     /**
+     * The address names an entry of the list: only one of this very collection, and only for the team
+     */
+    public function testAnEntryIsRemovedOnlyFromItsOwnCollectionAndOnlyByTheTeam(): void
+    {
+        $browser = $this->browser();
+        $mine = $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $elsewhere = $this->makeLibrarian(self::OTHER, self::OTHER_COLLECTION);
+        $entries = fn (): array => $this->database()->fetchFirstColumn('SELECT id FROM collection_librarian WHERE id IN (:a, :b) ORDER BY id', ['a' => $mine, 'b' => $elsewhere]);
+        $both = $entries();
+        self::assertCount(2, $both);
+        $remove = static function (string $entry, string $token) use ($browser): int {
+            $browser->request('POST', '/en/collection/' . self::COLLECTION . '/librarians/' . $entry . '/remove', ['_token' => $token]);
+
+            return $browser->getResponse()->getStatusCode();
+        };
+
+        // A librarian holding a real token: not by the entry, not even their own - they have "stop"
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+        $token = $this->tokens($browser, self::COLLECTION)['organization'];
+        self::assertSame(404, $remove($mine, $token));
+        self::assertSame($both, $entries());
+
+        // The team: an entry of the organization's other collection, a player's id, no id at all, a wrong token
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $page = '/en/collection/' . self::COLLECTION . '/organization';
+        $token = $this->tokens($browser, self::COLLECTION, $page)['organization'];
+        foreach ([$elsewhere, self::LIBRARIAN, 'nobody'] as $entry) {
+            self::assertSame(404, $remove($entry, $token), $entry);
+        }
+        self::assertSame(403, $remove($mine, 'wrong'));
+        // They look after it as the team - there is nothing of theirs to stop
+        $browser->request('POST', '/en/collection/' . self::COLLECTION . '/librarians/stop', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame($both, $entries());
+
+        self::assertSame(302, $remove($mine, $token));
+        self::assertSame([$elsewhere], $entries());
+        self::assertSame(404, $remove($mine, $token), 'Gone already');
+    }
+
+    /**
      * The control of every "refused" here: the same requests by the holder, who is on the team, do change something
      */
     public function testTheTeamDoesAllOfIt(): void
@@ -146,7 +188,7 @@ final class CollectionLibrariansTest extends WebTestCase
         self::assertSame($nothing, $this->tryEverything($browser, self::OTHER, $tokens, $loanId), 'A librarian of another collection got in.');
         self::assertFalse($this->opens($browser));
         // "Stop looking after it" of somebody who does not: the answer would name the collection
-        $browser->request('POST', '/en/collection/' . self::COLLECTION . '/librarians/' . self::OTHER . '/remove', ['_token' => $tokens['organization']]);
+        $browser->request('POST', '/en/collection/' . self::COLLECTION . '/librarians/stop', ['_token' => $tokens['organization']]);
         self::assertResponseStatusCodeSame(404);
 
         // The page was open when the team took them off
@@ -185,9 +227,9 @@ final class CollectionLibrariansTest extends WebTestCase
         self::assertSame(['/en/puzzler-card/' . self::LIBRARIAN], $list->filter('a[data-player-card]')->extract(['data-player-card']), 'A name opens the player card.');
         // Private: a row to remove, never the name or a way to the profile
         self::assertStringNotContainsString('Jane Smith', $list->html());
-        self::assertCount(0, $list->filter('a[href*="' . PlayerFixture::PLAYER_PRIVATE . '"]'));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $list->html());
 
-        $browser->submit($list->filter('form[action$="/librarians/' . PlayerFixture::PLAYER_PRIVATE . '/remove"]')->form());
+        $browser->submit($list->filter('form[action$="/librarians/' . $this->entryOf(PlayerFixture::PLAYER_PRIVATE) . '/remove"]')->form());
         self::assertSame([self::LIBRARIAN], $this->librarians());
 
         // One of the team sees how many; the librarian stops on their own
@@ -672,7 +714,7 @@ final class CollectionLibrariansTest extends WebTestCase
         $done['choose librarians'] = $this->librarians() !== $librarians;
         $this->database()->delete('collection_librarian', ['collection_id' => self::COLLECTION, 'player_id' => PlayerFixture::PLAYER_PRIVATE]);
         $someone = $this->makeLibrarian(PlayerFixture::PLAYER_PRIVATE, self::COLLECTION);
-        $post($collection . '/librarians/' . PlayerFixture::PLAYER_PRIVATE . '/remove', ['_token' => $tokens['organization']]);
+        $post($collection . '/librarians/' . $someone . '/remove', ['_token' => $tokens['organization']]);
         $done['remove a librarian'] = in_array(PlayerFixture::PLAYER_PRIVATE, $this->librarians(), true) === false;
         $this->database()->delete('collection_librarian', ['id' => $someone]);
 
@@ -763,6 +805,14 @@ final class CollectionLibrariansTest extends WebTestCase
     {
         $id = Uuid::uuid7()->toString();
         $this->database()->insert('collection_librarian', ['id' => $id, 'collection_id' => $collectionId, 'player_id' => $playerId, 'added_at' => TestClock::sqlParameter()]);
+
+        return $id;
+    }
+
+    private function entryOf(string $playerId): string
+    {
+        $id = $this->database()->fetchOne('SELECT id FROM collection_librarian WHERE collection_id = :collection AND player_id = :player', ['collection' => self::COLLECTION, 'player' => $playerId]);
+        self::assertIsString($id);
 
         return $id;
     }

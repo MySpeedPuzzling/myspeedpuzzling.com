@@ -2078,6 +2078,11 @@ $hf-moment-shadow:
     min-width: min-content;
     max-width: 100%;
 
+    .lb-avatar {
+        width: 22px;
+        height: 22px;
+    }
+
     .hf-name {
         font-weight: $font-weight-medium;
     }

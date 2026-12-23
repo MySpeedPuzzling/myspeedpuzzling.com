@@ -57,9 +57,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'templates/base.html.twig' => 'the site header in the critical CSS',
         'templates/components/PlayerSolvedPuzzles.html.twig' => 'filters a non-member sees but cannot use: controls without a value',
         'styles/players/_card.scss' => 'the player card\'s months: fixed bars, no text, no data',
-        // Not on the glass yet
-        'styles/_recap-prediction.scss' => 'until the result page has the glass',
-        'styles/_player-statistics.scss' => 'until the statistics page has the glass',
     ];
 
     /**
@@ -85,7 +82,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'sell-swap/modal.html.twig',
         'players/_card.html.twig',
         // Not on the glass or the small tag yet
-        'added_time_recap/_prediction_locked.html.twig',
         'components/ComparisonSimilarSpeed.html.twig',
         'pairs_and_teams/team_detail.html.twig',
     ];
@@ -194,7 +190,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
                 continue;
             }
 
-            preg_match_all("~include\\('members_only/_(glass|preview)\\.html\\.twig', \\{([^{}]*)\\}, with_context = false\\)~", $source, $calls, PREG_SET_ORDER);
+            preg_match_all("~include\\('members_only/_(glass|preview|action)\\.html\\.twig', \\{([^{}]*)\\}, with_context = false\\)~", $source, $calls, PREG_SET_ORDER);
 
             if (count($calls) !== $mentions) {
                 $wrong[] = $file->getRelativePathname() . ': not `include(…, {literals}, with_context = false)`';
@@ -202,7 +198,11 @@ final class MembersOnlyCanaryTest extends WebTestCase
 
             foreach ($calls as [, $template, $arguments]) {
                 $includes++;
-                $allowed = $template === 'glass' ? self::GLASS_ARGUMENTS : ['preview'];
+                $allowed = match ($template) {
+                    'glass' => self::GLASS_ARGUMENTS,
+                    'preview' => ['preview'],
+                    default => ['in_modal'],
+                };
 
                 foreach (explode(',', $arguments) as $argument) {
                     if (preg_match('~^\s*(\w+): (?:\'([\w-]+)\'|true|false)\s*$~', $argument, $parts) !== 1 || !in_array($parts[1], $allowed, true)) {

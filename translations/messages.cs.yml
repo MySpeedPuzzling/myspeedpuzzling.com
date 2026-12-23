@@ -1883,7 +1883,6 @@ competition_referees:
       "brands": "Všechny %number% značky|Všechny %number% značky|Všech %number% značek"
     "upsell":
       "title": "Více s členstvím"
-      "example": "ukázka"
       "activity": "Graf aktivity"
       "activity_day": "puzzle, čas a dílky za den|puzzle, čas a dílky za každý z %number% dní|puzzle, čas a dílky za každý z %number% dní"
       "activity_month": "puzzle, čas a dílky za měsíc|puzzle, čas a dílky za každý z %number% měsíců|puzzle, čas a dílky za každý z %number% měsíců"

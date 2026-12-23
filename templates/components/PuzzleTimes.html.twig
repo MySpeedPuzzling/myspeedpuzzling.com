@@ -5,7 +5,7 @@
     'data-controller': 'puzzle-kind-switch',
     'data-puzzle-kind-switch-kind-value': this.estimateCard.tab.value|default(''),
     'data-puzzle-kind-switch-card-url-value': path('puzzle_estimate_card', {puzzleId: this.puzzleId}),
-    'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:frame-load->puzzle-kind-switch#follow',
+    'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep',
 } : {}) }}>
     {# data-nosnippet keeps UI chrome out of search snippets - Google honours it only on div, span and section #}
     <div class="puzzle-category-types mt-3 my-2" role="group" aria-label="{{ 'puzzle_toggles.kinds_label'|trans }}" data-nosnippet>

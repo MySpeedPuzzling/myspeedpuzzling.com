@@ -30,10 +30,12 @@ final class PuzzleKindSwitchScriptTest extends TestCase
             'afterATeamWasChosen' => [['changeResultsCategory', 'group']],
             'afterTheSameKind' => [],
             'afterAnotherFrame' => [],
+            'afterAFailure' => ['cardKept' => true, 'times' => [['changeResultsCategory', 'group']]],
             'firstRefresh' => ['src' => 'https://msp.test/en/puzzle/p1/estimate-card?tab=team&team=t1', 'quiet' => true],
             'afterTheRefresh' => [],
             'quietAfterwards' => false,
             'reloaded' => 1,
+            'reloadedWithoutKinds' => 0,
             'reloadedOnALeftPage' => 0,
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

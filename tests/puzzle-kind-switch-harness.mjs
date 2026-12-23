@@ -27,7 +27,7 @@ registerHooks({
 
 const html = `<!doctype html><html lang="en"><body>
 <div id="times" data-controller="puzzle-kind-switch" data-puzzle-kind-switch-kind-value="solo" data-puzzle-kind-switch-card-url-value="/en/puzzle/p1/estimate-card"
-     data-action="turbo:submit-start->puzzle-kind-switch#tapped turbo:frame-load->puzzle-kind-switch#follow">
+     data-action="turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep">
     <form class="puzzle-category-form"><button name="tab" value="solo"></button><button name="tab" value="pair"></button></form>
     <form id="other"><button name="tab" value="team"></button></form>
     <div id="puzzle-estimate"><turbo-frame id="estimate-card"><section data-tab="solo"></section></turbo-frame></div>
@@ -77,6 +77,14 @@ const afterTheSameKind = await load('team');
 submit($('#other'), $('#other button'));
 const afterAnotherFrame = await load(null, $('#another'));
 
+// A tap whose card does not come (the team's stays): "Content missing" never replaces it, the times go back to the team
+submit($('.puzzle-category-form'), $('.puzzle-category-form [value="pair"]'));
+const missing = new window.CustomEvent('turbo:frame-missing', { bubbles: true, cancelable: true });
+frame.dispatchEvent(missing);
+$('.puzzle-category-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+await wait();
+const afterAFailure = { cardKept: missing.defaultPrevented, times: actions.splice(0) };
+
 // Refreshed in place: the page's own card gets an address (with the line-up the page asked for), a changed one reloads
 window.document.dispatchEvent(new window.Event('msp:page-refreshed'));
 const firstRefresh = { src: frame.getAttribute('src'), quiet: frame.classList.contains('est-card-frame--quiet') };
@@ -85,12 +93,19 @@ const quietAfterwards = frame.classList.contains('est-card-frame--quiet');
 window.document.dispatchEvent(new window.Event('msp:page-refreshed'));
 const reloaded = reloads;
 
+// Without kinds (the lock) there is nothing to refresh
+const switchForm = $('.puzzle-category-form');
+switchForm.className = '';
+window.document.dispatchEvent(new window.Event('msp:page-refreshed'));
+const reloadedWithoutKinds = reloads - reloaded;
+switchForm.className = 'puzzle-category-form';
+
 // The page is left
 $('#times').remove();
 await wait();
 window.document.dispatchEvent(new window.Event('msp:page-refreshed'));
 
 process.stdout.write(JSON.stringify({
-    afterATap, afterATeamWasChosen, afterTheSameKind, afterAnotherFrame, firstRefresh, afterTheRefresh, quietAfterwards, reloaded, reloadedOnALeftPage: reloads - reloaded,
+    afterATap, afterATeamWasChosen, afterTheSameKind, afterAnotherFrame, afterAFailure, firstRefresh, afterTheRefresh, quietAfterwards, reloaded, reloadedWithoutKinds, reloadedOnALeftPage: reloads - reloaded,
 }));
 process.exit(0);

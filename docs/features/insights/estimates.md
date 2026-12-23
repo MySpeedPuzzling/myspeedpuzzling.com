@@ -40,7 +40,8 @@ under it. Before, the card had tabs of its own and the two could disagree.
 - A tab without results can be opened when the card has kinds (it may have a prediction, or say how to get one);
   otherwise it is disabled.
 - `puzzle_kind_switch_controller.js` keeps the two together where one moves alone: "Choose people…" that answers with another
-  kind moves the times; a page of the apps refreshed in place asks for its card again, without dimming it.
+  kind moves the times; a card that did not come (an error) leaves the one shown, and the times go back to it; a page of the
+  apps refreshed in place asks for its card again, without dimming it.
 
 ## Who sees what - `ResolvePersonalEstimates::forViewer(?PlayerProfile, puzzleIds)`
 

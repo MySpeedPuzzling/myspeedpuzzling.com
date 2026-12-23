@@ -13366,11 +13366,6 @@ insights:
             likely_easiest_2: "Likely the 2nd-easiest %pieces%-piece puzzle in your collection"
             likely_easiest_3: "Likely the 3rd-easiest %pieces%-piece puzzle in your collection"
     line_up:
-        switch_label: "Whose estimate"
-        tab:
-            solo: "Solo"
-            pair: "Pair"
-            team: "Team"
         with: "with %names%"
         change: "Change who is puzzling"
         state:

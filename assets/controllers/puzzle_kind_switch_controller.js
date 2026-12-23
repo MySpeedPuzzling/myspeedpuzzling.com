@@ -8,6 +8,7 @@ import { getComponent } from '@symfony/ux-live-component';
  * switch"). A tap does two things by itself: the Live action re-renders the times, and the switch's form changes the
  * prediction card in its Turbo frame. This keeps them together where one of them moves alone:
  * - "Choose people…" may answer with another kind (two people picked on Pair make a team): the times follow the card;
+ * - a card that did not come (an error, the session is over): the one shown stays and the times go back to it;
  * - a page of the apps refreshed in place renders the times anew, never the card (`data-live-ignore`): it is asked for again.
  */
 export default class extends Controller {
@@ -34,12 +35,33 @@ export default class extends Controller {
         }
     }
 
+    /** The switch's form is back (turbo:submit-end) - a new card is told by turbo:frame-load */
+    async answered({ target, detail: { success } }) {
+        if (target.matches('.puzzle-category-form') && !success) {
+            await this.showTimesOfCard();
+        }
+    }
+
     /** Another card came into the frame (turbo:frame-load) */
     async follow({ target }) {
-        target.classList?.remove('est-card-frame--quiet');
+        if (target.id === 'estimate-card') {
+            target.classList.remove('est-card-frame--quiet');
+            await this.showTimesOfCard();
+        }
+    }
+
+    /** An answer without a card (turbo:frame-missing): never "Content missing" over the one shown */
+    keep(event) {
+        if (event.target.id === 'estimate-card') {
+            event.preventDefault();
+            event.target.classList.remove('est-card-frame--quiet');
+        }
+    }
+
+    async showTimesOfCard() {
         const shown = this.shownKind();
 
-        if (target.id !== 'estimate-card' || shown === null || shown === this.kind) {
+        if (shown === null || shown === this.kind) {
             return;
         }
 
@@ -48,12 +70,13 @@ export default class extends Controller {
         component.action('changeResultsCategory', { category: { solo: 'solo', pair: 'duo', team: 'group' }[shown] });
     }
 
-    // The same card with today's numbers, without dimming the one shown. A frame that was changed knows its address already
+    // The same card with today's numbers, without dimming the one shown. A card without kinds (the lock, the note of who
+    // switched predictions off) has no numbers. A frame that was changed knows its address already
     refreshCard() {
         const frame = this.frame();
         const shown = this.shownKind();
 
-        if (frame === null || shown === null) {
+        if (frame === null || shown === null || this.element.querySelector('.puzzle-category-form') === null) {
             return;
         }
 

@@ -50,6 +50,17 @@ $list-edge-room: 10px;
 }
 
 
+// The white card (DESIGN.md "The One Box Rule") for a box that cannot carry Bootstrap's .card (components/_card.scss):
+// the same corner, ground and lift from the same variables, no line around it
+
+@mixin white-card {
+  border: 0;
+  border-radius: $card-border-radius;
+  background: $white;
+  box-shadow: $shadow-card;
+}
+
+
 // Social buttons hover
 
 @mixin social-btn-hover($color) {

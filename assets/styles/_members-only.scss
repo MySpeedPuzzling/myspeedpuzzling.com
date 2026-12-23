@@ -1,6 +1,5 @@
 // Members-only locks: "a look through the glass" (templates/members_only/, docs/features/membership-page.md "How a lock looks")
 
-$members-quiet: #5b6478;
 $members-strip: #6b7488;
 $members-coral: #fdb4b7;
 $members-histogram: 8 14 26 45 70 88 100 82 64 50 34 24 15 9 5;
@@ -20,7 +19,7 @@ $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
     background: $white;
     color: $gray-700;
     text-align: left;
-    box-shadow: 0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1);
+    box-shadow: $shadow-card;
 }
 
 // Inside a card that is already there
@@ -43,7 +42,7 @@ $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
 
 .members-glass__lock {
     flex: none;
-    color: $members-quiet;
+    color: $text-soft;
     line-height: 1;
 }
 
@@ -139,13 +138,13 @@ $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
     }
 
     .members-glass__text {
-        color: $members-quiet;
+        color: $text-soft;
         font-size: .8125rem;
     }
 
     .members-glass__chevron {
         margin-right: .875rem;
-        color: $members-quiet;
+        color: $text-soft;
         font-size: 14px;
         line-height: 1;
     }
@@ -174,7 +173,7 @@ button.members-glass {
     // The padlock keeps its size in a tight row
     flex: none;
     gap: .25rem;
-    color: $members-quiet;
+    color: $text-soft;
     font-size: .8125rem;
     font-weight: 400;
     line-height: 1.35;

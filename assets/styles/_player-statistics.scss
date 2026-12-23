@@ -365,7 +365,7 @@ button.pstats-chip {
     flex-direction: column;
     gap: .125rem;
     padding: .75rem .875rem;
-    border-radius: $card-border-radius;
+    border-radius: $border-radius-lg;
     background: $white;
     box-shadow: $box-shadow-sm;
 
@@ -478,7 +478,7 @@ button.pstats-chip {
 .pstats-card {
     margin-bottom: 1rem;
     padding: 1rem;
-    border-radius: $card-border-radius;
+    border-radius: $border-radius-lg;
     background: $white;
     box-shadow: $box-shadow-sm;
 
@@ -1100,7 +1100,7 @@ button.pstats-chip {
 .pstats-empty {
     margin-bottom: 1rem;
     padding: 1rem;
-    border-radius: $card-border-radius;
+    border-radius: $border-radius-lg;
     background: $white;
     box-shadow: $box-shadow-sm;
 }

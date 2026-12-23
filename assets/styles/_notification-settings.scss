@@ -514,11 +514,6 @@ body.ns-body-ios {
 }
 
 // The notifications page: the one-time offer and the empty state (templates/notifications.html.twig)
-.push-offer {
-    border: 1px solid rgba($gray-900, .06);
-    border-radius: .875rem;
-}
-
 .push-offer-body {
     display: flex;
     gap: .875rem;

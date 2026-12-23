@@ -1914,8 +1914,9 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - parts 1 and 2
-      (boxes exist, linking + moderators) are done; left: scanning + adding, collections, box photos
+- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - parts 1 to 3
+      (boxes exist, linking + moderators, scanning + adding) are done; left: collections, box photos
+- [ ] "More from this box?" comes only after a saved time or tracking - adding a new puzzle straight to a collection has no such page
 - [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
 - [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
 - [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc

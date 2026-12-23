@@ -180,6 +180,12 @@
                  chooseBrand: 'scan.shared_code.choose_brand'|trans,
                  backTo: 'scan.shared_code.back_to'|trans,
                  proposed: 'scan.shared_code.proposed'|trans,
+                 whichOfBox: 'scan.shared_code.which_of_box'|trans,
+                 solved: 'puzzle_box.solved'|trans,
+                 wholeAsOne: 'puzzle_box.whole_as_one'|trans,
+                 inBox: 'puzzle_box.add_form.in_box'|trans,
+                 withPuzzle: 'puzzle_box.add_form.with_puzzle'|trans,
+                 withOthers: 'puzzle_box.add_form.with_others'|trans,
              }|json_encode }}"
              {% endif %}
              {% endif %}>
@@ -360,7 +366,7 @@
                                 </div>
                                 <div class="input-group">
                                     {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
-                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'placeholder': ' '})}) }}
+                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox', 'placeholder': ' '})}) }}
                                     {% if any_puzzle %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"
@@ -388,6 +394,20 @@
                                 {% endfor %}
                                 {{ form_errors(solving_time_form.puzzleEans) }}
                             </div>
+                            {# "It comes in one box with …" (docs/features/multi-box/README.md "The add form"): plain values beside
+                               the Symfony form, saved after the result by AddFormSameBox. Shown by the script only when
+                               something points to a box; null = switched off (BOXES_IN_ADD_FORM) #}
+                            {% if add_form_same_box is defined and add_form_same_box is not null %}
+                                {% set same_box_shown = add_form_same_box.with is not null or add_form_same_box.checked %}
+                                <div class="form-check mb-3 {{ same_box_shown ? '' : 'd-none' }}" data-time-form-autocomplete-target="sameBox"
+                                     {% if same_box_shown %}data-given="1"{% endif %}>
+                                    <input type="checkbox" class="form-check-input" id="same_box" name="same_box" value="1" {{ same_box_shown ? '' : 'disabled' }} {{ add_form_same_box.checked ? 'checked' }}>
+                                    <label class="form-check-label" for="same_box" data-time-form-autocomplete-target="sameBoxLabel">
+                                        {%- if add_form_same_box.with is not null %}{{ 'puzzle_box.add_form.with_puzzle'|trans({'%puzzle%': add_form_same_box.with.puzzleName}) }}{% elseif same_box_shown %}{{ 'puzzle_box.add_form.with_others'|trans }}{% endif -%}
+                                    </label>
+                                    {% if add_form_same_box.with is not null %}<input type="hidden" name="box_with" value="{{ add_form_same_box.with.puzzleId }}">{% endif %}
+                                </div>
+                            {% endif %}
                             {% set first_brand_code = solving_time_form.puzzleBrandCodes.children|first %}
                             <div class="mb-3">
                                 <div class="label-row">

@@ -1277,6 +1277,20 @@ competition_referees:
   "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
   "whole_as_one": "Alle zusammen als ein Bild"
   "solved": "Gelöst"
+  "page":
+    "native_title": "Schachtel"
+    "meta_title": "%name%: Puzzles in der Schachtel"
+    "meta_description": "%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
+    "pieces_each": "je %count% Teile"
+    "progress": "%solved% von %count% gelöst"
+  "add_form":
+    "in_box": "Es ist in der Schachtel %box%"
+    "with_puzzle": "Es ist mit %puzzle% in einer Schachtel"
+    "with_others": "Es ist mit anderen Puzzles in einer Schachtel"
+  "next":
+    "title": "Noch mehr in dieser Schachtel?"
+    "text": "Marke, Teile und Barcode sind schon ausgefüllt. Es fehlen nur Name, Foto und Zeit."
+    "button": "Nächstes Puzzle hinzufügen"
   "same_box":
     "tab": "Gleiche Schachtel"
     "question": "Was ist noch in der Schachtel?"
@@ -2521,6 +2535,7 @@ badges:
   "shared_code":
     "not_this": "Nicht dieses?"
     "several": "%count% Puzzles haben diesen Barcode. Welches haben Sie?"
+    "which_of_box": "Welches Puzzle aus der Schachtel ist es?"
     "none": "Keines davon, nach Namen suchen"
     "show_all": "Alle %count% anzeigen"
     "also_on": "Dieser Barcode gehört schon zu einem anderen Puzzle. Ist es Ihres?"
@@ -8522,9 +8537,14 @@ multiscan:
         none_of_these: "Keines davon – das richtige Puzzle suchen"
         remove: "Entfernen"
         ambiguous: "%count% Puzzles teilen sich den Code %ean% - welches ist es?"
+        which_one: "Welches hast du?"
+        all_in_my_box: "Sie sind alle in meiner Schachtel"
         unknown: "Unbekanntes Puzzle"
         resolve: "Zuordnen"
         pick_source: "In mehreren Sammlungen – aus welcher kommt es?"
+    box:
+        all: "{0}%count% Puzzles|{1}%count% Puzzle|]1,Inf[Alle %count% Puzzles"
+        some: "%ticked% von %count% Puzzles"
     action:
         label: "Was soll mit den gescannten Puzzles passieren"
         add_to_library: "In die Bibliothek"

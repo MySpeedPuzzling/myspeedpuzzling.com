@@ -53,6 +53,26 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $this->database->executeStatement("UPDATE puzzle SET ean = '4005556174904', search_codes = E'\\ne:4005556174904\\n' WHERE id IN (:a, :b)", ['a' => self::A, 'b' => self::B]);
     }
 
+    public function testANewPuzzleJoinsItsBoxWithTheApproval(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B], 'Happy Days');
+        $this->database->executeStatement("UPDATE puzzle SET approved = false, name = 'Happy Days 3 of 4' WHERE id = :id", ['id' => self::C]);
+        $this->messageBus->dispatch(new SuggestPuzzleBox(PlayerFixture::PLAYER_REGULAR, [self::C, self::A, self::B]));
+        $inBox = fn (): mixed => $this->database->fetchOne('SELECT label FROM puzzle_box_item WHERE puzzle_box_id = :box AND puzzle_id = :puzzle', ['box' => $boxId, 'puzzle' => self::C]);
+
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $page = $this->browser->request('GET', '/admin/puzzle-approvals/' . self::C);
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($page->filter('#add_to_box')->attr('checked'));
+        self::assertStringContainsString('Happy Days', $page->filter('label[for="add_to_box"]')->text());
+        self::assertFalse($inBox());
+
+        $this->browser->submit($page->selectButton('Approve puzzle')->form());
+        self::assertResponseRedirects('/admin/puzzle-approvals');
+        self::assertSame('3 of 4', $inBox());
+        self::assertSame('one_box', $this->database->fetchOne('SELECT status FROM puzzle_box_suggestion'));
+    }
+
     public function testAPlayerSuggestsABox(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

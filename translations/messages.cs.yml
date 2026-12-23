@@ -1321,6 +1321,20 @@ competition_referees:
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
+  "page":
+    "native_title": "Krabice"
+    "meta_title": "%name%: puzzle v krabici"
+    "meta_description": "%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
+    "pieces_each": "každé má %count% dílků"
+    "progress": "%solved% z %count% složeno"
+  "add_form":
+    "in_box": "Je v krabici %box%"
+    "with_puzzle": "Je v jedné krabici s puzzle %puzzle%"
+    "with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "next":
+    "title": "Je v krabici něco dalšího?"
+    "text": "Značka, počet dílků i čárový kód už jsou vyplněné. Doplníš název, fotku a svůj čas."
+    "button": "Přidat další puzzle"
   "same_box":
     "tab": "Stejná krabice"
     "question": "Co dalšího je v krabici?"
@@ -2565,6 +2579,7 @@ badges:
   "shared_code":
     "not_this": "Není to ono?"
     "several": "Tento čárový kód má více puzzlí (%count%). Které máte?"
+    "which_of_box": "Které puzzle z krabice to je?"
     "none": "Žádné z nich, hledat podle názvu"
     "show_all": "Zobrazit všechna (%count%)"
     "also_on": "Tento čárový kód už má jiné puzzle. Je to to vaše?"
@@ -8588,9 +8603,14 @@ multiscan:
         none_of_these: "Žádné z nich – najít správné puzzle"
         remove: "Odebrat"
         ambiguous: "Kód %ean% má %count% puzzlí - které to je?"
+        which_one: "Které máš?"
+        all_in_my_box: "Mám je v krabici všechny"
         unknown: "Neznámé puzzle"
         resolve: "Vyřešit"
         pick_source: "Je ve více sbírkách – ze které odchází?"
+    box:
+        all: "{0}%count% puzzlí|{1}%count% puzzle|{2,3,4}Všechna %count% puzzle|]4,Inf[Všech %count% puzzlí"
+        some: "%ticked% z %count% puzzlí"
     action:
         label: "Co udělat s naskenovanými puzzlemi"
         add_to_library: "Přidat do knihovny"

@@ -72,6 +72,17 @@ SQL;
     }
 
     /**
+     * @return list<PuzzleBoxCard>
+     */
+    public function pendingWith(string $puzzleId): array
+    {
+        return $this->cards('suggestion.status = :pending AND suggestion.puzzle_ids @> to_jsonb(ARRAY[:puzzleId::text])', [
+            'pending' => PuzzleBoxSuggestionStatus::Pending->value,
+            'puzzleId' => strtolower($puzzleId),
+        ], 5, 0);
+    }
+
+    /**
      * @param array<string, string> $parameters
      * @return list<PuzzleBoxCard>
      */

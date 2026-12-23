@@ -24,6 +24,8 @@ const ICECAT_TIMEOUT_MS = 3000;
 const ICECAT_SPINNER_DELAY_MS = 250;
 // A code on many puzzles (a multipack: up to 44) shows this many, the rest on a tap
 const SHARED_CODE_ROWS = 5;
+// A new puzzle's name that says there are more in the box: "4 x 500", "2 in 1", "no. 3 of 4"
+const SEVERAL_IN_A_BOX = /\b\d{1,2}\s*[x×]\s*\d{2,5}\b|\b\d{1,2}[\s-]*(?:in|v|en|dans)[\s-]*(?:1|one)\b|\b\d{1,2}\s*(?:of|von|de|sur|z)\s*\d{1,2}\b/i;
 // A scanned code's lookup (puzzle_by_ean_search, docs/features/barcode-scanner/README.md "The add form after a read"):
 // the scanner sheet closes with the read, "Looking up …" shows when the answer is slow, and a lookup without an answer
 // after this long is given up and offered again - it stayed open and empty before, for good when the phone had no
@@ -36,7 +38,7 @@ const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : 
 export default class extends Controller {
     // newPuzzleExtra: what belongs to a new puzzle outside its block - "+ name in another language" on the puzzle's
     // label line and the rows it adds
-    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'hideOptions', 'chosenCard', 'pickerCard'];
+    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'sameBox', 'sameBoxLabel', 'hideOptions', 'chosenCard', 'pickerCard'];
 
     static values = {
         eanSearchUrl: String,
@@ -97,6 +99,9 @@ export default class extends Controller {
     _brandChanging = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
+    // What the last lookup found - {ean, puzzles, boxes, separate}: the boxes its question is drawn with, and whether a new
+    // puzzle with the code may come in one box with others (docs/features/multi-box/README.md "The add form")
+    _foundByCode = null;
     // The last looked up code no puzzle has - {ean, suggested}: an existing puzzle picked by name gets it proposed.
     // `suggested`: the puzzle taken from "Is it this one?", which has its own link
     _missedCode = null;
@@ -800,6 +805,7 @@ export default class extends Controller {
 
         const askedForName = this._sharedCodePuzzleChanged(value);
         this._missedCodePuzzleChanged(value);
+        this.offerSameBox();
 
         // The cross on a scanned puzzle opened the picker for the right name
         if (!askedForName) {
@@ -1406,6 +1412,7 @@ export default class extends Controller {
             // Handle response based on number of puzzles and brands found
             // The code on the box, where the server repaired a misread
             const code = data.correctedEan ?? ean;
+            this._foundByCode = { ean: code, puzzles: data.puzzles, boxes: data.boxes ?? [], separate: data.separateBoxes === true };
 
             if (data.puzzles.length > 0 && this._sharedCodeOn() && this._isNamingNewPuzzle()) {
                 // A new puzzle is being typed: its name is never thrown away for what the code finds
@@ -1432,6 +1439,8 @@ export default class extends Controller {
                 // Nothing found - show new puzzle form
                 this._handlePuzzleNotFound(ean, null);
             }
+
+            this.offerSameBox();
 
             if (data.puzzles.length === 0) {
                 this._rememberMissedCode(ean, typed);
@@ -1491,6 +1500,7 @@ export default class extends Controller {
         // Prefill EAN field
         if (this.hasEanInputTarget) {
             this.eanInputTarget.value = ean;
+            this.offerSameBox();
         }
 
         // Show "not found" message
@@ -1577,6 +1587,7 @@ export default class extends Controller {
         // Prefill EAN field
         if (this.hasEanInputTarget) {
             this.eanInputTarget.value = ean;
+            this.offerSameBox();
         }
 
         // Show message
@@ -2006,11 +2017,18 @@ export default class extends Controller {
         const list = document.createElement('div');
         list.className = 'shared-code__list';
         const add = (some) => some.forEach((puzzle) => list.append(this._sharedRow(puzzle, () => onPick(puzzle))));
-        add(puzzles.slice(0, SHARED_CODE_ROWS));
-        panel.append(list);
-        if (puzzles.length > SHARED_CODE_ROWS) {
+        // Puzzles of a known box are drawn as that box, what is in none of them as rows
+        const boxes = this._foundByCode?.boxes ?? [];
+        const boxed = new Set(boxes.flatMap((box) => [...box.puzzles, ...box.wholes]).map((tile) => tile.id));
+        const rows = puzzles.filter((puzzle) => !boxed.has(puzzle.id));
+        boxes.forEach((box) => panel.append(this._sharedBox(box, puzzles, onPick)));
+        add(rows.slice(0, SHARED_CODE_ROWS));
+        if (rows.length > 0) {
+            panel.append(list);
+        }
+        if (rows.length > SHARED_CODE_ROWS) {
             const more = this._sharedButton('showAll', 'btn btn-link shared-code__link', () => {
-                add(puzzles.slice(SHARED_CODE_ROWS));
+                add(rows.slice(SHARED_CODE_ROWS));
                 more.remove();
                 list.children[SHARED_CODE_ROWS].focus();
             });
@@ -2025,6 +2043,114 @@ export default class extends Controller {
         panel.append(wayOut);
         this._saySharedCode(title);
         panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });
+    }
+
+    // A box with its puzzles: pictures to tap, an advent calendar as numbers with the next unsolved one marked. What the
+    // player solved shows their time and stays tappable - people solve a puzzle again
+    _sharedBox(box, puzzles, onPick) {
+        const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));
+        const element = (tag, className, text = null) => {
+            const node = document.createElement(tag);
+            node.className = className;
+            if (text !== null) {
+                node.textContent = text;
+            }
+
+            return node;
+        };
+        const icon = (name, className = '') => {
+            const node = element('i', `bi bi-${name} ${className}`.trim());
+            node.setAttribute('aria-hidden', 'true');
+
+            return node;
+        };
+        const said = (tile) => [tile.label, tile.name, tile.solved ? this._sharedText('solved') : null, tile.time].filter(Boolean).join(', ');
+        const button = (tile, className) => {
+            const node = element('button', className);
+            node.type = 'button';
+            node.dataset.puzzleId = tile.id;
+            node.addEventListener('click', () => onPick(byId.get(tile.id)));
+
+            return node;
+        };
+        const here = box.puzzles.filter((tile) => byId.has(tile.id));
+        const next = here.some((tile) => tile.solved) ? here.find((tile) => !tile.solved) : null;
+
+        const group = element('div', 'shared-box');
+        const head = element('div', 'shared-box__head');
+        head.append(icon('box-seam'), element('span', 'shared-box__title', box.name), element('span', 'shared-box__count', box.count));
+        const tiles = element('div', box.pictures ? 'shared-box__pictures' : 'puzzle-box-puzzles puzzle-box-numbers');
+
+        here.forEach((tile) => {
+            if (!box.pictures) {
+                const day = button(tile, `puzzle-box-tile${tile.solved ? ' is-solved' : ''}${tile === next ? ' is-next' : ''}`);
+                day.setAttribute('aria-label', said(tile));
+                day.append(element('span', '', tile.number));
+                if (tile.solved) {
+                    day.append(icon('check', 'puzzle-box-solved'));
+                }
+                tiles.append(day);
+
+                return;
+            }
+
+            const card = button(tile, 'shared-box__puzzle');
+            const picture = element('span', 'shared-box__picture');
+            if (tile.image) {
+                picture.style.backgroundImage = `url("${tile.image.replace(/["\\]/g, encodeURIComponent)}")`;
+            } else {
+                picture.append(icon('puzzle'));
+            }
+            card.append(picture, element('span', 'shared-box__name', tile.name));
+            if (tile.solved) {
+                const solved = element('span', 'shared-box__solved', tile.time ?? this._sharedText('solved'));
+                solved.prepend(icon('check', 'puzzle-box-solved'));
+                card.append(solved);
+            }
+            tiles.append(card);
+        });
+
+        group.append(head, tiles);
+        box.wholes.filter((tile) => byId.has(tile.id)).forEach((tile) => {
+            const whole = button(tile, 'puzzle-box-whole w-100 border-0 text-start');
+            whole.append(icon('grid-3x3-gap'), element('span', '', this._sharedText('wholeAsOne')));
+            if (tile.solved) {
+                whole.append(icon('check', 'puzzle-box-solved'));
+            }
+            whole.setAttribute('aria-label', [this._sharedText('wholeAsOne'), said(tile)].join(', '));
+            group.append(whole);
+        });
+
+        return group;
+    }
+
+    // One line for a new puzzle, only when something points to a box: its barcode is on others already, its name says
+    // "2 of 4", or the player came from "Add the next puzzle". Hidden = disabled, so it is never sent unseen
+    offerSameBox() {
+        if (!this.hasSameBoxTarget) {
+            return;
+        }
+
+        const input = this.sameBoxTarget.querySelector('input[type="checkbox"]');
+        const found = this._foundByCode;
+        // "Add the next puzzle" or a refused save: the line came with the page and says what it says
+        const given = this.sameBoxTarget.dataset.given === '1';
+        const digits = (code) => typedDigits(code).replace(/^0+/, '');
+        const sameCode = found !== null && found.puzzles.length > 0 && !found.separate && this.hasEanInputTarget
+            && digits(this.eanInputTarget.value) === digits(found.ean);
+        const named = SEVERAL_IN_A_BOX.test(this.puzzleTarget.value);
+        const shown = this._isNamingNewPuzzle() && (given || sameCode || named);
+
+        this.sameBoxTarget.classList.toggle('d-none', !shown);
+        input.disabled = !shown;
+
+        if (!given && sameCode && found.boxes.length === 1) {
+            this.sameBoxLabelTarget.textContent = this._sharedText('inBox', { box: found.boxes[0].name });
+        } else if (!given && sameCode && found.puzzles.length === 1) {
+            this.sameBoxLabelTarget.textContent = this._sharedText('withPuzzle', { puzzle: found.puzzles[0].name });
+        } else if (!given) {
+            this.sameBoxLabelTarget.textContent = this._sharedText('withOthers');
+        }
     }
 
     // The always-present polite region: one filled only later is what a screen reader announces
@@ -2105,7 +2231,9 @@ export default class extends Controller {
         this._sharedCard(
             // Right at the scan button, before the pickers: they are empty until one is tapped
             this._sharedPanel(this.scannerMessageTarget, 'shared-code-several'),
-            this._sharedText('several', { count: puzzles.length }),
+            this._foundByCode?.boxes.length === 1 && this._foundByCode.boxes[0].puzzles.length + this._foundByCode.boxes[0].wholes.length === puzzles.length
+                ? this._sharedText('whichOfBox')
+                : this._sharedText('several', { count: puzzles.length }),
             puzzles,
             (puzzle) => this._takeFound(puzzle),
             this._sharedButton('none', 'btn shared-code__button', () => this._rejectFound()),

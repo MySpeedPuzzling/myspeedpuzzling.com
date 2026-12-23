@@ -310,6 +310,15 @@
                 <div class="pt-3 mt-2 border-top">
                     <div class="small mb-3" data-puzzle-record-target="summary" aria-live="polite"></div>
 
+                    {% if box_to_join is not null %}
+                        {# The player said it comes in a box we know - one tap instead of a card of its own #}
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="add_to_box" name="add_to_box" value="{{ box_to_join.suggestionId }}" {{ box_ticked ? 'checked' }}>
+                            <label class="form-check-label" for="add_to_box">Add it to the box <a href="{{ path('puzzle_box', {boxId: box_to_join.box.boxId}) }}" target="_blank">{{ box_to_join.box.name }}</a></label>
+                            <div class="form-text">The player says it comes in this box. Untick it to decide later under Boxes.</div>
+                        </div>
+                    {% endif %}
+
                     <div class="d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-success">
                             <i class="bi bi-check-lg me-1"></i> Approve puzzle

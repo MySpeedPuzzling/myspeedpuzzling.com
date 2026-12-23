@@ -53,7 +53,7 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
         yield 'wish list: borrowed' => ['lend-borrow/_stream.html.twig', [], 'Your wish list is empty'];
         yield 'wish list: added to a collection' => [
             'collections/_stream.html.twig',
-            ['should_remove_from_wishlist' => true],
+            ['leaving_wishlist' => [self::PUZZLE_ID]],
             'Your wish list is empty',
         ];
     }

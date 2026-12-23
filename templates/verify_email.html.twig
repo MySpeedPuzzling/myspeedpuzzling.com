@@ -5,7 +5,7 @@
 
 {% block content %}
     {% set confirmed = outcome == 'success' %}
-    {# A fresh link needs a signed-in session: signing in is the way to the resend button in the settings #}
+    {# A fresh link needs a signed-in session: the resend button is in the settings, and signing in is the way to it #}
     {{ include('_one_thing.html.twig', {
         glyph: confirmed ? 'bi bi-check-lg' : 'bi bi-exclamation-triangle',
         tone: confirmed ? 'ok' : 'warn',
@@ -14,7 +14,9 @@
         note: outcome == 'expired' ? 'auth.verify_email.expired.note'|trans : null,
         button: confirmed
             ? {url: path('my_profile'), label: 'one_thing.to_my_profile'|trans}
-            : {url: path('login'), label: 'auth.login.submit'|trans},
+            : (app.user
+                ? {url: path('settings_security'), label: 'one_thing.to_settings'|trans}
+                : {url: path('login'), label: 'auth.login.submit'|trans}),
         test_id: confirmed ? 'email-confirmed' : 'email-link-dead',
     }) }}
 {% endblock %}

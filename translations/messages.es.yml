@@ -854,16 +854,19 @@
 "error":
   "generic":
     "title": "Algo se rompió"
-    "message": "Algo salió mal... si crees que el error no es de tu lado, por favor escríbenos."
+    "headline": "Algo ha salido mal"
+    "message": "Inténtalo de nuevo en un momento. Si sigue pasando, escríbenos."
   404:
     "title": "Página no encontrada"
-    "message": "Desafortunadamente, no pudimos encontrar la página que solicitaste. Por favor verifica la URL."
+    "message": "Puede que la dirección sea antigua o tenga una errata."
   403:
     "title": "Acceso no permitido"
-    "message": "Esta pieza no encaja aquí: no tienes permiso para esta página o acción. Si crees que deberías tenerlo, comprueba que has iniciado sesión con la cuenta correcta o escríbenos."
+    "headline": "Esta pieza no encaja aquí"
+    "message": "No tienes permiso para esta página o acción. Si crees que deberías tenerlo, comprueba que has iniciado sesión con la cuenta correcta o escríbenos."
   500:
     "title": "Error desconocido"
-    "message": "Algo salió mal - hemos sido notificados y lo arreglaremos tan pronto como sea posible"
+    "headline": "Algo ha salido mal"
+    "message": "Ya lo sabemos y lo arreglaremos lo antes posible."
   "code": "Código de error: %code%"
   "code_hint": "Si nos escribes sobre esto, incluye este código y averiguaremos qué pasó."
 "profile":
@@ -7606,11 +7609,11 @@ guides:
       "message": "Gracias, es todo lo que necesitábamos."
     "expired":
       "headline": "Este enlace ha caducado"
-      "message": "Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Puedes enviarte uno nuevo desde los ajustes."
       "note": "Los enlaces de confirmación funcionan durante 24 horas."
     "invalid":
       "headline": "Este enlace no funciona"
-      "message": "Puede que ya se haya usado o que la dirección de la cuenta haya cambiado. Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Puede que ya se haya usado o que la dirección de la cuenta haya cambiado. Puedes enviarte uno nuevo desde los ajustes."
     "failed":
       "headline": "Algo ha salido mal"
       "message": "No hemos podido confirmar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
@@ -7721,6 +7724,7 @@ guides:
     "submitting": "Verificando…"
 
 newsletter:
+    to_settings: "Mis ajustes de correo"
     footer:
         title: "Novedades de MySpeedPuzzling"
         pitch: "Nuevas funciones y novedades de la plataforma, una vez al mes. Sin marketing ni promociones."
@@ -26536,6 +26540,7 @@ one_thing:
     to_site: "Ir a MySpeedPuzzling"
     to_home: "Ir al inicio"
     to_my_profile: "Ir a mi perfil"
+    to_settings: "Ir a los ajustes"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

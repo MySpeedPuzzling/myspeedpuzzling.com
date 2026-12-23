@@ -13,14 +13,14 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="row justify-content-center py-5" data-testid="native-update-required">
-        <div class="col-md-8 col-lg-6 text-center">
-            <i class="bi bi-arrow-repeat display-4 text-primary" aria-hidden="true"></i>
-            <h1 class="h3 mt-3 mb-2">{{ 'native_chrome.update.title'|trans }}</h1>
-            <p class="text-body-secondary mb-4">{{ 'native_chrome.update.text'|trans }}</p>
-            <a class="btn btn-primary btn-lg" href="{{ platform.value == 'ios' ? 'itms-apps://apps.apple.com/app/id6841723655' : 'market://details?id=com.myspeedpuzzling.app' }}">
-                {{ 'native_chrome.update.button'|trans }}
-            </a>
-        </div>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-arrow-repeat',
+        title: 'native_chrome.update.title'|trans,
+        text: 'native_chrome.update.text'|trans,
+        button: {
+            url: platform.value == 'ios' ? 'itms-apps://apps.apple.com/app/id6841723655' : 'market://details?id=com.myspeedpuzzling.app',
+            label: 'native_chrome.update.button'|trans,
+        },
+        test_id: 'native-update-required',
+    }, with_context = false) }}
 {% endblock %}

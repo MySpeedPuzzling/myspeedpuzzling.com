@@ -4,15 +4,18 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    {# The form is in the footer, and the apps have none #}
+    {# The form is in the footer of the web, for guests only (base.html.twig): a player switches the newsletter in the settings #}
+    {% set player = logged_user.profile is not null %}
     {{ include('_one_thing.html.twig', {
         glyph: 'bi bi-check-lg',
         tone: 'ok',
         title: 'newsletter.unsubscribed.headline'|trans,
         text: (isPlayer ? 'newsletter.unsubscribed.text_player' : 'newsletter.unsubscribed.text')|trans,
-        note: not preferencesUrl and is_web() ? 'newsletter.unsubscribed.resubscribe_guest'|trans : null,
+        note: is_web() and not preferencesUrl and not player ? 'newsletter.unsubscribed.resubscribe_guest'|trans : null,
         button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
-        quiet: preferencesUrl ? {url: preferencesUrl, label: 'newsletter.unsubscribed.resubscribe_player'|trans} : null,
+        quiet: preferencesUrl
+            ? {url: preferencesUrl, label: 'newsletter.unsubscribed.resubscribe_player'|trans}
+            : (player ? {url: path('push_notification_settings') ~ '#email-notifications', label: 'newsletter.to_settings'|trans} : null),
         test_id: 'newsletter-unsubscribed',
     }, with_context = false) }}
 {% endblock %}

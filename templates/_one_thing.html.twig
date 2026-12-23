@@ -3,18 +3,23 @@
     means for you, one button that helps and at most one quiet way out. No card around it and never a way back: in the
     apps the bar on top has it. The words blame nobody. Plain values only, nothing here asks for the visitor or the database.
 
-    icon: an icon of our own set (own_icon), or glyph: a Bootstrap Icons class where the set has none
+    icon: an icon of our own set (own_icon), or glyph: a Bootstrap Icons class where the set has none,
+        or picture: {src, width, height} - the drawing of an error page
     tone: null|'ok'|'warn' - done, something is wrong
     title, text: plain text
     note: null|string - a fact worth keeping (how long a link works, how to come back), small
-    button: {url, label, test_id?}, or form: {url, label, token?, test_id?} - a POST: a mail scanner opens every link of an e-mail
-    quiet: null|{url, label, test_id?}, with field and token a POST in quiet red words: going on with something that deletes
+    button: null|{url, label, test_id?}, or form: {url, label, token?, test_id?} - a POST: a mail scanner opens every link of an e-mail
+    quiet: null|{url, label, test_id?, action?} (action: its data-action), with field and token a POST in quiet red words: going on with something that deletes
     test_id: null|string
 #}
 <div class="one-thing{{ tone|default(null) ? ' one-thing--' ~ tone }}"{% if test_id|default(null) %} data-testid="{{ test_id }}"{% endif %}>
-    <div class="one-thing-icon">
-        {%- if icon|default(null) %}{{ own_icon(icon) }}{% else %}<i class="{{ glyph }}" aria-hidden="true"></i>{% endif -%}
-    </div>
+    {% if picture|default(null) %}
+        <img class="one-thing-picture" src="{{ picture.src }}" alt="" width="{{ picture.width }}" height="{{ picture.height }}" fetchpriority="high">
+    {% else %}
+        <div class="one-thing-icon">
+            {%- if icon|default(null) %}{{ own_icon(icon) }}{% else %}<i class="{{ glyph }}" aria-hidden="true"></i>{% endif -%}
+        </div>
+    {% endif %}
     <h1 class="one-thing-title">{{ title }}</h1>
     <p class="one-thing-text">{{ text }}</p>
     {% if note|default(null) %}<p class="one-thing-note">{{ note }}</p>{% endif %}
@@ -23,7 +28,7 @@
             {% if form.token|default(null) %}<input type="hidden" name="_token" value="{{ form.token }}">{% endif %}
             <button type="submit" class="btn btn-primary one-thing-button">{{ form.label }}</button>
         </form>
-    {% else %}
+    {% elseif button|default(null) %}
         <a class="btn btn-primary one-thing-button" href="{{ button.url }}"{% if button.test_id|default(null) %} data-testid="{{ button.test_id }}"{% endif %}>{{ button.label }}</a>
     {% endif %}
     {% if quiet.field|default(null) %}
@@ -32,6 +37,6 @@
             <button type="submit" class="one-thing-quiet one-thing-quiet--danger"{% if quiet.test_id|default(null) %} data-testid="{{ quiet.test_id }}"{% endif %}>{{ quiet.label }}</button>
         </form>
     {% elseif quiet|default(null) %}
-        <a class="one-thing-quiet" href="{{ quiet.url }}"{% if quiet.test_id|default(null) %} data-testid="{{ quiet.test_id }}"{% endif %}>{{ quiet.label }}</a>
+        <a class="one-thing-quiet" href="{{ quiet.url }}"{% if quiet.action|default(null) %} data-action="{{ quiet.action }}"{% endif %}{% if quiet.test_id|default(null) %} data-testid="{{ quiet.test_id }}"{% endif %}>{{ quiet.label }}</a>
     {% endif %}
 </div>

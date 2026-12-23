@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BellCount;
@@ -25,6 +26,8 @@ use Twig\Environment;
  */
 final class NativeChromeTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     public const string WEB = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
     /** The first TestFlight build */
@@ -107,9 +110,9 @@ final class NativeChromeTest extends WebTestCase
         try {
             $browser = self::createClient();
 
-            $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $android('build/1123; ')]);
+            $page = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $android('build/1123; ')]);
             self::assertResponseIsSuccessful();
-            self::assertSelectorExists('[data-testid="native-update-required"]');
+            self::assertSaysOneThing($page, 'native-update-required', 'Please update the app', 'market://details?id=com.myspeedpuzzling.app');
 
             $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $android('')]);
             self::assertSelectorExists('[data-testid="native-update-required"]', 'A binary without the build token is older');

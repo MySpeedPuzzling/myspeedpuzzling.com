@@ -1,0 +1,8 @@
+{# The code of an error page (code: null|string): the Sentry event id the request sent (SentryErrorCode) - escaped by hand,
+   the text is |raw #}
+{% if code is not null %}
+    <div class="text-center">
+        <p class="small text-body-secondary mb-1" data-test="error-code">{{ 'error.code'|trans({'%code%': '<code class="user-select-all text-body">' ~ code|e ~ '</code>'})|raw }}</p>
+        <p class="small text-body-secondary">{{ 'error.code_hint'|trans }}</p>
+    </div>
+{% endif %}

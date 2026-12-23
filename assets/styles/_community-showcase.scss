@@ -590,7 +590,6 @@
 
     @include media-breakpoint-down(lg) {
         grid-template-columns: minmax(0, 1fr);
-        border-radius: 1.125rem;
 
         .community-today-intro {
             padding: 1.25rem 1.125rem 1.125rem;

@@ -6,28 +6,7 @@
 
     <div class="modal-body">
         {# Tabs #}
-        <div class="btn-group w-100 mb-3" role="tablist">
-            <button type="button"
-                    class="btn btn-outline-primary py-2 px-3 d-flex flex-column align-items-center lh-sm {{ active_tab == 'propose' ? 'active' : '' }}"
-                    id="propose-tab" data-bs-toggle="tab" data-bs-target="#propose-pane" role="tab">
-                <i class="bi bi-pencil-square"></i>
-                <small>{{ 'puzzle_report.tab.suggestions'|trans }}</small>
-            </button>
-
-            <button type="button"
-                    class="btn btn-outline-primary py-2 px-3 d-flex flex-column align-items-center lh-sm {{ active_tab == 'report' ? 'active' : '' }}"
-                    id="report-tab" data-bs-toggle="tab" data-bs-target="#report-pane" role="tab">
-                <i class="bi bi-files"></i>
-                <small>{{ 'puzzle_report.tab.report_duplicate'|trans }}</small>
-            </button>
-
-            <button type="button"
-                    class="btn btn-outline-primary py-2 px-3 d-flex flex-column align-items-center lh-sm {{ active_tab == 'same-box' ? 'active' : '' }}"
-                    id="same-box-tab" data-bs-toggle="tab" data-bs-target="#same-box-pane" role="tab">
-                <i class="bi bi-box-seam"></i>
-                <small>{{ 'puzzle_box.same_box.tab'|trans }}</small>
-            </button>
-        </div>
+        {{ include('puzzle-report/_tabs.html.twig', {active_tab: active_tab, class: 'mb-3'}, with_context = false) }}
 
         <div class="tab-content">
             {# Propose Changes Tab #}

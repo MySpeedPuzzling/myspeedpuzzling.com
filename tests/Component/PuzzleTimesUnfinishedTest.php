@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use SpeedPuzzling\Web\Tests\UnfinishedResultSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -68,7 +69,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertStringNotContainsString('900 / 1', $html);
 
         // The tab counts every row it lists
-        self::assertStringContainsString('Solo (4)', $html);
+        self::assertStringContainsString('Solo 4', new Crawler($html)->filter('.puzzle-category-types')->text());
     }
 
     public function testFiltersApplyToTheBottomRowsLikeToTheRankedRows(): void
@@ -127,7 +128,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $html = $this->render('group');
 
-        self::assertStringContainsString('Team (2)', $html);
+        self::assertStringContainsString('Team 2', new Crawler($html)->filter('.puzzle-category-types')->text());
         self::assertSame(2, substr_count($html, 'data-testid="unfinished-row"'));
         self::assertStringContainsString('Corner Crew', $html);
         self::assertStringContainsString('4 puzzlers', $html);
@@ -171,7 +172,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         $html = $this->render('solo');
 
         self::assertStringNotContainsString('data-testid="unfinished', $html);
-        self::assertStringContainsString('Solo (2)', $html);
+        self::assertStringContainsString('Solo 2', new Crawler($html)->filter('.puzzle-category-types')->text());
     }
 
     public function testTheResultDetailOfAnUnfinishedResultOpens(): void

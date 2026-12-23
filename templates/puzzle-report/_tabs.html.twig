@@ -1,0 +1,21 @@
+{# Suggest a change · Report a duplicate · Same box: the tabs of the modal and of the page (active_tab) #}
+{% set tab_options = [] %}
+{% for tab, option in {
+    propose: {label: 'puzzle_report.tab.suggestions', glyph: 'bi-pencil-square'},
+    report: {label: 'puzzle_report.tab.report_duplicate', glyph: 'bi-files'},
+    'same-box': {label: 'puzzle_box.same_box.tab', glyph: 'bi-box-seam'},
+} %}
+    {% set tab_options = tab_options|merge([{
+        label: option.label|trans,
+        glyph: option.glyph,
+        selected: active_tab == tab,
+        attributes: {id: tab ~ '-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#' ~ tab ~ '-pane'},
+    }]) %}
+{% endfor %}
+{{ include('_seg_switch.html.twig', {
+    role: 'tablist',
+    class: class,
+    options: tab_options,
+    chosen: {class: ['active'], 'aria-selected': 'true'},
+    other: {'aria-selected': 'false'},
+}, with_context = false) }}

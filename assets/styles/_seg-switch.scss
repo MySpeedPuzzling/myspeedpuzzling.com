@@ -71,6 +71,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
 
     // Nothing in it
     &:disabled,
+    &.disabled,
     &[aria-disabled="true"],
     .btn-check:disabled + & {
         opacity: .65;
@@ -107,6 +108,17 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     background: $white;
     color: $gray-900;
     box-shadow: $shadow-chosen;
+
+    // One of our own icons is printed "on"; a glyph follows the tap
+    .bi {
+        color: $icon-on;
+    }
+}
+
+@mixin seg-switch-equal-parts {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
 }
 
 // An icon above every word: equal parts, a taller plate with softer corners
@@ -125,6 +137,36 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
 
     .own-icon {
         font-size: 1.5rem;
+    }
+
+    // A glyph fills its box, our own drawings have air around them: 20 px look the same in the 24 px line
+    .bi {
+        font-size: 1.25rem;
+        line-height: 1.5rem;
+    }
+
+    &.seg-switch--fit .seg-switch-option {
+        padding: .4rem .875rem;
+    }
+
+    // As wide as its words: every part as wide as the widest one, so none wraps
+    &.seg-switch--fit {
+        @include seg-switch-equal-parts;
+    }
+
+    @include media-breakpoint-up(md) {
+        @include seg-switch-equal-parts;
+
+        .seg-switch-option {
+            min-width: 6.5rem;
+        }
+    }
+
+    // A 320 px phone
+    @media (max-width: 359.98px) {
+        .seg-switch-option {
+            padding: .4rem .25rem;
+        }
     }
 }
 

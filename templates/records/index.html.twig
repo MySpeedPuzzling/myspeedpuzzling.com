@@ -33,13 +33,24 @@
 
     <div class="records-filters" data-testid="records-filters">
         {# Solo · Pair · Team #}
-        <nav class="records-seg" aria-label="{{ 'records.filters.type'|trans }}">
-            {% for type in ['solo', 'pairs', 'groups'] %}
-                <a class="records-seg-option{{ f.type == type ? ' active' }}" {{ _self.filter_link(f.withType(type)) }}{% if f.type == type %} aria-current="page"{% endif %}>
-                    {{- ('records.type.' ~ type)|trans -}}
-                </a>
-            {% endfor %}
-        </nav>
+        {% set type_options = [] %}
+        {% for type, icon in {solo: 'one', pairs: 'pair', groups: 'team'} %}
+            {% set type_filter = f.withType(type) %}
+            {% set type_link = type_filter.link() %}
+            {% set type_options = type_options|merge([{
+                label: ('records.type.' ~ type)|trans,
+                icon: icon,
+                selected: f.type == type,
+                href: path(type_link.route, type_link.params),
+                attributes: {rel: type_filter.indexable ? null : 'nofollow'},
+            }]) %}
+        {% endfor %}
+        {{ include('_seg_switch.html.twig', {
+            tag: 'nav',
+            options: type_options,
+            label: 'records.filters.type'|trans,
+            chosen: {class: ['active'], 'aria-current': 'page'},
+        }, with_context = false) }}
 
         {# Pieces: the common counts as chips, any other count typed in. On phones one line that scrolls sideways, the
            chosen count scrolled into view (scroll_tabs_controller.js), the hidden edge fading #}

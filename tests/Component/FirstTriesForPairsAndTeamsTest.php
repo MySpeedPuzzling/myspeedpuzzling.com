@@ -52,7 +52,7 @@ final class FirstTriesForPairsAndTeamsTest extends WebTestCase
         // The first try leads the row although the retry is faster - its time and its result detail
         self::assertSame([$firstTry], self::profileRowTimeIds($crawler));
         self::assertStringContainsString('01:00:00', $crawler->filter('.ps-time-value')->text());
-        self::assertStringContainsString('Pair (1)', $crawler->filter('.puzzle-category-types')->text());
+        self::assertStringContainsString('Pair 1', $crawler->filter('.puzzle-category-types')->text());
 
         $component->set('onlyFirstTries', false);
 
@@ -78,7 +78,7 @@ final class FirstTriesForPairsAndTeamsTest extends WebTestCase
         $component->set('onlyFirstTries', true);
         $crawler = $component->render()->crawler();
         self::assertSame([], self::profileRowTimeIds($crawler));
-        self::assertStringContainsString('Team (1)', $crawler->filter('.puzzle-category-types')->text());
+        self::assertStringContainsString('Team 1', $crawler->filter('.puzzle-category-types')->text());
 
         $component->call('changeResultsCategory', ['category' => 'group']);
         self::assertSame([$unboxedFirstTry], self::profileRowTimeIds($component->render()->crawler()));
@@ -157,7 +157,7 @@ final class FirstTriesForPairsAndTeamsTest extends WebTestCase
         $crawler = $component->render()->crawler();
 
         self::assertSame([$firstTry], self::leaderboardRowTimeIds($crawler));
-        self::assertStringContainsString('Pair (1)', $crawler->filter('.puzzle-category-types')->text());
+        self::assertStringContainsString('Pair 1', $crawler->filter('.puzzle-category-types')->text());
 
         // Back on Solo the filter is still on
         $component->call('changeResultsCategory', ['category' => 'solo']);

@@ -3894,10 +3894,10 @@ competition_referees:
   "no_puzzles": "Aucun puzzle dans cette collection"
   "no_puzzles_description": "Cette collection est vide. Ajoutez des puzzles pour commencer !"
   "private_page":
-    "title": "Collection privée"
-    "message": "La collection de %name% est privée et ne peut pas être consultée."
-  "private_collection": "Collection privée"
-  "private_collection_message": "La collection \"%collection%\" de %player% est privée et ne peut pas être consultée."
+    "title": "Cette liste est privée"
+    "message": "%name% ne la montre pas aux autres."
+    "to_profile": "Voir le profil"
+  "private_collection": "Cette collection est privée"
   "public": "Publique"
   "remove": "Retirer"
   "remove_from": "Retirer de %collection%"
@@ -3998,8 +3998,7 @@ competition_referees:
   "meta":
     "title": "Puzzles non résolus"
   "name": "Puzzles non résolus"
-  "private": "Puzzles non résolus privés"
-  "private_message": "La liste des puzzles non résolus \"%collection%\" de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de puzzles non résolus est privée"
   "title": "Puzzles non résolus"
   "title_other": "Puzzles non résolus de %name%"
 "wish_list":
@@ -4030,8 +4029,7 @@ competition_referees:
     "added": "Le puzzle a été ajouté à votre liste de souhaits."
     "removed": "Le puzzle a été retiré de votre liste de souhaits."
     "login_required": "Vous devez être connecté pour gérer votre liste de souhaits."
-  "private": "Liste de souhaits privée"
-  "private_message": "La liste de souhaits de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de souhaits est privée"
   "on_wishlist": "Sur la liste de souhaits"
   "add":
     "title": "Ajouter à la liste de souhaits"
@@ -4325,8 +4323,7 @@ competition_referees:
     "visibility_help": "La liste publique des puzzles résolus est visible par tous, la liste privée uniquement par vous."
   "flash":
     "updated": "La visibilité des puzzles résolus a été mise à jour avec succès."
-  "private": "Puzzles Résolus Privés"
-  "private_message": "La liste des puzzles résolus \"%collection%\" de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de puzzles résolus est privée"
 "image_editor":
   "title": "Modifier l'image"
   "rotate_left": "Pivoter à gauche"
@@ -7894,15 +7891,14 @@ newsletter:
         too_many_attempts: "Trop de tentatives, veuillez réessayer plus tard."
         turned_on: "L'e-mail mensuel des nouveautés est activé. Merci !"
     check_inbox:
-        headline: "Plus qu'une étape — vérifiez votre boîte de réception"
-        sent: "Nous venons de vous envoyer un e-mail de confirmation. Cliquez sur le lien qu'il contient et la newsletter est à vous."
-        spam_hint: "Rien reçu ? Patientez une minute — et jetez un œil dans vos spams, au cas où."
-        expires: "Le lien de confirmation est valable %hours% heures."
+        headline: "Plus qu'une étape : vérifiez votre boîte de réception"
+        sent: "Cliquez sur le lien de l'e-mail que nous venons de vous envoyer et la newsletter est à vous."
+        hint: "Rien reçu ? Patientez une minute et regardez aussi dans vos spams. Le lien fonctionne pendant %hours% heures."
         cta_homepage: "Explorer MySpeedPuzzling"
     confirm:
         headline: "Ça y est ! 🧩"
-        text: "Votre abonnement est confirmé. La prochaine newsletter MySpeedPuzzling arrivera directement dans votre boîte de réception."
-        register_pitch: "Envie de plus que des nouveautés ? Créez un compte gratuit pour suivre vos temps de résolution, constituer votre collection de puzzles et vous comparer aux puzzleurs du monde entier."
+        text: "La prochaine newsletter MySpeedPuzzling arrivera directement dans votre boîte de réception."
+        register_pitch: "Avec un compte gratuit, vous pouvez aussi suivre vos temps et votre collection de puzzles."
         cta_register: "Créer un compte gratuit"
         cta_homepage: "Explorer MySpeedPuzzling"
     signup:
@@ -7919,25 +7915,24 @@ newsletter:
         error_check_unavailable: "La vérification rapide ne répond pas pour le moment. Réessayez dans quelques minutes."
     confirm_page:
         headline: "Confirmez votre abonnement"
-        text: "Un clic et la newsletter MySpeedPuzzling arrivera à <strong>%email%</strong>."
+        text: "Un clic et la newsletter MySpeedPuzzling arrivera à %email%."
         confirm_button: "Oui, je m'abonne"
     unsubscribe:
         headline: "Se désabonner de la newsletter ?"
-        text: "La newsletter MySpeedPuzzling ne sera plus envoyée à <strong>%email%</strong>."
+        text: "La newsletter MySpeedPuzzling ne sera plus envoyée à %email%."
         confirm_button: "Oui, me désabonner"
-        manage_hint: "Vous préférez moins d'e-mails plutôt qu'aucun ? Vous pouvez ajuster ce que nous vous envoyons dans vos paramètres de notifications."
-        manage_button: "Gérer mes paramètres de notifications"
+        manage_button: "Plutôt recevoir moins d'e-mails"
     unsubscribed:
-        headline: "Vous êtes désabonné"
-        text: "C'est fait — plus aucune newsletter de notre part. Votre boîte de réception, vos règles. ❤️"
-        resubscribe_player: 'Vous avez changé d''avis ? Vous pouvez vous réabonner à tout moment dans vos <a href="%settingsUrl%">paramètres de notifications</a>.'
-        resubscribe_guest: "Vous avez changé d'avis ? Vous pouvez vous réabonner à tout moment grâce au formulaire en bas de page."
-        cta_homepage: "Retour à MySpeedPuzzling"
+        headline: "Fini les newsletters"
+        text: "Vous n'en recevrez plus de notre part."
+        text_player: "Vous n'en recevrez plus de notre part. Vos autres e-mails, par exemple pour la connexion, arrivent toujours."
+        resubscribe_player: "Je veux les recevoir à nouveau"
+        resubscribe_guest: "Vous pouvez vous réabonner à tout moment avec le formulaire en bas de cette page."
     invalid:
         headline: "Ce lien ne fonctionne plus"
-        invalid_text: "Le lien est invalide ou n'est plus valable. Si vous vouliez vous abonner à la newsletter, utilisez simplement le formulaire en bas de page."
-        expired_text: "Le lien de confirmation a expiré. Pas d'inquiétude — réabonnez-vous grâce au formulaire en bas de page et nous vous en enverrons un nouveau."
-        cta_homepage: "Retour à MySpeedPuzzling"
+        invalid_text: "Il est peut-être trop ancien, ou il en manque un morceau."
+        expired_text: "Il était trop ancien. Pas d'inquiétude, un nouveau s'obtient vite."
+        form_hint: "Pour recevoir la newsletter, utilisez le formulaire en bas de cette page."
 
 email_preferences:
     headline: "Vos préférences e-mail"
@@ -9259,19 +9254,15 @@ review_results:
 
 result_emails:
     unsubscribe:
-        headline: "E-mails sur vos résultats"
-        text: "Vous ne voulez plus recevoir d’e-mails sur les résultats en double ? Vos autres e-mails (le récapitulatif des messages, la newsletter) restent inchangés."
-        confirm_button: "Ne plus recevoir ces e-mails"
-        done: "C’est fait – vous ne recevrez plus d’e-mails sur vos résultats."
-        settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+        headline: "Arrêter les e-mails sur vos résultats ?"
+        text: "Ce sont les e-mails sur les résultats en double. Vos autres e-mails restent inchangés."
+        done: "Fini les e-mails sur vos résultats"
 
 digest_emails:
     unsubscribe:
-        headline: "E-mails sur vos messages"
-        text: "Vous ne voulez plus recevoir d’e-mails sur les nouveaux messages et les demandes de conversation ? Vos autres e-mails (sur vos résultats, la newsletter) restent inchangés."
-        confirm_button: "Ne plus recevoir ces e-mails"
-        done: "C’est fait – vous ne recevrez plus d’e-mails sur les nouveaux messages. Vos messages continuent d’arriver sur MySpeedPuzzling comme d’habitude."
-        settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+        headline: "Arrêter les e-mails sur vos messages ?"
+        text: "Les messages et les demandes de conversation arrivent toujours sur MySpeedPuzzling, et vos autres e-mails restent inchangés."
+        done: "Fini les e-mails sur vos messages"
 
 # "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
 live_event_pill:
@@ -11620,15 +11611,12 @@ activity_digest:
     preferences_title: "Votre activité"
     preferences_description: "Ce que vous avez assemblé, votre niveau, vos succès et vos puzzleurs favoris – envoyé le lundi, uniquement si vous avez puzzlé. Après quatre semaines calmes, nous vous faisons signe une fois, pas plus."
     unsubscribe:
-        meta_title: "Se désabonner de l'e-mail d'activité"
         confirm_title: "Arrêter l'e-mail d'activité ?"
-        confirm_text: "Un clic ci-dessous et l'e-mail d'activité s'arrête. Vous pouvez le réactiver à tout moment dans vos paramètres d'e-mail."
+        confirm_text: "Vous pouvez le réactiver à tout moment dans vos paramètres d'e-mail."
         confirm_button: "Oui, l'arrêter"
-        fewer_hint: "Vous préférez le recevoir moins souvent ?"
-        fewer_link: "Choisissez toutes les deux semaines ou une fois par mois"
-        done_title: "Vous êtes désabonné"
-        done_text: "Vous ne recevrez plus l'e-mail d'activité. S'il vous manque, réactivez-le dans vos paramètres d'e-mail."
-        back_home: "Retour à MySpeedPuzzling"
+        fewer_link: "Plutôt toutes les deux semaines ou une fois par mois"
+        done_title: "Fini les e-mails d'activité"
+        done_text: "S'ils vous manquent, réactivez-les dans vos paramètres d'e-mail."
 
 my_activity:
     title:
@@ -11651,11 +11639,6 @@ my_activity:
         two_weeks: "Deux semaines suivantes"
         month: "Mois suivant"
     numbers_label: "En chiffres"
-    stat:
-        puzzles: "{1}puzzle|]1,Inf[puzzles|{0}puzzle"
-        pieces: "{1}pièce|]1,Inf[pièces|{0}pièce"
-        time: "temps de puzzle"
-        streak: "jours d'affilée"
     empty: "Rien d'enregistré sur cette période."
     empty_in_progress: "Rien d'enregistré pour l'instant – il reste encore du temps."
     add_time: "Ajouter un temps"
@@ -14235,11 +14218,9 @@ feature_request_emails:
     upvoted: "Seulement celles que j’ai proposées ou soutenues"
     none: "Aucun"
     unsubscribe:
-        headline: "E-mails sur les suggestions de fonctionnalités"
-        text: "Vous ne voulez plus d’e-mails sur les suggestions réalisées ou refusées ? Vos autres e-mails (messages, résultats, newsletter) restent inchangés."
-        confirm_button: "Arrêter ces e-mails"
-        done: "C’est fait – vous ne recevrez plus d’e-mails sur les suggestions de fonctionnalités, pas même sur les vôtres."
-        settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+        headline: "Arrêter les e-mails sur les suggestions de fonctionnalités ?"
+        text: "Cela vaut aussi pour vos propres suggestions. Vos autres e-mails restent inchangés."
+        done: "Fini les e-mails sur les suggestions de fonctionnalités"
 puzzles_needing_improvement:
     title: "Puzzles à améliorer"
     footer_link: "Aidez à améliorer les puzzles"
@@ -14468,11 +14449,9 @@ partner_finder:
         emails_label: "E-mails de la recherche de partenaire"
         emails_help: "Un e-mail quand quelqu’un aimerait puzzler avec vous grâce à votre annonce dans la recherche de partenaire. Vous le voyez toujours dans vos notifications."
         unsubscribe:
-            headline: "E-mails de la recherche de partenaire"
-            text: "Vous ne voulez plus d’e-mails quand quelqu’un aimerait puzzler avec vous ? Vous verrez toujours les demandes dans vos notifications, et vos autres e-mails restent inchangés."
-            confirm_button: "Ne plus recevoir ces e-mails"
-            done: "C’est fait – vous ne recevrez plus d’e-mails de la recherche de partenaire. Les demandes arrivent toujours dans vos notifications."
-            settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+            headline: "Arrêter les e-mails de la recherche de partenaire ?"
+            text: "Vous verrez toujours les demandes dans vos notifications, et vos autres e-mails restent inchangés."
+            done: "Fini les e-mails de la recherche de partenaire"
 
 
     # Part D: gate.*
@@ -14560,11 +14539,9 @@ borrow_request:
         emails_label: "M'envoyer un e-mail quand quelqu'un veut emprunter mes puzzles"
         emails_help: "Vous recevez toujours une notification dans MySpeedPuzzling."
         unsubscribe:
-            headline: "E-mails des demandes d'emprunt"
-            text: "Ne plus recevoir d'e-mails quand quelqu'un veut emprunter des puzzles de votre collection ? Vous verrez toujours les demandes dans vos notifications."
-            confirm_button: "Ne plus recevoir ces e-mails"
-            done: "C'est fait. Nous ne vous enverrons plus d'e-mails pour les demandes d'emprunt."
-            settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+            headline: "Arrêter les e-mails sur les demandes d'emprunt ?"
+            text: "Vous verrez toujours les demandes dans vos notifications."
+            done: "Fini les e-mails sur les demandes d'emprunt"
     notification:
         requested: "{1}%player% aimerait vous emprunter un puzzle.|[0,Inf[%player% aimerait vous emprunter %count% puzzles."
         requested_club: "{1}%player% aimerait emprunter un puzzle à %organization%.|[0,Inf[%player% aimerait emprunter %count% puzzles à %organization%."
@@ -14671,11 +14648,9 @@ listing_request:
         emails_label: "M’envoyer un e-mail quand quelqu’un demande des puzzles de ma liste vente/échange"
         emails_help: "Tu reçois toujours une notification dans MySpeedPuzzling."
         unsubscribe:
-            headline: "E-mails des demandes vente/échange"
-            text: "Ne plus recevoir d’e-mails quand quelqu’un demande des puzzles de ta liste vente/échange ? Tu verras toujours les demandes dans tes notifications."
-            confirm_button: "Ne plus recevoir ces e-mails"
-            done: "C’est fait. Nous ne t’enverrons plus d’e-mails sur les demandes vente/échange."
-            settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+            headline: "Arrêter les e-mails sur les demandes vente/échange ?"
+            text: "Vous verrez toujours les demandes dans vos notifications."
+            done: "Fini les e-mails sur les demandes vente/échange"
     notification:
         requested: "{1}%player% demande un puzzle de ta liste vente/échange.|[0,Inf[%player% demande %count% puzzles de ta liste vente/échange."
         answered: "{0}%player% a répondu à ta demande : pas cette fois.|]0,Inf[%player% a répondu à ta demande : oui pour %count% sur %total%."
@@ -16171,11 +16146,9 @@ data_import:
         emails_label: "E-mails d'import"
         emails_help: "Un e-mail quand des lignes de votre import de feuille de calcul sont ajoutées à votre profil. Vous le voyez toujours dans vos notifications."
     emails_unsubscribe:
-        headline: "E-mails d'import"
-        text: "Vous ne voulez plus d'e-mail quand l'import de votre feuille de calcul est terminé ? Vous le verrez toujours dans vos notifications, et vos autres e-mails restent tels quels."
-        confirm_button: "Arrêter ces e-mails"
-        done: "C'est fait - vous ne recevrez plus d'e-mails d'import. Vous le verrez toujours dans vos notifications."
-        settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+        headline: "Arrêter les e-mails d'import ?"
+        text: "Vos notifications vous diront toujours quand un import est terminé. Vos autres e-mails restent inchangés."
+        done: "Fini les e-mails d'import"
     notification:
         done: "Votre import de %file% est terminé."
         added: "{0}Rien n'a été ajouté|{1}1 ligne ajoutée|]1,Inf[%count% lignes ajoutées"
@@ -18996,10 +18969,10 @@ participant_claim_invitation:
         none: "Ajoutez les adresses e-mail des personnes dans le tableau des participants (colonne E-mail) ou dans votre fichier pour leur envoyer leurs liens de rattachement par e-mail."
         form_expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
     refuse:
-        headline: "Invitations pour cet événement"
-        text: "Vous ne souhaitez plus recevoir d'e-mails vous invitant à relier votre profil à %event% ?"
+        headline: "Arrêter les invitations pour cet événement ?"
+        text: "Ce sont les e-mails qui vous invitent à relier votre profil à %event%."
         confirm: "Ne plus m'envoyer d'invitations"
-        done: "C'est fait – vous ne recevrez plus d'invitations pour %event%."
+        done: "Fini les invitations pour cet événement"
 participant_claim_link:
     page:
         title: "Reliez votre profil MySpeedPuzzling"
@@ -21953,9 +21926,8 @@ gallery:
         report_without_account: "Vous êtes sur une photo et n’avez pas de compte ? Écrivez à %email%."
     link_gone:
         title: "Ce lien ne fonctionne pas"
-        text: "La personne qui l'a partagé l'a peut-être renouvelé ou a arrêté le partage."
-        sign_in: "Si quelqu'un vous l'a envoyé, connectez-vous"
-        home: "Aller sur MySpeedPuzzling"
+        text: "La personne qui l'a partagé a peut-être arrêté le partage."
+        sign_in: "Partagé avec toi ? Connecte-toi"
     card:
         photo_wall_title: "Photos de puzzles"
         by: "par %player%"
@@ -24855,7 +24827,6 @@ online_venue:
         summary: "Autres options"
         other_event: "Une autre compétition"
     partner_step:
-        next: "Suivant"
         later: "Je le dirai à l'organisateur plus tard"
     match:
         title: "Est-ce vous ?"
@@ -26647,3 +26618,13 @@ puzzle_toggles:
     failed: "Ça n'a pas marché. Vérifie ta connexion et réessaie."
     owned_already: "Il est déjà dans ta collection."
     borrowed_already: "Tu l’as emprunté."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Aller sur MySpeedPuzzling"
+    to_home: "Aller à l'accueil"
+
+# The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
+emails_stop:
+    confirm: "Ne plus recevoir ces e-mails"
+    back_on: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."

@@ -713,6 +713,19 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue page');
 
+        // "Who is your partner?" - the server's answer to the check-in step (venue-parts.md §9), with the round's name
+        $crawler = $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Newcomer ' . self::PAYLOAD,
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('[data-venue-partner-step] [data-venue-team="' . $pairs . '"]'), 'No partner step - no canary');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue partner step');
+        $browser->getCookieJar()->clear();
+
         $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, [
             '_token' => 'csrf-token',
             'action' => 'check_in',

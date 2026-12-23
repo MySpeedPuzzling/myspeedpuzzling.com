@@ -243,6 +243,11 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
   "Filters", on `coral-tint`, each with its own ×. "Filters" counts what is on; "Clear all" stands by the count.
 - A page with few filters shows only the pills. Search text is 16 px, or iOS zooms in.
 
+**The One Thing Page Rule.** A private list, a dead link, a used voucher: a big thin icon, what happened, one sentence what it means
+for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
+notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
+line. The words blame nobody and give nothing away. No way back: the apps have theirs.
+
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
 Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).
@@ -267,7 +272,9 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   toggle on the puzzle page, never a row of pills.
 - **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
   says what to do. Rare fields fold behind "More details".
-- **Numbers** come with a comparison (last month, the median). **Charts** keep the look they have
+- **Numbers** before a list are one white card with thin lines, yours first on pale coral (`_numbers.html.twig`,
+  `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
+  with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have
   (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
 - **Tables:** a small grey head, dividers, no stripes.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.

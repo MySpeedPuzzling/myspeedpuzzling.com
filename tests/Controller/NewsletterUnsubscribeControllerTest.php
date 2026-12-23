@@ -7,11 +7,14 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Value\NewsletterAudience;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class NewsletterUnsubscribeControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     public function testLandingPageShowsTheAddressWithoutUnsubscribing(): void
     {
         $browser = self::createClient();
@@ -35,6 +38,7 @@ final class NewsletterUnsubscribeControllerTest extends WebTestCase
         $token = $this->unsubscribeToken();
 
         $crawler = $browser->request('GET', '/en/newsletter/unsubscribe/' . $token);
+        self::assertSaysOneThing($crawler, 'newsletter-unsubscribe', 'Unsubscribe from the newsletter?', '/en/newsletter/unsubscribe/' . $token . '/confirm', '/en/email-preferences/');
         $form = $crawler->selectButton('Yes, unsubscribe me')->form();
         $browser->submit($form, [], [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
@@ -48,7 +52,7 @@ final class NewsletterUnsubscribeControllerTest extends WebTestCase
         $browser->followRedirect();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', "You're unsubscribed");
+        self::assertSaysOneThing($browser->getCrawler(), 'newsletter-unsubscribed', 'No more newsletters', '/', '/en/email-preferences/');
         // Links to the e-mail preferences capability URL, so no shared cache may keep it
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
     }

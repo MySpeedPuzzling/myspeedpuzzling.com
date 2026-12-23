@@ -52,6 +52,7 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -732,11 +733,14 @@ final class BlocklistCanaryTest extends WebTestCase
         // The venue's check-in offers the same co-puzzlers (venue-parts.md §9)
         OnlineVenueScene::build($database, $bus);
         $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 hours' WHERE id = :id", ['id' => $pairsRound]);
-        // Both are hosts of the venue: their "Take part yourself" form (a host's card comes first)
+        // Both are hosts of the venue: their "Take part yourself" form (a host's card comes first) - the partner step is
+        // the server's answer to its check-in step
         $venue = '/en/play/' . OnlineVenueScene::SLUG . '?form=1';
+        $checkIn = ['_token' => 'csrf-token', 'act' => 'check_in', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN];
         foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
             TestingLogin::asPlayer($browser, $viewer);
-            self::assertCount(1, $browser->request('GET', $venue)->filter('option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');
+            $browser->request('GET', $venue);
+            self::assertCount(1, $browser->request('POST', $venue, $checkIn)->filter('[data-venue-partner-step] option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');
         }
         $bus->dispatch(new JoinOnlineRound($competitionId, $pairsRound, $token, self::BLOCKED, null, null, [new OnlineJoinMember(self::BLOCKER_NAME, self::BLOCKER)], null, null, null));
         $memberId = $database->fetchOne(
@@ -756,8 +760,11 @@ final class BlocklistCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, $viewer);
             $crawler = $browser->request('GET', $page);
             self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The join page offers a player blocked either way.');
-            $crawler = $browser->request('GET', $venue);
-            self::assertCount(1, $crawler->filter('[data-venue-team="' . $pairsRound . '"]'), 'The check-in does not ask for a partner - no canary.');
+            $browser->request('GET', $venue);
+            // The blocked one's own pair (the join link above) is complete, so their own place asks nothing any more - playing
+            // instead of somebody asks every pair round, with the picks
+            $crawler = $browser->request('POST', $venue, $checkIn + ['instead_of' => 'Somebody Else']);
+            self::assertCount(1, $crawler->filter('[data-venue-partner-step] [data-venue-team="' . $pairsRound . '"]'), 'The check-in does not ask for a partner - no canary.');
             self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The check-in offers a player blocked either way.');
         }
         TestingLogin::asPlayer($browser, self::BLOCKER);
@@ -3204,6 +3211,64 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/@blocked7');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * "This list is private" and its button to the profile: the blocked player's lists are not even private for the
+     * blocker, they are not there - the same answer as for a player who does not exist, on every one of them
+     */
+    public function testTheBlockedPlayersPrivateListsAreNotThereForTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $collection = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "UPDATE player SET wish_list_visibility = 'private', solved_puzzles_visibility = 'private', unsolved_puzzles_visibility = 'private',
+                puzzle_collection_visibility = 'private', lend_borrow_list_visibility = 'private' WHERE id = :id",
+            ['id' => self::BLOCKED],
+        );
+        $database->executeStatement(
+            "INSERT INTO collection (id, player_id, name, description, visibility, created_at) VALUES (:id, :owner, 'Shelf', NULL, 'private', " . TestClock::SQL_NOW . ')',
+            ['id' => $collection, 'owner' => self::BLOCKED],
+        );
+        $this->block();
+
+        foreach (['wish-list', 'solved-puzzles', 'unsolved-puzzles', 'puzzle-collection', 'lend-borrow-list', 'collection'] as $list) {
+            $url = '/en/' . $list . '/' . ($list === 'collection' ? $collection : self::BLOCKED);
+
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringContainsString(self::BLOCKED_NAME, $browser->getCrawler()->filter('.one-thing')->text(), 'No canary: the bystander does not read whose list is private.');
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', $url);
+            self::assertFalse($browser->getResponse()->isSuccessful(), $url);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), $url);
+        }
+
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
+        self::assertFalse($browser->getResponse()->isSuccessful());
+    }
+
+    /** The other way round nothing may tell the blocked player about the block: they read what anybody reads */
+    public function testTheBlockersPrivateListTellsTheBlockedPlayerNothingAboutTheBlock(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE player SET wish_list_visibility = 'private' WHERE id = :id", ['id' => self::BLOCKER]);
+        $this->block();
+        $read = [];
+
+        foreach ([self::BYSTANDER, self::BLOCKED] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $page = $browser->request('GET', '/en/wish-list/' . self::BLOCKER);
+            self::assertResponseIsSuccessful();
+            $read[] = $page->filter('[data-testid="private-list"]')->outerHtml();
+            $browser->request('GET', '/en/player-profile/' . self::BLOCKER);
+            self::assertResponseIsSuccessful();
+        }
+
+        self::assertSame($read[0], $read[1]);
     }
 
     public function testAPhotoWallLinkIsTheOne404PageBetweenABlockerAndTheBlockedEitherWay(): void

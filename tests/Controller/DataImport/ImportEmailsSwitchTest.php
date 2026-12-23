@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -18,6 +19,8 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
  */
 final class ImportEmailsSwitchTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     public function testTheSwitchIsSavedWithTheMessagingSettings(): void
     {
         $browser = self::createClient();
@@ -50,6 +53,7 @@ final class ImportEmailsSwitchTest extends WebTestCase
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="import-emails-unsubscribe-form"]');
+        self::assertSaysOneThing($browser->getCrawler(), null, 'Stop import e-mails?', $url);
         self::assertTrue($browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->importEmails);
 
         // The mail client's one-click POST (RFC 8058): a plain 200, no redirect
@@ -58,7 +62,7 @@ final class ImportEmailsSwitchTest extends WebTestCase
         self::assertFalse($browser->getContainer()->get(Connection::class)->fetchOne('SELECT import_emails FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
 
         $browser->request('GET', $url);
-        self::assertSelectorExists('[data-testid="import-emails-unsubscribed"]');
+        self::assertSaysOneThing($browser->getCrawler(), 'import-emails-unsubscribed', 'No more import e-mails', '/');
 
         // Without the signature nobody switches anybody's e-mails off
         $browser->request('POST', '/en/import-emails/unsubscribe/' . PlayerFixture::PLAYER_REGULAR);

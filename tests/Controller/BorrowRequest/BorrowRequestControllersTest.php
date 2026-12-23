@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class BorrowRequestControllersTest extends WebTestCase
 {
+    use OneThingPageAssertions;
     use BorrowSeeding;
 
     private const string SAME_ORIGIN = 'http://localhost';
@@ -140,6 +142,7 @@ final class BorrowRequestControllersTest extends WebTestCase
 
         $this->browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
+        self::assertSaysOneThing($this->browser->getCrawler(), null, 'Stop e-mails about borrow requests?', $url);
         self::assertTrue($this->browser->getContainer()->get(PlayerRepository::class)->get($this->owner)->borrowRequestEmails);
 
         $this->browser->request('POST', $url, ['List-Unsubscribe' => 'One-Click']);

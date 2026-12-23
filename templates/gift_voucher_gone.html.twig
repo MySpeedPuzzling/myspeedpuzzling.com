@@ -5,9 +5,11 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-    <div class="py-5 text-center">
-        <i class="ci-gift display-4 text-muted" aria-hidden="true"></i>
-        <h1 class="h3 mt-3">{{ 'gift_voucher.gone.title'|trans }}</h1>
-        <p class="text-muted" data-testid="gift-voucher-gone">{{ ('gift_voucher.gone.' ~ reason)|trans }}</p>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        icon: 'gift',
+        title: 'gift_voucher.gone.title'|trans,
+        text: ('gift_voucher.gone.' ~ reason)|trans,
+        button: {url: path('homepage'), label: 'one_thing.to_site'|trans},
+        test_id: 'gift-voucher-gone',
+    }, with_context = false) }}
 {% endblock %}

@@ -174,7 +174,7 @@ final class OwnFieldFiltersOnProfileAndStatisticsTest extends WebTestCase
 
     private function solves(Crawler $page): int
     {
-        self::assertSame(1, preg_match('~Puzzles solved</span>\s*<span class="pstats-tile__value">([\d,]+)</span>~', $page->html(), $match));
+        self::assertSame(1, preg_match('~data-testid="statistics-solves">([\d,]+)</dd>~', $page->html(), $match));
 
         return (int) str_replace(',', '', $match[1]);
     }

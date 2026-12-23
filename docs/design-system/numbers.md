@@ -1,0 +1,41 @@
+# Numbers at a glance: a few numbers before a list
+
+"How many, how fast?" answered before you read anything: the statistics' four numbers, your week. One partial
+(`templates/_numbers.html.twig`), one style file (`assets/styles/_numbers.scss`), the same look on every page. Jan's pick of
+2026-12-23: one white card, your own number first.
+
+## The rule
+
+- One white card with the soft shadow, thin lines between the numbers. Never a box per number, never a grey tile.
+- A number has its label with an icon above it and at most two lines under it: a note and the change.
+- **Your own number comes first**, on a line of its own over the others: pale coral with a coral edge.
+- Two to four numbers. Five or more, or a number with a list of its own, is a table or another part.
+- On a phone two by two (three stay side by side), on a wide page all in one row. It follows its own width, so it also fits
+  a side card.
+
+## The change against another time
+
+Green `#1d7a4a` for more, red `#a8393b` for less (Jan, 2026-12-23), grey for the same. Never by the colour alone: an arrow
+stands before it, a screen reader hears "Up" or "Down", and the words say what it is compared with. Only on amounts (puzzles,
+pieces, hours, days). A solving time gets no colour: more is not better there.
+
+Where the change is for members only, a page leaves `change` out for everybody else - it never sends the number to hide it.
+
+## The icons
+
+One meaning, one icon ([icons.md](icons.md)); `_numbers.html.twig` has the list.
+
+| `icon` | For |
+|---|---|
+| `puzzle` | puzzles solved. Not `solved`: that one says "**I** solved it" and is never a count |
+| `pieces` | pieces |
+| `time` | hours of puzzling |
+| `cal` | days |
+| `streak` | a streak |
+| `best` | your best time, on your own line |
+
+A page that needs another one adds it to that list and to this table.
+
+## Not this part
+
+The rows of facts on a result, the community fact cards, the numbers of an organiser's page.

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Message\SubscribeToNewsletter;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Value\NewsletterAudience;
 use SpeedPuzzling\Web\Value\NewsletterSubscriberStatus;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,6 +19,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class NewsletterConfirmControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string EMAIL = 'confirm-by-button@example.com';
 
     public function testOpeningTheLinkConfirmsNothing(): void
@@ -28,7 +31,7 @@ final class NewsletterConfirmControllerTest extends WebTestCase
         $browser->request('GET', '/en/newsletter/confirm/' . $token);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Confirm your subscription');
+        self::assertSaysOneThing($browser->getCrawler(), 'newsletter-confirm', 'Confirm your subscription', '/en/newsletter/confirm/' . $token . '/confirm');
         self::assertSelectorTextContains('main', self::EMAIL);
         self::assertSame(NewsletterSubscriberStatus::Pending, $this->subscriberStatus());
     }
@@ -49,7 +52,7 @@ final class NewsletterConfirmControllerTest extends WebTestCase
         $browser->followRedirect();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', "You're in!");
+        self::assertSaysOneThing($browser->getCrawler(), 'newsletter-confirmed', "You're in! 🧩", '/register', '/');
     }
 
     public function testTheButtonWithoutValidCsrfConfirmsNothing(): void
@@ -70,6 +73,18 @@ final class NewsletterConfirmControllerTest extends WebTestCase
         $browser->request('GET', '/en/newsletter/confirm/not-a-token');
 
         self::assertResponseStatusCodeSame(404);
+        self::assertSaysOneThing($browser->getCrawler(), 'newsletter-link-dead', "This link doesn't work anymore", '/');
+    }
+
+    public function testCheckYourInboxSaysHowLongTheLinkWorks(): void
+    {
+        $browser = self::createClient();
+
+        $page = $browser->request('GET', '/en/newsletter/check-your-inbox');
+
+        self::assertResponseIsSuccessful();
+        $block = self::assertSaysOneThing($page, 'newsletter-check-inbox', 'One more step: check your inbox', '/');
+        self::assertStringContainsString(NewsletterTokenSigner::CONFIRM_LIFETIME_HOURS . ' hours', $block->filter('.one-thing-note')->text());
     }
 
     private function confirmToken(): string

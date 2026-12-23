@@ -18,18 +18,6 @@
     {%- endif -%}
 {%- endmacro %}
 
-{# The change against the previous period (members): an arrow, the amount, what it is compared with - volume only #}
-{% macro delta(change, amount, compared_with) -%}
-    {%- if change is not null -%}
-        {%- set direction = change > 0 ? 'up' : (change < 0 ? 'down' : 'same') -%}
-        <span class="pstats-delta is-{{ direction }}">
-            {%- if direction == 'up' %}<i class="bi bi-arrow-up-short" aria-hidden="true"></i>{% elseif direction == 'down' %}<i class="bi bi-arrow-down-short" aria-hidden="true"></i>{% else %}<span aria-hidden="true">±</span>{% endif -%}
-            <span class="visually-hidden">{{ ('statistics.page.delta.' ~ direction)|trans }} </span>
-            {{- amount }} <span class="pstats-delta__vs">{{ compared_with }}</span>
-        </span>
-    {%- endif -%}
-{%- endmacro %}
-
 {# One puzzle size (members): a row of the sizes list on a phone, a table row from md up #}
 {% macro size_row(row, max) -%}
     {% import _self as stats %}

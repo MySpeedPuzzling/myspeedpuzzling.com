@@ -68,8 +68,7 @@
     padding: 0;
     list-style: none;
     overflow: hidden;
-    @include players-surface;
-    border-radius: .75rem;
+    @include white-card;
 }
 
 .players-search-result {

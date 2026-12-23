@@ -31,6 +31,8 @@ here (scan, filters, sort, close, more, share, delete, settings, report, warning
   `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
 - An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
   then checks them without rendering the page.
+- A name that comes in a variable (a list of tiles, an enum of PHP) goes through `_icon_named.html.twig`: a bare name is one of
+  these icons, `bi-…` / `ci-…` a glyph whose meaning has not moved yet. The test also reads the lists (`icon: 'place'`).
 - "On" is only for the first group below; the others were drawn to be `off` or `line`, and some lose a detail in red.
 - The line and its colour are in the SVG, the coral and the red come with `app.css`. A page that does not load it shows the
   plain line, or imports `own-icons` after the theme's variables. Not for e-mails.

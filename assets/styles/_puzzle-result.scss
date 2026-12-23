@@ -321,15 +321,6 @@ a.pr-team-link {
     }
 }
 
-// The non-members' placeholder is as tall as the chart it stands in for
-.puzzle-result .player-chart-placeholder {
-    height: 150px;
-
-    .btn {
-        margin-top: 3.5rem !important;
-    }
-}
-
 // The chart card sits right under the pinned header: only the body's own small top padding between them (every width,
 // the desktop modal has more by default), less below before the attempts
 .pr-modal-body {

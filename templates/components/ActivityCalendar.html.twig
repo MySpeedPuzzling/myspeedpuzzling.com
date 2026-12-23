@@ -255,21 +255,7 @@
                     </div>
                 </div>
             {% else %}
-                <div class="card shadow-sm">
-                    <div class="card-body text-center">
-                        <i class="ci-locked fs-1 text-muted"></i>
-                        <h3 class="h6 mt-2">{{ 'activity_calendar.stats_locked_title'|trans }}</h3>
-                        <p class="small text-muted">{{ 'activity_calendar.stats_locked_text'|trans }}</p>
-                        <button
-                            type="button"
-                            class="btn btn-primary btn-sm"
-                            data-bs-toggle="modal"
-                            data-bs-target="#membersExclusiveModal"
-                        >
-                            {{ (sells_membership() ? 'activity_calendar.stats_locked_cta' : 'membership.members_exclusive_button')|trans }}
-                        </button>
-                    </div>
-                </div>
+                {{ include('members_only/_glass.html.twig', {feature: 'activity_statistics', size: 'tall', testid: 'activity-statistics-locked'}, with_context = false) }}
             {% endif %}
         </div>
     </div>

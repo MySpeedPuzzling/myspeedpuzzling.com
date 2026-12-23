@@ -101,10 +101,86 @@
 }
 
 
-// Icon button
+// A button of only an icon: a circle, never an oval. `btn-icon-until-sm` / `-lg`, `btn-icon-md-until-xxl`:
+// only where its word is hidden
+
+@mixin btn-circle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--btn-circle, 44px);
+  height: var(--btn-circle, 44px);
+  padding: 0;
+
+  // As high as the small button beside it
+  &.btn-sm {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  &.btn-xs {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  // The lift of an icon beside a word; alone in the circle it stands in the middle
+  > i {
+    margin-top: 0;
+  }
+}
 
 .btn-icon {
-  padding: $btn-padding-y ($btn-padding-y * 1.4);
+  @include btn-circle;
+}
+
+@each $breakpoint in (sm, lg) {
+  .btn-icon-until-#{$breakpoint} {
+    @include media-breakpoint-down($breakpoint) {
+      @include btn-circle;
+    }
+  }
+}
+
+.btn-icon-md-until-xxl {
+  @include media-breakpoint-between(md, xxl) {
+    @include btn-circle;
+  }
+}
+
+
+// A button joined to a field has the field's corners
+
+.input-group > .btn {
+  --#{$prefix}btn-border-radius: #{$input-border-radius};
+}
+
+
+// The pages of an online round and its stage: a person taps there against the clock, so every box keeps the size and the
+// place it was walked with (docs/features/online-competitions/README.md). Round corners only - words in weight
+// 500 are wider, and the Android sizes below stay out
+
+$btn-sizes-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
+
+.btn#{$btn-sizes-kept} {
+  --#{$prefix}btn-font-weight: #{$font-weight-normal};
+}
+
+
+// The Android app: 48 dp to touch. Every rule here weighs one class, so a page's own `.x .btn` still wins
+
+:where(html.platform-android) {
+  .btn:not(#{$btn-sizes-kept}) {
+    --#{$prefix}btn-padding-y: .75rem;
+    --btn-circle: 48px;
+  }
+  .btn-link:not(#{$btn-sizes-kept}) {
+    --#{$prefix}btn-padding-y: #{$btn-padding-y};
+  }
+  .btn-sm:not(#{$btn-sizes-kept}),
+  :where(.btn-group-sm) > .btn:not(#{$btn-sizes-kept}) {
+    --#{$prefix}btn-padding-y: #{$btn-padding-y-sm};
+  }
 }
 
 

@@ -11,6 +11,11 @@
     border-color: #dee2e6;
     color: #4b566b;
     font-size: 1.25rem;
+
+    html.platform-android & {
+        width: 48px;
+        height: 48px;
+    }
 }
 
 // The bar that takes the header's place once its buttons scroll away (compact_bar_controller.js)

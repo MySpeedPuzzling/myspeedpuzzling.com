@@ -39,15 +39,15 @@
 
 // Sizing
 .pagination .page-link {
-  @include border-radius($btn-border-radius);
+  @include border-radius($border-radius);
   font-size: $pagination-font-size;
 }
 .pagination-sm .page-link {
-  @include border-radius($btn-border-radius-sm);
+  @include border-radius($border-radius-sm);
   font-size: $pagination-font-size-sm;
 }
 .pagination-lg .page-link {
-  @include border-radius($btn-border-radius-lg);
+  @include border-radius($border-radius-lg);
   font-size: $pagination-font-size-lg;
 }
 

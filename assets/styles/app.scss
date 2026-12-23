@@ -554,7 +554,7 @@ td.rank {
 
 .btn-xs {
     font-size: 12px;
-    padding: 4px 8px;
+    padding: 4px 10px;
 }
 
 .file-drop-area:has(.is-invalid) {
@@ -1087,15 +1087,15 @@ td.rank {
         gap: .25rem;
 
         .btn {
-            --#{$prefix}btn-padding-x: .375rem;
+            --#{$prefix}btn-padding-x: .625rem;
             --#{$prefix}btn-padding-y: .375rem;
             --#{$prefix}btn-font-size: .75rem;
         }
 
         // The theme pads the split toggle directly, not through the button variables
         .btn + .dropdown-toggle-split {
-            padding-right: .375rem;
-            padding-left: .375rem;
+            padding-right: .625rem;
+            padding-left: .5rem;
         }
 
         // Decorative only - the bookmark icon stays, it is what identifies the collection action

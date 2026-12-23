@@ -375,7 +375,7 @@
                         </select>
                     </div>
                     {% if not this.notesOpen and this.notes == '' %}
-                        <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0 px-2" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
+                        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
                             <i class="bi-chat-left-text"></i>
                         </button>
                     {% endif %}
@@ -601,7 +601,7 @@
                             <div class="multiscan-photo-taken d-none align-items-center gap-2 border rounded p-2">
                                 <img alt="" class="rounded multiscan-photo-preview flex-shrink-0" width="56" height="56" style="object-fit: cover;">
                                 <span class="small text-success flex-grow-1"><i class="bi-check-circle-fill me-1"></i>{{ 'multiscan.resolve.photo.ready'|trans }}</span>
-                                <button type="button" class="btn btn-outline-secondary btn-sm" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
+                                <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
                                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                 </button>
                                 <label for="multiscan-new-photo" class="btn btn-link btn-sm p-0">{{ 'multiscan.resolve.photo.retake'|trans }}</label>

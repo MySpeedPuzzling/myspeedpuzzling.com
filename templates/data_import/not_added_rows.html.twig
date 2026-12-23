@@ -36,8 +36,10 @@
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 <input type="hidden" name="request_id" value="{{ people_request_id }}">
                 {% if batch_id is not null %}<input type="hidden" name="batch" value="{{ batch_id }}">{% endif %}
-                <label for="import-people-names" class="form-label fs-sm fw-medium">{{ 'data_import.not_added.people.names'|trans }}</label>
-                <input type="text" id="import-people-names" name="names" class="form-control mb-2" style="font-size: 16px; min-height: 44px;" maxlength="300" autocomplete="off">
+                <div class="field">
+                    {{ include('form/_label.html.twig', {words: 'data_import.not_added.people.names'|trans, for: 'import-people-names'}, with_context: false) }}
+                    <input type="text" id="import-people-names" name="names" class="form-control" maxlength="300" autocomplete="off">
+                </div>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="submit" name="action" value="guests" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-not-added-people-guests">
                         <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'data_import.not_added.people.submit'|trans({'%number%': people_rows|format_number}) }}

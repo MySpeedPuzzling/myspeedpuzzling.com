@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\CollectionColor;
 use SpeedPuzzling\Web\Value\CollectionIcon;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -58,6 +59,7 @@ final class CollectionFormType extends AbstractType
                 'label' => 'collections.form.type',
                 'expanded' => true,
                 'required' => true,
+                'field_mark' => FieldMark::None, // starts with an answer
                 'choice_label' => static fn (CollectionType $type): string => 'collections.type.' . $type->value . '.name',
                 'choice_attr' => static fn (CollectionType $type): array => [
                     'data-icon' => $type->defaultIcon()->value,
@@ -75,6 +77,7 @@ final class CollectionFormType extends AbstractType
                 'label' => 'form.visibility',
                 'expanded' => true,
                 'required' => true,
+                'field_mark' => FieldMark::None, // starts with an answer
                 'choice_label' => fn(CollectionVisibility $visibility) => match ($visibility) {
                     CollectionVisibility::Private => 'collections.form.visibility.private',
                     CollectionVisibility::Public => 'collections.form.visibility.public',

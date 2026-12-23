@@ -10,6 +10,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
 
     <h1 class="h3 mb-3">{{ title }}</h1>
@@ -23,13 +24,14 @@
                     {% if results_count > 0 %}
                         <p class="fs-sm text-muted">{{ 'gallery.form.with_results'|trans({'%count%': results_count}) }}</p>
                     {% endif %}
+                    {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
                     {{ include('gallery/_form.html.twig') }}
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary"{% if must_confirm %} name="privateOwnerConfirmed" value="1"{% endif %} data-testid="gallery-form-submit">
-                            {{- must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans) -}}
-                        </button>
-                        <a class="btn btn-outline-secondary" href="{{ path('my_galleries') }}">{{ 'forms.cancel'|trans }}</a>
-                    </div>
+                    {{ include('form/_end.html.twig', {
+                        main: must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans),
+                        main_attributes: {'data-testid': 'gallery-form-submit'}|merge(must_confirm ? {name: 'privateOwnerConfirmed', value: '1'} : {}),
+                        cancel: {href: path('my_galleries')},
+                        form: form,
+                    }, with_context: false) }}
                 {{ form_end(form) }}
             {% endif %}
         </div>

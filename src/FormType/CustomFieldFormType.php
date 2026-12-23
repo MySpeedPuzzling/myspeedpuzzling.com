@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\FormData\CustomFieldFormData;
 use SpeedPuzzling\Web\Value\CustomFieldDefinition;
 use SpeedPuzzling\Web\Value\CustomFieldType;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -49,6 +50,8 @@ final class CustomFieldFormType extends AbstractType
                 'label' => 'my_fields.form.choices',
                 'help' => 'my_fields.form.choices_help',
                 'required' => false,
+                'field_mark' => FieldMark::None, // needed for "One of a list" alone, the help says so
+                'help_stays' => true,
                 'attr' => [
                     'rows' => 4,
                 ],

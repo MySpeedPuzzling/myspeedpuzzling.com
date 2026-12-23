@@ -124,9 +124,9 @@
                     <input type="hidden" name="flow" value="{{ flow }}">
                     <input type="hidden" name="done" value="{{ done }}">
                 {% endif %}
-                <label for="import-puzzle-search-input" class="form-label fs-sm text-muted mb-1">{{ 'data_import.puzzles.chooser.search_label'|trans }}</label>
+                {{ include('form/_label.html.twig', {words: 'data_import.puzzles.chooser.search_label'|trans, for: 'import-puzzle-search-input'}, with_context: false) }}
                 <div class="d-flex gap-2">
-                    <input type="search" id="import-puzzle-search-input" name="search" value="{{ searched ?? card.name }}" class="form-control" style="font-size: 16px; min-height: 44px;" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="import-chooser-search-input">
+                    <input type="search" id="import-puzzle-search-input" name="search" value="{{ searched ?? card.name }}" class="form-control" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="import-chooser-search-input">
                     <button type="submit" class="btn btn-icon btn-outline-primary" data-testid="import-chooser-search-button">
                         <i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span>
                     </button>

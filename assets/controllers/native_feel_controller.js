@@ -79,7 +79,7 @@ export default class extends Controller {
     }
 
     _switchFlipped(target) {
-        if (this.hapticsValue && target instanceof Element && target.matches('.form-switch .form-check-input, .btn-check')) {
+        if (this.hapticsValue && target instanceof Element && target.matches('.form-switch .form-check-input, .field-choice--switch .form-check-input, .btn-check')) {
             haptic('selection');
         }
     }

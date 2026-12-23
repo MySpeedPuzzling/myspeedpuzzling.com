@@ -1,0 +1,20 @@
+{#
+    The picker of a player without a membership: only the main collection, locked. The real field stays hidden and empty, which
+    means the main one.
+
+    Parameters: form, in_modal
+#}
+<div class="field">
+    {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: 'main-collection-only'}, with_context: false) }}
+    <div class="input-group">
+        <input type="text" class="form-control" id="main-collection-only" value="{{ 'collections.system_name'|trans }}" disabled readonly>
+        <span class="input-group-text"><i class="ci-locked" aria-hidden="true"></i></span>
+    </div>
+    <div class="form-text">
+        {{ 'collections.membership_required.help_text'|trans }}
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% if in_modal %} data-bs-dismiss="modal"{% endif %}>
+            <i class="ci-locked" aria-hidden="true"></i> {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
+        </button>
+    </div>
+</div>
+{{ form_row(form.collection, {row_attr: {class: 'd-none'}, attr: {'data-puzzle-collection-form-target': 'collection'}}) }}

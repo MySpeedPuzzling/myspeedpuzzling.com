@@ -33,23 +33,21 @@
             {# One form, one import: sent twice (a double click), the second answers the first's import #}
             <input type="hidden" name="import_id" value="{{ google_import_id }}">
 
-            <label for="data-import-google-link" class="form-label">{{ 'data_import.google.link_label'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'data_import.google.link_label'|trans, for: 'data-import-google-link'}, with_context: false) }}
             <input type="url" inputmode="url" id="data-import-google-link" name="google_link" value="{{ google_link }}"
-                   class="form-control{{ link_refusal is not null ? ' is-invalid' }}" style="font-size: 16px; min-height: 44px;"
+                   class="form-control{{ link_refusal is not null ? ' is-invalid' }}"
                    placeholder="https://docs.google.com/spreadsheets/d/…" maxlength="2000" required
                    autocomplete="off" autocapitalize="off" spellcheck="false"
                    aria-describedby="data-import-google-help{{ link_refusal is not null ? ' data-import-google-error' }}"{{ link_refusal is not null ? ' aria-invalid="true"' }}>
             {% if link_refusal is not null %}
-                <div id="data-import-google-error" class="invalid-feedback d-block" role="alert" data-testid="import-link-refusal">{{ link_refusal }}</div>
+                {{ include('form/_error.html.twig', {words: link_refusal, id: 'data-import-google-error', attributes: {role: 'alert', 'data-testid': 'import-link-refusal'}}, with_context: false) }}
             {% endif %}
             <div id="data-import-google-help" class="form-text">
                 {{ 'data_import.google.share_hint'|trans }}
                 <span class="fw-semibold text-nowrap">{{ 'data_import.google.share_steps'|trans }}</span>
             </div>
 
-            <button type="submit" class="btn btn-primary text-wrap mt-3" style="min-height: 44px;" data-testid="import-google-submit">
-                <i class="bi bi-cloud-download me-1"></i>{{ 'data_import.google.submit'|trans }}
-            </button>
+            {{ include('form/_end.html.twig', {main: 'data_import.google.submit'|trans, main_attributes: {'data-testid': 'import-google-submit'}}, with_context: false) }}
         </form>
     </div>
 
@@ -69,8 +67,8 @@
             {# Filled by the script when it started an upload and falls back to this form: the same import goes on #}
             <input type="hidden" name="import_id" value="" data-data-import-upload-target="importId">
 
-            <label for="data-import-file" class="form-label">{{ 'data_import.new.file_label'|trans }}</label>
-            <input type="file" id="data-import-file" name="file" class="form-control" style="font-size: 16px; min-height: 44px;"
+            {{ include('form/_label.html.twig', {words: 'data_import.new.file_label'|trans, for: 'data-import-file'}, with_context: false) }}
+            <input type="file" id="data-import-file" name="file" class="form-control"
                    {% if accept %}accept="{{ accept }}" {% endif %}required data-data-import-upload-target="input" aria-describedby="data-import-file-help">
             <div id="data-import-file-help" class="form-text">{{ 'data_import.new.file_help'|trans({'%megabytes%': max_megabytes}) }}</div>
 
@@ -88,9 +86,7 @@
                 {{ include('_progress.html.twig', {name: upload_name, number: upload_number, percent: 0, you: true, fill: {'data-data-import-upload-target': 'bar'}}, with_context = false) }}
             </div>
 
-            <button type="submit" class="btn btn-primary text-wrap mt-3" style="min-height: 44px;" data-data-import-upload-target="submit">
-                {{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.new.submit'|trans }}
-            </button>
+            {{ include('form/_end.html.twig', {main: 'data_import.new.submit'|trans, main_attributes: {'data-data-import-upload-target': 'submit'}}, with_context: false) }}
         </form>
     </div>
 

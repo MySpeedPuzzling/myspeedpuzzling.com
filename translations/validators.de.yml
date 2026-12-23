@@ -114,3 +114,7 @@ form_message:
     api_name: "Geben Sie den Namen Ihrer Anwendung ein."
     api_description: "Beschreiben Sie Ihre Anwendung in ein paar Worten."
     api_purpose: "Schreiben Sie uns, wofür Sie die Daten nutzen werden."
+    collection_name: "Gib der Sammlung einen Namen."
+    gallery_title: "Gib der Galerie einen Titel."
+    custom_field_name: "Gib dem Feld einen Namen."
+    borrower: "Schreib, wem du etwas leihst: Spielercode oder Name."

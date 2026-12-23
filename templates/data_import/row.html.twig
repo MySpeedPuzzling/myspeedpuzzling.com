@@ -69,7 +69,7 @@
 
                 {% for field in fields %}
                     <div class="{{ loop.last ? 'mb-3' : 'mb-3 pb-3 border-bottom' }}" data-testid="import-row-field" data-field="{{ field.field }}"{% if field.canBeUntimed %} data-controller="data-import-no-time"{% endif %}>
-                        <label for="row-field-{{ field.field }}" class="form-label fw-medium mb-1">{{ ('data_import.columns.field.' ~ field.field)|trans }}</label>
+                        {{ include('form/_label.html.twig', {words: ('data_import.columns.field.' ~ field.field)|trans, for: 'row-field-' ~ field.field}, with_context: false) }}
                         <div class="fs-sm text-muted text-break mb-1" id="row-field-help-{{ field.field }}">
                             {{ 'data_import.row.in_file'|trans }}
                             {% if field.original != '' %}<mark class="px-1 rounded" data-testid="import-row-original">{{ field.original }}</mark>{% else %}<span data-testid="import-row-original">{{ 'data_import.row.empty_cell'|trans }}</span>{% endif %}
@@ -95,17 +95,20 @@
                             described_by: 'row-field-help-' ~ field.field,
                         }, with_context = false) }}
                         {% if field.error is not null %}
-                            <div class="text-danger fs-sm mt-1" role="alert" data-testid="import-row-error">{{ ('data_import.to_fix.error.' ~ field.error)|trans }}</div>
+                            {{ include('form/_error.html.twig', {words: ('data_import.to_fix.error.' ~ field.error)|trans, attributes: {role: 'alert', 'data-testid': 'import-row-error'}}, with_context: false) }}
                         {% endif %}
                         {% set hint = ('data_import.to_fix.hint.' ~ field.input)|trans %}
                         {% if hint != 'data_import.to_fix.hint.' ~ field.input %}<div class="form-text">{{ hint }}</div>{% endif %}
                         {% if field.canBeUntimed %}
                             {# Offered only where it can not make a row of a shelf a result by itself (ImportRowSheet). Ticked: the time's input is switched off (data_import_no_time_controller.js) and the row is a result without a time; without a script the tick still wins over what is typed #}
-                            <label class="d-flex align-items-center gap-2 mt-2 mb-0" style="min-height: 44px; cursor: pointer;" for="row-no-time" data-testid="import-row-no-time-label">
-                                <input type="checkbox" class="form-check-input m-0 flex-shrink-0" style="width: 22px; height: 22px;" id="row-no-time" name="no_time" value="1"{{ field.noTime ? ' checked' : '' }}
-                                       data-data-import-no-time-target="toggle" data-action="data-import-no-time#toggle" data-testid="import-row-no-time">
-                                <span>{{ 'data_import.row.no_time'|trans }}</span>
-                            </label>
+                            {{ include('form/_choice.html.twig', {
+                                id: 'row-no-time',
+                                name: 'no_time',
+                                words: 'data_import.row.no_time'|trans,
+                                checked: field.noTime,
+                                input_attributes: {'data-data-import-no-time-target': 'toggle', 'data-action': 'data-import-no-time#toggle', 'data-testid': 'import-row-no-time'},
+                                label_attributes: {'data-testid': 'import-row-no-time-label'},
+                            }, with_context: false) }}
                         {% endif %}
                     </div>
                 {% endfor %}

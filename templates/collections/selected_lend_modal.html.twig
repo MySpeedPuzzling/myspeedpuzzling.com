@@ -1,4 +1,5 @@
 {# "Lend to…" for the puzzles selected on a collection page (LendSelectedPuzzlesController) or the unsolved page (LendSelectedListPuzzlesController, passes action_url) #}
+{% form_theme form 'form/fields.html.twig' %}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
         <h5 class="modal-title">{{ 'collection_selection.lend_title'|trans({'%count%': lendable_count}) }}</h5>
@@ -21,11 +22,12 @@
                 attr: {'data-turbo-frame': 'modal-frame', 'data-collection-selection-form': ''},
             }) }}
                 {{ include('collections/_selected_hidden_inputs.html.twig') }}
+                {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
 
-                <div class="mb-3" data-controller="favorite-player-select">
+                <div class="field" data-controller="favorite-player-select">
                     {{ form_label(form.borrowerCode) }}
                     <div class="input-group">
-                        {{ form_widget(form.borrowerCode, {attr: {'data-favorite-player-select-target': 'input'}}) }}
+                        {{ form_widget(form.borrowerCode, {attr: {'data-favorite-player-select-target': 'input', 'aria-describedby': 'selected-lend-borrower-help'}}) }}
                         {% if favorite_players is not empty %}
                             <select class="form-select"
                                     data-favorite-player-select-target="select"
@@ -39,20 +41,13 @@
                             </select>
                         {% endif %}
                     </div>
-                    <small class="form-text text-muted">{{ 'lend_borrow.form.borrower_code_help'|trans }}</small>
+                    {{ include('form/_help.html.twig', {words: 'lend_borrow.form.borrower_code_help'|trans, id: 'selected-lend-borrower-help'}, with_context: false) }}
                     {{ form_errors(form.borrowerCode) }}
                 </div>
 
-                <div class="mb-4">
-                    {{ form_row(form.notes) }}
-                </div>
+                {{ form_row(form.notes) }}
 
-                <div class="d-grid gap-2 d-sm-flex">
-                    <button type="submit" class="btn btn-primary flex-grow-1" data-loading-text="{{ 'forms.saving'|trans }}">
-                        <i class="bi bi-box-arrow-right me-1"></i> {{ 'collection_selection.lend_submit'|trans({'%count%': lendable_count}) }}
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                </div>
+                {{ include('form/_end.html.twig', {main: 'collection_selection.lend_submit'|trans({'%count%': lendable_count}), main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
             {{ form_end(form) }}
         {% endif %}
     </div>

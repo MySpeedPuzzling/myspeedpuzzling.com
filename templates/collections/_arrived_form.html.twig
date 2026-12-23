@@ -5,6 +5,7 @@
     Variables: form, item_id, puzzle_name, list_name, collection_choices, system_collection_id, has_active_membership,
     back_url, in_modal
 #}
+{% form_theme form 'form/fields.html.twig' %}
 <div data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="{{ system_collection_id }}">
     {{ form_start(form, {
         action: path('collection_item_arrived', {itemId: item_id}),
@@ -20,16 +21,11 @@
                 choices: collection_choices,
                 system_id: system_collection_id,
                 widget_attr: {'data-puzzle-collection-form-target': 'collection'},
+                shared_fields: true,
             }) }}
 
             {# A typed name creates the collection #}
-            <div class="mb-3 d-none" data-puzzle-collection-form-target="newCollection">
-                <div class="border rounded p-3 bg-light shadow-lg">
-                    <h6 class="mb-3">{{ 'collections.create.title'|trans }}</h6>
-                    {{ form_row(form.collectionVisibility) }}
-                    {{ form_row(form.collectionDescription) }}
-                </div>
-            </div>
+            {{ include('collections/_new_collection_fields.html.twig', {form: form}, with_context = false) }}
         {% else %}
             <p class="fw-medium">{{ own_icon('list', 'line', 'bi me-1') }}{{ 'collections.system_name'|trans }}</p>
             <input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ system_collection_id }}">
@@ -38,13 +34,6 @@
 
         <p class="text-muted small">{{ 'collections.arrived.help'|trans({'%list%': list_name}) }}</p>
 
-        <div>
-            <button type="submit" class="btn btn-primary" data-loading-text="{{ 'forms.saving'|trans }}">{{ 'forms.add_puzzle_to_collection.submit'|trans }}</button>
-            {% if in_modal %}
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-            {% else %}
-                <a href="{{ back_url }}" class="btn btn-secondary">{{ 'forms.cancel'|trans }}</a>
-            {% endif %}
-        </div>
+        {{ include('form/_end.html.twig', {main: 'forms.add_puzzle_to_collection.submit'|trans, main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: back_url}, form: form}, with_context: false) }}
     {{ form_end(form, {render_rest: false}) }}
 </div>

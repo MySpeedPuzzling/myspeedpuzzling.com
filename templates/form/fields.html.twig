@@ -29,6 +29,7 @@
     </{{ element|default('div') }}>
 {%- endblock form_row_render -%}
 
+{# `label_aside: {words, href, attributes}` = a link at the end of the line of the name #}
 {%- block form_label -%}
     {%- if label is not same as(false) -%}
         {%- set words -%}{{- block('form_label_content') -}}{%- endset -%}
@@ -38,6 +39,7 @@
             tag: compound ? 'legend' : 'label',
             mark: field_mark ?? 'none',
             required: required,
+            aside: label_aside ?? null,
             class: label_attr.class|default(''),
             attributes: label_attr|filter((value, name) => name != 'class'),
         }, with_context: false) -}}

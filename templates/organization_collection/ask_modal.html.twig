@@ -16,14 +16,11 @@
         <form method="post" action="{{ path('organization_collection_ask', {collectionId: collection_id, puzzleId: puzzle.puzzleId}) }}" data-turbo-frame="_top">
             <input type="hidden" name="_token" value="{{ csrf_token('organization_collection_ask') }}">
             <input type="hidden" name="sendId" value="{{ send_id }}">
-            <div class="mb-3">
-                <label class="form-label" for="ask-note">{{ 'organization_collection.ask.note'|trans }}</label>
+            <div class="field">
+                {{ include('form/_label.html.twig', {words: 'organization_collection.ask.note'|trans, for: 'ask-note', mark: 'optional'}, with_context: false) }}
                 <textarea class="form-control" id="ask-note" name="note" rows="3" maxlength="200"></textarea>
             </div>
-            <div class="d-grid gap-2 d-sm-flex">
-                <button type="submit" class="btn btn-primary flex-grow-1" data-testid="organization-collection-ask-submit">{{ 'organization_collection.ask.send'|trans }}</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'organization_collection.ask.send'|trans, main_attributes: {'data-testid': 'organization-collection-ask-submit'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
         </form>
     </div>
 </turbo-frame>

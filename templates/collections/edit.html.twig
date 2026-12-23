@@ -5,6 +5,7 @@
 {% block title %}{{ 'collections.edit.meta.title'|trans({'%name%': collection.name}) }}{% endblock %}
 
 {% block content %}
+    {% form_theme form 'form/fields.html.twig' %}
     <twig:PlayerHeader player="{{ player }}" tab="library" :compact="true" />
 
     {% include '_return_back_button.html.twig' %}
@@ -17,21 +18,15 @@
                 </div>
                 <div class="card-body">
                     {{ form_start(form, {action: app.request.requestUri}) }}
-                    
+                    {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+
                     {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: sharing_url, organization_name: organization_name}) }}
         {% if organization_link|default(null) is not null %}
             {# docs/features/collections/organization-collections.md decision 6 #}
             <p class="small mb-3"><a href="{{ organization_link }}" data-turbo-frame="_top" data-testid="collection-organization-link"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'organization_collection.edit_link'|trans }}</a></p>
         {% endif %}
                     
-                    <div class="d-flex justify-content-between gap-2">
-                        <a href="{{ cancelUrl }}" class="btn btn-secondary">
-                            {{ 'forms.cancel'|trans }}
-                        </a>
-                        <button type="submit" class="btn btn-primary text-wrap">
-                            <i class="bi bi-check-lg me-1"></i>{{ 'collections.edit.submit'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'collections.edit.submit'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}
                     
                     {{ form_end(form) }}
                 </div>

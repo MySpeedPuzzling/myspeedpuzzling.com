@@ -19,6 +19,7 @@
 {% set timed = time.time is not null %}
 {% set exact = time.datePrecision.value == 'day' %}
 {% set date = time.finishedAt ?? time.trackedAt %}
+{% set day_needed = timed and exact %}
 {% set others = time.players ?? [] %}
 
 <form action="{{ path('my_data_result_row', {timeId: time.timeId}) }}" method="post" data-testid="my-data-row-form"
@@ -75,9 +76,12 @@
             {% endif %}
         </dl>
     {% else %}
+        {# Needed: the time of a result that has one, and its day when that one is known exactly (MyDataResultEditor) #}
+        {{ include('form/_fill_in.html.twig', {show: timed ? 'mixed' : 'all_optional'}, with_context: false) }}
+
         {% if timed %}
-            <fieldset class="mb-3">
-                <legend class="form-label fs-base mb-1">{{ 'my_data.column.time'|trans }}</legend>
+            <fieldset class="field">
+                {{ include('form/_label.html.twig', {tag: 'legend', words: 'my_data.column.time'|trans, mark: 'needed'}, with_context: false) }}
                 <div class="d-flex align-items-end gap-2">
                     {% for part in [
                         {name: 'hours', label: 'forms.hours_short', max: 999, value: edit.hours},
@@ -85,40 +89,43 @@
                         {name: 'seconds', label: 'forms.seconds_short', max: 59, value: edit.seconds},
                     ] %}
                         <div style="flex: 1 1 0; max-width: 110px;">
-                            <label class="form-label fs-xs text-muted mb-0" for="my-data-row-{{ part.name }}">{{ part.label|trans }}</label>
+                            <label class="fs-xs text-muted" for="my-data-row-{{ part.name }}">{{ part.label|trans }}</label>
                             <input type="number" inputmode="numeric" min="0" max="{{ part.max }}" step="1" name="{{ part.name }}" id="my-data-row-{{ part.name }}" value="{{ part.value }}"
-                                   class="form-control text-center{{ outcome.errors.time is defined ? ' is-invalid' }}" style="font-size: 16px; min-height: 44px;"
+                                   class="form-control text-center{{ outcome.errors.time is defined ? ' is-invalid' }}"
                                    data-first-try-check-target="{{ part.name }}">
                         </div>
                     {% endfor %}
                 </div>
                 {% if outcome.errors.time is defined %}
-                    <div class="invalid-feedback d-block" data-testid="my-data-row-time-error">{{ outcome.errors.time }}</div>
+                    {{ include('form/_error.html.twig', {words: outcome.errors.time, attributes: {'data-testid': 'my-data-row-time-error'}}, with_context: false) }}
                 {% endif %}
             </fieldset>
         {% endif %}
 
         {# In the modal the field arrives after the page's date pickers were made - it asks for its own #}
-        <div class="mb-3"{% if in_modal %} data-controller="datepicker"{% endif %}>
-            <label class="form-label" for="my-data-row-day">{{ (exact or time.finishedAt is null ? 'forms.date_finished' : 'my_data.row.exact_day')|trans }}</label>
+        <div class="field"{% if in_modal %} data-controller="datepicker"{% endif %}>
+            {{ include('form/_label.html.twig', {words: (exact or time.finishedAt is null ? 'forms.date_finished' : 'my_data.row.exact_day')|trans, for: 'my-data-row-day', mark: timed ? (day_needed ? 'needed' : 'optional') : 'none'}, with_context: false) }}
             <input type="text" name="day" id="my-data-row-day" value="{{ edit.day }}" autocomplete="off" placeholder="{{ 'my_data.row.day_placeholder'|trans }}"
-                   class="form-control date-picker{{ outcome.errors.date is defined ? ' is-invalid' }}" style="font-size: 16px; min-height: 44px;"
+                   class="form-control date-picker{{ outcome.errors.date is defined ? ' is-invalid' }}"
                    data-datepicker-options='{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'
                    {% if timed %}data-first-try-check-target="date"{% endif %}>
-            {% if not exact and time.finishedAt is not null %}
-                <div class="form-text" data-testid="my-data-row-period">{{ 'my_data.row.period_help'|trans({'%period%': result_date(time.finishedAt, time.datePrecision)}) }}</div>
-            {% endif %}
             {% if outcome.errors.date is defined %}
-                <div class="invalid-feedback d-block" data-testid="my-data-row-date-error">{{ outcome.errors.date }}</div>
+                {{ include('form/_error.html.twig', {words: outcome.errors.date, attributes: {'data-testid': 'my-data-row-date-error'}}, with_context: false) }}
+            {% elseif not exact and time.finishedAt is not null %}
+                {{ include('form/_help.html.twig', {words: 'my_data.row.period_help'|trans({'%period%': result_date(time.finishedAt, time.datePrecision)}), attributes: {'data-testid': 'my-data-row-period'}}, with_context: false) }}
             {% endif %}
         </div>
 
         {% if timed %}
-            <div class="form-check form-switch mb-2">
-                <input type="checkbox" class="form-check-input" name="first_try" id="my-data-row-first-try" value="1"{{ edit.firstAttempt ? ' checked' }} data-first-try-check-target="checkbox">
-                <label class="form-check-label" for="my-data-row-first-try">{{ 'forms.first_attempt'|trans }}</label>
-                <div class="form-text">{{ 'forms.first_attempt_help'|trans }}</div>
-            </div>
+            {{ include('form/_choice.html.twig', {
+                kind: 'switch',
+                id: 'my-data-row-first-try',
+                name: 'first_try',
+                words: 'forms.first_attempt'|trans,
+                help: 'forms.first_attempt_help'|trans,
+                checked: edit.firstAttempt,
+                input_attributes: {'data-first-try-check-target': 'checkbox'},
+            }, with_context: false) }}
 
             {# Only for the live check: who solved the result - the save reads the stored people, never these #}
             {% for group_player in group_players %}
@@ -136,9 +143,9 @@
             </div>
         {% endif %}
 
-        <div class="mb-3 mt-3">
-            <label class="form-label" for="my-data-row-comment">{{ 'my_data.column.comment'|trans }}</label>
-            <textarea class="form-control" name="comment" id="my-data-row-comment" rows="2" style="font-size: 16px; min-height: 44px;">{{ edit.comment }}</textarea>
+        <div class="field mt-3">
+            {{ include('form/_label.html.twig', {words: 'my_data.column.comment'|trans, for: 'my-data-row-comment', mark: timed ? 'optional' : 'none'}, with_context: false) }}
+            <textarea class="form-control" name="comment" id="my-data-row-comment" rows="2">{{ edit.comment }}</textarea>
         </div>
     {% endif %}
 
@@ -152,21 +159,12 @@
                 <div class="alert alert-danger fs-sm" role="alert">{{ 'my_fields.values.not_saved'|trans }}</div>
             {% endif %}
 
-            {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-data-row-field'}) }}
+            {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-data-row-field', marks: editable and timed}) }}
         </div>
     {% endif %}
 
     {% if editable or my_fields.fields is not empty %}
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            {% if in_modal %}
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</button>
-            {% else %}
-                <a href="{{ return_url }}" class="btn btn-secondary d-inline-flex align-items-center" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</a>
-            {% endif %}
-            <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="my-data-row-save">
-                <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'forms.save'|trans }}
-            </button>
-        </div>
+        {{ include('form/_end.html.twig', {main: 'forms.save'|trans, main_attributes: {'data-testid': 'my-data-row-save'}, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: return_url}}, with_context: false) }}
     {% endif %}
 
     <p class="form-text mb-0 mt-3">

@@ -12,7 +12,7 @@
 <div class="your-copy-section" data-testid="your-copy-copies">
     <div class="your-copy-copies">
         <div class="your-copy-copies-text">
-            <label class="form-label fw-semibold mb-0" for="your-copy-copies">{{ 'your_copy.copies.label'|trans }}</label>
+            {{ include('form/_label.html.twig', {words: 'your_copy.copies.label'|trans, for: 'your-copy-copies', class: 'mb-0'}, with_context: false) }}
             <p class="form-text my-0" id="your-copy-copies-help">{{ (seen_by_everybody ? 'your_copy.copies.help_public' : 'your_copy.copies.help')|trans }}</p>
         </div>
         <div class="your-copy-stepper" data-controller="copies-stepper">
@@ -32,6 +32,6 @@
         </div>
     </div>
     {% if copies_error %}
-        <div class="invalid-feedback d-block text-end" id="your-copy-copies-error" data-testid="your-copy-copies-error">{{ copies_error }}</div>
+        {{ include('form/_error.html.twig', {words: copies_error, id: 'your-copy-copies-error', class: 'text-end', attributes: {'data-testid': 'your-copy-copies-error'}}, with_context: false) }}
     {% endif %}
 </div>

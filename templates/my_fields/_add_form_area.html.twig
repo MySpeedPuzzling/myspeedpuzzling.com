@@ -36,7 +36,7 @@
     dialog.own-fields-dialog .own-fields-dialog-bar.is-bottom { bottom: 0; border-top: 1px solid var(--cz-border-color, #dee2e6); }
     /* "One of a list" is the only type with choices: where the browser can tell, the box shows for it alone */
     @supports selector(:has(*)) {
-        form[name="custom_field_form"]:has(select[name="custom_field_form[type]"]):not(:has(select[name="custom_field_form[type]"] option[value="choice"]:checked)) .mb-3:has(textarea[name="custom_field_form[choices]"]) { display: none; }
+        form[name="custom_field_form"]:has(select[name="custom_field_form[type]"]):not(:has(select[name="custom_field_form[type]"] option[value="choice"]:checked)) .field:has(textarea[name="custom_field_form[choices]"]) { display: none; }
     }
 </style>
 <div class="own-fields-area"

@@ -101,7 +101,8 @@
 }
 
 
-// A button of only an icon: a circle, never an oval. `btn-icon-until-sm` / `-lg`: only where its word is hidden
+// A button of only an icon: a circle, never an oval. `btn-icon-until-sm` / `-lg`, `btn-icon-md-until-xxl`:
+// only where its word is hidden
 
 @mixin btn-circle {
   display: inline-flex;
@@ -138,6 +139,12 @@
     @include media-breakpoint-down($breakpoint) {
       @include btn-circle;
     }
+  }
+}
+
+.btn-icon-md-until-xxl {
+  @include media-breakpoint-between(md, xxl) {
+    @include btn-circle;
   }
 }
 

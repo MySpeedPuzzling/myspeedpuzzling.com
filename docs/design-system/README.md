@@ -120,7 +120,8 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - **Primary (filled)**: Coral-salmon `#fe696a` background, white text
 - **Outline**: Coral border with coral text on white background (used for secondary actions like "Recent times", "Show more")
 - **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
-  buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden
+  buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden;
+  `.btn-icon-md-until-xxl`: only between the two
 - **Joined to a field** (`.input-group`): the button keeps the field's corners. A `.btn-group` is round at its two ends only
 - **Android app**: buttons are 48 px high (`html.platform-android`, written by the server)
 - **The page of an online round and its stage** (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size,

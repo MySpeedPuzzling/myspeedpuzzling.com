@@ -9,6 +9,24 @@ paths:
 
 # Frontend: Turbo, Stimulus, Live Components
 
+## Design work (`docs/design-system/impeccable.md`)
+Jan does not type design commands: pick the step by the size of the change and just do it. He sees the result, not the process.
+- **A look Jan has not picked waits for his yes** (2026-12-22: "users are already used to our design"): before / after pictures at
+  390 px and wide, and the apps where they differ; no merge before. A pick from the design lab is his yes for what its picture shows;
+  a state no picture shows keeps today's look or is asked about. Never restyle as a side effect.
+- **You changed how a page looks: review it** against `DESIGN.md` with the list in `docs/design-system/page-review.md`. Fix small gaps in what
+  you touched, write bigger ones into its table; the add-result form only with its own PR.
+- **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
+- **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
+  fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
+  `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
+- **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at
+  the end; `critique` first when an existing page is redesigned. Ask Jan only what changes the result, in one round.
+- **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
+  contrast findings about coral or `$gray-600` are settled (`docs/design-system/colour-unification.md`).
+- A real finding in lines you touched is fixed; a false alarm gets `hooks ignore-value ... --file ... --reason`; old findings
+  never widen the PR, also when the hook names them in a file you only touched. Mention findings to Jan only when he has to decide.
+
 ## Turbo Configuration
 - **Turbo Drive is globally enabled** for SPA-like forward navigation
 - **Snapshot cache is disabled** via `<meta name="turbo-cache-control" content="no-cache">` — no stale content flashes. Exception: the native apps keep class A and B pages for Back and refresh B in place (`NativeSnapshotPolicy`, `native_page_cache.js`, `native_page_refresh.js` - `.claude/rules/features/mobile-apps.md` "Page cache"); the web is unchanged. A controller that builds DOM or toggles state on a B page must survive a restored copy and a morph of `<main>` (native-chrome.md "Page cache, stage B")
@@ -46,6 +64,7 @@ address to nobody. Two independent halves:
   page moves it into a cookie and redirects to the clean address at once, venue.md "As built: the door").
 
 ## Frontend Architecture
+- **Our own icons**: `{{ own_icon('wish', 'off', 'me-1') }}` - look `line` (a fact), `off` (soft coral: choose or open) or `on` (red: chosen, yours); a script toggles the one class `own-icon--on` on the `<i>`. One icon = one meaning: take the name from the dictionary in `docs/design-system/icons.md` before you use or draw one
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)
 - **Live Components** (`src/Component/`): Server-rendered dynamic components
@@ -59,6 +78,7 @@ address to nobody. Two independent halves:
 - **Date and time fields: one picker** (Jan 2026-12-12): a text input with class `date-picker` + `data-datepicker-options` (`dateFormat` = what the server reads), never `type="date"` / `datetime-local` / `time` or a Symfony date type with html5 on (`DateFieldsUseThePickerTest`). `datepicker_controller.js` builds flatpickr: our calendar with a mouse; on a touch-first phone (`isTouchFirst()` + flatpickr's user-agent check - an iPad with a desktop user agent keeps the calendar) flatpickr's mobile mode = the device's own picker, the form field hidden and still posting `dateFormat`. A field loaded later (modal, frame, Live part) sits in its own `data-controller="datepicker"`; in a Live Component the box is `data-live-ignore` with an id carrying the values (a server change replaces it); in a modal `static: true`. Many days at once (`mode: multiple`) always get the calendar. Scripts set a day through `_flatpickr.setDate()`; the shown input is `mobileInput ?? altInput`. An optional field gets a × on the desktop (`addClearButton()`, label `forms.clear` from `<body data-datepicker-clear>`; a field with its own end icon - `pe-5` + `i.position-absolute.end-0` beside it - gets the × before the icon, never over it). The controller destroys its pickers on disconnect. One exception on purpose: My data's spreadsheet cell editor (`my_data_edit_controller.js`) keeps the browser's date input - typed from the keyboard, Enter saves. A value equal to its placeholder is kept (`keepGivenValue()` - flatpickr alone empties the field); a time field with `allowInput` reads "1800" / "6 pm" (`typed_clock_time.js`). Tests: `DatePickerScriptTest` (real flatpickr, phone + desktop)
 - **A page must let go of itself when Turbo replaces it** (`docs/features/mobile-apps/performance.md`): the apps keep one document per tab for the whole session, so anything left holding an element of the page that went (a Bootstrap instance, a listener on `window`/`document`, a library's own registry) keeps that whole `<body>`. A controller removes in `disconnect()` exactly the function it added (never a fresh `bind()`), disposes the Bootstrap instances it made (`disposeBootstrapInstance()`) and destroys what a library built; `assets/left_page_release.js` sweeps Bootstrap's leftovers (Modals before the render: `Modal.dispose()` takes every Modal resize handler off `window`), `native_page_cache.js` takes srcset / sizes / media off every Back copy that goes and points `src` at an empty picture (Chromium keeps a never-shown copy's responsive pictures; the plain `src` would be fetched, no `src` keeps it again). The live stream (`mercure_hub_controller.js`) lives in its module and survives visits. Background refreshes on "shown again" go through `assets/refresh_coalesce.js` (shown again + the morph's `msp:page-refreshed` arrive together - one ask). Pins: `LeftPageReleaseScriptTest`, `MercureHubScriptTest`, `NativePageCacheScriptTest`, `ShownAgainRefreshScriptTest`
 - **A file input that accepts by extension takes its `accept` from `PlatformDetector::acceptExtensions()`**, never a literal `.xlsx,.csv`: the Android app's picker (Hotwire Native) reads the first entry as a MIME type and opens nothing ("No apps can perform this action", 2026-12-19). MIME types (`image/*`) are fine (`SpreadsheetPickerAcceptTest`).
+- **A members-only lock = `members_only/_glass.html.twig`** (`docs/features/membership-page.md` "How a lock looks"), never a blur, a screenshot or a "Members exclusive" button of your own.
 - **Sharing a page = `_share_link_button.html.twig`** (`share_link_controller.js`; `docs/features/sharing.md`): the apps' share sheet (bridge `share`), a browser's own sheet, else copy + "Link copied". Hand it the page's clean absolute URL (never `?return=`) and a title, never build another share widget; the icon defaults to the platform's (`bi-share` in the Android app). Gate it like the page: nothing for a secret puzzle, a draft / non-public event, a private list. Where each page has it and why: the doc's table
 - **Twig Templates** (`templates/`): Server-side rendered views with reusable partials
 - **The homepage** (`templates/homepage.html.twig`, `_homepage.scss`) shares the apps' guest Home pieces - the cover wall and "Today in the community" partials with a `--web` look, the anonymous `CommunityShowcase` snapshot (in both privacy canaries); design and SEO notes in `docs/features/homepage.md`

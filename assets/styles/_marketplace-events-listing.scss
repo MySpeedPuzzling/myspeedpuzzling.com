@@ -29,10 +29,6 @@ $mpe-muted-dark: #c5ccd8;
   color: $mpe-dark;
 }
 
-.mpe-reserved-for-you {
-  max-width: calc(100% - 2.5rem); // clear of the contact / menu button in the top right corner
-}
-
 // The chosen event above the results
 .mpe-context {
   padding: .75rem 1rem;

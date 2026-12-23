@@ -3819,6 +3819,15 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         }
     }
 
+    // "Join the talk" above "Go to the lounge" (part F) - only while the lounge says one tap opens the microphone
+    &__join-talk {
+        margin-bottom: 0.5rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
     &__result {
         padding: 1rem 1rem 0.5rem;
         text-align: center;

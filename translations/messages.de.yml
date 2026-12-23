@@ -353,6 +353,12 @@
   "browse":
     "by_brand": "Nach Marke stöbern"
     "by_size": "Nach Teilezahl stöbern"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Du %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Übliche Solozeit: %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Schnellste"
@@ -4731,6 +4737,9 @@ badges:
   "pcs": "Teile"
   "price_not_disclosed": "Preis nicht angegeben"
   "reserved": "RESERVIERT"
+  "reserved_label": "Reserviert"
+  "swap_too": "Auch Tausch"
+  "new_seller": "Neuer Verkäufer"
   "result": "Insgesamt 1 Ergebnis"
   "results": "Insgesamt %count% Ergebnisse"
   "search_placeholder": "Puzzlename, EAN..."
@@ -12011,6 +12020,7 @@ compete:
         title: "Ihr Ergebnis"
         close: "Schließen"
         to_lounge: "Zur Lounge"
+        join_talk: "Am Gespräch teilnehmen"
         place_so_far: "Bisher Platz %place%"
         place: "Platz %place%"
         final: "Endgültig"
@@ -26576,3 +26586,30 @@ two_factor:
         new_codes: "Neue Backup-Codes erstellen"
         turn_off: "Ausschalten"
         another_app: "Andere Authentifizierungs-App einrichten"
+members_only:
+    prediction:
+        title: "Deine Zeit für dieses Puzzle"
+        text: "Mitglieder sehen sie, bevor sie anfangen"
+    puzzle_times:
+        title: "So stehst du im Vergleich"
+        text: "Die Zeiten von allen in einem Diagramm, deine ist markiert."
+    own_tries:
+        title: "Dein Fortschritt bei diesem Puzzle"
+        text: "Mitglieder sehen alle ihre Versuche in einem Diagramm"
+    result_tries:
+        title: "Alle Versuche in einem Diagramm"
+        text: "Mitglieder sehen, wie sich die Zeiten verändert haben"
+    average_time:
+        title: "Durchschnittszeit, Monat für Monat"
+        text: "Sieh, ob die Zeiten besser werden."
+    event_times:
+        title: "So schneiden die Puzzler ab"
+        text: "Die Zeiten von allen in einem Diagramm."
+    comparison_charts:
+        title: "Nebeneinander, in Diagrammen"
+    puzzle_insights:
+        title: "So ist dieses Puzzle"
+        text: "Mitglieder sehen, wie schwer es ist und warum"
+    stopwatch_rank:
+        title: "Dein Platz, noch während du puzzelst"
+        text: "Mitglieder sehen, wessen Zeit als Nächstes kommt"

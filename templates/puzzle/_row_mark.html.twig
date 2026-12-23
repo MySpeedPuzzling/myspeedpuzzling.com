@@ -1,0 +1,10 @@
+{#-
+    The viewer's own mark on a puzzle's picture in a list: a tick on a puzzle they solved (also in a pair, a team or
+    without a time), else a heart on one they wish for, else nothing. The pill that says the same is hidden inside a .puzzle-row.
+    Inputs: puzzle_id, puzzle_statuses (the viewer's UserPuzzleStatuses)
+-#}
+{%- if puzzle_statuses.isSolved(puzzle_id) -%}
+    <span class="puzzle-row-disc" role="img" title="{{ 'status.solved'|trans }}" aria-label="{{ 'status.solved'|trans }}" data-mark="solved"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+{%- elseif puzzle_statuses.isWished(puzzle_id) -%}
+    <span class="puzzle-row-disc" role="img" title="{{ 'status.wishlist'|trans }}" aria-label="{{ 'status.wishlist'|trans }}" data-mark="wishlist">{{ own_icon('wish', 'on') }}</span>
+{%- endif -%}

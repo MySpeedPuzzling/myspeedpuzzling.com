@@ -89,6 +89,11 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
   reusing `.lb-move-up|down|new`): ▲ N green, ▼ N quiet grey, "New" violet (not in the previous top 100), nothing for the
   same place; a sentence for screen readers (`popular_puzzles.move.week|month.*`). **All time: no movement** (no
   earlier list is kept; the most-solved order barely moves in a week).
+  Since 2026-12-23 it stands behind the place in the pill on the picture (`puzzle/_row_picture` `move`). The pill must end
+  before the tick or heart disc on the other corner: 72 px from its left edge. Measured in all languages, the widest are
+  "88 Nuevo" 67 px and "100 Nuevo" 69 px (place 100 has less padding, `.puzzle-row-place-long`); French says "Nouv."
+  because "Nouveau" touched the disc at place 1 (the sentence for screen readers has the whole word). A new language or
+  another word for `popular_puzzles.move.new`: measure again.
 - **Pictures at their own shape everywhere on this view** (rows, Trending, event covers): `lazy_puzzle_image(...,
   shaped: true)` sizes the wrapper - and its grey placeholder - to the picture's computed box (`lazy-img-shaped`, the
   picture fills it, rounded corners clip it); without a ratio it stays the square. Row covers through
@@ -125,8 +130,24 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Event cards and, on a desktop web page, the Popular list sit on cards with the homepage's soft shadow**; the events
   scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
   outline).
-- **The row's ⋯ is a small outlined button** (coral, like the puzzle cards' actions menu; Android: a round M3 outlined
+- **The row's ⋯ is a small outlined button** (until 2026-12-23, "Facts with icons"; coral, like the puzzle cards' actions menu; Android: a round M3 outlined
   icon button in its 48 dp target). **"Show more" is `btn-outline-primary`**, as in recent activity.
+
+### Facts with icons (Jan 2026-12-23)
+
+The rows took the look every puzzle in a list gets (`docs/features/puzzle-search-filters.md` "A puzzle in a list"). It replaces the row
+described under "Visual direction A" and the outlined ⋯ above; ranking, movement, chips and the ids stay.
+
+- **The place and its change are one small white pill on the picture's top left corner** ("3 ▲ 2", "12 ▼ 14", "1 New"; the
+  same place and All time: the number alone) - no column of its own, the names start further left. Behind "121 puzzlers" the
+  arrow read as "three more puzzlers" (Jan 2026-12-23). Top right the viewer's tick or heart, bottom right the difficulty (members only).
+- **Under the name**: "500 pieces · Brand", then one line of facts. Week and month: the viewer's best solo time or the
+  usual one, "N puzzlers" **in words** (they count people, not solves), the chip.
+  All time: the time and the completed count, "2,127×".
+- **The ⋯ has no border** and stands on the name's line (44 px target; Android ⋮ 48).
+- Lines go from edge to edge of the list on every platform (iOS had them inset to the name). On a computer the rows
+  stay in their one white card, two columns, two rows side by side end on one line.
+- "Used at N competitions" stays on a computer only.
 
 ## Ranking rules (one definition, `PopularPuzzles`)
 

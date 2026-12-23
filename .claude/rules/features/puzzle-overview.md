@@ -7,6 +7,8 @@ paths:
   - "templates/puzzles.html.twig"
   - "templates/components/PuzzleSearch.html.twig"
   - "templates/puzzle/_popular_*"
+  - "templates/puzzle/_row_*"
+  - "assets/styles/_puzzle-row.scss"
   - "templates/puzzle/_search_result_items.html.twig"
   - "assets/controllers/popular_*"
   - "assets/controllers/puzzle_load_more_controller.js"
@@ -57,16 +59,25 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   under `data-msp-quiet-render` - no spinner, no blip). `data-msp-quiet-render` hides `[data-loading]` on the web too.
 - **Look: direction A · Chart** (Jan 2026-12-07, doc "Visual direction A"): chart rows `puzzle/_popular_row.html.twig`
   for week, month and All time on the starting view (`_search_result_items` `starting_view: true` + `rank_offset`, from
-  the component and both `puzzle_search_items` branches; search/filter results keep `_puzzle_item.html.twig`): place +
-  movement (`PopularMove` against the previous window of the same length, ranked in the refresh under today's
-  visibility rule, `.lb-move-*` look, none on All time), cover at its own shape (`lazy_puzzle_image` `shaped`), name,
-  "Brand · N pieces" (brand links its hub), "N puzzlers" + one chip, an outlined ⋯ menu (Android ⋮); the whole row opens the
+  the component and both `puzzle_search_items` branches; search/filter results keep `_puzzle_item.html.twig`): the shared
+  puzzle row (`.puzzle-row`, below) with the place and its movement in one pill on the picture
+  ("3 ▲ 2", All time the place alone; must end before the tick disc - measured, doc "Rank movement"); facts on week
+  and month = time, "N puzzlers" in words (people, never "×"); one chip; movement = `PopularMove` (against the previous window
+  of the same length, ranked in the refresh under today's visibility rule, `.lb-move-*` look); All time = time + "N×",
+  no movement; a borderless ⋯ on the name's line (Android ⋮); the whole row opens the
   puzzle (stretched name link; brand, chip, menu above). In an app with `link-menu` the name link carries
   `data-native-link-menu-actions` (the ⋯ menu's Add solving + Start solving) - a long press offers them natively. On the desktop web the list sits in one white card with the homepage's shadow. Trending tiles:
   square grey picture boxes as in recent activity (124/128/132 px web/iOS/Android), reason line ("N puzzlers · new" / "N · usually
   M a week", `usualWeek()`); event cards: logo or initials, Online / Series / "City · day", 3 covers, whole card links
   the event. Platform looks branch in Twig (`popular-rows-ios|android|web`, `popular-strip-ios|android|web`), never by
   a user-agent class in CSS.
+- **A puzzle in a list ("Facts with icons", Jan 2026-12-23; `docs/features/puzzle-search-filters.md` "A puzzle in a list")**:
+  `.puzzle-row` (`_puzzle-row.scss`) + the partials `puzzle/_row_picture` (84 px, discs on the corners: place, mark,
+  difficulty for members), `_row_mark` (the **viewer's** tick, else heart, never the list owner's), `_row_facts` (own time in coral, else the usual solo
+  time, then "N×"). A list keeps its own wrapper, links and menu. The mark says Solved / Wishlist, so the styles hide those pills
+  by `data-status` (`puzzle/_badges`; both = tick + Wishlist pill). An action that changes statuses sends
+  `puzzle/_row_mark_stream.html.twig` beside the badges. Scope a change of `.diff-corner` to `.puzzle-row` - the feed and
+  the marketplace share it.
 - **Rows**: ids `puzzle-list-item-<puzzleId>` (statuses span `puzzle-badges-<id>` = the streams' target); Trending cards `popular-trending-<puzzleId>`,
   event cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never
   re-renders them; the page does) inside always-rendered wrappers `#puzzle-search-strips-on|off` (Trending) then

@@ -92,6 +92,26 @@ https://claude.ai/artifact/7MyHP6nAMnW2EcbMgq7XnB. Jan picked the recommended op
 
 Guarded by `PuzzleListCardTest` (the line, no badges, codes only on a match) and `SearchMatchedCodeTest`.
 
+## A puzzle in a list (Jan 2026-12-23, "Facts with icons")
+
+One look for a puzzle wherever it is a line of a list. Its parts are partials, each list keeps its own wrapper, links
+and menu: `puzzle/_row_picture`, `_row_mark`, `_row_facts`, styles `_puzzle-row.scss` (`.puzzle-row`). Used by the
+starting view's rows (`puzzle-overview/popular-puzzles.md`).
+
+- **Picture**: at most 84 px wide and high, its own shape, centred in a box 84 px wide so all names start on one line.
+  Small white discs hang over the corners of that box: top left the place in a chart, top right the viewer's own mark,
+  bottom right the difficulty (`_difficulty_corner.html.twig`, members only, "not rated yet" included).
+- **The viewer's mark**: a coral tick on a puzzle they solved (also in a pair, a team or without a time), else a filled heart on
+  one they wish for. Always the **viewer's** statuses. The pills Solved and Wishlist say the same, so `.puzzle-row`
+  hides them (`data-status` in `puzzle/_badges.html.twig`); a puzzle both solved and wished for shows the tick and keeps
+  the Wishlist pill. The other pills stay. The ⋯ menu's actions update the mark by stream
+  (`puzzle/_row_mark_stream.html.twig`, class `puzzle-mark-<id>` - every list of the page at once).
+- **Text**: the name (500, at most 3 lines, the whole one in `title`), then "**500 pieces** · Brand", then one line of facts with
+  our own icons (`own_icon`): the viewer's best solo time in coral ("You 48:20"), else the **usual solo time**
+  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13"; nothing when there is only one solo time - that would
+  be somebody's own), then how many times it was solved ("2,127×", nothing for 0). The words behind an icon are in
+  `title` and for screen readers. A list that counts people says so in words, never with ×.
+
 ## Tester fixes (2026-12-10, Android report of 2026-12-09)
 
 - "Show N puzzles" has no loading spinner: it popped in for a moment, pushed the words aside and showed as a thin line.

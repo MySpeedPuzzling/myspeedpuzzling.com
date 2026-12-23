@@ -1,0 +1,178 @@
+# Our own icon set
+
+75 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23. **One icon has one meaning everywhere**, and the
+word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
+in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. No page uses the set yet; pages move to it
+one by one, and Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more, share, delete, settings,
+report, warning, the plain tick and arrows).
+
+## Print an icon
+
+```twig
+{{ own_icon('photo') }}                                  {# line: only tells you something #}
+{{ own_icon('brand', 'off', 'me-1') }}                   {# soft coral: choose it or open it #}
+{{ own_icon('solved', solved ? 'on' : 'off', 'bi me-1') }}
+{{ own_icon('wish', wished ? 'on' : 'off', 'own-icon--empty') }}   {# a heart or star without a word #}
+```
+
+| Look | Shows | For |
+|---|---|---|
+| `line` (when left out) | a plain line in the text's colour, no filling | facts, controls |
+| `off` | the same line over a soft coral filling (`$icon-soft`, 28 %) | something to choose or open |
+| `on` | solid red (`$icon-on`, #ee5253), the lines on it white | chosen, or yours |
+
+- It prints an `<i>` with a 1em SVG and stands exactly where a Bootstrap Icons glyph stood, sized by `font-size`. When it replaces a
+  glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying.
+- It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as
+  `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
+- A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is
+  `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
+- An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
+  then checks them without rendering the page.
+- "On" is only for the first group below; the others were drawn to be `off` or `line`, and some lose a detail in red.
+- The line and its colour are in the SVG, the coral and the red come with `app.css`. A page that does not load it shows the
+  plain line, or imports `own-icons` after the theme's variables. Not for e-mails.
+
+## Switch an icon in a script
+
+The markup is the same in every look, so a script toggles one class on the `<i>` and never swaps the SVG:
+
+```js
+button.querySelector('.own-icon').classList.toggle('own-icon--on', isOn);
+```
+
+An icon printed as `off` or `on` goes back to soft coral, one printed as `line` or with `own-icon--empty` to the empty line.
+
+A controller that builds its own rows clones an icon the page printed - there is no second copy of the drawings in JavaScript:
+
+```twig
+<template data-my-list-target="icon">{{ own_icon('fav', 'on', 'me-1') }}</template>
+```
+```js
+row.prepend(this.iconTarget.content.cloneNode(true));
+```
+
+## The dictionary
+
+`OwnIconNamesTest` keeps this list and the drawings the same. A new icon starts with a row here; a new meaning never borrows
+an icon that has one.
+
+### Can be switched on
+
+| Name | The one meaning |
+|---|---|
+| `pieces` | number of pieces |
+| `difficulty` | difficulty as a filter (a chosen level shows its own level icon) |
+| `brand` | brand |
+| `artist` | artist |
+| `condition` | condition of the puzzle |
+| `offer` | for sale, marketplace |
+| `price` | price |
+| `ship` | ships to me |
+| `country` | country (a chosen one shows its flag) |
+| `solved` | **I** solved it - never a count, never "saved" |
+| `list` | collection, library |
+| `wish` | wishlist, nothing else |
+| `fav` | favourite player, nothing else (a seller's rating keeps its yellow star with a number) |
+| `first` | 1st try |
+| `unboxed` | Unboxed: solved without the picture on the box |
+| `relax` | Relax |
+| `time` | time, stopwatch: how long |
+| `period` | period, history: when |
+| `place` | place, fastest time, leaderboards |
+| `one` | one person: solo, Me |
+| `pair` | pair |
+| `team` | team, community |
+| `photo` | photo |
+| `event` | event, competition, league |
+| `compare` | compare |
+| `thumb` | helpful, karma |
+| `hidden` | hidden, private, secret |
+| `streak` | streak, nothing else |
+
+### Lead somewhere: soft coral, or a line as a fact
+
+| Name | The one meaning |
+|---|---|
+| `puzzle` | puzzle, puzzles (the same piece as `_puzzle_icon.html.twig`) |
+| `box` | your box, your copy |
+| `home` | Home |
+| `chat` | messages between players |
+| `comment` | comment, question |
+| `mail` | e-mail |
+| `tip` | tip, idea |
+| `gallery` | gallery |
+| `video` | live video |
+| `saved` | reserved |
+| `stats` | statistics |
+| `medal` | achievements |
+| `pin` | in person, a place on the map |
+| `online` | online |
+| `cal` | calendar |
+| `year` | the year in review (Puzzled) |
+| `xp` | the XP history page - XP itself has no icon, only the letters |
+| `world` | the world championship (WJPC) |
+| `data` | My data |
+| `import` | import |
+| `export` | export |
+| `pplus` | partner finder |
+| `gift` | referrals |
+| `steps` | how progress works |
+| `sign` | getting started |
+| `book` | guides |
+| `faq` | FAQ |
+| `help` | help |
+| `lang` | language, never a flag |
+| `info` | about, information |
+| `shield` | moderation |
+| `wrench` | improve puzzles |
+| `insights` | Insights |
+| `next` | What next? |
+| `code` | developers |
+| `say` | speaking up: feedback, announcements (no page of the design shows it yet - ask Jan at its first use) |
+
+### Only a line
+
+| Name | The one meaning |
+|---|---|
+| `times` | how many times solved ("122×"), always with the number |
+| `best` | personal best |
+| `gem` | membership |
+| `lock` | members only - never "private" |
+| `wait` | waiting, needs verification |
+| `swap` | swap |
+| `search` | search |
+| `bell` | notifications |
+| `edit` | edit |
+| `plusc` | add |
+| `out` | sign out (read from the drawing, the design has no label for it) |
+
+## Draw a new one
+
+- 24 × 24 grid, line 1.5, round ends. Mark the shape that takes the filling `own-icon__tone` and a line that lies on the
+  filling `own-icon__in`; everything else is a plain line.
+- No `id`, `mask`, `clipPath` or `<use>`: an icon is printed many times on a page, and an id inside a `display: none` part takes the
+  drawing with it. No white shapes either: a gap is really cut out, so the icon works on a grey pill and on a picture.
+- `unboxed` is cut that way. Its edge stops before the slash on both sides, and the mountain is one slope.
+
+## Why inline and not a sprite
+
+Measured on 100 rows with 6 icons each (2026-12-23). One icon is 302 to 744 bytes of HTML, 427 in the middle, but the same drawing repeats:
+
+| 600 icons | HTML | gzip | Brotli |
+|---|---|---|---|
+| Bootstrap Icons glyphs | 43 kB | 4.4 kB | 4.1 kB |
+| **inline SVG** | 298 kB | 7.5 kB | 5.7 kB |
+| `<symbol>` sprite in the page, the 6 used | 109 kB | 6.4 kB | 5.4 kB |
+| `<symbol>` sprite in the page, all 75 | 133 kB | 10.7 kB | 9.4 kB |
+| sprite as its own file, all 75 | 124 kB + 26 kB file | 5.8 kB + 4.5 kB file | 4.7 kB + 4.5 kB file |
+
+Production sends HTML with Brotli, so an icon costs about 3 bytes over the line (5 with gzip). A sprite file would save 1 kB on a page
+once it is cached, but its icons appear a moment after the page; a sprite in the page is missing in a Turbo Frame or stream that arrives
+alone, and needs ids. Chrome also lays the inline page out no slower (18 to 19 ms against 21 to 25 ms).
+
+## Where the drawings come from
+
+`puzzle` is Lucide's `puzzle` as it is (ISC). The others were drawn for us on Lucide's grid and in its manner, some after its idea of the
+same thing (the scales, for example). A comparison of the numbers with every path of lucide-static 1.88.0 found no other verbatim copy; it cannot
+recognise a redrawn one, so the licence note covers the whole set: `assets/icons/lucide/LICENSE.txt`.

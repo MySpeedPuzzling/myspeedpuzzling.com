@@ -1,0 +1,8 @@
+{#
+    The viewer's tick or heart on the puzzle's picture in every list of the page, after an action of the row's ⋯ menu
+    (beside puzzle/_dropdown_actions_stream.html.twig). A page without such a row has nothing to update.
+    Required variables: puzzle_id, puzzle_statuses (the viewer's)
+#}
+<turbo-stream action="update" targets=".puzzle-mark-{{ puzzle_id }}">
+    <template>{{ include('puzzle/_row_mark.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}</template>
+</turbo-stream>

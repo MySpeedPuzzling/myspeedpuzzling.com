@@ -20,9 +20,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
- * One result in a list (templates/result/_row.html.twig, docs/features/result-row.md): what the row's phone look adds to
- * the table's row - the date beside the brand, the camera with the number of photos, "+2" for the people who do not fit,
- * PPM as the last thing. Both looks are in one markup, so what each shows alone carries its class.
+ * One result in a list (templates/result/_row.html.twig, docs/features/result-row.md): a row of a table with a column for
+ * every fact on a computer, the row of the puzzle lists on phones - the date beside the brand, "+2" for the people who do
+ * not fit, PPM as the last thing. Both looks are in one markup, so what each shows alone carries its class.
  */
 final class ResultRowTest extends WebTestCase
 {
@@ -43,17 +43,32 @@ final class ResultRowTest extends WebTestCase
         self::assertCount(1, $button->filter('.bi-three-dots'));
         self::assertSame($row->filter('.ps-puzzle-name')->text(), $row->filter('.ps-puzzle-name')->attr('title'), 'A long name is cut on phones, never in its title');
 
-        // The same photos behind the small cover (table) and behind the camera (phones)
-        $camera = $row->filter('.result-row-photos.result-row-phone');
+        $camera = $row->filter('.result-row-photos');
         self::assertCount(3, $camera->filter('[data-photo-viewer-target="item"]'));
         self::assertSame('3', $camera->filter('.result-pill [aria-hidden="true"]:not(.bi)')->text());
-        self::assertSame(
-            $row->filter('.ps-photo [data-photo-viewer-target="item"]')->each(static fn (Crawler $item): string => (string) $item->attr('href')),
-            $camera->filter('[data-photo-viewer-target="item"]')->each(static fn (Crawler $item): string => (string) $item->attr('href')),
-        );
 
-        self::assertSame($row->filter('time.ps-date.result-row-wide')->attr('datetime'), $row->filter('.result-row-date.result-row-phone time')->attr('datetime'));
+        self::assertSame($row->filter('.result-row-day.result-row-wide time')->attr('datetime'), $row->filter('.result-row-date.result-row-phone time')->attr('datetime'));
         self::assertMatchesRegularExpression('/^[\d.,]+ PPM$/', $row->filter('.result-row-spare.result-row-phone')->text());
+    }
+
+    public function testEveryCellStandsUnderTheNameOfItsColumn(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+        $this->addGroupTime(['Grandma']);
+        $columns = ['Picture', 'Puzzle', 'Details', 'Place', 'PPM', 'Date', 'Time', 'Actions'];
+
+        // Pairs and teams have no place among everybody
+        foreach (['solo' => $columns, 'duo' => array_values(array_diff($columns, ['Place']))] as $category => $expected) {
+            $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], $browser);
+            $component->setRouteLocale('en');
+            $component->call('changeResultsCategory', ['category' => $category]);
+            $table = $component->render()->crawler()->filter('table.result-table');
+
+            self::assertSame($expected, $table->filter('thead th[scope="col"]')->each(static fn (Crawler $name): string => $name->text()));
+            $rows = $table->filter('tbody tr.result-row');
+            self::assertGreaterThan(0, $rows->count());
+            self::assertSame([count($expected)], array_values(array_unique($rows->each(static fn (Crawler $row): int => $row->filter('td')->count()))));
+        }
     }
 
     public function testAVisitorsRowHasNeitherMenuNorAPhotoNotShownToOthers(): void

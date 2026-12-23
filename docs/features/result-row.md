@@ -4,18 +4,32 @@ Jan, 2026-12-23, "Like the puzzle list": a result in a list looks like a puzzle 
 name, the time on the right, and a quiet ⋯ instead of the coral menu on the picture. On phones it runs from edge to edge
 (DESIGN.md "The Edge to Edge Rule").
 
-`templates/result/_row.html.twig` is the row, `assets/styles/_result-row.scss` its look, `.result-rows` the class on the
-list around it.
+On a computer (Jan, the same day: "One row, every fact in its column") the list is one white card with a table in it: results
+are read to compare them, and times that stand under each other are the quickest to compare.
+
+`templates/result/_row.html.twig` is the row, `templates/result/_list_head.html.twig` the column names,
+`assets/styles/_result-row.scss` the look of both, `.result-rows` the class on the card around `table.result-table`.
 
 ## Two looks, one markup
 
-- **Phones (below 576 px): the new row.** The table's cells give up their boxes (`display: contents`) and their content
-  joins one grid.
-- **From 576 px: the table's row as before**, until its new look is picked. That will be a change of the styles only: nothing in
-  the template depends on the width.
-- What only one look shows carries `result-row-phone` or `result-row-wide`: the date beside the brand and PPM as the last
-  thing of the row (phones), the date and PPM under the time (table). The camera with the number of photos (phones) opens the
-  same photos as the small cover under the picture (table).
+- **From 992 px: a real table.** Picture · Puzzle (with the people of a pair or team under it) · labels · Place · PPM · Date ·
+  Time · ⋯. Numbers are right-aligned with figures of one width, "–" stands where there is nothing to say. PPM is the first
+  column to go (below 1200 px). Pairs and teams have no Place. A picture, the labels and ⋯ have a column name for screen
+  readers only.
+- **Below 992 px: the row of the puzzle lists.** The table's cells give up their boxes (`display: contents`) and their content
+  joins one grid. A white card until 576 px, from edge to edge on phones.
+- What only one look shows carries `result-row-phone` or `result-row-wide`.
+
+## The columns on a computer
+
+- **Puzzle**: a name takes at most three lines, then "…"; the whole one is in `title`.
+- **Labels**: the pills, the camera with the number of photos, "Personal best", applause and comments, the event on a line of its own.
+- **Personal best**: faster than every other counted time of the same people on the puzzle, one of them earlier
+  (`Services\PersonalBests`, the rule of the result page). Among all their attempts, whatever the filters keep. Never beside
+  "1st try", on a time that needs verification, a relax, unfinished or relay result; hidden results are not in this list at all. No query: the
+  list has every attempt loaded. On a computer only - the phone's row was picked without it.
+- **Place** without its share of the field ("top 7.6 %" is in the result's window).
+- **Time**: Relax and relay are a pill, an unfinished result the pieces placed with its estimate under it.
 
 ## What stands where on a phone - four lines as a rule
 
@@ -25,13 +39,14 @@ list around it.
    (`data-import/date-precision.md`).
 3. The people of a pair or team: two, then "+2".
 4. Pills and facts, on one or two lines: needs verification, 1st try, Unboxed, Solved N×, the team, the camera, the
-   place, the event, applause and comments, PPM and the estimated finish time.
+   place, the event, PPM and the estimated finish time, then applause and comments: always last and on one line together.
 
 What keeps it short:
 
 - A long name takes two lines, then "…"; the whole one is in `title` and in the result's window.
-- **PPM and the estimate are shown only where the last line has room for them**, each as a whole (`.result-row-spare`: a
-  box one line high; what does not fit wraps below it and is not seen). Nothing one can tap ever stands in there.
+- **Where no applause and comments follow, PPM and the estimate are shown only where the last line has room for them**, each
+  as a whole (`.result-row-spare`: a box one line high; what does not fit wraps below it and is not seen). Nothing one can tap
+  ever stands in there. Where they follow, PPM is always shown: without room it takes the next line together with them.
 - "Needs verification" stands first, before the other pills, so it is seen at once (`result-badges.md`). The row is not yellow.
 - The share next to the place ("top 7.6 %") and "finished later in …" are in the result's window.
 - A row gets a fifth line when it has a two-line name, when a pair or team has more pills than one line holds, and at 320 px with
@@ -39,6 +54,14 @@ What keeps it short:
 - Under a prediction sort "4 % faster" takes the place of the rank.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.
+
+## The search above the list
+
+`templates/filters/_search.html.twig` + `_search-field.scss` + `search_field_controller.js`: a field of its own in front of the
+Filters button (300 px from 768 px, a row of its own below), never inside the filters. It is not counted on the Filters button and
+"Reset filters" keeps it; the × in the field clears it and leaves the cursor there. Nothing found: "No puzzle found"
+with a button that clears the search, or resets the filters where only those are on; "No puzzles solved? …" is for a list with
+nothing in it. A list with another search gives the partial its own `model` and `placeholder`.
 
 ## Where
 

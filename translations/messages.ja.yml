@@ -297,6 +297,8 @@
   "less_than": "%count%未満"
   "more_than": "%count%以上"
   "text_search_placeholder": "パズル名またはコード..."
+  "clear_search": "検索をクリア"
+  "nothing_found": "パズルが見つかりません"
   "only_available": "貸出可能のみ"
   "only_with_time": "タイム入力済みのみ"
   "no_puzzle_matches_filters": "指定されたフィルターに一致するパズルがありません"
@@ -26519,3 +26521,14 @@ one_thing:
 emails_stop:
     confirm: "このメールを停止する"
     back_on: "設定 → 通知から、いつでも再びオンにできます。"
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "画像"
+        puzzle: "パズル"
+        details: "詳細"
+        place: "順位"
+        date: "日付"
+        time: "タイム"
+        actions: "操作"

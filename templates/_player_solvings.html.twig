@@ -1,14 +1,27 @@
 {# One row per puzzle (solo) or per puzzle and pair/team: a tap on the row opens the result detail - every attempt,
    deltas and the chart - in the modal, loaded on demand (docs/features/puzzle-result-detail.md).
-   One result = result/_row.html.twig: a table's row from 576 px, the row of the puzzle lists on phones. #}
+   One result = result/_row.html.twig: a row of a table on a computer, the row of the puzzle lists below 992 px. #}
 {#- Each row's compact applause + comments control, of the result the row shows and opens (phase-3-reactions-share.md
     "Everywhere", Jan 2026-12-11: "on player profile neither solved puzzle i still cant see it there"): one statement
     each for every row shown, never one per row; none while hidden from the viewer. A guest's sign-in returns to the
     profile, never to the component's endpoint -#}
 {%- set solved_social = result_social_for(this.shownTimeIds) -%}
 {%- set solved_social_return = path('player_profile', {playerId: this.playerId}) %}
-<div class="custom-table-wrapper ps-wrapper result-rows">
-    <table class="table table-hover ps-table mb-0">
+{%- set with_place = category == 'solo' %}
+<div class="result-rows">
+    {% if solved_puzzles is empty %}
+        <div class="result-rows-empty">
+            {% set filtered = this.activeFiltersCount > 0 %}
+            <p class="mb-0">{{ (this.searchQuery is not empty or filtered ? 'filters.nothing_found' : 'profile.no_puzzles_solved')|trans }}</p>
+            {% if this.searchQuery is not empty %}
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-controller="search-field" data-search-field-for-value="solved-puzzles-search" data-action="search-field#clear">{{ 'filters.clear_search'|trans }}</button>
+            {% elseif filtered %}
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="live#action" data-live-action-param="resetFilters">{{ 'filters.reset'|trans }}</button>
+            {% endif %}
+        </div>
+    {% else %}
+    <table class="result-table">
+        {{ include('result/_list_head.html.twig', {with_place: with_place}, with_context = false) }}
         <tbody>
             {% for solved_puzzle in solved_puzzles %}
                 {% set puzzle = solved_puzzle[0] %}
@@ -21,7 +34,9 @@
                     puzzle_url: puzzle_path_from_result(puzzle.puzzleId, category),
                     with_difficulty: this.withDifficulty,
                     tier: this.withDifficulty ? this.difficultyTiers[puzzle.puzzleId] ?? null : null,
+                    with_place: with_place,
                     rank: row_rank,
+                    personal_best: this.personalBest(puzzle),
                     prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,
                     rx: solved_social.rx[puzzle.timeId|lower]|default(null),
                     rc: solved_social.rc[puzzle.timeId|lower]|default(null),
@@ -29,11 +44,7 @@
                     surface: 'solved-' ~ category,
                 }, with_context = false) }}
             {% endfor %}
-            {% if solved_puzzles|length < 1 %}
-                <tr>
-                    <td colspan="3" class="text-center">{{ 'profile.no_puzzles_solved'|trans }}</td>
-                </tr>
-            {% endif %}
         </tbody>
     </table>
+    {% endif %}
 </div>

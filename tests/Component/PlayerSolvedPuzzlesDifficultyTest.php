@@ -33,7 +33,7 @@ final class PlayerSolvedPuzzlesDifficultyTest extends WebTestCase
 
         $rows = $this->rows($crawler);
         self::assertGreaterThan(0, $rows->count());
-        self::assertCount($rows->count(), $crawler->filter('.ps-table [data-testid="difficulty-corner"]'));
+        self::assertCount($rows->count(), $crawler->filter('.result-table [data-testid="difficulty-corner"]'));
         self::assertNotSame([$this->unknown()], array_values(array_unique($this->cornerNames($crawler))), 'Some of the player\'s puzzles are rated');
 
         self::assertGreaterThan(0, $crawler->filter('input[data-model="difficulty[]"]')->count());
@@ -251,7 +251,7 @@ final class PlayerSolvedPuzzlesDifficultyTest extends WebTestCase
 
     private function rows(Crawler $crawler): Crawler
     {
-        return $crawler->filter('.ps-table tbody tr')->reduce(static fn (Crawler $row): bool => $row->filter('td.ps-image')->count() > 0);
+        return $crawler->filter('.result-table tbody tr.result-row');
     }
 
     /**

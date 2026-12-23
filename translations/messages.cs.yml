@@ -316,6 +316,8 @@ live_refresh:
   "less_than": "Méně než %count%"
   "more_than": "Více než %count%"
   "text_search_placeholder": "Název puzzlí nebo kód..."
+  "clear_search": "Smazat hledání"
+  "nothing_found": "Žádné puzzle nenalezeno"
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"
   "no_puzzle_matches_filters": "Žádné puzzle neodpovídají zadaným filtrům"
@@ -26555,3 +26557,14 @@ one_thing:
 emails_stop:
     confirm: "Už je neposílat"
     back_on: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Obrázek"
+        puzzle: "Puzzle"
+        details: "Podrobnosti"
+        place: "Umístění"
+        date: "Datum"
+        time: "Čas"
+        actions: "Akce"

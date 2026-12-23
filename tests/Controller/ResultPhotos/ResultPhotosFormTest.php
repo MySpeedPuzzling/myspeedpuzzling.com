@@ -367,13 +367,13 @@ final class ResultPhotosFormTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $owner = $this->profileResults($browser);
         self::assertStringContainsString('second-photo.jpg', $owner);
-        self::assertStringContainsString('ps-photo-more', $owner);
+        self::assertStringContainsString('result-row-photos', $owner);
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $visitor = $this->profileResults($browser);
         self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_08, $visitor, 'The row itself is listed');
         self::assertStringNotContainsString('second-photo.jpg', $visitor);
-        self::assertStringNotContainsString('ps-photo-more', $visitor);
+        self::assertStringNotContainsString('result-row-photos', $visitor);
     }
 
     public function testAnEditWithoutTheRowKeepsEveryPhoto(): void

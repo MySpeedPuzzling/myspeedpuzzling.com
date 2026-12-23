@@ -126,7 +126,7 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $values = $browser->request('GET', self::PAGE)->filter('form[name="online_round_settings_form"]')->form()->getPhpValues();
         self::assertIsArray($values['online_round_settings_form']);
-        $chosen = ['cameraMode' => 'required', 'confirmation' => 'review', 'unofficialDays' => '3', 'publishesItself' => '1', 'missingPieceRule' => 'penalty_5s'];
+        $chosen = ['cameraMode' => 'required', 'confirmation' => 'review', 'allowsLateTimes' => '1', 'unofficialDays' => '3', 'publishesItself' => '1', 'missingPieceRule' => 'penalty_5s'];
         // The "I'm ready" step is on for every round until somebody turns it off (ready-step.md) - here turned off
         self::assertSame('1', $values['online_round_settings_form']['asksReady'] ?? null);
         $sent = $chosen + $values['online_round_settings_form'];
@@ -232,7 +232,7 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
     }
 
     /**
-     * @return array{mixed, mixed, mixed, bool} camera, results, days for a time afterwards, publishing by itself
+     * @return array{mixed, mixed, mixed, bool} camera, results, days for a late time ('0' = "Allow late times" No), publishing by itself
      */
     private function proposed(Crawler $crawler): array
     {
@@ -240,7 +240,7 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         $values = $form->getPhpValues()['online_round_settings_form'];
         self::assertIsArray($values);
 
-        return [$values['cameraMode'], $values['confirmation'], $values['unofficialDays'], isset($values['publishesItself'])];
+        return [$values['cameraMode'], $values['confirmation'], isset($values['allowsLateTimes']) ? $values['unofficialDays'] : '0', isset($values['publishesItself'])];
     }
 
     /**

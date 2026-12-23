@@ -96,13 +96,21 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'label_attr' => ['class' => 'checkbox-switch'],
         ]);
 
-        // venue-parts.md §5: days for sending in an unofficial result after the round
+        // venue-parts.md §5 "As built: late times": "Allow late times", and for how many days after the round (No = 0 days)
+        $builder->add('allowsLateTimes', CheckboxType::class, [
+            'required' => false,
+            'label' => 'online_rounds.settings.unofficial_days.enabled',
+            // Times are sent in on the page of the organisation's online venue
+            'help' => $options['has_venue'] === true ? 'online_rounds.settings.unofficial_days.help' : 'online_rounds.settings.unofficial_days.help_no_venue',
+            'label_attr' => ['class' => 'checkbox-switch'],
+            'attr' => ['data-online-round-settings-target' => 'lateTimes'],
+        ]);
+
         $builder->add('unofficialDays', IntegerType::class, [
             'required' => true,
             'label' => 'online_rounds.settings.unofficial_days.label',
-            // Times are sent in on the page of the organisation's online venue
-            'help' => $options['has_venue'] === true ? 'online_rounds.settings.unofficial_days.help' : 'online_rounds.settings.unofficial_days.help_no_venue',
-            'attr' => ['min' => 0, 'max' => OnlineRound::MAX_UNOFFICIAL_DAYS, 'inputmode' => 'numeric'],
+            'attr' => ['min' => 1, 'max' => OnlineRound::MAX_UNOFFICIAL_DAYS, 'inputmode' => 'numeric'],
+            'row_attr' => ['data-online-round-settings-target' => 'lateTimesDays'],
         ]);
 
         if ($options['video_available'] === true) {

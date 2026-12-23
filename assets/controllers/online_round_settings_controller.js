@@ -10,11 +10,12 @@ import { openFoldedPartsOfInvalidFields } from '../invalid_field_opener.js';
  *   organiser's review with it. Only a suggestion: another one may be picked before saving, and going back to the saved
  *   way (Cancel, Undo, or by hand) takes it back
  * - the closed lines say what is chosen now, also when another line changed it
+ * - "Allow late times" shows its days only while on (venue-parts.md §5 "As built: late times")
  * - a field the browser refuses (a wrong number) opens the closed part it stands in (invalid_field_opener.js)
  * Nothing is saved here - the form posts as before.
  */
 export default class extends Controller {
-    static targets = ['cameraMode', 'cameraOnly', 'confirmation', 'words', 'videoWords'];
+    static targets = ['cameraMode', 'cameraOnly', 'confirmation', 'words', 'videoWords', 'lateTimes', 'lateTimesDays'];
 
     connect() {
         this.before = null;
@@ -68,6 +69,21 @@ export default class extends Controller {
 
             if (chosen) {
                 words.textContent = chosen.dataset.words;
+            }
+        }
+
+        // "Allow late times": the days only while Yes. Hidden, never disabled - the field is posted either way, so a
+        // number the browser would refuse goes back to the last good one rather than block the save out of sight
+        if (this.hasLateTimesTarget) {
+            for (const row of this.lateTimesDaysTargets) {
+                const days = row.querySelector('input');
+
+                // validity, not checkValidity(): that one fires `invalid`, and the opener would scroll to the field
+                if (!this.lateTimesTarget.checked && days !== null && !days.validity.valid) {
+                    days.value = days.defaultValue;
+                }
+
+                row.hidden = !this.lateTimesTarget.checked;
             }
         }
 

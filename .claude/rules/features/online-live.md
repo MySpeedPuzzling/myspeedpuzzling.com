@@ -276,7 +276,8 @@ changing behaviour; update both when behaviour changes.
 - **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
   `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
   round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings
-  row). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
+  row "Late times": "Allow late times" No = 0 via `lateTimeDays()`). **A closed check-in never refuses one**
+  (`OnlineVenueAttempts::attemptLateTime()`, venue-parts.md §5 "As built: late times"). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
   under the participants lock; venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
   pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
   per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;

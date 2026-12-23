@@ -320,6 +320,48 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
     }
 
     /**
+     * "Late times" (venue-parts.md §5 "As built: late times"): "Allow late times" and its days, stored as
+     * `unofficial_days` - No = 0, the days kept hidden for the next Yes
+     */
+    public function testTheLateTimesSwitchIsSavedAsItsDays(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $days = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT unofficial_days FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
+        self::assertSame(0, $days());
+
+        $crawler = $browser->request('GET', self::url(self::ROUND));
+        $row = $crawler->filter('#setting-unofficial-days');
+        self::assertStringContainsString('Late times', $row->text());
+        self::assertCount(1, $row->filter('.form-switch input[name="online_round_settings_form[allowsLateTimes]"]:not([checked])'));
+        self::assertNotNull($row->filter('input[name="online_round_settings_form[unofficialDays]"]')->closest('[hidden]'), 'the days only while Yes');
+        self::assertSame('14', $row->filter('input[name="online_round_settings_form[unofficialDays]"]')->attr('value'));
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[allowsLateTimes]' => true, 'online_round_settings_form[unofficialDays]' => '10']);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertSame(10, $days());
+
+        $crawler = $browser->followRedirect();
+        self::assertSame('setting-unofficial-days', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'));
+        $row = $crawler->filter('#setting-unofficial-days');
+        self::assertStringContainsString('For 10 days after the round', $row->text());
+        self::assertNull($row->filter('input[name="online_round_settings_form[unofficialDays]"]')->closest('[hidden]'));
+
+        // No stores 0, whatever the hidden days say
+        $browser->submitForm('Save settings', ['online_round_settings_form[allowsLateTimes]' => false]);
+        self::assertSame(0, $days());
+        self::assertStringContainsString('Off', $browser->followRedirect()->filter('#setting-unofficial-days')->text());
+
+        // Yes with no days to take them: refused, nothing saved
+        $form = $browser->getCrawler()->selectButton('Save settings')->form();
+        $form->disableValidation();
+        $form['online_round_settings_form[allowsLateTimes]']->tick();
+        $form['online_round_settings_form[unofficialDays]'] = '0';
+        $browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $days());
+    }
+
+    /**
      * The "I'm ready" step (ready-step.md): a line of its own, on for every round, turned off and on again
      */
     public function testTheReadyStepSwitchIsSaved(): void

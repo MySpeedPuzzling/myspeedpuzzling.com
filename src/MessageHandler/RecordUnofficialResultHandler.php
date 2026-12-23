@@ -34,8 +34,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * this order:
  * 1. the round is one of the venue's organisation's public events and takes unofficial results now
  *    (UnofficialResultWindow) - else `closed`, said the same for every round;
- * 2. the venue is open and the passcode right - else `door` (the caller counted the attempt, OnlineVenueAttempts); a
- *    guest at an event whose door wants an account - `account_required`;
+ * 2. the passcode right - else `door` (the caller counted the attempt, OnlineVenueAttempts::attemptLateTime()); whether
+ *    check-in is open does not matter (venue-parts.md §5 "As built: late times"); a guest at an event whose door wants
+ *    an account - `account_required`;
  * 3. the names and the result (UnofficialResultRules);
  * 4. the sender's own earlier one (their account, or their browser's secret on a row of no account or of theirs):
  *    accepted = it no longer changes, else this changes it and it waits for a host again; a guest's row sent again by
@@ -88,7 +89,8 @@ readonly final class RecordUnofficialResultHandler
             throw new UnofficialResultRefused(UnofficialResultRefusal::Closed);
         }
 
-        if ($venue->isOpen === false || $venue->passcodeMatches($message->passcode) === false) {
+        // Closing check-in stops only new arrivals - a late time follows its round's setting (the window above)
+        if ($venue->passcodeMatches($message->passcode) === false) {
             throw new UnofficialResultRefused(UnofficialResultRefusal::Door);
         }
 

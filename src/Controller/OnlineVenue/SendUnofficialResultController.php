@@ -38,7 +38,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * somebody who was not at the live round sends their time afterwards. One phone-first page:
  * - the rounds of the organisation's public online events that take unofficial results now (GetUnofficialResultRounds
  *   - names only, never a puzzle); none = a calm line, the form not shown;
- * - the form: the round, the passcode (the ticket, as at the check-in - its limits, OnlineVenueAttempts), the name (a
+ * - the form: the round, the passcode (the ticket, as at the check-in - its limits, OnlineVenueAttempts; whether check-in
+ *   is open does not matter, attemptLateTime()), the name (a
  *   signed-in player's own; a pair's / team's partners typed), the time or "I did not finish" + the pieces placed, an
  *   optional photo and a note for the hosts; Turnstile for guests;
  * - what this browser / account sent (GetUnofficialRoundResults::ofSender()): waiting, accepted, refused - "Change" while
@@ -214,9 +215,10 @@ final class SendUnofficialResultController extends AbstractController
             }
         }
 
-        return match ($this->attempts->attempt($venue, $request->request->getString('passcode'), $request->getClientIp())) {
+        // Closing check-in stops only new arrivals: a late time needs the passcode, never an open check-in
+        return match ($this->attempts->attemptLateTime($venue, $request->request->getString('passcode'), $request->getClientIp())) {
             VenueAttempt::Passed => [],
-            VenueAttempt::Door => ['passcode' => 'online_venue.error.door'],
+            VenueAttempt::Door => ['passcode' => UnofficialResultRefusal::Door->translationKey()],
             VenueAttempt::TooMany => ['form' => 'online_venue.error.too_many'],
         };
     }

@@ -29,8 +29,10 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  *   (roomForNewPeople()). One prankster must not stop a hall from naming its partners.
  * An address is the client's IP; of IPv6 the /64 network, which one connection holds as a whole.
  *
- * A closed venue answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the
+ * A closed check-in answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the
  * right passcode a few minutes early are not guessing, and counting only the wrong ones would tell the two apart.
+ * A late time (attemptLateTime()) never asks whether check-in is open - closing it stops only new arrivals - so its wrong
+ * passcodes always count as wrong ones.
  */
 readonly final class OnlineVenueAttempts
 {
@@ -47,11 +49,20 @@ readonly final class OnlineVenueAttempts
     }
 
     /**
-     * The passcode as the ticket (send your time, venue-parts.md §5)
+     * The passcode as the ticket of a check-in that names no event yet - refused while check-in is closed
      */
     public function attempt(OnlineVenue $venue, string $passcode, null|string $clientIp): VenueAttempt
     {
         return $this->attemptDoor($venue, $venue->passcodeMatches($passcode), $clientIp);
+    }
+
+    /**
+     * The passcode as the ticket of a late time (send your time, venue-parts.md §5 "As built: late times"): whether
+     * check-in is open does not matter - each round's "Allow late times" says whether it takes one (Jan, 2026-12-23)
+     */
+    public function attemptLateTime(OnlineVenue $venue, string $passcode, null|string $clientIp): VenueAttempt
+    {
+        return $this->counted($venue, true, $venue->passcodeMatches($passcode), $clientIp);
     }
 
     /**
@@ -60,6 +71,14 @@ readonly final class OnlineVenueAttempts
      */
     public function attemptDoor(OnlineVenue $venue, bool $right, null|string $clientIp): VenueAttempt
     {
+        return $this->counted($venue, $venue->isOpen, $right, $clientIp);
+    }
+
+    /**
+     * $open = the door takes anybody now; closed, a right passcode counts as an ordinary attempt and is refused
+     */
+    private function counted(OnlineVenue $venue, bool $open, bool $right, null|string $clientIp): VenueAttempt
+    {
         $address = self::addressOf($clientIp);
         $wrong = $this->onlineVenueWrongLimiter->create($address);
 
@@ -67,7 +86,7 @@ readonly final class OnlineVenueAttempts
             return VenueAttempt::TooMany;
         }
 
-        if ($venue->isOpen && $right === false) {
+        if ($open && $right === false) {
             $wrong->consume();
             $ofVenue = $this->onlineVenueVenueLimiter->create($venue->id->toString())->consume();
 
@@ -86,7 +105,7 @@ readonly final class OnlineVenueAttempts
             return VenueAttempt::TooMany;
         }
 
-        return $venue->isOpen ? VenueAttempt::Passed : VenueAttempt::Door;
+        return $open ? VenueAttempt::Passed : VenueAttempt::Door;
     }
 
     /**

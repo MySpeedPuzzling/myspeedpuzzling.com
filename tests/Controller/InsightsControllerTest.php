@@ -38,10 +38,10 @@ final class InsightsControllerTest extends WebTestCase
 
         $profile = $browser->request('GET', $this->profileUrl($browser, self::FREE));
         // In the header and in its compact bar
-        self::assertCount(2, $profile->filter('a.player-tab[href="' . self::URL . '"]'));
+        self::assertCount(2, $profile->filter('a.page-tab[href="' . self::URL . '"]'));
         self::assertCount(1, $profile->filter('[data-testid="menu-insights"]'));
         // "New" on both until NewPageBadgeTwigExtension::NEW_UNTIL (the test clock is before it)
-        self::assertCount(2, $profile->filter('a.player-tab[href="' . self::URL . '"] .player-tab__new'));
+        self::assertCount(2, $profile->filter('a.page-tab[href="' . self::URL . '"] .label-pill--new'));
         self::assertCount(1, $profile->filter('[data-testid="menu-insights"] .label-pill--new'));
 
         $browser->request('GET', self::URL);
@@ -51,7 +51,7 @@ final class InsightsControllerTest extends WebTestCase
 
         // Somebody else's profile never has the tab - Insights are self-only
         $other = $browser->request('GET', $this->profileUrl($browser, self::MEMBER));
-        self::assertCount(0, $other->filter('a.player-tab[href="' . self::URL . '"]'));
+        self::assertCount(0, $other->filter('a.page-tab[href="' . self::URL . '"]'));
     }
 
     public function testAGuestIsSentToSignIn(): void
@@ -74,7 +74,7 @@ final class InsightsControllerTest extends WebTestCase
         $html = (string) $browser->getResponse()->getContent();
 
         $this->assertEverySection($page);
-        self::assertCount(2, $page->filter('a.player-tab.active[href="' . self::URL . '"]'), 'the own profile tab, in the header and its compact bar');
+        self::assertCount(2, $page->filter('a.page-tab.active[href="' . self::URL . '"]'), 'the own profile tab, in the header and its compact bar');
         self::assertCount(1, $page->filter('[data-testid="insights-findings"]'));
         self::assertCount(1, $page->filter('[data-testid="insights-tiles"]'));
 

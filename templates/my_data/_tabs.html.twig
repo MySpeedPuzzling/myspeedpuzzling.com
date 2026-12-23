@@ -4,18 +4,14 @@
 
     Variables: active ('results' | 'puzzles' | 'wishlist' | 'previously_owned')
 #}
-{# On a phone the four tabs scroll sideways (scroll-tabs puts the current one in view) instead of wrapping #}
-<div class="my-data-tabs-wrap mb-3" {{ stimulus_controller('scroll-tabs') }}>
-<ul class="nav nav-tabs my-data-tabs" data-testid="my-data-tabs" {{ stimulus_target('scroll-tabs', 'scroller') }}>
-    {% for name in ['results', 'puzzles', 'wishlist'] %}
-        <li class="nav-item">
-            <a class="nav-link {{ name == active ? 'active' }}" {% if name == active %}aria-current="page"{% endif %}
-               href="{{ path('my_data', name == 'results' ? {} : {tab: name}) }}">{{ ('my_data.tab.' ~ name)|trans }}</a>
-        </li>
-    {% endfor %}
-    <li class="nav-item">
-        <a class="nav-link {{ active == 'previously_owned' ? 'active' }}" {% if active == 'previously_owned' %}aria-current="page"{% endif %}
-           href="{{ path('my_data_previously_owned') }}" data-testid="my-data-tab-previously-owned">{{ 'previously_owned.tab'|trans }}</a>
-    </li>
-</ul>
-</div>
+{%- set tabs = [] -%}
+{%- for name in ['results', 'puzzles', 'wishlist'] -%}
+    {%- set tabs = tabs|merge([{label: ('my_data.tab.' ~ name)|trans, url: path('my_data', name == 'results' ? {} : {tab: name}), active: name == active}]) -%}
+{%- endfor -%}
+{%- set tabs = tabs|merge([{
+    label: 'previously_owned.tab'|trans,
+    url: path('my_data_previously_owned'),
+    active: active == 'previously_owned',
+    attr: {'data-testid': 'my-data-tab-previously-owned'},
+}]) -%}
+{{ include('_tabs.html.twig', {label: 'my_data.title'|trans, tabs: tabs, attr: {'data-testid': 'my-data-tabs'}}, with_context = false) }}

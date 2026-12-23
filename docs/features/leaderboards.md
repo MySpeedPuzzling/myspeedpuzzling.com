@@ -6,8 +6,7 @@ Until that is decided nothing on these pages talks about seasons.
 
 ## Navigation
 
-- `templates/_leaderboards_nav.html.twig`: one row of tabs, styled like the profile header's tabs (`.player-tabs`,
-  `scroll_tabs_controller.js`). It sticks under the site header (`top: var(--header-height)`, 0 in the apps that have
+- `templates/_leaderboards_nav.html.twig`: one row of the shared tabs (`_tabs.html.twig`). It sticks under the site header (`top: var(--header-height)`, 0 in the apps that have
   the button bridge). Tabs: **MSP Rating · Records**, then Level / Achievements / Karma behind
   `xp_system_visible()` (short tab names, Jan 2026-12-10; each page's heading still names what it ranks). In the apps a tab replaces the page (`data-turbo-action="replace"`) instead of stacking.
 - A tab carries the filters its board accepts (`leaderboards_nav_controller.js` `carryFilters`). The country goes to

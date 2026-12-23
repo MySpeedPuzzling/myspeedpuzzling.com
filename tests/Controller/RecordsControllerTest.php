@@ -27,7 +27,7 @@ final class RecordsControllerTest extends WebTestCase
         self::assertNotSame('noindex, follow', $browser->getResponse()->headers->get('X-Robots-Tag'));
         self::assertCount(1, $crawler->filter('[data-testid="records-filters"]'));
         // The active tab of the leaderboards
-        self::assertSame('Records', trim($crawler->filter('nav.leaderboards-nav a.player-tab.active')->text()));
+        self::assertSame('Records', trim($crawler->filter('nav.leaderboards-nav a.page-tab.active')->text()));
     }
 
     /**

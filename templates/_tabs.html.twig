@@ -1,0 +1,43 @@
+{#-
+    Tabs: a row of links to sister pages - a player's profile, statistics, calendar; the requests you sent and got. One look on
+    every page (DESIGN.md "The Tabs Rule"): dark words, a coral line under the page you are on. On a phone the row slides, the
+    edge that hides more fades and the current tab is brought into view (scroll_tabs_controller.js).
+    What shows the SAME page in another way (Solo / Pair / Team) is no tab: that is the switch with the coral edge.
+
+      {{ include('_tabs.html.twig', {label: 'messaging.title'|trans, tabs: [
+          {label: 'messaging.conversations'|trans, url: path('conversations_list'), active: tab == 'conversations'},
+          {label: 'messaging.requests'|trans, url: path('conversations_list', {tab: 'requests'}), active: tab == 'requests', waiting: pending},
+      ]}, with_context = false) }}
+
+    label   what these are tabs of, for a screen reader
+    tabs    each: label, url, active,
+              current   aria-current where the page is only a part of the tab's section ('true'; left out: 'page')
+              count     how many there are - grey, also a zero
+              waiting   how many wait for the reader - coral, nothing for a zero
+              is_new    the small "New"
+              push      in the apps this tab opens on top of the page (left out: it takes the page's place, so Back leaves)
+              nofollow  rel="nofollow"
+              class, attr {name: value} for a test or a script
+    class   a place on the page, never a look
+    attr    {name: value} of the row; its data-controller is added to scroll-tabs
+-#}
+{%- set attr = attr|default({}) -%}
+<nav class="page-tabs{{ class|default('') ? ' ' ~ class }}" aria-label="{{ label }}" data-controller="scroll-tabs{{ attr['data-controller'] is defined ? ' ' ~ attr['data-controller'] }}"
+    {%- for name, value in attr|filter((v, n) => n != 'data-controller') %} {{ name }}="{{ value }}"{% endfor %}>
+    <div class="page-tabs-scroller" data-scroll-tabs-target="scroller">
+        {%- for tab in tabs %}
+
+        <a class="page-tab{{ tab.active ? ' active' }}{{ tab.class|default('') ? ' ' ~ tab.class }}" href="{{ tab.url }}"
+            {%- if tab.active %} aria-current="{{ tab.current|default('page') }}"{% endif %}
+            {%- if is_native_app() and not tab.push|default(false) %} data-turbo-action="replace"{% endif %}
+            {%- if tab.nofollow|default(false) %} rel="nofollow"{% endif %}
+            {%- for name, value in tab.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
+            {{- '' -}}<span class="page-tab-words">{{ tab.label }}</span>
+            {%- if tab.count|default(null) is not null %} {{ include('_label.html.twig', {kind: 'count', label: tab.count}, with_context = false) }}{% endif %}
+            {%- if tab.waiting|default(0) > 0 %} {{ include('_label.html.twig', {kind: 'unread', label: tab.waiting}, with_context = false) }}{% endif %}
+            {%- if tab.is_new|default(false) %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif -%}
+        </a>
+        {%- endfor %}
+
+    </div>
+</nav>

@@ -1,23 +1,23 @@
 {#
     The player's pages as tabs - under the header and inside its compact bar (components/PlayerHeader.html.twig).
-    They grow to fill the row when they fit and scroll sideways when they do not (scroll_tabs_controller.js).
+    The shared tabs (_tabs.html.twig).
     A list view (a collection, the wish list …) shows Library as its section: aria-current "true", not "page".
 
     Required variables: player, header (the PlayerHeader component)
 #}
 {% set current_route = app.request.attributes.get('_route') %}
-<nav class="player-tabs" aria-label="{{ 'player_header.pages'|trans }}" {{ stimulus_controller('scroll-tabs') }}>
-    <div class="player-tabs-scroller" {{ stimulus_target('scroll-tabs', 'scroller') }}>
-        {% for tab in header.tabs %}
-            {% set is_current = tab == header.currentTab %}
-            <a class="player-tab{{ is_current ? ' active' }}"
-               href="{{ path(tab.routeName, tab.routeParameters(player.playerId)) }}"
-               {#- The apps: from the profile one sub-tab is pushed, between sub-tabs the screen is replaced (the stack stays
-                   profile → one sub-tab; the profile again is the previous screen, so both shells pop to it) - polish.md #}
-               {%- if is_native_app() and header.currentTab is not null and header.currentTab.value != 'profile' %} data-turbo-action="replace"{% endif %}
-               {%- if tab.nofollow %} rel="nofollow"{% endif %}
-               {%- if is_current %} aria-current="{{ current_route == tab.routeName ? 'page' : 'true' }}"{% endif %}
-            >{{ tab.translationKey|trans }}{% if (tab.value == 'statistics' and statistics_page_is_new()) or (tab.value == 'insights' and insights_page_is_new()) %}{{ include('_label.html.twig', {kind: 'new', class: 'player-tab__new'}, with_context = false) }}{% endif %}</a>
-        {% endfor %}
-    </div>
-</nav>
+{%- set tabs = [] -%}
+{%- for tab in header.tabs -%}
+    {%- set tabs = tabs|merge([{
+        label: tab.translationKey|trans,
+        url: path(tab.routeName, tab.routeParameters(player.playerId)),
+        active: tab == header.currentTab,
+        current: current_route == tab.routeName ? 'page' : 'true',
+        is_new: (tab.value == 'statistics' and statistics_page_is_new()) or (tab.value == 'insights' and insights_page_is_new()),
+        nofollow: tab.nofollow,
+        push: header.currentTab is null or header.currentTab.value == 'profile',
+    }]) -%}
+{%- endfor -%}
+{#- The apps: from the profile one sub-tab is pushed, between sub-tabs the screen is replaced (the stack stays
+    profile → one sub-tab; the profile again is the previous screen, so both shells pop to it) - polish.md #}
+{{ include('_tabs.html.twig', {label: 'player_header.pages'|trans, tabs: tabs}, with_context = false) }}

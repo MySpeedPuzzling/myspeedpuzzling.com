@@ -226,81 +226,14 @@ button.player-chip:hover {
 }
 
 .player-head-tabs {
-    margin-top: .75rem;
+    margin-top: .5rem;
+
+    .page-tabs {
+        margin-bottom: 0;
+    }
 
     @media (min-width: 992px) {
         margin-top: 1.25rem;
-    }
-}
-
-// The player's pages. Phones: they fill the row when they fit and scroll sideways when they do not, the edge that
-// hides more fades (scroll_tabs_controller.js). From 768 px: left-aligned, the underline as wide as the label.
-.player-tabs {
-    border-bottom: 1px solid #e3e6ec;
-}
-
-.player-tabs-scroller {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-}
-
-.player-tabs.can-scroll-end .player-tabs-scroller {
-    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-
-.player-tabs.can-scroll-start .player-tabs-scroller {
-    mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
-}
-
-.player-tabs.can-scroll-start.can-scroll-end .player-tabs-scroller {
-    mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-}
-
-.player-tab {
-    flex: 1 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 .75rem;
-    color: #4b566b;
-    font-size: .875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    text-decoration: none;
-
-    &:hover {
-        color: #111;
-    }
-
-    &.active {
-        color: $player-tab-active;
-        box-shadow: inset 0 -2px 0 $primary;
-    }
-
-    // "New" next to a freshly redesigned page's tab (statistics_page_is_new(), insights_page_is_new())
-    &__new {
-        margin-left: .375rem;
-        padding: .2em .45em;
-        font-size: .625rem;
-        font-weight: 600;
-        line-height: 1;
-    }
-
-    @media (min-width: 768px) {
-        flex: 0 0 auto;
-        padding: 0;
-        margin-right: 1.75rem;
-        font-size: .9375rem;
-
-        &:last-child {
-            margin-right: 0;
-        }
     }
 }
 
@@ -325,18 +258,24 @@ button.player-chip:hover {
         order: 3;
     }
 
-    > .player-tabs {
+    > .page-tabs {
         order: 4;
         flex: 0 0 100%;
         // A flex item: without this it grows to all its tabs instead of scrolling them
         min-width: 0;
         margin-top: .125rem;
+        margin-bottom: 0;
         border-bottom: 0;
+
+        // From edge to edge, like the row under the header (_tabs.scss)
+        @media (max-width: 575.98px) {
+            flex-basis: 100vw;
+        }
     }
 
-    .player-tab {
-        min-height: 40px;
-        font-size: .8125rem;
+    .page-tab {
+        min-height: 44px;
+        font-size: .875rem;
     }
 
     &.player-bar-no-tabs {
@@ -359,7 +298,7 @@ button.player-chip:hover {
             flex: 0 1 auto;
         }
 
-        > .player-tabs {
+        > .page-tabs {
             order: 3;
             display: flex;
             flex: 0 1 auto;
@@ -372,10 +311,13 @@ button.player-chip:hover {
             margin-left: 1.25rem;
         }
 
-        .player-tab {
+        .page-tabs-scroller {
+            gap: 1.5rem;
+        }
+
+        .page-tab {
             min-height: 0;
-            font-size: .875rem;
-            margin-right: 1.5rem;
+            font-size: .9375rem;
         }
 
         &.player-bar-no-tabs {

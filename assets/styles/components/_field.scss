@@ -13,6 +13,14 @@
   box-shadow: inset 0 0 0 1px $color;
 }
 
+// The mouse is over it
+.form-control:not(:disabled, :focus, .is-invalid, .field-readonly),
+.form-select:not(:disabled, :focus, .is-invalid) {
+  &:hover {
+    border-color: var(--field-ink, #{$field-ink});
+  }
+}
+
 .form-control,
 .form-select {
   &.is-invalid,

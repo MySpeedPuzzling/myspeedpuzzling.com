@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType\Extension;
 use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -115,7 +116,9 @@ final class FieldMarkExtension extends AbstractTypeExtension
             $needed += in_array($mark, [FieldMark::Needed->value, FieldMark::Changes->value], true) ? 1 : 0;
             $optional += in_array($mark, [FieldMark::Optional->value, FieldMark::Changes->value], true) ? 1 : 0;
 
-            if (count($field->vars['errors'] ?? []) > 0) {
+            $errors = $field->vars['errors'] ?? null;
+
+            if ($errors instanceof FormErrorIterator && count($errors) > 0) {
                 $wrong[] = $field;
             }
         }

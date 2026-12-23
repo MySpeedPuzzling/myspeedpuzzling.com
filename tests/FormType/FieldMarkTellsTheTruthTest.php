@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Form\FormRegistryInterface;
 use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\IsTrue;
@@ -104,7 +103,6 @@ final class FieldMarkTellsTheTruthTest extends KernelTestCase
     private function emptyDataOf(string $type): null|object
     {
         $registry = self::getContainer()->get('form.registry');
-        assert($registry instanceof FormRegistryInterface);
 
         for ($resolved = $registry->getType($type); $resolved !== null; $resolved = $resolved->getParent()) {
             $dataClass = str_replace('FormType', 'FormData', $resolved->getInnerType()::class);
@@ -131,7 +129,7 @@ final class FieldMarkTellsTheTruthTest extends KernelTestCase
     private function isRefusedEmpty(FormInterface $form, FormInterface $field, ValidatorInterface $validator): bool
     {
         $groups = $form->getConfig()->getOption('validation_groups');
-        $groups = is_array($groups) ? $groups : [Constraint::DEFAULT_GROUP];
+        $groups = is_array($groups) ? array_filter($groups, is_string(...)) : [Constraint::DEFAULT_GROUP];
         $constraints = (array) $field->getConfig()->getOption('constraints');
         $dataClass = $form->getConfig()->getDataClass();
         $property = (string) $field->getPropertyPath();

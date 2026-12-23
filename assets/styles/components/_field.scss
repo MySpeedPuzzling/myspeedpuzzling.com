@@ -398,6 +398,8 @@ a.field-label-aside {
     justify-content: center;
     gap: .5rem;
     white-space: normal;
+    // Two lines of long words stand close together, one line keeps the family's height (48px on Android)
+    min-height: calc(var(--#{$prefix}btn-padding-y) * 2 + var(--#{$prefix}btn-font-size) * var(--#{$prefix}btn-line-height) + var(--#{$prefix}btn-border-width) * 2);
     line-height: 1.2;
   }
 }

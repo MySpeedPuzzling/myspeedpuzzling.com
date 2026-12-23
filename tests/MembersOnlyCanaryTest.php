@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
+use SpeedPuzzling\Web\MessageHandler\RecalculateCommunityStatsHandler;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Tests\DataFixtures\MembershipFixture;
@@ -56,7 +58,12 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'styles/components/_gallery.scss' => 'the photo viewer\'s buttons in the iOS app',
         'templates/base.html.twig' => 'the site header in the critical CSS',
         'templates/components/PlayerSolvedPuzzles.html.twig' => 'filters a non-member sees but cannot use: controls without a value',
-        'styles/players/_card.scss' => 'the player card\'s months: fixed bars, no text, no data',
+        'styles/players/_card.scss' => 'the player card\'s months: the made-up shape of members_only/_preview.html.twig',
+    ];
+
+    /** Shapes that stand without the glass - in a place too small for its words - and where */
+    private const array SMALL_SHAPES = [
+        'months' => 'players/_card.html.twig',
     ];
 
     /**
@@ -80,7 +87,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'lend-borrow/pass.html.twig',
         'sell-swap/add_item.html.twig',
         'sell-swap/modal.html.twig',
-        'players/_card.html.twig',
     ];
 
     public function testTheShapeHoldsNoTextAndNoDataAndIsTheSameForEverybody(): void
@@ -99,9 +105,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
                     self::assertCount(1, $glass->filter('div[data-nosnippet] .members-glass__shape[aria-hidden="true"]'), $case);
 
                     $shape = $glass->filter('.members-glass__shape');
-                    self::assertSame('', trim($shape->text()), "{$case}: text behind the glass");
-                    self::assertGreaterThan(0, $shape->filter('span, path')->count(), "{$case}: nothing is drawn");
-                    self::assertDoesNotMatchRegularExpression('/\s(?:title|alt|aria-label|style|src|href|data-[\w-]+)=/', $shape->html(), $case);
+                    self::assertOnlyDrawn($shape, $case);
 
                     $shapes[$feature->preview()->value][] = $shape->outerHtml();
 
@@ -109,6 +113,13 @@ final class MembersOnlyCanaryTest extends WebTestCase
                     $words = $glass->filter('.members-glass__title')->text() . ' ' . $glass->filter('.members-glass__text')->text();
                     self::assertDoesNotMatchRegularExpression('/\w\.\w+\.\w/', $words, $case);
                 }
+            }
+
+            foreach (self::SMALL_SHAPES as $preview => $template) {
+                $shape = new Crawler(self::getContainer()->get(Environment::class)->render('members_only/_preview.html.twig', ['preview' => $preview]))->filter('.members-preview');
+                self::assertOnlyDrawn($shape, "{$preview}, {$viewer}");
+                self::assertStringContainsString("members_only/_preview.html.twig', {preview: '{$preview}'}", (string) file_get_contents(self::TEMPLATES . '/' . $template));
+                $shapes[$preview][] = $shape->outerHtml();
             }
         }
 
@@ -366,6 +377,41 @@ final class MembersOnlyCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::CHART_VALUE, (string) $browser->getResponse()->getContent(), "{$viewer}, {$page}");
             }
         }
+    }
+
+    private static function assertOnlyDrawn(Crawler $shape, string $case): void
+    {
+        self::assertSame('', trim($shape->text()), "{$case}: text behind the glass");
+        self::assertGreaterThan(0, $shape->filter('span, path')->count(), "{$case}: nothing is drawn");
+        self::assertDoesNotMatchRegularExpression('/\s(?:title|alt|aria-label|style|src|href|data-[\w-]+)=/', $shape->html(), $case);
+    }
+
+    /**
+     * The player card tells a non-member nothing about the months it locks - the numbers are not even read
+     */
+    public function testThePlayerCardTellsTheMonthsToMembersOnly(): void
+    {
+        $browser = self::createClient();
+        $card = '/en/puzzler-card/' . PlayerFixture::PLAYER_REGULAR;
+        self::getContainer()->get(RecalculateCommunityStatsHandler::class)(new RecalculateCommunityStats());
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE community_player_stats SET monthly_solves = '[7301,7302,7303,7304,7305,7306,7307,7308,7309,7310,7311,7312]' WHERE player_id = :id",
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $locked = $browser->request('GET', $card)->filter('.players-card');
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('73', $locked->filter('.players-card-months-locked')->html());
+            self::assertDoesNotMatchRegularExpression('/73(?:0[1-9]|1[0-2])/', preg_replace('~href="[^"]*"~', '', $locked->html()) ?? '');
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString('7312', $browser->request('GET', $card)->filter('.players-card-bars')->outerHtml(), 'control: a member gets the months');
     }
 
     private function glass(string $feature, string $size, bool $inModal = false): Crawler

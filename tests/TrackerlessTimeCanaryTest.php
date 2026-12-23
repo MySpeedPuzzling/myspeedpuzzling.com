@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Query\GetFastestGroups;
 use SpeedPuzzling\Web\Query\GetFastestPairs;
 use SpeedPuzzling\Web\Query\GetFastestPlayers;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
+use SpeedPuzzling\Web\Query\GetPlayerCard;
 use SpeedPuzzling\Web\Query\GetPlayerStatistics;
 use SpeedPuzzling\Web\Query\GetPlayersWithPendingPredictions;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
@@ -70,6 +71,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
  */
 final class TrackerlessTimeCanaryTest extends WebTestCase
 {
+    use ComparisonSeeding;
     use InteractsWithLiveComponents;
     use PopularPuzzlesSeeding;
     use TimesBoardSnapshotSwitch;
@@ -817,6 +819,26 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $solo->setRouteLocale('en');
         self::assertSame(3, substr_count($solo->render()->toString(), 'data-testid="anonymous-team"'));
         self::assertStringContainsString(self::JANE, $this->page('/en/result/' . $janeId));
+    }
+
+    /**
+     * "Puzzles you've both solved" on the player card (GetPlayerCard): an imported result is the claimer's while it is claimed
+     */
+    public function testThePlayerCardCountsASinglePersonsResultOnlyWhileClaimed(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :claimer AND puzzle_id = :puzzle', ['claimer' => PlayerFixture::PLAYER_WITH_FAVORITES, 'puzzle' => self::PUZZLE]);
+        [$jane] = $this->seedSolo();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $this->seedTime(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, 5400, TestClock::now()->modify('-3 days'));
+        $bothSolved = static fn (): int => self::getContainer()->get(GetPlayerCard::class)
+            ->byPlayerId(PlayerFixture::PLAYER_WITH_FAVORITES, withActivity: false, viewerId: PlayerFixture::PLAYER_ADMIN)->bothSolvedCount;
+        $before = $bothSolved();
+
+        $bus->dispatch(new ClaimEventResultSlot($jane->id->toString(), PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertSame($before + 1, $bothSolved());
+
+        $bus->dispatch(new ReleaseEventResultSlot($jane->id->toString(), PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertSame($before, $bothSolved());
     }
 
     public function testStatisticsCountSinglePeopleEachTheirOwn(): void

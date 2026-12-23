@@ -2216,8 +2216,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Point the tier chip, the ring's visitor link and the cards' "?" links to the "How it works" hub once it exists
   (today `methodology` / `xp_explainer`)
 - [ ] Pinning achievements in the showcase (today: highest tier first, newest first within a tier)
-- [ ] `PlayerCard::$mspRating` is no longer shown on the player card (Level + tier only) - drop it from
-  `GetPlayerCard` or show it elsewhere
 - [ ] Player profile at 320 px: the page is 5 px too wide - measured on a static render (no JS), the chart card's
   row, not the header; check on a real device
 ## Activity digest + "Your week" (`docs/features/content-digest/README.md`, progression launch WS-E)

@@ -44,7 +44,7 @@
             {% endif %}
             <div id="data-import-google-help" class="form-text">
                 {{ 'data_import.google.share_hint'|trans }}
-                <span class="fw-semibold text-nowrap">{{ 'data_import.google.share_steps'|trans }}</span>
+                <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span>
             </div>
 
             {{ include('form/_end.html.twig', {main: 'data_import.google.submit'|trans, main_attributes: {'data-testid': 'import-google-submit'}}, with_context: false) }}

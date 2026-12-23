@@ -65,6 +65,7 @@ final class MyActivityControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="my-activity-previous"]'));
         // Shared is the short profile link with its card
         self::assertMatchesRegularExpression('~/@[0-9a-z]{3,8}$~', (string) $crawler->filter('[data-controller="share-link"][data-share-link-title-value*="1"]')->attr('data-share-link-url-value'));
+        self::assertCount(1, $crawler->filter('.my-activity .btn-primary'), 'One solid button');
     }
 
     public function testEveryPeriodLengthRenders(): void

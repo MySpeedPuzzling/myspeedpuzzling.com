@@ -95,7 +95,7 @@
                         {%- if owner_masked -%}
                             {{ 'gallery.page.by'|trans({'%player%': owner_name}) }}
                         {%- else -%}
-                            {{ 'gallery.page.by_before'|trans }} <a href="{{ path('player_profile', {playerId: gallery.ownerId}) }}">{{ owner_name }}</a>
+                            {{ 'gallery.page.by_before'|trans }} <a href="{{ path('player_profile', {playerId: gallery.ownerId}) }}"{{ player_card(gallery.ownerId, hidden: owner_masked) }}>{{ owner_name }}</a>
                         {%- endif %} · {{ 'gallery.page.photos'|trans({'%count%': photos.count}) }}
                     </p>
                 </div>

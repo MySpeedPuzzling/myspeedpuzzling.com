@@ -45,10 +45,10 @@
                                                 <span class="qa-name-line"><span class="qa-name" id="qa-asked-a-{{ question.questionId }}">{{ 'secret_puzzler_name'|trans }}</span> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
                                             {% else %}
                                                 {%- set name = player_display_name(asker.playerName, asker.playerCode) -%}
-                                                <a class="qa-avatar" href="{{ path('player_profile', {playerId: asker.playerId}) }}" tabindex="-1" aria-hidden="true">
+                                                <a class="qa-avatar" href="{{ path('player_profile', {playerId: asker.playerId}) }}"{{ player_card(asker.playerId, hidden: masked) }} tabindex="-1" aria-hidden="true">
                                                     {{- include('_player_avatar.html.twig', {player_id: asker.playerId, name: name, avatar: asker.playerAvatar, country_code: asker.playerCountry}) -}}
                                                 </a>
-                                                <span class="qa-name-line"><a class="qa-name" id="qa-asked-a-{{ question.questionId }}" href="{{ path('player_profile', {playerId: asker.playerId}) }}">{{ name }}</a> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
+                                                <span class="qa-name-line"><a class="qa-name" id="qa-asked-a-{{ question.questionId }}" href="{{ path('player_profile', {playerId: asker.playerId}) }}"{{ player_card(asker.playerId, hidden: masked) }}>{{ name }}</a> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
                                             {% endif %}
                                         </div>
                                     </div>

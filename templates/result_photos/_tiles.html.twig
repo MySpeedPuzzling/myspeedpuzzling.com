@@ -95,7 +95,7 @@
                 {%- if variant == 'grid' -%}
                     <figcaption class="rp-grid-caption">
                         {%- if show_player -%}
-                            <a href="{{ path('player_profile', {playerId: photo.playerId}) }}">{{ player_name }}</a>
+                            <a href="{{ path('player_profile', {playerId: photo.playerId}) }}"{{ player_card(photo.playerId, hidden: false) }}>{{ player_name }}</a>
                         {%- else -%}
                             <a href="{{ path('puzzle_detail', {puzzleId: photo.puzzleId}) }}">{{ photo.puzzleName }}</a>
                         {%- endif -%}

@@ -1663,6 +1663,40 @@ competition_referees:
   "count": "%count%個のパズル"
   "whole_as_one": "すべてで1枚の絵"
   "solved": "完成済み"
+  "page":
+    "native_title": "箱"
+    "meta_title": "%name%：箱に入っているパズル"
+    "meta_description": "%name%：1つの箱に%count%個のパズル。それぞれの絵とベストタイムを見られます。"
+    "pieces_each": "各%count%ピース"
+    "progress": "%count%個中%solved%個完成"
+  "add_form":
+    "in_box": "箱「%box%」に入っています"
+    "with_puzzle": "「%puzzle%」と同じ箱に入っています"
+    "with_others": "ほかのパズルと一緒に1つの箱に入っています"
+  "next":
+    "title": "この箱にほかのパズルもありますか？"
+    "text": "ブランド、ピース数、バーコードは入力済みです。名前と写真とタイムを追加してください。"
+    "button": "次のパズルを追加"
+  "same_box":
+    "tab": "同じ箱"
+    "question": "箱にはほかに何が入っていますか？"
+    "missing": "この箱にほかのパズルもありますか？"
+    "same_barcode": "同じバーコードのパズルです。箱に入っていたものをタップしてください。"
+    "find": "ほかのパズルを名前で検索するか、バーコードをスキャンしてください。"
+    "search": "ほかのパズルまたはバーコード"
+    "submit": "送信"
+    "sent": "ありがとうございます！モデレーターがパズルを関連付けます。"
+    "pick_one": "箱に入っていたパズルをもう1つ以上タップしてください。"
+    "not_available": "利用できないパズルがあります。もう一度選んでください。"
+    "known_box": "これらのパズルはすでに箱「%name%」として関連付けられています。"
+    "known_separate": "これらのパズルはモデレーターが確認済みです。"
+    "nothing_found": "パズルが見つかりません"
+    "comes_with_others": "ほかのパズルと一緒に1つの箱に入っています"
+  "same_picture":
+    "question": "同じ絵ですか？"
+    "known_box": "どちらも箱「%name%」に入っている別々のパズルです。"
+    "yes": "はい、同じパズルが2つあります"
+    "no": "いいえ、別のパズルです"
 
 "puzzle_detail":
   "details": "詳細"
@@ -2776,6 +2810,7 @@ badges:
   "shared_code":
     "not_this": "これではない？"
     "several": "このバーコードのパズルは%count%件あります。お持ちのものはどれですか？"
+    "which_of_box": "箱の中のどのパズルですか？"
     "none": "どれでもない、名前で探す"
     "show_all": "%count%件すべて表示"
     "also_on": "このバーコードはすでに別のパズルに登録されています。お持ちのパズルですか？"
@@ -8492,9 +8527,14 @@ multiscan:
         none_of_these: "どれでもない – 正しいパズルを探す"
         remove: "削除"
         ambiguous: "コード%ean%に%count%個のパズルが該当します - どれですか？"
+        which_one: "お持ちのものはどれですか？"
+        all_in_my_box: "すべて自分の箱に入っている"
         unknown: "不明なパズル"
         resolve: "特定する"
         pick_source: "複数のコレクションに入っています。どこから移しますか？"
+    box:
+        all: "%count%個すべて"
+        some: "%count%個中%ticked%個"
     action:
         label: "スキャンしたパズルに対して行う操作"
         add_to_library: "ライブラリに追加"

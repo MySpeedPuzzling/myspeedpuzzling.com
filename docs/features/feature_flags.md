@@ -547,6 +547,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `CreateSolvingTimeProcessor::createHidden()`.
 - **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.
 
+## Boxes in the add form (`BOXES_IN_ADD_FORM`)
+
+- **Feature:** a scanned barcode of a box with several puzzles asks "Which puzzle from the box is it?", a new puzzle can be
+  marked as part of a box, and the result page offers the next one (`docs/features/multi-box/README.md` "As built: part 3").
+- **Flag:** env var `BOXES_IN_ADD_FORM` → parameter `boxesInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `ScannedBoxesForForm` and `AddFormSameBox`.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `BOXES_IN_ADD_FORM=0` (Infisical, then
+  a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
+- **Remove when:** it has been live a few weeks without trouble.
+
 ## Photos of the player's own copy (`COPY_PHOTOS`)
 
 - **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a

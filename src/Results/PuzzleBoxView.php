@@ -41,6 +41,36 @@ readonly final class PuzzleBoxView
     }
 
     /**
+     * "500 pieces each" - null when they differ.
+     */
+    public function piecesEach(): null|int
+    {
+        $pieces = array_values(array_unique(array_map(static fn (PuzzleInBox $puzzle): int => $puzzle->piecesCount, $this->puzzles)));
+
+        return count($pieces) === 1 ? $pieces[0] : null;
+    }
+
+    public function brandName(): null|string
+    {
+        $brands = array_values(array_unique(array_map(static fn (PuzzleInBox $puzzle): null|string => $puzzle->brandName, [...$this->puzzles, ...$this->wholes])));
+
+        return count($brands) === 1 ? $brands[0] : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function puzzleIds(): array
+    {
+        return array_map(static fn (PuzzleInBox $puzzle): string => $puzzle->puzzleId, $this->puzzles);
+    }
+
+    public function solvedCount(UserPuzzleStatuses $statuses): int
+    {
+        return count(array_filter($this->puzzles, static fn (PuzzleInBox $puzzle): bool => $statuses->isSolved($puzzle->puzzleId)));
+    }
+
+    /**
      * "2" of "2 of 4" - null for a puzzle that is not one of those inside.
      */
     public function numberOf(string $puzzleId): null|int

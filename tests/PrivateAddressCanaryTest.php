@@ -94,6 +94,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         'guest' => ['GuestClaimPreviewController' => 'a guest\'s key (a folded name) in a pair/team - the page is the signed-in player\'s own, a private or blocked partner is a 404'],
         'userId' => ['TestLoginController' => 'the test environment only'],
         'appTransactionId' => ['AppleIntroOfferEligibilityController' => 'the app asks, answered with JSON'],
+        'merge_request' => ['PuzzleBoxCardController' => 'the id of a merge request, for moderators only'],
         'door' => ['OnlineVenueQrController' => 'a switch (=1) for the download with the door key - the organisation\'s team only, a file, no page'],
     ];
 

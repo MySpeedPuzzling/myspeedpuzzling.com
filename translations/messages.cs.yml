@@ -1321,6 +1321,40 @@ competition_referees:
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
+  "page":
+    "native_title": "Krabice"
+    "meta_title": "%name%: puzzle v krabici"
+    "meta_description": "%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
+    "pieces_each": "každé má %count% dílků"
+    "progress": "%solved% z %count% složeno"
+  "add_form":
+    "in_box": "Je v krabici %box%"
+    "with_puzzle": "Je v jedné krabici s puzzle %puzzle%"
+    "with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "next":
+    "title": "Je v krabici něco dalšího?"
+    "text": "Značka, počet dílků i čárový kód už jsou vyplněné. Doplníš název, fotku a svůj čas."
+    "button": "Přidat další puzzle"
+  "same_box":
+    "tab": "Stejná krabice"
+    "question": "Co dalšího je v krabici?"
+    "missing": "Je v téhle krabici ještě jiné puzzle?"
+    "same_barcode": "Tyhle mají stejný čárový kód. Klepni na ty, které byly ve tvé krabici."
+    "find": "Najdi ostatní puzzle podle názvu, nebo naskenuj jejich čárový kód."
+    "search": "Jiné puzzle nebo čárový kód"
+    "submit": "Odeslat"
+    "sent": "Díky! Moderátor puzzle propojí."
+    "pick_one": "Klepni aspoň na jedno další puzzle z krabice."
+    "not_available": "Některé z těchto puzzlí není dostupné. Vyber prosím znovu."
+    "known_box": "Tyhle puzzle už jsou propojené jako krabice %name%."
+    "known_separate": "Tyhle puzzle už moderátor zkontroloval."
+    "nothing_found": "Žádné puzzle nenalezeno"
+    "comes_with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "same_picture":
+    "question": "Je to stejný obrázek?"
+    "known_box": "Obě jsou v krabici %name% jako různá puzzle."
+    "yes": "Ano, stejné puzzle dvakrát"
+    "no": "Ne, různá puzzle"
 
 "puzzle_detail":
   "details": "Podrobnosti"
@@ -2545,6 +2579,7 @@ badges:
   "shared_code":
     "not_this": "Není to ono?"
     "several": "Tento čárový kód má více puzzlí (%count%). Které máte?"
+    "which_of_box": "Které puzzle z krabice to je?"
     "none": "Žádné z nich, hledat podle názvu"
     "show_all": "Zobrazit všechna (%count%)"
     "also_on": "Tento čárový kód už má jiné puzzle. Je to to vaše?"
@@ -8568,9 +8603,14 @@ multiscan:
         none_of_these: "Žádné z nich – najít správné puzzle"
         remove: "Odebrat"
         ambiguous: "Kód %ean% má %count% puzzlí - které to je?"
+        which_one: "Které máš?"
+        all_in_my_box: "Mám je v krabici všechny"
         unknown: "Neznámé puzzle"
         resolve: "Vyřešit"
         pick_source: "Je ve více sbírkách – ze které odchází?"
+    box:
+        all: "{0}%count% puzzlí|{1}%count% puzzle|{2,3,4}Všechna %count% puzzle|]4,Inf[Všech %count% puzzlí"
+        some: "%ticked% z %count% puzzlí"
     action:
         label: "Co udělat s naskenovanými puzzlemi"
         add_to_library: "Přidat do knihovny"

@@ -1,0 +1,27 @@
+{#
+    A puzzle to tick (the whole tile is the checkbox) - the "Same box" tab, its search, the moderators' box pages.
+    Parameters: puzzle (PuzzleOverview), checked, labels (the moderators' number + "all as one" fields), label, whole,
+    may_be_whole, input_name.
+#}
+{% set labels = labels|default(false) %}
+<li class="same-box-tile" data-same-box-target="tile" data-puzzle-id="{{ puzzle.puzzleId }}" data-pieces="{{ puzzle.piecesCount }}">
+    <label>
+        <input type="checkbox" class="visually-hidden" name="{{ input_name|default('puzzles[]') }}" value="{{ puzzle.puzzleId }}" {{ checked|default(false) ? 'checked' }} data-action="same-box#ticked">
+        <span class="same-box-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}')"{% endif %}>
+            {% if puzzle.puzzleImage is null %}{{ include('_puzzle_icon.html.twig', {class: 'bi'}, with_context = false) }}{% endif %}
+            <i class="bi bi-check-lg same-box-tick" aria-hidden="true"></i>
+        </span>
+        <span class="same-box-name">{{ puzzle.puzzleName }}</span>
+        <span class="same-box-facts">{{ puzzle.manufacturerName }} · {{ puzzle.piecesCount }}</span>
+    </label>
+    {% if labels %}
+        <div class="same-box-fields">
+            <input type="text" class="form-control form-control-sm" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="40" placeholder="1, Day 7…" aria-label="Number or label of {{ puzzle.puzzleName }}">
+            <label class="form-check mb-0 {{ may_be_whole|default(false) or whole|default(false) ? '' : 'd-none' }}" data-role="whole">
+                <input type="checkbox" class="form-check-input" name="whole[{{ puzzle.puzzleId }}]" value="1" {{ whole|default(false) ? 'checked' }}>
+                <span class="form-check-label small">All as one picture</span>
+            </label>
+            <a class="small" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">Open</a>
+        </div>
+    {% endif %}
+</li>

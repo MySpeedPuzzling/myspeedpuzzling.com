@@ -1,0 +1,6 @@
+{# The answer of the search (SameBoxSearchController) - same_box_controller.js puts the tiles under the field #}
+{% for puzzle in puzzles %}
+    {{ include('puzzle-report/_same_box_tile.html.twig', {puzzle: puzzle, labels: labels}, with_context = false) }}
+{% else %}
+    <li class="text-muted small">{{ 'puzzle_box.same_box.nothing_found'|trans }}</li>
+{% endfor %}

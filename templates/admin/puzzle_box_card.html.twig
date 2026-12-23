@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% import 'admin/_escalation.html.twig' as escalation_ui %}
+
+{% block title %}Is this one box?{% endblock %}
+
+{% block content %}
+    {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_boxes'), fallbackTitle: 'Boxes'} %}
+
+    <div class="row">
+        <div class="col-xl-9 mb-4">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <h1 class="h4 mb-0">Is this one box?</h1>
+                {% if card.isPending %}
+                    {% if escalation is not null and escalation.isOpen() %}<span class="badge bg-dark" data-role="with-the-team-badge">With the team</span>{% endif %}
+                {% else %}
+                    <span class="badge bg-secondary">Answered</span>
+                {% endif %}
+            </div>
+
+            <ul class="puzzle-box-reasons" data-role="reasons">
+                {% for code in editor.sharedBarcodes %}<li>Same barcode {{ code }}</li>{% endfor %}
+                {% if editor.sameBrand %}<li>Same brand</li>{% else %}<li class="is-against">Different brands</li>{% endif %}
+                {% if editor.samePieces %}<li>Same number of pieces</li>{% endif %}
+                {% for reason in card.reasons %}<li>{{ reason }}</li>{% endfor %}
+            </ul>
+
+            {% if card.isPending %}
+                {{ include('admin/_moderation_presence.html.twig', {presence_url: path('admin_presence_puzzle_box', {subjectId: card.id}), others: present_moderators}) }}
+                {{ escalation_ui.banner(escalation, app.request.requestUri) }}
+                {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                {% if editor.boxId is not null %}
+                    <div class="alert alert-info small" data-role="joins-box">Some of these are already in <strong>{{ editor.name }}</strong> - "One box" adds the others to it.</div>
+                {% endif %}
+
+                <form method="post" action="{{ app.request.requestUri }}" {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search'), labels: true}) }}>
+                    <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-card') }}">
+                    <input type="hidden" name="box" value="{{ editor.boxId }}">
+                    {% if confirm_all_same %}<input type="hidden" name="all_same" value="1">{% endif %}
+                    <fieldset {% if locked %}disabled data-role="locked-review"{% endif %}>
+                        {{ include('admin/_puzzle_box_fields.html.twig') }}
+
+                        <div class="puzzle-box-answers">
+                            <button type="submit" class="btn btn-primary" name="answer" value="one_box">One box, different puzzles</button>
+                            <button type="submit" class="btn btn-outline-secondary" name="answer" value="separate" formnovalidate>Separate boxes, same barcode</button>
+                            <button type="submit" class="btn btn-outline-secondary" name="answer" value="same" formnovalidate>The same puzzle twice</button>
+                            {% if can_escalate %}{{ escalation_ui.button('notSureModal') }}{% endif %}
+                        </div>
+                    </fieldset>
+                </form>
+
+                {% if can_escalate %}
+                    {{ escalation_ui.modal('notSureModal', path('admin_escalate_puzzle_box', {subjectId: card.id}), card.id, app.request.requestUri) }}
+                {% endif %}
+            {% else %}
+                <p class="text-muted">This card is answered.{% if editor.boxId is not null %} The box: <a href="{{ path('admin_puzzle_box_edit', {boxId: editor.boxId}) }}">{{ editor.name }}</a>.{% endif %}</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

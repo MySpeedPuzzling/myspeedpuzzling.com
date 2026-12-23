@@ -1,0 +1,16 @@
+{% extends app.request.headers.get('Turbo-Frame') == 'same-box' ? 'puzzle-report/_same_box_layout.html.twig' : 'base.html.twig' %}
+
+{% block title %}{{ 'puzzle_box.same_box.tab'|trans }} - {{ puzzle.puzzleName }}{% endblock %}
+
+{% block content %}
+    {% if app.request.headers.get('Turbo-Frame') == 'same-box' %}
+        {{ include('puzzle-report/_same_box_form.html.twig') }}
+    {% else %}
+        <div class="row justify-content-center py-4">
+            <div class="col-lg-8">
+                <h1 class="h4 mb-3 text-break">{{ puzzle.puzzleName }}</h1>
+                {{ include('puzzle-report/_same_box_form.html.twig') }}
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

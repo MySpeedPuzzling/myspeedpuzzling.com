@@ -19,7 +19,7 @@
 {# Ticked to ask several sellers at once (docs/features/marketplace/12-listing-requests.md) - never the viewer's own,
    never one reserved for somebody else #}
 {% set buyer_selectable = buyer_select|default(false) and viewer is not null and not is_own_listing and (not item.reserved or reserved_for_viewer) %}
-<div class="card offer-card h-100 position-relative">
+<div class="card offer-card{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if buyer_selectable %}
         {{ include('listing_requests/_select_check.html.twig', {listing_id: item.itemId, seller_id: item.sellerId, puzzle_name: item.puzzleName}) }}
     {% endif %}
@@ -108,8 +108,8 @@
         {{ include('marketplace/_offer_comment.html.twig', {comment: item.comment}, with_context = false) }}
     {% endif %}
 
-    {# The seller; the rating is a link of its own on top of the lower half of theirs #}
-    <div class="offer-seller">
+    {# The seller; the rating under the name is a link of its own #}
+    <div class="offer-seller{{ item.sellerRatingCount > 0 ? ' offer-seller--rated' }}">
         <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-seller-link" data-testid="listing-seller">
             {{ include('_player_avatar.html.twig', {
                 player_id: item.sellerId,
@@ -189,14 +189,14 @@
     {% if ask_event is not null %}
         {% if viewer is not null %}
             <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId, event: ask_event.competitionId}) }}"
-               class="btn btn-primary btn-xs w-100 mt-2"
+               class="btn btn-primary btn-xs w-100 offer-ask"
                data-testid="listing-ask-to-bring"
                data-turbo="true"
                data-turbo-frame="modal-frame">
                 <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
             </a>
         {% else %}
-            <a href="{{ path('login', {return: marketplaceReturnUrl|default(path('marketplace'))}) }}" rel="nofollow" class="btn btn-primary btn-xs w-100 mt-2" data-testid="listing-ask-to-bring">
+            <a href="{{ path('login', {return: marketplaceReturnUrl|default(path('marketplace'))}) }}" rel="nofollow" class="btn btn-primary btn-xs w-100 offer-ask" data-testid="listing-ask-to-bring">
                 <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
             </a>
         {% endif %}

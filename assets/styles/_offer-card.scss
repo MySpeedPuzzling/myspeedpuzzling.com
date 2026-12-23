@@ -245,12 +245,12 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
 // ----- the seller
 
-// Two rows of the same card: the name leads to their list, the rating under it to their ratings. The seller's link takes
-// both rows, the rating lies on top of its lower one
+// The name leads to their list, the rating under it to their ratings. Two links below each other in a line of 46 px:
+// what a tap reaches is said by the pseudo-elements, side by side and never over each other
 .offer-seller {
   display: grid;
   grid-template-columns: $offer-avatar minmax(0, 1fr) auto;
-  grid-template-rows: 22px 24px;
+  grid-template-rows: minmax(22px, auto) 24px;
   column-gap: var(--offer-gap);
   margin-top: auto;
   padding-top: .5rem;
@@ -266,10 +266,11 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 }
 
 .offer-seller-link {
+  position: relative;
   grid-area: 1 / 1 / 3 / 3;
   display: grid;
   grid-template-columns: $offer-avatar minmax(0, 1fr);
-  grid-template-rows: 22px 24px;
+  grid-template-rows: minmax(22px, auto) 24px;
   column-gap: var(--offer-gap);
   color: $offer-ink;
   text-decoration: none;
@@ -284,24 +285,46 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
+// With a rating the link is the face (::before) and the name (::after); the rating's row is not part of it
+.offer-seller--rated .offer-seller-link {
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -.5rem;
+    pointer-events: auto;
+  }
+
+  &::before {
+    bottom: 0;
+    left: 0;
+    width: calc(#{$offer-avatar} + var(--offer-gap));
+  }
+
+  &::after {
+    right: 0;
+    bottom: 24px;
+    left: calc(#{$offer-avatar} + var(--offer-gap));
+  }
+}
+
+// Whole, on a second line when it has to
 .offer-seller-name {
   align-self: end;
-  overflow: hidden;
   font-size: .875rem;
   font-weight: $font-weight-medium;
   line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .offer-rating {
+  position: relative;
   grid-area: 2 / 2;
-  z-index: 1;
-  overflow: hidden;
   color: $offer-text;
   line-height: 1.3;
   text-decoration: none;
-  text-overflow: ellipsis;
   white-space: nowrap;
 
   &:hover {
@@ -316,8 +339,38 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   // Only text: a tap on it is a tap on the seller
   &--none {
+    overflow: hidden;
     color: $offer-soft;
+    text-overflow: ellipsis;
     pointer-events: none;
+  }
+}
+
+.offer-ask {
+  margin-top: .5rem;
+}
+
+// A finger gets 44 px for the rating, 48 px in the Android app: its 24 px row and the room below it - the card's padding
+// and the gap to the next card, or the space that "Ask to bring it" leaves
+@media (pointer: coarse) {
+  .offer-card {
+    --offer-rating-reach: 20px;
+  }
+
+  .offer-card--android {
+    --offer-rating-reach: 24px;
+  }
+
+  .offer-seller--rated {
+    .offer-rating::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 calc(var(--offer-rating-reach) * -1);
+    }
+
+    + .offer-ask {
+      margin-top: var(--offer-rating-reach);
+    }
   }
 }
 

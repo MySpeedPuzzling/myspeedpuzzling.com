@@ -107,6 +107,10 @@ starting view's rows (`puzzle-overview/popular-puzzles.md`) and by `_puzzle_item
 filter, the brand, piece count and artist pages, an event's "More puzzles", and the library: collections, wishlist, solved, unsolved,
 lent and borrowed puzzles (`_puzzle_library_item.html.twig`).
 
+On phones (below 576 px) the rows and their lines run from one side of the screen to the other, 10 px beside the content; a
+narrowed computer window gets 18 px, because half of its scrollbar lies over each side. That is the rule for every list
+(DESIGN.md "The Edge to Edge Rule", mixin `list-edge-to-edge` in `assets/styles/_mixins.scss`).
+
 - **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
   from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the

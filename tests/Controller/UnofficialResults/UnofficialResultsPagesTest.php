@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\UnofficialResults;
 
 use Doctrine\DBAL\Connection;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -113,6 +114,55 @@ final class UnofficialResultsPagesTest extends WebTestCase
         $this->browser->getCookieJar()->clear();
         $crawler = $this->browser->request('GET', self::SEND);
         self::assertCount(0, $crawler->filter('[data-unofficial-mine]'));
+    }
+
+    /**
+     * Closing check-in stops only new arrivals (venue-parts.md §5 "As built: late times"): the link stays, a late time is
+     * taken with the passcode, a new check-in is still refused - and a round whose late times are off offers nothing
+     */
+    public function testALateTimeComesWithCheckInClosedAndANewCheckInDoesNot(): void
+    {
+        UnofficialResultsScene::ended($this->database);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, false));
+
+        $crawler = $this->browser->request('GET', self::VENUE);
+        self::assertSame(self::SEND, $crawler->filter('[data-unofficial-send-link] a')->attr('href'));
+
+        // A wrong passcode says only that - nothing about check-in
+        $this->browser->request('POST', self::SEND, $this->fields(['passcode' => 'wrong']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('The passcode is wrong. Check it and try again.', trim($this->browser->getCrawler()->filter('[data-unofficial-error="passcode"]')->text()));
+
+        $this->browser->request('POST', self::SEND, $this->fields([]));
+        self::assertResponseStatusCodeSame(303);
+        self::assertEquals(1, $this->database->fetchOne('SELECT COUNT(*) FROM round_unofficial_result'));
+
+        // A new arrival at the event's next start (the round not run yet, in the check-in window): the same passcode opens no
+        // check-in while it is closed
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id', ['id' => OnlineVenueScene::SOLO]);
+        $this->browser->request('POST', self::VENUE, [
+            '_token' => 'csrf-token',
+            'action' => 'check_in',
+            'event' => OnlineVenueScene::COMPETITION,
+            'name' => 'Arthur Anonymous',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('check-in is not open yet', $this->browser->getCrawler()->filter('[data-venue-error="passcode"]')->text());
+        self::assertEquals(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_check_in_request'));
+        self::assertNull($this->database->fetchOne("SELECT checked_in_at FROM competition_participant WHERE name = 'Arthur Anonymous'"));
+
+        // "Allow late times" No: no link anywhere, the page offers no round, a send is refused
+        UnofficialResultsScene::ended($this->database);
+        $this->database->executeStatement('UPDATE online_round SET unofficial_days = 0 WHERE round_id = :round', ['round' => OnlineVenueScene::SOLO]);
+        $this->browser->request('GET', self::VENUE);
+        self::assertCount(0, $this->browser->getCrawler()->filter('[data-unofficial-send-link]'));
+        $crawler = $this->browser->request('GET', self::SEND);
+        self::assertSame('No round takes times right now.', trim($crawler->filter('[data-unofficial-no-rounds]')->text()));
+        $this->browser->request('POST', self::SEND, $this->fields(['names' => ['Yan Yew']]));
+        self::assertResponseStatusCodeSame(422);
+        self::assertEquals(1, $this->database->fetchOne('SELECT COUNT(*) FROM round_unofficial_result'));
     }
 
     public function testThePublicSectionIsApartFromTheRankingAndOnlyForAcceptedOnes(): void
@@ -251,7 +301,7 @@ final class UnofficialResultsPagesTest extends WebTestCase
     }
 
     /**
-     * @param array<string, string> $fields
+     * @param array<string, string|list<string>> $fields
      * @return array<string, mixed>
      */
     private function fields(array $fields): array

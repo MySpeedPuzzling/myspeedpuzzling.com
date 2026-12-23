@@ -21,7 +21,7 @@ registerHooks({
         if (specifier === '@hotwired/stimulus') {
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }
-        // The applause controller (showToast's home) pulls Turbo in; the sheet never uses it
+        // What the sheet never uses
         if (specifier === '@hotwired/turbo' || specifier === '@hotwired/hotwire-native-bridge') {
             return { url: 'data:text/javascript,export default {}', format: 'module', shortCircuit: true };
         }
@@ -31,7 +31,7 @@ registerHooks({
 });
 
 const sheet = (withImageActions) => `
-    <div id="toast-container"></div>
+    <div id="toast-container"></div><template id="floating-message-template"><div data-kind="done"><p data-floating-message-text></p></div><div data-kind="trouble"><p data-floating-message-text></p></div></template>
     <div class="result-share" data-controller="result-share"
          data-result-share-image-url-value="/en/result-image/0193?v=2&amp;e=k"
          data-result-share-format-value="square"
@@ -43,8 +43,7 @@ const sheet = (withImageActions) => `
          data-result-share-copied-value="Link copied"
          data-result-share-image-copied-value="Image copied"
          data-result-share-image-saved-value="Image saved"
-         data-result-share-save-denied-value="Allow photos"
-         data-result-share-close-value="Close">
+         data-result-share-save-denied-value="Allow photos">
         <div class="result-share-preview" data-result-share-target="frame">
             <img data-result-share-target="preview" src="/en/result-image/0193?v=2&amp;e=k" width="800" height="800" alt="Square">
         </div>
@@ -64,7 +63,7 @@ const sheet = (withImageActions) => `
     </div>`;
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
-const toasts = () => [...document.querySelectorAll('#toast-container .toast-body')].map((body) => body.textContent);
+const toasts = () => [...document.querySelectorAll('#toast-container [data-floating-message-text]')].map((body) => body.textContent);
 
 async function boot(html, url, setup) {
     const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, { url, pretendToBeVisual: true });

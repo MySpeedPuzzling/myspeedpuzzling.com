@@ -75,11 +75,11 @@ final class PuzzleTogglesTest extends WebTestCase
         $stream = $this->send($page, self::WISH);
         self::assertSame([true], $this->database->fetchFirstColumn('SELECT remove_on_collection_add FROM wish_list_item WHERE player_id = :p AND puzzle_id = :z', $this->ids()));
         self::assertStringContainsString('On wishlist', $stream->html());
-        self::assertCount(1, $stream->filter('.toast-undo'));
+        self::assertCount(1, $stream->filter('.floating-message form[data-undo]'));
 
-        $undone = $this->send($stream, '.toast-undo form');
+        $undone = $this->send($stream, '.floating-message form[data-undo]');
         self::assertSame(0, $this->wishes());
-        self::assertCount(0, $undone->filter('.toast'), 'the switch says it all');
+        self::assertCount(0, $undone->filter('.floating-message'), 'the switch says it all');
         self::assertCount(1, $undone->filter(self::WISH . '[action$="/add"]'));
     }
 
@@ -91,7 +91,7 @@ final class PuzzleTogglesTest extends WebTestCase
 
         $stream = $this->send($this->browser->request('GET', self::PAGE), self::WISH);
         self::assertSame(0, $this->wishes());
-        $this->send($stream, '.toast-undo form');
+        $this->send($stream, '.floating-message form[data-undo]');
 
         self::assertSame(
             ['added_at' => '2020-05-05 10:00:00', 'remove_on_collection_add' => false],
@@ -119,9 +119,9 @@ final class PuzzleTogglesTest extends WebTestCase
         self::assertCount(2, $this->items());
         self::assertSame(0, $this->wishes());
         self::assertStringNotContainsString('Ordered', $stream->filter('turbo-stream[targets=".puzzle-pills-' . self::PUZZLE . '"]')->html());
-        self::assertCount(1, $stream->filter('.toast-undo a[data-turbo-frame="modal-frame"]'), 'Add details');
+        self::assertCount(1, $stream->filter('.floating-message a[data-turbo-frame="modal-frame"]'), 'Add details');
 
-        $this->send($stream, '.toast-undo form');
+        $this->send($stream, '.floating-message form[data-undo]');
 
         self::assertSame($waiting, $this->items());
         self::assertSame(['2020-05-05 10:00:00'], $this->database->fetchFirstColumn('SELECT added_at FROM wish_list_item WHERE player_id = :p AND puzzle_id = :z AND remove_on_collection_add', $this->ids()));
@@ -139,7 +139,7 @@ final class PuzzleTogglesTest extends WebTestCase
         self::assertSame('In collection', $this->words($page)[2]);
         $stream = $this->send($page, self::COLLECTION);
         self::assertSame([], $this->items());
-        $this->send($stream, '.toast-undo form');
+        $this->send($stream, '.floating-message form[data-undo]');
 
         self::assertSame($before, $this->items());
         self::assertSame(1, $this->wishes(), 'put back is not "added": a wish stays');
@@ -180,8 +180,8 @@ final class PuzzleTogglesTest extends WebTestCase
             $answer = $this->browser->request('POST', self::REMOVE, server: self::STREAM);
             self::assertResponseIsSuccessful($what);
             self::assertSame($items, $this->items(), $what);
-            self::assertCount(0, $answer->filter('.toast-undo'), $what);
-            self::assertStringContainsString('There is more to it here', $answer->filter('.toast')->text(), $what);
+            self::assertCount(0, $answer->filter('.floating-message form[data-undo]'), $what);
+            self::assertStringContainsString('There is more to it here', $answer->filter('.floating-message')->text(), $what);
 
             // Written between the tap that added it and its Undo: it stays too
             if ($what !== 'a second collection') {

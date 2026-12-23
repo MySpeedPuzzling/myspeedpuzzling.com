@@ -46,10 +46,14 @@ final class OnlineRoundSettingsFormData
     // "Ask puzzlers to tap I'm ready" (ready-step.md) - on for every new round
     public bool $asksReady = true;
 
-    // Days for sending in an unofficial result after the round (venue-parts.md §5), 0 = none
+    // "Allow late times" (venue-parts.md §5 "As built: late times") - No stores 0 days, lateTimeDays()
+    public bool $allowsLateTimes = false;
+
+    // For how many days after the round late times are taken while allowed - the days field keeps a number when No
+    // (OnlineRound::VENUE_UNOFFICIAL_DAYS), so Yes never starts from 0
     #[Assert\NotNull]
-    #[Assert\Range(min: 0, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
-    public null|int $unofficialDays = 0;
+    #[Assert\Range(min: 1, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
+    public null|int $unofficialDays = OnlineRound::VENUE_UNOFFICIAL_DAYS;
 
     /**
      * What is proposed for rounds without online timing yet: as EnableOnlineRound sets a new round up, only that an
@@ -69,9 +73,18 @@ final class OnlineRoundSettingsFormData
         $data->videoEnabled = $hasVenue;
         $data->participantsSeeEachOther = $hasVenue;
         $data->publishesItself = $hasVenue;
-        $data->unofficialDays = $hasVenue ? OnlineRound::VENUE_UNOFFICIAL_DAYS : 0;
+        $data->allowsLateTimes = $hasVenue;
+        $data->unofficialDays = OnlineRound::VENUE_UNOFFICIAL_DAYS;
 
         return $data;
+    }
+
+    /**
+     * What `online_round.unofficial_days` stores: the days while late times are allowed, 0 = No
+     */
+    public function lateTimeDays(): int
+    {
+        return $this->allowsLateTimes ? $this->unofficialDays ?? 0 : 0;
     }
 
     public static function fromOnlineRound(OnlineRound $onlineRound): self
@@ -86,7 +99,8 @@ final class OnlineRoundSettingsFormData
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
         $data->publishesItself = $onlineRound->publishesItself;
         $data->asksReady = $onlineRound->asksReady;
-        $data->unofficialDays = $onlineRound->unofficialDays;
+        $data->allowsLateTimes = $onlineRound->unofficialDays > 0;
+        $data->unofficialDays = $onlineRound->unofficialDays > 0 ? $onlineRound->unofficialDays : OnlineRound::VENUE_UNOFFICIAL_DAYS;
 
         return $data;
     }

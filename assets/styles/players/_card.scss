@@ -309,6 +309,12 @@
         line-height: 1.35;
         font-variant-numeric: tabular-nums;
         overflow-wrap: anywhere;
+
+        // The feed's compact time ("17 h", "Tue", "8 Dec") as a number of the tile: one line, so the tiles keep their height
+        .hf-when {
+            color: inherit;
+            font-size: inherit;
+        }
     }
 }
 

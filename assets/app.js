@@ -29,11 +29,11 @@ import './styles/live_refresh.scss';
 import './bootstrap';
 
 // Bootstrap - selective JS imports via named exports (tree-shakes unused components)
-import { Modal, Dropdown, Collapse, Tab, Toast } from 'bootstrap';
+import { Modal, Dropdown, Collapse, Tab } from 'bootstrap';
 import 'bootstrap-icons/font/bootstrap-icons.min.css';
 
 // Expose on window.bootstrap for controllers that use bootstrap.Modal etc.
-window.bootstrap = { Modal, Dropdown, Collapse, Tab, Toast };
+window.bootstrap = { Modal, Dropdown, Collapse, Tab };
 
 import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
@@ -144,7 +144,7 @@ installStaleScrollLockRelease(document, window);
 // Bootstrap instances left on the page that went (a dropdown or collapse opened through its data API, a modal nobody
 // disposed) and Chromium's hold on responsive pictures kept that whole <body> alive for the document's life - in the
 // apps one document per tab for the session (left_page_release.js)
-installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab, Toast]);
+installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab]);
 
 // A sideways swipe on a strip (Trending, Your events, chips) is not taken by Android's pull-to-refresh at the top of a
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers

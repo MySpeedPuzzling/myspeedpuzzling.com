@@ -6,3 +6,10 @@
 // Example of a variable override to change Cartzilla background color
 // Remove the "//" to comment it in and see it in action!
 // $body-bg: #12263F;
+
+// Buttons are round (docs/design-system/README.md "Buttons"). Not 50rem: up to 56 px of height it looks the same, and a
+// button whose words wrap, or a tall choice, keeps corners instead of turning into an egg.
+$btn-border-radius: 1.75rem;
+$btn-border-radius-sm: $btn-border-radius;
+$btn-border-radius-lg: $btn-border-radius;
+$btn-font-weight: 500;

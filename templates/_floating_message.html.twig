@@ -1,0 +1,27 @@
+{#
+    The one floating message of the site: dark, bottom centre, one at a time (DESIGN.md "The Message Rule"). The look is
+    assets/styles/_floating-message.scss; how long it stays and where it stands: assets/controllers/toast_controller.js.
+    From a Turbo Stream include _toast_stream.html.twig, from a script call say() of assets/floating_message.js.
+
+    Parameters:
+    - message
+    - type: 'success' (default), 'info', or 'warning' / 'danger' for trouble (read out at once)
+    - link_url, link_label, link_frame: the one action as a link (link_frame: the Turbo frame it opens in)
+    - action: the one action as markup of the caller instead (`{% set action %}<form>…{% endset %}`): Undo. With a link too
+      (the puzzle page's "Add details") the link stands before it
+#}
+{% set kind = {success: 'done', primary: 'done', info: 'info', warning: 'trouble', danger: 'trouble', error: 'trouble'}[type|default('success')] ?? 'info' %}
+{% set has_link = link_url|default(null) is not null %}
+{% set has_undo = action|default(null) is not null %}
+{% set has_action = has_link or has_undo %}
+<div class="floating-message is-{{ kind }}{{ (has_action and message|length > 55) or (has_link and has_undo) ? ' is-long' }}" data-kind="{{ kind }}"{% if kind == 'trouble' %} role="alert"{% endif %} data-toast-target="message">
+    {% if kind == 'info' %}{{ own_icon('info', 'line', 'floating-message-icon') }}{% else %}<i class="floating-message-icon bi {{ kind == 'done' ? 'bi-check-lg' : 'bi-exclamation-triangle' }}" aria-hidden="true"></i>{% endif %}
+
+    <p class="floating-message-text" data-floating-message-text>{{ message }}</p>
+    {% if has_action %}
+        <div class="floating-message-action" data-floating-message-action>
+            {% if has_link %}<a href="{{ link_url }}" data-action="toast#used"{% if link_frame|default(null) %} data-turbo-frame="{{ link_frame }}" rel="nofollow"{% endif %}>{{ link_label }}</a>{% endif %}{{ has_undo ? action }}
+
+        </div>
+    {% endif %}
+</div>

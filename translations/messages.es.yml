@@ -84,7 +84,7 @@
 "puzzle_available": "disponible para préstamo"
 "puzzle_not_available": "no disponible"
 "add_solving": "Añadir resolución"
-"start_solving": "Comenzar a resolver"
+"start_solving": "Cronómetro"
 "show_times": "Mostrar tiempos"
 "fastest_time_short": "Mejor: %time%"
 "average_time_short": "Prom: %time%"
@@ -1361,7 +1361,7 @@ competition_referees:
   "answer_edit_or_delete_time": "<p>En la sección <a href=\"%link%\">Mi Perfil</a>, junto a cada tiempo ingresado, encontrarás un enlace para editar (el enlace parece un icono de lápiz <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>En la página de edición, en la parte inferior, hay un <a class=\"btn btn-sm btn-outline-danger mx-2\">botón mágico</a> que de una vez por todas elimina el registro de toda la internet.</p>\n<p class=\"mb-0 mt-3\">Los tiempos en pareja y en equipo pueden ser editados por todos los puzzleros registrados del grupo, no solo por quien los ingresó. Eliminarlos sigue correspondiendo al puzzlero que ingresó el tiempo.</p>\n"
   "question_physical_puzzles": "¿Se arma el rompecabezas en línea en la web?"
   "answer_physical_puzzles": "<p>No, MySpeedPuzzling no es un juego en línea. Armas tus propios rompecabezas reales en casa (o donde quieras) y aquí solo registras cuánto tiempo te llevó.</p>\n<p>Puedes medir el tiempo con nuestro cronómetro directamente en la web, o con tu propio cronómetro e ingresar el tiempo manualmente después, incluso para rompecabezas que armaste en el pasado.</p>\n<p class=\"mb-0\">El cronómetro y el registro de tiempos son gratuitos, solo necesitas iniciar sesión. No hace falta ser miembro: la membresía solo desbloquea funciones extra, como estadísticas detalladas.</p>\n"
-  "question_button_start_solving": "¿Qué hace el botón <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Comenzar a Resolver</a>?"
+  "question_button_start_solving": "¿Qué hace el botón <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Cronómetro</a>?"
   "answer_button_start_solving": "<p class=\"mb-0\">Abre el cronómetro para los rompecabezas seleccionados. Inícialo cuando empieces a armar tu rompecabezas real en casa y, al terminar, guarda el tiempo en tu perfil. El rompecabezas no se arma en la web.</p>\n"
   "question_button_add_my_time": "¿Qué hace el botón <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> Añadir Mi Tiempo</a>?"
   "answer_button_add_my_time": "<p class=\"mb-0\">Abre añadir tu tiempo a rompecabezas seleccionados - adecuado si usas tu propio cronómetro y acabas de terminar de armar. Si armaste en el pasado y quieres registrar el tiempo, tienes la opción de especificar también la fecha en que armaste.</p>\n"
@@ -3837,10 +3837,10 @@ badges:
   "no_puzzles": "No hay puzzles en esta colección"
   "no_puzzles_description": "Esta colección está vacía. ¡Añade algunos puzzles para empezar!"
   "private_page":
-    "title": "Colección privada"
-    "message": "La colección de %name% es privada y no se puede ver."
-  "private_collection": "Colección privada"
-  "private_collection_message": "La colección \"%collection%\" de %player% es privada y no se puede ver."
+    "title": "Esta lista es privada"
+    "message": "%name% no la muestra a los demás."
+    "to_profile": "Ir al perfil"
+  "private_collection": "Esta colección es privada"
   "public": "Pública"
   "remove": "Eliminar"
   "remove_from": "Eliminar de %collection%"
@@ -3941,8 +3941,7 @@ badges:
   "meta":
     "title": "Puzzles sin resolver"
   "name": "Puzzles sin resolver"
-  "private": "Puzzles sin resolver privados"
-  "private_message": "La lista de puzzles sin resolver \"%collection%\" de %player% es privada y no se puede ver."
+  "private": "Esta lista de puzzles sin resolver es privada"
   "title": "Puzzles sin resolver"
   "title_other": "Puzzles sin resolver de %name%"
 "wish_list":
@@ -3973,8 +3972,7 @@ badges:
     "added": "El puzzle fue añadido a tu lista de deseos."
     "removed": "El puzzle fue eliminado de tu lista de deseos."
     "login_required": "Debes iniciar sesión para gestionar tu lista de deseos."
-  "private": "Lista de Deseos Privada"
-  "private_message": "La lista de deseos de %player% es privada y no se puede ver."
+  "private": "Esta lista de deseos es privada"
   "on_wishlist": "En la Lista de Deseos"
   "add":
     "title": "Añadir a Lista de Deseos"
@@ -4254,8 +4252,7 @@ badges:
   "description": "Todos los puzzles que has completado"
   "description_other": "Todos los puzzles que %name% ha completado"
   "items_count": "%count% puzzles"
-  "private": "Puzzles Resueltos Privados"
-  "private_message": "La lista de puzzles resueltos \"%collection%\" de %player% es privada y no se puede ver."
+  "private": "Esta lista de puzzles resueltos es privada"
   "empty":
     "title": "Sin puzzles resueltos"
     "message": "¡Empieza a resolver puzzles para verlos aquí!"
@@ -12410,12 +12407,13 @@ online_rounds:
             enabled: "Publicar los resultados solos al final"
             help: "Solo con resultados automáticos. La ronda publica sus resultados oficiales en cuanto se acaba el tiempo y ningún resultado te espera, como muy tarde 30 minutos después del final. Un resultado que todavía espere aparece en cuanto lo confirmes. Si retiras la publicación, la ronda no vuelve a publicarlos sola."
         unofficial_days:
-            title: "Enviar un tiempo después"
+            title: "Tiempos tardíos"
             is_off: "Desactivado"
             is_on: "{0}Desactivado|{1}Durante 1 día después de la ronda|]1,Inf[Durante %count% días después de la ronda"
-            label: "Días para enviar un tiempo después de la ronda"
-            help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados. 0 = desactivado."
-            help_no_venue: "Para organizaciones con una sala en línea: quien no pudo estar en la ronda en directo envía allí su tiempo. 0 = desactivado."
+            enabled: "Permitir tiempos tardíos"
+            label: "Cuántos días después de la ronda"
+            help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña, también cuando la entrada ya está cerrada. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados."
+            help_no_venue: "Para organizaciones con una sala en línea: quien no pudo estar en la ronda en directo envía allí su tiempo."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -21860,9 +21858,8 @@ gallery:
         report_without_account: "¿Sales en una foto y no tienes cuenta? Escribe a %email%."
     link_gone:
         title: "Este enlace no funciona"
-        text: "Quien lo compartió puede haberlo renovado o haber dejado de compartirlo."
-        sign_in: "Si alguien te lo envió, inicia sesión"
-        home: "Ir a MySpeedPuzzling"
+        text: "Quizá quien lo compartió ha dejado de compartirlo."
+        sign_in: "¿Lo han compartido contigo? Inicia sesión"
     card:
         photo_wall_title: "Fotos de puzzles"
         by: "de %player%"
@@ -24901,7 +24898,7 @@ online_venue:
         turn_on_note: "Empieza cerrada. Nadie ve nada hasta que la abras."
         door_title: "Entrada"
         door_open_help: "Abierta: la contraseña deja entrar a la gente."
-        door_closed_help: "Cerrada: ninguna contraseña deja entrar a nadie."
+        door_closed_help: "Cerrada: nadie nuevo puede entrar. Los tiempos tardíos siguen el ajuste de cada ronda."
         open_now: "Abrir la entrada"
         close: "Cerrar la entrada"
         address_title: "Dirección para compartir"
@@ -25428,7 +25425,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "Esta ronda no acepta tiempos ahora."
-        door: "Esa contraseña no abre nada ahora mismo."
+        door: "La contraseña no es correcta. Compruébala e inténtalo de nuevo."
         has_result: "Esta persona ya tiene un resultado en esta ronda - no hay nada que enviar."
         official_result_since: "Alguien de este resultado obtuvo un resultado oficial en esta ronda después de enviarlo, así que no se puede aceptar. Recházalo o déjalo en espera."
         already_sent: "Ya se envió un tiempo de esta persona en esta ronda."
@@ -26554,3 +26551,7 @@ puzzle_toggles:
     failed: "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
     owned_already: "Ya está en tu colección."
     borrowed_already: "Lo tienes prestado."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Ir a MySpeedPuzzling"

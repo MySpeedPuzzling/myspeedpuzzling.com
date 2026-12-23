@@ -143,14 +143,12 @@ $pf-goal-ink: #8a5a00;
     line-height: 1;
     cursor: pointer;
 
-    &[aria-pressed="true"],
-    &:has(input:checked) {
+    &[aria-pressed="true"] {
         background: $primary;
         color: $white;
     }
 
-    &:focus-visible,
-    &:has(input:focus-visible) {
+    &:focus-visible {
         outline: 2px solid $primary;
         outline-offset: 2px;
     }
@@ -785,10 +783,6 @@ a.pf-listing-name {
     width: 1px;
     height: 1px;
     opacity: 0;
-}
-
-.pf-seg-form .pf-seg-option {
-    position: relative;
 }
 
 .pf-form-group-fields {

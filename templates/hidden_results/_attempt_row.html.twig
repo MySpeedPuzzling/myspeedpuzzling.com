@@ -22,13 +22,14 @@
         </span>
         {% if row.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif %}
         {% if row.groupSize > 1 %}{{ include('_result_pill.html.twig', {kind: 'team', pair: row.groupSize == 2, label: row.groupSize == 2 ? 'ladder.duo'|trans : 'hidden_results.attempts.team_of'|trans({'%count%': row.groupSize})}) }}{% endif %}
-        <span class="badge bg-secondary" data-testid="my-hidden-attempt-badge">
+        {% set until_words %}
             {%- if row.roundId is not null -%}
-                {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+                {{- 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
             {%- else -%}
-                {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+                {{- 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
             {%- endif -%}
-        </span>
+        {% endset %}
+        {{ include('_label.html.twig', {kind: 'private', label: until_words, attributes: {'data-testid': 'my-hidden-attempt-badge'}}, with_context = false) }}
     </div>
 
     {% if standing is not null %}

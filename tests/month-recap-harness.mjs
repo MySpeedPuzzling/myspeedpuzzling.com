@@ -16,8 +16,8 @@ registerHooks({
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }
 
-        if (specifier === './reactions_controller.js') {
-            return { url: `data:text/javascript,${encodeURIComponent('export const showToast = (message, type) => globalThis.messages.push(`${type}: ${message}`);')}`, shortCircuit: true };
+        if (specifier === '../floating_message.js') {
+            return { url: `data:text/javascript,${encodeURIComponent('export const say = (message, type = "success") => globalThis.messages.push(`${type}: ${message}`);')}`, shortCircuit: true };
         }
 
         if (specifier === '@hotwired/hotwire-native-bridge') {
@@ -551,7 +551,7 @@ await inApp('cannotSave', { can: { saves: false } }, async () => {});
 // ---------- the card on Home
 const card = async (inside, options = {}) => {
     await open(facts(1), options);
-    w.document.body.innerHTML = `<div class="month-card" data-controller="month-card" data-month-card-month-value="2026-12" data-month-card-url-value="/hidden" data-month-card-token-value="token" data-month-card-hidden-text-value="hidden" data-month-card-failed-text-value="failed" data-month-card-close-text-value="close" data-action="turbo:frame-missing->month-card#without"><a href="/month">Title</a><turbo-frame>${inside}</turbo-frame><button data-action="month-card#hide"></button></div>`;
+    w.document.body.innerHTML = `<div class="month-card" data-controller="month-card" data-month-card-month-value="2026-12" data-month-card-url-value="/hidden" data-month-card-token-value="token" data-month-card-hidden-text-value="hidden" data-month-card-failed-text-value="failed" data-action="turbo:frame-missing->month-card#without"><a href="/month">Title</a><turbo-frame>${inside}</turbo-frame><button data-action="month-card#hide"></button></div>`;
     await pass(0);
 };
 const letters = (pictures, colours) => `<canvas data-month-card-target="letters" data-word="MAY" data-pictures='${JSON.stringify(pictures)}' data-colours="${colours}"></canvas>`;

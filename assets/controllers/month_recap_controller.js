@@ -7,7 +7,7 @@ import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemB
 import * as engine from '../result_picture/engine.js';
 import { tellMonthShared } from '../result_picture/joined.js';
 import { zip } from '../result_picture/zip.js';
-import { showToast } from './reactions_controller.js';
+import { say } from '../floating_message.js';
 
 /**
  * The month recap's editor (templates/month_recap/editor.html.twig, docs/features/month-recap.md "The editor"): a ready set
@@ -1267,6 +1267,6 @@ export default class extends Controller {
     }
 
     toast(message, type = 'success') {
-        showToast(message, type, this.textsValue.close);
+        say(message, type);
     }
 }

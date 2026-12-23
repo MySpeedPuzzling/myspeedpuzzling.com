@@ -84,7 +84,7 @@
 "puzzle_available": "貸出可能"
 "puzzle_not_available": "貸出不可"
 "add_solving": "記録を追加"
-"start_solving": "解き始める"
+"start_solving": "ストップウォッチ"
 "show_times": "タイム表示"
 "fastest_time_short": "最速: %time%"
 "average_time_short": "平均: %time%"
@@ -1291,7 +1291,7 @@ competition_referees:
   "answer_edit_or_delete_time": "<p><a href=\"%link%\">マイプロフィール</a>セクションで、入力された各タイムの横に編集リンクがあります（リンクは鉛筆アイコンのようになっています <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>）。</p>\n<p>編集ページの一番下に、インターネット全体からその記録を永久に削除する<a class=\"btn btn-sm btn-outline-danger mx-2\">マジックボタン</a>があります。</p>\n<p class=\"mb-0 mt-3\">ペアやチームのタイムは、入力した本人だけでなく、グループ内の登録済みパズラー全員が編集できます。削除できるのは、タイムを入力したパズラーのみです。</p>\n"
   "question_physical_puzzles": "サイト上でオンラインでパズルを組むのですか？"
   "answer_physical_puzzles": "<p>いいえ、MySpeedPuzzlingはオンラインのパズルゲームではありません。ご自宅など好きな場所でお手持ちの本物のパズルを組み、かかった時間をこのサイトに記録します。</p>\n<p>時間はサイトのストップウォッチで計ることも、ご自身のタイマーで計って後から手動で入力することもできます。過去に組んだパズルのタイムも入力できます。</p>\n<p class=\"mb-0\">ストップウォッチとタイムの記録は無料で、ログインするだけで使えます。メンバーシップは不要です。メンバーシップは詳細な統計などの追加機能を利用するためのものです。</p>\n"
-  "question_button_start_solving": "<a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> 解き始める</a>ボタンは何をしますか？"
+  "question_button_start_solving": "<a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> ストップウォッチ</a>ボタンは何をしますか？"
   "answer_button_start_solving": "<p class=\"mb-0\">選択したパズルのストップウォッチを開きます。ご自宅で本物のパズルを組み始めるときにスタートし、完成したらタイムをプロフィールに保存してください。パズル自体をサイト上で組むわけではありません。</p>\n"
   "question_button_add_my_time": "<a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> マイタイム追加</a>ボタンは何をしますか？"
   "answer_button_add_my_time": "<p class=\"mb-0\">選択したパズルにタイムを追加する画面を開きます - 独自のストップウォッチを使用し、組み立てを終えたばかりの場合に適しています。過去に組み立てて、タイムを記録したい場合は、組み立てた日付も指定するオプションがあります。</p>\n"
@@ -3824,10 +3824,10 @@ badges:
   "no_puzzles": "このコレクションにパズルはありません"
   "no_puzzles_description": "このコレクションは空です。パズルを追加して始めましょう！"
   "private_page":
-    "title": "プライベートコレクション"
-    "message": "%name%のコレクションは非公開のため、閲覧できません。"
-  "private_collection": "非公開コレクション"
-  "private_collection_message": "%player%のコレクション「%collection%」は非公開で表示できません。"
+    "title": "このリストは非公開です"
+    "message": "%name%さんはほかの人に公開していません。"
+    "to_profile": "プロフィールへ"
+  "private_collection": "このコレクションは非公開です"
   "private": "プライベート"
   "public": "公開"
   "change_to_public_hint": "共有するには公開に変更"
@@ -3930,8 +3930,7 @@ badges:
   "meta":
     "title": "未完成のパズル"
   "name": "未完成のパズル"
-  "private": "非公開の未完成パズル"
-  "private_message": "%player%の未完成パズルリスト「%collection%」は非公開のため閲覧できません。"
+  "private": "この未完成パズルリストは非公開です"
   "title": "未完成のパズル"
   "title_other": "%name%の未完成のパズル"
 "wish_list":
@@ -3968,8 +3967,7 @@ badges:
   "meta":
     "title": "ウィッシュリスト"
   "name": "ウィッシュリスト"
-  "private": "非公開ウィッシュリスト"
-  "private_message": "%player%のウィッシュリストは非公開のため閲覧できません。"
+  "private": "このウィッシュリストは非公開です"
   "on_wishlist": "ウィッシュリストに登録済み"
   "remove":
     "button": "ウィッシュリストから削除"
@@ -4246,8 +4244,7 @@ badges:
   "meta":
     "title": "完成パズル"
   "name": "完成パズル"
-  "private": "非公開の完成パズル"
-  "private_message": "%player%の完成パズルリスト「%collection%」は非公開のため閲覧できません。"
+  "private": "この完成パズルリストは非公開です"
   "title": "完成パズル"
   "title_other": "%name%の完成パズル"
 "status":
@@ -12401,12 +12398,13 @@ online_rounds:
             enabled: "終了時に結果を自動で公開する"
             help: "自動記録の結果のみ。時間が終わり、あなたの確認を待つ結果がなくなった時点で、ラウンドは公式結果を公開します（遅くとも終了から30分後）。その時点でまだ待っている結果は、あなたが確認するとすぐに表示されます。公開を取り消した場合、ラウンドが自動で再び公開することはありません。"
         unofficial_days:
-            title: "後からのタイム送信"
+            title: "後からのタイム"
             is_off: "オフ"
             is_on: "{0}オフ|]0,Inf[ラウンド後%count%日間"
-            label: "ラウンド後にタイムを送信できる日数"
-            help: "ライブのラウンドに参加できなかった人は、パスコードを使って会場ページからタイムを送信できます。結果デスクで承認すると、公式結果とは別に表示されます（順位は付きません）。0 = オフ。"
-            help_no_venue: "オンライン会場のある団体向けです。ライブのラウンドに参加できなかった人は、そこからタイムを送信できます。0 = オフ。"
+            enabled: "後からのタイムを受け付ける"
+            label: "ラウンド後の受付日数"
+            help: "ライブのラウンドに参加できなかった人は、パスコードを使って会場ページからタイムを送信できます（入場を閉じた後も送信できます）。結果デスクで承認すると、公式結果とは別に表示されます（順位は付きません）。"
+            help_no_venue: "オンライン会場のある団体向けです。ライブのラウンドに参加できなかった人は、そこからタイムを送信できます。"
         live_note: "参加者の開いているスマートフォンには、数秒以内に変更が反映されます。"
         save: "設定を保存"
         reference:
@@ -21821,9 +21819,8 @@ gallery:
         report_without_account: "写真に写っていてアカウントをお持ちでない方は、%email% までご連絡ください。"
     link_gone:
         title: "このリンクは使えません"
-        text: "共有した人がリンクを再発行したか、共有を停止した可能性があります。"
-        sign_in: "誰かから共有された場合は、ログインしてください"
-        home: "MySpeedPuzzlingへ"
+        text: "共有した人が共有を停止した可能性があります。"
+        sign_in: "共有された方はログインしてください"
     card:
         photo_wall_title: "パズル写真"
         by: "投稿者: %player%"
@@ -24862,7 +24859,7 @@ online_venue:
         turn_on_note: "最初は閉じています。開くまで誰にも何も見えません。"
         door_title: "入場"
         door_open_help: "開いています: 合言葉で入場できます。"
-        door_closed_help: "閉じています: どの合言葉でも入場できません。"
+        door_closed_help: "閉じています: 新しく入場できる人はいません。後からのタイムは各ラウンドの設定に従います。"
         open_now: "入場を開く"
         close: "入場を閉じる"
         address_title: "共有するアドレス"
@@ -25389,7 +25386,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "このラウンドは現在タイムを受け付けていません。"
-        door: "そのパスコードでは現在何も開けません。"
+        door: "パスコードが違います。確認してもう一度お試しください。"
         has_result: "この人にはこのラウンドの結果がすでに記録されています。送信するものはありません。"
         official_result_since: "この結果の誰かが、送信後にこのラウンドの公式結果を得ました。承認できません。却下するか、待機のままにしてください。"
         already_sent: "この人のこのラウンドのタイムはすでに送信されています。"
@@ -26515,3 +26512,7 @@ puzzle_toggles:
     failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
     owned_already: "すでにコレクションにあります。"
     borrowed_already: "借りているパズルです。"
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "MySpeedPuzzlingへ"

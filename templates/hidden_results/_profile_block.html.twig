@@ -29,18 +29,19 @@
                         {% if not row.isTracker %}
                             <div class="fs-sm text-muted">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>
                         {% endif %}
-                        <span class="badge bg-secondary mt-1" data-testid="hidden-result-badge">
-                            {# A secret round puzzle the viewer sees: shown no earlier than its reveal (docs/features/hidden-results.md §8) #}
-                            {% if row.waitsForReveal %}
-                                {{ row.revealsAt is not null
+                        {% set until_words %}
+                            {#- A secret round puzzle the viewer sees: shown no earlier than its reveal (docs/features/hidden-results.md §8) -#}
+                            {%- if row.waitsForReveal -%}
+                                {{- row.revealsAt is not null
                                     ? 'hidden_results.block.until_reveal'|trans({'%moment%': hidden_until_moment(row.revealsAt, row.revealTimezone)})
-                                    : 'hidden_results.block.until_reveal_manual'|trans }}
-                            {% elseif row.roundId is not null %}
-                                {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
-                            {% else %}
-                                {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
-                            {% endif %}
-                        </span>
+                                    : 'hidden_results.block.until_reveal_manual'|trans -}}
+                            {%- elseif row.roundId is not null -%}
+                                {{- 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
+                            {%- else -%}
+                                {{- 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
+                            {%- endif -%}
+                        {% endset %}
+                        {{ include('_label.html.twig', {kind: 'private', label: until_words, class: 'mt-1', attributes: {'data-testid': 'hidden-result-badge'}}, with_context = false) }}
                         {% if row.needsAttention %}
                             <div class="alert alert-warning fs-sm py-2 mt-2 mb-0" data-testid="hidden-result-needs-attention">
                                 {{ (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans }}

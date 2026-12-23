@@ -1,13 +1,17 @@
-{#- Days for sending in an unofficial result after the round (docs/features/online-competitions/venue-parts.md §5) - a
-    line of the Online timing settings card; 0 = the venue's "Send your time" never offers the round. Expects the
-    settings form's context (form, key, refused) -#}
+{#- "Late times" (docs/features/online-competitions/venue-parts.md §5 "As built: late times") - a line of the Online
+    timing settings card: "Allow late times" and, while allowed, for how many days after the round (No = 0 days, the
+    venue's "Send your time" never offers the round). Closing check-in does not stop them. Expects the settings form's
+    context (form, key, refused) -#}
 {% set unofficial_days = form.unofficialDays.vars.value %}
+{% set allowed = form.allowsLateTimes.vars.checked %}
 {% set unofficial_days_options %}
     <fieldset>
         <legend class="visually-hidden">{{ (key ~ 'unofficial_days.title')|trans }}</legend>
-        {{ form_row(form.unofficialDays) }}
+        {{ form_row(form.allowsLateTimes) }}{{ form_widget(form.lateTimesSwitchShown) }}
+        {# Hidden while No (online_round_settings_controller.js), never disabled: the closed lines are posted too #}
+        {{ form_row(form.unofficialDays, {row_attr: {'data-online-round-settings-target': 'lateTimesDays', hidden: not allowed and form.unofficialDays.vars.valid}}) }}
     </fieldset>
 {% endset %}
-{% embed 'organizer/_edit_row.html.twig' with {id: 'setting-unofficial-days', locked: false, title: (key ~ 'unofficial_days.title')|trans, value: (unofficial_days is same as(0) or unofficial_days == '0' ? (key ~ 'unofficial_days.is_off')|trans : (key ~ 'unofficial_days.is_on')|trans({'%count%': unofficial_days})), open: refused and not form.unofficialDays.vars.valid} %}
+{% embed 'organizer/_edit_row.html.twig' with {id: 'setting-unofficial-days', locked: false, title: (key ~ 'unofficial_days.title')|trans, value: (not allowed or unofficial_days is same as(0) or unofficial_days == '0' ? (key ~ 'unofficial_days.is_off')|trans : (key ~ 'unofficial_days.is_on')|trans({'%count%': unofficial_days})), open: refused and (not form.unofficialDays.vars.valid or not form.allowsLateTimes.vars.valid)} %}
     {% block panel %}{{ unofficial_days_options }}{% endblock %}
 {% endembed %}

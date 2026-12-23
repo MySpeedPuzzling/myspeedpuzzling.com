@@ -16,7 +16,6 @@
      data-month-card-token-value="{{ csrf_token('month_recap') }}"
      data-month-card-hidden-text-value="{{ 'month_recap.card.hidden'|trans }}"
      data-month-card-failed-text-value="{{ 'share_card.action_failed'|trans }}"
-     data-month-card-close-text-value="{{ 'forms.close'|trans }}"
      data-action="turbo:frame-missing->month-card#without">
     <div class="month-card__in">
         <a href="{{ path('month_recap', {month: card.month}) }}" class="month-card__title stretched-link">{{ 'month_recap.card.title'|trans({'%month%': card.name}) }}</a>

@@ -32,8 +32,7 @@
      data-reactions-counts-url-value="{{ path('result_social_counts') }}"
      data-reactions-token-value="{{ csrf_token('result_social') }}"
      data-reactions-time-value="{{ tid }}"
-     data-reactions-failed-value="{{ 'reactions.failed'|trans }}"
-     data-reactions-close-value="{{ 'forms.close'|trans }}"{% endif %}
+     data-reactions-failed-value="{{ 'reactions.failed'|trans }}"{% endif %}
      data-rx-time="{{ tid }}"
      {% if mode != 'react' %}data-controller="reactions-refresh" data-reactions-refresh-counts-url-value="{{ path('result_social_counts') }}"{% endif %}>
     {%- if mode == 'react' -%}

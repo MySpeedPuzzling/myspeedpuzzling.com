@@ -2176,7 +2176,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Sheet skeleton dropped (the spinner only shows after 150 ms and the sheet renders fast); revisit if phones show it often
 - [ ] The P1 badge cabinet stays a possible later "trophy room" view on the same data (decided not now, §1)
 - [ ] Site-wide contrast: the coral `#fe696a` on white is 2.8:1 - the leaderboard table header (white on coral, from #222),
-      plain links and `.btn-outline-primary`. The new progression controls use the coral ink `#c7393b` (5.2:1); the site-wide
+      and plain links (the second button has dark words since the design rollout). The new progression controls use the coral ink `#c7393b` (5.2:1); the site-wide
       fix is a brand decision (QA 2026-10-11)
 - [ ] MSP Rating on the recap (asked 2026-10-11): only an estimate is possible (batch every 15 min, no rating history,
       the place depends on everyone's times) - cheapest honest version first: "This result doesn't count toward MSP

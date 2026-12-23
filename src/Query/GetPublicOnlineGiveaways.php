@@ -20,7 +20,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  *   never; a giveaway nobody won yet neither;
  * - the winners not replaced, in the order of their turns: the prize they chose (null = still choosing), the name the
  *   official results show (the organiser's name of the row); a profile link only for a linked player the viewer may see
- *   (PrivateProfileAccess - a private one keeps the organiser's name and nothing of the profile);
+ *   (PrivateProfileAccess - a private one keeps the organiser's name and nothing of the profile); the player card only
+ *   when the link is proven, like in "Who's going" (ParticipantLinkProven);
  * - a winner hidden from the viewer (HiddenPlayers, blocks either way) is left out, the others keep their place;
  * - no prize value, no address, no e-mail.
  */
@@ -46,6 +47,8 @@ readonly final class GetPublicOnlineGiveaways
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
         $hidden = $this->hiddenPlayers->sqlExclude('cp.player_id');
+        $isOnline = EventIsOnline::sql('c', 'cs');
+        $proven = ParticipantLinkProven::sql('cp');
         $namesShown = GetPublicParticipantNames::sqlColumn('c');
         $query = <<<SQL
 SELECT
@@ -56,6 +59,7 @@ SELECT
     w.id::text AS winner_id,
     cp.name AS winner_name,
     CASE WHEN p.id IS NOT NULL AND {$isPrivate} = false THEN p.id::text END AS player_id,
+    (NOT COALESCE({$isOnline}, false) OR {$proven}) AS opens_player_card,
     prize.label AS prize_label
 FROM online_giveaway g
 INNER JOIN competition c ON c.id = g.competition_id
@@ -73,7 +77,7 @@ WHERE g.competition_id = :competitionId
 ORDER BY g.created_at, g.id, w.turn, w.draw_order
 SQL;
 
-        /** @var list<array{giveaway_id: string, title: string, names_shown: null|string, organization_name: null|string, winner_name: string, player_id: null|string, prize_label: null|string}> $rows */
+        /** @var list<array{giveaway_id: string, title: string, names_shown: null|string, organization_name: null|string, winner_name: string, player_id: null|string, opens_player_card: bool, prize_label: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, ['competitionId' => strtolower($competitionId)]);
         $giveaways = [];
         $winners = [];
@@ -90,6 +94,7 @@ SQL;
             $winners[$id][] = new PublicOnlineGiveawayWinner(
                 name: $names->name($row['winner_name']),
                 playerId: is_string($row['player_id']) ? $row['player_id'] : null,
+                opensPlayerCard: is_string($row['player_id']) && $row['opens_player_card'],
                 prize: is_string($row['prize_label']) ? $row['prize_label'] : null,
             );
         }

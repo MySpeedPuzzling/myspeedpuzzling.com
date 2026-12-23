@@ -78,42 +78,6 @@ $cmp-b-tint: #eef0fb;
     }
 }
 
-// --- Kind switch ------------------------------------------------------------------------------------------------------
-
-.cmp-kind-switch {
-    max-width: 440px;
-    margin-bottom: .75rem;
-
-    .copuzzler-switch__option {
-        min-height: 52px;
-        cursor: pointer;
-
-        &[aria-pressed="true"] {
-            background: rgba($primary, .08);
-            color: $primary;
-            font-weight: 600;
-        }
-    }
-
-    &__count {
-        display: inline-block;
-        min-width: 1.25rem;
-        margin-left: .125rem;
-        padding: 0 .3rem;
-        border-radius: 999px;
-        background: $gray-200;
-        color: $gray-700;
-        font-size: .75rem;
-        font-weight: 500;
-        line-height: 1.25rem;
-    }
-
-    [aria-pressed="true"] &__count {
-        background: rgba($primary, .15);
-        color: darken($primary, 18%);
-    }
-}
-
 // --- Avatars ----------------------------------------------------------------------------------------------------------
 
 .cmp-avatar {
@@ -816,24 +780,6 @@ $cmp-bleed: 1rem;
 
 .cmp-listhead__count {
     min-width: 0;
-}
-
-// Table first, then Cards - icon + label, one line at 320 px in every locale (widest: es "Tabla" + "Tarjetas")
-.cmp-view-switch {
-    flex: 0 0 auto;
-
-    .btn {
-        gap: .3125rem;
-        min-height: 36px;
-        padding: .25rem .625rem;
-        font-size: .8125rem;
-        white-space: nowrap;
-    }
-
-    svg {
-        width: 14px;
-        height: 14px;
-    }
 }
 
 // What every time is ("their best" / "their first try") + tap for all tries

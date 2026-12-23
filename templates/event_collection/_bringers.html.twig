@@ -8,7 +8,7 @@
     {%- for bringer in shown -%}
         {%- if bringer.isMine -%}<strong>{{ 'event_collection.you'|trans }}</strong>
         {%- elseif bringer.isMasked -%}<span data-masked-bringer>{{ 'secret_puzzler_name'|trans }}</span>
-        {%- else -%}<a href="{{ path('player_profile', {playerId: bringer.playerId}) }}">{{ player_display_name(bringer.playerName, bringer.playerCode) }}</a>
+        {%- else -%}<a href="{{ path('player_profile', {playerId: bringer.playerId}) }}"{{ player_card(bringer.playerId, hidden: bringer.isMasked) }}>{{ player_display_name(bringer.playerName, bringer.playerCode) }}</a>
         {%- endif -%}
         {%- if not loop.last %}, {% endif -%}
     {%- endfor -%}

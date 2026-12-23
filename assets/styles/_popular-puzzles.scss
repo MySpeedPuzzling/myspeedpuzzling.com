@@ -60,96 +60,10 @@ $popular-hairline: #eef1f5;
     margin-left: auto;
 }
 
-// Web: a Bootstrap button group (btn-group btn-group-sm + btn-outline-primary) - one line at 360 px in every locale
-.popular-switch-web {
-    flex-wrap: nowrap;
-
-    .popular-switch-option {
-        white-space: nowrap;
-    }
-}
-
-// iOS: a segmented control (HIG) - one track the width of the page under the heading, the picked segment raised
-.popular-switch-ios {
-    display: flex;
-    flex: 1 0 100%;
-    padding: 2px;
-    border-radius: 9px;
-    background: rgba(118, 118, 128, .12);
-
-    .popular-switch-option {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: .3125rem .5rem;
-        border-radius: 7px;
-        color: $gray-900;
-        font-size: .8125rem;
-        font-weight: $font-weight-medium;
-        line-height: 1.25;
-        text-align: center;
-        text-decoration: none;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        -webkit-tap-highlight-color: transparent;
-        @include transition(background-color .2s ease, box-shadow .2s ease);
-
-        &.active {
-            background: $white;
-            box-shadow: 0 3px 8px rgba($black, .12), 0 3px 1px rgba($black, .04);
-            font-weight: $font-weight-semibold;
-        }
-    }
-}
-
-// Android: Material 3 single-select filter chips (32 dp, 8 dp corners; the picked one filled, with a check) in a row
-// that scrolls under the page's edges when the locale's labels do not fit
-.popular-switch-android {
-    display: flex;
-    flex: 1 0 100%;
-    gap: 8px;
-    margin: 0 -1rem;
-    padding: 0 1rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    .popular-switch-option {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        gap: 8px;
-        height: 32px;
-        padding: 0 16px;
-        border: 1px solid $gray-500;
-        border-radius: 8px;
-        color: $gray-800;
-        font-size: .875rem;
-        font-weight: $font-weight-medium;
-        text-decoration: none;
-        white-space: nowrap;
-        -webkit-tap-highlight-color: transparent;
-
-        &.active {
-            padding-left: 8px;
-            border-color: transparent;
-            background: mix($primary, $white, 18%);
-            color: mix($primary, $black, 35%);
-        }
-    }
-
-    .popular-switch-check {
-        display: none;
-        font-size: 18px;
-        line-height: 1;
-    }
-
-    .active .popular-switch-check {
-        display: inline-block;
+// The switch (_seg-switch.scss): beside "Popular" where both fit, else a line of its own
+.popular-switch {
+    @include media-breakpoint-down(md) {
+        flex: 1 1 auto;
     }
 }
 

@@ -23,7 +23,19 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 // ---- Page --------------------------------------------------------------------------------------------------------
 
+// The live entry page (templates/live_results, its styles are in the template) is read in a hall: the same darker coral
+.lr {
+    --btn-icon: #{$mng-coral-ink};
+
+    // The template keeps these buttons' words coral, so their line stays coral too
+    .btn-outline-primary {
+        --#{$prefix}btn-border-color: #{rgba($primary, .35)};
+    }
+}
+
 .mng {
+    --btn-icon: #{$mng-coral-ink};
+
     color: $mng-ink;
 
     h1,
@@ -45,9 +57,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     a:focus-visible,
     button:focus-visible,
     summary:focus-visible {
-        border-radius: .5rem;
         outline: 2px solid $mng-coral-ink;
         outline-offset: 2px;
+
+        // A button stays round
+        &:where(:not(.btn)) {
+            border-radius: .5rem;
+        }
     }
 
     // A finger needs 44 px, a mouse does not
@@ -69,36 +85,37 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         .ci {
             flex: none;
         }
+
+        // Its word is hidden here (.mng-btn-word): a circle
+        &:has(> .mng-btn-word) {
+            @include media-breakpoint-down(md) {
+                width: 2.75rem;
+                padding: 0;
+            }
+        }
     }
 
+    .btn-icon {
+        padding: 0;
+    }
+
+    // The two quiet buttons look here as on the whole site (components/_buttons.scss). Under the mouse the line of the grey
+    // one gets darker, and the one with the coral icon gets a pale coral instead of the full one
     .btn-outline-secondary {
-        border-color: $gray-400;
-        background: $white;
-        color: $mng-ink;
-
-        &:hover,
-        &:focus-visible,
-        &:active {
-            border-color: $gray-500;
-            background: $gray-200;
-            color: $mng-ink;
-        }
+        --#{$prefix}btn-hover-border-color: #{$gray-500};
+        --#{$prefix}btn-active-border-color: #{$gray-500};
     }
 
-    // The coral outline, darkened for its text (as on the events pages)
     .btn-outline-primary {
-        border-color: $mng-coral-ink;
-        background: $white;
+        // The keyboard's focus is the outline above, as on every control here
         box-shadow: none;
-        color: $mng-coral-ink;
 
-        &:hover,
-        &:focus-visible,
-        &:active {
-            border-color: $mng-coral-ink;
-            background: $mng-coral-soft;
-            color: $mng-coral-ink;
-        }
+        --#{$prefix}btn-hover-color: #{$mng-coral-ink};
+        --#{$prefix}btn-hover-bg: #{$mng-coral-soft};
+        --#{$prefix}btn-hover-border-color: #{$mng-coral-ink};
+        --#{$prefix}btn-active-color: #{$mng-coral-ink};
+        --#{$prefix}btn-active-bg: #{$mng-coral-soft};
+        --#{$prefix}btn-active-border-color: #{$mng-coral-ink};
     }
 
     // Bootstrap floats legends
@@ -1489,7 +1506,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         width: 2.75rem;
         height: 2.75rem;
         border: 1px solid $gray-400;
-        border-radius: .5rem;
+        border-radius: 50%;
         background: $white;
         color: $gray-700;
         font-size: 1.25rem;

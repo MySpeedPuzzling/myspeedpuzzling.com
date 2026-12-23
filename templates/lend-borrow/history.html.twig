@@ -67,17 +67,17 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {% if item.transferType.value == 'InitialLend' %}
-                                        <span class="badge bg-primary">{{ 'lend_borrow.history.type_initial_lend'|trans }}</span>
-                                    {% elseif item.transferType.value == 'Pass' %}
-                                        <span class="badge bg-info">{{ 'lend_borrow.history.type_pass'|trans }}</span>
-                                    {% elseif item.transferType.value == 'Return' %}
-                                        <span class="badge bg-success">{{ 'lend_borrow.history.type_return'|trans }}</span>
+                                    {% if item.transferType.value == 'initial_lend' %}
+                                        {{ include('_label.html.twig', {kind: 'lent', label: 'lend_borrow.history.type_initial_lend'|trans}, with_context = false) }}
+                                    {% elseif item.transferType.value == 'pass' %}
+                                        {{ include('_label.html.twig', {icon: 'bi-arrow-right', label: 'lend_borrow.history.type_pass'|trans}, with_context = false) }}
+                                    {% elseif item.transferType.value == 'return' %}
+                                        {{ include('_label.html.twig', {icon: 'bi-arrow-return-left', label: 'lend_borrow.history.type_return'|trans}, with_context = false) }}
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if item.fromPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.fromPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.fromPlayerId}) }}"{{ player_card(item.fromPlayerId, hidden: item.fromPlayerIsPrivate) }}>
                                             {{ item.fromPlayerName }}
                                         </a>
                                     {% elseif item.fromPlayerName %}
@@ -88,7 +88,7 @@
                                 </td>
                                 <td>
                                     {% if item.toPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.toPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.toPlayerId}) }}"{{ player_card(item.toPlayerId, hidden: item.toPlayerIsPrivate) }}>
                                             {{ item.toPlayerName }}
                                         </a>
                                     {% elseif item.toPlayerName %}
@@ -99,7 +99,7 @@
                                 </td>
                                 <td>
                                     {% if item.ownerPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.ownerPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.ownerPlayerId}) }}"{{ player_card(item.ownerPlayerId, hidden: item.ownerPlayerIsPrivate) }}>
                                             {{ item.ownerPlayerName }}
                                         </a>
                                     {% elseif item.ownerPlayerName %}

@@ -33,7 +33,7 @@
                     <span class="text-primary" data-testid="library-shared-with-you"><i class="bi bi-people" aria-hidden="true"></i> {{ 'collection_sharing.shared_with_you'|trans }}</span>
                 {% endif %}
                 {% if collection.belongsToOrganization %} · <span data-testid="library-collection-type">{{ collection.organizationName }}</span>{% endif %}
-                {% if is_default %}<span class="badge bg-primary rounded-pill fw-normal" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>{% endif %}
+                {% if is_default %}{{ include('_label.html.twig', {label: 'collections.default.badge'|trans, attributes: {'data-testid': 'default-collection-badge'}}, with_context = false) }}{% endif %}
             </span>
         {% endif %}
     </span>

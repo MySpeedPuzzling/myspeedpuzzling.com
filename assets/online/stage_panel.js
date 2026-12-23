@@ -453,6 +453,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const videoState = status === null ? null : {
             inHall: status.inHall === true,
             unreachable: status.unreachable === true,
+            // No part in the video here (a pair's phone that only follows): it never joins, so nothing is down
+            noPart: status.videoRole === false,
             // Live only: whose camera the hall has now - a puzzle camera that is not there takes no place in the grid
             ...(isLive ? { cameras: hallCameras(page) } : {}),
         };

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Component\PlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -36,7 +37,7 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
         $html = $component->render()->toString();
         self::assertSame(PlayerSolvedPuzzles::PAGE_SIZE, substr_count($html, 'data-controller="row-link"'));
         self::assertStringContainsString('Showing 50 of ' . $total, $html);
-        self::assertStringContainsString('(' . $total . ')', $html, 'The solo tab counts every puzzle');
+        self::assertSame('Solo ' . $total, new Crawler($html)->filter('.puzzle-category-types [data-live-category-param="solo"]')->text(), 'The solo tab counts every puzzle');
         self::assertStringContainsString('data-live-action-param="showMore"', $html);
 
         // Ranks are looked up for the rows on screen only - every shown timed solo row has one

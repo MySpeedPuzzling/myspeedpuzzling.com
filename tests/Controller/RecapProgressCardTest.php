@@ -71,7 +71,7 @@ final class RecapProgressCardTest extends WebTestCase
 
         // Counted - nothing polls any more, and the old blocks are gone
         self::assertCount(0, $crawler->filter('[data-poll]'));
-        self::assertCount(0, $crawler->filter('.xp-levelup-overlay, .toast'));
+        self::assertCount(0, $crawler->filter('.xp-levelup-overlay, #toast-container > *'));
         self::assertStringNotContainsString('Your Overall Progress', $crawler->text());
     }
 

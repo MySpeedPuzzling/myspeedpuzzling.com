@@ -86,7 +86,7 @@ puzzle_solved: "completed"
 puzzle_available: "available for loan"
 puzzle_not_available: "not available"
 add_solving: "Add solving"
-start_solving: "Start solving"
+start_solving: "Stopwatch"
 show_times: "Show times"
 fastest_time_short: "Top: %time%"
 average_time_short: "Avg: %time%"
@@ -1597,7 +1597,7 @@ faq:
         <p>You can time yourself with our stopwatch right on the website, or with your own timer and then enter the time by hand - even afterwards, for puzzles you solved in the past.</p>
         <p class="mb-0">The stopwatch and logging times are free, you only need to be signed in. No membership is needed - it only unlocks extras such as detailed statistics.</p>
 
-    question_button_start_solving: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-time"></i> Start Solving</a> button do?
+    question_button_start_solving: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-time"></i> Stopwatch</a> button do?
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
@@ -4442,8 +4442,7 @@ collections:
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
     select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
-    private_collection: "Private Collection"
-    private_collection_message: "The collection \"%collection%\" by %player% is private and cannot be viewed."
+    private_collection: "This collection is private"
     collection_not_found: "Collection not found"
     edit_system:
         title: "Edit Puzzle Collection"
@@ -4470,8 +4469,9 @@ collections:
     no_copy_target_message: "There are no other collections to copy this puzzle to. Create custom collections to organize your puzzles."
     comment_help: "Add an optional comment about this puzzle in your collection."
     private_page:
-        title: "Private Collection"
-        message: "The collection by %name% is private and cannot be viewed."
+        title: "This list is private"
+        message: "%name% doesn't show it to others."
+        to_profile: "Go to the profile"
     add_puzzle_form:
         title: "Add Puzzle to Collection"
         button: "Add Puzzle"
@@ -4560,8 +4560,7 @@ unsolved_puzzles:
         visibility_help: "Public unsolved puzzles list is visible to all users, private only to you."
     flash:
         updated: "Unsolved puzzles visibility was successfully updated."
-    private: "Private Unsolved Puzzles"
-    private_message: "The unsolved puzzles list \"%collection%\" by %player% is private and cannot be viewed."
+    private: "This list of unsolved puzzles is private"
 
 solved_puzzles:
     name: "Solved Puzzles"
@@ -4586,8 +4585,7 @@ solved_puzzles:
         visibility_help: "Public solved puzzles list is visible to all users, private only to you."
     flash:
         updated: "Solved puzzles visibility was successfully updated."
-    private: "Private Solved Puzzles"
-    private_message: "The solved puzzles list \"%collection%\" by %player% is private and cannot be viewed."
+    private: "This list of solved puzzles is private"
 
 wish_list:
     name: "Wish List"
@@ -4617,8 +4615,7 @@ wish_list:
         added: "Puzzle was added to your wish list."
         removed: "Puzzle was removed from your wish list."
         login_required: "You must be logged in to manage your wish list."
-    private: "Private Wish List"
-    private_message: "The wish list by %player% is private and cannot be viewed."
+    private: "This wish list is private"
     on_wishlist: "On Wish List"
     add:
         title: "Add to Wish List"
@@ -12656,12 +12653,13 @@ online_rounds:
             enabled: "Publish the results by itself at the end"
             help: "Only with automatic results. The round publishes its official results once its time is up and no result waits for you - at the latest 30 minutes after the end. A result still waiting then appears as soon as you confirm it. Once you unpublish them, the round never publishes them by itself again."
         unofficial_days:
-            title: "Sending in a time afterwards"
+            title: "Late times"
             is_off: "Off"
             is_on: "{0}Off|{1}For 1 day after the round|]1,Inf[For %count% days after the round"
-            label: "Days for sending in a time after the round"
-            help: "People who could not be at the live round send their time on your venue's page with the passcode. You accept them on the results desk; they are shown apart from the official results, never ranked. 0 = off."
-            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there. 0 = off."
+            enabled: "Allow late times"
+            label: "For how many days after the round"
+            help: "People who could not be at the live round send their time on your venue's page with the passcode, also once check-in is closed. You accept them on the results desk; they are shown apart from the official results, never ranked."
+            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:
@@ -22114,9 +22112,8 @@ gallery:
         report_without_account: "Are you in a photo and have no account? Write to %email%."
     link_gone:
         title: "This link doesn't work"
-        text: "The person who shared it may have reset it or stopped sharing."
-        sign_in: "If someone shared it with you, sign in"
-        home: "Go to MySpeedPuzzling"
+        text: "The person who shared it may have stopped sharing."
+        sign_in: "Shared with you? Sign in"
     card:
         photo_wall_title: "Puzzle photos"
         by: "by %player%"
@@ -25162,7 +25159,7 @@ online_venue:
         turn_on_note: "It starts closed. Nobody sees anything until you open it."
         door_title: "Check-in"
         door_open_help: "Open: the passcode lets people in."
-        door_closed_help: "Closed: no passcode lets anybody in."
+        door_closed_help: "Closed: nobody new can check in. Late times follow each round's setting."
         open_now: "Open check-in"
         close: "Close check-in"
         address_title: "Address to share"
@@ -25690,7 +25687,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "This round does not take times now."
-        door: "That passcode does not open anything right now."
+        door: "The passcode is wrong. Check it and try again."
         has_result: "A result of this round is already recorded for this person - there is nothing to send."
         official_result_since: "Somebody of this result got an official result in this round after sending it - it can't be accepted. Refuse it, or leave it waiting."
         already_sent: "A time for this person in this round has been sent already."
@@ -26816,3 +26813,7 @@ puzzle_toggles:
     failed: "That did not work. Please check your connection and try again."
     owned_already: "It is in your collection already."
     borrowed_already: "You have borrowed it."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Go to MySpeedPuzzling"

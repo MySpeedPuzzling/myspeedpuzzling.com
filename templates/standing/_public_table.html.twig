@@ -8,10 +8,10 @@
 #}
     <p class="small mb-1" data-standing-state>
         {% if table.provisional %}
-            <span class="badge bg-warning text-dark" data-standing-provisional>{{ 'public_standing.provisional'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'waiting', label: 'public_standing.provisional'|trans, attributes: {'data-standing-provisional': ''}}, with_context = false) }}
             <span class="text-muted">{{ 'public_standing.after_rounds'|trans({'%counted%': table.roundsCounted, '%count%': table.roundsTotal}) }}</span>
         {% else %}
-            <span class="badge bg-success" data-standing-final>{{ 'public_standing.final'|trans({'%count%': table.roundsTotal}) }}</span>
+            {{ include('_label.html.twig', {kind: 'done', label: 'public_standing.final'|trans({'%count%': table.roundsTotal}), attributes: {'data-standing-final': ''}}, with_context = false) }}
         {% endif %}
     </p>
     <p class="small text-muted mb-3" data-standing-rules>
@@ -63,7 +63,7 @@
                                         <span class="result-pill result-pill-neutral result-pill-wraps"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ public_row.teamName }}</span>
                                     {%- endif -%}
                                     {%- if not row.complete -%}
-                                        <span class="badge rounded-pill text-bg-light border" data-standing-incomplete>{{ 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsRequired}) }}</span>
+                                        {{ include('_label.html.twig', {label: 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsRequired}), attributes: {'data-standing-incomplete': ''}}, with_context = false) }}
                                     {%- endif -%}
                                 </div>
                             {% endif %}

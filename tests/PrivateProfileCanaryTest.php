@@ -623,6 +623,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $this->makeHerAnArtist();
 
         $this->assertOnlyTheFriendSees($browser, '/en/puzzle/artist/' . ArtistFixture::ARTIST_CLARA_SLUG, self::OWNER_NAME);
+        $browser->getCookieJar()->clear();
+        $this->assertOnlyTheFriendSees($browser, '/en/puzzle/artist/' . ArtistFixture::ARTIST_CLARA_SLUG, 'data-player-card="' . self::HER_CARD . '"');
     }
 
     public function testHerProfileLinksHerArtistPageForTheFriendOnly(): void
@@ -807,6 +809,57 @@ final class PrivateProfileCanaryTest extends WebTestCase
             'INSERT INTO artist_maintainer (id, artist_id, player_id, since) VALUES (:id, :artist, :player, ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'artist' => ArtistFixture::ARTIST_CLARA, 'player' => self::OWNER],
         );
+    }
+
+    /**
+     * Lists between two people - who borrowed, who bought, whose offer it is, who judges - name her to the other side all
+     * the same. Her card opens for her friend only; for anybody else the name stays the link it was.
+     */
+    public function testAListThatNamesHerAnywayOpensHerCardForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $event = CompetitionFixture::COMPETITION_WJPC_2024;
+        $database->executeStatement("INSERT INTO sell_swap_list_item (id, listing_type, condition, added_at, player_id, puzzle_id) VALUES (:id, 'swap', 'like_new', " . TestClock::SQL_NOW . ', :owner, :puzzle) ON CONFLICT DO NOTHING', ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_9000]);
+        $database->insert('competition_referee', ['id' => Uuid::uuid7()->toString(), 'added_at' => TestClock::sqlParameter(), 'competition_id' => $event, 'player_id' => self::OWNER]);
+
+        foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewerId) {
+            $database->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'transferred_at' => TestClock::sqlParameter(), 'transfer_type' => 'initial_lend', 'from_player_id' => $viewerId, 'to_player_id' => self::OWNER, 'owner_player_id' => $viewerId, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+            $database->insert('sold_swapped_item', ['id' => Uuid::uuid7()->toString(), 'listing_type' => 'sell', 'sold_at' => TestClock::sqlParameter(), 'seller_id' => $viewerId, 'buyer_player_id' => self::OWNER, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+            $database->executeStatement('INSERT INTO competition_maintainer (competition_id, player_id) VALUES (:event, :player) ON CONFLICT DO NOTHING', ['event' => $event, 'player' => $viewerId]);
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $viewerId);
+
+            foreach (
+                [
+                '/en/marketplace',
+                '/en/lend-borrow-history/' . $viewerId,
+                '/en/sold-swapped-history/' . $viewerId,
+                '/en/manage-event-referees/' . $event,
+                ] as $url
+            ) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString(self::OWNER_NAME, $content, "No canary: {$url} does not name her to {$who}.");
+
+                if ($who === 'friend') {
+                    self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $content, $url);
+                } else {
+                    self::assertStringNotContainsString(self::HER_CARD, $content, "{$url}: {$who} gets a card that opens for nobody but her friends.");
+                }
+            }
+        }
+
+        // The recap of a pair result names who was there
+        $browser->getCookieJar()->clear();
+        $this->assertCardOnlyForTheFriend($browser, '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_12);
+    }
+
+    private function assertCardOnlyForTheFriend(KernelBrowser $browser, string $url): void
+    {
+        foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewerId) {
+            TestingLogin::asPlayer($browser, $viewerId);
+            self::assertSame($who === 'friend', str_contains($this->get($browser, $url), 'data-player-card="' . self::HER_CARD . '"'), "{$url} for {$who}");
+        }
     }
 
     private function assertOnlyTheFriendSees(KernelBrowser $browser, string $url, string $needle): void
@@ -1046,7 +1099,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, self::FRIEND);
-        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+        $friends = $this->get($browser, $url);
+        self::assertStringContainsString(self::OWNER_NAME, $friends);
+        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $friends);
     }
 
     /**
@@ -1486,6 +1541,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::OWNER_NAME, $content);
         self::assertStringContainsString('Hidden Puzzler', $content);
         self::assertStringContainsString('#PLAYER2', $content);
+        self::assertStringNotContainsString(self::HER_CARD, $content);
     }
 
     /**
@@ -1510,7 +1566,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, self::FRIEND);
-        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/player-favorites/' . self::FRIEND));
+        $friends = $this->get($browser, '/en/player-favorites/' . self::FRIEND);
+        self::assertStringContainsString(self::OWNER_NAME, $friends);
+        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $friends);
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
     }
 
@@ -1648,6 +1706,56 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $content = $this->get($browser, $url);
             self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the homepage names nobody.');
             self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The homepage names a private player.');
+        }
+    }
+
+    /**
+     * "This list is private" of a player whose whole profile is private, with its button to her profile: a guest and
+     * strangers read the masked name there and behind the button, the name of her collection nobody. Her friend reads her
+     * name on the page, the page's title (a link's preview, a search engine) never has it.
+     */
+    public function testHerPrivateListsAndTheProfileBehindTheirButtonNameHerForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $collection = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "UPDATE player SET wish_list_visibility = 'private', solved_puzzles_visibility = 'private', unsolved_puzzles_visibility = 'private',
+                puzzle_collection_visibility = 'private', lend_borrow_list_visibility = 'private' WHERE id = :id",
+            ['id' => self::OWNER],
+        );
+        $database->executeStatement(
+            "INSERT INTO collection (id, player_id, name, description, visibility, created_at) VALUES (:id, :owner, 'Zzyzx Secret Shelf', NULL, 'private', " . TestClock::SQL_NOW . ')',
+            ['id' => $collection, 'owner' => self::OWNER],
+        );
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['wish-list', 'solved-puzzles', 'unsolved-puzzles', 'puzzle-collection', 'lend-borrow-list', 'collection'] as $list) {
+                $url = '/en/' . $list . '/' . ($list === 'collection' ? $collection : self::OWNER);
+                $content = $this->get($browser, $url);
+                $page = $browser->getCrawler();
+                self::assertCount(1, $page->filter('[data-testid="private-list"]'), $url . ' is not the private page - no canary.');
+                self::assertStringNotContainsString('Zzyzx Secret Shelf', $content, $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $page->filter('head')->html(), $url);
+                $profile = $page->filter('.one-thing .btn')->attr('href');
+                self::assertSame('/en/player-profile/' . self::OWNER, $profile);
+
+                if ($viewer === self::FRIEND) {
+                    self::assertStringContainsString(self::OWNER_NAME, $page->filter('.one-thing-text')->text(), $url);
+                } else {
+                    self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+                }
+            }
+
+            $content = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            $viewer === self::FRIEND
+                ? self::assertStringContainsString(self::OWNER_NAME, $content)
+                : self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The button of a private list leads to her name.');
         }
     }
 
@@ -2160,12 +2268,15 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $html = $hers();
             self::assertStringContainsString('You cannot see whose profile this is.', $html, $url);
 
-            foreach ([self::OWNER_NAME, self::OWNER, 'PLAYER2', 'player-profile'] as $sign) {
+            foreach ([self::OWNER_NAME, self::OWNER, 'PLAYER2', 'player-profile', 'data-player-card'] as $sign) {
                 self::assertStringNotContainsString($sign, $html, $url);
             }
 
             $database->insert('private_profile_viewer', ['id' => Uuid::uuid7()->toString(), 'owner_id' => self::OWNER, 'viewer_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'added_at' => '2026-10-01 00:00:00']);
-            self::assertStringContainsString(self::OWNER_NAME, $hers(), 'No canary: an allowed organiser reads her name: ' . $url);
+            $named = $hers();
+            self::assertStringContainsString(self::OWNER_NAME, $named, 'No canary: an allowed organiser reads her name: ' . $url);
+            // Nobody confirmed the picked name yet, so it opens no card
+            self::assertStringNotContainsString('data-player-card', $named, $url);
             $database->executeStatement('DELETE FROM private_profile_viewer WHERE viewer_id = :viewer', ['viewer' => PlayerFixture::PLAYER_WITH_STRIPE]);
         }
     }
@@ -2836,12 +2947,14 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $content = $this->get($browser, $url);
             self::assertStringContainsString(self::OWNER_NAME, $content, "Her listing shows her name ({$who}).");
             self::assertStringNotContainsString($profileLink, $content, "A signed-in stranger ({$who}) gets her profile link.");
+            self::assertStringNotContainsString(self::HER_CARD, $content, "A signed-in stranger ({$who}) gets the address of her card.");
             self::assertStringNotContainsString($bestTime, $content, "A signed-in stranger ({$who}) sees her numbers.");
         }
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         $content = $this->get($browser, $url);
         self::assertStringContainsString($profileLink, $content, 'The allowed friend does not see her profile link - the page is no canary.');
+        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $content);
         self::assertStringContainsString($bestTime, $content);
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
     }
@@ -3215,6 +3328,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
                 if ($isFriend) {
                     self::assertStringContainsString(self::OWNER_NAME, $html, "No canary: {$url} - the friend sees her");
+                    self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $html, $url);
                     continue;
                 }
 
@@ -3225,6 +3339,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString('jane-avatar', $html, $url);
                 self::assertStringNotContainsString('fi-is', $html, $url);
                 self::assertStringNotContainsString('/player-profile/' . self::OWNER, $html, "{$url}: a profile link");
+                self::assertStringNotContainsString('data-player-card', $html, "{$url}: a player card");
             }
         }
     }
@@ -3280,10 +3395,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString('jane-avatar', $html);
             self::assertStringNotContainsString('fi-is', $html);
             self::assertStringNotContainsString('/player-profile/' . self::OWNER, $html, 'A profile link');
+            self::assertStringNotContainsString('data-player-card', $html);
 
             // Control: once she lets the member see her, the same row names her
             $bus->dispatch(new \SpeedPuzzling\Web\Message\AllowPrivateProfileViewer(self::OWNER, $member));
-            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/who-can-see-my-profile'), "No canary: {$member} on her list");
+            $named = $this->get($browser, '/en/who-can-see-my-profile');
+            self::assertStringContainsString(self::OWNER_NAME, $named, "No canary: {$member} on her list");
+            self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $named);
         }
     }
 
@@ -3872,7 +3990,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, self::FRIEND);
-        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $urls[1]));
+        $friends = $this->get($browser, $urls[1]);
+        self::assertStringContainsString(self::OWNER_NAME, $friends);
+        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $friends);
 
         EventCollectionSeeding::going($connection, $event, self::OWNER);
         $browser->getCookieJar()->clear();
@@ -4149,7 +4269,11 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, self::FRIEND);
-        self::assertStringContainsString(self::OWNER, $this->giveawaysSection($browser, OnlineGiveawaysScene::RESULTS_PAGE), 'The friend gets the profile link - else the canary proves nothing');
+        $section = $this->giveawaysSection($browser, OnlineGiveawaysScene::RESULTS_PAGE);
+        self::assertStringContainsString('/en/player-profile/' . self::OWNER, $section);
+        self::assertStringNotContainsString('data-player-card', $section, 'A name somebody only picked from the list opens no card.');
+        $database->executeStatement("UPDATE competition_participant SET connected_via = 'organiser' WHERE id = :id", ['id' => $participant]);
+        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $this->giveawaysSection($browser, OnlineGiveawaysScene::RESULTS_PAGE), 'The friend gets the profile link and the card - else the canary proves nothing');
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
     }
 

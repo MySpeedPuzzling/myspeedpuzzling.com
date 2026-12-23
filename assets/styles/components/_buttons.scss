@@ -34,6 +34,17 @@
 }
 
 
+// The pages of an online round and its stage: a person taps there against the clock, so every box keeps the size, the
+// place and the colours it was walked with (docs/features/online-competitions/README.md). Round corners only - words
+// in weight 500 are wider, and the Android sizes and the quiet second button below stay out
+
+$btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
+
+.btn#{$btn-kept} {
+  --#{$prefix}btn-font-weight: #{$font-weight-normal};
+}
+
+
 // Outline buttons
 
 @each $color, $value in $theme-colors {
@@ -61,11 +72,85 @@
   --#{$prefix}btn-disabled-border-color: #{$gray-300};
 }
 
+.btn-outline-primary {
+  --#{$prefix}btn-bg: #{$white};
+}
+
 .btn-outline-light {
   --#{$prefix}btn-hover-color: #{$gray-800};
   --#{$prefix}btn-active-color: #{$gray-800};
   --#{$prefix}btn-hover-bg: #{$light};
   --#{$prefix}btn-active-bg: #{$light};
+}
+
+
+// The second button (DESIGN.md, the One Button Rule): white, a grey line, dark words and a coral icon, no shadow. Under the
+// mouse, pressed, chosen or open it is filled with the coral as ever, and its icon takes the colour of its words. The
+// secondary outline is the same button without the coral: its own icon colour, a grey filling
+
+.btn-outline-primary:not(#{$btn-kept}),
+.btn-outline-secondary:not(#{$btn-kept}) {
+  --#{$prefix}btn-color: #{$gray-900};
+  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-border-color: #{$edge};
+  --#{$prefix}btn-disabled-color: #{$gray-700};
+  --#{$prefix}btn-disabled-border-color: #{$gray-300};
+}
+
+.btn-outline-secondary:not(#{$btn-kept}) {
+  --#{$prefix}btn-hover-border-color: #{$edge};
+  --#{$prefix}btn-active-border-color: #{$edge};
+}
+
+// `--btn-icon`: the coral of a page that has a darker one (events, organiser)
+.btn-outline-primary:not(#{$btn-kept}) {
+  > i,
+  > svg {
+    color: var(--btn-icon, #{$primary});
+  }
+
+  &:hover,
+  &:focus-visible,
+  &:active,
+  &.active,
+  &.show,
+  .btn-check:checked + & {
+    > i,
+    > svg {
+      color: inherit;
+    }
+  }
+
+  // A choice that is not taken is not filled under the mouse (Bootstrap)
+  .btn-check:not(:checked) + &:hover {
+    > i,
+    > svg {
+      color: var(--btn-icon, #{$primary});
+    }
+  }
+}
+
+// The theme has no focus ring ($input-btn-focus-width: 0): the keyboard's focus gets one of its own, on this button
+// only - a mouse never shows it
+.btn-outline-primary {
+  $focus-ring: 0 0 0 .2rem rgba($primary, .35);
+  // The kept pages' soft coral lift, none where buttons are joined or disabled
+  $soft-lift: 0 .375rem .875rem -.5rem rgba($primary, .55);
+  $joined: ':where(.btn-group > *, .btn-group-vertical > *, .input-group > *)';
+
+  &#{$btn-kept}:not(#{$joined}, :where(:disabled, .disabled)) {
+    box-shadow: $soft-lift;
+  }
+
+  &:focus-visible,
+  .btn-check:focus-visible + & {
+    box-shadow: $focus-ring;
+  }
+
+  &#{$btn-kept}:not(#{$joined}):focus-visible,
+  .btn-check:focus-visible + &#{$btn-kept}:not(#{$joined}) {
+    box-shadow: $focus-ring, $soft-lift;
+  }
 }
 
 
@@ -101,10 +186,79 @@
 }
 
 
-// Icon button
+// A button of only an icon: a circle, never an oval. `btn-icon-until-sm` / `-lg`, `btn-icon-md-until-xxl`:
+// only where its word is hidden
+
+@mixin btn-circle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--btn-circle, 44px);
+  height: var(--btn-circle, 44px);
+  padding: 0;
+
+  // As high as the small button beside it
+  &.btn-sm {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  &.btn-xs {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  // The lift of an icon beside a word; alone in the circle it stands in the middle
+  > i {
+    margin-top: 0;
+  }
+}
 
 .btn-icon {
-  padding: $btn-padding-y ($btn-padding-y * 1.4);
+  @include btn-circle;
+}
+
+@each $breakpoint in (sm, lg) {
+  .btn-icon-until-#{$breakpoint} {
+    @include media-breakpoint-down($breakpoint) {
+      @include btn-circle;
+    }
+  }
+}
+
+.btn-icon-md-until-xxl {
+  @include media-breakpoint-between(md, xxl) {
+    @include btn-circle;
+  }
+}
+
+
+// A button joined to a field has the field's corners and its line
+
+.input-group > .btn {
+  --#{$prefix}btn-border-radius: #{$input-border-radius};
+
+  &:is(.btn-outline-primary, .btn-outline-secondary):not(#{$btn-kept}) {
+    --#{$prefix}btn-border-color: #{$input-border-color};
+  }
+}
+
+
+// The Android app: 48 dp to touch. Every rule here weighs one class, so a page's own `.x .btn` still wins
+
+:where(html.platform-android) {
+  .btn:not(#{$btn-kept}) {
+    --#{$prefix}btn-padding-y: .75rem;
+    --btn-circle: 48px;
+  }
+  .btn-link:not(#{$btn-kept}) {
+    --#{$prefix}btn-padding-y: #{$btn-padding-y};
+  }
+  .btn-sm:not(#{$btn-kept}),
+  :where(.btn-group-sm) > .btn:not(#{$btn-kept}) {
+    --#{$prefix}btn-padding-y: #{$btn-padding-y-sm};
+  }
 }
 
 

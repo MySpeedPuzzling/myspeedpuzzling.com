@@ -14,7 +14,7 @@
                         {{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}) }}
                         <span class="flex-grow-1 min-width-0 fw-medium text-body text-truncate">{{ collection.name }}</span>
                         {% if is_team and collection.visibility.value != 'public' %}
-                            <span class="badge rounded-pill text-bg-light border fw-normal">{{ ('organization_collection.visibility.' ~ collection.visibility.value)|trans }}</span>
+                            {{ include('_label.html.twig', {kind: collection.visibility.value == 'private' ? 'private' : null, label: ('organization_collection.visibility.' ~ collection.visibility.value)|trans, class: 'flex-shrink-0'}, with_context = false) }}
                         {% endif %}
                         <span class="text-muted small text-nowrap">{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ collection.puzzleCount }}</span>
                     </a>

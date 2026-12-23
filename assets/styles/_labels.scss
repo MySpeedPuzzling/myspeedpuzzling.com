@@ -1,0 +1,84 @@
+// A small word that says what a thing is, and the number beside a word (templates/_label.html.twig,
+// docs/design-system/labels.md). A grey line is a fact, a coral line is about you, solid coral is new for you. White inside
+// on purpose: it stays readable on the grey ground and in the pale coral row that is yours.
+
+.label-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    max-width: 100%;
+    padding: 1px 7px;
+    border: 1px solid $edge;
+    // Round on one line, a rounded box when a long text needs more
+    border-radius: 14px;
+    background: $white;
+    color: $gray-700;
+    font-size: .6875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    vertical-align: middle;
+    // A long word breaks inside its label, never past the edge of a narrow phone
+    overflow-wrap: break-word;
+
+    > .bi,
+    > .own-icon {
+        flex: none;
+        // Said out loud: a drawing alone counts as nothing when a table works out its narrowest column
+        width: 13px;
+        font-size: 13px;
+        line-height: 1;
+    }
+
+    // Our line is drawn for 24px; this small it would fade beside the words
+    > .own-icon svg {
+        stroke-width: 1.8;
+    }
+
+    > span {
+        min-width: 0;
+    }
+
+    // Alone in a table's cell it makes the column wide enough, so "Sell / Swap" is not cut into three lines
+    td > & {
+        white-space: nowrap;
+    }
+}
+
+.label-pill--you {
+    border-color: mix($primary, $white, 50%);
+    color: $primary-ink;
+}
+
+.label-pill--new {
+    max-width: none;
+    padding: 2px 8px;
+    border-color: transparent;
+    background: $primary;
+    color: $white;
+    white-space: nowrap;
+}
+
+// Only a number: it belongs to the word before it
+.label-count {
+    color: $text-soft;
+    font-size: .8125rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+// …and one that waits for you
+.label-count--unread {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: $primary;
+    color: $white;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1;
+    vertical-align: middle;
+}

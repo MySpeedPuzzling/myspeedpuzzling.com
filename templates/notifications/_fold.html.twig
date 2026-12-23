@@ -17,7 +17,7 @@
         <div class="ntf-line">
             <span>
                 {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
-                <span class="ntf-names"><a href="{{ path('player_profile', {playerId: first.targetPlayerId}) }}">{{ name }}</a></span> <span class="ntf-pieces">{{ 'notifications.fold.puzzles'|trans({'%count%': count}) }}</span>
+                <span class="ntf-names"><a href="{{ path('player_profile', {playerId: first.targetPlayerId}) }}"{{ player_card(first.targetPlayerId, hidden: first.targetPlayerIsPrivate) }}>{{ name }}</a></span> <span class="ntf-pieces">{{ 'notifications.fold.puzzles'|trans({'%count%': count}) }}</span>
             </span>
             {{ include('home_feed/_when.html.twig', {at: first.notifiedAt}) }}
         </div>

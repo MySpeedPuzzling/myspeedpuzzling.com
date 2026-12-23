@@ -1,0 +1,41 @@
+{#-
+    A small word that says what a thing is: for sale, waiting, reserved, new (docs/design-system/labels.md). One look on
+    every page: a grey line is a fact, a coral line is about you, solid coral is new for you. Never a colour that means
+    good or bad - the word says it, its icon helps. A result's own attributes (1st try, Unboxed, Relax ...) are
+    _result_pill.html.twig, a lock for members is members_only/_tag.html.twig.
+
+    Say what it means and the icon and the words come from here, so one meaning looks the same everywhere:
+      {{ include('_label.html.twig', {kind: 'swap'}, with_context = false) }}
+      {{ include('_label.html.twig', {kind: 'waiting', label: 'borrow_request.status.waiting'|trans}, with_context = false) }}
+
+    kind        sell | swap | both | free | condition | waiting | done | closed | lent | borrowed | private | new | you
+                count | unread: the number beside a word - grey is only a number, coral waits for you
+                left out: a plain fact, only its words
+    label       the words; needed where the kind has none of its own (see `words` below)
+    icon        a Bootstrap glyph where no drawing of ours has the meaning ('bi-link-45deg')
+    class       of the page around it: a margin, a place - never a colour or a size
+    attributes  {name: value}: data-testid, title ...
+-#}
+{%- set kind = kind|default('fact') -%}
+{%- set icon = icon|default({done: 'bi-check-lg', closed: 'bi-x-lg', lent: 'bi-arrow-up-right', borrowed: 'bi-arrow-down-left'}[kind]|default(null)) -%}
+{%- set words = {
+    new: 'new_badge',
+    sell: 'marketplace.listing_type.sell',
+    swap: 'marketplace.listing_type.swap',
+    both: 'marketplace.listing_type.both',
+    free: 'marketplace.listing_type.free',
+}[kind]|default(null) -%}
+{%- if kind in ['count', 'unread'] -%}
+    {%- set look = 'label-count' ~ (kind == 'unread' ? ' label-count--unread') -%}
+{%- else -%}
+    {%- set look = 'label-pill' ~ (kind == 'new' ? ' label-pill--new' : (kind == 'you' ? ' label-pill--you')) -%}
+{%- endif -%}
+<span class="{{ look }}{{ class|default('') != '' ? ' ' ~ class }}"
+    {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
+>
+    {%- if icon is not null -%}
+        <i class="bi {{ icon }}" aria-hidden="true"></i>
+    {%- elseif kind in ['sell', 'swap', 'both', 'condition', 'waiting', 'private'] -%}
+        {{ own_icon({sell: 'price', swap: 'swap', both: 'swap', condition: 'condition', waiting: 'wait', private: 'hidden'}[kind]) }}
+    {%- endif -%}
+    <span>{{ label is defined and label is not null ? label : words|trans }}</span></span>

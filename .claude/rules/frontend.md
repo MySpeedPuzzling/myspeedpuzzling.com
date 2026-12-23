@@ -40,6 +40,17 @@ Jan does not type design commands: pick the step by the size of the change and j
 - See `.claude/symfony-ux-hotwire-architecture-guide.md` for modal architecture patterns and the full Gotchas list
 
 
+## Messages (DESIGN.md "The Message Rule")
+
+- **The one floating message**: `templates/_floating_message.html.twig` + `assets/styles/_floating-message.scss` +
+  `toast_controller.js` on `<body>`. From a stream `_toast_stream.html.twig`, from a script `say(text, type)` of
+  `assets/floating_message.js` (clones the `<template>` in `base.html.twig`), from a Live Component the browser event
+  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action, longer while touched, hovered or focused.
+- One at a time: a newer one replaces it; two within 500 ms are one answer and follow each other, but one with
+  a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
+  at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
+  nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:
@@ -71,6 +82,9 @@ address to nobody. Two independent halves:
 - **Every list runs edge to edge on phones** (below 576 px; DESIGN.md "The Edge to Edge Rule"): the mixin
   `list-edge-to-edge` (`assets/styles/_mixins.scss`) on the list, never negative margins of its own. `sm` is 500 px here,
   so no `media-breakpoint-down(sm)` for what belongs to it; `var(--list-edge-room)` is the side room inside.
+- **A page that only says one thing** (private list, dead link, used voucher; DESIGN.md "The One Thing Page Rule") is
+  `_one_thing.html.twig`, never an alert or a card; a private list uses `collections/_private_list.html.twig`, which never says
+  the list's own name. Its test calls `OneThingPageAssertions`.
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write
 - **Never a second Back in the apps (`web-back`)**: every app screen has the native ‹ (a sheet its ✕), so a page's own link back to its parent ("‹ Back to sign in", the "Back to" chip, "← Messages", a bottom "Back to profile settings") carries the class `web-back` - the one rule in `_native-app.scss` hides it under `html.native-app`, the web is unchanged. Put it on the link; on the wrapper when that holds only the link (no gap stays); on the arrow alone when the link's words still say something (an event's name above a competitor). Prefer `_return_back_button.html.twig` / `_page_crumbs.html.twig`, which have it. A layout without `html.native-app` (the live entry page) uses `{% if is_web() %}`. **Keep** Back where the native one does something else: steps of a flow or wizard, a step inside a modal, leaving a filter or preview, "what next" buttons, print sheets. `NativeBackLinkTest` finds every link with a left arrow or an English text "Back" / "Back to …" and fails until it has the class or a reason in its list (polish.md R4-5)
 - **`:hover` only where something hovers**: the build's PostCSS step `assets/build/postcss-hover-only.js` wraps every `:hover` rule in `@media (hover: hover)` (a tap left hover stuck on touch - polish.md "Hover on touch"); write hover as usual, pressed feedback on touch is `:active`; a rule that must keep hover on touch says `--hover-on-touch: 1;`. Inline `<style>` is not processed

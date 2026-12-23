@@ -84,7 +84,7 @@
 "puzzle_available": "disponible à l'emprunt"
 "puzzle_not_available": "non disponible"
 "add_solving": "Ajouter une résolution"
-"start_solving": "Commencer l'assemblage"
+"start_solving": "Chronomètre"
 "show_times": "Afficher les temps"
 "fastest_time_short": "Record : %time%"
 "average_time_short": "Moy : %time%"
@@ -1159,7 +1159,7 @@ competition_referees:
   "answer_edit_or_delete_time": "<p>Dans la section <a href=\"%link%\">Mon profil</a>, à côté de chaque temps saisi, vous trouverez un lien pour modifier (le lien ressemble à une icône crayon <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Sur la page de modification, tout en bas, il y a un <a class=\"btn btn-sm btn-outline-danger mx-2\">bouton magique</a> qui supprime une fois pour toutes l'enregistrement de tout l'internet.</p>\n<p class=\"mb-0 mt-3\">Les temps en duo et en équipe peuvent être modifiés par chaque puzzleur inscrit du groupe, et pas seulement par celui qui les a saisis. La suppression reste réservée au puzzleur qui a saisi le temps.</p>\n"
   "question_physical_puzzles": "Est-ce qu'on assemble le puzzle en ligne sur le site ?"
   "answer_physical_puzzles": "<p>Non, MySpeedPuzzling n'est pas un jeu en ligne. Vous assemblez vos propres puzzles, bien réels, chez vous (ou ailleurs) et vous enregistrez simplement chez nous le temps que cela vous a pris.</p>\n<p>Vous pouvez mesurer le temps avec notre chronomètre directement sur le site, ou avec votre propre chronomètre puis saisir le temps à la main - même après coup, pour des puzzles assemblés dans le passé.</p>\n<p class=\"mb-0\">Le chronomètre et l'enregistrement des temps sont gratuits, il suffit d'être connecté. Aucune adhésion n'est nécessaire : elle ne débloque que des fonctions supplémentaires, comme les statistiques détaillées.</p>\n"
-  "question_button_start_solving": "Que fait le bouton <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Commencer l'assemblage</a> ?"
+  "question_button_start_solving": "Que fait le bouton <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Chronomètre</a> ?"
   "answer_button_start_solving": "<p class=\"mb-0\">Ouvre le chronomètre pour les puzzles sélectionnés. Lancez-le lorsque vous commencez à assembler votre vrai puzzle chez vous, puis enregistrez le temps dans votre profil une fois terminé. L'assemblage ne se fait pas sur le site.</p>\n"
   "question_button_add_my_time": "Que fait le bouton <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> Ajouter mon temps</a> ?"
   "answer_button_add_my_time": "<p class=\"mb-0\">Ouvre l'ajout de votre temps aux puzzles sélectionnés - adapté si vous utilisez votre propre chronomètre et venez de terminer l'assemblage. Si vous avez assemblé dans le passé et voulez enregistrer le temps, vous avez la possibilité de spécifier également la date d'assemblage.</p>\n"
@@ -3893,10 +3893,10 @@ competition_referees:
   "no_puzzles": "Aucun puzzle dans cette collection"
   "no_puzzles_description": "Cette collection est vide. Ajoutez des puzzles pour commencer !"
   "private_page":
-    "title": "Collection privée"
-    "message": "La collection de %name% est privée et ne peut pas être consultée."
-  "private_collection": "Collection privée"
-  "private_collection_message": "La collection \"%collection%\" de %player% est privée et ne peut pas être consultée."
+    "title": "Cette liste est privée"
+    "message": "%name% ne la montre pas aux autres."
+    "to_profile": "Voir le profil"
+  "private_collection": "Cette collection est privée"
   "public": "Publique"
   "remove": "Retirer"
   "remove_from": "Retirer de %collection%"
@@ -3997,8 +3997,7 @@ competition_referees:
   "meta":
     "title": "Puzzles non résolus"
   "name": "Puzzles non résolus"
-  "private": "Puzzles non résolus privés"
-  "private_message": "La liste des puzzles non résolus \"%collection%\" de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de puzzles non résolus est privée"
   "title": "Puzzles non résolus"
   "title_other": "Puzzles non résolus de %name%"
 "wish_list":
@@ -4029,8 +4028,7 @@ competition_referees:
     "added": "Le puzzle a été ajouté à votre liste de souhaits."
     "removed": "Le puzzle a été retiré de votre liste de souhaits."
     "login_required": "Vous devez être connecté pour gérer votre liste de souhaits."
-  "private": "Liste de souhaits privée"
-  "private_message": "La liste de souhaits de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de souhaits est privée"
   "on_wishlist": "Sur la liste de souhaits"
   "add":
     "title": "Ajouter à la liste de souhaits"
@@ -4324,8 +4322,7 @@ competition_referees:
     "visibility_help": "La liste publique des puzzles résolus est visible par tous, la liste privée uniquement par vous."
   "flash":
     "updated": "La visibilité des puzzles résolus a été mise à jour avec succès."
-  "private": "Puzzles Résolus Privés"
-  "private_message": "La liste des puzzles résolus \"%collection%\" de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de puzzles résolus est privée"
 "image_editor":
   "title": "Modifier l'image"
   "rotate_left": "Pivoter à gauche"
@@ -12405,12 +12402,13 @@ online_rounds:
             enabled: "Publier les résultats d'elle-même à la fin"
             help: "Seulement avec les résultats automatiques. La manche publie ses résultats officiels dès que le temps est écoulé et qu'aucun résultat ne vous attend - au plus tard 30 minutes après la fin. Un résultat qui attend encore apparaît dès que vous le confirmez. Si vous retirez la publication, la manche ne les publie plus jamais d'elle-même."
         unofficial_days:
-            title: "Envoyer un temps après coup"
+            title: "Temps après coup"
             is_off: "Désactivé"
             is_on: "{0}Désactivé|{1}Pendant 1 jour après la manche|]1,Inf[Pendant %count% jours après la manche"
-            label: "Jours pour envoyer un temps après la manche"
-            help: "Les personnes qui n'ont pas pu être à la manche en direct envoient leur temps sur la page de votre lieu avec le code d'accès. Vous les acceptez au bureau des résultats ; ils sont affichés à part des résultats officiels, jamais classés. 0 = désactivé."
-            help_no_venue: "Pour les organisations qui ont une salle en ligne : les personnes qui n'ont pas pu être à la manche en direct y envoient leur temps. 0 = désactivé."
+            enabled: "Autoriser les temps après coup"
+            label: "Pendant combien de jours après la manche"
+            help: "Les personnes qui n'ont pas pu être à la manche en direct envoient leur temps sur la page de votre lieu avec le code d'accès, même une fois l'entrée fermée. Vous les acceptez au bureau des résultats ; ils sont affichés à part des résultats officiels, jamais classés."
+            help_no_venue: "Pour les organisations qui ont une salle en ligne : les personnes qui n'ont pas pu être à la manche en direct y envoient leur temps."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:
@@ -21853,9 +21851,8 @@ gallery:
         report_without_account: "Vous êtes sur une photo et n’avez pas de compte ? Écrivez à %email%."
     link_gone:
         title: "Ce lien ne fonctionne pas"
-        text: "La personne qui l'a partagé l'a peut-être renouvelé ou a arrêté le partage."
-        sign_in: "Si quelqu'un vous l'a envoyé, connectez-vous"
-        home: "Aller sur MySpeedPuzzling"
+        text: "La personne qui l'a partagé a peut-être arrêté le partage."
+        sign_in: "Partagé avec toi ? Connecte-toi"
     card:
         photo_wall_title: "Photos de puzzles"
         by: "par %player%"
@@ -24894,7 +24891,7 @@ online_venue:
         turn_on_note: "Elle commence fermée. Personne ne voit rien tant que vous ne l'ouvrez pas."
         door_title: "Entrée"
         door_open_help: "Ouverte : le mot de passe fait entrer les gens."
-        door_closed_help: "Fermée : aucun mot de passe ne fait entrer personne."
+        door_closed_help: "Fermée : plus personne de nouveau ne peut entrer. Les temps après coup suivent le réglage de chaque manche."
         open_now: "Ouvrir l'entrée"
         close: "Fermer l'entrée"
         address_title: "Adresse à partager"
@@ -25421,7 +25418,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "Cette manche n'accepte pas de temps en ce moment."
-        door: "Ce code d'accès n'ouvre rien pour le moment."
+        door: "Le code d'accès est faux. Vérifiez-le et réessayez."
         has_result: "Cette personne a déjà un résultat dans cette manche - il n'y a rien à envoyer."
         official_result_since: "Quelqu'un de ce résultat a obtenu un résultat officiel dans cette manche après l'envoi - il ne peut pas être accepté. Refusez-le ou laissez-le en attente."
         already_sent: "Un temps de cette personne a déjà été envoyé pour cette manche."
@@ -26547,3 +26544,7 @@ puzzle_toggles:
     failed: "Ça n'a pas marché. Vérifie ta connexion et réessaie."
     owned_already: "Il est déjà dans ta collection."
     borrowed_already: "Tu l’as emprunté."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Aller sur MySpeedPuzzling"

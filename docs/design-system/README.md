@@ -122,10 +122,40 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 
 ### Buttons
 
-- **Primary (filled)**: Coral-salmon `#fe696a` background, white text, rounded corners
-- **Outline**: Coral border with coral text on white background (used for secondary actions like "Recent times", "Show more")
+- **Shape**: fully round (`$btn-border-radius: 1.75rem` in `_user-variables.scss`: a pill in every size up to 56 px high, large
+  corners when a long label wraps to two lines), words in weight 500
+- **Primary (filled)**: Coral-salmon `#fe696a` background, white text
+- **The second button** (`.btn-outline-primary`): white, a grey line (`$edge`), dark words, a coral icon, no shadow. Under the
+  mouse, pressed, chosen or open it is filled with the coral and its icon takes the colour of the words. The coral icon must be
+  a direct child of the button. A page with a darker coral of its own sets `--btn-icon` on its root (events, organiser)
+- **`.btn-outline-secondary`**: the same button without coral - the icon has the words' colour, the filling is grey. Side by side
+  the two weigh the same, so a row that needs a leader needs one `.btn-primary`
+- **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
+  buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden;
+  `.btn-icon-md-until-xxl`: only between the two
+- **Joined to a field** (`.input-group`): the button keeps the field's corners. A `.btn-group` is round at its two ends only
+- **Android app**: buttons are 48 px high (`html.platform-android`, written by the server)
+- **The page of an online round and its stage** (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size,
+  padding, weight, place and colours stay as walked, also in the Android app (`$btn-kept` in `components/_buttons.scss`)
 - No heavy shadows on buttons
-- Rounded corners
+
+### One of a few (the switch)
+
+A small set of choices where exactly one is on (This week / This month / All time). **One template,
+`templates/_seg_switch.html.twig`** (inputs in its head comment), one stylesheet, `assets/styles/_seg-switch.scss`; no page
+writes this markup or a look of its own. It carries what the page needs: links, buttons, radio buttons or tabs, counts, hooks.
+
+- **Web and iPhone app**: a grey round track, the chosen one a white plate with a coral edge (`$shadow-chosen`)
+- **Android app**: separate segments with a small gap, the chosen one round, tinted, with the same edge
+- **Icon above the word** where it pictures the thing: `icon` for our own set (`one`, `pair`, `team`, `time`, `relax`, `list`);
+  the stylesheet makes the chosen one solid red, `icon_look` is the look of the others (plain line, or `off` = soft filling);
+  `glyph` for a Bootstrap icon our set has no drawing of. All parts are equally wide. Time periods have none.
+- An option with nothing in it is dimmed; its count stays readable as 0
+- On a phone it takes the whole line, `fit: true` keeps it as wide as its words. `wide: true` (the add and edit form)
+  takes the whole line on a computer too. Words wrap when they must, they are never cut.
+- The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-checked`, `aria-selected`,
+  a checked radio), so a
+  controller changes the attribute and nothing else
 
 ### Badges & Pills
 

@@ -1,7 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
-import { showToast } from './reactions_controller.js';
+import { say } from '../floating_message.js';
 
 /**
  * A result's share sheet (templates/result_social/_share_sheet.html.twig, docs/features/home-feed/phase-3-reactions-share.md
@@ -34,7 +34,6 @@ export default class extends Controller {
         imageCopied: String,
         imageSaved: String,
         saveDenied: String,
-        close: { type: String, default: 'Close' },
     };
 
     connect() {
@@ -208,14 +207,14 @@ export default class extends Controller {
             const sent = await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue });
 
             if (!sent) {
-                showToast(this.failedValue, 'danger', this.closeValue);
+                say(this.failedValue, 'danger');
             }
 
             return;
         }
 
         if (this.file === null) {
-            showToast(this.failedValue, 'danger', this.closeValue);
+            say(this.failedValue, 'danger');
 
             return;
         }
@@ -224,7 +223,7 @@ export default class extends Controller {
             await navigator.share({ files: [this.file], title: this.titleValue, text: this.titleValue });
         } catch (error) {
             if (error?.name !== 'AbortError') {
-                showToast(this.failedValue, 'danger', this.closeValue);
+                say(this.failedValue, 'danger');
             }
         }
     }
@@ -237,15 +236,15 @@ export default class extends Controller {
                 if (reply.result === 'copied') {
                     // Android 13+ confirms every copy itself - a second confirmation would be noise
                     if (reply.confirmed !== true) {
-                        showToast(this.imageCopiedValue, 'success', this.closeValue);
+                        say(this.imageCopiedValue);
                     }
                 } else {
-                    showToast(this.actionFailedValue, 'danger', this.closeValue);
+                    say(this.actionFailedValue, 'danger');
                 }
             });
 
             if (!sent) {
-                showToast(this.actionFailedValue, 'danger', this.closeValue);
+                say(this.actionFailedValue, 'danger');
             }
 
             return;
@@ -256,9 +255,9 @@ export default class extends Controller {
             const png = this.card(this.imageUrlValue).then((blob) => this.asPng(blob));
             png.catch(() => {});
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-            showToast(this.imageCopiedValue, 'success', this.closeValue);
+            say(this.imageCopiedValue);
         } catch {
-            showToast(this.actionFailedValue, 'danger', this.closeValue);
+            say(this.actionFailedValue, 'danger');
         }
     }
 
@@ -272,21 +271,21 @@ export default class extends Controller {
 
         const sent = await sendToNative('image-actions', 'save', { imageUrl: this.imageUrlValue, title: this.titleValue }, (reply) => {
             if (reply.result === 'saved') {
-                showToast(this.imageSavedValue, 'success', this.closeValue);
+                say(this.imageSavedValue);
             } else if (reply.result === 'denied') {
-                showToast(this.saveDeniedValue, 'danger', this.closeValue);
+                say(this.saveDeniedValue, 'danger');
             } else {
                 // 'unsupported' (Android 9 would ask for the whole storage): Share can still put it in Files / Photos
                 if (reply.result === 'unsupported' && this.hasSaveTarget) {
                     this.saveTarget.hidden = true;
                 }
 
-                showToast(this.actionFailedValue, 'danger', this.closeValue);
+                say(this.actionFailedValue, 'danger');
             }
         });
 
         if (!sent) {
-            showToast(this.actionFailedValue, 'danger', this.closeValue);
+            say(this.actionFailedValue, 'danger');
         }
     }
 
@@ -295,9 +294,9 @@ export default class extends Controller {
 
         try {
             await navigator.clipboard.writeText(this.urlValue);
-            showToast(this.copiedValue, 'success', this.closeValue);
+            say(this.copiedValue);
         } catch {
-            showToast(this.actionFailedValue, 'danger', this.closeValue);
+            say(this.actionFailedValue, 'danger');
         }
     }
 

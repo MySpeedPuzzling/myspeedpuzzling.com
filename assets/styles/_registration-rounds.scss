@@ -399,6 +399,11 @@
     .form-control,
     .btn {
         min-height: 2.75rem;
+
+        // The button's height there
+        html.platform-android & {
+            min-height: 3.0625rem;
+        }
     }
 
     .form-label {

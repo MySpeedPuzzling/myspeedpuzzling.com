@@ -44,7 +44,7 @@
                     {%- elseif person.isPrivate -%}
                         <span class="ntf-hidden-name">{{ 'secret_puzzler_name'|trans }}</span>
                     {%- else -%}
-                        <a href="{{ path('player_profile', {playerId: person.playerId}) }}">{{ player_display_name(person.playerName, person.playerCode) }}</a>
+                        <a href="{{ path('player_profile', {playerId: person.playerId}) }}"{{ player_card(person.playerId, hidden: person.isPrivate) }}>{{ player_display_name(person.playerName, person.playerCode) }}</a>
                     {%- endif -%}
                 {%- endfor -%}
             </span>

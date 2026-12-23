@@ -205,6 +205,8 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
 - **"N puzzles for sale or swap"** opens the sell/swap list and counts its rows, reserved ones too; 0 for a seller banned from the
   marketplace.
 - A line with 0 is not printed.
+- **"Last solved"** is the feed's compact time (`home_feed/_when.html.twig`: "17 h", "Tue", "8 Dec", "12/2025"), the full date in its title: one
+  line in every language, so the three tiles keep their height.
 - **Web**: × on top, the star among the buttons. **Apps**: the star on top, no visible × - the sheet closes by a swipe down, a tap
   beside it or the system Back; a close button stays for screen readers. The swipe works on every phone-size sheet
   (`players_card_controller.js`), only while the card is scrolled to its top.
@@ -227,6 +229,16 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   queries as `opensPlayerCard`. The participants import's preview links nobody, so it has no card either.
   An organization's collection: the team's list of its librarians. A librarian blocked by the team member looking stays listed (the
   team has to be able to take them off), their card answers "not available" like their profile.
+  Everywhere else a list links a person: the partner finder and the page answering a request, the marketplace's seller, who earned
+  an achievement, an artist's own profiles, the recap of an added result, notifications (their page; in the bell's dropdown a tap
+  goes to the profile), "My activity", favourites, supporters, the chosen people of a collection, a gallery and a private profile,
+  who brings puzzles to an event, its community photos, its referees, giveaway winners and an organiser's personal links (the
+  proven link again), the history of loans and of sales. The marketplace's name keeps leading to the seller's list, only the tap
+  is the card's. Lists between two people - loans, sales, a seller, a referee - name a private player to the other side all the
+  same: the name stays a link and opens no card (`*IsPrivate` of their queries).
+  Plain links on purpose: a page about that player and the way back to it, words like "See profile" or "View owner", menus, the
+  site search (looking for a person = going to them), a league's names to confirm (picked, proven by nobody yet), messages, the
+  compete pages and the stage, administration, e-mails.
 - **Apps, sheets**: a page the shells show as a sheet (`NativePathConfiguration::ALL_MODAL_ROUTES`, e.g. who applauded) has no
   card: `base.html.twig` leaves the controller out, a name closes the sheet and opens the profile.
 - **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,

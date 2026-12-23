@@ -71,7 +71,7 @@ final class AskOwnerToLendControllerTest extends WebTestCase
             $stream = (string) $this->browser->getResponse()->getContent();
             self::assertStringContainsString('target="ask-owner-' . $this->puzzle . '"', $stream);
             self::assertStringContainsString('Asked · waiting', $stream);
-            self::assertStringContainsString('text-bg-success', $stream);
+            self::assertStringContainsString('floating-message is-done', $stream);
             self::assertStringContainsString('Anna &lt;b&gt;', $stream);
             self::assertStringNotContainsString('Anna <b>', $stream);
         }

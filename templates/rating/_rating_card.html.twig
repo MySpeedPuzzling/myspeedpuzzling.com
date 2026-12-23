@@ -16,7 +16,7 @@
             {% if rating.reviewerCountry %}
                 <small class="fi fi-{{ rating.reviewerCountry }} shadow-custom"></small>
             {% endif %}
-            <span class="badge bg-secondary">{{ rating.reviewerRole == 'seller' ? 'rating.role.seller'|trans : 'rating.role.buyer'|trans }}</span>
+            {{ include('_label.html.twig', {label: (rating.reviewerRole == 'seller' ? 'rating.role.seller' : 'rating.role.buyer')|trans}, with_context = false) }}
         </div>
         <div class="mb-1">
             {% include 'rating/_rating_stars.html.twig' with {stars: rating.stars} %}

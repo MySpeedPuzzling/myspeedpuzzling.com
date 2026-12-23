@@ -1,56 +1,38 @@
 {#
-    Reusable toast notification stream.
+    The site's floating message as a Turbo Stream (_floating_message.html.twig: the look, one at a time, at least 6 s,
+    10 s with an action). For something short that is done; what must be read stays on the page (DESIGN.md "The Message Rule").
 
     Parameters:
-    - message: The toast message to display
-    - type: Toast type - 'success' (default), 'danger', 'warning', 'info'
-    - link_url, link_label: optional link after the message (the toast then stays twice as long)
+    - message: The message to display
+    - type: 'success' (default), 'danger', 'warning', 'info'
+    - link_url, link_label: optional link after the message
     - link_frame: optional Turbo frame the link opens in (e.g. 'modal-frame' - the site's modal)
-    - undo: optional UndoOffer - the toast is dark then, offers "Undo" for 5 seconds and takes the place of an older one
+    - undo: optional UndoOffer - its form with the "Undo" button; the message goes once the form is answered
 #}
-{% set type = type|default('success') %}
-{% set undo = undo|default(null) %}
-
-{% if undo is not null %}
-<turbo-stream action="remove" targets="#toast-container > .toast-undo"></turbo-stream>
+{% set action = null %}
+{% if undo|default(null) is not null %}
+    {% set action %}
+        <form action="{{ undo.url }}" method="post" data-turbo="true" data-puzzle-toggle="{{ undo.toggle }}" data-undo data-action="turbo:submit-end->toast#used">
+            {% for name, value in undo.fields %}
+                {% if value is iterable %}
+                    {% for one in value %}<input type="hidden" name="{{ name }}[]" value="{{ one }}">{% endfor %}
+                {% else %}
+                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                {% endif %}
+            {% endfor %}
+            <button type="submit"{% if is_native_app() %} data-native-haptic="light"{% endif %} data-testid="undo">{{ 'puzzle_toggles.undo'|trans }}</button>
+        </form>
+    {% endset %}
 {% endif %}
 <turbo-stream action="append" target="toast-container">
     <template>
-        <div class="toast align-items-center {{ undo is not null ? 'toast-undo' : 'text-bg-' ~ type }} border-0"
-             data-controller="turbo-stream-toast"
-             {% if undo is not null %}data-action="turbo:submit-end->turbo-stream-toast#hide"{% endif %}
-             data-turbo-stream-toast-delay-value="{{ undo is not null ? 5000 : (link_url|default(null) ? 6000 : 3000) }}">
-            {% if undo is not null %}
-                <div class="toast-undo-line">
-                    {{ own_icon('solved', 'line', 'toast-undo-icon') }}
-                    <span class="toast-undo-words">{{ message }}</span>
-                    <span class="toast-undo-actions">
-                        {% if link_url|default(null) %}
-                            <a href="{{ link_url }}" class="toast-undo-action"{% if link_frame|default(null) %} data-turbo-frame="{{ link_frame }}" rel="nofollow"{% endif %} data-action="turbo-stream-toast#hide">{{ link_label }}</a>
-                        {% endif %}
-                        <form action="{{ undo.url }}" method="post" data-turbo="true" data-puzzle-toggle="{{ undo.toggle }}" data-undo>
-                            {% for name, value in undo.fields %}
-                                {% if value is iterable %}
-                                    {% for one in value %}<input type="hidden" name="{{ name }}[]" value="{{ one }}">{% endfor %}
-                                {% else %}
-                                    <input type="hidden" name="{{ name }}" value="{{ value }}">
-                                {% endif %}
-                            {% endfor %}
-                            <button type="submit" class="toast-undo-action"{% if is_native_app() %} data-native-haptic="light"{% endif %} data-testid="undo">{{ 'puzzle_toggles.undo'|trans }}</button>
-                        </form>
-                    </span>
-                </div>
-            {% else %}
-            <div class="d-flex">
-                <div class="toast-body">
-                    {{ message }}
-                    {% if link_url|default(null) %}
-                        <a href="{{ link_url }}" class="text-white fw-semibold ms-1 text-nowrap"{% if link_frame|default(null) %} data-turbo-frame="{{ link_frame }}" rel="nofollow"{% endif %}>{{ link_label }}</a>
-                    {% endif %}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="{{ 'forms.close'|trans }}"></button>
-            </div>
-            {% endif %}
-        </div>
+        {{ include('_floating_message.html.twig', {
+            message: message,
+            type: type|default('success'),
+            link_url: link_url|default(null),
+            link_label: link_label|default(null),
+            link_frame: link_frame|default(null),
+            action: action,
+        }, with_context = false) }}
     </template>
 </turbo-stream>

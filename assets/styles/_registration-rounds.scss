@@ -239,11 +239,13 @@
 $rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
 
 // The gap between the bar and the edge of the screen, in the page's colour: no rows and half lines of text show in it. An
-// element of no height right before the bar - it sticks as long as the bar does, and at rest its colour lies behind the bar
+// element of no height right before the bar - it sticks as long as the bar does, and at rest its colour lies behind the bar.
+// The room above the bar is its margin: with that on the bar itself the colour would lie over the text before it
 .rr-bar-ground {
     position: sticky;
     bottom: $rr-bar-gap;
     z-index: 4;
+    margin-top: 1.25rem;
 
     &::before {
         content: '';
@@ -265,7 +267,6 @@ $rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
     align-items: center;
     justify-content: space-between;
     gap: .75rem 1rem;
-    margin-top: 1.25rem;
     padding: .75rem 1rem;
     border-radius: $card-border-radius;
     background: $white;
@@ -286,7 +287,7 @@ html.native-keyboard-up .rr-bar {
     position: static;
 }
 
-html.native-keyboard-up .rr-bar-ground {
+html.native-keyboard-up .rr-bar-ground::before {
     display: none;
 }
 

@@ -22,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Add as managers" of the league's settings (docs/features/leagues/managers.md) - the home's team only (LEAGUE_EDIT): a
+ * "Add a manager" of the league's settings (docs/features/leagues/managers.md) - the home's team only (LEAGUE_EDIT): a
  * manager never adds another.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

@@ -694,7 +694,7 @@ final class SocialLoginFlowTest extends WebTestCase
         // The same confirmation again (the parked profile is not used up): the error under the box,
         // the newsletter tick kept, nothing created
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('please agree to the Terms of service', $crawler->filter('#social-register-terms-error')->text());
+        self::assertStringContainsString('please agree to the Terms of service', $crawler->filter('#social-register-terms_error')->text());
         self::assertCount(1, $crawler->filter('input[name="terms"].is-invalid'));
         self::assertCount(1, $crawler->filter('input[name="newsletter"][checked]'));
         self::assertSame($token, $crawler->filter('form[action="/register/social"] input[name="token"]')->attr('value'));

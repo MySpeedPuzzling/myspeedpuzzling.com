@@ -251,7 +251,7 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
   "Filters", on `coral-tint`, each with its own ×. "Filters" counts what is on; "Clear all" stands by the count.
 - A page with few filters shows only the pills. Search text is 16 px, or iOS zooms in.
 
-**The One Thing Page Rule.** A private list, a dead link, a used voucher: a big thin icon, what happened, one sentence what it means
+**The One Thing Page Rule.** A private list, a dead link, a used voucher, an error (with its drawing instead of the icon): a big thin icon, what happened, one sentence what it means
 for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
 notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
 line. The words blame nobody and give nothing away. No way back: the apps have theirs.

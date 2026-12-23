@@ -93,7 +93,7 @@ address to nobody. Two independent halves:
 - **Every list runs edge to edge on phones** (below 576 px; DESIGN.md "The Edge to Edge Rule"): the mixin
   `list-edge-to-edge` (`assets/styles/_mixins.scss`) on the list, never negative margins of its own. `sm` is 500 px here,
   so no `media-breakpoint-down(sm)` for what belongs to it; `var(--list-edge-room)` is the side room inside.
-- **A page that only says one thing** (private list, dead link, used voucher; DESIGN.md "The One Thing Page Rule") is
+- **A page that only says one thing** (private list, dead link, used voucher, error page; DESIGN.md "The One Thing Page Rule") is
   `_one_thing.html.twig`, never an alert or a card; a private list uses `collections/_private_list.html.twig`, which never says
   the list's own name. Its test calls `OneThingPageAssertions`.
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write

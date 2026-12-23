@@ -1,22 +1,14 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'error.500.title'|trans }}{% endblock %}
-
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="container py-3">
-        <div class="row justify-content-center pt-lg-4 text-center">
-            <div class="col-lg-5 col-md-7 col-sm-9">
-                <h1 class="h3 fw-normal mb-4">{{ 'error.500.message'|trans }}</h1>
-                <img class="d-block mx-auto" src="{{ asset('img/errors/500-broken-piece.webp') }}" alt="" width="340" height="180" style="max-width: 340px; width: 100%; height: auto;" fetchpriority="high">
-                {% set error_code = sentry_error_code() %}
-                {% if error_code is not null %}
-                    {# The code is the Sentry event id the request sent (SentryErrorCode) - escaped by hand, the text is |raw #}
-                    <p class="small text-body-secondary mt-4 mb-1" data-test="error-code">{{ 'error.code'|trans({'%code%': '<code class="user-select-all text-body">' ~ error_code|e ~ '</code>'})|raw }}</p>
-                    <p class="small text-body-secondary">{{ 'error.code_hint'|trans }}</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        picture: {src: asset('img/errors/500-broken-piece.webp'), width: 340, height: 180},
+        title: 'error.500.headline'|trans,
+        text: 'error.500.message'|trans,
+        test_id: 'error-page',
+    }, with_context = false) }}
+    {{ include('_error_code.html.twig', {code: sentry_error_code()}, with_context = false) }}
 {% endblock %}

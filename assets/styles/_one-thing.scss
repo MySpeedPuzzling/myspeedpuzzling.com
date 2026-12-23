@@ -35,6 +35,13 @@ $one-thing-danger: #b23b3d;
     }
 }
 
+.one-thing-picture {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 1.25rem;
+}
+
 .one-thing--ok .one-thing-icon {
     color: $one-thing-ok;
 }

@@ -4,7 +4,5 @@
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" tab="library" />
-
     {{ include('collections/_private_list.html.twig', {title: 'collections.private_page.title'|trans, player: player}, with_context = false) }}
 {% endblock %}

@@ -860,16 +860,19 @@
 "error":
   "generic":
     "title": "Etwas ist kaputt gegangen"
-    "message": "Etwas ist schief gelaufen... wenn Sie glauben, dass der Fehler nicht auf Ihrer Seite liegt, schreiben Sie uns bitte."
+    "headline": "Etwas ist schiefgelaufen"
+    "message": "Bitte versuche es gleich noch einmal. Wenn es wieder passiert, schreib uns."
   404:
     "title": "Seite nicht gefunden"
-    "message": "Leider konnten wir die von Ihnen angeforderte Seite nicht finden. Bitte überprüfen Sie die URL."
+    "message": "Die Adresse ist vielleicht alt oder enthält einen Tippfehler."
   403:
     "title": "Kein Zugriff"
-    "message": "Dieses Teil passt hier nicht - du hast keine Berechtigung für diese Seite oder Aktion. Wenn du meinst, dass du sie haben solltest, prüfe, ob du mit dem richtigen Konto angemeldet bist, oder schreib uns."
+    "headline": "Dieses Teil passt hier nicht"
+    "message": "Du hast keine Berechtigung für diese Seite oder Aktion. Wenn du meinst, dass du sie haben solltest, prüfe, ob du mit dem richtigen Konto angemeldet bist, oder schreib uns."
   500:
     "title": "Unbekannter Fehler"
-    "message": "Etwas ist schief gelaufen - wir wurden benachrichtigt und werden es so schnell wie möglich beheben"
+    "headline": "Etwas ist schiefgelaufen"
+    "message": "Wir wissen Bescheid und beheben es so schnell wie möglich."
   "code": "Fehlercode: %code%"
   "code_hint": "Wenn du uns deswegen schreibst, gib diesen Code mit an, dann finden wir heraus, was passiert ist."
 "export":
@@ -7612,11 +7615,11 @@ auth:
             message: "Vielen Dank, mehr brauchen wir nicht."
         expired:
             headline: "Dieser Link ist abgelaufen"
-            message: "Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            message: "Einen neuen können Sie sich in Ihren Einstellungen schicken."
             note: "Bestätigungslinks sind 24 Stunden gültig."
         invalid:
             headline: "Dieser Link funktioniert nicht"
-            message: "Er wurde vielleicht schon verwendet, oder die Adresse des Kontos hat sich geändert. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            message: "Er wurde vielleicht schon verwendet, oder die Adresse des Kontos hat sich geändert. Einen neuen können Sie sich in Ihren Einstellungen schicken."
         failed:
             headline: "Etwas ist schiefgelaufen"
             message: "Wir konnten Ihre E-Mail-Adresse nicht bestätigen. Bitte versuchen Sie es gleich noch einmal."
@@ -7727,6 +7730,7 @@ auth:
         submitting: "Wird geprüft…"
 
 newsletter:
+    to_settings: "Meine E-Mail-Einstellungen"
     footer:
         title: "Was gibt's Neues auf MySpeedPuzzling"
         pitch: "Neue Funktionen und Plattform-News, einmal im Monat. Kein Marketing, keine Werbung."
@@ -26542,6 +26546,7 @@ one_thing:
     to_site: "Zu MySpeedPuzzling"
     to_home: "Zur Startseite"
     to_my_profile: "Zu meinem Profil"
+    to_settings: "Zu den Einstellungen"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

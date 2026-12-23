@@ -1872,7 +1872,6 @@ competition_referees:
       "brands": "Les %number% marques|Les %number% marques"
     "upsell":
       "title": "Plus avec l’abonnement"
-      "example": "exemple"
       "activity": "Graphique d’activité"
       "activity_day": "puzzles, temps et pièces du jour|puzzles, temps et pièces pour chacun des %number% jours"
       "activity_month": "puzzles, temps et pièces du mois|puzzles, temps et pièces pour chacun des %number% mois"

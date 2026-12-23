@@ -2220,7 +2220,6 @@ competition_referees:
       "brands": "全%number%ブランド"
     "upsell":
       "title": "メンバーシップでもっと"
-      "example": "例"
       "activity": "アクティビティグラフ"
       "activity_day": "%number%日それぞれのパズル・時間・ピース"
       "activity_month": "%number%か月それぞれのパズル・時間・ピース"

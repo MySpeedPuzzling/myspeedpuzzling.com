@@ -1039,78 +1039,17 @@ button.pstats-chip {
     }
 }
 
+// The made-up shape of the members-only locks (_members-only.scss) above the list of what members see
 .pstats-upsell__preview {
-    position: relative;
-    margin: -.25rem 0 1rem;
-    overflow: hidden;
-    border-radius: .375rem;
-    background: $pstats-track;
+    margin: -.25rem 0 .75rem;
 }
 
-.pstats-upsell__example {
-    position: absolute;
-    top: .5rem;
-    right: .5rem;
-    padding: .125rem .5rem;
-    border-radius: 999px;
-    background: rgba($white, .9);
-    color: $pstats-muted;
-    font-size: .6875rem;
-}
-
-// Made-up shapes (_member_preview), blurred: a picture of what members see, never data
-.pstats-preview {
-    padding: 1rem;
-    filter: blur(4px);
-    user-select: none;
-}
-
-.pstats-preview__chart {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    height: 84px;
-    margin-bottom: .875rem;
-
-    span {
-        flex: 1 1 0;
-        border-radius: 3px 3px 0 0;
-        background: $primary;
+// In line with the list, which is not centred
+@include media-breakpoint-up(md) {
+    .pstats-upsell .members-glass__shape,
+    .pstats-upsell .members-glass__button {
+        margin-left: 0;
     }
-}
-
-.pstats-preview__row {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    margin-bottom: .375rem;
-    font-size: .8125rem;
-}
-
-.pstats-preview__label {
-    flex: 0 0 2.5rem;
-    color: $pstats-ink;
-}
-
-.pstats-preview__track {
-    position: relative;
-    flex: 1 1 auto;
-    height: 6px;
-    border-radius: 3px;
-    background: $white;
-
-    span {
-        position: absolute;
-        inset: 0 auto 0 0;
-        border-radius: 3px;
-        background: $primary;
-    }
-}
-
-.pstats-preview__value {
-    flex: 0 0 3.5rem;
-    color: $pstats-ink-2;
-    text-align: right;
 }
 
 .pstats-upsell__list {

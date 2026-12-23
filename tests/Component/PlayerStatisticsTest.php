@@ -90,6 +90,9 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertStringNotContainsString('data-statistics-activity-data-value', $html);
         self::assertStringNotContainsString('id="pstats-filters-modal"', $html);
         self::assertStringNotContainsString('pstats-best__time', $html);
+
+        // The shape above the list of what members see holds no text and no number
+        self::assertSame('', trim($component->render()->crawler()->filter('[data-testid="statistics-upsell"] .members-glass__shape[aria-hidden="true"]')->text()));
     }
 
     public function testFreeViewersFiltersAreStripped(): void

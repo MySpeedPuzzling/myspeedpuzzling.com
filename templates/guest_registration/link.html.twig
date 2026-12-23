@@ -38,7 +38,8 @@
                         <h1 class="h4 mb-3">{% if view.country %}<span class="fi fi-{{ view.country }} me-1" aria-hidden="true"></span>{% endif %}{{ view.name }}</h1>
 
                         {% if state == 'pending' %}
-                            <p>{{ 'guest_registration.link.pending'|trans }}</p>
+                            {% set can_confirm = is_open and registration.withoutAccount %}
+                            {% if can_confirm %}<p>{{ 'guest_registration.link.pending'|trans }}</p>{% endif %}
                             {% if choice %}
                                 <ul class="list-unstyled rr-card-list small mb-3">
                                     {% for round in choice.rounds %}
@@ -57,11 +58,13 @@
                             {% elseif registration and registration.isFull %}
                                 <p class="alert alert-warning small py-2">{{ 'guest_registration.form.event_full'|trans }}</p>
                             {% endif %}
-                            {% if is_open %}
+                            {% if can_confirm %}
                                 <form method="post" action="{{ form_url }}" class="mb-3">
                                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                                     <button type="submit" name="action" value="confirm" class="btn btn-primary gr-submit" data-guest-confirm>{{ 'guest_registration.link.confirm'|trans }}</button>
                                 </form>
+                            {% elseif is_open %}
+                                <p class="alert alert-warning small py-2" data-guest-not-offered>{{ 'guest_registration.refusal.not_offered'|trans }}</p>
                             {% else %}
                                 <p class="alert alert-warning small py-2">{{ ('competition_registration.flash.not_open.' ~ (registration ? registration.availability.value : 'closed'))|trans }}</p>
                             {% endif %}

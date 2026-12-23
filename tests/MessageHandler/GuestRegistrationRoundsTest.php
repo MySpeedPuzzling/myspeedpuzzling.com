@@ -150,14 +150,35 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
     }
 
     /**
+     * Registered twice under two names: the account keeps the one it takes last, and nothing of the other stays
+     */
+    public function testAnAccountThatGoesOnToAnotherRegistrationLeavesNoAddressAtTheFirst(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $first = $this->guest([self::FIRST]);
+        $second = $this->guest([self::SECOND], 'Gia G.');
+
+        foreach ([$first, $second] as $row) {
+            $token = $this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$row]);
+            self::assertIsString($token);
+            $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $token, self::REGULAR, switch: true, releasesOwnRegistration: true));
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        }
+
+        self::assertSame($second, $this->rowOf(self::REGULAR));
+        self::assertSame([$first], $this->database->fetchFirstColumn('SELECT id FROM competition_participant WHERE competition_id = ? AND deleted_at IS NOT NULL AND email IS NULL', [self::EVENT]));
+        self::assertSame([$second], $this->database->fetchFirstColumn('SELECT participant_id FROM guest_registration'));
+    }
+
+    /**
      * @param list<string> $rounds
      *
      * @return string their row on the event
      */
-    private function guest(array $rounds): string
+    private function guest(array $rounds, string $name = 'Gia Green'): string
     {
         $this->forgetMailsTo(self::EMAIL);
-        $this->messageBus->dispatch(new RequestGuestRegistration(self::EVENT, 'Gia Green', null, self::EMAIL, 'en', $rounds));
+        $this->messageBus->dispatch(new RequestGuestRegistration(self::EVENT, $name, null, self::EMAIL, 'en', $rounds));
 
         return $this->confirmTheLast();
     }

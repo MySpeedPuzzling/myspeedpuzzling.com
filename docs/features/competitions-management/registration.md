@@ -326,6 +326,8 @@ asked or kept (no IP address either).
    lock): only now a participant row is made and the place or the waitlist decided - first come, first served by the moment of
    the confirmation. Rounds that started or left the offer meanwhile are left out; none left = refused, with the reason.
 4. The same link later shows, changes and cancels the registration (name, country, rounds).
+5. The switch off again: whoever is registered keeps the registration and the link. A request still waiting for its confirmation
+   is not taken - its link says so instead of offering the button - and can be confirmed if the switch is on again in time.
 
 ### Data model: `guest_registration`
 

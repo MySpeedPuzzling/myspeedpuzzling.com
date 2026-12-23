@@ -189,6 +189,33 @@ final class GuestRegistrationControllerTest extends WebTestCase
     }
 
     /**
+     * Switched off meanwhile: the link says so instead of offering what would be refused. What was typed is only text on it
+     */
+    public function testALinkWaitingForItsConfirmationWhileTheSwitchIsOff(): void
+    {
+        $browser = self::createClient();
+        $this->settings();
+        $this->forgetMailsTo('zoe@example.com');
+        $name = 'Zoe "Q" <img src=x onerror=alert(1)>';
+        $this->send($browser, $browser->request('GET', self::FORM), ['name' => $name, 'email' => 'zoe@example.com']);
+        $link = '/en/registration/' . $this->token('zoe@example.com');
+
+        $this->settings(withoutAccount: false);
+        $browser->request('GET', $link);
+        self::assertSelectorExists('[data-guest-not-offered]');
+        self::assertSelectorNotExists('[data-guest-confirm]');
+        self::assertSelectorExists('[data-guest-forget]');
+
+        $this->settings();
+        $browser->submit($browser->request('GET', $link)->filter('[data-guest-confirm]')->form());
+        self::assertResponseRedirects($link, 303);
+        $browser->followRedirect();
+        self::assertSelectorTextContains('h1', $name);
+        self::assertInputValueSame('name', $name);
+        self::assertSelectorNotExists('img[src=x]');
+    }
+
+    /**
      * Their account's verified address made it: offered, never connected by itself
      */
     public function testAnAccountIsOfferedItsOwnRegistrationByAVerifiedAddressOnly(): void

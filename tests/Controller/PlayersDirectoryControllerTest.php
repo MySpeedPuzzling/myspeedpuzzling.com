@@ -27,7 +27,7 @@ final class PlayersDirectoryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertSelectorTextContains('h1', 'All puzzlers');
-        self::assertSelectorExists('.players-page[data-controller="players-card"]');
+        self::assertSelectorExists('body[data-controller~="players-card"] .players-page');
 
         $names = $this->names($crawler);
         self::assertContains('John Doe', $names);
@@ -123,8 +123,7 @@ final class PlayersDirectoryControllerTest extends WebTestCase
         $card = $crawler->filter('.players-directory-card');
         self::assertCount(1, $card);
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $card->attr('href'));
-        self::assertSame('players-card#open', $card->attr('data-action'));
-        self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_STRIPE, $card->attr('data-players-card-url-param'));
+        self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_STRIPE, $card->attr('data-player-card'));
         // Every player fits on one page - no "Show more"
         self::assertSelectorNotExists('.players-directory-more');
     }

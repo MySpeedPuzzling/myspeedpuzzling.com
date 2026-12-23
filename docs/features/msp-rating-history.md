@@ -54,7 +54,7 @@ quiet grey for a lost place and green only for a gain.
   the account can stay on a tile until the cache expires (≤ 15 minutes).
 - **Rating card** (`msp_rating_card`, `/en/msp-rating/card/{playerId}`): a tap on a ladder name or a "This week" tile
   opens it in the puzzler card's popover / sheet: the player card with the rating in the middle (same head, shortcuts and
-  buttons, `players/_card_*.html.twig`; the middle is `msp_rating/_card_story.html.twig`) (`players_card_controller.js` on a wrapper outside the Live root;
+  buttons, `players/_card_*.html.twig`; the middle is `msp_rating/_card_story.html.twig`) (`player_card(…, rating: true)`;
   `<turbo-frame id="player-card">`). Place + move, rating + points change, best place + date (the best place reached on any day, during the day included:
   `player_rating_snapshot.best_elo_rank` keeps the day's best while `elo_rank` is its last place - since 2026-11-16, a
   player saw "Best place #278" turn into "#279" within an hour when a newly rated player went ahead; older rows fall back to

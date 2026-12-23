@@ -36,7 +36,7 @@ opened (`shown.bs.dropdown` / `hidden.bs.dropdown` - a menu a template renders w
 `OverlayComponent.kt` (through `HeldBack.kt`) keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
 otherwise Hotwire's own callback (pop) and the system (leave the app, predictive back-to-home on Android 13+) are in
 charge, unchanged. On Back it replies to the last `change`; the page closes its topmost overlay (dropdown → dialog →
-modal → offcanvas → search bar) and answers at once with what is still open (`open: false` when it found nothing it
+modal → player card → offcanvas → search bar) and answers at once with what is still open (`open: false` when it found nothing it
 knows how to close).
 
 - **Never a dead Back**: a new visit, a cold boot or an error screen on the page releases it (`MspWebFragment` →

@@ -2,6 +2,7 @@
 // Lazy: the bridge library loads only in an Android app that advertises `link-menu` (base.html.twig renders the
 // element only for such a shell) - never for web visitors, never on iOS (WebKit asks the shell itself there)
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
+import { visit } from '@hotwired/turbo';
 
 const MAX_TITLE_LENGTH = 120;
 const MAX_ACTIONS = 3;
@@ -13,8 +14,8 @@ const REPEAT_MS = 1500;
  * navigation - `_native-app.scss` gives exactly those `--native-link-menu: 1` - the page keeps the event from the
  * WebView and asks the shell for its menu (`show` {url, title}); the shell checks the URL against the path
  * configuration (`link_menu: false`), shows its bottom sheet and shares or copies by itself. Its Open replies, and the
- * page clicks the link: the same Turbo visit a tap makes. Any other long press is left alone - text selection, the
- * picture's own menu.
+ * page clicks the link: the same Turbo visit a tap makes (a player's link, whose tap opens their card, is visited). Any
+ * other long press is left alone - text selection, the picture's own menu.
  * A link may add its own actions (`data-native-link-menu-actions`, JSON [{title, url, icon}] - a puzzle row's "Add
  * solving" and "Start solving"): sent as `actions` with absolute URLs; the shell checks them again and routes a picked
  * one itself, as it routes any visit.
@@ -58,9 +59,18 @@ export default class extends BridgeComponent {
 
         this.send('show', { url: link.href, title: this._title(link), actions: this._actions(link) }, (message) => {
             if (message?.data?.action === 'open' && link.isConnected) {
-                link.click();
+                this._open(link);
             }
         });
+    }
+
+    // The visit a tap makes - but a tap on a player opens their card (players_card_controller.js), and Open means the page
+    _open(link) {
+        if (link.closest('[data-player-card]') !== null) {
+            visit(link.href);
+        } else {
+            link.click();
+        }
     }
 
     _menuLink(target) {

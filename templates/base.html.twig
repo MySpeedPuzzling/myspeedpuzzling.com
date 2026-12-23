@@ -215,7 +215,7 @@
     {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' and is_web() and not private_address and not app.request.attributes.has('exception') %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
-          data-controller="pwa-lifecycle gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
+          data-controller="pwa-lifecycle players-card gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
           {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}{% if no_analytics|default(false) and is_web() %} data-turbo="false"{% endif %} data-datepicker-clear="{{ 'forms.clear'|trans }}">
         <a href="#main-content" class="visually-hidden-focusable">{{ 'forms.skip_to_content'|trans }}</a>
         {% if sandbox %}

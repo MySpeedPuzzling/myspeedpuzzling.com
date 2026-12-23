@@ -243,6 +243,10 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
   "Filters", on `coral-tint`, each with its own ×. "Filters" counts what is on; "Clear all" stands by the count.
 - A page with few filters shows only the pills. Search text is 16 px, or iOS zooms in.
 
+**The One Thing Page Rule.** A private list, a dead link, a used voucher: a big thin icon, what happened, one sentence what it means
+for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
+notice box, 460px wide on a computer. The words blame nobody and give nothing away. No way back: the apps have theirs.
+
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
 Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).

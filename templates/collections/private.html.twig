@@ -1,25 +1,8 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'collections.private_collection'|trans }} - {{ profile_name(player) }}{% endblock %}
+{% block title %}{{ 'collections.private_collection'|trans }} - {{ profile_head_name(player) }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
-    <div class="text-center py-5">
-        <div class="mb-4">
-            <i class="ci-lock fs-1 text-muted"></i>
-        </div>
-        
-        <h2 class="h4 mb-3">{{ 'collections.private_collection'|trans }}</h2>
-        <p class="text-muted mb-4">{{ 'collections.private_collection_message'|trans({'%collection%': collectionName, '%player%': profile_name(player)}) }}</p>
-        
-        <div class="d-flex justify-content-center gap-3">
-            <a href="{{ path('puzzle_library', {playerId: player.playerId}) }}" class="web-back btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
-                <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ 'collections.back_to_library'|trans }}
-            </a>
-            
-            <a href="{{ path('homepage') }}" class="btn btn-primary">
-                {{ own_icon('home', 'line', 'bi me-1') }} {{ 'navigation.home'|trans }}
-            </a>
-        </div>
-    </div>
+    {{ include('collections/_private_list.html.twig', {title: 'collections.private_collection'|trans, player: player}, with_context = false) }}
 {% endblock %}

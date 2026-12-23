@@ -3837,10 +3837,10 @@ badges:
   "no_puzzles": "No hay puzzles en esta colección"
   "no_puzzles_description": "Esta colección está vacía. ¡Añade algunos puzzles para empezar!"
   "private_page":
-    "title": "Colección privada"
-    "message": "La colección de %name% es privada y no se puede ver."
-  "private_collection": "Colección privada"
-  "private_collection_message": "La colección \"%collection%\" de %player% es privada y no se puede ver."
+    "title": "Esta lista es privada"
+    "message": "%name% no la muestra a los demás."
+    "to_profile": "Ir al perfil"
+  "private_collection": "Esta colección es privada"
   "public": "Pública"
   "remove": "Eliminar"
   "remove_from": "Eliminar de %collection%"
@@ -3941,8 +3941,7 @@ badges:
   "meta":
     "title": "Puzzles sin resolver"
   "name": "Puzzles sin resolver"
-  "private": "Puzzles sin resolver privados"
-  "private_message": "La lista de puzzles sin resolver \"%collection%\" de %player% es privada y no se puede ver."
+  "private": "Esta lista de puzzles sin resolver es privada"
   "title": "Puzzles sin resolver"
   "title_other": "Puzzles sin resolver de %name%"
 "wish_list":
@@ -3973,8 +3972,7 @@ badges:
     "added": "El puzzle fue añadido a tu lista de deseos."
     "removed": "El puzzle fue eliminado de tu lista de deseos."
     "login_required": "Debes iniciar sesión para gestionar tu lista de deseos."
-  "private": "Lista de Deseos Privada"
-  "private_message": "La lista de deseos de %player% es privada y no se puede ver."
+  "private": "Esta lista de deseos es privada"
   "on_wishlist": "En la Lista de Deseos"
   "add":
     "title": "Añadir a Lista de Deseos"
@@ -4254,8 +4252,7 @@ badges:
   "description": "Todos los puzzles que has completado"
   "description_other": "Todos los puzzles que %name% ha completado"
   "items_count": "%count% puzzles"
-  "private": "Puzzles Resueltos Privados"
-  "private_message": "La lista de puzzles resueltos \"%collection%\" de %player% es privada y no se puede ver."
+  "private": "Esta lista de puzzles resueltos es privada"
   "empty":
     "title": "Sin puzzles resueltos"
     "message": "¡Empieza a resolver puzzles para verlos aquí!"
@@ -21861,9 +21858,8 @@ gallery:
         report_without_account: "¿Sales en una foto y no tienes cuenta? Escribe a %email%."
     link_gone:
         title: "Este enlace no funciona"
-        text: "Quien lo compartió puede haberlo renovado o haber dejado de compartirlo."
-        sign_in: "Si alguien te lo envió, inicia sesión"
-        home: "Ir a MySpeedPuzzling"
+        text: "Quizá quien lo compartió ha dejado de compartirlo."
+        sign_in: "¿Lo han compartido contigo? Inicia sesión"
     card:
         photo_wall_title: "Fotos de puzzles"
         by: "de %player%"
@@ -26555,3 +26551,7 @@ puzzle_toggles:
     failed: "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
     owned_already: "Ya está en tu colección."
     borrowed_already: "Lo tienes prestado."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Ir a MySpeedPuzzling"

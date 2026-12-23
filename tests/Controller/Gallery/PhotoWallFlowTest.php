@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\SharePhotoWall;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -24,6 +25,8 @@ use Twig\Environment;
  */
 final class PhotoWallFlowTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string JOHN = PlayerFixture::PLAYER_REGULAR;
     private const string JANE = PlayerFixture::PLAYER_PRIVATE;
     private const string MICHAEL = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -378,7 +381,13 @@ final class PhotoWallFlowTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertResponseStatusCodeSame(404, $url);
         self::assertLinkHeaders($browser);
-        self::assertSame("This link doesn't work", trim($crawler->filter('h1')->text()));
+        self::assertSaysOneThing(
+            $crawler,
+            'gallery-link-gone',
+            "This link doesn't work",
+            '/',
+            $crawler->filter('[data-testid="gallery-link-gone-sign-in"]')->count() > 0 ? '/login?return=/en/my-galleries' : null,
+        );
 
         return trim($crawler->filter('main')->count() > 0 ? $crawler->filter('main')->text() : $crawler->filter('body')->text());
     }

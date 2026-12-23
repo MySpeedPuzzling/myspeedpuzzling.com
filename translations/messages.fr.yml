@@ -3893,10 +3893,10 @@ competition_referees:
   "no_puzzles": "Aucun puzzle dans cette collection"
   "no_puzzles_description": "Cette collection est vide. Ajoutez des puzzles pour commencer !"
   "private_page":
-    "title": "Collection privée"
-    "message": "La collection de %name% est privée et ne peut pas être consultée."
-  "private_collection": "Collection privée"
-  "private_collection_message": "La collection \"%collection%\" de %player% est privée et ne peut pas être consultée."
+    "title": "Cette liste est privée"
+    "message": "%name% ne la montre pas aux autres."
+    "to_profile": "Voir le profil"
+  "private_collection": "Cette collection est privée"
   "public": "Publique"
   "remove": "Retirer"
   "remove_from": "Retirer de %collection%"
@@ -3997,8 +3997,7 @@ competition_referees:
   "meta":
     "title": "Puzzles non résolus"
   "name": "Puzzles non résolus"
-  "private": "Puzzles non résolus privés"
-  "private_message": "La liste des puzzles non résolus \"%collection%\" de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de puzzles non résolus est privée"
   "title": "Puzzles non résolus"
   "title_other": "Puzzles non résolus de %name%"
 "wish_list":
@@ -4029,8 +4028,7 @@ competition_referees:
     "added": "Le puzzle a été ajouté à votre liste de souhaits."
     "removed": "Le puzzle a été retiré de votre liste de souhaits."
     "login_required": "Vous devez être connecté pour gérer votre liste de souhaits."
-  "private": "Liste de souhaits privée"
-  "private_message": "La liste de souhaits de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de souhaits est privée"
   "on_wishlist": "Sur la liste de souhaits"
   "add":
     "title": "Ajouter à la liste de souhaits"
@@ -4324,8 +4322,7 @@ competition_referees:
     "visibility_help": "La liste publique des puzzles résolus est visible par tous, la liste privée uniquement par vous."
   "flash":
     "updated": "La visibilité des puzzles résolus a été mise à jour avec succès."
-  "private": "Puzzles Résolus Privés"
-  "private_message": "La liste des puzzles résolus \"%collection%\" de %player% est privée et ne peut pas être consultée."
+  "private": "Cette liste de puzzles résolus est privée"
 "image_editor":
   "title": "Modifier l'image"
   "rotate_left": "Pivoter à gauche"
@@ -21854,9 +21851,8 @@ gallery:
         report_without_account: "Vous êtes sur une photo et n’avez pas de compte ? Écrivez à %email%."
     link_gone:
         title: "Ce lien ne fonctionne pas"
-        text: "La personne qui l'a partagé l'a peut-être renouvelé ou a arrêté le partage."
-        sign_in: "Si quelqu'un vous l'a envoyé, connectez-vous"
-        home: "Aller sur MySpeedPuzzling"
+        text: "La personne qui l'a partagé a peut-être arrêté le partage."
+        sign_in: "Partagé avec toi ? Connecte-toi"
     card:
         photo_wall_title: "Photos de puzzles"
         by: "par %player%"
@@ -26548,3 +26544,7 @@ puzzle_toggles:
     failed: "Ça n'a pas marché. Vérifie ta connexion et réessaie."
     owned_already: "Il est déjà dans ta collection."
     borrowed_already: "Tu l’as emprunté."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Aller sur MySpeedPuzzling"

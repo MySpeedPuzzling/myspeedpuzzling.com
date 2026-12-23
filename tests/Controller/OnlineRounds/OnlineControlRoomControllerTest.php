@@ -183,8 +183,14 @@ final class OnlineControlRoomControllerTest extends WebTestCase
             self::assertSame('(test run)', trim($mark->text()));
             self::assertNotNull($mark->attr('hidden'), $button);
         }
-        self::assertStringContainsString('can never be hidden again', $crawler->filter('#online-control-reveal-help')->text());
-        self::assertStringContainsString('Test start', $crawler->filter('#online-control-reveal-help')->text());
+        // The help line follows the tick both ways: drawn ticked, the real start's words show and the test run's wait
+        $real = $crawler->filter('#online-control-reveal-help [data-online-control-reveal-help="real"]');
+        $test = $crawler->filter('#online-control-reveal-help [data-online-control-reveal-help="test"]');
+        self::assertStringContainsString('can never be hidden again', $real->text());
+        self::assertStringContainsString('Test start', $real->text());
+        self::assertNull($real->attr('hidden'));
+        self::assertSame('Unticked, this start is a test run - the puzzle stays secret. Tick it for the real start.', trim($test->text()));
+        self::assertNotNull($test->attr('hidden'));
     }
 
     public function testAnOrganiserWithoutCompetitionEditIsRefusedAndOneWithItOpensIt(): void

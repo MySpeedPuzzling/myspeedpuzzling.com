@@ -17037,6 +17037,8 @@ competition_toolkit:
             reload: "[0,1]Pro odhalení puzzle při startu znovu načti stránku.|]1,Inf[Pro odhalení puzzlí při startu znovu načti stránku."
             help: "[0,1]Zaškrtnuté = ostrý start - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Na vyzkoušení startu použij „Zkušební start“.|]1,Inf[Zaškrtnuté = ostrý start - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Na vyzkoušení startu použij „Zkušební start“."
             help_delayed: "[0,1]Zaškrtnuté = ostrý start - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstane skryté. Na vyzkoušení startu použij „Zkušební start“.|]1,Inf[Zaškrtnuté = ostrý start - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstanou skrytá. Na vyzkoušení startu použij „Zkušební start“."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Nezaškrtnuté = zkušební start - puzzle zůstane tajné. Pro ostrý start ho zaškrtni.|]1,Inf[Nezaškrtnuté = zkušební start - puzzle zůstanou tajná. Pro ostrý start ho zaškrtni."
         scope:
             everywhere: "všude na MySpeedPuzzling"
             name_everywhere: "jeho název všude, obrázek na této události"

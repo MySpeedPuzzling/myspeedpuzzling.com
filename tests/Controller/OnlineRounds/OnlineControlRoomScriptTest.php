@@ -129,9 +129,11 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         // real start and names the puzzle in its question, "Test start" a quiet button of its own that sends no reveal
         // and asks first; a manual untick makes both start buttons say "(test run)"; a cancel, a failed start and a
         // Reset after a run give the tick back ticked; only a refused list keeps it off
-        $ticked = ['shown' => true, 'checked' => true, 'disabled' => false, 'mainSaysTestRun' => false, 'scheduleSaysTestRun' => false, 'screen' => 'waiting'];
-        $unticked = [...$ticked, 'checked' => false, 'mainSaysTestRun' => true, 'scheduleSaysTestRun' => true];
-        $counting = ['shown' => false, 'checked' => false, 'disabled' => true, 'mainSaysTestRun' => true, 'scheduleSaysTestRun' => true, 'screen' => 'countdown'];
+        // The help line under the tick follows it both ways (`helpSays`: the real start's words or the test run's; neither
+        // while the tick is kept off - counting down, or "Reload the page" under it)
+        $ticked = ['shown' => true, 'checked' => true, 'disabled' => false, 'mainSaysTestRun' => false, 'scheduleSaysTestRun' => false, 'helpSays' => 'real', 'screen' => 'waiting'];
+        $unticked = [...$ticked, 'checked' => false, 'mainSaysTestRun' => true, 'scheduleSaysTestRun' => true, 'helpSays' => 'test'];
+        $counting = ['shown' => false, 'checked' => false, 'disabled' => true, 'mainSaysTestRun' => true, 'scheduleSaysTestRun' => true, 'helpSays' => '', 'screen' => 'countdown'];
         $revealed = ['route' => 'schedule', 'reveal' => '1', 'hashSent' => true, 'countdown' => '10'];
         $secret = ['route' => 'schedule', 'reveal' => null, 'hashSent' => false, 'countdown' => '10'];
         self::assertNotNull($waiting->filter('#online-control-reveal')->attr('checked'), 'ticked from the first paint - no "test run" before the script');
@@ -153,8 +155,8 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'offlineRetry' => [...$counting, 'sent' => $revealed],
             'failedStart' => $ticked,
             'resetAfterRun' => $ticked,
-            'refused' => [...$unticked, 'disabled' => true, 'sent' => $revealed],
-            'refusedThenCancelled' => [...$unticked, 'disabled' => true],
+            'refused' => [...$unticked, 'disabled' => true, 'helpSays' => '', 'sent' => $revealed],
+            'refusedThenCancelled' => [...$unticked, 'disabled' => true, 'helpSays' => ''],
         ], $results['reveal']);
         self::assertStringContainsString('Reset', (string) $waiting->filter('[data-action="online-control#testStart"]')->attr('data-confirm'));
 

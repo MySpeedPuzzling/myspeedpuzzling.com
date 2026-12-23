@@ -17030,6 +17030,8 @@ competition_toolkit:
             reload: "開始時にパズルを公開するには、ページを再読み込みしてください。"
             help: "チェックが入っていれば本番の開始です。一度公開すると、二度と非公開に戻せません。先に開始を試すには「テスト開始」を使ってください。"
             help_delayed: "チェックが入っていれば本番の開始です。一度公開すると、二度と非公開に戻せません。それまでにストップウォッチを停止・一時停止・リセットすると、非公開のままです。先に開始を試すには「テスト開始」を使ってください。"
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "チェックがなければテスト実行です。パズルは非公開のままです。本番の開始にはチェックを入れてください。"
         scope:
             everywhere: "MySpeedPuzzlingのすべての場所で"
             name_everywhere: "名前はすべての場所で、画像はこのイベントで"

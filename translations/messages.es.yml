@@ -17041,6 +17041,8 @@ competition_toolkit:
             reload: "[0,1]Vuelve a cargar la página para revelar el puzzle al inicio.|]1,Inf[Vuelve a cargar la página para revelar los puzzles al inicio."
             help: "[0,1]Marcado, este es el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Para probar el inicio antes, usa «Inicio de prueba».|]1,Inf[Marcado, este es el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Para probar el inicio antes, usa «Inicio de prueba»."
             help_delayed: "[0,1]Marcado, este es el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto. Para probar el inicio antes, usa «Inicio de prueba».|]1,Inf[Marcado, este es el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos. Para probar el inicio antes, usa «Inicio de prueba»."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Sin marcar, este inicio es una prueba: el puzzle sigue en secreto. Márcalo para el inicio real.|]1,Inf[Sin marcar, este inicio es una prueba: los puzzles siguen en secreto. Márcalo para el inicio real."
         scope:
             everywhere: "en todo MySpeedPuzzling"
             name_everywhere: "su nombre en todas partes, su imagen en este evento"

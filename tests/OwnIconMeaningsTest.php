@@ -19,10 +19,11 @@ use Symfony\Component\Finder\Finder;
 final class OwnIconMeaningsTest extends TestCase
 {
     private const string ORGANISER = 'organiser page, moves with the organiser and compete pages';
+    private const string MENU = 'the menus change as a whole in a part of their own';
     private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
 
     /**
-     * @param array<string, string> $allowed file => why its glyph stays
+     * @param array<string, string> $allowed file, or a folder ending with "/" => why its glyph stays
      */
     #[DataProvider('provideMeanings')]
     public function testAMeaningDoesNotGetItsOldGlyphBack(string $glyph, null|string $words, array $allowed, string $instead, string $old): void
@@ -35,7 +36,7 @@ final class OwnIconMeaningsTest extends TestCase
         foreach (self::sources() as $file => $contents) {
             $scanned++;
 
-            if (isset($allowed[$file])) {
+            if (self::isAllowed($file, $allowed)) {
                 continue;
             }
 
@@ -128,6 +129,60 @@ final class OwnIconMeaningsTest extends TestCase
             'instead' => "own_icon('first')",
             'old' => '<i class="bi bi-bullseye"></i>',
         ];
+
+        yield 'An event is the calendar with a star - no diamond, and no trophy (the cup is a place and the fastest time)' => [
+            'glyph' => '~\b(?:bi|ci)-(?:trophy|diamond|calendar-event)\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/compete/' => self::ORGANISER,
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/event_parts/_round_results_inline.html.twig' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/events/_header.html.twig' => self::ORGANISER,
+                'templates/events/_manage_items.html.twig' => self::ORGANISER,
+                'templates/events/organized.html.twig' => self::ORGANISER,
+                'templates/league/' => self::ORGANISER,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/manage_competition_series.html.twig' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/online_join/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/online_venue/' => self::ORGANISER,
+                'templates/restructure/' => self::ORGANISER,
+                'templates/round_results.html.twig' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'templates/admin/' => 'administration',
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+                'templates/components/Players/MostActive.html.twig' => 'a milestone of a player: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'the skill of a player: choices to be drawn',
+                'src/Value/XpLaunchRevealHighlight.php' => 'the top tier of an achievement: choices to be drawn',
+            ],
+            'instead' => "own_icon('event')",
+            'old' => '<i class="bi bi-trophy-fill"></i> {{ time.competitionName }}',
+        ];
+
+        yield 'The way to the events is the calendar with a star, a plain calendar is a date' => [
+            'glyph' => '~\b(?:bi|ci)-calendar~',
+            'words' => '~menu\.events|browse\.events|path\(\'events\'\)|event\.isSeries~',
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('event')",
+            'old' => '<a href="{{ path(\'events\') }}"><i class="ci-calendar"></i> {{ \'menu.events\'|trans }}</a>',
+        ];
+    }
+
+    /**
+     * @param array<string, string> $allowed
+     */
+    private static function isAllowed(string $file, array $allowed): bool
+    {
+        return isset($allowed[$file]) || array_any(array_keys($allowed), static fn (string $place): bool => str_ends_with($place, '/') && str_starts_with($file, $place));
     }
 
     /**

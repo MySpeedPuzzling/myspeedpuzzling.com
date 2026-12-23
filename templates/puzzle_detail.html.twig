@@ -521,9 +521,9 @@
                                    a plain badge - never a ?tag= filter URL, crawlers get an empty canonicalised shell there #}
                                 {% for tag in tags %}
                                     {% if tag.competition is not null and tag.competition.routeName is not null %}
-                                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path(tag.competition.routeName, tag.competition.routeParameters) }}"><i class="ci-diamond"></i> {{ tag.name }}</a>
+                                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path(tag.competition.routeName, tag.competition.routeParameters) }}">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</a>
                                     {% else %}
-                                        <span class="badge bg-primary badge-shadow rounded-pill text-white"><i class="ci-diamond"></i> {{ tag.name }}</span>
+                                        <span class="badge bg-primary badge-shadow rounded-pill text-white">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</span>
                                     {% endif %}
                                 {% endfor %}
                             </p>

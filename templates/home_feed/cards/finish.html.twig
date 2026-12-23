@@ -123,9 +123,9 @@
                 {# An edition links with its series (edition slugs are unique only within one), a missing slug never links #}
                 {% set event_link = row.eventLink %}
                 {% if event_link is not null %}
-                    <a class="hf-tag hf-above" href="{{ path(event_link.route, event_link.parameters) }}"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</a>
+                    <a class="hf-tag hf-above" href="{{ path(event_link.route, event_link.parameters) }}">{{ own_icon('event', 'line', 'bi') }} {{ event_label }}</a>
                 {% else %}
-                    <span class="hf-tag"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</span>
+                    <span class="hf-tag">{{ own_icon('event', 'line', 'bi') }} {{ event_label }}</span>
                 {% endif %}
             {% endif %}
         </p>

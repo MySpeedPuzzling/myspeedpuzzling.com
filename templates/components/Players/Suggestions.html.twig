@@ -30,7 +30,7 @@
                                 {%- endif -%}
                             </span>
                         {% elseif reason == 'same_event' %}
-                            <i class="bi bi-trophy" aria-hidden="true"></i>
+                            {{ own_icon('event', 'line', 'bi') }}
                             <span>{{ 'players.suggestions.reason.same_event'|trans({'%event%': suggestion.eventName}) }}</span>
                         {% elseif reason == 'similar_time' %}
                             <i class="bi bi-stopwatch" aria-hidden="true"></i>

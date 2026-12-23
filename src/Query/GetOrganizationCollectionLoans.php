@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Results\ClubLoan;
 use SpeedPuzzling\Web\Results\ClubLoanHolder;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
@@ -189,7 +191,7 @@ SQL,
 
     /**
      * Who has a puzzle of this collection the organization has lent out - null: it is at home, or not in the collection.
-     * For whoever may lend it, like teamStatuses().
+     * For whoever may lend it, like open().
      */
     public function whoHas(string $organizationId, string $collectionId, string $puzzleId): null|ClubLoanHolder
     {
@@ -210,19 +212,24 @@ SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puz
         return new ClubLoanHolder(
             playerId: $row['player_id'],
             name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : ($row['name'] ?? ''),
+            value: $row['code'] !== null ? '#' . $row['code'] : ($row['name'] ?? ''),
         );
     }
 
     /**
-     * The club's open loans as the statuses a collection page of the organization draws its "Lent to …" badges and
-     * Return buttons from - for the organization's team only (O7). Nothing else of anybody's lists is in it.
+     * The club's open loans by puzzle, for the cards of its collections ("Lent to … · 3 Dec", the note, Returned, Pass on)
+     * - for the organization's team only (O7, O24).
+     *
+     * @return array<string, ClubLoan> puzzle id => loan
      */
-    public function teamStatuses(string $organizationId): UserPuzzleStatuses
+    public function open(string $organizationId): array
     {
-        /** @var list<array{id: string, puzzle_id: string, holder_name: null|string, holder_code: null|string}> $rows */
+        /** @var list<array{id: string, puzzle_id: string, since: string, notes: null|string, holder_name: null|string, holder_code: null|string}> $rows */
         $rows = $this->database->executeQuery(
             <<<SQL
-SELECT lp.id, lp.puzzle_id, COALESCE(holder.name, lp.current_holder_name) AS holder_name, holder.code AS holder_code
+SELECT lp.id, lp.puzzle_id, lp.notes,
+    COALESCE((SELECT MAX(lpt.transferred_at) FROM lent_puzzle_transfer lpt WHERE lpt.lent_puzzle_id = lp.id), lp.lent_at) AS since,
+    COALESCE(holder.name, lp.current_holder_name) AS holder_name, holder.code AS holder_code
 FROM lent_puzzle lp
 LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
 WHERE lp.organization_id = :organizationId
@@ -230,34 +237,26 @@ SQL,
             ['organizationId' => $organizationId],
         )->fetchAllAssociative();
 
-        $lent = [];
-        $lentPuzzleIds = [];
-        $lentToNames = [];
+        $loans = [];
 
         foreach ($rows as $row) {
-            $lent[] = $row['puzzle_id'];
-            $lentPuzzleIds[$row['puzzle_id']] = $row['id'];
-            $lentToNames[$row['puzzle_id']] = $row['holder_code'] !== null
-                ? PlayerDisplayName::of($row['holder_name'], $row['holder_code'])
-                : ($row['holder_name'] ?? '');
+            $loans[$row['puzzle_id']] = new ClubLoan(
+                loanId: $row['id'],
+                puzzleId: $row['puzzle_id'],
+                borrowerName: $row['holder_code'] !== null
+                    ? PlayerDisplayName::of($row['holder_name'], $row['holder_code'])
+                    : ($row['holder_name'] ?? ''),
+                since: new DateTimeImmutable($row['since']),
+                note: $row['notes'],
+            );
         }
 
-        return new UserPuzzleStatuses(
-            solved: [],
-            wishlist: [],
-            unsolved: [],
-            collection: [],
-            borrowed: [],
-            lent: $lent,
-            sellSwap: [],
-            lentPuzzleIds: $lentPuzzleIds,
-            lentToNames: $lentToNames,
-        );
+        return $loans;
     }
 
     /**
-     * Statuses with nothing in them: an organization's collection page for anybody outside its team - the holder's own
-     * lists never show there (O13).
+     * Statuses with nothing in them: on an organization's collection page the holder's own lists never show (O13), and the
+     * club's loans are open().
      */
     public static function noStatuses(): UserPuzzleStatuses
     {

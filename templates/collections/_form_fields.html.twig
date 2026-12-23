@@ -24,7 +24,7 @@
                 <span class="collection-tile collection-tile-md" data-collection-form-target="previewTile"><i class="{{ look.icon.cssClass|default('bi bi-collection') }}"></i></span>
                 <span class="min-w-0">
                     <span class="d-block fw-medium text-truncate" data-collection-form-target="previewName" data-placeholder="{{ 'collections.form.preview_name'|trans }}">{{ data.name ?: 'collections.form.preview_name'|trans }}</span>
-                    <span class="d-block small text-muted text-truncate" data-collection-form-target="previewMeta"></span>
+                    <span class="d-block small text-muted text-truncate" data-collection-form-target="previewMeta"{% if organization_name is not null %} data-organization="{{ organization_name }}" data-testid="collection-form-organization"{% endif %}>{{ organization_name }}</span>
                 </span>
             </div>
         </div>
@@ -36,10 +36,7 @@
 
     {% if has_look and organization_name is not null %}
         {# "My puzzles - I have them at home" is a player's word: the club's collection says whose it is, nothing to pick #}
-        <p class="small text-muted mb-4" data-testid="collection-form-organization">
-            <input type="hidden" name="{{ form.type.vars.full_name }}" value="{{ form.type.vars.value }}">
-            <i class="bi bi-people me-1" aria-hidden="true"></i><span data-collection-form-target="typeName">{{ 'organization_collection.belongs_to'|trans({'%organization%': organization_name}) }}</span>
-        </p>
+        <input type="hidden" name="{{ form.type.vars.full_name }}" value="{{ form.type.vars.value }}">
         {% do form.type.setRendered %}
         {{ form_errors(form.type) }}
 

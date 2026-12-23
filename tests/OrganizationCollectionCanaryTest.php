@@ -75,13 +75,33 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
 
         // ... except for what the organization has lent out: shown as lent out, never to whom (O14)
         $this->database()->executeStatement(
-            "INSERT INTO lent_puzzle (id, lent_at, puzzle_id, organization_id, current_holder_name) VALUES (:id, " . TestClock::SQL_NOW . ", :puzzle, :org, 'Wombat Borrower')",
+            "INSERT INTO lent_puzzle (id, lent_at, puzzle_id, organization_id, current_holder_name, notes) VALUES (:id, TIMESTAMP '2019-03-07 12:00', :puzzle, :org, 'Wombat Borrower', 'Zebra-striped note')",
             ['id' => Uuid::uuid7()->toString(), 'puzzle' => self::SENTINEL, 'org' => OrganizationFixture::ORGANIZATION_RIVERBEND],
         );
         $lent = $this->page($browser, self::COLLECTION_URL);
         self::assertStringContainsString('organization-collection-lent-out', $lent);
         self::assertStringNotContainsString('/ask-to-borrow/' . self::SENTINEL, $lent);
-        self::assertStringNotContainsString('Wombat Borrower', $lent);
+        // Free or lent out is for everybody signed in - who has it, since when and the note are the team's (O24)
+        self::assertStringContainsString('data-lent="1"', $lent);
+        $this->signIn($browser, null);
+        $guest = $this->page($browser, self::COLLECTION_URL);
+        self::assertStringContainsString('organization-collection-sign-in', $guest);
+        self::assertStringNotContainsString('data-lent=', $guest);
+        $this->signIn($browser, self::TEAM);
+        $team = $this->page($browser, self::COLLECTION_URL);
+
+        foreach (['Wombat Borrower', 'Mar 7, 2019', 'Zebra-striped note'] as $teams) {
+            self::assertStringContainsString($teams, $team, 'No canary: the team does not see it.');
+            self::assertStringNotContainsString($teams, $lent);
+            self::assertStringNotContainsString($teams, $guest);
+        }
+
+        // The lend window and the return are the team's alone, with their streams
+        $this->signIn($browser, self::STRANGER);
+        foreach ([['GET', '/lend/' . self::SENTINEL], ['POST', '/lend/' . self::SENTINEL]] as [$method, $address]) {
+            $browser->request($method, self::COLLECTION_URL . $address, [], [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html', 'HTTP_TURBO_FRAME' => 'modal-frame']);
+            self::assertResponseStatusCodeSame(404);
+        }
 
         // API v1: never in the holder's lists for anybody else
         $this->authenticate($browser, self::STRANGER);
@@ -107,11 +127,12 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         $row = (new Crawler($this->page($browser, self::LIBRARY_URL)))->filter('[data-collection="' . self::COLLECTION . '"]');
         self::assertStringContainsString(self::COLLECTION_NAME, $row->text());
         self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $row->filter('[data-testid="library-collection-type"]')->text());
+        self::assertStringContainsString('Everybody', $row->text());
 
         // Its form: no "My puzzles - I have them at home" to pick, and "Only me" is the team; saving keeps the type
         $form = new Crawler($this->page($browser, '/en/edit-collection/' . self::COLLECTION), 'http://localhost/en/edit-collection/' . self::COLLECTION);
         $words = $form->filter('form[name="collection_form"]')->text();
-        self::assertStringContainsString('Collection of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $words);
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $form->filter('[data-testid="collection-form-organization"]')->attr('data-organization'));
         self::assertStringContainsString('Only the team', $words);
         self::assertStringNotContainsString('My puzzles', $words);
         self::assertStringNotContainsString('Only me', $words);

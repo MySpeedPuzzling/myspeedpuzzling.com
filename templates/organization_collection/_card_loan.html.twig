@@ -1,0 +1,41 @@
+{#
+    The last row of a card on an organization's collection (organization-collections.md O7, O14, O24): the team reads who
+    has the puzzle since when and the note, and lends it, takes it back or passes it on; anybody else signed in asks for
+    it, or reads that it is lent out - never to whom. A loan or a return replaces only this row
+    (_loan_changed_stream.html.twig), organization_loan_controller.js does the rest on the page.
+    Variables: puzzle_id, puzzle_name, collection_id, lends (the viewer lends here), loan (null|ClubLoan, for whoever
+    lends), asks (may ask the club), lent_out (for whoever asks), message (what just happened, only in the stream)
+#}
+<div id="organization-loan-{{ puzzle_id }}" class="org-loan" data-controller="organization-loan"
+     data-organization-loan-lent-value="{{ (lends ? loan is not null : lent_out) ? 'true' : 'false' }}"{% if message|default(null) is not null %}
+
+     data-organization-loan-message-value="{{ message }}"{% endif %}>
+    {% if lends and loan is not null %}
+        <div class="org-loan-who" data-testid="organization-collection-loan">
+            <span class="badge bg-purple text-wrap text-start"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': loan.borrowerName}) }} · {{ result_date(loan.since, null, 'compact') }}</span>
+            {% if loan.note %}<div class="small text-muted text-break mt-1" data-testid="organization-collection-loan-note">{{ loan.note|nl2br }}</div>{% endif %}
+        </div>
+    {% endif %}
+    <div class="org-loan-actions">
+        {% if lends and loan is not null %}
+            <form action="{{ path('organization_collection_return', {collectionId: collection_id, lentPuzzleId: loan.loanId}) }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                <input type="hidden" name="puzzleId" value="{{ puzzle_id }}">
+                <button type="submit" class="btn btn-sm btn-outline-success" aria-label="{{ 'organization_collection.lend.returned_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-return" data-organization-loan-target="focus">
+                    <i class="bi bi-box-arrow-in-left me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.returned_button'|trans }}
+                </button>
+            </form>
+            <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-link" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.pass_on_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-pass-on">{{ 'organization_collection.lend.pass_on'|trans }}</a>
+        {% elseif lends %}
+            <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-primary" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.button_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-lend" data-organization-loan-target="focus">
+                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.button'|trans }}
+            </a>
+        {% elseif lent_out %}
+            <span class="badge rounded-pill text-bg-light border fw-normal" data-testid="organization-collection-lent-out">{{ 'organization_collection.ask.lent_out'|trans }}</span>
+        {% elseif asks %}
+            <a href="{{ path('organization_collection_ask', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-primary" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.ask.button_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-ask">
+                <i class="bi bi-hand-index me-1" aria-hidden="true"></i>{{ 'organization_collection.ask.button'|trans }}
+            </a>
+        {% endif %}
+    </div>
+</div>

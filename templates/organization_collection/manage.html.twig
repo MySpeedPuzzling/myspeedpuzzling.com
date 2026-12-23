@@ -29,7 +29,8 @@
                 {{ 'organization_collection.manage.holder.why'|trans }}
             </p>
             {% if team is not empty %}
-                <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}">
+                <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}"
+                      data-turbo-confirm="{{ 'organization_collection.manage.hand_over.confirm'|trans({'%collection%': collection.name, '%organization%': organization.name, '%name%': holder_name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_collection.manage.hand_over.button'|trans }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                     <input type="hidden" name="action" value="hand_over">
                     <label class="form-label" for="new-holder">{{ 'organization_collection.manage.hand_over.label'|trans }}</label>
@@ -57,7 +58,8 @@
                 {% if loans_going_back > 0 %}
                     <p class="small mb-3">{{ 'organization_collection.manage.detach.loans_going_back'|trans({'%count%': loans_going_back}) }}</p>
                 {% endif %}
-                <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}">
+                <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}"
+                      data-turbo-confirm="{{ 'organization_collection.manage.detach.confirm'|trans({'%collection%': collection.name, '%organization%': organization.name, '%name%': holder_name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_collection.manage.detach.button'|trans }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                     <input type="hidden" name="action" value="detach">
                     <button type="submit" class="btn btn-outline-danger" data-testid="organization-collection-detach">{{ 'organization_collection.manage.detach.button'|trans }}</button>

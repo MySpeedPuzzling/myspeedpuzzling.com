@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Lending from an organization's collection (docs/features/collections/organization-collections.md O7, O20): the picker
@@ -24,6 +27,8 @@ final class OrganizationCollectionLendTest extends WebTestCase
     private const string HOLDER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string TEAM = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string PUZZLE = PuzzleFixture::PUZZLE_1000_04;
+    private const string LIST_URL = '/en/collection/' . self::COLLECTION;
+    private const array TURBO = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'];
     private const string LEND_URL = '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE;
 
     public function testTheTeamPicksAPersonTypesOneOrBorrowsItThemselves(): void
@@ -78,14 +83,114 @@ final class OrganizationCollectionLendTest extends WebTestCase
 
         // The window says it is out: lending hands it on, borrowing is not offered
         $window = $browser->request('GET', self::LEND_URL);
-        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' has it right now', $window->filter('[data-testid="organization-collection-out"]')->text());
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' has it now. Choose who gets it next.', $window->filter('[data-testid="organization-collection-out"]')->text());
         self::assertCount(0, $window->filter('[data-testid="organization-collection-borrow-myself"]'));
 
         // At home again: theirs
         $this->database()->executeStatement('DELETE FROM lent_puzzle WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
         $browser->submit($openWindow);
         self::assertSame(['player' => self::HOLDER, 'name' => null], $this->holder());
-        self::assertStringContainsString('You have it right now', $browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-out"]')->text());
+        self::assertStringContainsString('You have it now.', $browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-out"]')->text());
+    }
+
+    /**
+     * With Turbo the page stays where it is (O24): the card's last row is drawn again and the message names both.
+     */
+    public function testALoanAndAReturnReplaceOnlyTheCardsLastRow(): void
+    {
+        $browser = $this->clubCollection();
+        TestingLogin::asPlayer($browser, self::TEAM);
+
+        $stream = $this->submitInWindow($browser, ['borrowerCode' => 'Wanda Withoutaccount', 'notes' => 'Box is <taped>']);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'text/vnd.turbo-stream.html; charset=UTF-8');
+        self::assertSame(['organization-loan-' . self::PUZZLE, 'modal-frame', 'toast-container'], $stream->filter('turbo-stream')->each(static fn (Crawler $node): string => (string) $node->attr('target')));
+        self::assertStringContainsString('Puzzle 9 is lent to Wanda Withoutaccount.', $stream->filter('[target="toast-container"]')->html());
+        self::assertStringContainsString('Box is &lt;taped&gt;', $stream->html());
+        $this->assertTheRowIsThePages($browser, $stream);
+
+        // Passed on: the window says who has it, and the latest note is the one that counts
+        $window = $browser->request('GET', self::LEND_URL);
+        self::assertStringContainsString('Wanda Withoutaccount has it now. Choose who gets it next.', $window->text());
+        self::assertSame('Pass it on', trim($window->filter('[data-testid="organization-collection-lend-submit"]')->text()));
+        // Whoever has it is not offered as the next one
+        self::assertCount(0, $window->filter('option[value="Wanda Withoutaccount"]'));
+        $this->submitInWindow($browser, ['borrowerCode' => '#player1']);
+        self::assertSame(['player' => PlayerFixture::PLAYER_REGULAR, 'name' => null], $this->holder());
+
+        $return = $browser->request('GET', self::LIST_URL)->filter('#organization-loan-' . self::PUZZLE . ' form')->form();
+        $stream = $browser->submit($return, [], self::TURBO);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Puzzle 9 is back from ' . PlayerFixture::PLAYER_REGULAR_NAME . '.', $stream->filter('[target="toast-container"]')->html());
+        $this->assertTheRowIsThePages($browser, $stream);
+
+        // Somebody else was faster: nothing breaks, the row shows how things are
+        $stream = $browser->submit($return, [], self::TURBO);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $stream->filter('[target="toast-container"] .text-bg-warning'));
+        self::assertCount(1, $stream->filter('[data-testid="organization-collection-lend"]'));
+
+        // Without JavaScript the page answers, as before
+        $this->lendTo($browser, 'Wanda Withoutaccount');
+        self::assertStringContainsString('Puzzle 9 is lent to Wanda Withoutaccount.', $browser->followRedirect()->text());
+        $browser->submit($browser->getCrawler()->filter('#organization-loan-' . self::PUZZLE . ' form')->form());
+        self::assertResponseRedirects(self::LIST_URL);
+        self::assertStringContainsString('Puzzle 9 is back from Wanda Withoutaccount.', $browser->followRedirect()->text());
+    }
+
+    public function testACodeNobodyHasIsSaidInTheOpenWindowWithEverythingKept(): void
+    {
+        $browser = $this->clubCollection();
+        TestingLogin::asPlayer($browser, self::TEAM);
+
+        $window = $this->submitInWindow($browser, ['borrowerCode' => '#nobody<9>', 'notes' => 'Until Friday']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $window->filter('turbo-frame#modal-frame'));
+        self::assertStringContainsString('No player has the code #nobody<9>.', $window->filter('[data-testid="organization-collection-borrower-error"]')->text());
+        self::assertSame('#nobody<9>', $window->filter('select[name="lend_puzzle_form[borrowerCode]"] option[selected]')->attr('value'));
+        self::assertSame('Until Friday', $window->filter('textarea[name="lend_puzzle_form[notes]"]')->text());
+        self::assertFalse($this->database()->fetchOne('SELECT 1 FROM lent_puzzle WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]));
+
+        // Without a frame there is no window to come back to
+        $this->lendTo($browser, '#nobody');
+        self::assertStringContainsString('No player has the code #nobody.', $browser->followRedirect()->text());
+    }
+
+    /**
+     * The people the club has lent to come first (O24): the latest first, once each, without the viewer - nobody the
+     * viewer blocked, a private player by code alone, and never a second time among the favourites.
+     */
+    public function testThePickerOffersWhoTheClubHasLentToBefore(): void
+    {
+        $browser = $this->clubCollection();
+        TestingLogin::asPlayer($browser, self::HOLDER);
+
+        foreach (['Wanda Withoutaccount', '#player1', '#player2', 'Olaf Withoutaccount', '#player1', '#player3'] as $minute => $borrower) {
+            $this->lendTo($browser, $borrower);
+            // The test clock stands still, the club's evening does not
+            $this->database()->executeStatement(
+                "UPDATE lent_puzzle_transfer SET transferred_at = transferred_at + CAST(:minutes AS interval) WHERE organization_id = :org AND transferred_at = (SELECT MIN(transferred_at) FROM lent_puzzle_transfer WHERE organization_id = :org)",
+                ['minutes' => ($minute + 1) . ' minutes', 'org' => OrganizationFixture::ORGANIZATION_RIVERBEND],
+            );
+        }
+
+        $this->database()->executeStatement('DELETE FROM lent_puzzle WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+
+        TestingLogin::asPlayer($browser, self::TEAM);
+        self::assertSame('Jane Smith', $this->offered($browser, 'Lent to before')['#PLAYER2'] ?? null);
+        $this->database()->executeStatement('DELETE FROM private_profile_viewer WHERE viewer_id = :viewer', ['viewer' => self::TEAM]);
+        self::assertSame(
+            // PLAYER2 is private and took the viewer off her list; PLAYER3 is the viewer, PLAYER1 their favourite as well
+            ['#PLAYER1' => PlayerFixture::PLAYER_REGULAR_NAME, 'Olaf Withoutaccount' => 'Olaf Withoutaccount', '#PLAYER2' => '#PLAYER2', 'Wanda Withoutaccount' => 'Wanda Withoutaccount'],
+            $this->offered($browser, 'Lent to before'),
+        );
+        self::assertArrayNotHasKey('#PLAYER1', $this->offered($browser, 'Favourites'));
+
+        $this->database()->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (:id, :blocker, :blocked, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::TEAM, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::assertSame(['Olaf Withoutaccount', '#PLAYER2', 'Wanda Withoutaccount'], array_keys($this->offered($browser, 'Lent to before')));
     }
 
     public function testAPlayersOwnLendToThemselvesStaysRefused(): void
@@ -102,6 +207,61 @@ final class OrganizationCollectionLendTest extends WebTestCase
             'SELECT 1 FROM lent_puzzle WHERE owner_player_id = :player AND current_holder_player_id = :player',
             ['player' => self::HOLDER],
         ));
+    }
+
+    private function clubCollection(): KernelBrowser
+    {
+        $browser = self::createClient();
+        $this->database()->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => self::COLLECTION]);
+
+        return $browser;
+    }
+
+    /**
+     * What Turbo sends from the open window.
+     *
+     * @param array<string, string> $fields
+     */
+    private function submitInWindow(KernelBrowser $browser, array $fields): Crawler
+    {
+        $form = $browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-lend-submit"]')->form();
+        $form->disableValidation();
+        $values = [];
+
+        foreach ($fields as $name => $value) {
+            $values["lend_puzzle_form[{$name}]"] = $value;
+        }
+
+        return $browser->submit($form, $values, [...self::TURBO, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+    }
+
+    /**
+     * The row a stream draws is the one the page draws for the same viewer - without the message.
+     */
+    private function assertTheRowIsThePages(KernelBrowser $browser, Crawler $stream): void
+    {
+        $row = '#organization-loan-' . self::PUZZLE;
+        $plain = static fn (string $html): string => (string) preg_replace(['/\s*data-organization-loan-message-value="[^"]*"/', '/ value="[^"]*"/', '/\s+/'], ['', '', ' '], $html);
+
+        self::assertSame(
+            $plain($browser->request('GET', self::LIST_URL)->filter($row)->outerHtml()),
+            $plain($stream->filter($row)->outerHtml()),
+        );
+    }
+
+    /**
+     * @return array<string, string> value => label
+     */
+    private function offered(KernelBrowser $browser, string $group): array
+    {
+        $options = $browser->request('GET', self::LEND_URL)->filter('optgroup[label="' . $group . '"] option');
+        $offered = [];
+
+        foreach ($options->each(static fn (Crawler $option): array => [(string) $option->attr('value'), $option->text()]) as [$value, $label]) {
+            $offered[$value] = $label;
+        }
+
+        return $offered;
     }
 
     private function lendTo(KernelBrowser $browser, string $borrower): void

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormData\LendPuzzleFormData;
 use SpeedPuzzling\Web\FormType\LendPuzzleFormType;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
+use SpeedPuzzling\Web\Query\GetOrganizationBorrowers;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
@@ -19,12 +20,14 @@ use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\UX\Turbo\TurboBundle;
 
 /**
  * A team member lends a puzzle of an organization's collection - a club loan (organization-collections.md O7). Free,
@@ -41,6 +44,7 @@ final class OrganizationCollectionLendController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        readonly private GetOrganizationBorrowers $getOrganizationBorrowers,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private LendBorrowParticipantParser $participantParser,
         readonly private GetFavoritePlayers $getFavoritePlayers,
@@ -75,6 +79,7 @@ final class OrganizationCollectionLendController extends AbstractController
             throw new CollectionNotFound();
         }
 
+        $organizationId = $organization->id->toString();
         $this->secretPuzzleAccess->assertVisible($puzzleId);
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
         $listUrl = $this->generateUrl('collection_detail', ['collectionId' => $collection->id->toString()]);
@@ -91,6 +96,10 @@ final class OrganizationCollectionLendController extends AbstractController
 
         $form->handleRequest($request);
 
+        // Inside the window the answer stays there; anything else (no JavaScript) is answered by the page
+        $inWindow = $request->headers->get('Turbo-Frame') === 'modal-frame';
+        $refusal = 'danger';
+
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var LendPuzzleFormData $data */
             $data = $form->getData();
@@ -101,33 +110,46 @@ final class OrganizationCollectionLendController extends AbstractController
 
                 $this->messageBus->dispatch(new LendOrganizationPuzzles(
                     actingPlayerId: $player->playerId,
-                    organizationId: $organization->id->toString(),
+                    organizationId: $organizationId,
                     puzzleIds: [$puzzle->puzzleId],
                     borrowerPlayerId: $borrower->playerId,
                     borrowerName: $borrower->playerName,
                     notes: $data->notes,
                 ));
-                $this->addFlash('success', $borrower->playerId === $player->playerId
-                    ? $this->translator->trans('organization_collection.lend.borrowed_flash', ['%organization%' => $organization->name])
-                    : $this->translator->trans('lend_borrow.flash.lent'));
-            } catch (PlayerNotFound) {
-                $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
-            } catch (OrganizationCollectionNotPossible $refusal) {
-                $holder = $refusal->reason === OrganizationCollectionNotPossible::lentOutAlready()->reason
-                    ? $this->getOrganizationCollectionLoans->whoHas($organization->id->toString(), $collection->id->toString(), $puzzle->puzzleId)
-                    : null;
-                $this->addFlash('warning', $holder?->is($player->playerId) === true
-                    ? $this->translator->trans('organization_collection.lend.you_have_it')
-                    : $this->translator->trans('organization_collection.refused.' . $refusal->reason, ['%name%' => $holder->name ?? $organization->name]));
-            }
 
-            return $this->redirect($listUrl);
+                // Read again: the card is drawn from it, and it names the borrower as the card does
+                $loan = $this->getOrganizationCollectionLoans->open($organizationId)[$puzzle->puzzleId] ?? null;
+                $message = $borrower->playerId === $player->playerId
+                    ? $this->translator->trans('organization_collection.lend.borrowed_flash', ['%puzzle%' => $puzzle->puzzleName, '%organization%' => $organization->name])
+                    : $this->translator->trans('organization_collection.lend.lent_flash', ['%puzzle%' => $puzzle->puzzleName, '%name%' => $loan->borrowerName ?? $borrower->displayName ?? '']);
+
+                if ($inWindow && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+                    return $this->render('organization_collection/_loan_changed_stream.html.twig', [
+                        'puzzle_id' => $puzzle->puzzleId,
+                        'puzzle_name' => $puzzle->puzzleName,
+                        'collection_id' => $collection->id->toString(),
+                        'loan' => $loan,
+                        'message' => $message,
+                        'type' => 'success',
+                    ]);
+                }
+
+                $this->addFlash('success', $message);
+
+                return $this->redirect($listUrl);
+            } catch (PlayerNotFound) {
+                $form->get('borrowerCode')->addError(new FormError($this->translator->trans('organization_collection.lend.unknown_code', ['%code%' => $data->borrowerCode])));
+            } catch (OrganizationCollectionNotPossible $notPossible) {
+                $refusal = 'warning';
+                $form->addError(new FormError($this->refusedBecause($notPossible, $organizationId, $collection->id->toString(), $puzzle->puzzleId, $player->playerId)));
+            }
         }
 
-        // The form leaves the modal for the whole page (data-turbo-frame="_top"): a refusal comes back as a message on it
-        if ($form->isSubmitted()) {
+        if ($form->isSubmitted() && $inWindow === false) {
             foreach ($form->getErrors(true) as $error) {
-                $this->addFlash('danger', $error->getMessage());
+                $this->addFlash($refusal, $error->getMessage());
 
                 break;
             }
@@ -135,14 +157,34 @@ final class OrganizationCollectionLendController extends AbstractController
             return $this->redirect($listUrl);
         }
 
+        // A refused form comes back into the window as it was (422, set by render())
         return $this->render('organization_collection/lend_modal.html.twig', [
             'form' => $form,
             'puzzle' => $puzzle,
             'collection_id' => $collection->id->toString(),
             'organization_name' => $organization->name,
             'player_id' => $player->playerId,
-            'holder' => $this->getOrganizationCollectionLoans->whoHas($organization->id->toString(), $collection->id->toString(), $puzzle->puzzleId),
+            'holder' => $this->getOrganizationCollectionLoans->whoHas($organizationId, $collection->id->toString(), $puzzle->puzzleId),
+            // "Borrow it myself" picked nobody
+            'picked' => $request->request->has(self::MYSELF) ? null : $form->get('borrowerCode')->getViewData(),
+            'borrowers' => $this->getOrganizationBorrowers->before($organizationId, $player->playerId),
             'favorite_players' => $this->getFavoritePlayers->forPlayerId($player->playerId),
         ]);
+    }
+
+    private function refusedBecause(OrganizationCollectionNotPossible $refusal, string $organizationId, string $collectionId, string $puzzleId, string $playerId): string
+    {
+        if ($refusal->reason !== OrganizationCollectionNotPossible::lentOutAlready()->reason) {
+            return $this->translator->trans('organization_collection.refused.' . $refusal->reason);
+        }
+
+        $holder = $this->getOrganizationCollectionLoans->whoHas($organizationId, $collectionId, $puzzleId);
+
+        return match (true) {
+            // Returned this very moment
+            $holder === null => $this->translator->trans('organization_collection.ask.lent_out'),
+            $holder->is($playerId) => $this->translator->trans('organization_collection.lend.you_have_it'),
+            default => $this->translator->trans('organization_collection.refused.lent_out_already', ['%name%' => $holder->name]),
+        };
     }
 }

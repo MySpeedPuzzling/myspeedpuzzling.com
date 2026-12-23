@@ -127,6 +127,24 @@ final class CollectionFilterScriptTest extends TestCase
     }
 
     /**
+     * organization_loan_controller.js on the same page (organization-collections.md O24): the filters, the count and the
+     * focus follow a loan or a return, and what happened is said once.
+     */
+    public function testALoanKeepsTheFiltersTheCountAndTheFocus(): void
+    {
+        ['loan' => $facts] = $this->scenarios(['loan']);
+
+        self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4'], 'count' => '4', 'focus' => 'body', 'said' => '', 'grey' => 0], $facts['onLoad']);
+        self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4'], 'count' => '4', 'focus' => 'body', 'said' => '', 'grey' => 1], $facts['windowOpen']);
+        self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4'], 'count' => '4', 'focus' => 'p1', 'said' => 'Lent.', 'grey' => 1], $facts['lent']);
+        self::assertFalse($facts['saidAgain']);
+        // "Lent out" is chosen: the returned one leaves the list, the next card has the focus
+        self::assertSame(['shown' => ['p1', 'p4'], 'count' => '2', 'focus' => 'p4', 'said' => 'Back.', 'grey' => 1], $facts['returnedUnderLentOut']);
+        // Nothing left to stand on: the chosen chip
+        self::assertSame(['shown' => [], 'count' => '0', 'focus' => '1', 'said' => 'All back.', 'grey' => 0], $facts['noneLeft']);
+    }
+
+    /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>
      */

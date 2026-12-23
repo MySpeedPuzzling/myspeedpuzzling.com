@@ -14,11 +14,21 @@ readonly final class ClubLoanHolder
         /** Null: somebody without an account */
         public null|string $playerId,
         public string $name,
+        /** What "Who borrows it?" takes for them: `#CODE`, or the name of somebody without an account */
+        public string $value,
     ) {
     }
 
     public function is(string $playerId): bool
     {
         return $this->playerId === strtolower($playerId);
+    }
+
+    /**
+     * A suggestion of the lend window that is them: whoever has the puzzle is not who gets it next.
+     */
+    public function isValue(string $value): bool
+    {
+        return mb_strtolower($this->value) === mb_strtolower($value);
     }
 }

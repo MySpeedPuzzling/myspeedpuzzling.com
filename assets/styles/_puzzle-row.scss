@@ -42,6 +42,28 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     }
 }
 
+// A library card's picture with its select checkbox, the last row of a club's card (organization_collection/_card_loan)
+// The picture stands beside the name and facts, also when the row goes on below them
+.puzzle-row-cover {
+    display: flex;
+    align-items: center;
+    align-self: start;
+    min-height: 84px;
+
+    > div {
+        position: relative;
+    }
+}
+
+// A puzzle that is out: a loaded lazy picture sets its own opacity, so the box fades (.puzzle-lent)
+.puzzle-lent .puzzle-row-image-box {
+    opacity: .7;
+}
+
+.puzzle-row > .org-loan {
+    grid-column: 1 / -1;
+}
+
 .puzzle-row-disc,
 .puzzle-row-place {
     position: absolute;
@@ -116,6 +138,28 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
         grid-column: 2;
         grid-row: 1;
     }
+}
+
+// A visitor's buttons on somebody else's list (heart, "Ask to borrow", remove) in a column of their own
+.puzzle-row-body-sided {
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: .5rem;
+
+    > * {
+        grid-column: 1;
+    }
+
+    > .puzzle-row-side {
+        grid-column: 2;
+        grid-row: 1 / -1;
+    }
+}
+
+.puzzle-row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .5rem;
 }
 
 .puzzle-row-name {
@@ -293,9 +337,25 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     --#{$prefix}gutter-x: .5rem;
     --#{$prefix}gutter-y: 0;
 
+    // No line under the last row. The library's filter and sort hide and order the rows by style, so which one is last
+    // is not in the markup: the list's own last pixel covers its line
     @include media-breakpoint-down(lg) {
-        > :last-child > .puzzle-row {
-            border-bottom: 0;
+        position: relative;
+
+        &::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            padding: 0;
+            background: $body-bg;
+        }
+
+        // A whole box among the rows stays a card (collections/_box_card.html.twig)
+        > .collection-box {
+            padding-block: .75rem;
         }
     }
 

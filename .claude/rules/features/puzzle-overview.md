@@ -9,6 +9,7 @@ paths:
   - "templates/puzzle/_popular_*"
   - "templates/puzzle/_row_*"
   - "templates/_puzzle_item.html.twig"
+  - "templates/_puzzle_library_item.html.twig"
   - "assets/styles/_puzzle-row.scss"
   - "templates/puzzle/_search_result_items.html.twig"
   - "assets/controllers/popular_*"
@@ -80,6 +81,10 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   by `data-status` (`puzzle/_badges`; both = tick + Wishlist pill). An action that changes statuses sends
   `puzzle/_row_mark_stream.html.twig` beside the badges. Scope a change of `.diff-corner` to `.puzzle-row` - the feed and
   the marketplace share it.
+- **The library's cards are rows too** (`_puzzle_library_item.html.twig`): facts from `ResolvePuzzleListInsights::forRows()`, one call
+  per page (viewer's best times + statuses); a card replaced by a stream asks for its one puzzle (`puzzle_row_insights()`) - a new
+  page passes `forRows()`, never a loop over the function. `puzzle_statuses` there is the owner's: the mark takes `viewer_statuses`. The own
+  best time once per row (My times / Practice / an estimate led by it win). `LibraryRowsTest`.
 - **Rows**: ids `puzzle-list-item-<puzzleId>` (statuses span `puzzle-badges-<id>` = the streams' target); Trending cards `popular-trending-<puzzleId>`,
   event cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never
   re-renders them; the page does) inside always-rendered wrappers `#puzzle-search-strips-on|off` (Trending) then

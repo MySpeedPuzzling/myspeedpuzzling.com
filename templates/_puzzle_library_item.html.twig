@@ -28,9 +28,9 @@
     - adds_here / removes_any: the viewer may add to somebody else's collection - and so take off what they added - / take
       off anything (CollectionAccess)
     - practice_times: map puzzle id => PlayerPuzzleTimes, the owner's own page of a Practice list only
-    - puzzle_insights: map puzzle id => PuzzleListInsight (difficulty tier + solve count, see
-      ResolvePuzzleListInsights). Absent on turbo-stream re-renders: the item then shows neither.
-    - insights_with_difficulty: whether the viewer may see tiers (active membership)
+    - puzzle_insights, insights_with_difficulty, my_best_times, viewer_statuses: ResolvePuzzleListInsights::forRows() - the
+      difficulty tier (members), usual time and solves of every puzzle, the viewer's own best solo times and
+      statuses. Absent on turbo-stream re-renders: the card asks for its one puzzle (puzzle_row_insights())
     - team_lends / asks_club: the Organization of an organization's collection, for its team and librarians (lend, return) / for
       anybody else signed in (ask the club), with club_loans (puzzle id => ClubLoan, for whoever lends) / club_lent (puzzle ids
       lent out) - the card's last row, organization_collection/_card_loan.html.twig
@@ -103,10 +103,18 @@
 {# Members select several puzzles on their own list pages (docs/features/collections/bulk-actions.md) - other lists than a collection pass `selectable` #}
 {% set selectable = selectable ?? (page_context == 'collection' and isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership) %}
 
-{# Difficulty tier (members) and community solve count #}
-{% set show_insights = puzzle_insights is defined %}
-{% set with_difficulty = show_insights and insights_with_difficulty|default(false) %}
-{% set insight = show_insights ? (puzzle_insights[item.puzzleId] ?? null) : null %}
+{# The puzzle's facts and the viewer's own (ResolvePuzzleListInsights::forRows()): a page has them for all its puzzles, a card
+   put on the page again by a stream asks for its one #}
+{% set row = puzzle_insights is defined ? null : puzzle_row_insights(item.puzzleId) %}
+{% set insight = row is null ? (puzzle_insights[item.puzzleId] ?? null) : (row.byPuzzle[item.puzzleId] ?? null) %}
+{% set with_difficulty = row is null ? insights_with_difficulty|default(false) : row.withDifficulty %}
+{% set row_best_time = row is null ? (my_best_times[item.puzzleId] ?? null) : (row.myBestTimes[item.puzzleId] ?? null) %}
+{# The tick or heart is always the viewer's, never the list owner's. Beside a visitor's own heart button only the tick #}
+{% set mark_statuses = isOwnProfile ? puzzle_statuses : (row is null ? viewer_statuses : row.viewerStatuses) %}
+{% set best_stands_below = show_my_times
+    or (is_own_list_page and practice_times|default(null) is not null and (practice_times[item.puzzleId] ?? null) is not null)
+    or (estimates|default(null) is not null and estimates.of(item.puzzleId).leadsWithOwnBest ?? false) %}
+{% set has_wish_button = not isOwnProfile and viewer_puzzle_statuses|default(null) is not null %}
 
 <div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
@@ -156,350 +164,176 @@
      data-price="{{ item.price ?? '' }}"
      {% endif %}>
 
-    <div class="card card-body shadow p-2 position-relative {{ isLent and page_context not in ['lend-borrow-lent', 'lend-borrow-borrowed'] ? 'puzzle-lent' }}">
-        <div class="d-flex">
-            {# Puzzle image #}
-            <div style="width: 60px;" class="flex-shrink-0 position-relative">
-                {% if selectable %}
-                    {# Over the image's top left corner (docs/features/collections/bulk-actions.md) #}
-                    <label class="collection-select-check">
-                        <input type="checkbox" class="form-check-input" value="{{ item.puzzleId }}"
-                               aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': item.puzzleName}) }}"
-                               data-collection-selection-target="checkbox"
-                               data-action="click->collection-selection#toggle">
-                    </label>
-                {% endif %}
-                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">
-                    {{ lazy_puzzle_image(
-                            item.image,
-                            'puzzle_small',
-                            item.puzzleName,
-                            999,
-                            60,
-                            'rounded',
-                            null,
-                            item.imageRatio
-                        ) }}
-                </a>
+    <div class="puzzle-row{{ isLent and page_context not in ['lend-borrow-lent', 'lend-borrow-borrowed'] ? ' puzzle-lent' }}">
+        <div class="puzzle-row-cover"><div>
+            {% if selectable %}
+                {# Over the image's top left corner (docs/features/collections/bulk-actions.md) #}
+                <label class="collection-select-check">
+                    <input type="checkbox" class="form-check-input" value="{{ item.puzzleId }}"
+                           aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': item.puzzleName}) }}"
+                           data-collection-selection-target="checkbox"
+                           data-action="click->collection-selection#toggle">
+                </label>
+            {% endif %}
+            {{ include('puzzle/_row_picture.html.twig', {
+                puzzle_id: item.puzzleId,
+                name: item.puzzleName,
+                brand: item.manufacturerName ?? null,
+                image: item.image,
+                ratio: item.imageRatio,
+                statuses: mark_statuses,
+                marks_wish: not has_wish_button,
+                with_difficulty: with_difficulty,
+                tier: insight.difficultyTier ?? null,
+                href: path('puzzle_detail', {puzzleId: item.puzzleId}),
+            }, with_context = false) }}
+        </div></div>
+
+        <div class="puzzle-row-body{{ has_wish_button ? ' puzzle-row-body-sided' }}">
+            <div class="puzzle-row-head">
+                <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" title="{{ item.puzzleName }}">{{ item.puzzleName }}</a>
+                {{ include('puzzle/_name.html.twig', {
+                    name: item.puzzleName,
+                    alternative_names: item.puzzleAlternativeNames,
+                    class: 'text-truncate',
+                }, with_context = false) }}
             </div>
 
-            <div class="ps-2 flex-grow-1 min-w-0">
-                <div class="d-flex justify-content-between">
-                    <div class="pe-2 min-w-0{{ estimates|default(null) is not null and estimates.of(item.puzzleId) is not null ? ' est-host' }}">
-                        {# Puzzle name link - the column takes the row's width while the estimate line is in it (its
-                           width comes from the column: docs/features/insights/estimates.md) #}
-                        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}"
-                           class="text-decoration-underline fs-sm low-line-height d-inline-block mb-1">
-                            {{ item.puzzleName }}
-                        </a>
-                        <br>
-                        {{ include('puzzle/_name.html.twig', {
-                            name: item.puzzleName,
-                            alternative_names: item.puzzleAlternativeNames,
-                            class: 'mb-1 text-truncate',
-                        }, with_context = false) }}
-                        {% if show_insights %}
-                            {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
-                            <span class="d-inline-flex align-items-center gap-1">
-                                {% if with_difficulty %}{{ difficulty_icon(insight.difficultyTier ?? null) }}{% endif %}
-                                <small class="fw-bold">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
-                            </span>
+            <div class="puzzle-row-meta">
+                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</span>{% if item.manufacturerName is not null %} · {{ item.manufacturerName }}{% endif %}
+
+            </div>
+
+            {# Where the viewer's best stands below already - "My times", Practice, an estimate led by it - the usual time, nothing twice #}
+            <div class="puzzle-row-facts">
+                {{- include('puzzle/_row_facts.html.twig', {
+                    my_time: best_stands_below ? null : row_best_time,
+                    usual_time: insight.usualTimeSolo ?? null,
+                    solved_times: insight.solvedTimes ?? null,
+                }, with_context = false) -}}
+            </div>
+
+            <div class="puzzle-row-more">
+                {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName}, with_context = false) }}{% endif %}
+
+                {# The owner's solve, for somebody who may know it (CollectionOwnerSolves) - a quiet line, not a badge #}
+                {% if page_context == 'collection' and owner_solved|default(null) is not null and owner_solved[item.puzzleId] is defined %}
+                    <small class="d-block text-muted collection-owner-solved" data-testid="collection-owner-solved"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'collection_tools.owner_solved.marker'|trans({'%name%': owner_name|default('')}) }}</small>
+                {% endif %}
+                {% if added_by is not null %}{{ include('shared_collection/_added_by.html.twig', {who: added_by}, with_context = false) }}{% endif %}
+                {# My times: the viewer's own results on this puzzle. "Not solved yet",
+                   or solved N× with one line per kind (#256): solo fastest (and the latest one only when
+                   it is a different result), pair, team, relax - never mixed #}
+                {% if show_my_times %}
+                    <div class="fs-xs mt-1 collection-my-times">
+                        {% if my_time is null or my_time.solveCountAny == 0 %}
+                            <span class="text-muted collection-my-times-unsolved"><i class="bi bi-hourglass me-1"></i>{{ 'collections.display.not_solved_yet'|trans }}</span>
                         {% else %}
-                            <small class="fw-bold">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
-                        {% endif %}{% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName}, with_context = false) }}{% endif %}
-
-                        {# Manufacturer name #}
-                        <div class="fs-sm text-muted">
-                            {{ item.manufacturerName ?? '-' }}
-                        </div>
-
-                        {# The owner's solve, for somebody who may know it (CollectionOwnerSolves) - a quiet line, not a badge #}
-                        {% if page_context == 'collection' and owner_solved|default(null) is not null and owner_solved[item.puzzleId] is defined %}
-                            <small class="d-block text-muted collection-owner-solved" data-testid="collection-owner-solved"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'collection_tools.owner_solved.marker'|trans({'%name%': owner_name|default('')}) }}</small>
-                        {% endif %}
-
-                        {% if added_by is not null %}{{ include('shared_collection/_added_by.html.twig', {who: added_by}, with_context = false) }}{% endif %}
-
-                        {% if insight is not null %}
-                            <small class="d-block puzzle-solved-times">{{ 'puzzle_solved_times'|trans({'%count%': insight.solvedTimes})|capitalize|raw }}</small>
-                        {% endif %}
-
-                        {# My times: the viewer's own results on this puzzle. "Not solved yet",
-                           or solved N× with one line per kind (#256): solo fastest (and the latest one only when
-                           it is a different result), pair, team, relax - never mixed #}
-                        {% if show_my_times %}
-                            <div class="fs-xs mt-1 collection-my-times">
-                                {% if my_time is null or my_time.solveCountAny == 0 %}
-                                    <span class="text-muted collection-my-times-unsolved"><i class="bi bi-hourglass me-1"></i>{{ 'collections.display.not_solved_yet'|trans }}</span>
-                                {% else %}
-                                    <span class="collection-my-times-solved">{{ 'collections.display.solved_times'|trans({'%count%': my_time.solveCountAny}) }}</span>
-                                    {% if my_time.lastSolvedAt is not null %}
-                                        <span class="text-muted">· {{ 'puzzle_picker.card.last_solved'|trans({'%ago%': my_time.lastSolvedAt|ago}) }}</span>
-                                    {% endif %}
-                                    {% if my_time.fastestSeconds is not null %}
-                                        <div class="collection-my-times-solo">
-                                            <i class="bi bi-person me-1" aria-hidden="true"></i>{{ 'collections.display.solo'|trans }}
-                                            <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} <i class="bi bi-star-fill text-warning"></i></span>
-                                            {% if my_time.latestDiffersFromFastest %}
-                                                <span class="text-muted">·</span>
-                                                <span class="collection-my-times-latest">{{ 'collections.display.latest'|trans({'%time%': my_time.latestSeconds|puzzlingTime}) }}</span>
-                                            {% endif %}
-                                        </div>
-                                    {% endif %}
-                                    {{ include('puzzle/_my_group_and_relax_times.html.twig', {
-                                        pair_seconds: my_time.fastestPairSeconds,
-                                        team_seconds: my_time.fastestTeamSeconds,
-                                        relax_count: my_time.relaxSolveCount,
-                                        class_prefix: 'collection-my-times',
-                                    }, with_context = false) }}
-                                {% endif %}
-                            </div>
-                        {% endif %}
-
-                        {# Practice: the owner's best time and attempts, theirs alone (types-and-look.md) - "My times" above
-                           tells the same and more #}
-                        {% if is_own_list_page and practice_times|default(null) is not null and not show_my_times %}
-                            {% set practice = practice_times[item.puzzleId] ?? null %}
-                            <div class="fs-xs mt-1" data-testid="collection-practice">
-                                {% if practice is null %}
-                                    <span class="text-muted">{{ 'collections.practice.none'|trans }}</span>
-                                {% else %}
-                                    {% if practice.fastestSeconds is not null %}<span class="fw-semibold"><i class="bi bi-trophy text-warning me-1" aria-hidden="true"></i>{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
-                                    {{ 'collections.practice.attempts'|trans({'%count%': practice.solveCountAny}) }}
-                                {% endif %}
-                            </div>
-                        {% endif %}
-
-                        {# Context-specific badges #}
-                        {% if page_context == 'lend-borrow-lent' %}
-                            <div class="mt-1">
-                                <span class="badge bg-purple">
-                                    <i class="bi bi-person me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName}) }}
-                                </span>
-                                <span class="badge bg-light text-dark">
-                                    <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
-                                </span>
-                            </div>
-                        {% elseif page_context == 'lend-borrow-borrowed' %}
-                            <div class="mt-1">
-                                <span class="badge bg-info">
-                                    <i class="bi bi-person me-1"></i>{{ 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName}) }}
-                                </span>
-                                <span class="badge bg-light text-dark">
-                                    <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
-                                </span>
-                            </div>
-                        {% elseif page_context == 'sell-swap' %}
-                            <div class="mt-1">
-                                {% if item.reserved %}
-                                    <span class="badge bg-dark text-light">{{ 'sell_swap_list.reserved'|trans }}</span>
-                                {% endif %}
-
-                                {% if item.listingType.value == 'swap' %}
-                                    <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                                {% elseif item.listingType.value == 'sell' %}
-                                    <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                                {% elseif item.listingType.value == 'free' %}
-                                    <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                                {% else %}
-                                    <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                                {% endif %}
-
-                                {% if item.price %}
-                                    <span class="badge bg-warning text-dark">{{ item.price }} {{ settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : '') }}</span>
-                                {% endif %}
-
-                                <span class="badge bg-secondary">
-                                    {% if item.condition.value == 'new' %}
-                                        {{ 'sell_swap_list.condition.new'|trans }}
-                                    {% elseif item.condition.value == 'like_new' %}
-                                        {{ 'sell_swap_list.condition.like_new'|trans }}
-                                    {% elseif item.condition.value == 'normal' %}
-                                        {{ 'sell_swap_list.condition.normal'|trans }}
-                                    {% elseif item.condition.value == 'not_so_good' %}
-                                        {{ 'sell_swap_list.condition.not_so_good'|trans }}
-                                    {% else %}
-                                        {{ 'sell_swap_list.condition.missing_pieces'|trans }}
-                                    {% endif %}
-                                </span>
-
-                                {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
-                                    <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
-                                        <i class="bi bi-shop me-1"></i>{{ 'sell_swap_list.on_marketplace'|trans }}
-                                    </a>
-                                {% endif %}
-                            </div>
-                        {% elseif page_context == 'wishlist' %}
-                            {% if item.removeOnCollectionAdd %}
-                                <small class="text-muted"><i class="bi bi-check me-1"></i>{{ 'wish_list.auto_remove_enabled'|trans }}</small>
+                            <span class="collection-my-times-solved">{{ 'collections.display.solved_times'|trans({'%count%': my_time.solveCountAny}) }}</span>
+                            {% if my_time.lastSolvedAt is not null %}
+                                <span class="text-muted">· {{ 'puzzle_picker.card.last_solved'|trans({'%ago%': my_time.lastSolvedAt|ago}) }}</span>
                             {% endif %}
-                        {% endif %}
-                        {% if wishlist_availability|default(null) is not null %}
-                            {{ include('wishlist/_availability_chips.html.twig') }}
-                        {% endif %}
-
-                        {# Notes/comment for lend-borrow and sell-swap #}
-                        {% if page_context in ['lend-borrow-lent', 'lend-borrow-borrowed'] and item.notes %}
-                            <div class="text-muted small mt-1">{{ item.notes }}</div>
-                        {% elseif page_context == 'sell-swap' and item.comment %}
-                            <div class="text-muted small mt-1">{{ item.comment }}</div>
+                            {% if my_time.fastestSeconds is not null %}
+                                <div class="collection-my-times-solo">
+                                    <i class="bi bi-person me-1" aria-hidden="true"></i>{{ 'collections.display.solo'|trans }}
+                                    <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} <i class="bi bi-star-fill text-warning"></i></span>
+                                    {% if my_time.latestDiffersFromFastest %}
+                                        <span class="text-muted">·</span>
+                                        <span class="collection-my-times-latest">{{ 'collections.display.latest'|trans({'%time%': my_time.latestSeconds|puzzlingTime}) }}</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                            {{ include('puzzle/_my_group_and_relax_times.html.twig', {
+                                pair_seconds: my_time.fastestPairSeconds,
+                                team_seconds: my_time.fastestTeamSeconds,
+                                relax_count: my_time.relaxSolveCount,
+                                class_prefix: 'collection-my-times',
+                            }, with_context = false) }}
                         {% endif %}
                     </div>
-
-                    {# Dropdown menu #}
-                    {# The owner's actions on the owner's own lists - never shown to anybody else (it would offer them the
-                       owner's list states and buttons that do nothing). A signed-in visitor gets their own wishlist heart. #}
-                    {% if isOwnProfile %}
-                        <div class="dropdown">
-                            <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                                    type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
-                                <i class="ci-menu" aria-hidden="true"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                {# Solving actions for collection, unsolved, wishlist #}
-                                {% if show_solving_actions %}
-                                    <li>
-                                        <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: item.puzzleId}) }}">
-                                            <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: item.puzzleId}) }}">
-                                            <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                {% endif %}
-
-                                {# Context-specific menu items #}
-                                {% if page_context == 'collection' %}
-                                    {% if is_own_list_page and list_type.finishesWhenSolved %}
-                                        <li>
-                                            <form action="{{ path('collection_item_done', {itemId: item.collectionItemId}) }}" method="post" data-turbo="true">
-                                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
-                                                <button type="submit" class="dropdown-item" data-testid="collection-item-done">
-                                                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> {{ 'collections.done.mark'|trans }}
-                                                </button>
-                                            </form>
-                                        </li>
-                                    {% endif %}
-                                    <li>
-                                        <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
-                                           href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
-                                            <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
-                                        </a>
-                                    </li>
-                                {% elseif page_context == 'lend-borrow-lent' %}
-                                    {% if item.currentHolderId %}
-                                        <li>
-                                            <a class="dropdown-item" href="{{ path('player_profile', {playerId: item.currentHolderId}) }}">
-                                                <i class="bi bi-person me-1"></i> {{ 'lend_borrow.view_holder'|trans }}
-                                            </a>
-                                        </li>
-                                    {% endif %}
-                                    {{ include('lend-borrow/_dropdown_action.html.twig', {
-                                        puzzle_id: item.puzzleId,
-                                        puzzle_statuses: puzzle_statuses,
-                                        logged_user: logged_user,
-                                        context: dropdown_context,
-                                        tab: tab,
-                                    }) }}
-                                {% elseif page_context == 'lend-borrow-borrowed' %}
-                                    {% if item.ownerId %}
-                                        <li>
-                                            <a class="dropdown-item" href="{{ path('player_profile', {playerId: item.ownerId}) }}">
-                                                <i class="bi bi-person me-1"></i> {{ 'lend_borrow.view_owner'|trans }}
-                                            </a>
-                                        </li>
-                                    {% endif %}
-                                    {{ include('lend-borrow/_dropdown_action.html.twig', {
-                                        puzzle_id: item.puzzleId,
-                                        puzzle_statuses: puzzle_statuses,
-                                        logged_user: logged_user,
-                                        context: dropdown_context,
-                                        tab: tab,
-                                    }) }}
-                                {% elseif page_context == 'sell-swap' %}
-                                    <li>
-                                        <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}">
-                                            <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
-                                        </a>
-                                    </li>
-                                    {% if item.reserved %}
-                                        <li>
-                                            <form action="{{ path('sell_swap_remove_reservation', {itemId: item.sellSwapListItemId}) }}"
-                                                  method="post"
-                                                  data-turbo="true">
-                                                <input type="hidden" name="context" value="{{ dropdown_context }}">
-                                                {% if currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
-                                                <button type="submit" class="dropdown-item">
-                                                    <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                                    {% if item.reservedForPlayerName is defined and item.reservedForPlayerName is not null %}
-                                                        <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                                    {% endif %}
-                                                </button>
-                                            </form>
-                                        </li>
-                                    {% else %}
-                                        <li>
-                                            <a class="dropdown-item text-warning"
-                                               href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
-                                               data-turbo="true"
-                                               data-turbo-frame="modal-frame">
-                                                <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
-                                            </a>
-                                        </li>
-                                    {% endif %}
-                                    <li>
-                                        <a class="dropdown-item text-success"
-                                           href="{{ path('sellswap_mark_sold', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
-                                           data-turbo="true"
-                                           data-turbo-frame="modal-frame">
-                                            <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
-                                              method="post"
-                                              data-turbo="true">
-                                            <input type="hidden" name="context" value="list">
-                                            <button type="submit" class="dropdown-item text-danger">
-                                                <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
-                                            </button>
-                                        </form>
-                                    </li>
-                                {% endif %}
-
-                                {# Include shared dropdown actions (except for sell-swap and lend-borrow which have their own actions) #}
-                                {% if page_context not in ['sell-swap', 'lend-borrow-lent', 'lend-borrow-borrowed'] %}
-                                    {{ include('puzzle/_dropdown_actions.html.twig', {
-                                        puzzle_id: item.puzzleId,
-                                        puzzle_statuses: puzzle_statuses,
-                                        context: dropdown_context,
-                                        source_collection_id: source_collection_id,
-                                        currentCollectionId: currentCollectionId,
-                                        tab: tab,
-                                        offer_counts: offer_counts|default({}),
-                                    }) }}
-                                {% endif %}
-                            </ul>
-                        </div>
-                    {% elseif viewer_puzzle_statuses|default(null) is not null %}
-                        <div class="d-flex flex-column align-items-end gap-2">
-                            {{ include('puzzle/_wishlist_toggle.html.twig', {
-                                puzzle_id: item.puzzleId,
-                                puzzle_statuses: viewer_puzzle_statuses,
-                            }) }}
-                            {# Like on the wishlist: not for a puzzle the viewer has already #}
-                            {% if borrowable|default(null) is not null and (borrowable.askedFor(item.puzzleId) is not null or (item.puzzleId not in viewer_puzzle_statuses.collection and item.puzzleId not in viewer_puzzle_statuses.borrowed)) %}
-                                {{ include('borrow_requests/_ask_owner_action.html.twig', {puzzle_id: item.puzzleId, borrowable: borrowable}, with_context = false) }}
+                {% endif %}
+                {# Practice: the owner's best time and attempts, theirs alone (types-and-look.md) - "My times" above
+                   tells the same and more #}
+                {% if is_own_list_page and practice_times|default(null) is not null and not show_my_times %}
+                    {% set practice = practice_times[item.puzzleId] ?? null %}
+                    <div class="fs-xs mt-1" data-testid="collection-practice">
+                        {% if practice is null %}
+                            <span class="text-muted">{{ 'collections.practice.none'|trans }}</span>
+                        {% else %}
+                            {% if practice.fastestSeconds is not null %}<span class="fw-semibold"><i class="bi bi-trophy text-warning me-1" aria-hidden="true"></i>{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
+                            {{ 'collections.practice.attempts'|trans({'%count%': practice.solveCountAny}) }}
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {# Context-specific badges #}
+                {% if page_context == 'lend-borrow-lent' %}
+                    <div class="mt-1">
+                        <span class="badge bg-purple">
+                            <i class="bi bi-person me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName}) }}
+                        </span>
+                        <span class="badge bg-light text-dark">
+                            <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
+                        </span>
+                    </div>
+                {% elseif page_context == 'lend-borrow-borrowed' %}
+                    <div class="mt-1">
+                        <span class="badge bg-info">
+                            <i class="bi bi-person me-1"></i>{{ 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName}) }}
+                        </span>
+                        <span class="badge bg-light text-dark">
+                            <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
+                        </span>
+                    </div>
+                {% elseif page_context == 'sell-swap' %}
+                    <div class="mt-1">
+                        {% if item.reserved %}
+                            <span class="badge bg-dark text-light">{{ 'sell_swap_list.reserved'|trans }}</span>
+                        {% endif %}
+                        {% if item.listingType.value == 'swap' %}
+                            <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
+                        {% elseif item.listingType.value == 'sell' %}
+                            <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
+                        {% elseif item.listingType.value == 'free' %}
+                            <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
+                        {% else %}
+                            <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
+                        {% endif %}
+                        {% if item.price %}
+                            <span class="badge bg-warning text-dark">{{ item.price }} {{ settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : '') }}</span>
+                        {% endif %}
+                        <span class="badge bg-secondary">
+                            {% if item.condition.value == 'new' %}
+                                {{ 'sell_swap_list.condition.new'|trans }}
+                            {% elseif item.condition.value == 'like_new' %}
+                                {{ 'sell_swap_list.condition.like_new'|trans }}
+                            {% elseif item.condition.value == 'normal' %}
+                                {{ 'sell_swap_list.condition.normal'|trans }}
+                            {% elseif item.condition.value == 'not_so_good' %}
+                                {{ 'sell_swap_list.condition.not_so_good'|trans }}
+                            {% else %}
+                                {{ 'sell_swap_list.condition.missing_pieces'|trans }}
                             {% endif %}
-                            {% if removes_here %}
-                                {{ include('shared_collection/_remove_button.html.twig', {collection_id: currentCollectionId, item: item, counts_copies: list_type is null or list_type.countsAsOwned}, with_context = false) }}
-                            {% endif %}
-                        </div>
+                        </span>
+                        {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
+                            <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
+                                <i class="bi bi-shop me-1"></i>{{ 'sell_swap_list.on_marketplace'|trans }}
+                            </a>
+                        {% endif %}
+                    </div>
+                {% elseif page_context == 'wishlist' %}
+                    {% if item.removeOnCollectionAdd %}
+                        <small class="text-muted"><i class="bi bi-check me-1"></i>{{ 'wish_list.auto_remove_enabled'|trans }}</small>
                     {% endif %}
-                </div>
+                {% endif %}
+                {% if wishlist_availability|default(null) is not null %}
+                    {{ include('wishlist/_availability_chips.html.twig') }}
+                {% endif %}
+                {# Notes/comment for lend-borrow and sell-swap #}
+                {% if page_context in ['lend-borrow-lent', 'lend-borrow-borrowed'] and item.notes %}
+                    <div class="text-muted small mt-1">{{ item.notes }}</div>
+                {% elseif page_context == 'sell-swap' and item.comment %}
+                    <div class="text-muted small mt-1">{{ item.comment }}</div>
+                {% endif %}
 
                 {# Ordered: the one thing to do with it, not hidden in the menu #}
                 {% if is_own_list_page and list_type.canArrive %}
@@ -549,8 +383,9 @@
                     </div>
                 {% endif %}
 
-                {# Wishlist badge: show everywhere except on a wishlist - the built-in one or a Wishlist collection #}
-                {% if isOnWishlist and page_context != 'wishlist' and not (list_type is not null and list_type.countsAsWished) %}
+                {# Wishlist badge: show everywhere except on a wishlist - the built-in one or a Wishlist collection - and where
+                   the heart on the picture says it #}
+                {% if isOnWishlist and page_context != 'wishlist' and not (list_type is not null and list_type.countsAsWished) and not (isOwnProfile and mark_statuses.isSolved(item.puzzleId) == false) %}
                     <div class="mt-1">
                         <span class="badge bg-danger">
                             <i class="bi bi-heart-fill me-1"></i>{{ 'wish_list.on_wishlist'|trans }}
@@ -563,6 +398,157 @@
                     {{ include('collections/_item_comment.html.twig', {item_id: item.collectionItemId, comment: item.comment}, with_context = false) }}
                 {% endif %}
             </div>
+
+            {# The owner's actions on the owner's own lists - never shown to anybody else (it would offer them the
+               owner's list states and buttons that do nothing). A signed-in visitor gets their own wishlist heart. #}
+            {% if isOwnProfile %}
+                <div class="dropdown puzzle-row-menu">
+                    <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}"
+                            type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}" aria-expanded="false" data-bs-strategy="fixed">
+                        <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {# Solving actions for collection, unsolved, wishlist #}
+                        {% if show_solving_actions %}
+                            <li>
+                                <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: item.puzzleId}) }}">
+                                    <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: item.puzzleId}) }}">
+                                    <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+                        {# Context-specific menu items #}
+                        {% if page_context == 'collection' %}
+                            {% if is_own_list_page and list_type.finishesWhenSolved %}
+                                <li>
+                                    <form action="{{ path('collection_item_done', {itemId: item.collectionItemId}) }}" method="post" data-turbo="true">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
+                                        <button type="submit" class="dropdown-item" data-testid="collection-item-done">
+                                            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> {{ 'collections.done.mark'|trans }}
+                                        </button>
+                                    </form>
+                                </li>
+                            {% endif %}
+                            <li>
+                                <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
+                                   href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
+                                    <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
+                                </a>
+                            </li>
+                        {% elseif page_context == 'lend-borrow-lent' %}
+                            {% if item.currentHolderId %}
+                                <li>
+                                    <a class="dropdown-item" href="{{ path('player_profile', {playerId: item.currentHolderId}) }}">
+                                        <i class="bi bi-person me-1"></i> {{ 'lend_borrow.view_holder'|trans }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                            {{ include('lend-borrow/_dropdown_action.html.twig', {
+                                puzzle_id: item.puzzleId,
+                                puzzle_statuses: puzzle_statuses,
+                                logged_user: logged_user,
+                                context: dropdown_context,
+                                tab: tab,
+                            }) }}
+                        {% elseif page_context == 'lend-borrow-borrowed' %}
+                            {% if item.ownerId %}
+                                <li>
+                                    <a class="dropdown-item" href="{{ path('player_profile', {playerId: item.ownerId}) }}">
+                                        <i class="bi bi-person me-1"></i> {{ 'lend_borrow.view_owner'|trans }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                            {{ include('lend-borrow/_dropdown_action.html.twig', {
+                                puzzle_id: item.puzzleId,
+                                puzzle_statuses: puzzle_statuses,
+                                logged_user: logged_user,
+                                context: dropdown_context,
+                                tab: tab,
+                            }) }}
+                        {% elseif page_context == 'sell-swap' %}
+                            <li>
+                                <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.sellSwapListItemId}) }}">
+                                    <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
+                                </a>
+                            </li>
+                            {% if item.reserved %}
+                                <li>
+                                    <form action="{{ path('sell_swap_remove_reservation', {itemId: item.sellSwapListItemId}) }}"
+                                          method="post"
+                                          data-turbo="true">
+                                        <input type="hidden" name="context" value="{{ dropdown_context }}">
+                                        {% if currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+                                            {% if item.reservedForPlayerName is defined and item.reservedForPlayerName is not null %}
+                                                <small class="text-muted">({{ item.reservedForPlayerName }})</small>
+                                            {% endif %}
+                                        </button>
+                                    </form>
+                                </li>
+                            {% else %}
+                                <li>
+                                    <a class="dropdown-item text-warning"
+                                       href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
+                                       data-turbo="true"
+                                       data-turbo-frame="modal-frame">
+                                        <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                            <li>
+                                <a class="dropdown-item text-success"
+                                   href="{{ path('sellswap_mark_sold', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
+                                   data-turbo="true"
+                                   data-turbo-frame="modal-frame">
+                                    <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
+                                </a>
+                            </li>
+                            <li>
+                                <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
+                                      method="post"
+                                      data-turbo="true">
+                                    <input type="hidden" name="context" value="list">
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
+                                    </button>
+                                </form>
+                            </li>
+                        {% endif %}
+                        {# Include shared dropdown actions (except for sell-swap and lend-borrow which have their own actions) #}
+                        {% if page_context not in ['sell-swap', 'lend-borrow-lent', 'lend-borrow-borrowed'] %}
+                            {{ include('puzzle/_dropdown_actions.html.twig', {
+                                puzzle_id: item.puzzleId,
+                                puzzle_statuses: puzzle_statuses,
+                                context: dropdown_context,
+                                source_collection_id: source_collection_id,
+                                currentCollectionId: currentCollectionId,
+                                tab: tab,
+                                offer_counts: offer_counts|default({}),
+                            }) }}
+                        {% endif %}
+                    </ul>
+                </div>
+            {% elseif viewer_puzzle_statuses|default(null) is not null %}
+                <div class="puzzle-row-side">
+                    {{ include('puzzle/_wishlist_toggle.html.twig', {
+                        puzzle_id: item.puzzleId,
+                        puzzle_statuses: viewer_puzzle_statuses,
+                    }) }}
+                    {# Like on the wishlist: not for a puzzle the viewer has already #}
+                    {% if borrowable|default(null) is not null and (borrowable.askedFor(item.puzzleId) is not null or (item.puzzleId not in viewer_puzzle_statuses.collection and item.puzzleId not in viewer_puzzle_statuses.borrowed)) %}
+                        {{ include('borrow_requests/_ask_owner_action.html.twig', {puzzle_id: item.puzzleId, borrowable: borrowable}, with_context = false) }}
+                    {% endif %}
+                    {% if removes_here %}
+                        {{ include('shared_collection/_remove_button.html.twig', {collection_id: currentCollectionId, item: item, counts_copies: list_type is null or list_type.countsAsOwned}, with_context = false) }}
+                    {% endif %}
+                </div>
+            {% endif %}
         </div>
         {% if club_lends or club_asks %}
             {{ include('organization_collection/_card_loan.html.twig', {puzzle_id: item.puzzleId, puzzle_name: item.puzzleName, collection_id: currentCollectionId, lends: club_lends, loan: club_loan, asks: club_asks, lent_out: club_asks and item.puzzleId in club_lent}, with_context = false) }}

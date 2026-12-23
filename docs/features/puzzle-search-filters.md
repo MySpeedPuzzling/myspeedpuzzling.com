@@ -99,13 +99,25 @@ Guarded by `PuzzleListCardTest` (the line, no badges, codes only on a match) and
 One look for a puzzle wherever it is a line of a list. Its parts are partials, each list keeps its own wrapper, links
 and menu: `puzzle/_row_picture`, `_row_mark`, `_row_facts`, styles `_puzzle-row.scss` (`.puzzle-row`). Used by the
 starting view's rows (`puzzle-overview/popular-puzzles.md`) and by `_puzzle_item.html.twig`: the results of a search or a
-filter, the brand, piece count and artist pages, an event's "More puzzles".
+filter, the brand, piece count and artist pages, an event's "More puzzles", and the library: collections, wishlist, solved, unsolved,
+lent and borrowed puzzles (`_puzzle_library_item.html.twig`).
 
 - **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
   from `lg` two columns of white cards. The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
   name the second name and "Matched: …", behind the brand the code the search found it by, under the facts "Used at N
   competitions". The loading placeholder has the same boxes.
+
+- **`_puzzle_library_item.html.twig`** (the same `.row.puzzle-rows`): the select checkbox over the picture's top left corner, under
+  the facts everything the library adds, as it was (estimate, "Solved by …", "My times", Practice, lent / borrowed, offers,
+  notes, copies, comment), a club's lending as the card's last row. A visitor's own buttons (heart, "Ask to borrow", remove)
+  stand in a column on the right; beside their heart button the picture has only the tick. The heart on the picture
+  replaces the Wishlist pill; solved **and** wished for keeps the pill beside the tick. The own best time is on a row
+  once: where "My times", Practice or an estimate led by it has it, the facts line shows the usual time.
+  Data: `ResolvePuzzleListInsights::forRows()` once per page; a card a stream puts on the page again asks for its one puzzle
+  (`puzzle_row_insights()`), so it keeps difficulty, times, solves and mark. A tick on somebody else's list is always the viewer's:
+  whether the owner solved it is said only by "Solved by …" to those who may know. Test: `LibraryRowsTest`.
+  The filter hides and orders the rows by style: never lean on `:last-child` there.
 
 - **Picture**: at most 84 px wide and high, its own shape, centred in a box 84 px wide so all names start on one line.
   Small white discs hang over the corners of that box: top left the place in a chart, top right the viewer's own mark,

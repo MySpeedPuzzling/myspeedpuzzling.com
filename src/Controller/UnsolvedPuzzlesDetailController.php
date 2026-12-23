@@ -89,7 +89,7 @@ final class UnsolvedPuzzlesDetailController extends AbstractController
             'items' => $items,
             'player' => $player,
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
+            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
             // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
             'estimates' => $this->resolveListEstimates->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId')),
         ]);

@@ -8157,7 +8157,6 @@ difficulty_ranking:
     breadcrumb_pieces: "Puzzle %pieces% dílků"
     median_solo: "Medián %time%"
     solo_solves: "%count% sólo složení"
-    difficulty: "Obtížnost"
     difficulty_locked: "Obtížnost – jen pro členy"
     members_cta:
         title: "Celý žebříček %total% puzzlí s hodnocením obtížnosti"

@@ -8091,7 +8091,6 @@ difficulty_ranking:
     breadcrumb_pieces: "%pieces%-teilige Puzzles"
     median_solo: "Median %time%"
     solo_solves: "%count% Solo-Ergebnis|%count% Solo-Ergebnisse"
-    difficulty: "Schwierigkeit"
     difficulty_locked: "Schwierigkeit – nur für Mitglieder"
     members_cta:
         title: "Komplette Rangliste aller %total% Puzzles mit ihrer Schwierigkeit"

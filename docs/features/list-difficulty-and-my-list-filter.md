@@ -13,7 +13,9 @@ System and custom collections, wishlist, unsolved, solved, sell/swap (with the c
   (the pages load their whole list); items carry `data-difficulty-tier`. `0` = not rated yet, which has its own
   "Unknown" chip (`diff-unknown` icon) here and on the puzzle database
   (`PuzzleSearchCriteria::UNRATED_DIFFICULTY` → `pd.difficulty_tier IS NULL` in `SearchPuzzle::difficultyFilter()`).
-- Non-members and guests: locked icon opening `#membersExclusiveModal`, no chips, no `data-difficulty-tier`.
+- Non-members and guests: no difficulty at all in a list - no icon, no lock in its place (Jan 2026-12-22), no chips, no
+  `data-difficulty-tier`. The same on the search cards and in the rows of the hardest / easiest lists, whose one members
+  call to action stands beside the list.
 - **The viewer's membership decides**, never the list owner's.
 - Data: `ResolvePuzzleListInsights::forViewer()` → `GetPuzzleListInsights::forPuzzles()` = **one query per page**
   however long the list; `puzzle_difficulty` is joined only for members. Spread into `render()` via

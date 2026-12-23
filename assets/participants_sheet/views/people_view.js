@@ -79,6 +79,7 @@ import {
     bulkRegistrationPlan,
     byRound,
     inRound,
+    isGuest,
     firstInLine,
     matchesRegistrationFilter,
     paidBefore,
@@ -1472,7 +1473,7 @@ export class PeopleView {
             case 'invited':
                 return { text: this.invitedText(person) };
             case 'source':
-                return { text: this.say(`source_${['self_joined', 'imported', 'join_link'].includes(person.source) ? person.source : 'manual'}`) };
+                return { text: this.say(`source_${isGuest(person) ? 'guest' : ['self_joined', 'imported', 'join_link'].includes(person.source) ? person.source : 'manual'}`) };
             case 'joined':
                 return { text: person.source === 'self_joined' && person.connectedAt ? formatDate(person.connectedAt, this.context.locale, true) : '' };
             case 'registration':
@@ -1574,7 +1575,7 @@ export class PeopleView {
         }
 
         if (person.source === 'self_joined') {
-            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(this.t('people_badge_joined'))}</span>`);
+            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(isGuest(person) ? this.say('source_guest') : this.t('people_badge_joined'))}</span>`);
         }
 
         if (person.removedAt === null && this.duplicateIds.has(person.id)) {

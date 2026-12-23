@@ -462,10 +462,13 @@ export async function performRegistrationAction(context, personId, action, { req
 /** The actions the bulk bar offers for the selected people of a managed event. */
 export const BULK_ACTIONS = ['markPaid', 'checkIn'];
 
+/** Registered without an account and not connected to one - they "joined by themselves" too, but this says more */
+export const isGuest = (person) => typeof person.guestEmail === 'string';
+
 /**
  * Who of `people` the action applies to (their registration allows it now), who is left out, and how many e-mails it
  * sends: Mark paid sends the payment confirmation to every person linked to a MySpeedPuzzling account and to everybody
- * who registered without one (`guest`) - the mailer skips the others -, Check in sends none.
+ * who registered without one (`guestEmail`) - the mailer skips the others -, Check in sends none.
  *
  * @param {object[]} people
  * @param {string} action markPaid | checkIn
@@ -484,7 +487,7 @@ export function bulkRegistrationPlan(people, action, { checkIn = true } = {}) {
 
             if (action === 'markPaid' && person.player !== null && person.player !== undefined) {
                 emails++;
-            } else if (action === 'markPaid' && person.guest === true) {
+            } else if (action === 'markPaid' && isGuest(person)) {
                 emails++;
                 guests++;
             }

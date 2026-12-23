@@ -353,7 +353,7 @@ export default function (test) {
         assert.equal(markPaid.eligible.length + markPaid.skipped.length, people.length);
 
         // Registered without an account: no profile, but the payment confirmation goes to the address they confirmed
-        const withGuest = people.map((row) => (row.id === 'p-pat' ? { ...row, player: null, guest: true } : row));
+        const withGuest = people.map((row) => (row.id === 'p-pat' ? { ...row, player: null, guestEmail: 'pat@example.com' } : row));
         assert.equal(bulkRegistrationPlan(withGuest, 'markPaid').emails, 1);
         assert.equal(bulkRegistrationPlan(withGuest, 'markPaid').guests, 1);
 

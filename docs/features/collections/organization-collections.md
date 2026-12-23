@@ -148,8 +148,8 @@ A puzzle the club has lent out shows "Lent out right now" instead of "Ask to bor
 ("Back in the collection of <organization>").
 
 **Pages.** Collection page (`collection_detail`): the organization instead of the player header (`_belongs_to`), no
-holder named outside the team, holder's tools off (`own_collection_page` is false for an attached one), the team row
-`_team_actions` (Edit, Manage; a guest: "Sign in to ask for a puzzle."), a card's last row `_card_loan` (team: who has it
+holder named outside the team, holder's tools off (`own_collection_page` is false for an attached one), the page's
+buttons Edit and Manage for the team, `_how_to_borrow` for everybody else (a guest: "Sign in to ask for a puzzle."), a card's last row `_card_loan` (team: who has it
 since when, the note, Lend / Returned / Pass on; signed-in outsider: Ask to borrow), the club's loans
 `GetOrganizationCollectionLoans::open()` - read only for whoever lends, `club_lent` (ids alone) for whoever asks. Not visible = the same
 "collection not found" redirect as any other (no private page naming the holder). `organization_collection`

@@ -204,18 +204,6 @@
     outline-offset: 2px;
 }
 
-// The collection page's header buttons (templates/collections/detail.html.twig): an icon's width is fixed before the icon
-// font arrives (font-display: swap) - else every button grows a few pixels after the first paint and the last one wraps
-// (CLS 0.155 on a To do list, 1b part A)
-.collection-header-actions {
-    .bi,
-    [class^="ci-"],
-    [class*=" ci-"] {
-        display: inline-block;
-        width: 1em;
-    }
-}
-
 // A list of the player's own on a label: a long name stays on one line
 .collection-list-badge {
     max-width: 14rem;
@@ -228,22 +216,6 @@
 }
 
 // The library page (templates/puzzle_library.html.twig): the five lists as tiles, the collections as one-line rows
-.library-toolbar .btn {
-    min-height: 2.75rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    // German: "Puzzle hinzufügen" and "Scannen" in one row at 375 px
-    padding-inline: .75rem;
-    font-size: .9375rem;
-    white-space: nowrap;
-
-    > i,
-    > svg {
-        flex: none;
-    }
-}
-
 .library-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -453,11 +425,6 @@
     gap: .25rem .75rem;
     min-height: 2.75rem;
     margin-bottom: .25rem;
-
-    h2 {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
 }
 
 .library-reorder {

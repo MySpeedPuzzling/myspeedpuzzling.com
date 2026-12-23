@@ -13,10 +13,7 @@
        "MSP Rating") - the explanation is one tap away (methodology). No season line: how seasons relate to the rating
        is still open (same doc, "Deferred") #}
     <div class="msp-head">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <h1 class="h3 mb-0">{{ 'ladder.board.msp_rating'|trans }}</h1>
-            {{ include('_label.html.twig', {label: 'puzzle_intelligence.elo.beta_badge'|trans}, with_context = false) }}
-        </div>
+        {{ include('_page_head.html.twig', {title: 'ladder.board.msp_rating'|trans, state: 'puzzle_intelligence.elo.beta_badge'|trans, class: 'mb-0'}, with_context = false) }}
         <div class="msp-head-chips">
             <span class="msp-head-chip">{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}</span>
             <span class="msp-head-chip">{{ own_icon('cal', 'line', 'bi') }} {{ 'msp_rating.window_chip'|trans }}</span>

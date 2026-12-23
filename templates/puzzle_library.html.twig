@@ -9,30 +9,20 @@
     <twig:PlayerHeader player="{{ player }}" tab="library" />
 
     {# The header names the player and its Library tab the page - the title stays for search engines and screen readers #}
-    <h1 class="visually-hidden">{{ isOwnProfile ? 'collections.title'|trans : 'collections.title_other'|trans({'%name%': profile_name(player)}) }}</h1>
-    {% if isOwnProfile and is_native_app() %}
-        {{ include('puzzle_library/_toolbar_menu.html.twig', {testid: 'native-library-toolbar', extra_class: 'mb-3'}) }}
-    {% elseif isOwnProfile %}
-        {{ include('puzzle_library/_toolbar_menu.html.twig', {testid: 'library-toolbar-phone', extra_class: 'mb-3 d-md-none'}) }}
-        <div class="d-none d-md-flex flex-wrap justify-content-end gap-2 mb-4">
-            <a href="{{ path('puzzle_picker') }}" class="btn btn-sm btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
-                {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzle_picker.menu_label'|trans }}
-            </a>
-            <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-sm btn-outline-primary">
-                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'collections.add_puzzle_form.button'|trans }}
-            </a>
-            {{ include('multiscan/_entry_button.html.twig', {}) }}
-            <a href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library" class="btn btn-sm btn-outline-secondary" title="{{ 'export.library.heading'|trans }}">
-                {{ own_icon('export', 'line', 'bi me-1') }}{{ 'collections.export_button'|trans }}
-            </a>
-            {# The owner's puzzles as a table, and the way in for a spreadsheet (docs/features/data-import/entry-points.md) - links only #}
-            <a href="{{ path('my_data', {tab: 'puzzles'}) }}" class="btn btn-sm btn-outline-secondary" data-testid="library-my-data">
-                {{ own_icon('data', 'line', 'bi me-1') }}{{ 'my_data.title'|trans }}
-            </a>
-            <a href="{{ path('data_imports') }}" class="btn btn-sm btn-outline-secondary" data-testid="library-import">
-                {{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}
-            </a>
-        </div>
+    {% if isOwnProfile %}
+        {% set more %}{{ include('puzzle_library/_more_menu.html.twig') }}{% endset %}
+        {{ include('_page_head.html.twig', {
+            title: 'collections.title'|trans,
+            title_hidden: true,
+            buttons: [
+                {label: 'collections.add_puzzle_form.button'|trans, icon: ['plusc'], url: path('puzzle_add') ~ '?mode=collection'},
+                {label: 'multiscan.entry.scan'|trans, icon: logged_user.profile.activeMembership ? 'bi-upc-scan' : ['lock'], url: path('multiscan'), badge: 'new_badge'|trans, attr: {title: 'multiscan.entry.scan_title'|trans}},
+                {label: 'puzzle_picker.menu_label'|trans, icon: ['next'], url: path('puzzle_picker'), class: 'puzzle-picker-entry', attr: {title: 'puzzle_picker.title'|trans}},
+            ],
+            menu: more,
+        }, with_context = false) }}
+    {% else %}
+        {{ include('_page_head.html.twig', {title: 'collections.title_other'|trans({'%name%': profile_name(player)}), title_hidden: true}, with_context = false) }}
     {% endif %}
 
     {# "N puzzles in your collection have no barcode yet" - the owner only (docs/features/puzzles-needing-improvement.md) #}
@@ -66,8 +56,7 @@
             reorder: 'collections.library.reorder'|trans,
             done: 'collections.library.done'|trans,
         }) }}{% endif %}>
-            <div class="library-collections-header">
-                <h2 class="h5 mb-0" id="library-collections-title">{{ (isOwnProfile ? 'collections.library.mine' : 'collections.library.theirs')|trans }}</h2>
+            {% set buttons %}
                 {% if movable %}
                     <button type="button" class="btn btn-link library-reorder" data-library-order-target="toggle" data-action="library-order#toggle" data-testid="library-reorder">{{ 'collections.library.reorder'|trans }}</button>
                 {% endif %}
@@ -80,7 +69,8 @@
                         <i class="bi bi-plus-lg d-md-none" aria-hidden="true"></i><i class="ci-locked d-none d-md-inline-block" aria-hidden="true"></i><span>{{ 'collections.create.button'|trans }}</span>
                     </button>
                 {% endif %}
-            </div>
+            {% endset %}
+            {{ include('_part_head.html.twig', {title: (isOwnProfile ? 'collections.library.mine' : 'collections.library.theirs')|trans, id: 'library-collections-title', aside: buttons, class: 'library-collections-header'}, with_context = false) }}
             <ul class="library-rows list-unstyled mb-0" style="--rows-2: {{ (collections|length / 2)|round(0, 'ceil') }}; --rows-3: {{ (collections|length / 3)|round(0, 'ceil') }}" data-library-order-target="list" data-testid="library-collections">
                 {% for collection in collections %}
                     {{ include('puzzle_library/_collection_row.html.twig', {

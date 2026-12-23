@@ -8,19 +8,13 @@
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
 
-    <div class="d-flex align-items-center mb-3">
-        <h1 class="h3 mb-0">
-            {{ own_icon('offer', 'line', 'bi me-2') }}{{ 'marketplace.title'|trans }}
-        </h1>
-        <a href="{{ path('marketplace_how_it_works') }}" class="btn btn-outline-secondary btn-sm ms-2 py-0 px-2 fs-xs">
-            {{ own_icon('help', 'line', 'bi me-1') }}{{ 'marketplace.how_it_works_button'|trans }}
-        </a>
-        {% if logged_user.profile is not null %}
-            <a href="{{ path('listing_requests') }}" class="btn btn-outline-secondary btn-sm ms-2 py-0 px-2 fs-xs" data-testid="marketplace-requests-link">
-                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.list.title'|trans }}
-            </a>
-        {% endif %}
-    </div>
+    {{ include('_page_head.html.twig', {
+        title: 'marketplace.title'|trans,
+        buttons: [
+            logged_user.profile is not null ? {label: 'marketplace.requests_button'|trans, icon: ['chat'], url: path('listing_requests'), attr: {'data-testid': 'marketplace-requests-link'}} : null,
+            {label: 'marketplace.how_it_works_button'|trans, icon: ['help'], url: path('marketplace_how_it_works')},
+        ],
+    }, with_context = false) }}
 
     {% if not disclaimer_dismissed %}
         <div

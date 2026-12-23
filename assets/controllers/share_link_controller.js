@@ -1,9 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
+import { say } from '../floating_message.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 
 /**
  * Shares a link (the player header's Share button and "Share profile" menu items): the system share sheet where the
- * browser has one, otherwise the link is copied and the button says so for a moment. Texts come from data attributes.
+ * browser has one, otherwise the link is copied and the button says so for a moment (beside a page's title the floating
+ * message does: longer words would push its neighbours). Texts come from data attributes.
  * In an app whose shell has the `share` bridge component the native share sheet opens (Android's WebView has no
  * navigator.share - docs/features/mobile-apps/native-chrome.md WP13).
  */
@@ -62,7 +64,11 @@ export default class extends Controller {
             this.originalIcon = this.hasIconTarget ? this.iconTarget.className : null;
         }
 
-        this.labelTarget.textContent = this.copiedLabelValue;
+        if (this.element.closest('.page-head')) {
+            say(this.copiedLabelValue);
+        } else {
+            this.labelTarget.textContent = this.copiedLabelValue;
+        }
 
         if (this.hasIconTarget) {
             this.iconTarget.className = this.originalIcon.replace(/\bbi-[\w-]+/, 'bi-check2');

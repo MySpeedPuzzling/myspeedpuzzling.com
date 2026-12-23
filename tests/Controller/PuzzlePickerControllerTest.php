@@ -228,9 +228,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle-library/' . PlayerFixture::PLAYER_REGULAR);
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('a.puzzle-picker-entry[href="/en/what-to-solve-next"]'), 'Library header button on the own library');
-        self::assertCount(1, $crawler->filter('[data-testid="library-toolbar-phone"] .dropdown-menu a[href="/en/what-to-solve-next"]:contains("What next?")'), 'The same in the toolbar\'s menu on phones');
-        self::assertCount(2, $crawler->filter('.dropdown-menu a[href="/en/what-to-solve-next"]:contains("What next?")'), 'Profile dropdown item beside it');
-        self::assertCount(4, $crawler->filter('a[href="/en/what-to-solve-next"]'), 'Header button + phone menu + dropdown item + footer link');
+        self::assertCount(1, $crawler->filter('.dropdown-menu a[href="/en/what-to-solve-next"]:contains("What next?")'), 'Profile dropdown item');
+        self::assertCount(3, $crawler->filter('a[href="/en/what-to-solve-next"]'), 'Header button + dropdown item + footer link');
 
         $crawler = $browser->request('GET', '/en/puzzle-library/' . PlayerFixture::PLAYER_WITH_STRIPE);
         $this->assertResponseIsSuccessful();

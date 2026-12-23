@@ -82,7 +82,7 @@ final class MultiscanControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL);
         self::assertResponseIsSuccessful();
 
-        $links = $crawler->filter('a.multiscan-entry');
+        $links = $crawler->filter('.page-head a[href*="/en/multiscan"]');
         self::assertCount(1, $links);
         self::assertStringContainsString('context=' . CollectionFixture::COLLECTION_STRIPE_TREFL, (string) $links->attr('href'));
         self::assertStringNotContainsString('action=', (string) $links->attr('href'));

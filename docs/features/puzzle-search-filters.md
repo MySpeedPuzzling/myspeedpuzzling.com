@@ -45,7 +45,8 @@ have their own components and share only `_pieces_filter_live.html.twig` - uncha
   copy while `.offcanvas-backdrop` is in the page, so Back never shows the sheet open. A Turbo visit while it is open
   disposes it (the scroll lock lived on the swapped body).
 - **Header links**: "What next?", "Brands" (`puzzle_search.links.brands`), "Artists" (`puzzle_search.links.artists`,
-  route `artists`) on one line (`.puzzle-overview-links`, `flex-wrap: nowrap`) - checked at 360 px in all six locales.
+  route `artists`) - the buttons of the page's head (`_page_head.html.twig`): one line, the last ones round where the words
+  do not fit.
   `brand_directory.all_brands_link` ("All puzzle brands A–Z") stays for the footer, the brand hub and the browse section.
 - **Desktop looks as before**: from `lg` the inline controls keep the compact size the old `.filters` wrapper gave them
   (12 px text, 32 px high field/selects, compact TomSelect) - scoped to the component in `_puzzle-search.scss`; the

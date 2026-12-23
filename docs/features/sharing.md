@@ -16,7 +16,7 @@ Every link share is `_share_link_button.html.twig` → `share_link_controller.js
 |---|---|
 | iOS / Android app (shell advertises `share`) | the system share sheet with the link (bridge `share`, `{url, title}` - no binary change: the component shipped with the first builds) |
 | A browser with `navigator.share` (phones, Safari, Edge) | the browser's own share sheet |
-| Any other browser (desktop Chrome, Firefox) | the link is copied, the label says "Link copied" for 2 s; inside a ⋯ menu the menu stays open for that moment |
+| Any other browser (desktop Chrome, Firefox) | the link is copied, the label says "Link copied" for 2 s (beside a page's title, `_page_head.html.twig`, the floating message says it and the button keeps its width); inside a ⋯ menu the menu stays open for that moment |
 
 The link is always the page's clean absolute address - never `?return=` / `?return_title=` or a filter of the viewer.
 The icon is the platform's own share glyph: Android's three joined dots (`bi-share`) in the Android app, the box with an

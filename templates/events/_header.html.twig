@@ -1,24 +1,20 @@
 {# Events page header (owner: workstream A). Variables: page #}
-<header class="ev-header">
-    <div class="ev-header-text">
-        <h1 class="ev-title">{{ 'events_page.title'|trans }}</h1>
-        <p class="ev-summary">
-            {{- 'events_page.summary.dates'|trans({'%count%': page.summary.upcomingDates}) -}}
-            {%- if page.summary.countries > 0 %} {{ 'events_page.summary.countries'|trans({'%count%': page.summary.countries}) }}{% if page.summary.hasOnline %} {{ 'events_page.summary.and_online'|trans }}{% endif %}
-            {%- elseif page.summary.hasOnline %} {{ 'events_page.summary.only_online'|trans }}{% endif -%}
-            {%- if page.summary.series > 0 %} · {{ 'events_page.summary.series'|trans({'%count%': page.summary.series}) }}{% endif -%}
-        </p>
-    </div>
-    <div class="ev-header-actions">
-        {# On phones the guide is in the footer card only - the header stays two lines #}
-        <a class="ev-guide-link" href="{{ path('for_organizers') }}">{{ 'events_page.guide'|trans }}</a>
-        {{ include('events/_my_organizations.html.twig', {organizations: page.myOrganizations}) }}
-        {# Known without a statement: EventsController told it what the viewer organizes #}{% if viewer_organizing.leagues %}
-            <a class="ev-my-organizations" href="{{ path('league_list') }}" data-events-my-leagues><i class="bi bi-trophy ev-organize-icon" aria-hidden="true"></i><span>{{ 'league_manage.list.title'|trans }}</span></a>
-        {% endif %}
-        {{ include('events/_organize_button.html.twig', {count: page.organizedCount}) }}
-        <a class="btn btn-sm btn-outline-primary ev-add" href="{{ path('event_wizard') }}">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'events_page.add_event'|trans }}
-        </a>
-    </div>
-</header>
+{% set summary -%}
+    {{- 'events_page.summary.dates'|trans({'%count%': page.summary.upcomingDates}) -}}
+    {%- if page.summary.countries > 0 %} {{ 'events_page.summary.countries'|trans({'%count%': page.summary.countries}) }}{% if page.summary.hasOnline %} {{ 'events_page.summary.and_online'|trans }}{% endif %}
+    {%- elseif page.summary.hasOnline %} {{ 'events_page.summary.only_online'|trans }}{% endif -%}
+{%- endset %}
+{% set guide = {label: 'events_page.guide'|trans, icon: ['book'], url: path('for_organizers')} %}
+{# Known without a statement: EventsController told it what the viewer organizes #}
+{% set organizes = page.organizedCount > 0 or page.myOrganizations is not empty or viewer_organizing.leagues %}
+{% set more %}{% if organizes %}{{ include('events/_more_menu.html.twig', {organizations: page.myOrganizations, leagues: viewer_organizing.leagues, guide: guide}, with_context = false) }}{% endif %}{% endset %}
+{{ include('_page_head.html.twig', {
+    title: 'events_page.title'|trans,
+    facts: [summary, page.summary.series > 0 ? 'events_page.summary.series'|trans({'%count%': page.summary.series}) : null],
+    buttons: [
+        {label: 'events_page.add_event'|trans, icon: ['plusc'], url: path('event_wizard')},
+        page.organizedCount > 0 ? {label: 'events_organizer.organize.button'|trans, icon: ['event'], url: path('organized_events'), class: 'ev-organize-button', count: page.organizedCount} : null,
+        organizes ? null : guide,
+    ],
+    menu: more,
+}, with_context = false) }}

@@ -217,6 +217,16 @@ $font-sizes: (
 
 $font-weight-medium:          500 !default;
 
+// The name of a page and of a part of it (_page-head.scss, DESIGN.md "Typography"). The one place for their sizes: every
+// player page and the organiser pages follow. Phones have $title-size (22 px), from $title-wide-from on $title-size-wide: 28 px
+// on a computer, where 1rem is 18 px (app.scss).
+$title-size:                  1.375rem !default;
+$title-size-wide:             1.5625rem !default;
+$title-wide-from:             md !default;
+$title-line-height:           1.2 !default;
+$heading-size:                1.125rem !default;
+$heading-line-height:         1.3 !default;
+
 $headings-margin-bottom:      ($spacer * .75) !default;
 $headings-font-weight:        $font-weight-medium !default;
 

@@ -11,7 +11,7 @@
     <div data-ev-archive-body>
         {% if page.scope.isEverywhere %}
             <div class="ev-block-head">
-                <h2 class="ev-block-title" id="ev-archive-title">{{ 'events_page.archive.title'|trans }}</h2>
+                <h2 class="part-title" id="ev-archive-title">{{ 'events_page.archive.title'|trans }}</h2>
             </div>
             {% if page.archiveYears is empty %}
                 <p class="ev-note">{{ 'events_page.archive.none'|trans }}</p>
@@ -37,7 +37,7 @@
             {% endif %}
         {% else %}
             <div class="ev-block-head">
-                <h2 class="ev-block-title" id="ev-archive-title">{{ 'events_page.archive.past_in'|trans({'%scope%': scope_name}) }}</h2>
+                <h2 class="part-title" id="ev-archive-title">{{ 'events_page.archive.past_in'|trans({'%scope%': scope_name}) }}</h2>
             </div>
             {% set shown = 0 %}
             {% for archive_year in page.archiveYears %}

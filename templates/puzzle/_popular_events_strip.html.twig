@@ -5,13 +5,14 @@
    link). Same scroller as Trending (_popular_strip.html.twig). Params: events (list<PopularEventStrip>) #}
 {% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
 <section class="popular-strip popular-events popular-strip-{{ platform }}" id="popular-strip-events" aria-labelledby="popular-strip-events-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-events">
-    <div class="popular-strip-head">
-        <div class="popular-section-heading">
-            <h2 class="popular-section-title popular-strip-title" id="popular-strip-events-title">{{ 'popular_puzzles.strip.events'|trans }}</h2>
-            <p class="popular-section-subtitle">{{ 'popular_puzzles.strip.events_subtitle'|trans }}</p>
-        </div>
-        {{ include('puzzle/_popular_strip_nav.html.twig') }}
-    </div>
+    {% set nav %}{{ include('puzzle/_popular_strip_nav.html.twig') }}{% endset %}
+    {{ include('_part_head.html.twig', {
+        title: 'popular_puzzles.strip.events'|trans,
+        id: 'popular-strip-events-title',
+        note: 'popular_puzzles.strip.events_subtitle'|trans,
+        aside: nav,
+        class: 'popular-strip-head',
+    }, with_context = false) }}
     <ul class="popular-strip-track" data-popular-strip-target="track">
         {% for item in events %}
             {% set event = item.event %}

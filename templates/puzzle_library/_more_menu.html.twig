@@ -1,0 +1,12 @@
+{# Behind the ⋯ of the own library (_page_head.html.twig): everything that is not done every day #}
+<li>
+    {% if logged_user.profile.activeMembership %}
+        <a class="dropdown-item" href="{{ path('create_collection') }}" data-turbo="true" data-turbo-frame="modal-frame"><i class="bi bi-plus-lg me-2"></i>{{ 'collections.create.button'|trans }}</a>
+    {% else %}
+        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"><i class="ci-locked me-2"></i>{{ 'collections.create.button'|trans }}</button>
+    {% endif %}
+</li>
+<li><hr class="dropdown-divider"></li>
+<li><a class="dropdown-item" href="{{ path('my_data', {tab: 'puzzles'}) }}" data-testid="library-my-data">{{ own_icon('data', 'line', 'bi me-2') }}{{ 'my_data.title'|trans }}</a></li>
+<li><a class="dropdown-item" href="{{ path('data_imports') }}" data-testid="library-import">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.import_button'|trans }}</a></li>
+<li><a class="dropdown-item" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library">{{ own_icon('export', 'line', 'bi me-2') }}{{ 'collections.export_button'|trans }}</a></li>

@@ -30,7 +30,7 @@ final class EventsListUiTest extends WebTestCase
 
         self::assertMatchesRegularExpression(
             '/^\d+ upcoming dates in \d+ countries and online · \d+ series$/',
-            trim($crawler->filter('.ev-summary')->text()),
+            trim($crawler->filter('.page-head-facts')->text()),
         );
     }
 
@@ -181,7 +181,7 @@ final class EventsListUiTest extends WebTestCase
         self::assertSame('true', $crawler->filter('.ev-chips [data-ev-scope="online"]')->attr('aria-current'));
         self::assertSame('Upcoming · Online', trim($crawler->filter('[data-ev-agenda-title]')->text()));
         self::assertStringStartsWith('Online · ', trim($crawler->filter('.ev-month:not([hidden]) .ev-month-header')->first()->text()));
-        self::assertStringStartsWith('Past · Online', trim($crawler->filter('.ev-archive .ev-block-title')->text()));
+        self::assertStringStartsWith('Past · Online', trim($crawler->filter('.ev-archive .part-title')->text()));
     }
 
     public function testYourEventsOrderedByDateUndatedLastWithTheirMarks(): void

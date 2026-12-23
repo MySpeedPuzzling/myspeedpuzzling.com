@@ -2557,7 +2557,7 @@ Shared and copied addresses drop the app's flow parameters `return` and `return_
 **A link's own actions (2026-12-08, Jan: "add the long press" for the puzzle rows):** a link may carry
 `data-native-link-menu-actions` - JSON `[{title, url, icon}]`, rendered by the server only for a shell advertising
 `link-menu`, titles from the site's translations (no new native strings). Today only a popular row of `/puzzle`
-(`puzzle/_popular_row.html.twig`, its name link stretched over the row): **Add solving** and **Start solving**, the
+(`puzzle/_popular_row.html.twig`, its name link stretched over the row): **Add solving** and **Stopwatch**, the
 first two of its ⋯ menu (which stays - it holds the collection actions, and older builds have nothing else).
 
 | | iOS | Android |

@@ -163,6 +163,12 @@ body:has(> main .participants-sheet) {
       min-width: 2.75rem;
       min-height: 2.75rem;
     }
+
+    // An icon alone: a circle
+    &__help {
+      width: 2.75rem;
+      padding-inline: 0;
+    }
   }
 }
 

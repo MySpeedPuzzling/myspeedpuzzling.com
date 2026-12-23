@@ -61,32 +61,32 @@
                         <div class="d-flex align-items-start gap-3">
                             <div class="d-flex flex-column align-items-center flex-shrink-0" style="min-width: 52px;">
                                 {% if not is_open %}
-                                    <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center py-1 px-2" style="pointer-events: none; min-width: 44px;">
+                                    <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="pointer-events: none; min-width: 44px;">
                                         <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
                                         <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
                                     </div>
                                 {% elseif logged_user.profile is not null and logged_user.profile.activeMembership %}
                                     {% if is_mine %}
-                                        <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center py-1 px-2" style="pointer-events: none; min-width: 44px;">
+                                        <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="pointer-events: none; min-width: 44px;">
                                             <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
                                             <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
                                         </div>
                                     {% elseif this.votesUsedThisMonth < 3 %}
                                         <form method="post" action="{{ path('feature_request_vote', {'featureRequestId': fr.id}) }}" data-turbo="false">
-                                            <button type="submit" class="btn btn-outline-primary btn-sm d-flex flex-column align-items-center py-1 px-2" style="min-width: 44px;">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="min-width: 44px;">
                                                 <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
                                                 <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
                                                 <span style="font-size: 0.6rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.05em;">{{ 'feature_requests.vote_button'|trans }}</span>
                                             </button>
                                         </form>
                                     {% else %}
-                                        <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center py-1 px-2 disabled" style="min-width: 44px;" title="{{ 'feature_requests.vote_limit_reached'|trans }}">
+                                        <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2 disabled" style="min-width: 44px;" title="{{ 'feature_requests.vote_limit_reached'|trans }}">
                                             <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
                                             <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
                                         </div>
                                     {% endif %}
                                 {% else %}
-                                    <button class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center py-1 px-2" style="min-width: 44px;" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                                    <button class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="min-width: 44px;" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                                         <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
                                         <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
                                         <span style="font-size: 0.6rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.05em;">{{ 'feature_requests.vote_button'|trans }}</span>

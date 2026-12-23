@@ -122,10 +122,18 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 
 ### Buttons
 
-- **Primary (filled)**: Coral-salmon `#fe696a` background, white text, rounded corners
+- **Shape**: fully round (`$btn-border-radius: 1.75rem` in `_user-variables.scss`: a pill in every size up to 56 px high, large
+  corners when a long label wraps to two lines), words in weight 500
+- **Primary (filled)**: Coral-salmon `#fe696a` background, white text
 - **Outline**: Coral border with coral text on white background (used for secondary actions like "Recent times", "Show more")
+- **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
+  buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden;
+  `.btn-icon-md-until-xxl`: only between the two
+- **Joined to a field** (`.input-group`): the button keeps the field's corners. A `.btn-group` is round at its two ends only
+- **Android app**: buttons are 48 px high (`html.platform-android`, written by the server)
+- **The page of an online round and its stage** (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size,
+  padding, weight and place stay as walked, also in the Android app (`$btn-sizes-kept` in `components/_buttons.scss`)
 - No heavy shadows on buttons
-- Rounded corners
 
 ### Badges & Pills
 

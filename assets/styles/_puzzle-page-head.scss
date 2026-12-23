@@ -392,7 +392,7 @@ $puzzle-head-chip-ground: $gray-200;
     > .puzzle-head-add {
         flex: 1 1 0;
         min-width: 0;
-        padding-inline: .5rem;
+        padding-inline: 1.125rem;
     }
 
     // A phone: the icon alone, its name for screen readers and as the tooltip
@@ -420,8 +420,12 @@ $puzzle-head-chip-ground: $gray-200;
 
     // A 320 px phone: the plus makes room for the longest words
     @media (max-width: 359.98px) {
-        > .puzzle-head-add > i {
-            display: none;
+        > .puzzle-head-add {
+            padding-inline: .625rem;
+
+            > i {
+                display: none;
+            }
         }
     }
 }
@@ -430,7 +434,7 @@ $puzzle-head-chip-ground: $gray-200;
     > .puzzle-head-stopwatch {
         flex: 0 0 auto;
         gap: .375rem;
-        padding-inline: .75rem;
+        padding-inline: 1rem 1.125rem;
     }
 
     .puzzle-head-stopwatch-word {
@@ -453,6 +457,12 @@ $puzzle-head-chip-ground: $gray-200;
 @include media-breakpoint-up(lg) {
     .puzzle-head-actions:not(.puzzle-head-actions-long) {
         @include puzzle-head-stopwatch-with-its-word;
+
+        // "Add solving" and "Stopwatch" on one line in the 340 px column
+        > .puzzle-head-add,
+        > .puzzle-head-stopwatch {
+            padding-inline: .5rem;
+        }
     }
 }
 

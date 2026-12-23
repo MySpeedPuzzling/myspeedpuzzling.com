@@ -65,6 +65,7 @@ $popular-hairline: #eef1f5;
     flex-wrap: nowrap;
 
     .popular-switch-option {
+        font-weight: $font-weight-normal;
         white-space: nowrap;
     }
 }

@@ -189,7 +189,7 @@
                                 {% endfor %}
                                 {% if row.undecided and row.candidates|length > 1 %}
                                     <button type="button" class="btn btn-link btn-sm text-start p-0 mt-1 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
-                                        <i class="bi-box-seam me-1" aria-hidden="true"></i>{{ 'multiscan.row.all_in_my_box'|trans }}
+                                        {{ own_icon('box', 'line', 'bi me-1') }}{{ 'multiscan.row.all_in_my_box'|trans }}
                                     </button>
                                 {% endif %}
                                 <button type="button" class="btn btn-link btn-sm text-muted text-start p-0 mt-1" data-action="live#action" data-live-action-param="noneOfThese" data-live-row-param="{{ row.key }}" data-testid="multiscan-none-of-these">
@@ -596,7 +596,7 @@
                             <span class="form-label small mb-1 d-block">{{ 'multiscan.resolve.field.photo'|trans }}</span>
                             <input type="file" id="multiscan-new-photo" class="visually-hidden" accept="image/*" capture="environment" data-action="change->multiscan#photoPicked">
                             <label for="multiscan-new-photo" class="btn btn-outline-primary w-100 multiscan-photo-empty">
-                                <i class="bi-camera me-1"></i>{{ 'multiscan.resolve.photo.take'|trans }}
+                                {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'multiscan.resolve.photo.take'|trans }}
                             </label>
                             <div class="multiscan-photo-taken d-none align-items-center gap-2 border rounded p-2">
                                 <img alt="" class="rounded multiscan-photo-preview flex-shrink-0" width="56" height="56" style="object-fit: cover;">

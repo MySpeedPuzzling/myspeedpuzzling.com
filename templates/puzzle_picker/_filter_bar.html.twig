@@ -16,7 +16,7 @@
             {% if filter.type == 'brand' %}
                 {{ brand_names[filter.value] ?? filter.translationKey|trans }}
             {% elseif filter.type == 'collection' %}
-                <i class="bi bi-collection me-1"></i>{{ collection_names[filter.value] ?? filter.translationKey|trans }}
+                {{ own_icon('list', 'line', 'bi me-1') }}{{ collection_names[filter.value] ?? filter.translationKey|trans }}
             {% elseif filter.type == 'difficulty' %}
                 {{ 'puzzle_intelligence.difficulty.tier_label'|trans }}: {{ filter.translationKey|trans }}
             {% else %}

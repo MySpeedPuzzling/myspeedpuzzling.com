@@ -17,7 +17,7 @@
 
         {% if conversation.puzzleName %}
             <div class="d-flex align-items-center gap-1 mt-1">
-                <i class="bi bi-shop text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}"></i>
+                <span class="text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
                 <small class="text-muted text-truncate">{{ conversation.puzzleName }}</small>
                 {% if conversation.listingType %}
                     {% if conversation.listingType == 'sell' %}

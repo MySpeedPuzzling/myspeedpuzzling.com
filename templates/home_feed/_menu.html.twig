@@ -18,7 +18,7 @@
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="card" value="{{ card.domId }}">
                 <input type="hidden" name="step" value="{{ step }}">
-                <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'home_feed.menu.show_fewer'|trans }}</button>
+                <button type="submit" class="dropdown-item hf-menu-item">{{ own_icon('hidden', 'line', 'bi') }} {{ 'home_feed.menu.show_fewer'|trans }}</button>
             </form>
         {% endif %}
         {% if logged_user.profile is not null and hide_name is not null and row is not null %}
@@ -41,7 +41,7 @@
             <form method="post" action="{{ path('hub_feed_stop_beaten') }}" data-action="submit->home-feed#cardAction">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="card" value="{{ card.domId }}">
-                <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'home_feed.menu.stop_beaten'|trans }}</button>
+                <button type="submit" class="dropdown-item hf-menu-item">{{ own_icon('hidden', 'line', 'bi') }} {{ 'home_feed.menu.stop_beaten'|trans }}</button>
             </form>
         {% endif %}
         {% if logged_user.profile is not null and question_id is defined %}

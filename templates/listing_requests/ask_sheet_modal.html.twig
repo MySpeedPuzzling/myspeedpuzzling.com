@@ -39,9 +39,9 @@
                         </div>
                         <div class="fs-xs text-muted mb-2">
                             {% if ships is same as(true) %}
-                                <span class="text-success"><i class="bi bi-truck me-1"></i>{{ 'listing_request.sheet.ships_to_you'|trans }}</span>
+                                <span class="text-success">{{ own_icon('ship', 'line', 'bi me-1') }}{{ 'listing_request.sheet.ships_to_you'|trans }}</span>
                             {% elseif ships is same as(false) %}
-                                <span class="text-warning"><i class="bi bi-truck me-1"></i>{{ 'listing_request.sheet.not_shipped_to_you'|trans }}</span>
+                                <span class="text-warning">{{ own_icon('ship', 'line', 'bi me-1') }}{{ 'listing_request.sheet.not_shipped_to_you'|trans }}</span>
                             {% endif %}
                             {% if seller.shippingCost is not null and seller.shippingCost != '' %}
                                 {% if ships is not null %} · {% endif %}{{ 'listing_request.sheet.shipping_cost'|trans({'%cost%': seller.shippingCost}) }}

@@ -20,7 +20,7 @@
             </a>
         {% elseif criteria.insightsAllowed %}
             <span class="btn btn-sm rounded-pill btn-outline-secondary disabled puzzle-picker-preset" data-preset="{{ preset.value }}" title="{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}">
-                <i class="bi bi-eye-slash me-1"></i>{{ label }}
+                {{ own_icon('hidden', 'line', 'bi me-1') }}{{ label }}
             </span>
         {% else %}
             <button type="button" class="btn btn-sm rounded-pill btn-outline-secondary puzzle-picker-preset" data-preset="{{ preset.value }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">

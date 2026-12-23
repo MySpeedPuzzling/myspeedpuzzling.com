@@ -44,7 +44,7 @@
             {% if is_authenticated and (suggestion.inMyCollection or suggestion.isBorrowed or suggestion.isLentOut) %}
                 <div class="mt-1">
                     {% if suggestion.inMyCollection %}
-                        <span class="badge border border-primary text-primary rounded-pill"><i class="bi bi-collection"></i> {{ 'status.collection'|trans }}</span>
+                        <span class="badge border border-primary text-primary rounded-pill">{{ own_icon('list', 'line', 'bi') }} {{ 'status.collection'|trans }}</span>
                     {% endif %}
                     {% if suggestion.isBorrowed %}
                         <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-in-left"></i> {{ 'status.borrowed'|trans }}</span>
@@ -152,7 +152,7 @@
                 </div>
             {% elseif not criteria.predictionsAllowed %}
                 <div class="mt-1 text-muted puzzle-picker-prediction-opted-out">
-                    <i class="bi bi-eye-slash me-1"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
+                    {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
                     <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
                 </div>
             {% endif %}

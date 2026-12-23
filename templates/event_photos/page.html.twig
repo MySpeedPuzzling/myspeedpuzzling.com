@@ -40,7 +40,7 @@
 
         {% if not is_publicly_visible %}
             <div class="alert alert-warning d-flex gap-2 align-items-start small" role="status" data-event-photos-not-public>
-                <i class="bi bi-eye-slash mt-1" aria-hidden="true"></i>
+                {{ own_icon('hidden', 'line', 'bi mt-1') }}
                 <span>{{ 'event_photos.page.not_public'|trans }}</span>
             </div>
         {% endif %}
@@ -69,7 +69,7 @@
             {% endif %}
             {% if official_photos is empty %}
                 <div class="ep-empty" data-testid="event-photos-official-empty">
-                    <i class="bi bi-images ep-empty-icon" aria-hidden="true"></i>
+                    {{ own_icon('gallery', 'line', 'bi ep-empty-icon') }}
                     <p class="ep-empty-title">{{ 'event_photos.official.empty'|trans }}</p>
                     {% if is_team %}<p class="ep-empty-text">{{ 'event_photos.official.empty_team'|trans }}</p>{% endif %}
                 </div>
@@ -93,12 +93,12 @@
                     {{ include('event_photos/_upload.html.twig', {kind: 'community'}) }}
                 {% else %}
                     {#- A guest: the way to add theirs, back to this page -#}
-                    <p class="ep-upload-guest small" data-testid="event-photos-upload-sign-in"><i class="bi bi-camera me-1" aria-hidden="true"></i><a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'event_photos.community.sign_in'|trans }}</a></p>
+                    <p class="ep-upload-guest small" data-testid="event-photos-upload-sign-in">{{ own_icon('photo', 'line', 'bi me-1') }}<a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'event_photos.community.sign_in'|trans }}</a></p>
                 {% endif %}
             {% endif %}
             {% if items is empty %}
                 <div class="ep-empty" data-testid="event-photos-community-empty">
-                    <i class="bi bi-images ep-empty-icon" aria-hidden="true"></i>
+                    {{ own_icon('gallery', 'line', 'bi ep-empty-icon') }}
                     <p class="ep-empty-title">{{ 'event_photos.community.empty'|trans }}</p>
                     <p class="ep-empty-text">{{ (community_uploads ? 'event_photos.community.empty_hint_upload' : 'event_photos.community.empty_hint')|trans }}</p>
                 </div>

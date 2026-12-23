@@ -31,7 +31,7 @@
                 </div>
             </div>
         {% else %}
-            <p class="fw-medium"><i class="bi bi-collection me-1" aria-hidden="true"></i>{{ 'collections.system_name'|trans }}</p>
+            <p class="fw-medium">{{ own_icon('list', 'line', 'bi me-1') }}{{ 'collections.system_name'|trans }}</p>
             <input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ system_collection_id }}">
             <input type="hidden" name="{{ form.collectionVisibility.vars.full_name }}" value="{{ form.collectionVisibility.vars.value }}">
         {% endif %}

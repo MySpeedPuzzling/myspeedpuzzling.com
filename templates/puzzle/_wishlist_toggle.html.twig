@@ -17,7 +17,7 @@
         </form>
     {% elseif puzzle_id in puzzle_statuses.collection or puzzle_id in puzzle_statuses.borrowed %}
         <span class="d-inline-block px-1 text-success" title="{{ 'collections.in_your_collection'|trans }}">
-            <i class="bi bi-bookmark-check-fill" aria-hidden="true"></i>
+            {{ own_icon('list', 'on', 'bi') }}
             <span class="visually-hidden">{{ 'collections.in_your_collection'|trans }}</span>
         </span>
     {% else %}

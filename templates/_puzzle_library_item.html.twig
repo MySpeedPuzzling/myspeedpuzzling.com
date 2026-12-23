@@ -316,7 +316,7 @@
                         </span>
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
                             <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
-                                <i class="bi bi-shop me-1"></i>{{ 'sell_swap_list.on_marketplace'|trans }}
+                                {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.on_marketplace'|trans }}
                             </a>
                         {% endif %}
                     </div>
@@ -437,7 +437,7 @@
                             <li>
                                 <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
                                    href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
-                                    <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
+                                    {{ own_icon('box', 'line', 'bi me-1') }} {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
                                 </a>
                             </li>
                         {% elseif page_context == 'lend-borrow-lent' %}
@@ -484,7 +484,7 @@
                                         <input type="hidden" name="context" value="{{ dropdown_context }}">
                                         {% if currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
                                         <button type="submit" class="dropdown-item">
-                                            <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+                                            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
                                             {% if item.reservedForPlayerName is defined and item.reservedForPlayerName is not null %}
                                                 <small class="text-muted">({{ item.reservedForPlayerName }})</small>
                                             {% endif %}
@@ -497,7 +497,7 @@
                                        href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                                        data-turbo="true"
                                        data-turbo-frame="modal-frame">
-                                        <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                                        {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.mark_reserved.button'|trans }}
                                     </a>
                                 </li>
                             {% endif %}

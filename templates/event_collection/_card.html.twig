@@ -16,7 +16,7 @@
         <p class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}, with_context: false) }}</p>
         {{ include('event_collection/_bringers.html.twig', {bringers: puzzle.bringers, max: max_bringers|default(null)}, with_context: false) }}
         {% if offer %}
-            <a class="ec-sale" href="{{ path('marketplace_puzzle', {puzzleId: puzzle.puzzleId, event: offer.listingEventId}) }}"><i class="bi bi-bag" aria-hidden="true"></i>{{ ('event_collection.offer.' ~ offer.listingType.value)|trans }}</a>
+            <a class="ec-sale" href="{{ path('marketplace_puzzle', {puzzleId: puzzle.puzzleId, event: offer.listingEventId}) }}">{{ own_icon('offer', 'line', 'bi') }}{{ ('event_collection.offer.' ~ offer.listingType.value)|trans }}</a>
         {% endif %}
     </div>
     {% if menu|default(false) and collection.viewerId is not null %}

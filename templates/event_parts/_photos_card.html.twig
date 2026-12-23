@@ -7,7 +7,7 @@
     (Community uploads on, the event publicly visible - E3)
 #}
 <a class="ep-card d-flex align-items-center gap-3 border rounded-3 px-3 py-2 mb-3 text-decoration-none" href="{{ photos_card.url }}" data-event-photos-card>
-    <i class="bi bi-images ep-card-icon" aria-hidden="true"></i>
+    {{ own_icon('gallery', 'line', 'bi ep-card-icon') }}
     <span class="ep-card-text flex-grow-1 small">
         <span class="fw-semibold d-block text-body">{{ 'event_photos.event_card.title'|trans }}</span>
         <span class="text-muted">{{ (photos_card.has_photos ? 'event_photos.event_card.text_photos' : (photos_card.uploads ? 'event_photos.event_card.text_invite_upload' : 'event_photos.event_card.text_invite'))|trans }}</span>

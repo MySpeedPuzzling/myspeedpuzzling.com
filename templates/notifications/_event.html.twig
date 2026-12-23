@@ -212,7 +212,7 @@
     {#- New Community photos at an event the reader organises (docs/features/galleries.md §4.8) - one while unread, naming
         no uploader; leads to the event's Community tab -#}
     {%- set testid = 'event-photos-notification' -%}
-    {%- set who = {name: null, icon: 'bi-images'} -%}
+    {%- set who = {name: null, icon: 'gallery'} -%}
     {%- set text -%}<a class="ntf-sentence" href="{{ path('event_photos_by_id', {competitionId: n.participantLinkCompetitionId, view: 'community'}) }}" data-row-link-target="link" data-testid="event-photos-notification-open">{{ 'event_photos.notification.added'|trans({'%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}</a>{%- endset -%}
 {%- elseif n.isOfficialResultNotification -%}
     {#- The official results of a round the player has a result in were published -#}
@@ -395,7 +395,7 @@
 {%- elseif type in ['HiddenResultShown', 'HiddenResultNeedsAttention'] -%}
     {#- The player's own hidden result (docs/features/hidden-results.md): shown now, or its release needs a look -#}
     {%- set result_shown = type == 'HiddenResultShown' -%}
-    {%- set who = {name: null, icon: result_shown ? 'bi-eye' : 'bi-eye-slash', tone: result_shown ? 'good' : 'bad'} -%}
+    {%- set who = {name: null, icon: result_shown ? 'bi-eye' : 'hidden', tone: result_shown ? 'good' : 'bad'} -%}
     {%- set words = ('hidden_results.notification.' ~ (result_shown ? 'shown' : 'needs_attention'))|trans({'%puzzle%': ((n.manufacturerName ?? '') ~ ' ' ~ (n.puzzleName ?? ''))|trim}) -%}
     {%- set text = result_shown and n.resultTimeId is null ? words : m.sentence(result_shown ? path('puzzle_result_detail', {timeId: n.resultTimeId}) : path('my_profile', {_fragment: 'hidden-results'}), words) -%}
     {%- set image = result_shown ? n.puzzleImage : null -%}

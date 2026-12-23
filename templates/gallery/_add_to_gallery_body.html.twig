@@ -21,7 +21,7 @@
                         {% for result_id in result_ids %}<input type="hidden" name="results[]" value="{{ result_id }}">{% endfor %}
                         <button type="submit" class="btn btn-link text-decoration-none text-body w-100 d-flex align-items-center gap-3 px-3 py-2 text-start" {% if all_in %}disabled aria-disabled="true"{% endif %} data-testid="gallery-add-to-{{ gallery.galleryId }}">
                             <span class="gallery-thumb flex-shrink-0">
-                                {% if gallery.coverPath %}<img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% else %}<i class="bi bi-images" aria-hidden="true"></i>{% endif %}
+                                {% if gallery.coverPath %}<img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" alt="" loading="lazy">{% else %}{{ own_icon('gallery', 'line', 'bi') }}{% endif %}
                             </span>
                             <span class="flex-grow-1 min-w-0">
                                 <span class="d-block text-truncate fw-medium">{{ gallery.title }}</span>

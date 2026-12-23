@@ -10,6 +10,6 @@
     {%- endif -%}
     {%- if for_results and for_collection_items %} · {% endif -%}
     {%- if for_collection_items -%}
-        <span><i class="bi bi-collection me-1"></i>{{ 'my_fields.for_collection_items'|trans }}</span>
+        <span>{{ own_icon('list', 'line', 'bi me-1') }}{{ 'my_fields.for_collection_items'|trans }}</span>
     {%- endif -%}
 </div>

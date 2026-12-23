@@ -43,7 +43,7 @@
                 </a>
             {%- endfor -%}
             {%- if group.items|length > 1 -%}
-                <span class="ep-team-count" aria-hidden="true"><i class="bi bi-images"></i> {{ group.items|length }}</span>
+                <span class="ep-team-count" aria-hidden="true">{{ own_icon('photo', 'line', 'bi') }} {{ group.items|length }}</span>
             {%- endif -%}
             {%- if result.hiddenFromEvent -%}
                 <span class="ep-team-badge">{{ 'event_photos.community.hidden_badge'|trans }}</span>

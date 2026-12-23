@@ -87,7 +87,7 @@
                     <li class="py-1 ps-4 fs-sm text-warning" data-testid="import-add-no-time" data-rows="{{ add.resultsWithoutTime }}"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'data_import.add_review.line.no_time'|trans({'%count%': add.resultsWithoutTime, '%number%': add.resultsWithoutTime|format_number}) }}</li>
                 {% endif %}
                 {% if add.owned > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-owned"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-owned">{{ own_icon('box', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|format_number}) }}</li>
                 {% endif %}
                 {% if add.wishList > 0 %}
                     <li class="py-1 fw-medium" data-testid="import-add-line-wish-list">{{ own_icon('wish', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|format_number}) }}</li>

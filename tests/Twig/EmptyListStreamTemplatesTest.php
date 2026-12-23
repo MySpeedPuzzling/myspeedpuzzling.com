@@ -65,7 +65,7 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
         $sellSwap = $this->twig->render('sell-swap/_empty_state.html.twig');
         $wishList = $this->twig->render('wishlist/_empty_state.html.twig');
 
-        self::assertStringContainsString('bi-shop', $sellSwap);
+        self::assertCount(1, OwnIconFinder::find(new Crawler($sellSwap), 'offer'));
         self::assertCount(1, OwnIconFinder::find(new Crawler($wishList), 'wish'));
     }
 }

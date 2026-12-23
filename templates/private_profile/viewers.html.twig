@@ -61,7 +61,7 @@
 
 {% if viewers is empty %}
     <div class="text-center py-4 text-muted">
-        <i class="bi bi-eye-slash fs-1 d-block mb-3"></i>
+        {{ own_icon('hidden', 'line', 'bi fs-1 d-block mb-3') }}
         <p>{{ 'private_profile_viewers.empty'|trans }}</p>
     </div>
 {% else %}

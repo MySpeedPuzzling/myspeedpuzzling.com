@@ -164,7 +164,7 @@
                 <h2 class="ss-label" id="ss-g-artists" aria-hidden="true">{{ 'artists.global_search.title'|trans }}</h2>
                 {% for artist in results.artists %}
                     <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('artist_detail', {slug: artist.slug}) }}">
-                        <span class="ss-thumb ss-thumb-round" aria-hidden="true"><i class="bi-palette"></i></span>
+                        <span class="ss-thumb ss-thumb-round" aria-hidden="true">{{ own_icon('artist', 'line', 'bi') }}</span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(artist.name, q) }}</span>
                             {#- Found by one of the artist's other names (docs/features/artists/other-names.md); highlight() escapes it -#}

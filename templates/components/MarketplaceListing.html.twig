@@ -348,7 +348,7 @@
     {% set items = this.items %}
     {% if items is empty %}
         <div class="text-center py-5">
-            <i class="bi bi-shop fs-1 text-muted"></i>
+            {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
             {% if this.onMyWishlist and logged_user.profile is not null %}
                 <p class="text-muted mt-2">{{ 'marketplace.no_wishlist_results'|trans }}</p>
                 <a href="{{ path('wish_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-sm btn-outline-primary">{{ 'marketplace.go_to_wishlist'|trans }}</a>

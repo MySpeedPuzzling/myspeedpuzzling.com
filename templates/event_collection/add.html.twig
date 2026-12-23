@@ -46,7 +46,7 @@
 
             <div class="ec-add-bar">
                 <span id="event-puzzles-mine" role="status">{{ 'event_collection.add.mine'|trans({'%count%': own|length}) }}</span>
-                <a href="{{ path('system_collection_detail', {playerId: collection.viewerId, event_collection: collection.collectionId, return: path('event_collection_add', {collectionId: collection.collectionId}), return_title: 'event_collection.add.title'|trans}) }}"><i class="bi bi-collection me-1" aria-hidden="true"></i>{{ 'event_collection.add.from_collection'|trans }}</a>
+                <a href="{{ path('system_collection_detail', {playerId: collection.viewerId, event_collection: collection.collectionId, return: path('event_collection_add', {collectionId: collection.collectionId}), return_title: 'event_collection.add.title'|trans}) }}">{{ own_icon('list', 'line', 'bi me-1') }}{{ 'event_collection.add.from_collection'|trans }}</a>
             </div>
 
             <turbo-frame id="event-puzzles-results" class="ec-results">

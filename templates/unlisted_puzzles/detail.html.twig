@@ -108,7 +108,7 @@
                         <li class="py-1"><i class="bi bi-eye text-warning me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_kept'|trans({'%number%': pairing.resultsKept|format_number}) }}</li>
                     {% endif %}
                     {% if pairing.itemsAdded > 0 %}
-                        <li class="py-1"><i class="bi bi-box-seam text-success me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.items_added'|trans({'%number%': pairing.itemsAdded|format_number}) }}</li>
+                        <li class="py-1">{{ own_icon('box', 'line', 'bi text-success me-2') }}{{ 'unlisted_puzzles.pairing.items_added'|trans({'%number%': pairing.itemsAdded|format_number}) }}</li>
                     {% endif %}
                 </ul>
                 {% if pairing.state == 'undone' %}
@@ -168,7 +168,7 @@
             <ul class="list-unstyled mb-0">
                 {% for mark in puzzle.marks %}
                     <li class="py-1" data-testid="unlisted-mark" data-kind="{{ mark.kind }}" data-unlisted="{{ mark.unlisted ? 'true' : 'false' }}">
-                        {% if mark.kind == 'owned' %}<i class="bi bi-box-seam me-2" aria-hidden="true"></i>{% else %}{{ own_icon('wish', 'line', 'bi me-2') }}{% endif %}{{ ('unlisted_puzzles.mark.' ~ mark.kind)|trans }}
+                        {% if mark.kind == 'owned' %}{{ own_icon('box', 'line', 'bi me-2') }}{% else %}{{ own_icon('wish', 'line', 'bi me-2') }}{% endif %}{{ ('unlisted_puzzles.mark.' ~ mark.kind)|trans }}
                         {% if mark.collectionLabel is not null %}<span class="fs-sm text-muted text-break">· {{ mark.collectionLabel }}</span>{% endif %}
                         {% if mark.comment is not null %}<span class="d-block fs-sm text-break ps-4">{{ mark.comment }}</span>{% endif %}
                         {% if not mark.unlisted %}<span class="d-block fs-sm text-success ps-4"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ ('unlisted_puzzles.detail.real_' ~ mark.kind)|trans }}</span>{% endif %}

@@ -27,7 +27,7 @@
                         {% if gallery.coverPath %}
                             <img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" alt="" loading="lazy" decoding="async">
                         {% else %}
-                            <i class="bi bi-images text-muted fs-3" aria-hidden="true"></i>
+                            {{ own_icon('gallery', 'line', 'bi text-muted fs-3') }}
                         {% endif %}
                     </span>
                     <span class="d-block fs-sm fw-medium text-body text-truncate mt-1" data-testid="profile-gallery-title">{{ gallery.title }}</span>

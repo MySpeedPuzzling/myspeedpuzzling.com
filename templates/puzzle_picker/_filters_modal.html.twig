@@ -79,7 +79,7 @@
                                         <div class="form-check form-option form-check-inline mb-0">
                                             <input type="checkbox" class="form-check-input" name="collections[]" id="picker-collection-{{ loop.index }}" value="{{ collection.id }}" {{ collection.id in criteria.collectionIds ? 'checked' }}>
                                             <label class="form-option-label" for="picker-collection-{{ loop.index }}">
-                                                {% if collection.system %}{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{% else %}<i class="bi bi-collection me-1"></i>{% endif %}{{ collection.name }} <span class="text-muted">({{ collection.count }})</span>
+                                                {% if collection.system %}{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{% else %}{{ own_icon('list', 'line', 'bi me-1') }}{% endif %}{{ collection.name }} <span class="text-muted">({{ collection.count }})</span>
                                             </label>
                                         </div>
                                     {% endfor %}
@@ -330,7 +330,7 @@
 
                         {% if is_member and not predictions_on %}
                             <div class="form-text puzzle-picker-insights-opted-out">
-                                <i class="bi bi-eye-slash me-1"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
+                                {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
                                 <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
                             </div>
                         {% endif %}

@@ -30,6 +30,19 @@
     }
 }
 
+// The outline button is filled under the mouse and with the keyboard's focus: the red would be lost there
+.btn-outline-primary:hover .own-icon--on,
+.btn-outline-primary:focus-visible .own-icon--on,
+.btn-outline-primary:active .own-icon--on {
+    > svg {
+        color: inherit;
+    }
+
+    .own-icon__tone {
+        fill: currentColor;
+    }
+}
+
 // On inside a filled button: solid in the button's own colour, red would be lost on coral. For the heart and the star, which
 // have no inner lines
 .own-icon--solid .own-icon__tone {

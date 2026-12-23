@@ -23,7 +23,7 @@
 
     <div class="d-grid gap-2 d-sm-flex">
         <button type="submit" class="btn btn-primary flex-grow-1">
-            <i class="bi bi-heart me-1"></i> {{ 'wish_list.add.button'|trans }}
+            {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.add.button'|trans }}
         </button>
         {% if in_modal %}
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">

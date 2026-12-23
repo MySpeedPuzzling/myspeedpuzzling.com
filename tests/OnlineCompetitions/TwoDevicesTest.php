@@ -113,6 +113,23 @@ final class TwoDevicesTest extends KernelTestCase
         ], $this->devices());
     }
 
+    /**
+     * "I have not finished" in the extra time and its way back (extra-time.md): the other device fetches its state and
+     * asks for the pieces too - it never sends a second stop
+     */
+    public function testAStopAndItsUndoReachTheOtherDevice(): void
+    {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $startMs = $this->startOnlineRound(65 * 60);
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: false, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+
+        $stop = self::event('timeup.stopped', $startMs + 61 * 60_000);
+        self::assertSame([OnlineRoundsFixture::ENTRY_CONNECTED], $this->record(self::NOTEBOOK, [$stop])->signalEntries);
+        $undo = self::event('timeup.stopped.undone', $startMs + 62 * 60_000, ['eventId' => $stop['id']]);
+        self::assertSame([OnlineRoundsFixture::ENTRY_CONNECTED], $this->record(self::NOTEBOOK, [$undo])->signalEntries);
+    }
+
     public function testADeviceAloneHasNoRowAndNoSignal(): void
     {
         $recorded = $this->record(self::CAMERA, [self::ready(TestClock::milliseconds(), camera: true, controls: true, sound: true, paired: false)]);

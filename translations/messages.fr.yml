@@ -12106,7 +12106,7 @@ compete:
         keep_puzzling_hint: "Appuyez à nouveau sur « Terminé » quand il le sera – c'est la première arrivée avec un puzzle complet qui compte."
         round_clock: "Chronomètre de la manche"
     extra:
-        time_up: "Le temps est écoulé"
+        time_up: "Temps écoulé"
         left: "encore %time% au plus"
         not_finished: "Je n'ai pas fini"
         still_going: "Retour, je continue"

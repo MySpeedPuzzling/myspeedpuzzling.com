@@ -605,8 +605,8 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return ready && consent && !finished && !reported && !decided ? 'timeup' : 'after';
     }
 
-    // Not in the round when it reached the limit, or answered already: it is over for this page
-    if (extra && (!ready || !consent || reported)) {
+    // Not in the round when it reached the limit, answered already, or a person decided: it is over for this page
+    if (extra && (!ready || !consent || reported || decided)) {
         return 'after';
     }
 
@@ -640,8 +640,14 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     }
 
     if (extra) {
-        if (finished || decided) {
-            return 'finished';
+        if (finished) {
+            // Finished within the limit: over at the limit, as without extra time - once its undo window has passed
+            const tap = shownFinish ?? finish;
+            const nowMs = view.startedAtMs + view.totalMs;
+            const lastMs = Number.isFinite(tap?.lastMomentMs) ? tap.lastMomentMs : tap?.momentMs;
+            const inTime = Number.isFinite(tap?.momentMs) && tap.momentMs <= view.endsAtMs;
+
+            return inTime && nowMs - lastMs >= UNDO_WINDOW_MS ? 'after' : 'finished';
         }
 
         return stop !== null ? 'timeup' : 'running';
@@ -1038,7 +1044,7 @@ const ALIVE_PREFIX = 'msp-compete-alive:';
  * screen or a practice (which records nothing).
  */
 export function reloadReported({ ready, view, preview = false, secondScreen = false, practice = false }) {
-    return ready === true && !preview && !secondScreen && !practice && view?.screen === 'running';
+    return ready === true && !preview && !secondScreen && !practice && (view?.screen === 'running' || view?.inExtraTime === true);
 }
 
 /**
@@ -1517,7 +1523,8 @@ export function confirmationPollMs({ state, report, settled, serverNowMs, decide
  * @param {boolean} input.boardRead   "Live results" are on
  */
 export function deskPollMs({ decided, report, view, serverNowMs, boardRead }) {
-    if (view?.screen === 'running') {
+    // The extra time polls as the round does (extra-time.md)
+    if (view?.screen === 'running' || view?.inExtraTime === true) {
         if (!boardRead) {
             return decided || report !== null ? DESK_POLL_MS : null;
         }

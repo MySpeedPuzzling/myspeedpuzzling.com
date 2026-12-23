@@ -141,6 +141,7 @@ import {
     rolesStale,
     saveDeviceMode,
     takenByPartner,
+    UNDO_GUARD_MS,
     unpairedElsewhere,
     waitReason,
     withoutEndedPairs,
@@ -966,6 +967,12 @@ export default class extends Controller {
             return;
         }
 
+        // "Back, I'm still going" sits where Finished comes back: the second tap of a double tap there is no finish
+        // (extra-time.md, UNDO_GUARD_MS)
+        if (Number.isFinite(this.backFromStopAt) && perf - this.backFromStopAt < UNDO_GUARD_MS) {
+            return;
+        }
+
         const stamp = this.clock.stamp(perf);
         const eventId = uuidv7(stamp.clientMs);
         this.progress.finishes.push({ eventId, momentMs: stamp.clientMs, undone: false, continued: false });
@@ -1068,6 +1075,7 @@ export default class extends Controller {
         }
 
         this.saveProgress();
+        this.backFromStopAt = performance.now();
         this.record('timeup.stopped.undone', { eventId: stop.eventId }, { stamp: at });
         this.render();
     }
@@ -2251,7 +2259,8 @@ export default class extends Controller {
             pairing: this.pairing,
             serverNowMs: serverNow,
             paired: plan.paired,
-            running: this.view?.screen === 'running',
+            // The extra time is still the round (extra-time.md): the other device's stop comes by this poll too
+            running: this.view?.screen === 'running' || this.view?.inExtraTime === true,
             waiting: this.progress.ready && this.view?.screen !== 'running' && this.view?.screen !== 'ended',
             partnerSilence: partnerSilenceMs({ mode: plan.mode, state: this.state, deviceId: this.deviceId }),
             waitsForCamera: this.isCameraMissing(),
@@ -2475,7 +2484,7 @@ export default class extends Controller {
      */
     missedByTheStream() {
         return this.followsTeam()
-            && this.view?.screen === 'running'
+            && (this.view?.screen === 'running' || this.view?.inExtraTime === true)
             && this.stream?.isLive() !== true
             && performance.now() - this.stateReadAt >= FOLLOW_POLL_MS;
     }
@@ -3021,7 +3030,7 @@ export default class extends Controller {
 
     cameraLost(reason, stamp) {
         // Only while competing - the review flags gaps in the round, not in the set-up
-        if (this.cameraLostRecorded || !this.progress.ready || this.view?.screen === 'ended') {
+        if (this.cameraLostRecorded || !this.progress.ready || (this.view?.screen === 'ended' && this.view?.inExtraTime !== true)) {
             return;
         }
 
@@ -3780,7 +3789,7 @@ export default class extends Controller {
     paintBanners(screen, view) {
         const ready = this.competesHere();
         const competing = ready && CLOCK_SCREENS.includes(screen) && this.practice === null;
-        const live = view.screen === 'running' || view.screen === 'countdown';
+        const live = view.screen === 'running' || view.screen === 'countdown' || view.inExtraTime === true;
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);

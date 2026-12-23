@@ -183,6 +183,30 @@ const scenarios = {
         const tap = { eventId: 'tap-1', momentMs: LIMIT + 30_000, undone: false, continued: false };
         assert.equal(screenAt(state(), LIMIT + 31_000, ready({ finishes: [tap] })), 'finished');
         assert.equal(screenAt(state(), EXTRA_END + 1_000, ready({ finishes: [tap] })), 'after');
+
+        // Finished within the limit: over at the limit as without extra time - once the undo window of its tap has passed
+        const inTime = { ...tap, eventId: 'tap-0', momentMs: LIMIT - 4_000 };
+        assert.equal(screenAt(state(), LIMIT + 1_000, ready({ finishes: [inTime] })), 'finished', 'its undo still possible');
+        assert.equal(screenAt(state(), LIMIT + 7_000, ready({ finishes: [inTime] })), 'after');
+        assert.equal(screenAt(state(), LIMIT + 30_000, ready({ finishes: [{ ...tap, eventId: 'tap-old', momentMs: START + 60_000 }] })), 'after');
+        // A person decided: final, as at the limit
+        assert.equal(screenAt(state({ entry: { decidedByPerson: { seconds: 150 } } }), LIMIT + 30_000), 'after');
+    },
+
+    'the Finished tap in the extra time: the real finish(), at its moment, on the round screen'() {
+        const seen = page({ nowMs: LIMIT + 45_000 });
+        Object.assign(seen.controller, { finishTap: new FinishTap(), captureFinishEvidence() {}, scheduleStateCheck() {} });
+        assert.equal(seen.draw(), 'running');
+        seen.controller.finish(undefined);
+        assert.deepEqual(seen.recorded.map(({ type, atMs }) => [type, atMs]), [['finish.button', LIMIT + 45_000]]);
+        assert.equal(seen.draw(), 'finished');
+    },
+
+    'a phone that missed every state since the start knows the extra time from its settings'() {
+        const old = state();
+        delete old.round.extraEndsAtMs;
+        assert.equal(readClock(old).extraEndsAtMs, EXTRA_END);
+        assert.equal(deriveView(old, LIMIT + 1_000).inExtraTime, true);
     },
 
     '"I have not finished": the pieces question; sent = done; taken back = the round screen again'() {
@@ -298,6 +322,15 @@ const scenarios = {
         assert.equal(seen.controller.progress.pieces, null, 'the pieces go with the stop');
         assert.equal(seen.at(LIMIT + 53_000), 'running');
         assert.equal(seen.shown('notFinished'), true);
+
+        // Finished comes back where the way back was: the second tap of a double tap there is no finish
+        Object.assign(seen.controller, { finishTap: new FinishTap(), captureFinishEvidence() {}, scheduleStateCheck() {} });
+        const before = seen.recorded.length;
+        seen.controller.finish(undefined);
+        assert.equal(seen.recorded.length, before, 'no finish right after "Back, I\'m still going"');
+        seen.controller.backFromStopAt -= 2_000;
+        seen.controller.finish(undefined);
+        assert.equal(seen.recorded.at(-1).type, 'finish.button');
     },
 
     '"I have not finished" counts only after the shift, never on another screen or after the extra time'() {

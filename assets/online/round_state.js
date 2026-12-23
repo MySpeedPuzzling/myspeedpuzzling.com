@@ -126,7 +126,13 @@ export function readClock(state) {
         limitMs,
         endsAtMs,
     };
-    const extraEndsAtMs = extraEndOf(finiteOrNull(round.extraEndsAtMs), endsAtMs, clock.stoppedAtMs);
+    // The state's own (RoundClock), else its settings' minutes - a phone whose fetches failed since the start still knows it
+    const extraMinutes = finiteOrNull(round.settings?.extraMinutes);
+    const extraEndsAtMs = extraEndOf(
+        finiteOrNull(round.extraEndsAtMs) ?? (endsAtMs !== null && extraMinutes !== null && extraMinutes > 0 ? endsAtMs + extraMinutes * 60000 : null),
+        endsAtMs,
+        clock.stoppedAtMs,
+    );
 
     // Only in a round with extra time - every other clock keeps its keys
     if (extraEndsAtMs !== null) {

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\AccountDeletionToken;
@@ -36,6 +37,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class AccountDeletionOtherAccountTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     /**
      * @return iterable<string, array{null|string}>
      */
@@ -125,6 +128,7 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="account-deletion-other-account"]'));
         self::assertStringContainsString($leaving->email, $crawler->filter('main')->text());
         self::assertStringContainsString('Leaving Soon', $crawler->filter('main')->text());
+        self::assertSaysOneThing($crawler, 'account-deletion-other-account', 'This link deletes another account', '/en/my-profile', $path);
         self::assertStringContainsString($leaving->email, $crawler->filter('[data-testid="account-deletion-other-account-continue"]')->text());
         self::assertCount(0, $crawler->filter('form input[name="confirm"]'));
         self::assertSame('/en/my-profile', $crawler->filter('[data-testid="account-deletion-other-account-stay"]')->attr('href'));
@@ -187,10 +191,10 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
         $main = $crawler->filter('main')->text();
-        self::assertCount(1, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+        self::assertSaysOneThing($crawler, 'account-deleted-other-account', 'The account has been deleted', '/en/my-profile');
         self::assertStringContainsString($leaving->email, $main);
         self::assertStringContainsString('Leaving Soon', $main);
-        self::assertStringContainsString("You're still signed in as", $crawler->filter('[data-testid="account-deleted-still-signed-in"]')->text());
+        self::assertStringContainsString("You're still signed in as", $crawler->filter('[data-testid="account-deleted-other-account"] .one-thing-note')->text());
         self::assertStringNotContainsString('Your account has been deleted', $main);
         self::assertStringNotContainsString('create a new account', $main);
         self::assertSame('/en/my-profile', $crawler->filter('[data-testid="account-deleted-to-profile"]')->attr('href'));

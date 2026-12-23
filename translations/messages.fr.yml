@@ -7660,17 +7660,17 @@ edition:
   "verify_email":
     "success":
       "headline": "Adresse e-mail confirmée"
-      "message": "Merci — votre adresse e-mail est confirmée."
+      "message": "Merci, c'est tout ce qu'il nous fallait."
     "expired":
       "headline": "Ce lien a expiré"
-      "message": "Les liens de confirmation sont valables 24 heures. Connectez-vous et demandez-en un nouveau depuis les réglages."
+      "message": "Connectez-vous et demandez-en un nouveau depuis les réglages."
+      "note": "Les liens de confirmation sont valables 24 heures."
     "invalid":
       "headline": "Ce lien ne fonctionne pas"
-      "message": "Il a peut-être déjà été utilisé, ou l'adresse du compte a changé depuis son envoi. Connectez-vous et demandez-en un nouveau depuis les réglages."
+      "message": "Il a peut-être déjà été utilisé, ou l'adresse du compte a changé. Connectez-vous et demandez-en un nouveau depuis les réglages."
     "failed":
       "headline": "Une erreur est survenue"
       "message": "Nous n'avons pas pu confirmer votre adresse e-mail. Veuillez réessayer dans un instant."
-    "to_profile": "Aller à mon profil"
     "resend_sent": "E-mail de confirmation envoyé. Vérifiez votre boîte de réception — et vos spams."
     "resend_too_many": "Nous venons d'en envoyer un. Patientez quelques minutes avant d'en demander un autre."
     "resend_failed": "Nous n'avons pas pu envoyer l'e-mail de confirmation. Veuillez réessayer dans un instant."
@@ -7690,10 +7690,11 @@ edition:
     "done": "Votre nouveau mot de passe est enregistré et vous êtes connecté."
     "expired":
       "headline": "Ce lien de réinitialisation a expiré"
-      "message": "Les liens de réinitialisation sont valables une heure. Demandez-en un nouveau et utilisez-le immédiatement."
+      "message": "Demandez-en un nouveau et utilisez-le tout de suite."
+      "note": "Les liens de réinitialisation sont valables une heure."
     "invalid":
       "headline": "Ce lien de réinitialisation ne fonctionne pas"
-      "message": "Il a peut-être déjà été utilisé, ou un lien de réinitialisation plus récent l'a remplacé. Demandez-en un nouveau ci-dessous."
+      "message": "Il a peut-être déjà été utilisé, ou un lien plus récent l'a remplacé."
     "just_get_in": "Vous voulez simplement entrer ?"
     "get_link_instead": "Recevoir plutôt un code de connexion"
     "submitting": "Enregistrement…"
@@ -7908,28 +7909,27 @@ account_deletion:
         switch_stay: "Ne rien supprimer, rester connecté en tant que %current%"
         switch_notice: "Seul le compte %target% sera supprimé. Vous restez connecté en tant que %current%."
     dead_link:
-        nothing_deleted: "Rien n'a été supprimé — votre compte est exactement tel qu'il était."
         to_settings: "Demander un nouveau lien"
     expired:
         headline: "Ce lien de suppression a expiré"
-        message: "Les liens de suppression sont valables une heure. Si vous souhaitez toujours supprimer votre compte, demandez un nouveau lien et utilisez-le tout de suite."
+        message: "Rien n'a été supprimé : votre compte est exactement tel qu'il était."
+        note: "Les liens de suppression sont valables une heure."
     invalid:
         headline: "Ce lien de suppression ne fonctionne pas"
-        message: "Il a peut-être déjà été utilisé, ou un lien plus récent l'a remplacé. Si vous souhaitez toujours supprimer votre compte, demandez un nouveau lien."
+        message: "Il a peut-être déjà été utilisé, ou un lien plus récent l'a remplacé."
+        note: "Rien n'a été supprimé à l'instant."
     failed:
         headline: "Nous n'avons pas pu supprimer votre compte"
-        message: "Quelque chose s'est mal passé de notre côté et rien n'a été supprimé. Veuillez réessayer dans un instant — et si le problème persiste, contactez-nous."
+        message: "Quelque chose s'est mal passé de notre côté. Rien n'a été supprimé."
+        note: "Veuillez réessayer dans un instant. Si le problème persiste, contactez-nous."
     deleted:
         title: "Compte supprimé"
         headline: "Votre compte a été supprimé"
         done: "Voilà — votre compte et toutes vos données ont disparu pour de bon."
-        farewell: "Désolés de vous voir partir, et merci pour le temps que vous avez passé sur MySpeedPuzzling. Nous espérons que vous l'avez apprécié."
-        come_back: "Si un jour l'envie de suivre vos temps vous reprend, vous serez toujours le bienvenu — il suffit de créer un nouveau compte. Bon puzzle !"
-        to_homepage: "Retour à la page d'accueil"
+        come_back: "Merci pour le temps que vous avez passé sur MySpeedPuzzling. Vous serez toujours le bienvenu : il suffit de créer un nouveau compte."
         other_headline: "Le compte a été supprimé"
         other_done: "Le compte %target% (%player%) et toutes ses données ont été définitivement supprimés."
         other_still_signed_in: "Vous êtes toujours connecté en tant que %current%."
-        other_to_profile: "Retour à mon profil"
 
 wjpf:
     connect:
@@ -26525,6 +26525,7 @@ puzzle_toggles:
 one_thing:
     to_site: "Aller sur MySpeedPuzzling"
     to_home: "Aller à l'accueil"
+    to_my_profile: "Aller à mon profil"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

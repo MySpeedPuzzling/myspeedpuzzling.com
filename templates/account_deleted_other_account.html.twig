@@ -6,24 +6,13 @@
 {# The goodbye page for a visitor signed in to ANOTHER account who deleted the link's account (AccountDeletedController):
    they are still signed in, so it names the account that went and the one that stays #}
 {% block content %}
-    <div class="row gy-3 pb-4">
-        <div class="col-lg-6 col-md-8">
-            <h1 class="h2" data-testid="account-deleted-other-account">{{ 'account_deletion.deleted.other_headline'|trans }}</h1>
-
-            <div class="alert alert-success" role="alert">
-                <i class="ci-check-circle me-2"></i>
-                {{ 'account_deletion.deleted.other_done'|trans({'%target%': deleted_email, '%player%': deleted_player}) }}
-            </div>
-
-            <p data-testid="account-deleted-still-signed-in">{{ 'account_deletion.deleted.other_still_signed_in'|trans({'%current%': signed_in_as}) }}</p>
-
-            <p>
-                <a class="btn btn-primary" href="{{ path('my_profile') }}" data-testid="account-deleted-to-profile">{{ 'account_deletion.deleted.other_to_profile'|trans }}</a>
-            </p>
-        </div>
-
-        <div class="col-lg-5 offset-lg-1 col-md-4 text-center d-none d-md-block">
-            <img class="img-fluid" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
-        </div>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-check-lg',
+        tone: 'ok',
+        title: 'account_deletion.deleted.other_headline'|trans,
+        text: 'account_deletion.deleted.other_done'|trans({'%target%': deleted_email, '%player%': deleted_player}),
+        note: 'account_deletion.deleted.other_still_signed_in'|trans({'%current%': signed_in_as}),
+        button: {url: path('my_profile'), label: 'one_thing.to_my_profile'|trans, test_id: 'account-deleted-to-profile'},
+        test_id: 'account-deleted-other-account',
+    }) }}
 {% endblock %}

@@ -3,6 +3,7 @@
 
 $one-thing-ok: #16875a;
 $one-thing-warn: #aa4d0e;
+$one-thing-danger: #b23b3d;
 
 .one-thing {
     max-width: 460px;
@@ -79,4 +80,16 @@ $one-thing-warn: #aa4d0e;
     font-weight: $font-weight-medium;
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+// A button in a form, looking like the link it stands for. Its words can be long (an address): away from the main button
+.one-thing-quiet--danger {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $one-thing-danger;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
 }

@@ -15,7 +15,7 @@ trait OneThingPageAssertions
     /**
      * @param null|string $testId of the block; null where only its form has one
      * @param string $buttonUrl where the main button leads: a link's address or its form's action
-     * @param null|string $quietUrl the quiet way out; an address ending in "/" (but not only "/") = with some token behind it
+     * @param null|string $quietUrl the quiet way out: a link's address or its form's action; an address ending in "/" (but not only "/") = with some token behind it
      * @return Crawler the block itself
      */
     private static function assertSaysOneThing(Crawler $page, null|string $testId, string $title, string $buttonUrl, null|string $quietUrl = null): Crawler
@@ -32,12 +32,13 @@ trait OneThingPageAssertions
         self::assertCount(1, $button, $title);
         self::assertSame($buttonUrl, $button->nodeName() === 'button' ? $button->closest('form[method="post"]')?->attr('action') : $button->attr('href'), $title);
 
-        $quiet = $block->filter('a:not(.btn)');
+        $quiet = $block->filter('.one-thing-quiet');
+        self::assertCount(0, $block->filter('a:not(.btn):not(.one-thing-quiet)'), $title);
         self::assertCount($quietUrl === null ? 0 : 1, $quiet, $title);
 
         if ($quietUrl !== null) {
             $isPrefix = $quietUrl !== '/' && str_ends_with($quietUrl, '/');
-            $href = (string) $quiet->attr('href');
+            $href = (string) ($quiet->nodeName() === 'button' ? $quiet->closest('form[method="post"]')?->attr('action') : $quiet->attr('href'));
             self::assertSame($quietUrl, $isPrefix ? substr($href, (int) strpos($href, '/en/'), strlen($quietUrl)) : $href, $title);
         }
 

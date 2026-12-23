@@ -8102,17 +8102,17 @@ auth:
     verify_email:
         success:
             headline: "Email address confirmed"
-            message: "Thank you — your email address is confirmed."
+            message: "Thank you, that's all we needed."
         expired:
             headline: "This link has expired"
-            message: "Confirmation links are valid for 24 hours. Sign in and send yourself a new one from your settings."
+            message: "Sign in and send yourself a new one from your settings."
+            note: "Confirmation links work for 24 hours."
         invalid:
             headline: "This link does not work"
-            message: "It may already have been used, or the address on the account has changed since it was sent. Sign in and send yourself a new one from your settings."
+            message: "It may already have been used, or the address on the account has changed. Sign in and send yourself a new one from your settings."
         failed:
             headline: "Something went wrong"
             message: "We could not confirm your email address. Please try again in a moment."
-        to_profile: "Go to my profile"
         resend_sent: "Confirmation email sent. Check your inbox — and your spam folder."
         resend_too_many: "We just sent one. Please wait a few minutes before asking for another."
         resend_failed: "We could not send the confirmation email. Please try again in a moment."
@@ -8132,10 +8132,11 @@ auth:
         done: "Your new password is saved and you're signed in."
         expired:
             headline: "This reset link has expired"
-            message: "Reset links are valid for one hour. Ask for a new one and use it right away."
+            message: "Ask for a new one and use it right away."
+            note: "Reset links work for one hour."
         invalid:
             headline: "This reset link does not work"
-            message: "It may already have been used, or a newer reset link replaced it. Ask for a new one below."
+            message: "It may already have been used, or a newer link replaced it."
         just_get_in: "Just want to get in?"
         get_link_instead: "Get a sign-in code instead"
         submitting: "Saving…"
@@ -8350,28 +8351,27 @@ account_deletion:
         switch_stay: "Delete nothing, stay signed in as %current%"
         switch_notice: "Only the account %target% will be deleted. You stay signed in as %current%."
     dead_link:
-        nothing_deleted: "Nothing has been deleted — your account is exactly as it was."
         to_settings: "Request a new link"
     expired:
         headline: "This deletion link has expired"
-        message: "Deletion links are valid for one hour. If you still want to delete your account, ask for a new link and use it right away."
+        message: "Nothing has been deleted: your account is exactly as it was."
+        note: "Deletion links work for one hour."
     invalid:
         headline: "This deletion link does not work"
-        message: "It may already have been used, or a newer link replaced it. If you still want to delete your account, ask for a new link."
+        message: "It may already have been used, or a newer link replaced it."
+        note: "Nothing has been deleted just now."
     failed:
         headline: "We could not delete your account"
-        message: "Something went wrong on our side and nothing has been deleted. Please try again in a moment — and if it keeps failing, contact us."
+        message: "Something went wrong on our side. Nothing has been deleted."
+        note: "Please try again in a moment. If it keeps failing, contact us."
     deleted:
         title: "Account deleted"
         headline: "Your account has been deleted"
         done: "That's it — your account and all your data are gone for good."
-        farewell: "Sorry to see you go, and thank you for the time you spent with MySpeedPuzzling. We hope you enjoyed it."
-        come_back: "Should you ever feel like tracking your times again, you're always welcome to come back — just create a new account. Happy puzzling!"
-        to_homepage: "Back to the homepage"
+        come_back: "Thank you for the time you spent with MySpeedPuzzling. You're always welcome back: just create a new account."
         other_headline: "The account has been deleted"
         other_done: "The account %target% (%player%) and all its data are gone for good."
         other_still_signed_in: "You're still signed in as %current%."
-        other_to_profile: "Back to my profile"
 
 wjpf:
     connect:
@@ -26794,6 +26794,7 @@ puzzle_toggles:
 one_thing:
     to_site: "Go to MySpeedPuzzling"
     to_home: "Go to Home"
+    to_my_profile: "Go to my profile"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

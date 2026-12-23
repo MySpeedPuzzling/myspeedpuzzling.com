@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Services\EmailVerificationTokenSigner;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -25,15 +26,17 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class VerifyEmailControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     public function testAValidLinkConfirmsTheAddressWithoutSigningAnyoneIn(): void
     {
         $browser = self::createClient();
         $userAccount = $this->seedAccount($browser);
 
-        $browser->request('GET', '/verify-email?token=' . $this->tokenFor($browser, $userAccount));
+        $page = $browser->request('GET', '/verify-email?token=' . $this->tokenFor($browser, $userAccount));
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('confirmed', (string) $browser->getResponse()->getContent());
+        self::assertSaysOneThing($page, 'email-confirmed', 'Email address confirmed', '/en/my-profile');
 
         $reloaded = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId);
         self::assertNotNull($reloaded);
@@ -88,10 +91,10 @@ final class VerifyEmailControllerTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        $browser->request('GET', '/verify-email');
+        $page = $browser->request('GET', '/verify-email');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('does not work', (string) $browser->getResponse()->getContent());
+        self::assertSaysOneThing($page, 'email-link-dead', 'This link does not work', '/login');
     }
 
     /**
@@ -123,10 +126,11 @@ final class VerifyEmailControllerTest extends WebTestCase
         $signer = $browser->getContainer()->get(EmailVerificationTokenSigner::class);
         $expired = $signer->generate($userAccount, TestClock::now()->modify('-1 minute'));
 
-        $browser->request('GET', '/verify-email?token=' . $expired);
+        $page = $browser->request('GET', '/verify-email?token=' . $expired);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('expired', (string) $browser->getResponse()->getContent());
+        $block = self::assertSaysOneThing($page, 'email-link-dead', 'This link has expired', '/login');
+        self::assertStringContainsString('24 hours', $block->filter('.one-thing-note')->text());
     }
 
     public function testThePageStartsNoSessionAndStaysOutOfSharedCaches(): void

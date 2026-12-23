@@ -1297,6 +1297,10 @@ $cmp-bleed: 1rem;
 .cmp-sheet {
     .modal-header {
         gap: .5rem;
+
+        .btn-close {
+            margin-left: 0;
+        }
     }
 
     &__count {

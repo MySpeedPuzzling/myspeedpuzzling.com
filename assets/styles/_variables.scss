@@ -71,10 +71,15 @@ $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900
 $shadow-floating:       0 0 0 1px rgba(#fff, .16), 0 2px 6px rgba($gray-900, .2), 0 12px 28px rgba($gray-900, .3) !default; // the light edge parts it from the dark footer
 $shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
 
-// A window over the page (DESIGN.md "The Question Rule")
+// A window over the page (DESIGN.md "The Window Rule", "The Question Rule"); in the apps the corners of the platforms' own sheets
 $shadow-window:         0 12px 40px rgba($gray-900, .35) !default;
+$shadow-sheet:          0 -8px 30px rgba($gray-900, .2) !default;
+$window-dim:            .45 !default;
 $window-radius:         16px !default;
 $window-radius-phone:   20px !default;
+$window-radius-app:     28px !default;
+$window-close-size:     14px !default;
+$window-close-icon:     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='#{$text-soft}' stroke-width='1.75' stroke-linecap='round'><path d='M1.5 1.5l11 11M12.5 1.5l-11 11'/></svg>") !default;
 
 // Adding new color to default Bootstrap's $theme-colors map
 $theme-colors: (
@@ -824,11 +829,19 @@ $badge-border-radius:                 .175rem !default;
 
 // Modals
 
-$modal-inner-padding:                 1.25rem !default;
-$modal-content-border-color:          $border-color !default;
-$modal-header-padding-y:              1rem !default;
-$modal-content-box-shadow-xs:         $box-shadow-lg !default;
+$modal-inner-padding:                 1.5rem !default;
+$modal-content-border-width:          0 !default;
+$modal-content-border-radius:         var(--window-corner) !default;
+$modal-content-inner-border-radius:   var(--window-corner) !default;
+$modal-content-box-shadow-xs:         $shadow-window !default;
 $modal-content-box-shadow-sm-up:      $modal-content-box-shadow-xs !default;
+$modal-title-line-height:             1.25 !default;
+$modal-header-padding-y:              1.5rem !default;
+$modal-header-padding-x:              $modal-inner-padding !default;
+$modal-header-padding:                $modal-header-padding-y $modal-header-padding-x 0 !default;
+$modal-header-border-width:           0 !default;
+$modal-backdrop-bg:                   $gray-900 !default;
+$modal-backdrop-opacity:              $window-dim !default;
 
 
 // Alerts

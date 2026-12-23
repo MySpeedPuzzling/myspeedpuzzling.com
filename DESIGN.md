@@ -120,7 +120,7 @@ Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, 
 density of the Home feed. Most components below are Jan's picks from the design lab (2026-12-22/23) and reach the site part by
 part; result lines, fields, tables, charts and motion are our working rules.
 
-**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar, windows (dialogs, sheets).
+**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar.
 Nothing below decides them; they keep today's look.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
@@ -199,7 +199,7 @@ out too. Never around the card, never in a small row; no picture, no glow.
 
 **The One Box Rule.** A white card with `$shadow-card` (a big moment `$shadow-card-big`), never the black `$box-shadow*` on a new
 card. Inside it nothing is boxed again except fields and grey tiles; option cards on organiser pages stay cards (Jan, 2026-12-23).
-No coloured frames. Buttons have no shadow. Menus and windows keep today's shadow until they are decided.
+No coloured frames. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.
 
 ## Shapes
 
@@ -244,6 +244,16 @@ not fit on a phone is a round button with only its icon. The label says what hap
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
 - A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red. So far only in the question below.
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
+
+**The Window Rule.** Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our
+dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.
+
+- Phones, in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
+  (28px in the apps). A tall one leaves a strip of the page. A grab handle only where a finger can pull
+  the window down (the achievement); anywhere else it promises a drag that is not there.
+- From 576px: a card in the middle, 16px corners, 1.5rem inside.
+- Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
+- A window's own stylesheet sets no corners, shadow or place of its own.
 
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
 as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.

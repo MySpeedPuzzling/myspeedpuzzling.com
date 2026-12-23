@@ -113,6 +113,10 @@ dimmed page showed at its 16 px corners - it read as a page, not as a sheet.
   iOS not walked - the same CSS.
 - Not chosen: tall forms full screen (b), or these forms as the shells' native sheets (c - a new build, bigger).
 
+- **Since 2026-12-23** the web on a phone has the same sheets (20 px corners there) and the rules live in
+  `assets/styles/_window.scss`; windows whose content scrolls by itself (`modal-dialog-scrollable`) come from the bottom too.
+  `_native-app.scss` keeps only what the iPhone's keyboard needs.
+
 ## Hover on touch (2026-12-11)
 
 An Android tester saw event titles on the events page turn red while scrolling and wondered what made those events

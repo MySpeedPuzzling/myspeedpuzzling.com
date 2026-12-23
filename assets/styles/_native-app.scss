@@ -664,50 +664,6 @@ html.native-app {
     .native-menu-drawer.is-large-text .native-menu-tiles {
         grid-template-columns: minmax(0, 1fr);
     }
-
-    // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator.
-    // Since 2026-12-09 (a tester: "not very pop-up like, the tiny corners are odd"): a tall sheet opens below a strip of
-    // the dimmed page (`padding-top`) instead of flush under the top bar, and its corners are Material 3's sheet radius
-    // (28 dp; iOS 26 sheets are as round). The modal itself keeps scrolling, so a tall sheet rises to the top as the
-    // player scrolls - the way an expanding sheet does - and nothing inside is clipped (pickers' dropdowns, the time
-    // form). docs/features/mobile-apps/polish.md "Sheets look like sheets".
-    @media (max-width: 575.98px) {
-        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
-            display: flex;
-            align-items: flex-end;
-            min-height: 100%;
-            max-width: none;
-            margin: 0;
-            padding-top: 3.5rem;
-        }
-
-        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content {
-            width: 100%;
-            border: 0;
-            border-radius: 1.75rem 1.75rem 0 0;
-            padding-bottom: env(safe-area-inset-bottom);
-            box-shadow: 0 -0.25rem 1.5rem rgba(0, 0, 0, 0.12);
-        }
-
-        // The header sits inside the rounder corners: a little more air so the title and ✕ do not crowd them
-        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content > .modal-header,
-        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content > turbo-frame > .modal-header,
-        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content > turbo-frame > div > .modal-header {
-            padding-top: 1.25rem;
-            padding-left: 1.5rem;
-            padding-right: 1.5rem;
-            border-top-left-radius: inherit;
-            border-top-right-radius: inherit;
-        }
-
-        .modal.fade .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
-            transform: translateY(2rem);
-        }
-
-        .modal.show .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
-            transform: none;
-        }
-    }
 }
 
 // The iOS app while the keyboard is up (native_keyboard_fields_controller.js sets the class and the variables; never
@@ -733,14 +689,14 @@ html.native-app.native-keyboard-up {
 
         // A picker's list may reach below the sheet's end (the sheet scrolls for it): white behind it, not the page.
         // Shadows, because they add nothing to scroll
-        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content {
-            box-shadow: 0 -.25rem 1.5rem rgba(0, 0, 0, .12), 0 8rem 0 0 $modal-content-bg, 0 16rem 0 0 $modal-content-bg;
+        .modal-dialog:not([class*='modal-fullscreen']) > .modal-content {
+            box-shadow: $shadow-sheet, 0 8rem 0 0 $modal-content-bg, 0 16rem 0 0 $modal-content-bg;
         }
 
         // The accessory bar floats and the keyboard has round corners: the sheet's white goes on behind them, not the
         // page. Placed on the page (absolute), not fixed: once iOS has panned the page the keyboard is below the layout
         // viewport, and WebKit paints nothing fixed there
-        body:has(.modal.show .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable), .modal.show .modal-sheet-sm-down, .multiscan-sheet:not(.d-none))::after {
+        body:has(.modal.show .modal-dialog:not([class*='modal-fullscreen']), .multiscan-sheet:not(.d-none))::after {
             position: absolute;
             top: var(--native-viewport-page-bottom, 100%);
             right: 0;

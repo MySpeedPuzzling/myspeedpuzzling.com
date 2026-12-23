@@ -14880,6 +14880,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% von %total%"
     flow:
         imports: "Importe"
         steps_label: "Die Schritte dieses Imports"
@@ -15023,7 +15024,7 @@ data_import:
         no_photo: "Importierte Ergebnisse haben kein Foto. Du kannst später zu jedem Ergebnis eines hinzufügen."
     group:
         title: "Wir gehen deine Zeilen durch"
-        line: "Wir gehen deine Zeilen durch… %done% von %total%"
+        line: "Wir gehen deine Zeilen durch…"
         finishing: "Wird abgeschlossen…"
         then_added: "Wenn alle Zeilen durchgegangen sind, werden die hinzugefügt, für die deine Antwort gilt - diese Seite zeigt dann, wie weit das Hinzufügen ist."
         one_by_one: "Mögliche Duplikate: %number%. Sie werden einzeln beantwortet, jeweils mit dem Ergebnis daneben, das es schon gibt."
@@ -15283,7 +15284,7 @@ data_import:
         title_done: "Deinem Profil hinzugefügt"
         title_kept: "Nur für dich behalten"
         title_keeping: "Wir behalten sie nur für dich"
-        line: "Wird hinzugefügt… %done% von %total%"
+        line: "Wird hinzugefügt…"
         finishing: "Wird abgeschlossen…"
         leave: "Du kannst diese Seite verlassen - die Arbeit läuft im Hintergrund weiter."
         told: "Wir sagen dir in deinen Benachrichtigungen und per E-Mail Bescheid, wenn es fertig ist."
@@ -15356,7 +15357,7 @@ data_import:
         row: "Rückgängig"
         running: "Wird rückgängig gemacht"
         done: "Rückgängig gemacht"
-        line: "Wird rückgängig gemacht… %done% von %total%"
+        line: "Wird rückgängig gemacht…"
         finishing: "Wird abgeschlossen…"
         confirm:
             title_rows: "Diese Zeile rückgängig machen?"
@@ -15937,7 +15938,7 @@ data_import:
         file_help: "Eine Excel-Datei (.xlsx) oder eine CSV- oder TSV-Datei, höchstens %megabytes% MB."
         submit: "Hochladen"
         kept_note: "Wir bewahren die Datei %days% Tage auf, dann wird sie entfernt. Bis du etwas daraus hinzufügst, kannst du einen Import verwerfen; danach kannst du rückgängig machen, was er hinzugefügt hat."
-        uploading: "Wird hochgeladen… %percent% %"
+        uploading: "Wird hochgeladen…"
         checking: "Datei wird geprüft…"
         arrived: "Die Datei ist angekommen, konnte aber noch nicht geprüft werden."
         arrived_link: "Import öffnen und abschließen"

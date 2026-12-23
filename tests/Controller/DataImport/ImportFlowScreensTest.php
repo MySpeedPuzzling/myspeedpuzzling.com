@@ -127,7 +127,7 @@ final class ImportFlowScreensTest extends WebTestCase
         $crawler = $this->browser->request('GET', $base);
         $header = $crawler->filter('[data-testid="import-flow-header"]');
         self::assertSame('/en/import', $header->filter('[data-testid="import-flow-back"]')->attr('href'));
-        self::assertSame('Step 4 of 5 · Puzzles', self::spaced($header->filter('[data-testid="import-flow-step-name"]')->text()));
+        self::assertSame('Puzzles Step 4 of 5', self::spaced($header->filter('[data-testid="import-flow-steps-name"]')->text()));
         self::assertSame(
             // Step 3: the file names nobody else - passed by itself
             [['1', 'done'], ['2', 'done'], ['3', 'done'], ['4', 'open'], ['5', 'open']],
@@ -153,7 +153,7 @@ final class ImportFlowScreensTest extends WebTestCase
 
         // A screen inside a step says its own step, claims nothing about the others, and leads to "Where you are"
         $puzzles = $this->browser->request('GET', $base . '/puzzles')->filter('[data-testid="import-flow-header"]');
-        self::assertSame('Step 4 of 5 · Puzzles', self::spaced($puzzles->filter('[data-testid="import-flow-step-name"]')->text()));
+        self::assertSame('Puzzles Step 4 of 5', self::spaced($puzzles->filter('[data-testid="import-flow-steps-name"]')->text()));
         self::assertSame(
             [['1', 'done'], ['2', 'ahead'], ['3', 'ahead'], ['4', 'ahead'], ['5', 'ahead']],
             $puzzles->filter('[data-testid="import-flow-step"]')->each(static fn (Crawler $step): array => [$step->attr('data-number'), $step->attr('data-state')]),

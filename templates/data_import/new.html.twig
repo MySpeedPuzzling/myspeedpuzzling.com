@@ -83,10 +83,9 @@
             </div>
 
             <div class="mt-3" data-data-import-upload-target="progress" hidden>
-                <div class="progress" style="height: 10px;">
-                    <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-data-import-upload-target="bar"></div>
-                </div>
-                <div class="fs-sm text-muted mt-1" aria-live="polite" data-data-import-upload-target="status"></div>
+                {% set upload_name %}<span role="status" data-data-import-upload-target="status"></span>{% endset %}
+                {% set upload_number %}<span data-data-import-upload-target="number"></span>{% endset %}
+                {{ include('_progress.html.twig', {name: upload_name, number: upload_number, percent: 0, you: true, fill: {'data-data-import-upload-target': 'bar'}}, with_context = false) }}
             </div>
 
             <button type="submit" class="btn btn-primary text-wrap mt-3" style="min-height: 44px;" data-data-import-upload-target="submit">

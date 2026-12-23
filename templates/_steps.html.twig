@@ -1,0 +1,55 @@
+{#-
+    Where you are in a row of steps (docs/design-system/progress.md): circles with numbers, a tick when a step is done, coral
+    for the one you are on, a coral edge and "2 waiting" where something waits for you. Under them its name and "Step 3 of 5".
+
+      {{ include('_steps.html.twig', {items: [{label: 'Check', url: '/…', done: true}, …], title: 'People', side: 'Step 3 of 5'}, with_context = false) }}
+
+    items       in their order, each:
+        label       the step's name
+        spoken      what a screen reader hears for it; left out: the label
+        url         where it leads; null = it can not be opened yet: grey, no link
+        done        passed: a tick
+        current     the one you are on; it keeps its number
+        open        something waits here
+        waiting     how much waits, in words ("2 waiting") - never for the current step, its page says it
+        attributes  {name: value} on the list item
+    title       the name of the step you are on, or "All five steps are done"
+    side        "Step 3 of 5", left out when all are done
+    waits_below true = the words of the waiting steps stand in a line below, as links: there are several of them, or a
+                number is too long for its place under the circle
+    testid      of the list; the title gets it with "-name"
+-#}
+{%- set below = waits_below|default(false) -%}
+{%- set waits = items|filter(item => item.waiting|default('') != '') -%}
+<ol class="step-row{{ waits is not empty and not below ? ' step-row--waits' }}"{% if testid|default('') != '' %} data-testid="{{ testid }}"{% endif %}>
+    {% for item in items %}
+        {%- set current = item.current|default(false) -%}
+        {%- set done = item.done|default(false) -%}
+        {%- set url = item.url|default(null) -%}
+        {%- set mark -%}
+            <span class="step-row__mark" aria-hidden="true">
+                {%- if done and not current %}<i class="bi bi-check-lg"></i>{% else %}{{ loop.index }}{% endif -%}
+            </span>
+            {%- if not below and item.waiting|default('') != '' %}<span class="step-row__waiting" aria-hidden="true">{{ item.waiting }}</span>{% endif -%}
+        {%- endset -%}
+        <li class="step-row__step{{ current ? ' is-current' : (done ? ' is-done' : (item.open|default(false) ? ' is-open')) }}{{ done ? ' is-passed' }}{{ url is null and not current and not done ? ' is-closed' }}"
+            {%- for name, value in item.attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
+            {%- if url is not null -%}
+                <a class="step-row__hit" href="{{ url }}" aria-label="{{ item.spoken|default(item.label) }}"{% if current %} aria-current="step"{% endif %}>{{ mark }}</a>
+            {%- else -%}
+                <span class="step-row__hit" role="img" aria-label="{{ item.spoken|default(item.label) }}"{% if current %} aria-current="step"{% endif %}>{{ mark }}</span>
+            {%- endif -%}
+        </li>
+    {% endfor %}
+</ol>
+<p class="step-row__name"{% if testid|default('') != '' %} data-testid="{{ testid }}-name"{% endif %}>
+    <strong>{{ title }}</strong>
+    {%- if side|default('') != '' %} <span>{{ side }}</span>{% endif -%}
+</p>
+{% if below and waits is not empty %}
+    <p class="step-row__waits">
+        {%- for item in waits -%}
+            {%- if item.url|default(null) is not null %}<a href="{{ item.url }}">{{ item.label }}: {{ item.waiting }}</a>{% else %}<span>{{ item.label }}: {{ item.waiting }}</span>{% endif %}
+        {% endfor -%}
+    </p>
+{% endif %}

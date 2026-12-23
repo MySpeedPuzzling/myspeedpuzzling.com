@@ -28,7 +28,7 @@ const STALL_MS = 45000;
 const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 export default class extends Controller {
-    static targets = ['input', 'submit', 'progress', 'bar', 'status', 'error', 'importId', 'arrived', 'arrivedLink'];
+    static targets = ['input', 'submit', 'progress', 'bar', 'number', 'status', 'error', 'importId', 'arrived', 'arrivedLink'];
 
     static values = {
         startUrl: String,
@@ -125,7 +125,10 @@ export default class extends Controller {
             return;
         }
 
+        // How long the check takes is not known: the bar moves, without a number
         this.statusTarget.textContent = this.checkingTextValue;
+        this.numberTarget.textContent = '';
+        this.barTarget.closest('.progress-line').classList.add('progress-line--moving');
 
         for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt++) {
             if (attempt > 0) {
@@ -281,8 +284,13 @@ export default class extends Controller {
     showProgress(percent) {
         this.progressTarget.hidden = false;
         this.barTarget.style.width = `${percent}%`;
-        this.barTarget.setAttribute('aria-valuenow', String(percent));
-        this.statusTarget.textContent = this.uploadingTextValue.replace('%percent%', String(percent));
+        this.barTarget.closest('.progress-line').classList.remove('progress-line--moving');
+        this.numberTarget.textContent = `${percent} %`;
+
+        // Said once, not at every percent
+        if (this.statusTarget.textContent !== this.uploadingTextValue) {
+            this.statusTarget.textContent = this.uploadingTextValue;
+        }
     }
 
     hideProgress() {

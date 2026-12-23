@@ -21,8 +21,8 @@
                 {%- set numbers = row.progress.currentValue|puzzlingTime ~ ' → ' ~ row.progress.targetValue|puzzlingTime -%}
                 {%- set progress_label = 'badges.shelf.a11y.progress_time'|trans({'%current%': row.progress.currentValue|puzzlingTime, '%target%': row.progress.targetValue|puzzlingTime, '%tier%': next_name}) -%}
             {%- else -%}
-                {%- set numbers = row.progress.currentValue|plain_number ~ ' / ' ~ row.progress.targetValue|plain_number -%}
-                {%- set progress_label = 'badges.shelf.a11y.progress'|trans({'%current%': row.progress.currentValue|plain_number, '%target%': row.progress.targetValue|plain_number, '%tier%': next_name}) -%}
+                {%- set numbers = row.progress.shownValue|plain_number ~ ' / ' ~ row.progress.targetValue|plain_number -%}
+                {%- set progress_label = 'badges.shelf.a11y.progress'|trans({'%current%': row.progress.shownValue|plain_number, '%target%': row.progress.targetValue|plain_number, '%tier%': next_name}) -%}
             {%- endif -%}
             <li>
                 <a href="{{ path('achievement_info', {type: row.type.value, tier: next_tier.value, player: player_id|default(null), from: 'shelf'}|merge(sheet_return|default({}))) }}"

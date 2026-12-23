@@ -45,9 +45,7 @@
             {%- endif -%}
         </p>
         {% if overview.puzzles > 0 %}
-            <div class="progress mb-2" style="height: 8px;" role="img" aria-hidden="true">
-                <div class="progress-bar bg-success" style="width: {{ (overview.matched * 100 / overview.puzzles)|round(0, 'floor') }}%;"></div>
-            </div>
+            {{ include('_progress.html.twig', {percent: overview.matched * 100 / overview.puzzles, you: true, class: 'mb-2'}, with_context = false) }}
         {% endif %}
         {% if overview.searching > 0 %}
             <p class="fs-sm text-muted mb-1" data-testid="import-puzzles-searching">{{ 'data_import.flow.puzzles.searching'|trans({'%count%': overview.searching, '%number%': overview.searching|format_number}) }}</p>

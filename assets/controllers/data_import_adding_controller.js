@@ -23,7 +23,7 @@ const BACK_OFF_MS = [3000, 6000, 12000, 30000];
 const GIVE_UP_AFTER_MS = 10 * 60 * 1000;
 
 export default class extends Controller {
-    static targets = ['line', 'bar', 'spinner', 'stale', 'paused'];
+    static targets = ['line', 'number', 'bar', 'stale', 'paused'];
 
     static values = {
         // The JSON endpoint of this "Add" / this Undo
@@ -32,8 +32,10 @@ export default class extends Controller {
         batchId: String,
         total: Number,
         done: Number,
-        // "Adding… %done% of %total%"
+        // "Adding…"
         lineText: String,
+        // "%done% of %total%"
+        numberText: String,
         // All rows are through, what is owed for them is being finished
         finishingText: String,
     };
@@ -143,10 +145,6 @@ export default class extends Controller {
         this.stopped = true;
         window.clearTimeout(this.timer);
 
-        if (this.hasSpinnerTarget) {
-            this.spinnerTarget.hidden = true;
-        }
-
         if (this.hasStaleTarget) {
             this.staleTarget.hidden = false;
         }
@@ -169,19 +167,21 @@ export default class extends Controller {
         this.totalValue = total;
         this.doneValue = done;
 
-        if (this.hasLineTarget) {
-            this.lineTarget.textContent = done >= total && this.finishingTextValue
-                ? this.finishingTextValue
-                : this.lineTextValue
-                    .replace('%done%', this.numbers.format(done))
-                    .replace('%total%', this.numbers.format(total));
+        const line = done >= total && this.finishingTextValue ? this.finishingTextValue : this.lineTextValue;
+
+        // A status is read out whenever its text is set - only when it says something new
+        if (this.hasLineTarget && this.lineTarget.textContent !== line) {
+            this.lineTarget.textContent = line;
+        }
+
+        if (this.hasNumberTarget) {
+            this.numberTarget.textContent = this.numberTextValue
+                .replace('%done%', this.numbers.format(done))
+                .replace('%total%', this.numbers.format(total));
         }
 
         if (this.hasBarTarget) {
-            const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-
-            this.barTarget.style.width = `${percent}%`;
-            this.barTarget.parentElement.setAttribute('aria-valuenow', String(percent));
+            this.barTarget.style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
         }
 
         this.paused = data.paused === true;

@@ -14880,6 +14880,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% de %total%"
     flow:
         imports: "Importaciones"
         steps_label: "Los pasos de esta importación"
@@ -15023,7 +15024,7 @@ data_import:
         no_photo: "Los resultados importados no tienen foto. Puedes añadirla después a cualquier resultado."
     group:
         title: "Repasando tus filas"
-        line: "Repasando tus filas… %done% de %total%"
+        line: "Repasando tus filas…"
         finishing: "Terminando…"
         then_added: "Cuando se hayan repasado todas las filas, se añaden aquellas a las que se aplica tu respuesta; esta página mostrará entonces cómo va el añadido."
         one_by_one: "Posibles duplicados: %number%. Se responden uno a uno, con el resultado que ya existe al lado de cada uno."
@@ -15283,7 +15284,7 @@ data_import:
         title_done: "Añadido a tu perfil"
         title_kept: "Guardado solo para ti"
         title_keeping: "Guardándolas solo para ti"
-        line: "Añadiendo… %done% de %total%"
+        line: "Añadiendo…"
         finishing: "Terminando…"
         leave: "Puedes salir de esta página: el trabajo sigue en segundo plano."
         told: "Te avisamos en tus notificaciones y por correo cuando termine."
@@ -15356,7 +15357,7 @@ data_import:
         row: "Deshacer"
         running: "Deshaciendo"
         done: "Deshecho"
-        line: "Deshaciendo… %done% de %total%"
+        line: "Deshaciendo…"
         finishing: "Terminando…"
         confirm:
             title_rows: "¿Deshacer esta fila?"
@@ -15937,7 +15938,7 @@ data_import:
         file_help: "Un archivo de Excel (.xlsx) o un archivo CSV o TSV, de %megabytes% MB como máximo."
         submit: "Subir"
         kept_note: "Guardamos el archivo %days% días y después se elimina. Hasta que añadas algo de él puedes descartar una importación; después puedes deshacer lo que añadió."
-        uploading: "Subiendo… %percent% %"
+        uploading: "Subiendo…"
         checking: "Comprobando el archivo…"
         arrived: "El archivo llegó, pero todavía no se pudo comprobar."
         arrived_link: "Abrir la importación para terminarla"

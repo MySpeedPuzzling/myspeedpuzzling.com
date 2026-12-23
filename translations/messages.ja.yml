@@ -14871,6 +14871,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% / %total%"
     flow:
         imports: "インポート"
         steps_label: "このインポートのステップ"
@@ -15014,7 +15015,7 @@ data_import:
         no_photo: "インポートした記録には写真がありません。あとからどの記録にも追加できます。"
     group:
         title: "行を確認しています"
-        line: "行を確認しています… %done% / %total%"
+        line: "行を確認しています…"
         finishing: "仕上げ中…"
         then_added: "すべての行の確認が終わると、回答の対象となった行が追加されます。その後、このページに追加の進み具合が表示されます。"
         one_by_one: "重複の可能性がある行: %number%。すでにある記録を横に表示しながら、1件ずつ回答します。"
@@ -15274,7 +15275,7 @@ data_import:
         title_done: "プロフィールに追加しました"
         title_kept: "自分専用に保持しました"
         title_keeping: "自分専用に保持しています"
-        line: "追加中… %done% / %total%"
+        line: "追加中…"
         finishing: "仕上げ中…"
         leave: "このページを離れても大丈夫です。処理はバックグラウンドで続きます。"
         told: "完了したら、通知とメールでお知らせします。"
@@ -15347,7 +15348,7 @@ data_import:
         row: "元に戻す"
         running: "元に戻しています"
         done: "元に戻しました"
-        line: "元に戻しています… %done% / %total%"
+        line: "元に戻しています…"
         finishing: "仕上げ中…"
         confirm:
             title_rows: "この行を元に戻しますか？"
@@ -15928,7 +15929,7 @@ data_import:
         file_help: "Excel ファイル (.xlsx)、CSV または TSV ファイル。最大 %megabytes% MB。"
         submit: "アップロード"
         kept_note: "ファイルは %days% 日間保管したあと削除されます。何かを追加するまではインポートを破棄でき、追加後は追加したものを元に戻せます。"
-        uploading: "アップロード中… %percent% %"
+        uploading: "アップロード中…"
         checking: "ファイルを確認中…"
         arrived: "ファイルは届きましたが、まだ確認できていません。"
         arrived_link: "インポートを開いて完了する"

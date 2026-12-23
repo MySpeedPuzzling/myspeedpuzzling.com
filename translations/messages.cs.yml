@@ -14879,6 +14879,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% z %total%"
     flow:
         imports: "Importy"
         steps_label: "Kroky tohoto importu"
@@ -15022,7 +15023,7 @@ data_import:
         no_photo: "Importované výsledky nemají fotku. Ke kterémukoli výsledku ji můžete přidat později."
     group:
         title: "Procházíme vaše řádky"
-        line: "Procházíme vaše řádky… %done% z %total%"
+        line: "Procházíme vaše řádky…"
         finishing: "Dokončujeme…"
         then_added: "Až projdeme všechny řádky, ty, kterých se vaše odpověď týká, se přidají - tato stránka pak ukáže, jak daleko přidávání je."
         one_by_one: "Možné duplicity: %number%. Odpovídá se na ně po jedné a u každé je vidět výsledek, který už existuje."
@@ -15282,7 +15283,7 @@ data_import:
         title_done: "Přidáno na váš profil"
         title_kept: "Ponecháno jen pro vás"
         title_keeping: "Ponecháváme je jen pro vás"
-        line: "Přidáváme… %done% z %total%"
+        line: "Přidáváme…"
         finishing: "Dokončujeme…"
         leave: "Tuto stránku můžete opustit - práce pokračuje na pozadí."
         told: "Až bude hotovo, dáme vám vědět v oznámeních a e-mailem."
@@ -15355,7 +15356,7 @@ data_import:
         row: "Vrátit zpět"
         running: "Vracíme zpět"
         done: "Vráceno zpět"
-        line: "Vracíme zpět… %done% z %total%"
+        line: "Vracíme zpět…"
         finishing: "Dokončujeme…"
         confirm:
             title_rows: "Vrátit tento řádek zpět?"
@@ -15936,7 +15937,7 @@ data_import:
         file_help: "Soubor Excelu (.xlsx) nebo soubor CSV či TSV, nejvýše %megabytes% MB."
         submit: "Nahrát"
         kept_note: "Soubor uchováváme %days% dní, potom ho odstraníme. Dokud z něj nic nepřidáte, můžete import zahodit; potom můžete vrátit zpět, co přidal."
-        uploading: "Nahrávání… %percent% %"
+        uploading: "Nahrávání…"
         checking: "Kontrola souboru…"
         arrived: "Soubor dorazil, ale zatím se ho nepodařilo zkontrolovat."
         arrived_link: "Otevřít import a dokončit ho"

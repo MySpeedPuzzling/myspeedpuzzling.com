@@ -1,32 +1,32 @@
-{# The tags of an agenda row or an "Ongoing" line (owner: workstream A). Variables: tags (list<RowTag>) #}
+{# The tags of an agenda row or an "Ongoing" line (owner: workstream A), each one a label (_label.html.twig): what is about
+   the viewer ("Going") in coral, the rest grey facts. Variables: tags (list<RowTag>) #}
 {% if tags is not empty %}
     <ul class="ev-tags">
         {% for tag in tags %}
-            {% if tag.type.value == 'recurring' %}
-                {# The first of these tags in the shared look of _label.html.twig; the others follow together #}
-                <li class="ev-tag-recurring">{{ include('_label.html.twig', {label: tag.type.translationKey|trans}, with_context = false) }}</li>
-            {% else %}
-            <li class="ev-tag ev-tag-{{ tag.type.value }}">
-                {%- if tag.type.value == 'going' -%}
-                    <span aria-hidden="true">✓ </span>{{ tag.type.translationKey|trans }}
-                {%- elseif tag.type.value == 'registration_opens' and tag.date -%}
-                    {{ tag.type.translationKey|trans({'%date%': tag.date|events_date('MMMd')}) }}
-                {%- elseif tag.type.value == 'runs_until' and tag.date -%}
-                    {{ tag.type.translationKey|trans({'%date%': tag.date|events_date('yMMMd')}) }}
-                {%- elseif tag.type.value == 'going_count' -%}
-                    {{ tag.type.translationKey|trans({'%count%': tag.count}) }}
-                {%- elseif tag.type.value == 'partner_listings' -%}
+            {%- set type = tag.type.value -%}
+            {%- set words = tag.type.translationKey|trans(tag.date
+                ? {'%date%': tag.date|events_date(type == 'runs_until' ? 'yMMMd' : 'MMMd')}
+                : (tag.count is not null ? {'%count%': tag.count} : {})) -%}
+            <li class="ev-tag-{{ type }}">
+                {%- if type == 'going' -%}
+                    {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: words}, with_context = false) }}
+                {%- elseif type == 'registration_open' -%}
+                    {{ include('_label.html.twig', {icon: 'bi-check-lg', label: words}, with_context = false) }}
+                {%- elseif type == 'waiting_for_approval' -%}
+                    {{ include('_label.html.twig', {kind: 'waiting', label: words}, with_context = false) }}
+                {%- elseif type == 'draft' -%}
+                    {{ include('_label.html.twig', {kind: 'draft'}, with_context = false) }}
+                {%- elseif type == 'partner_listings' -%}
                     {#- docs/features/partner-finder.md: open partner listings, coming in-person events only -#}
-                    <i class="bi bi-people" aria-hidden="true"></i> {{ tag.type.translationKey|trans({'%count%': tag.count}) }}
-                {%- elseif tag.type.value == 'event_type' and tag.eventType -%}
-                    {{ tag.eventType.translationKey|trans }}
-                {%- elseif tag.type.value == 'eligibility' -%}
-                    <span class="visually-hidden">{{ 'events_page.tag.eligibility'|trans }}: </span>{{ tag.text }}
+                    {{ include('_label.html.twig', {kind: 'partner', label: words}, with_context = false) }}
+                {%- elseif type == 'event_type' and tag.eventType -%}
+                    {{ include('_label.html.twig', {label: tag.eventType.translationKey|trans}, with_context = false) }}
+                {%- elseif type == 'eligibility' -%}
+                    <span class="visually-hidden">{{ words }}: </span>{{ include('_label.html.twig', {label: tag.text}, with_context = false) }}
                 {%- else -%}
-                    {{ tag.type.translationKey|trans }}
+                    {{ include('_label.html.twig', {label: words}, with_context = false) }}
                 {%- endif -%}
             </li>
-            {% endif %}
         {% endfor %}
     </ul>
 {% endif %}

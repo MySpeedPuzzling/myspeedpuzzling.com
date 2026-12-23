@@ -941,7 +941,6 @@ export default class extends Controller {
         const element = fillArchiveLine(this.lineTemplate, entry, {
             locale: this.locale,
             withYear,
-            resultsLabel: this.messagesValue.results ?? '',
             onlineLabel: this.messagesValue.online ?? '',
         });
         const slot = (name) => element.querySelector(`[data-slot="${name}"]`);
@@ -967,7 +966,6 @@ export default class extends Controller {
             if (results) {
                 const any = line.entries.some((item) => item.r);
                 results.hidden = !any;
-                results.textContent = any ? (this.messagesValue.results ?? '') : '';
             }
         } else if (rollUp) {
             const first = line.entries[0];
@@ -990,7 +988,6 @@ export default class extends Controller {
             if (results) {
                 const any = line.entries.some((item) => item.r);
                 results.hidden = !any;
-                results.textContent = any ? (this.messagesValue.results ?? '') : '';
             }
         } else {
             this.setText(date, formatDays(entry, this.locale, withYear));

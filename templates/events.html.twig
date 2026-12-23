@@ -24,7 +24,6 @@
 {% set js_messages = {} %}
 {% for name, key in {
     online: 'events_page.place.online',
-    results: 'events_page.tag.results',
     everywhere: 'events_page.scope.everywhere',
     scopeOnline: 'events_page.scope.online',
     upcoming: 'events_page.agenda.upcoming',
@@ -61,7 +60,6 @@
      data-events-page-signed-in-value="{{ is_granted('IS_AUTHENTICATED_REMEMBERED') ? 'true' : 'false' }}"
      data-events-page-messages-value="{{ {
          online: 'events_page.place.online'|trans,
-         results: 'events_page.tag.results'|trans,
          everywhere: 'events_page.scope.everywhere'|trans,
          t: js_messages,
      }|json_encode }}"

@@ -260,10 +260,10 @@ export function overlapsMonth(entry, year, month0) {
  * An archive line for a past entry, cloned from `templateRoot` (the `<template data-events-archive-line-template>`, or
  * a line element) and filled into its `data-slot` elements: date, title, results, place and the link.
  *
- * @param {{locale: string, withYear: boolean, resultsLabel: string, onlineLabel: string}} options
+ * @param {{locale: string, withYear: boolean, onlineLabel: string}} options
  * @returns {HTMLElement}
  */
-export function fillArchiveLine(templateRoot, entry, { locale, withYear = false, resultsLabel = '', onlineLabel = '' } = {}) {
+export function fillArchiveLine(templateRoot, entry, { locale, withYear = false, onlineLabel = '' } = {}) {
     const source = templateRoot.content ? templateRoot.content.firstElementChild : templateRoot;
     const line = source.cloneNode(true);
     const slot = (name) => line.querySelector(`[data-slot="${name}"]`);
@@ -297,7 +297,6 @@ export function fillArchiveLine(templateRoot, entry, { locale, withYear = false,
     const results = slot('results');
 
     if (results) {
-        results.textContent = entry.r ? resultsLabel : '';
         results.hidden = !entry.r;
     }
 

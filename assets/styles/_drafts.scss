@@ -42,10 +42,3 @@
     padding-inline: 1.25rem;
     white-space: nowrap;
 }
-
-// The "Draft" tag of agenda rows and cards (the team's preview, P6)
-.ev-tag-draft {
-    background: $ev-amber-soft;
-    color: $ev-amber-ink;
-    box-shadow: inset 0 0 0 1px rgba($ev-amber-ink, .35);
-}

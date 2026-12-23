@@ -553,7 +553,6 @@ export default class extends Controller {
         return fillArchiveLine(template, entry, {
             locale: this.locale,
             withYear: true,
-            resultsLabel: this.messagesValue.results ?? '',
             onlineLabel: this.messagesValue.online ?? '',
         });
     }

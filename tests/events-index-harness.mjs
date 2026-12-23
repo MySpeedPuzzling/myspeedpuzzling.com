@@ -12,7 +12,7 @@ const input = JSON.parse(readFileSync(0, 'utf8'));
 // The template mode of templates/event_parts/_archive_line.html.twig (its data-slot elements)
 const LINE_TEMPLATE = '<template><li class="ev-line" data-ev-ids=""><span class="ev-line-date" data-slot="date"></span>'
     + '<span class="ev-line-main"><a class="ev-line-title" data-slot="link" href=""><span data-slot="title"></span></a>'
-    + '<span class="ev-tag ev-tag-results" data-slot="results"></span></span><span class="ev-line-place" data-slot="place"></span></li></template>';
+    + '<span class="ev-tag-results" data-slot="results"><span class="label-pill"><span>Results</span></span></span></span><span class="ev-line-place" data-slot="place"></span></li></template>';
 
 const placesOf = (cases) => {
     if (cases.length === 0) {

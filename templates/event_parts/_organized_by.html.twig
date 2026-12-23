@@ -13,6 +13,6 @@
         {{- 'organization.byline.organized_by'|trans({
             '%name%': '<a href="' ~ path('organization_detail', {slug: organization.slug})|e ~ '">' ~ organization.name|e ~ '</a>',
         })|raw -}}
-        {%- if not organization.isPublic %} <span class="ev-tag ev-tag-not-public">{{ 'organization_page.byline.not_public'|trans }}</span>{% endif -%}
+        {%- if not organization.isPublic %} {{ include('_label.html.twig', {kind: 'private', label: 'organization_page.byline.not_public'|trans, class: 'ev-tag-not-public'}, with_context = false) }}{% endif -%}
     </span>
 {%- endif -%}

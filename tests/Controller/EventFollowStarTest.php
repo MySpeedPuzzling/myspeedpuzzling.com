@@ -139,7 +139,7 @@ final class EventFollowStarTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/events');
 
-        $marks = $crawler->filter('.ev-mark')->each(static fn (Crawler $mark): string => trim($mark->text()));
+        $marks = $crawler->filter('.ev-your-event .label-pill')->each(static fn (Crawler $mark): string => trim($mark->text()));
         self::assertContains('Following', $marks);
         self::assertGreaterThan(0, $crawler->filter('.ev-your-event .ev-mark-following')->count());
     }

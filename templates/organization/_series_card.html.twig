@@ -35,9 +35,9 @@
             {%- endif -%}
         </p>
         {% if card.isDraft %}
-            <ul class="ev-tags"><li class="ev-tag ev-tag-draft">{{ 'events_page.tag.draft'|trans }}</li></ul>
+            <ul class="ev-tags"><li class="ev-tag-draft">{{ include('_label.html.twig', {kind: 'draft'}, with_context = false) }}</li></ul>
         {% elseif card.isPending %}
-            <ul class="ev-tags"><li class="ev-tag ev-tag-waiting_for_approval">{{ 'events_page.tag.waiting_for_approval'|trans }}</li></ul>
+            <ul class="ev-tags"><li class="ev-tag-waiting_for_approval">{{ include('_label.html.twig', {kind: 'waiting', label: 'events_page.tag.waiting_for_approval'|trans}, with_context = false) }}</li></ul>
         {% endif %}
     </div>
     {{ include('event_parts/_row_actions.html.twig', {

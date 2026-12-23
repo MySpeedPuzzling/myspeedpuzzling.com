@@ -26477,3 +26477,30 @@ two_factor:
         new_codes: "Créer de nouveaux codes de secours"
         turn_off: "Désactiver"
         another_app: "Configurer une autre application d'authentification"
+members_only:
+    prediction:
+        title: "Ton temps pour ce puzzle"
+        text: "Les membres le voient avant de commencer"
+    puzzle_times:
+        title: "Où tu te situes"
+        text: "Les temps de tout le monde dans un graphique, avec le tien mis en évidence."
+    own_tries:
+        title: "Ta progression sur ce puzzle"
+        text: "Les membres voient tous leurs essais dans un graphique"
+    result_tries:
+        title: "Tous les essais dans un graphique"
+        text: "Les membres voient comment les temps ont évolué"
+    average_time:
+        title: "Temps moyen, mois par mois"
+        text: "Regarde si les temps s’améliorent."
+    event_times:
+        title: "Où se situent les puzzleurs"
+        text: "Les temps de tout le monde dans un graphique."
+    comparison_charts:
+        title: "Côte à côte, en graphiques"
+    puzzle_insights:
+        title: "Ce puzzle, facile ou difficile ?"
+        text: "Les membres voient sa difficulté, et pourquoi"
+    stopwatch_rank:
+        title: "Ta place pendant que tu puzzles"
+        text: "Les membres voient à qui est le prochain temps"

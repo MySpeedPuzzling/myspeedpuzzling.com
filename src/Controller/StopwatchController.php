@@ -99,8 +99,12 @@ final class StopwatchController extends AbstractController
             }
 
             $activePuzzle = $this->getPuzzleOverview->byId($puzzleId);
-            $milestones = $this->getStopwatchMilestones->forPuzzleAndPlayer($puzzleId, $player->playerId);
-            $soloTimes = $this->getStopwatchMilestones->allSoloTimesForPuzzle($puzzleId);
+
+            // The rank and the names to catch up with are for members: nobody else gets them, not even in the page's source
+            if ($player->activeMembership) {
+                $milestones = $this->getStopwatchMilestones->forPuzzleAndPlayer($puzzleId, $player->playerId);
+                $soloTimes = $this->getStopwatchMilestones->allSoloTimesForPuzzle($puzzleId);
+            }
         }
 
         $stopwatches = $this->getStopwatch->allForPlayer($player->playerId);

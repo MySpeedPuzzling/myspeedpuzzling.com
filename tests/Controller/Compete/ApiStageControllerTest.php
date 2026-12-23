@@ -67,6 +67,8 @@ final class ApiStageControllerTest extends WebTestCase
         $this->scope = LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;
         // Cached for 2 s outside the database: the board of the test before, with Olivia finished on it
         self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        // ... and for 3 s who is entered in which round: Nora was, in another test
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     protected function tearDown(): void

@@ -6,6 +6,8 @@
 {#- On a big moment (`moment`: FeedMoment) the headline has said the record or the personal best: the numbers behind it stand here
     in plain words, a milestone is one more fact -#}
 {%- set moment = moment|default(null) -%}
+{#- `short`: on a quiet row a place is said only among the first three of at least ten -#}
+{%- set place_shown = facts.of is not null and (short|default(false) ? facts.rank <= 3 and facts.of >= 10 : facts.of >= 3) -%}
 {#- The fact the milestone headline already says is no fact too -#}
 {%- set headline = moment is not null ? null : (facts.nthResult is not null ? 'nth' : (facts.piecesMilestone is not null ? 'pieces' : (facts.firstOfPieces is not null ? 'first_of' : null))) -%}
 {%- set parts = [] -%}
@@ -20,7 +22,7 @@
     {%- endif -%}
 {%- elseif facts.puzzleRecord -%}
     {%- set parts = parts|merge([{icon: 'bi-trophy-fill', text: 'home_feed.fact.puzzle_record'|trans, win: true}]) -%}
-{%- elseif facts.rank is not null and facts.of is not null and facts.of >= 3 -%}
+{%- elseif facts.rank is not null and place_shown -%}
     {%- set parts = parts|merge([{icon: 'bi-bar-chart', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: facts.rank <= 3}]) -%}
 {%- endif -%}
 {#- Not again what the card has said: a personal best in the headline, their own earlier time as the old record -#}

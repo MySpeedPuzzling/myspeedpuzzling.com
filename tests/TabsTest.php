@@ -51,6 +51,18 @@ final class TabsTest extends KernelTestCase
         self::assertSame(['replace', 'replace', null], $row->filter('a')->each(static fn (Crawler $tab): null|string => $tab->attr('data-turbo-action')));
     }
 
+    public function testTheOrganiserPagesUseTheSameRow(): void
+    {
+        $row = $this->render("{{ include('organizer/_tabs.html.twig', {label: 'Riverside Open', tabs: [
+            {label: 'Overview', url: '/overview', active: false, count: null, attr: 'data-event-tab=\"overview\" data-hook'},
+            {label: 'Rounds', url: '/rounds', active: true, count: 3},
+        ]}, with_context = false) }}", 'Mozilla/5.0');
+
+        self::assertCount(1, $row->filter('nav.page-tabs.mng-tabs[aria-label="Riverside Open"]'));
+        self::assertCount(1, $row->filter('a[data-event-tab="overview"][data-hook]:not(.active)'));
+        self::assertSame('Rounds 3', $row->filter('a.active[aria-current="page"]')->text());
+    }
+
     private function render(string $template, string $userAgent): Crawler
     {
         self::bootKernel();

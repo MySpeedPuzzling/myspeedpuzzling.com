@@ -17,7 +17,7 @@
               is_new    the small "New"
               push      in the apps this tab opens on top of the page (left out: it takes the page's place, so Back leaves)
               nofollow  rel="nofollow"
-              class, attr {name: value} for a test or a script
+              class, attr for a test or a script: {name: value}, or ready HTML written in a template (the organiser pages)
     class   a place on the page, never a look
     attr    {name: value} of the row; its data-controller is added to scroll-tabs
 -#}
@@ -31,7 +31,7 @@
             {%- if tab.active %} aria-current="{{ tab.current|default('page') }}"{% endif %}
             {%- if is_native_app() and not tab.push|default(false) %} data-turbo-action="replace"{% endif %}
             {%- if tab.nofollow|default(false) %} rel="nofollow"{% endif %}
-            {%- for name, value in tab.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
+            {%- if tab.attr|default({}) is iterable %}{% for name, value in tab.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}{% else %} {{ tab.attr|raw }}{% endif %}>
             {{- '' -}}<span class="page-tab-words">{{ tab.label }}</span>
             {%- if tab.count|default(null) is not null %} {{ include('_label.html.twig', {kind: 'count', label: tab.count}, with_context = false) }}{% endif %}
             {%- if tab.waiting|default(0) > 0 %} {{ include('_label.html.twig', {kind: 'unread', label: tab.waiting}, with_context = false) }}{% endif %}

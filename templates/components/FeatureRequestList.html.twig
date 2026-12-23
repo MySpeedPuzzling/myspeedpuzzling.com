@@ -113,7 +113,7 @@
                                 </a>
                                 {% if fr.adminComment %}
                                     <div class="small text-muted mt-1 fst-italic">
-                                        <i class="bi bi-chat-square-text me-1"></i>{{ fr.adminComment|length > 100 ? fr.adminComment|slice(0, 100) ~ '...' : fr.adminComment }}
+                                        {{ own_icon('comment', 'line', 'bi me-1') }}{{ fr.adminComment|length > 100 ? fr.adminComment|slice(0, 100) ~ '...' : fr.adminComment }}
                                     </div>
                                 {% endif %}
                             </div>
@@ -128,7 +128,7 @@
                                 <span class="text-success"><i class="bi bi-check2-circle me-1"></i>{{ 'feature_requests.completed_on'|trans({'%date%': fr.completedAt|format_date('medium')}) }}</span>
                             {% endif %}
                             <span>&middot;</span>
-                            <span><i class="bi bi-chat-dots me-1"></i>{{ fr.commentCount }}</span>
+                            <span>{{ own_icon('comment', 'line', 'bi me-1') }}{{ fr.commentCount }}</span>
                             {% if fr.githubUrl %}
                                 <span>&middot;</span>
                                 <a href="{{ fr.githubUrl }}" target="_blank" rel="noopener" class="text-muted"><i class="bi bi-github"></i></a>

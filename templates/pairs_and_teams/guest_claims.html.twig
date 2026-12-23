@@ -20,7 +20,7 @@
                         <span class="text-muted fs-sm">{{ 'pairs_and_teams.guest_claims.pending_since'|trans({'%date%': claim.requestedAt|date('j. n. Y')}) }} · {{ 'pairs_and_teams.guest_claims.pending_tip'|trans({'%player%': claim.partnerLabel}) }}</span>
                     </div>
                     <a class="btn btn-sm btn-outline-primary" href="{{ path('start_conversation', {recipientId: claim.partnerId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
-                        <i class="bi bi-chat me-1"></i>{{ 'pairs_and_teams.guest_claims.message'|trans({'%player%': claim.partnerLabel}) }}
+                        {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'pairs_and_teams.guest_claims.message'|trans({'%player%': claim.partnerLabel}) }}
                     </a>
                 </div>
             </div>

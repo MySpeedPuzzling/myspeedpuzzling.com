@@ -154,6 +154,9 @@ final class PuzzleNamesTest extends TestCase
         yield 'nothing typed' => ['  ', null, null];
         yield 'no name holds it (a code matched)' => ['4005556147090', null, null];
         yield 'punctuation typed another way' => ['jardin-magico', 'cs', 'Jardín mágico'];
+        yield 'a name not shown, with the piece count' => ['zauberhafter garten 1000', 'cs', 'Zauberhafter Garten'];
+        yield 'the shown name, with the brand' => ['kouzelna zahrada trefl', 'cs', null];
+        yield 'the main title, with the brand and pieces' => ['magic garden trefl 500 pieces', null, null];
         yield 'the main title says it without punctuation' => ['magic-garden', null, null];
     }
 

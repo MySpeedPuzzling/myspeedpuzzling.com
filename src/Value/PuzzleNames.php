@@ -152,6 +152,9 @@ readonly final class PuzzleNames implements Countable
      * The name a search found the puzzle by, when the shown lines do not say it ("Matched: …" under a search result):
      * the first name holding the typed text (folded, as the search compares) - null when nothing was typed, or when
      * the main title or the shown name holds it already. A match on a code is no name match.
+     *
+     * A text no name holds as a whole ("kouzelná zahrada 1000") is asked word by word, like the search does: the name
+     * holding the most of the words, when it holds more of them than the shown lines.
      */
     public function matching(PuzzleSearchQuery $query, string $mainTitle, null|PuzzleName $shown): null|PuzzleName
     {
@@ -170,7 +173,34 @@ readonly final class PuzzleNames implements Countable
             }
         }
 
-        return null;
+        $words = $query->words->words ?? [];
+        $most = max(self::wordsHeld($words, $mainTitle), $shown !== null ? self::wordsHeld($words, $shown->name) : 0);
+        $matching = null;
+
+        foreach ($this->names as $name) {
+            $held = self::wordsHeld($words, $name->name);
+
+            if ($held > $most) {
+                $most = $held;
+                $matching = $name;
+            }
+        }
+
+        return $matching;
+    }
+
+    /**
+     * @param list<PuzzleSearchWord> $words
+     */
+    private static function wordsHeld(array $words, string $name): int
+    {
+        $folded = SearchText::fold($name);
+
+        // A piece count ("500 pieces") has no name patterns: it is no word of a name
+        return count(array_filter(
+            $words,
+            static fn (PuzzleSearchWord $word): bool => $word->names !== [] && SearchText::foldedContains($folded, $word->text),
+        ));
     }
 
     /**

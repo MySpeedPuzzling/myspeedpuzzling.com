@@ -83,7 +83,8 @@ https://claude.ai/artifact/7MyHP6nAMnW2EcbMgq7XnB. Jan picked the recommended op
 - **Codes on the card: only the one the search found it by.** While browsing, no brand code or EAN. When the typed
   search matched a code, `puzzle_matched_code(ean, identification_number, search)` (`Value\SearchMatchedCode`,
   mirroring `PuzzleSearchQuery`: a whole barcode without leading zeros, a whole brand code, a brand code with the EAN's
-  check digit, a part from 5 letters/digits; whole before part, brand code before EAN) returns that code, shown marked:
+  check digit, a part from 5 letters/digits; whole before part, brand code before EAN; also one word of several:
+  "summer time 37533") returns that code, shown marked:
   a brand code next to the brand, an EAN on its own line with the barcode icon. A secret picture's codes are never on
   the card (`PuzzleOverview` drops them, and the search does not match them). A "twin" exception (keep the codes when
   another puzzle has the same brand, name and pieces) was measured and dropped: the codes tell the twins apart in only

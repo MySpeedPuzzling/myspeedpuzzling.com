@@ -117,7 +117,8 @@ a shown puzzle counts as an exact match. "Sarah Does Puzzles" → the organizer 
 puzzle or player match and is the first item of its group - "Ravensburger" → Brands first with Ravensburger on top,
 even when a puzzle is named "Ravensburger" too.
 
-- **Puzzles**: `SearchPuzzle::byUserInput()` (PuzzleTextSearch - hidden puzzles stay hidden).
+- **Puzzles**: `SearchPuzzle::byUserInput()` (PuzzleTextSearch - hidden puzzles stay hidden). A brand, a piece count or a
+  code may be typed with the name ("summer time trefl 500" - puzzle-names README "Word by word").
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact
   code and then masked (`PrivateProfileAccess`); a leading `#` is dropped (codes are shown as `#CODE`). Names via
   `player_display_name()`.

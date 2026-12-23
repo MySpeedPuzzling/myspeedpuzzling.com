@@ -102,6 +102,10 @@ export default class extends Controller {
                 parts.push(this._text(visibility.closest('label')?.querySelector('[data-collection-form-target="visibilityName"]')));
             }
 
+            // An organization's collection: no type to pick, whose it is comes last - a long name is what gets cut, never
+            // who can see it
+            parts.push(this.previewMetaTarget.dataset.organization ?? '');
+
             this.previewMetaTarget.textContent = parts.filter(Boolean).join(' · ');
         }
     }

@@ -26,6 +26,8 @@ readonly final class SharedCollectionOverview
         public CollectionLook $look,
         // What the viewer may do there right now (CollectionAccess)
         public CollectionLevel $level = CollectionLevel::See,
+        // An organization's collection: shown in place of the owner, who holds it and stays unnamed (organization-collections.md O13)
+        public null|string $organizationName = null,
     ) {
     }
 }

@@ -94,6 +94,10 @@
         </section>
     {% endif %}
 
+    {% if isOwnProfile and looked_after is not empty %}
+        {{ include('organization_collection/_looked_after.html.twig', {collections: looked_after}, with_context = false) }}
+    {% endif %}
+
     {% if isOwnProfile and shared_with_me is not empty %}
         {{ include('collection_sharing/_shared_with_you.html.twig', {shared_collections: shared_with_me}) }}
     {% endif %}

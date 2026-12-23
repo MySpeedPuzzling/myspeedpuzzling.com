@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Value\CollectionPreselection;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
-use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Security\CollectionVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +37,6 @@ final class EditCollectionController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private CollectionPeople $collectionPeople,
-        readonly private CollectionAccess $collectionAccess,
         readonly private GetCompetitionPermissions $getCompetitionPermissions,
     ) {
     }
@@ -73,9 +72,12 @@ final class EditCollectionController extends AbstractController
         $attached = $collection->organization !== null;
         $holderId = $collection->player->id->toString();
 
-        if ($holderId !== $player->playerId && ($collection->organization === null || $this->collectionAccess->isTeam($collection->organization->id->toString()) === false)) {
+        if ($holderId !== $player->playerId && $this->isGranted(CollectionVoter::LOOK_AFTER, $collection) === false) {
             throw new CollectionNotFound();
         }
+
+        // A librarian edits the name, the description and the look - who can see it stays the team's (O23)
+        $isLibrarian = $holderId !== $player->playerId && $this->isGranted(CollectionVoter::GOVERN, $collection) === false;
 
         $collectionOverview = new CollectionOverview(
             playerId: $collection->player->id->toString(),
@@ -96,7 +98,7 @@ final class EditCollectionController extends AbstractController
         // The type, the look and adding people need a membership, like the collection itself; a lapsed member keeps them
         $member = $player->activeMembership || $attached;
         // The people are chosen on the holder's behalf - collection_viewer is the holder's
-        $chosen = $member ? $this->collectionPeople->chosen($holderId, $collectionId) : [];
+        $chosen = $member && $isLibrarian === false ? $this->collectionPeople->chosen($holderId, $collectionId) : [];
         $formData->players = array_map(static fn (array $option): string => $option['value'], $chosen);
         $types = $attached ? [$collection->type] : CollectionType::offered();
 
@@ -107,7 +109,8 @@ final class EditCollectionController extends AbstractController
         $form = $this->createForm(CollectionFormType::class, $formData, [
             'with_default' => $member && $attached === false,
             'with_look' => $member,
-            'with_people' => $member,
+            'with_people' => $member && $isLibrarian === false,
+            'with_visibility' => $isLibrarian === false,
             'types' => $types,
             'chosen_people' => $chosen,
             'people_placeholder' => $this->translator->trans('collections.form.people_placeholder'),
@@ -140,7 +143,7 @@ final class EditCollectionController extends AbstractController
             }
 
             // "Only people I choose": members pick the people right in the form; asked from the sharing page = back there
-            if ($formData->visibility === CollectionVisibility::Shared) {
+            if ($isLibrarian === false && $formData->visibility === CollectionVisibility::Shared) {
                 if ($member && CreateCollectionController::peopleSent($request, $form->getName()) && $this->collectionPeople->save($holderId, $collectionId, $formData->players) === false) {
                     $this->addFlash('warning', $this->translator->trans('collection_sharing.limit_reached', ['%limit%' => CollectionViewer::MAX_PER_COLLECTION]));
                 }
@@ -172,11 +175,12 @@ final class EditCollectionController extends AbstractController
         return $this->render($template, [
             'form' => $form,
             'collection' => $collectionOverview,
+            'organization_name' => $collection->organization?->name,
             'sharing_url' => $this->generateUrl('collection_sharing', ['collectionId' => $collectionId]),
             'player' => $player,
             'cancelUrl' => $cancelUrl,
             // "Belongs to an organization": the holder of a collection of their own puzzles, on an organization's team
-            'organization_link' => $attached || ($collection->type === CollectionType::Owned && $this->getCompetitionPermissions->forPlayer($player->playerId)->organizationIds() !== [])
+            'organization_link' => ($attached && $isLibrarian === false) || ($attached === false && $collection->type === CollectionType::Owned && $this->getCompetitionPermissions->forPlayer($player->playerId)->organizationIds() !== [])
                 ? $this->generateUrl('organization_collection', ['collectionId' => $collectionId])
                 : null,
         ]);

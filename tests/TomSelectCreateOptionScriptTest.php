@@ -78,6 +78,34 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertTrue($result['lastRowIsCreate']);
     }
 
+    /**
+     * "Who borrows it?" and the multiscan tray: the suggestions keep their groups, a typed name goes below the real players
+     * of that name - also when the search answers after the list was built - and Enter takes the first real one.
+     */
+    public function testATypedNameStandsBelowTheRealPlayersOfThatName(): void
+    {
+        $person = [
+            'groups' => [
+                'Lent to before' => [['value' => 'Wanda Withoutaccount', 'text' => 'Wanda Withoutaccount']],
+                'Favourites' => [['value' => '#PIPER1', 'text' => 'Piper Wandering', 'code' => 'PIPER1']],
+            ],
+            'found' => [['code' => 'WANDA9', 'label' => 'Wanda Playerson', 'avatar' => null]],
+            'searchTakes' => 200,
+            'keys' => ['Enter'],
+        ];
+
+        $wanda = $this->answers([[...$person, 'typed' => 'wand']])[0];
+        self::assertSame(['*Wanda Withoutaccount', 'Piper Wandering'], $wanda['beforeTyping']);
+        self::assertSame(['*Wanda Withoutaccount', 'Piper Wandering', '+wand'], $wanda['whileSearching']);
+        self::assertSame(['*Wanda Withoutaccount', 'Piper Wandering', 'Wanda Playerson', '+wand'], $wanda['rows']);
+
+        // Known only to the search: found, it is the highlighted one
+        $playerson = $this->answers([[...$person, 'typed' => 'playerson']])[0];
+        self::assertSame(['*+playerson'], $playerson['whileSearching']);
+        self::assertSame(['*Wanda Playerson', '+playerson'], $playerson['rows']);
+        self::assertSame('#WANDA9', $playerson['value']);
+    }
+
     public function testAPickerWithoutCreateIsLeftAlone(): void
     {
         $result = $this->scenario(['options' => self::BRANDS, 'create' => false, 'typed' => 'rav', 'keys' => ['Enter']]);
@@ -103,19 +131,31 @@ final class TomSelectCreateOptionScriptTest extends TestCase
      */
     private function scenario(array $scenario): array
     {
+        /** @var array{rows: list<string>, lastRowIsCreate: bool, sticky: bool, value: string, picked: null|string} $result */
+        $result = $this->answers([$scenario])[0];
+
+        return $result;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $scenarios
+     * @return list<array<string, mixed>>
+     */
+    private function answers(array $scenarios): array
+    {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/tom-select-create-option-harness.mjs']);
-        $process->setInput(json_encode(['scenarios' => [$scenario]], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenarios' => $scenarios], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var list<array{rows: list<string>, lastRowIsCreate: bool, sticky: bool, value: string, picked: null|string}> $results */
+        /** @var list<array<string, mixed>> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(1, $results);
+        self::assertCount(count($scenarios), $results);
 
-        return $results[0];
+        return $results;
     }
 }

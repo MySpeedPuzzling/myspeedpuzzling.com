@@ -36,6 +36,14 @@ readonly final class CollectionRepository
     }
 
     /**
+     * Read again, for a handler that waited for the collection's IdLock: what it loaded before may have changed since
+     */
+    public function refresh(Collection $collection): void
+    {
+        $this->entityManager->refresh($collection);
+    }
+
+    /**
      * A collection of this player - somebody else's id is "not found", like an unknown one. Null = the system collection.
      *
      * @throws CollectionNotFound

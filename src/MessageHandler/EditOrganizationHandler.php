@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Value\SocialLinks;
+use SpeedPuzzling\Web\Services\OrganizationCollections\CollectionLibrarians;
 use SpeedPuzzling\Web\Services\OrganizationCollections\OrganizationCollectionHolders;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -30,6 +31,7 @@ readonly final class EditOrganizationHandler
         private ImageOptimizer $imageOptimizer,
         private CompetitionSlugGenerator $slugGenerator,
         private OrganizationCollectionHolders $organizationCollectionHolders,
+        private CollectionLibrarians $collectionLibrarians,
     ) {
     }
 
@@ -103,5 +105,7 @@ readonly final class EditOrganizationHandler
 
         // A holder who left the team hands the organization's collections on (organization-collections.md O15)
         $this->organizationCollectionHolders->afterTeamChange($organization);
+        // Whoever joined it is no librarian any more (O23)
+        $this->collectionLibrarians->teamChanged($organization);
     }
 }

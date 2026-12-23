@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Collections;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -66,6 +70,36 @@ final class CollectionFilterToolsTest extends WebTestCase
         $link = $crawler->filter('[data-testid="collection-filter-by-fields"]');
         self::assertCount(1, $link);
         self::assertSame('/en/my-data?tab=puzzles&collection=' . CollectionFixture::COLLECTION_PUBLIC, $link->attr('href'));
+    }
+
+    /**
+     * An organization's collection (organization-collections.md O3, O24): "Free now / Lent out" for everybody signed in, its
+     * holder has no tools of their own there.
+     */
+    public function testAnOrganizationsCollectionIsFilteredByWhatIsFreeNow(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => CollectionFixture::COLLECTION_PUBLIC]);
+        $database->executeStatement(
+            'INSERT INTO lent_puzzle (id, lent_at, puzzle_id, organization_id, current_holder_name) VALUES (:id, ' . TestClock::SQL_NOW . ", :puzzle, :org, 'Wombat Borrower')",
+            ['id' => Uuid::uuid7()->toString(), 'puzzle' => PuzzleFixture::PUZZLE_1000_05, 'org' => OrganizationFixture::ORGANIZATION_RIVERBEND],
+        );
+
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $crawler = $browser->request('GET', self::PAGE);
+            self::assertSame(
+                ['All', 'Free now', 'Lent out'],
+                $crawler->filter('[data-collection-filter-target="lentChip"]')->each(static fn (Crawler $chip): string => trim($crawler->filter('label[for="' . $chip->attr('id') . '"]')->text())),
+            );
+            self::assertSame([PuzzleFixture::PUZZLE_1000_05], $crawler->filter('[data-lent="1"]')->each(static fn (Crawler $card): string => (string) $card->attr('data-puzzle-id')));
+            self::assertSame('Solved by me', trim($crawler->filter('label[for="collection-solved-1"]')->text()));
+            self::assertCount(0, $crawler->filter('[data-testid="collection-filter-by-fields"], .collection-share-solved, [data-testid="collection-share-solved-hint"]'));
+        }
+
+        self::getClient()?->getCookieJar()->clear();
+        self::assertCount(0, $browser->request('GET', self::PAGE)->filter('[data-collection-filter-target="lentChip"]'));
     }
 
     public function testTheOwnersMainCollectionLinksToTheMainCollectionOfMyData(): void

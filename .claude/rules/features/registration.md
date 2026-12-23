@@ -58,12 +58,18 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 ## "Allow registration without an account" (`competition.registration_without_account`, off by default)
 
 - A request lives in `guest_registration`, outside `competition_participant`: nothing of the event reads it before the e-mailed
-  link is confirmed (24 hours). `ConfirmGuestRegistration` makes a `self_joined` participant without a player.
-- **The answer to the form is the same for every address** - new, registered, over a limit of people, suppressed. Never add a
-  text, a status or a flash that depends on what the address has here; it is said only by e-mail to that address.
+  link is confirmed (24 hours) - **an unconfirmed one holds no place and no wait**. `ConfirmGuestRegistration` makes a
+  `self_joined` participant without a player; from then on every rule of a person's own row holds (`RoundRegistrations`,
+  payments named in `releasedPayments`, the guests of `RoundRegistrationSequencesTest`). Removed by the organiser they may
+  register anew; the removed row, with its payment, stays the organiser's record - as with a player.
+- **The answer to the form is the same for every address** - new, registered, over the limit of people or of e-mails a day, suppressed. The
+  limit per address is therefore counted in the handler, after what was typed is checked, and silent. Never add a text, a status or a flash that depends on what the address has here; it is said only by e-mail to that address.
 - Before the confirmation an e-mail never repeats what was typed (`GuestRegistrationMailer`). The site writes to
   `guest_registration.email` only, never to `competition_participant.email` (the organiser may change that one).
 - Opening the link changes nothing; its page is private like a claim link (headers, `PrivateAddress`, `OnlineTokenRedactor`).
+  The database holds only the hash of its token: `GuestRegistrationLinks` makes the link again for every e-mail.
+- Whoever ends the registration themselves - by the link, or later by the account - leaves no address behind
+  (`GuestRegistrationAddress::forget()`); removed by the organiser it stays for the link's page until the address clean-up.
 - Connecting to an account: only the claim link, or the organiser. A verified account address is an offer, a name is a request.
 - Offered only at an event with a date: `erase-participant-emails` deletes the addresses 60 days after its last day.
 - `myspeedpuzzling:prune-guest-registrations` (hourly) deletes what nobody confirmed; the switch is not for use without it.

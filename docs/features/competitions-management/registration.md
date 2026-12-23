@@ -330,9 +330,15 @@ asked or kept (no IP address either).
 ### Data model: `guest_registration`
 
 `id`, `competition_id` (cascade), `participant_id` (null until confirmed, unique, cascade), `name`, `country`, `email`
-(canonical), `locale`, `token` (`OnlineToken`, unique), `round_ids` (jsonb) and `division_id` (what was asked for, cleared at
+(canonical), `locale`, `token_hash` (SHA-256, unique), `round_ids` (jsonb) and `division_id` (what was asked for, cleared at
 the confirmation), `requested_at` (when they last asked - the 24 hours count from it), `confirmed_at`. Not confirmed after 24 hours = the link is dead whether or not the row still
 exists; the cron deletes it.
+
+**The link's token is not stored.** Every e-mail about the registration carries the link, the last ones weeks after the first,
+so a random token would have to be kept readable. `GuestRegistrationLinks` makes it from the row's id and the site's secret
+(HMAC, 128 bits) and the database holds only its hash: a copy of the database opens nobody's registration. Confirming works
+once and for 24 hours; afterwards the same link manages the registration until it is cancelled or the addresses of the event
+are deleted. After a change of `APP_SECRET` the links sent before still open until the next e-mail about that registration.
 
 The confirmed participant is `self_joined`, without a player: every existing rule for a person's own row fits it. The address
 is also put on `competition_participant.email` (the organiser's column, erased with the others); **the site itself writes only
@@ -340,7 +346,8 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
 
 ### Nobody learns whether an address is registered
 
-- The form answers the same for a new, a waiting and a registered address, with one e-mail each time. The same address **and
+- The form answers the same for a new, a waiting and a registered address, with one e-mail each time - and without one the same
+  again: over the limits below, or after a complaint. A refusal there would tell that somebody asked for the address before. The same address **and
   name** registered at this event already gets "You are registered already" with their own link instead of a second row; another
   name on the same address is another person of the family.
 - The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver
@@ -349,9 +356,11 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
 
 ### Bots and floods
 
-In this order: honeypot (answered like a success), CSRF, the fields (a name with a web address in it is refused, a mistyped or
-mail-less domain is pointed out), Turnstile (`guest_registration` action, off without its keys), then the limits: 5 e-mails per
-address in 24 hours over the whole site, 30 per IP in 10 minutes, 600 per event in 10 minutes. The page of the link has the claim page's
+In this order: honeypot (answered like a success), CSRF, the fields (a name with a web address in it or one that begins like a
+spreadsheet formula is refused, a mistyped or mail-less domain is pointed out), Turnstile (`guest_registration` action, off
+without its keys), the limits of 30 per IP and 600 per event in 10 minutes, and in the handler, once the rounds are checked too,
+5 e-mails per address in 24 hours over the whole site - silent, and said on the page to everybody. Requests with one address at
+one event are handled one after another (`SerializedByLock`): a form sent twice makes one. The page of the link has the claim page's
 limits.
 
 ### Connecting it to an account
@@ -363,7 +372,8 @@ Never by itself and never by name:
   as …" with the same link.
 - A name picked from the list ("Is this you?", "This is me") that belongs to a guest is always a request to the organiser,
   whatever the event's claim policy: a stranger must not take over a place somebody confirmed.
-- Once connected the account manages it; the guest's link only says so. Disconnected again, the link works as before.
+- Once connected the account manages it; the guest's link only says so. Disconnected again, the link works as before. Payments,
+  places and waits come along by the rules of every claim ("What always holds").
 - A player who registered at the event already keeps one registration: what they chose on their own row moves to the one they
   connect ("What always holds"; the guests' steps are in `RoundRegistrationSequencesTest`).
 
@@ -371,8 +381,12 @@ Never by itself and never by name:
 
 `myspeedpuzzling:prune-guest-registrations` (hourly): not confirmed for 24 hours → deleted. `erase-participant-emails` (daily, exists) also
 deletes the guest registrations of events that ended more than 60 days ago; the participant's name stays with the results as everybody's.
-Cancelling deletes the row and the address at once; the participant row is soft-deleted like any own registration (a payment
-the organiser holds stays on record). Account deletion deletes the guest registrations of the account's rows.
+Whoever ends the registration - by the link, or by the account they connected it to - has the row and the address deleted at once
+(`GuestRegistrationAddress`); the participant row is soft-deleted like any own registration: the organiser still sees the name
+and when a payment was made. **Removed by the organiser** (or left with nothing when a round was deleted) the address stays until
+the event's addresses go, so the link can say what happened. They may register anew; the removed row stays the
+organiser's record with what was paid, as with a player (participants sheet, D10) - restoring it is theirs. The hourly clean-up deletes only requests nobody confirmed: they have no
+participant, so no place, payment, wait or result can be among them. Account deletion deletes the guest registrations of the account's rows.
 
 ## Import / export
 

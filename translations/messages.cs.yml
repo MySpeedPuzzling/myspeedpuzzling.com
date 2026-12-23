@@ -390,6 +390,12 @@ puzzle_result:
     gap_to_best: "Ztráta na osobní rekord"
     finished_photo: "Fotka složeného puzzle"
 
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Ty %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Obvyklý čas sólo: %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Nejrychlejší"
@@ -4796,6 +4802,9 @@ recap_progress:
   "pcs": "dílků"
   "price_not_disclosed": "Cena neuvedena"
   "reserved": "REZERVOVÁNO"
+  "reserved_label": "Rezervováno"
+  "swap_too": "I výměna"
+  "new_seller": "Nový prodejce"
   "result": "Celkem 1 výsledek"
   "results": "Celkem %count% výsledků"
   "search_placeholder": "Název puzzle, EAN..."
@@ -11915,6 +11924,7 @@ compete:
         title: "Váš výsledek"
         close: "Zavřít"
         to_lounge: "Do salonku"
+        join_talk: "Přidat se k povídání"
         place_so_far: "Zatím %place%. místo"
         place: "%place%. místo"
         final: "Konečný"
@@ -26481,3 +26491,30 @@ two_factor:
         new_codes: "Vytvořit nové záložní kódy"
         turn_off: "Vypnout"
         another_app: "Nastavit jinou ověřovací aplikaci"
+members_only:
+    prediction:
+        title: "Tvůj čas na tohle puzzle"
+        text: "Členové ho vidí, ještě než začnou"
+    puzzle_times:
+        title: "Jak si stojíš"
+        text: "Časy všech v jednom grafu, ten tvůj je zvýrazněný."
+    own_tries:
+        title: "Tvůj pokrok na tomhle puzzle"
+        text: "Členové vidí všechny své pokusy v jednom grafu"
+    result_tries:
+        title: "Všechny pokusy v jednom grafu"
+        text: "Členové vidí, jak se časy měnily"
+    average_time:
+        title: "Průměrný čas měsíc po měsíci"
+        text: "Podívej se, jestli se časy zlepšují."
+    event_times:
+        title: "Jak si puzzleři stojí"
+        text: "Časy všech v jednom grafu."
+    comparison_charts:
+        title: "Vedle sebe, v grafech"
+    puzzle_insights:
+        title: "Jaké je tohle puzzle"
+        text: "Členové vidí, jak je těžké a proč"
+    stopwatch_rank:
+        title: "Tvoje pořadí už při skládání"
+        text: "Členové vidí, čí čas je další na řadě"

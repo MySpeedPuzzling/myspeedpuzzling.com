@@ -69,9 +69,11 @@ Both are single-action POST controllers that dispatch the command and return a T
 ### Marketplace Listing Card
 
 Reserved items show:
-- Semi-transparent overlay on the puzzle image
-- "RESERVED" badge (Bootstrap `badge bg-warning`) in the top corner
-- Item is still visible and clickable, but clearly marked
+- The puzzle's picture grey and pale; the heart and the difficulty on it keep their colour
+- "Reserved" above the price
+- For the seller, when it is kept for somebody named: that person's name under the facts, a link to write to them
+- For the buyer it is kept for, with an event to pick it up at: the dark badge "Reserved for you · event · date" instead
+- Item is still visible and clickable; everybody can still write to the seller, only the buyer it is kept for can tick it
 
 ### Seller's Own List
 
@@ -108,7 +110,7 @@ Modify existing:
 ```
 templates/sell-swap/detail.html.twig          # Show reserved badge on items
 templates/sell-swap/_stream.html.twig         # Turbo stream for reserve/unreserve
-templates/marketplace/_listing_card.html.twig # Reserved badge overlay
+templates/marketplace/_listing_card.html.twig # "Reserved" above the price
 ```
 
 ## Testing

@@ -62,3 +62,30 @@ a second paid subscription or a pending purchase shows as a notice (`membership/
 Styles: `assets/styles/_membership.scss` - icons in coral on a soft coral background (one colour, not one per group), benefit groups as cards with a shadow. Texts: `membership.hero|highlights_list|highlights|benefits|shortcuts|
 free_forever|closing|plans|faq|sticky|expired_info`. "Where does the money go?" tells Jan and Simona's story - their
 words, keep it that way.
+
+## How a lock looks
+
+Where a feature is missing for somebody without a membership stands "a look through the glass" (Jan 2026-12-23): a blurred made-up
+shape, words under it that say what members get, one way on. One template draws all of them:
+
+```twig
+{{ include('members_only/_glass.html.twig', {feature: 'puzzle_times', size: 'tall', testid: '…'}, with_context = false) }}
+```
+
+- **It takes no data.** The page names a `Value\MembersOnlyFeature`; its words and shape come from the enum. Behind the glass is never
+  anybody's data and never a word or a number, not even a made-up one: blurred text is still in the page's source, and Google once showed
+  such numbers as facts about every puzzle. The shape (`_preview.html.twig`) is drawn in `_members-only.scss`, is `aria-hidden` and
+  stands in `data-nosnippet`. A query for the real thing does not run for somebody without a membership.
+- `tall` = centred words and a button, **one per page**; `low` = one line, the whole card is the button. `bare` inside a card (no cards in
+  cards), `in_modal` where the page may stand in a modal (a link, no modal over a modal).
+- `_action.html.twig` is the only part that asks who is looking: the web opens `#membersExclusiveModal` ("Try it free for 10 days"
+  while the trial is there to have, else "See membership"), an app that sells goes to the membership page, an app that does not says
+  "What members get" and offers nothing. The trial never starts right on the lock: it can be used once.
+- A row or a word gets the small tag instead (`_tag.html.twig`: a tiny padlock + "Members"), without a preview.
+- A new lock = a case in `MembersOnlyFeature` + `members_only.<feature>.title` / `.text` in all 6 locales. The padlock means "for members"
+  only, never "private".
+- Locks that say the player's own real count in plain text (the Insights page, the lines on the statistics page, "N wait for you") stay as they
+  are, and so do forms and actions, which have nothing to show.
+
+`MembersOnlyCanaryTest` pins it: the shape is empty of text and the same for everybody, every include passes literals only, no other
+template blurs a lock by hand, and members' values do not reach the pages of others.

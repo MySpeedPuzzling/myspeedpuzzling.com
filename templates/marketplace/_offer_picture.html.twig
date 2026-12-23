@@ -1,0 +1,23 @@
+{#
+    The puzzle's picture on an offer, in its own shape: the heart on the top corner when the viewer wishes for it, the
+    difficulty on the bottom one. Reserved = the picture alone turns grey and pale, the two corners keep their colour.
+
+    Variables:
+    - image (null|string), ratio (null|float), name (string)
+    - reserved (bool, optional), wished (bool, optional)
+    - difficulty (optional): the variables of _difficulty_corner.html.twig, left out = no corner (members only)
+#}
+<span class="offer-picture">
+    <span class="diff-corner-host">
+        {{ lazy_puzzle_image(image, 'puzzle_small', name, 999, 84, reserved|default(false) ? 'grayscale' : '', 84, ratio, shaped: true) }}
+        {% if wished|default(false) %}
+            <span class="offer-heart" title="{{ 'marketplace.on_your_wishlist'|trans }}" data-testid="listing-wished">
+                {{- own_icon('wish', 'on') -}}
+                <span class="visually-hidden">{{ 'marketplace.on_your_wishlist'|trans }}</span>
+            </span>
+        {% endif %}
+        {% if difficulty|default(null) is not null %}
+            {{ include('_difficulty_corner.html.twig', difficulty, with_context = false) }}
+        {% endif %}
+    </span>
+</span>

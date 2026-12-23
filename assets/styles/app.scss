@@ -49,6 +49,9 @@
 @import 'reboot';
 @import 'components';
 
+// Our own icon set (docs/design-system/icons.md)
+@import 'own-icons';
+
 // User custom styles
 @import 'user';
 
@@ -57,6 +60,8 @@
 @import 'guides';
 @import 'onboarding';
 @import 'membership';
+// Members-only locks (docs/features/membership-page.md "How a lock looks")
+@import 'members-only';
 @import 'gift-voucher';
 @import 'app-page';
 @import 'profile-completion';
@@ -79,6 +84,8 @@
 @import 'site-search';
 // The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
 @import 'puzzle-search';
+// A puzzle in a list: the picture with its discs, the name, the facts
+@import 'puzzle-row';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
 @import 'popular-puzzles';
 @import 'players';
@@ -98,6 +105,9 @@
 @import 'marketplace-events-picker';
 
 @import 'marketplace-events-listing';
+
+// An offer's card on the marketplace (docs/features/marketplace/01-marketplace.md)
+@import 'offer-card';
 
 // Organiser-written sections of event pages (docs/features/competitions-management/public-page.md)
 @import 'page-sections';

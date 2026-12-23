@@ -213,7 +213,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
 - [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
-- [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
+- [x] The window after Done: "Join the talk" / "Go to the lounge" row (part F, 2026-12-23)
+- [ ] "Join the talk" on real phones: iPhone (Safari + app: the tap unlocks the sound, the microphone prompt in the lounge), Android app
 - [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
 - [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
   Back on Android and the back swipe in the iOS app, 390 px and desktop in light and dark mode
@@ -3014,6 +3015,16 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 - [ ] Measure after a few weeks: Players visitors per day against the 53 baseline (Tempo), Favorite/Compare started
       from the card, the share of new sign-ups with a country.
 - [ ] Remove the "New" badges from the menu and footer Players links once the page is not new any more.
+
+## Marketplace card (`docs/features/marketplace/01-marketplace.md` "Listing Card Content")
+
+- [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
+      settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the
+      chosen one - clear the text when a currency is chosen, then one order everywhere.
+- [ ] The reserve / remove reservation streams answer under `/en/…` only: on a page in another language the card comes back in
+      English (words, price, date) and without the viewer's heart until reload.
+- [ ] "Not packed yet · …" between the two halves under an event is as wide as one card on a computer instead of the whole row
+      (`.row-cols-*` wins over `.col-12`).
 
 ## Marketplace at events (`docs/features/marketplace/11-events.md`)
 

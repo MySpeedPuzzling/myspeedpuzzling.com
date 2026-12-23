@@ -386,6 +386,12 @@
   "change_to_previous": "Écart avec la tentative précédente"
   "gap_to_best": "Écart avec le meilleur temps personnel"
   "finished_photo": "Photo du puzzle terminé"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Toi %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Temps habituel en solo : %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Plus rapide"
@@ -4787,6 +4793,9 @@ competition_referees:
   "pcs": "pièces"
   "price_not_disclosed": "Prix non défini"
   "reserved": "RÉSERVÉ"
+  "reserved_label": "Réservé"
+  "swap_too": "Échange possible"
+  "new_seller": "Nouveau vendeur"
   "result": "Total 1 résultat"
   "results": "Total %count% résultats"
   "search_placeholder": "Nom du puzzle, EAN..."
@@ -11911,6 +11920,7 @@ compete:
         title: "Votre résultat"
         close: "Fermer"
         to_lounge: "Aller au salon"
+        join_talk: "Rejoindre la discussion"
         place_so_far: "%place%e place pour l'instant"
         place: "%place%e place"
         final: "Définitif"
@@ -22116,7 +22126,7 @@ community_today:
     "usual": "%count% · d'habitude %usual% par semaine"
     "usual_under_one": "%count% · d'habitude moins de 1 par semaine"
   "move":
-    "new": "Nouveau"
+    "new": "Nouv."
     "week":
       "up": "Monte de %count% place par rapport à la semaine d'avant|Monte de %count% places par rapport à la semaine d'avant"
       "down": "Descend de %count% place par rapport à la semaine d'avant|Descend de %count% places par rapport à la semaine d'avant"
@@ -26477,3 +26487,30 @@ two_factor:
         new_codes: "Créer de nouveaux codes de secours"
         turn_off: "Désactiver"
         another_app: "Configurer une autre application d'authentification"
+members_only:
+    prediction:
+        title: "Ton temps pour ce puzzle"
+        text: "Les membres le voient avant de commencer"
+    puzzle_times:
+        title: "Où tu te situes"
+        text: "Les temps de tout le monde dans un graphique, avec le tien mis en évidence."
+    own_tries:
+        title: "Ta progression sur ce puzzle"
+        text: "Les membres voient tous leurs essais dans un graphique"
+    result_tries:
+        title: "Tous les essais dans un graphique"
+        text: "Les membres voient comment les temps ont évolué"
+    average_time:
+        title: "Temps moyen, mois par mois"
+        text: "Regarde si les temps s’améliorent."
+    event_times:
+        title: "Où se situent les puzzleurs"
+        text: "Les temps de tout le monde dans un graphique."
+    comparison_charts:
+        title: "Côte à côte, en graphiques"
+    puzzle_insights:
+        title: "Ce puzzle, facile ou difficile ?"
+        text: "Les membres voient sa difficulté, et pourquoi"
+    stopwatch_rank:
+        title: "Ta place pendant que tu puzzles"
+        text: "Les membres voient à qui est le prochain temps"

@@ -24,6 +24,8 @@ import {
     pageOf,
     sessionCameras,
     STALE_CAMERAS_MS,
+    TALK_ATTRIBUTE,
+    TALK_EVENT,
     tileSources,
     TILES_REFRESH_MS,
     voiceView,
@@ -115,6 +117,12 @@ function fakeElement(doc, tag) {
         addEventListener: (type, fn) => { listeners[type] = fn; },
         click() {
             listeners.click?.();
+        },
+        // An event of another panel on this element ("Join the talk" of the result window: TALK_EVENT on the card)
+        dispatchEvent(event) {
+            listeners[event.type]?.(event);
+
+            return true;
         },
         submit() {
             listeners.submit?.({ preventDefault: () => {} });
@@ -734,6 +742,61 @@ const scenarios = {
         assert.deepEqual(video.last(), { voices: ['h:*'], hear: true, speak: false }, 'muted by a host: the microphone closes');
         assert.equal(element.find(byClass('compete-lounge__mic')).getAttribute('aria-pressed'), 'false');
         panel.unmount();
+    },
+
+    '"Join the talk" (the result window): the card offers it only while the Microphone button would open the microphone': async () => {
+        const offered = async (options) => {
+            const setup = await mounted(options);
+            const card = setup.element.find(byClass('compete-lounge'));
+            const value = card.getAttribute(TALK_ATTRIBUTE);
+            setup.panel.unmount();
+
+            return value;
+        };
+        const down = { inHall: false, unreachable: true, micOn: false, micError: null, hearing: 0, audioBlocked: false };
+
+        assert.equal(await offered({ venues: [venue()] }), '1', 'free: one tap opens it');
+        assert.equal(await offered({ venues: [venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] })] }), '', 'already speaking');
+        assert.equal(await offered({ venues: [venue({ handsForced: true })] }), '', 'Hands only: a hand, no microphone');
+        assert.equal(await offered({ venues: [venue({ hand: 2 })] }), '', 'in line');
+        assert.equal(await offered({ venues: [venue({ refused: 'still_solving' })] }), '', 'still solving: never');
+        assert.equal(await offered({ venues: [venue({ refused: 'taken_out' })] }), '', 'taken out');
+        assert.equal(await offered({ venues: [venue({ refused: 'closed' })] }), '', 'closed');
+        assert.equal(await offered({ venues: [venue({ video: false })] }), '', 'no video today: the chat only');
+        assert.equal(await offered({ venues: [venue()], video: fakeVideo({ status: down }) }), '', 'the video can not be reached');
+        assert.equal(await offered({ venues: [venue()], video: fakeVideo({ status: { ...down, unreachable: false, micError: 'NotAllowedError', inHall: true } }) }), '', 'the browser refused the microphone: Try again is in the lounge');
+        assert.equal(await offered({ venues: ['offline'] }), '', 'nothing read yet');
+    },
+
+    '"Join the talk" opens the microphone - never closes it - and a tap while a request is on its way opens it right after': async () => {
+        const free = await mounted({ venues: [venue({ cameraAsItWas: false })] });
+        const card = free.element.find(byClass('compete-lounge'));
+        card.dispatchEvent({ type: TALK_EVENT });
+        await flush();
+        assert.deepEqual(free.log.voice, ['open'], 'the same ask as the Microphone button');
+        free.panel.unmount();
+
+        const talking = await mounted({ venues: [venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME], cameraAsItWas: false })] });
+        talking.element.find(byClass('compete-lounge')).dispatchEvent({ type: TALK_EVENT });
+        await flush();
+        assert.deepEqual(talking.log.voice, [], 'already on: never a "stop"');
+        talking.panel.unmount();
+
+        const refused = await mounted({ venues: [venue({ refused: 'still_solving', cameraAsItWas: false })] });
+        refused.element.find(byClass('compete-lounge')).dispatchEvent({ type: TALK_EVENT });
+        await flush();
+        assert.deepEqual(refused.log.voice, [], 'the lounge decides at the tap: still solving asks nothing');
+        refused.panel.unmount();
+
+        // The person's camera request is on its way (busy) when the tap comes: the microphone follows it
+        const busy = await mounted({ venues: [venue({ cameraAsItWas: false })] });
+        busy.element.find(byClass('compete-lounge__camera')).click();
+        busy.element.find(byClass('compete-lounge')).dispatchEvent({ type: TALK_EVENT });
+        assert.deepEqual(busy.log.voice, [], 'not while the camera request is on its way');
+        await flush();
+        assert.deepEqual(busy.log.camera, ['on']);
+        assert.deepEqual(busy.log.voice, ['open'], 'asked the moment it is over');
+        busy.panel.unmount();
     },
 
     'who stays at their result while the next round is about to start: the microphone closes, the button is off and nothing says "you can speak"': async () => {

@@ -1,0 +1,30 @@
+{#
+    What an offer costs, on the right of the puzzle's name. A price stands alone - it says "for sale" by itself; swap only
+    and free keep their badge in its place. With "Reserved" above it when the offer is taken.
+
+    Variables:
+    - listing_type (string): sell, swap, both, free
+    - price (null|float)
+    - currency (null|string): the seller's choice in the list settings
+    - custom_currency (null|string): what the seller typed - text of a person, so it is only ever printed escaped. It goes
+      before the choice, as it always has on the marketplace (docs/TODO.md "Marketplace card")
+    - swap_label, free_label (string): the badges' words, translated
+    - reserved (bool, optional)
+#}
+{# The choices of EditSellSwapListSettingsFormType; anything else is text #}
+{% set known_currency = custom_currency is null and currency in ['USD', 'EUR', 'GBP', 'CZK', 'PLN'] %}
+<span class="offer-price">
+    {%- if reserved|default(false) %}<span class="offer-reserved" data-testid="listing-reserved">{{ 'marketplace.reserved_label'|trans }}</span>{% endif -%}
+    {%- if listing_type == 'swap' -%}
+        <span class="badge bg-info" data-testid="listing-type">{{ swap_label }}</span>
+    {%- elseif listing_type == 'free' -%}
+        <span class="badge bg-danger" data-testid="listing-type">{{ free_label }}</span>
+    {%- elseif price is null or price <= 0 -%}
+        <small class="offer-price-unknown" data-testid="listing-price">{{ 'marketplace.price_not_disclosed'|trans }}</small>
+    {%- else -%}
+        {%- set digits = {fraction_digit: price == price|round ? 0 : 2} -%}
+        <span class="offer-amount" data-testid="listing-price">
+            {{- known_currency ? price|format_currency(currency, digits, app.request.locale) : (price|format_number(digits, locale=app.request.locale) ~ ' ' ~ (custom_currency ?? currency ?? ''))|trim -}}
+        </span>
+    {%- endif -%}
+</span>

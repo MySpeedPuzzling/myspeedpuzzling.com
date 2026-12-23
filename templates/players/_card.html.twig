@@ -31,7 +31,7 @@
         </div>
         <div>
             <dt>{{ 'players.card.last_solve'|trans }}</dt>
-            <dd>{% if card.lastSolvedAt is null %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{% else %}{{ card.lastSolvedAt|ago }}{% endif %}</dd>
+            <dd>{% if card.lastSolvedAt is null %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{% else %}{{ include('home_feed/_when.html.twig', {at: card.lastSolvedAt, month_in_another_year: true}, with_context = false) }}{% endif %}</dd>
         </div>
     </dl>
 

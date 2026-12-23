@@ -77,7 +77,7 @@
                                 </td>
                                 <td>
                                     {% if item.fromPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.fromPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.fromPlayerId}) }}"{{ player_card(item.fromPlayerId, hidden: item.fromPlayerIsPrivate) }}>
                                             {{ item.fromPlayerName }}
                                         </a>
                                     {% elseif item.fromPlayerName %}
@@ -88,7 +88,7 @@
                                 </td>
                                 <td>
                                     {% if item.toPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.toPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.toPlayerId}) }}"{{ player_card(item.toPlayerId, hidden: item.toPlayerIsPrivate) }}>
                                             {{ item.toPlayerName }}
                                         </a>
                                     {% elseif item.toPlayerName %}
@@ -99,7 +99,7 @@
                                 </td>
                                 <td>
                                     {% if item.ownerPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.ownerPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.ownerPlayerId}) }}"{{ player_card(item.ownerPlayerId, hidden: item.ownerPlayerIsPrivate) }}>
                                             {{ item.ownerPlayerName }}
                                         </a>
                                     {% elseif item.ownerPlayerName %}

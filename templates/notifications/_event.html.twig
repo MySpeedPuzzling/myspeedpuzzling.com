@@ -24,7 +24,7 @@
 {#- A puzzler in a sentence: a link to a profile the reader may see -#}
 {%- macro person(id, name, linked = true) -%}
     {%- if id is not null and linked -%}
-        <a class="ntf-person" href="{{ path('player_profile', {playerId: id}) }}">{{ name }}</a>
+        <a class="ntf-person" href="{{ path('player_profile', {playerId: id}) }}"{{ player_card(id, hidden: not linked) }}>{{ name }}</a>
     {%- else -%}
         <b>{{ name }}</b>
     {%- endif -%}

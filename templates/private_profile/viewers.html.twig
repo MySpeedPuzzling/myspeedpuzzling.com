@@ -77,7 +77,7 @@
                         {% if viewer.isPrivate %}
                             <span class="fw-bold" data-testid="private-profile-viewer-masked">{{ 'secret_puzzler_name'|trans }}</span>
                         {% else %}
-                            <a class="fw-bold" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ player_display_name(viewer.playerName, viewer.playerCode) }}</a>
+                            <a class="fw-bold" href="{{ path('player_profile', {playerId: viewer.playerId}) }}"{{ player_card(viewer.playerId, hidden: viewer.isPrivate) }}>{{ player_display_name(viewer.playerName, viewer.playerCode) }}</a>
                         {% endif %}
                         <code class="ms-1">#{{ viewer.playerCode|upper }}</code>
                         {% if viewer.playerCountry is not null %}

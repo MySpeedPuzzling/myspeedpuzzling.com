@@ -147,7 +147,7 @@
             <p class="small mb-2" data-artist-maintainers>
                 <span class="text-muted">{{ 'artists.detail.on_msp'|trans }}</span>
                 {% for maintainer in maintainers %}
-                    <a href="{{ path('player_profile', {playerId: maintainer.playerId}) }}" data-artist-maintainer="{{ maintainer.playerId }}">
+                    <a href="{{ path('player_profile', {playerId: maintainer.playerId}) }}"{{ player_card(maintainer.playerId, hidden: false) }} data-artist-maintainer="{{ maintainer.playerId }}">
                         {%- if maintainer.country is not null %}<span class="fi fi-{{ maintainer.country.name }} me-1" aria-hidden="true"></span>{% endif -%}
                         {{ player_display_name(maintainer.name, maintainer.code) -}}
                     </a>{{ not loop.last ? ',' }}

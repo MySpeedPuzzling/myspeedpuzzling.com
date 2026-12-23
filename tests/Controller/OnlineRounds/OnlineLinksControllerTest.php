@@ -224,6 +224,16 @@ final class OnlineLinksControllerTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
 
+        // The player card opens for a proven link only, not for a name somebody picked from the list
+        foreach (['claim' => null, 'organiser' => '/en/puzzler-card/' . PlayerFixture::PLAYER_REGULAR] as $via => $card) {
+            $this->connection($browser)->executeStatement(
+                'UPDATE competition_participant SET connected_via = :via, online_link_confirmed_at = NULL WHERE id = :id',
+                ['via' => $via, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+            );
+            $link = $this->row($browser->request('GET', self::LINKS), OnlineRoundsFixture::PARTICIPANT_CONNECTED)->filter('[data-online-link-profile] a');
+            self::assertSame($card, $link->attr('data-player-card'), $via);
+        }
+
         $crawler = $browser->request('GET', self::LINKS);
         $profile = $this->row($crawler, OnlineRoundsFixture::PARTICIPANT_CONNECTED)->filter('[data-online-link-profile]');
         self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME . ' #PLAYER1', $profile->text());

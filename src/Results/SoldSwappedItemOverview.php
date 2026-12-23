@@ -23,6 +23,8 @@ readonly final class SoldSwappedItemOverview
         public null|string $buyerPlayerId,
         public null|string $buyerPlayerName,
         public null|string $buyerPlayerCode,
+        // Named to the seller all the same - only their profile and player card are closed
+        public bool $buyerPlayerIsPrivate,
         public null|string $buyerName,
         public DateTimeImmutable $soldAt,
     ) {

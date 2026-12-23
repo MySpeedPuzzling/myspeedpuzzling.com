@@ -19,7 +19,7 @@
             <ul class="list-unstyled mb-0">
                 {%- for winner in giveaway.winners %}
                 <li class="d-flex flex-wrap gap-2 align-items-baseline py-1 border-top" data-online-giveaway-winner>
-                    <span class="fw-semibold text-break">{% if winner.playerId is not null %}<a href="{{ path('player_profile', {playerId: winner.playerId}) }}">{{ winner.name }}</a>{% else %}{{ winner.name }}{% endif %}</span>
+                    <span class="fw-semibold text-break">{% if winner.playerId is not null %}<a href="{{ path('player_profile', {playerId: winner.playerId}) }}"{{ player_card(winner.playerId, hidden: not winner.opensPlayerCard) }}>{{ winner.name }}</a>{% else %}{{ winner.name }}{% endif %}</span>
                     <span class="text-muted small text-break">{% if winner.prize is not null %}{{ winner.prize }}{% else %}{{ 'online_giveaways.public.choosing'|trans }}{% endif %}</span>
                 </li>
                 {%- endfor %}

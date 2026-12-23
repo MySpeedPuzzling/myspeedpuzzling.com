@@ -17,7 +17,7 @@
                 {%- if not row.player.visible -%}
                     {{- 'participants_sheet_core.people.profile_hidden'|trans -}}
                 {%- else -%}
-                    <a href="{{ row.player.profileUrl }}">{{ player_display_name(row.player.name, row.player.code) }}</a>{% if row.player.code %} #{{ row.player.code|upper }}{% endif -%}
+                    <a href="{{ row.player.profileUrl }}"{{ player_card(row.player.id, hidden: not row.opensPlayerCard) }}>{{ player_display_name(row.player.name, row.player.code) }}</a>{% if row.player.code %} #{{ row.player.code|upper }}{% endif -%}
                 {%- endif -%}
             </span>
         {% endif %}

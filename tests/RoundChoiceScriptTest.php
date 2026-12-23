@@ -44,6 +44,19 @@ final class RoundChoiceScriptTest extends TestCase
         self::assertSame(['bar' => '1 waitlist · You give up: Evening 1', 'question' => 'You paid for Evening 1.'], $facts['without']);
     }
 
+    /**
+     * Without an account: the bar and the red button say it before the server asks (its test: GuestRegistrationControllerTest)
+     */
+    public function testWithoutARoundTheRegistrationEndsAndTheButtonSaysSo(): void
+    {
+        ['ends' => $facts, 'adds' => $adds] = $this->scenarios(['ends', 'adds']);
+
+        self::assertSame(['bar' => 'Tick the rounds.', 'button' => 'Save', 'red' => false, 'yes' => false, 'asks' => false], $facts['start']);
+        self::assertSame(['bar' => 'Without a round it ends.', 'button' => 'Cancel my registration', 'red' => true, 'yes' => true, 'asks' => false], $facts['none']);
+        self::assertSame(['bar' => '1 place · You give up: Evening 1', 'button' => 'Save', 'red' => false, 'yes' => false, 'asks' => false], $facts['another']);
+        self::assertSame(['start' => 'Tick the rounds.', 'ticked' => 'You are asking for: 1 place'], $adds);
+    }
+
     public function testARoundBeingGivenUpStaysInSightUnderEveryPlace(): void
     {
         ['places' => $facts] = $this->scenarios(['places']);

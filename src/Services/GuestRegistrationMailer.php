@@ -25,6 +25,7 @@ readonly final class GuestRegistrationMailer
         private TranslatorInterface $translator,
         private GuestRegistrationLinks $links,
         private CompetitionRoundRepository $roundRepository,
+        private CompetitionDetailUrl $competitionDetailUrl,
     ) {
     }
 
@@ -63,6 +64,7 @@ readonly final class GuestRegistrationMailer
                 'locale' => $locale,
                 'eventName' => $registration->competition->name,
                 'linkUrl' => $this->links->of($registration, $locale),
+                'eventUrl' => $this->competitionDetailUrl->absoluteOf($registration->competition->id->toString(), $locale),
                 ...$context,
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

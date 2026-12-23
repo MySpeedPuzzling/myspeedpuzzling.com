@@ -20,8 +20,6 @@ use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
-use SpeedPuzzling\Web\Value\CountryCode;
-use SpeedPuzzling\Web\Value\GuestName;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -29,8 +27,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
- * ChooseRegistrationRoundsHandler for somebody without an account, and their name and country. The last round given back
- * cancels the registration (CancelGuestRegistration).
+ * ChooseRegistrationRoundsHandler for somebody without an account. The last round given back cancels the registration
+ * (CancelGuestRegistration) - only on an explicit yes. The name is RenameGuestRegistration's: one the organiser wrote must
+ * never stand in the way of a round.
  */
 #[AsMessageHandler]
 readonly final class ChangeGuestRegistrationHandler
@@ -48,15 +47,13 @@ readonly final class ChangeGuestRegistrationHandler
     }
 
     /**
-     * @return null|RoundChoicePlan null = only the name or country
-     *
      * @throws CompetitionNotFound
      * @throws GuestRegistrationNotFound
      * @throws GuestRegistrationRefused
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
      */
-    public function __invoke(ChangeGuestRegistration $message): null|RoundChoicePlan
+    public function __invoke(ChangeGuestRegistration $message): RoundChoicePlan
     {
         if ($this->isCompetitionPubliclyVisible->check($message->competitionId) === false) {
             throw new CompetitionNotFound();
@@ -70,48 +67,37 @@ readonly final class ChangeGuestRegistrationHandler
         }
 
         $participant = $this->access->participantToChange($registration);
-        $name = GuestName::read($message->name) ?? throw new GuestRegistrationRefused(GuestRegistrationRefusal::NameInvalid);
-        $country = CountryCode::fromCode($message->country)?->name;
         $now = $this->clock->now();
-        $plan = null;
 
-        if ($message->addRoundIds !== [] || $message->cancelRoundIds !== []) {
-            if ($competition->takesRegistrationsByRound() === false) {
-                throw new RoundRegistrationRefused(RoundRegistrationRefusal::NotByRound);
+        if ($competition->takesRegistrationsByRound() === false) {
+            throw new RoundRegistrationRefused(RoundRegistrationRefusal::NotByRound);
+        }
+
+        $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasedPayments);
+
+        if ($plan->leavesNothing()) {
+            if ($message->mayEnd === false) {
+                throw new GuestRegistrationRefused(GuestRegistrationRefusal::EndsRegistration);
             }
 
-            $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasedPayments);
+            $this->messageBus->dispatch(new CancelGuestRegistration($message->competitionId, $message->registrationId, $message->releasedPayments));
 
-            if ($plan->leavesNothing()) {
-                $this->messageBus->dispatch(new CancelGuestRegistration($message->competitionId, $message->registrationId, $message->releasedPayments));
-
-                return $plan;
-            }
+            return $plan;
         }
 
         // Everything is decided - from here on, the writes
-        $renamed = $participant->name !== $name || $participant->country !== $country;
+        $wasGoing = $participant->isGoing();
+        $this->roundRegistrations->apply($participant, $plan, $now);
 
-        if ($renamed) {
-            $participant->updateName($name);
-            $participant->updateCountry($country);
-            $registration->rename($name, $country);
+        if ($wasGoing === false) {
+            $this->onlinePersonalLinks->giveGuestLink($participant, $now);
         }
 
-        if ($plan !== null) {
-            $wasGoing = $participant->isGoing();
-            $this->roundRegistrations->apply($participant, $plan, $now);
-
-            if ($wasGoing === false) {
-                $this->onlinePersonalLinks->giveGuestLink($participant, $now);
-            }
-
-            if ($plan->added !== []) {
-                $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant), $registration);
-            }
+        if ($plan->added !== []) {
+            $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant), $registration);
         }
 
-        if ($renamed || ($plan !== null && ($plan->placed() !== [] || $plan->cancelledRoundIds !== []))) {
+        if ($plan->placed() !== [] || $plan->cancelledRoundIds !== []) {
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
         }
 

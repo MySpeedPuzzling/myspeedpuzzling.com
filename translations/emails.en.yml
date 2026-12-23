@@ -167,13 +167,13 @@ moderator_invitation:
 guest_registration:
     confirm:
         subject: "Confirm your registration for %event%"
-        preheader: "One click and your place counts."
+        preheader: "Open the page and press Confirm - then your place counts."
         title: "Confirm your registration"
         content: "<p>Somebody - hopefully you - asked to register for <strong>%event%</strong> with this e-mail address.</p>"
         rounds: "The rounds chosen:"
-        button: "Confirm my registration"
-        until_then: "You hold no place yet: it counts from the moment you confirm. The link works for %hours% hours; later it lets you change or cancel the registration."
-        not_you: "Was this not you? Ignore this e-mail - nobody is registered, and we delete the address within about a day."
+        button: "Open and confirm"
+        until_then: "Confirm within %hours% hours. After that, the same link lets you change or cancel."
+        not_you: "Was this not you? Ignore this e-mail - nobody is registered, and the request is deleted within about a day."
     already:
         subject: "You are registered for %event% already"
         preheader: "Your link to see, change or cancel your registration."
@@ -182,6 +182,7 @@ guest_registration:
         button: "See or change my registration"
         not_you: "Was this not you? Then you do not have to do anything."
     privacy: "How we handle your data: <a href=\"%privacyUrl%\">our privacy policy</a>."
+    keep: "Keep this e-mail: its button lets you change or cancel."
 
 competition_registration:
     entry_fee: "Entry fee (set by the organiser):"

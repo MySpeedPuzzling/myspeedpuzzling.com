@@ -31,6 +31,18 @@
             <p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>
         {% endif %}
 
+        {# They registered here without their account: connecting comes before the button that would register them once more #}
+        {% set own_guests = registration.isRegistered ? [] : registration.ownGuestRegistrations %}
+        {% for own in own_guests %}
+            <div class="alert alert-info small py-2 mb-2 gr-own" data-own-guest-registration>
+                <p class="mb-2">{{ 'guest_registration.card.yours'|trans({'%name%': own.name}) }}</p>
+                <a href="{{ path('participant_claim', {token: own.claimToken}) }}" class="btn btn-sm btn-primary">{{ 'guest_registration.connect.button'|trans }}</a>
+            </div>
+        {% endfor %}
+        {% if own_guests is not empty and registration.isOpen and (registration.choice is null or registration.choice.offeredCount > 0) %}
+            <p class="small text-muted mb-1" data-own-guest-else>{{ 'guest_registration.card.somebody_else'|trans }}</p>
+        {% endif %}
+
         {% if registration.choice %}
             {{ include('_event_registration_rounds.html.twig', {competition_id: competition_id, attendance: attendance, registration: registration, choice: registration.choice}, with_context: false) }}
         {% elseif registration.isRegistered %}
@@ -97,7 +109,7 @@
             {% if registration.closesAt %}
                 <p class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
             {% endif %}
-            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ registration.isFull ? 'btn-warning' : 'btn-primary' }}" data-registration-action>
+            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ own_guests is not empty ? 'btn-outline-secondary' : (registration.isFull ? 'btn-warning' : 'btn-primary') }}" data-registration-action>
                 {% if registration.isFull %}
                     <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.card.join_waitlist'|trans }}
                 {% else %}
@@ -121,19 +133,8 @@
             {% endif %}
         {% endif %}
 
-        {% if registration.withoutAccount and not registration.isRegistered %}
-            {% if app.user is null %}
-                {% if registration.isOpen and (registration.choice is null or registration.choice.offeredCount > 0) %}
-                    <p class="small text-muted mt-2 mb-0">{{ 'guest_registration.card.no_account'|trans }} <a href="{{ path('guest_registration', {competitionId: competition_id}) }}" data-guest-registration>{{ 'guest_registration.card.register'|trans }}</a></p>
-                {% endif %}
-            {% else %}
-                {% for own in registration.ownGuestRegistrations %}
-                    <div class="border rounded p-2 small mt-2" data-own-guest-registration>
-                        <p class="mb-2">{{ 'guest_registration.card.yours'|trans({'%name%': own.name}) }}</p>
-                        <a href="{{ path('participant_claim', {token: own.claimToken}) }}" class="btn btn-sm btn-primary">{{ 'guest_registration.connect.button'|trans }}</a>
-                    </div>
-                {% endfor %}
-            {% endif %}
+        {% if registration.withoutAccount and app.user is null and registration.isOpen and (registration.choice is null or registration.choice.offeredCount > 0) %}
+            <p class="small text-muted mt-1 mb-0">{{ 'guest_registration.card.no_account'|trans }} <a href="{{ path('guest_registration', {competitionId: competition_id}) }}" class="gr-link" data-guest-registration>{{ 'guest_registration.card.register'|trans }}</a></p>
         {% endif %}
     </div>
 </div>

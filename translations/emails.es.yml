@@ -167,13 +167,13 @@ moderator_invitation:
 guest_registration:
     confirm:
         subject: "Confirma tu inscripción en %event%"
-        preheader: "Un clic y tu plaza cuenta."
+        preheader: "Abre la página y pulsa Confirmar: entonces tu plaza cuenta."
         title: "Confirma tu inscripción"
         content: "<p>Alguien, esperamos que tú, ha pedido inscribirse en <strong>%event%</strong> con esta dirección de correo.</p>"
         rounds: "Las rondas elegidas:"
-        button: "Confirmar mi inscripción"
-        until_then: "Todavía no tienes plaza: cuenta desde el momento en que confirmes. El enlace funciona durante %hours% horas; después te permite cambiar o cancelar la inscripción."
-        not_you: "¿No has sido tú? Ignora este correo: no hay ninguna inscripción y borramos la dirección en un día aproximadamente."
+        button: "Abrir y confirmar"
+        until_then: "Confirma en %hours% horas. Después, con el mismo enlace puedes cambiar o cancelar."
+        not_you: "¿No has sido tú? Ignora este correo: no hay ninguna inscripción y la solicitud se borra en un día aproximadamente."
     already:
         subject: "Ya tienes una inscripción en %event%"
         preheader: "Tu enlace para ver, cambiar o cancelar la inscripción."
@@ -182,6 +182,7 @@ guest_registration:
         button: "Ver o cambiar mi inscripción"
         not_you: "¿No has sido tú? Entonces no tienes que hacer nada."
     privacy: "Cómo tratamos tus datos: <a href=\"%privacyUrl%\">nuestra política de privacidad</a>."
+    keep: "Guarda este correo: con su botón puedes cambiar o cancelar."
 
 competition_registration:
     entry_fee: "Cuota de inscripción (fijada por el organizador):"

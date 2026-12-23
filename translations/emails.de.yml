@@ -167,13 +167,13 @@ moderator_invitation:
 guest_registration:
     confirm:
         subject: "Bestätige deine Anmeldung für %event%"
-        preheader: "Ein Klick, und dein Platz zählt."
+        preheader: "Öffne die Seite und klicke auf Bestätigen - dann zählt dein Platz."
         title: "Bestätige deine Anmeldung"
         content: "<p>Jemand - hoffentlich du - möchte sich mit dieser E-Mail-Adresse für <strong>%event%</strong> anmelden.</p>"
         rounds: "Die gewählten Runden:"
-        button: "Anmeldung bestätigen"
-        until_then: "Du hast noch keinen Platz: Er zählt ab dem Moment, in dem du bestätigst. Der Link gilt %hours% Stunden; später kannst du damit die Anmeldung ändern oder stornieren."
-        not_you: "Warst du das nicht? Ignoriere diese E-Mail - niemand ist angemeldet, und wir löschen die Adresse innerhalb von etwa einem Tag."
+        button: "Öffnen und bestätigen"
+        until_then: "Bestätige innerhalb von %hours% Stunden. Danach kannst du mit demselben Link ändern oder stornieren."
+        not_you: "Warst du das nicht? Ignoriere diese E-Mail - niemand ist angemeldet, und die Anfrage wird innerhalb von etwa einem Tag gelöscht."
     already:
         subject: "Du bist schon für %event% angemeldet"
         preheader: "Dein Link, um die Anmeldung anzusehen, zu ändern oder zu stornieren."
@@ -182,6 +182,7 @@ guest_registration:
         button: "Anmeldung ansehen oder ändern"
         not_you: "Warst du das nicht? Dann musst du nichts tun."
     privacy: "So gehen wir mit deinen Daten um: <a href=\"%privacyUrl%\">unsere Datenschutzerklärung</a>."
+    keep: "Bewahre diese E-Mail auf: Über den Button kannst du ändern oder stornieren."
 
 competition_registration:
     entry_fee: "Startgebühr (vom Veranstalter festgelegt):"

@@ -43,7 +43,7 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         $this->organiser($row, RoundRegistrationAction::MarkPaid, self::SECOND);
         $id = $this->registrationOf($row);
         $this->assertRefused(RoundRegistrationRefusal::Paid, new CancelGuestRegistration(self::EVENT, $id, $told));
-        $this->assertRefused(RoundRegistrationRefusal::Paid, new ChangeGuestRegistration(self::EVENT, $id, 'Gia Green', null, [], [self::FIRST, self::SECOND], releasedPayments: $told));
+        $this->assertRefused(RoundRegistrationRefusal::Paid, new ChangeGuestRegistration(self::EVENT, $id, [], [self::FIRST, self::SECOND], releasedPayments: $told, mayEnd: true));
         self::assertSame([self::FIRST => 'paid', self::SECOND => 'paid'], $this->roundsOfRow($row));
 
         $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $id, $this->paymentsTold($row)));
@@ -65,7 +65,7 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertCount(1, $this->paymentsTold($row));
 
-        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->registrationOf($row), 'Gia Green', null, [self::SECOND]));
+        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->registrationOf($row), [self::SECOND]));
 
         self::assertSame([self::SECOND => 'paid'], $this->roundsOfRow($row));
         self::assertStringNotContainsString('Bank 123/0100', (string) $this->lastMail()->getHtmlBody());
@@ -110,7 +110,7 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         $row = $this->guest([self::FIRST]);
         $this->byRound();
 
-        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->registrationOf($row), 'Gia Green', null, [self::SECOND], [self::FIRST]));
+        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->registrationOf($row), [self::SECOND], [self::FIRST]));
         self::assertSame([self::SECOND => 'reserved'], $this->roundsOfRow($row));
 
         try {
@@ -130,23 +130,48 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
     public function testAnAccountThatTakesItOverHasThePlacesAndPaymentsAndLeavesNoAddressBehind(): void
     {
         $this->byRound(withoutAccount: true);
-        $this->choose(self::REGULAR, [self::SECOND]);
         $row = $this->guest([self::FIRST]);
         $this->organiser($row, RoundRegistrationAction::MarkPaid, self::FIRST);
-        $token = $this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$row]);
-        self::assertIsString($token);
-
-        $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $token, self::REGULAR, switch: true, releasesOwnRegistration: true));
+        $link = $this->linkToken();
+        // The event page puts connecting first - whoever registers anyway is there twice until they connect
+        $this->choose(self::REGULAR, [self::SECOND]);
+        self::assertNotSame($row, $this->rowOf(self::REGULAR));
+        $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $this->claimTokenOf($row), self::REGULAR, switch: true, releasesOwnRegistration: true));
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         self::assertSame($row, $this->rowOf(self::REGULAR));
         self::assertSame('paid', $this->roundsOfRow($row)[self::FIRST]);
-        self::assertSame('connected', self::getContainer()->get(GetGuestRegistration::class)->byToken($this->linkToken())?->state($this->now()));
+        self::assertSame('connected', self::getContainer()->get(GetGuestRegistration::class)->byToken($link)?->state($this->now()));
 
         // The account cancels it: a registration they ended, however they did
         $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::REGULAR, releasedPayments: $this->paymentIdsOf(self::REGULAR)));
         self::assertSame(0, $this->guestRegistrations());
         self::assertNull($this->database->fetchOne('SELECT email FROM competition_participant WHERE id = ?', [$row]));
+    }
+
+    /**
+     * The organiser says the account is not them: the link they connect with was spent, so they get a new one - on their own
+     * page and beside their account's verified address
+     */
+    public function testUnlinkedByTheOrganiserTheyConnectAgainByANewLink(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $row = $this->guest([self::FIRST]);
+        $spent = $this->claimTokenOf($row);
+        $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $spent, self::REGULAR));
+        self::assertSame($row, $this->rowOf(self::REGULAR));
+
+        $this->sheet(SheetChange::player($row, self::REGULAR, null));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        self::assertNotSame($spent, $this->claimTokenOf($row));
+        self::assertSame($this->claimTokenOf($row), self::getContainer()->get(GetGuestRegistration::class)->byToken($this->linkToken())?->claimToken);
+
+        // Anybody else's link is spent for good, as before
+        $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $this->claimTokenOf($row), self::REGULAR));
+        $this->database->executeStatement('DELETE FROM guest_registration');
+        $this->sheet(SheetChange::player($row, self::REGULAR, null));
+        self::assertNull($this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$row]));
     }
 
     /**
@@ -159,9 +184,7 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         $second = $this->guest([self::SECOND], 'Gia G.');
 
         foreach ([$first, $second] as $row) {
-            $token = $this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$row]);
-            self::assertIsString($token);
-            $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $token, self::REGULAR, switch: true, releasesOwnRegistration: true));
+            $this->messageBus->dispatch(new ClaimParticipantByToken(self::EVENT, $this->claimTokenOf($row), self::REGULAR, switch: true, releasesOwnRegistration: true));
             self::getContainer()->get(EntityManagerInterface::class)->clear();
         }
 
@@ -192,6 +215,14 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         self::assertIsString($row);
 
         return $row;
+    }
+
+    private function claimTokenOf(string $row): string
+    {
+        $token = $this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$row]);
+        self::assertIsString($token);
+
+        return $token;
     }
 
     private function registrationOf(string $row): string

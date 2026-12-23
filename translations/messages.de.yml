@@ -3378,7 +3378,7 @@ badges:
     <p>Jeder angemeldete Spieler kann auf MySpeedPuzzling eine Veranstaltung anlegen. Die <strong>Veranstalter</strong> – der Spieler, der sie angelegt hat, die Mitveranstalter, die er hinzugefügt hat, und das Team ihrer Organisation – führen sie hier: Sie entscheiden, wer teilnimmt, legen ihre Runden und Regeln fest und tragen die Ergebnisse ein oder bestätigen sie.</p>
     <ul>
         <li><strong>Teilnehmer:</strong> Sie können sich einer Veranstaltung selbst anschließen, oder die Veranstalter fügen Sie hinzu – auch wenn Sie kein Konto bei uns haben, zum Beispiel aus ihrer Liste der Anmeldungen. Sie tragen Ihren Namen und Ihr Land ein, die Runden, Paare oder Teams, in denen Sie sind, Ihren Tisch und den Stand Ihrer Anmeldung (angemeldet, auf der Warteliste, bezahlt – laut Bestätigung des Veranstalters, vor Ort eingecheckt). Startgebühren verarbeiten wir nie.</li>
-        <li><strong>Anmeldung ohne Konto:</strong> Wo die Veranstalter es erlauben, können Sie sich mit Ihrem Namen und einer E-Mail-Adresse zu einer Veranstaltung anmelden (Ihr Land nur, wenn Sie möchten). Wir schicken einen Link an diese Adresse; angemeldet sind Sie erst, wenn Sie darüber bestätigen. Eine Anfrage, die niemand innerhalb von 24 Stunden bestätigt, wird gelöscht. Wir verwenden die Adresse für Nachrichten zu dieser Anmeldung – den Link, Ihren Platz oder die Warteliste, die Bestätigung Ihrer Zahlung durch den Veranstalter, seine Einladung, den Eintrag mit einem Konto zu verbinden – und, wenn Sie ein Konto mit derselben bestätigten Adresse haben, um Ihnen dort die Verbindung der Anmeldung anzubieten; für nichts anderes. Nur die Veranstalter sehen sie. Wer den Link hat, kann die Anmeldung ansehen, ändern und stornieren oder mit einem Konto verbinden. Ihr Name und Ihr Land stehen in der öffentlichen Teilnehmerliste der Veranstaltung. Stornieren Sie, nehmen wir Sie von dieser Liste und löschen die Adresse sofort; die Veranstalter sehen den Namen weiterhin unter den stornierten Anmeldungen, ebenso das Datum einer Zahlung. Sonst löschen wir die Adresse 60 Tage nach dem letzten Tag der Veranstaltung (Kopien der gesendeten E-Mails bewahren wir 90 Tage auf, Abschnitt 23).</li>
+        <li><strong>Anmeldung ohne Konto:</strong> Wenn die Veranstalter es erlauben, können Sie sich mit Ihrem Namen und Ihrer E-Mail-Adresse anmelden; Ihr Land ist freiwillig. Wir schicken Ihnen einen Link, und Sie sind angemeldet, sobald Sie ihn öffnen und bestätigen. Eine Anfrage, die niemand innerhalb von 24 Stunden bestätigt, wird gelöscht. Wir verwenden die Adresse nur für E-Mails zu dieser Anmeldung (auch für die Einladung der Veranstalter, sie mit einem Konto zu verbinden) und, wenn Sie ein Konto mit derselben bestätigten Adresse haben, um Ihnen dort die Verbindung anzubieten. Die Adresse sehen die Veranstalter, und auch wir als Betreiber der Website können sie sehen; sonst niemand. Sobald Sie einen Platz haben, stehen Ihr Name und Ihr Land in der öffentlichen Teilnehmerliste der Veranstaltung; solange Sie nur auf einen warten, nicht. Wer den Link hat, kann die Anmeldung ansehen, ändern und stornieren oder mit einem Konto verbinden. Über den Link lässt sie sich nicht mehr ändern, sobald die Veranstalter den Eintrag übernehmen, er ein Ergebnis hat oder ein Konto ihn verwaltet. Wenn Sie stornieren, entfernen wir Ihre Adresse sofort aus der Anmeldung; die Veranstalter sehen weiterhin Ihren Namen, Ihr Land und das Datum einer Zahlung. Sonst entfernen wir die Adresse 60 Tage nach dem letzten Tag der Veranstaltung. Hat die Veranstaltung kein Datum mehr, zählen wir ab dem Tag ihrer letzten Runde; gibt es keine, entfernen wir sie 12 Monate nach Ihrer Bestätigung. In jedem Fall bewahren wir Kopien der E-Mails an Sie, in denen Ihre Adresse steht, 90 Tage auf (Abschnitt 23). Wenn Sie die E-Mail mit dem Link als Spam markieren, behalten wir die Adresse auf einer Liste, damit wir ihr keine solchen E-Mails mehr schicken.</li>
         <li><strong>Öffentlich:</strong> Sobald die Veranstaltung veröffentlicht ist, werden ihre Teilnehmer (Name, Land und Runden) und die offiziellen Ergebnisse ihrer Runden auf ihren Seiten angezeigt; die Veranstalter können sie auch auf Bildschirmen vor Ort und in Einblendungen ihrer eigenen Übertragung zeigen. Die öffentlichen Analyseseiten der Veranstaltung, gedacht für Kommentatoren, können außerdem die Statistiken, die Wertung und die vorhergesagten Zeiten eines Teilnehmers zeigen – nie bei einem privaten Profil, und keine vorhergesagten Zeiten, wenn Sie diese in Ihren Einstellungen ausgeschaltet haben.</li>
         <li><strong>Ligen:</strong> Ein Veranstalter kann Veranstaltungen zu einer Liga verbinden. Sobald sie veröffentlicht ist, zeigt ihre Seite allen die Teams, ihre Mitglieder und die Tabelle, und dieselbe Tabelle kann auch auf anderen Websites angezeigt werden.</li>
         <li><strong>Nur die Veranstalter sehen:</strong> ihre private Notiz zu einem Teilnehmer und eine E-Mail-Adresse, die sie für einen Teilnehmer eintragen. Diese Adresse verwenden wir nur, um die Person einzuladen, den Eintrag mit einem Konto auf MySpeedPuzzling zu verbinden – höchstens einmal am Tag, mit einem Link, mit dem sie weitere Einladungen zu dieser Veranstaltung ablehnen kann – und löschen sie automatisch 60 Tage nach dem letzten Tag der Veranstaltung (Kopien der gesendeten Einladungen bewahren wir 90 Tage auf, Abschnitt 23). Wenn Sie darum bitten, mit einem Eintrag verbunden zu werden, sehen die Veranstalter Ihren öffentlichen Namen und Ihren Spielercode, auch wenn Ihr Profil privat ist.</li>
@@ -5884,14 +5884,18 @@ guest_registration:
     settings:
         title: "Ohne Konto"
         switch: "Anmeldung ohne Konto erlauben"
-        help: "Die Leute geben Namen und E-Mail an und bestätigen über den Link, den wir ihnen schicken. Bis dahin haben sie keinen Platz. Du siehst ihre E-Mail in der Teilnehmertabelle (Spalten, E-Mail), sonst niemand."
-        needs_date: "Diese Veranstaltung hat noch kein Datum. Die Anmeldung ohne Konto startet, sobald es eines gibt: Wir löschen die E-Mail-Adressen 60 Tage nach der Veranstaltung."
+        help: "Die Leute geben Namen und E-Mail an und bestätigen über den Link, den wir ihnen schicken. Bis dahin haben sie keinen Platz. Wir löschen die E-Mail-Adressen 60 Tage nach der Veranstaltung. Du siehst ihre E-Mail in der Teilnehmertabelle, sonst sieht sie bei der Veranstaltung niemand."
+        needs_date: "Noch nicht aktiv: Diese Veranstaltung hat kein Datum. Trag eines ein, und es geht los."
+        add_date: "Details der Veranstaltung öffnen"
     sheet:
         bulk_emails: "1 Zahlungsbestätigung wird per E-Mail gesendet.|%count% Zahlungsbestätigungen werden per E-Mail gesendet – je eine an alle, die mit einem Konto verknüpft oder ohne Konto angemeldet sind."
+        source: "Ohne Konto angemeldet"
+        email: "E-Mail: %email%"
     card:
         no_account: "Kein Konto?"
         register: "Ohne Konto anmelden"
-        yours: "Du hast dich hier ohne dein Konto als %name% angemeldet."
+        yours: "Du hast dich hier ohne dein Konto als %name% angemeldet. Verbinde die Anmeldung mit deinem Profil - du musst dich nicht noch einmal anmelden."
+        somebody_else: "War das für jemand anderen? Dann melde dich selbst an:"
     connect:
         title: "Mit meinem Profil verbinden"
         text: "Mit einem Konto bei MySpeedPuzzling siehst du dieses Event und deine Ergebnisse in deinem Profil. Melde dich an oder erstelle ein Konto - es passiert nichts, bevor du bestätigst."
@@ -5901,11 +5905,13 @@ guest_registration:
         title: "Anmeldung ohne Konto"
         have_account: "Hast du ein Konto?"
         sign_in: "Einloggen und damit anmelden"
+        mistakes: "Bitte korrigiere das:"
+        asking_for: "Deine Auswahl: %rounds%"
         event_full: "Das Event ist voll, du kommst also auf die Warteliste. Wenn die Organisation dir einen Platz gibt, schreiben wir dir eine E-Mail."
         name: "Dein Name"
         name_why: "Steht in der Teilnehmerliste des Events."
         email: "Deine E-Mail"
-        email_why: "Wir schicken dir einen Link zum Bestätigen. Nur die Organisation sieht die Adresse."
+        email_why: "Wir schicken dir einen Link zum Bestätigen. Beim Event sieht nur die Organisation die Adresse."
         country: "Land"
         country_none: "Nicht ausgewählt"
         what_next: "Du bist noch nicht angemeldet: Dein Platz zählt erst, wenn du über den Link in unserer E-Mail bestätigst. Der Link gilt %hours% Stunden."
@@ -5920,28 +5926,44 @@ guest_registration:
         not_yet: "Du hast noch keinen Platz. Öffne den Link in der E-Mail und bestätige innerhalb von %hours% Stunden - die Plätze gehen an die, die zuerst bestätigen."
         nothing_came: "Nichts angekommen? Schau in den Spam-Ordner und prüfe die Adresse oben."
         limit: "Wir schicken höchstens 5 E-Mails am Tag an eine Adresse."
-        another: "Noch einmal oder an eine andere Adresse schicken"
+        again: "Noch einmal schicken"
+        other: "Andere Adresse verwenden"
     link:
         title: "Deine Anmeldung"
-        not_valid: "Dieser Link ist nicht gültig. Wenn du nicht rechtzeitig bestätigt oder die Anmeldung storniert hast, melde dich bitte auf der Seite des Events neu an."
+        not_valid: "Dieser Link funktioniert nicht mehr. Die Anmeldung wurde nicht innerhalb von 24 Stunden bestätigt, sie wurde storniert, oder das Event ist lange vorbei."
+        find_event: "Event finden"
         too_many: "Zu viele Aufrufe in kurzer Zeit. Bitte warte eine Minute und versuche es noch einmal."
-        pending: "Noch ein Schritt: Bestätige, dass du teilnehmen möchtest. Dein Platz zählt ab diesem Moment."
+        pending: "Du bist noch nicht angemeldet. Bestätige mit dem Button."
+        pending_full: "Du bist noch nicht angemeldet. Alles, was du gewählt hast, ist voll. Wenn du bestätigst, kommst du auf die Warteliste."
+        pending_event_full: "Du bist noch nicht angemeldet. Das Event ist voll. Wenn du bestätigst, kommst du auf die Warteliste."
         confirm: "Anmeldung bestätigen"
         not_me: "Warst du das nicht?"
         forget: "Diese Anfrage löschen"
         round_gone: "Nicht mehr im Angebot"
-        expired: "Es wurde nicht innerhalb von %hours% Stunden bestätigt, also ist niemand angemeldet."
+        choose_again: "Neu wählen"
+        rounds_gone: "Du bist noch nicht angemeldet. Was du gewählt hast, wird nicht mehr angeboten. Bitte wähle neu."
+        rounds_missing: "Du bist noch nicht angemeldet. Bei diesem Event wählt man jetzt seine Runden. Bitte wähle deine."
+        with_account: "Mit einem Konto kannst du dich weiterhin anmelden."
+        event_page: "Seite des Events öffnen"
+        expired: "Die %hours% Stunden zum Bestätigen sind vorbei, also ist niemand angemeldet."
         again: "Neu anmelden"
         removed: "Die Organisation hat diese Anmeldung entfernt. Frag bitte nach, wenn du das nicht erwartet hast."
         connected: "Diese Anmeldung ist mit einem Konto bei MySpeedPuzzling verbunden. Logge dich ein und verwalte sie auf der Seite des Events."
         keep: "Bewahre den Link zu dieser Seite auf: Damit kannst du deine Anmeldung ansehen, ändern oder stornieren. Wer ihn hat, kann das auch."
+        status:
+            registered: "Du bist angemeldet."
+            waits: "Du bist auf der Warteliste. Wenn die Organisation dir einen Platz gibt, schreiben wir dir eine E-Mail."
+            both: "Du bist angemeldet. Für die Runden mit „Warteliste“ schreiben wir dir eine E-Mail, wenn du einen Platz bekommst."
         compete: "Meine Wettkampfseite öffnen"
         change_person: "Namen oder Land ändern"
-        cancel_forgets: "Wir löschen deine E-Mail-Adresse, und dieser Link funktioniert nicht mehr."
+        cancel_forgets: "Wir entfernen deine E-Mail-Adresse aus der Anmeldung, und dieser Link funktioniert nicht mehr."
+        ends: "Ohne Runde endet deine Anmeldung. Wir entfernen deine E-Mail-Adresse, und dieser Link funktioniert nicht mehr."
+        ends_button: "Anmeldung stornieren"
     flash:
-        forgotten: "Die Anfrage und die E-Mail-Adresse sind gelöscht."
-        cancelled: "Deine Anmeldung ist storniert und deine E-Mail-Adresse gelöscht."
+        forgotten: "Die Anfrage ist gelöscht. Niemand ist angemeldet."
+        cancelled: "Deine Anmeldung ist storniert. Wir haben deine E-Mail-Adresse daraus entfernt."
         saved: "Gespeichert."
+        again: "Erledigt. Wenn heute noch eine E-Mail an diese Adresse gehen darf, kommt sie in einer Minute."
     refusal:
         not_offered: "Die Organisation nimmt im Moment keine Anmeldungen ohne Konto an."
         name_invalid: "Bitte gib deinen Namen an - ohne Web- oder E-Mail-Adresse, höchstens 100 Zeichen."
@@ -5949,6 +5971,7 @@ guest_registration:
         expired: "Der Link ist abgelaufen. Bitte melde dich neu an."
         not_yours: "Diese Anmeldung lässt sich über diesen Link nicht mehr ändern."
         ask_organiser: "Die Organisation verwaltet diese Anmeldung jetzt. Schreib ihr bitte, wenn du sie ändern oder stornieren möchtest."
+        ends_registration: "Ohne Runde endet deine Anmeldung. Bestätige es unten, wenn du das möchtest."
 
 round_registration:
     category:
@@ -18919,7 +18942,7 @@ results_import_counts:
 participant_claim_invitation:
     sheet:
         column_email: "E-Mail"
-        column_email_title: "Privat – nur die Veranstalter sehen sie, sie wird nur für die Verknüpfungseinladung verwendet"
+        column_email_title: "Privat – nur die Veranstalter sehen sie. Die Verknüpfungseinladung geht dorthin. Wer sich ohne Konto angemeldet hat, hat sie selbst angegeben; eine Änderung hier ändert nicht, wohin die E-Mails gehen."
         column_invited: "Eingeladen"
         paste_change_email: "E-Mail %from% → %to%"
         said_no: "Hat Einladungen abgelehnt"

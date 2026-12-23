@@ -2,8 +2,9 @@
 
 {# "Register without an account" (GuestRegistrationController, docs/features/competitions-management/registration.md
    "Without an account"): sends the link, registers nobody yet - and says so above its button. Works without JavaScript
-   except for the bot check. Variables: competition, competition_url, registration, choice (null|RoundChoice), ticked,
-   division_id, values, errors (field => translation key), error_parameters, countries, turnstile_site_key,
+   except for the bot check. Everything to correct is said at once: a summary on top (it takes the focus) with a link to each
+   field. Variables: competition, competition_url, registration, choice (null|RoundChoice), ticked, values
+   (GuestRegistrationForm), errors (field => translation key), error_parameters, countries, turnstile_site_key,
    turnstile_action, csrf_id. #}
 
 {% set hide_comparison_launcher = true %}
@@ -27,7 +28,16 @@
         <p class="gr-account">{{ 'guest_registration.form.have_account'|trans }} <a href="{{ path('join_competition', {competitionId: competition.id}) }}">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
 
         {% if errors.form is defined %}
-            <div class="alert alert-danger py-2" role="alert" data-guest-error="form">{{ errors.form|trans }}</div>
+            <div class="alert alert-danger py-2" role="alert" tabindex="-1" autofocus data-guest-error="form">{{ errors.form|trans }}</div>
+        {% elseif errors is not empty %}
+            <div class="alert alert-danger py-2 gr-mistakes" role="alert" tabindex="-1" autofocus data-guest-mistakes="{{ errors|length }}">
+                <strong>{{ 'guest_registration.form.mistakes'|trans }}</strong>
+                <ul>
+                    {% for field, id in {name: 'guest-name', email: 'guest-email', rounds: 'guest-rounds', division: 'round-division'} %}
+                        {% if errors[field] is defined %}<li><a href="#{{ id }}">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
+                    {% endfor %}
+                </ul>
+            </div>
         {% endif %}
         {% if registration.isFull %}
             <div class="alert alert-warning py-2" role="status">{{ (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans }}</div>
@@ -41,7 +51,7 @@
               data-controller="{{ [choice ? 'round-choice' : null, turnstile_site_key ? 'turnstile' : null]|filter(name => name)|join(' ') }}"
               {% if choice %}
               data-action="change->round-choice#update"
-              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: false}, with_context: false) }}
+              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: false, adds: 'guest_registration.form.asking_for'|trans}, with_context: false) }}
               {% endif %}
               {% if turnstile_site_key %}
               data-turnstile-site-key-value="{{ turnstile_site_key }}"
@@ -56,13 +66,13 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <label class="form-label" for="guest-name">{{ 'guest_registration.form.name'|trans }}</label>
-                        <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ values.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required aria-describedby="guest-name-why{% if errors.name is defined %} guest-name-error{% endif %}">
+                        <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ values.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if errors.name is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-name-why{% if errors.name is defined %} guest-name-error{% endif %}">
                         {% if errors.name is defined %}<div class="invalid-feedback" id="guest-name-error">{{ errors.name|trans }}</div>{% endif %}
                         <div class="form-text" id="guest-name-why">{{ 'guest_registration.form.name_why'|trans }}</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="guest-email">{{ 'guest_registration.form.email'|trans }}</label>
-                        <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="guest-email" name="email" value="{{ values.email }}" maxlength="254" autocomplete="email" inputmode="email" required aria-describedby="guest-email-why{% if errors.email is defined %} guest-email-error{% endif %}">
+                        <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="guest-email" name="email" value="{{ values.email }}" maxlength="254" autocomplete="email" inputmode="email" required{% if errors.email is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-email-why{% if errors.email is defined %} guest-email-error{% endif %}">
                         {% if errors.email is defined %}<div class="invalid-feedback" id="guest-email-error">{{ errors.email|trans(error_parameters) }}</div>{% endif %}
                         <div class="form-text" id="guest-email-why">{{ 'guest_registration.form.email_why'|trans }}</div>
                     </div>
@@ -74,9 +84,10 @@
             </div>
 
             {% if choice %}
-                <h2 class="h5 mb-2">{{ 'round_registration.page.title'|trans }}</h2>
+                <div role="group" aria-labelledby="guest-rounds"{% if errors.rounds is defined %} aria-describedby="guest-rounds-error"{% endif %}>
+                <h2 class="h5 mb-2" id="guest-rounds" tabindex="-1">{{ 'round_registration.page.title'|trans }}</h2>
                 {% if errors.rounds is defined %}
-                    <div class="alert alert-danger py-2" role="alert" data-guest-error="rounds">{{ errors.rounds|trans }}</div>
+                    <p class="text-danger mb-2" id="guest-rounds-error" data-guest-error="rounds">{{ errors.rounds|trans }}</p>
                 {% endif %}
                 {{ include('_registration_rounds_choice.html.twig', {
                     choice: choice,
@@ -84,8 +95,10 @@
                     event_full: registration.isFull,
                     division_question: competition.registrationDivisionQuestion.value,
                     ticked: ticked,
-                    division_id: division_id,
+                    division_id: values.divisionId,
+                    division_error: errors.division is defined ? errors.division|trans : null,
                 }, with_context: false) }}
+                </div>
                 <p class="fw-semibold mt-3 mb-0" data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</p>
             {% endif %}
 

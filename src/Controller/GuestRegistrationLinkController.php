@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\CancelGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
 use SpeedPuzzling\Web\Message\ConfirmGuestRegistration;
+use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetGuestRegistration;
@@ -22,10 +23,12 @@ use SpeedPuzzling\Web\Results\GuestRegistrationView;
 use SpeedPuzzling\Web\Results\RoundChoice;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\GuestRegistrationMemo;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimPageLimit;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimTokenMemo;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,6 +61,7 @@ final class GuestRegistrationLinkController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        private readonly GuestRegistrationMemo $memo,
     ) {
     }
 
@@ -108,7 +112,13 @@ final class GuestRegistrationLinkController extends AbstractController
                 ? $this->act($action, $view, $request)
                 : 'guest_registration.form.expired';
 
+            if ($refusal === null && $action === 'again') {
+                return $this->redirectToRoute('guest_registration', ['competitionId' => $view->competitionId], Response::HTTP_SEE_OTHER);
+            }
+
             if ($refusal === null) {
+                // Whoever asked in this browser does not wait for an e-mail any more
+                $this->memo->startAnew($request, $view->competitionId);
                 $this->sheetLiveUpdates->changedAfterResponse($view->competitionId);
 
                 return $action === 'cancel' || $action === 'forget' || $this->getGuestRegistration->byToken($token) === null
@@ -134,7 +144,11 @@ final class GuestRegistrationLinkController extends AbstractController
             'choice' => $choice,
             'refusal' => $refusal,
             'refused_action' => $refusal !== null ? $request->request->getString('action') : null,
-            'ticked' => $refusal !== null && $request->request->has('rounds') ? self::ids($request, 'rounds') : $choice?->tickedFirst() ?? [],
+            // As they were sent - none ticked is an answer too
+            'ticked' => $refusal !== null && $request->request->getString('action') === 'rounds' ? self::ids($request, 'rounds') : $choice?->tickedFirst() ?? [],
+            'person' => $refusal !== null && $request->request->getString('action') === 'person'
+                ? ['name' => $request->request->getString('name'), 'country' => $request->request->getString('country')]
+                : ['name' => $view->name, 'country' => $view->country],
             'division_id' => $request->request->getString('division'),
             'countries' => CountryCode::choices($request->getLocale()),
             'csrf_id' => self::CSRF_TOKEN_ID,
@@ -146,6 +160,17 @@ final class GuestRegistrationLinkController extends AbstractController
      */
     private function act(string $action, GuestRegistrationView $view, Request $request): null|string
     {
+        if ($action === 'again') {
+            if ($view->participantId !== null) {
+                return 'guest_registration.form.expired';
+            }
+
+            // The form once more, beginning with what they had asked for - this request stays until its time is over
+            $this->memo->startAnew($request, $view->competitionId, new GuestRegistrationForm($view->name, '', $view->country ?? '', $view->roundIds));
+
+            return null;
+        }
+
         // A yes is to the payments the page told of - one noted since then is asked about first
         $payments = self::ids($request, 'paid');
         $ticked = self::ids($request, 'rounds');
@@ -155,14 +180,13 @@ final class GuestRegistrationLinkController extends AbstractController
             'rounds' => new ChangeGuestRegistration(
                 competitionId: $view->competitionId,
                 registrationId: $view->id,
-                name: $view->name,
-                country: $view->country,
                 addRoundIds: $ticked,
                 cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
                 divisionId: $request->request->getString('division'),
                 releasedPayments: $request->request->getBoolean('release_paid') ? $payments : [],
+                mayEnd: $request->request->getBoolean('ends'),
             ),
-            'person' => new ChangeGuestRegistration(
+            'person' => new RenameGuestRegistration(
                 competitionId: $view->competitionId,
                 registrationId: $view->id,
                 name: $request->request->getString('name'),

@@ -317,15 +317,27 @@ asked or kept (no IP address either).
 1. The event's card shows visitors "Register without an account" under the normal button. The form (`guest_registration`)
    offers signing in first, then name, e-mail, country and - where people choose rounds - the rounds and the division. It
    says: the place counts only once the link in the e-mail is confirmed, the link lasts 24 hours, the name is on the event's
-   list of participants, the e-mail is seen by the organiser only.
+   list of participants, the e-mail is seen by the organisers only. Everything to correct (name, e-mail, rounds, division) is
+   said **at once** (`GuestRegistrationChecks::mistakes()`), before the bot check is used up: a summary on top that takes the
+   focus, with a link to each field.
 2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed
-   stranger is in no list, no count and no waitlist - and mails the link. The answer is always the same page: "We sent an
-   e-mail to …".
+   stranger is in no list, no count and no waitlist - and mails the link. The answer is always the same page: "Check your
+   e-mail". It **survives a reload** (a phone loads the tab again after the visit to the mail app): `GuestRegistrationMemo` keeps
+   what was sent in the session, per event, for the 24 hours of the link. "Send it again" posts the same once more - all three
+   limits count it, the bot check does not run again (this browser passed it) - and answers the same for everybody; "Use another
+   address" opens the form with everything but the address, once. Confirmed or cancelled in the same browser, it is forgotten,
+   and these pages are `no-store`: the next one at a shared computer finds an empty form.
 3. The link (`guest_registration_link`, `/registration/{token}`) opens the registration's own page. Opening it changes nothing
    (mail scanners open links); the button "Confirm my registration" does (`ConfirmGuestRegistration`, under the event's
    lock): only now a participant row is made and the place or the waitlist decided - first come, first served by the moment of
-   the confirmation. Rounds that started or left the offer meanwhile are left out; none left = refused, with the reason.
-4. The same link later shows, changes and cancels the registration (name, country, rounds).
+   the confirmation. The page says "You are not registered yet", and when everything asked for is full, that confirming means
+   the waitlist. Rounds that started or left the offer meanwhile are left out; none left = "Choose again", which opens the form
+   with what they gave (the address is asked once more; the old request dies by itself).
+4. The same link later shows, changes and cancels the registration. Rounds (`ChangeGuestRegistration`) and name + country
+   (`RenameGuestRegistration`) are two messages: a name the organiser wrote ("Robin @ Club") would not pass the form's
+   rule and must never stand in the way of a round. **The last round given back ends the registration** and with it the
+   address and the link - only with a yes (`mayEnd`, the field `ends`): the bar and the red button say it, without JavaScript
+   a box is ticked; the handler refuses without it.
 5. The switch off again: whoever is registered keeps the registration and the link. A request still waiting for its confirmation
    is not taken - its link says so instead of offering the button - and can be confirmed if the switch is on again in time.
 
@@ -352,6 +364,7 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
   again: over the limits below, or after a complaint. A refusal there would tell that somebody asked for the address before. The same address **and
   name** registered at this event already gets "You are registered already" with their own link instead of a second row; another
   name on the same address is another person of the family.
+- "Send it again" on "Check your e-mail" says the same whether a mail went or not ("If another e-mail can go to this address today…").
 - The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver
   somebody's text): only the event, the rounds, and "if this was not you, ignore it - we delete it within a day".
 - Confirming needs the mailbox. One address holds at most 8 people at one event.
@@ -365,6 +378,14 @@ without its keys), the limits of 30 per IP and 600 per event in 10 minutes, and 
 one event are handled one after another (`SerializedByLock`): a form sent twice makes one. The page of the link has the claim page's
 limits.
 
+Known and left as it is:
+- The five e-mails of a day can be used up by somebody else who types the address - the owner waits a day or registers with an
+  account. The alternative, no limit per address, is a flood into a stranger's mailbox.
+- `name+1@example.com` and `name@example.com` are two addresses here, as everywhere on the site.
+- Whoever knows the name **and** the address of a request still waiting can have its link sent again - to that mailbox only.
+- An account that took over a guest's row wrongly (the link was forwarded) and leaves the event ends that registration. The
+  organiser can restore the row; the guest's link is gone with its address.
+
 ### Connecting it to an account
 
 Never by itself and never by name:
@@ -373,8 +394,13 @@ Never by itself and never by name:
 - a signed-in player whose **verified** account e-mail is the confirmed address sees on the event page "You registered here
   as …" with the same link.
 - A name picked from the list ("Is this you?", "This is me") that belongs to a guest is always a request to the organiser,
-  whatever the event's claim policy: a stranger must not take over a place somebody confirmed.
-- Once connected the account manages it; the guest's link only says so. Disconnected again, the link works as before. Payments,
+  whatever the event's claim policy: a stranger must not take over a place somebody confirmed. The venue's door is no way
+  around it: a name matching a guest's row is never one tap away there, a host decides (`VenueAccountMatches`).
+- The event's card shows "You registered here…" **before** its register button, which steps back to an outline under "Was that
+  for somebody else?". Whoever registers anyway has two rows - the account's and the guest's, each with its place - until they
+  connect: then what the account chose moves to the guest's row and one is left.
+- Once connected the account manages it; the guest's link only says so. Unlinked by the organiser, the link works as before and the row
+  gets a new claim token (the old one is spent), so "Connect" works again (`ParticipantLinks::unlink()`). Payments,
   places and waits come along by the rules of every claim ("What always holds").
 - A player who registered at the event already keeps one registration: what they chose on their own row moves to the one they
   connect ("What always holds"; the guests' steps are in `RoundRegistrationSequencesTest`).
@@ -383,6 +409,17 @@ Never by itself and never by name:
 
 `myspeedpuzzling:prune-guest-registrations` (hourly): not confirmed for 24 hours → deleted. `erase-participant-emails` (daily, exists) also
 deletes the guest registrations of events that ended more than 60 days ago; the participant's name stays with the results as everybody's.
+**An event that lost its date** (postponed) has no last day: its guests' addresses go 60 days after its last round's day, and
+without a round 12 months after the person confirmed (`GetGuestRegistrationsWithoutEventDate` - both columns; an address the
+organiser typed there stays as before, participant-linking.md D15). The hourly deletion asks its condition in the statement
+that deletes, so a request confirmed or sent again meanwhile stays.
+
+**Copies of the e-mails** are in `email_audit_log` for 90 days in every case, with the address (bounces and complaints need
+them); the privacy policy and the short texts say so: "We remove your e-mail address from the registration", never "everywhere".
+Stored bodies have the tokens of personal links masked (`EmailAuditSubscriber` through `OnlineTokenRedactor`) - the mail that is
+sent is untouched -, so a copy of the database opens no registration from there either. After a spam complaint about the link's
+e-mail the address stays on the suppression list.
+
 Whoever ends the registration - by the link, or by the account they connected it to - has the row and the address deleted at once
 (`GuestRegistrationAddress`); the participant row is soft-deleted like any own registration: the organiser still sees the name
 and when a payment was made. **Removed by the organiser** (or left with nothing when a round was deleted) the address stays until

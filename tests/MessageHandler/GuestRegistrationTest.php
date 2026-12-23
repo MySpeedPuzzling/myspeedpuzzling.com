@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Events;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\EmailSuppression;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\PruneGuestRegistrations;
+use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Query\GetGuestRegistration;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
@@ -107,7 +109,7 @@ final class GuestRegistrationTest extends KernelTestCase
 
         // ... and the organiser's sheet knows it, so it says how many e-mails "Mark paid" sends
         $person = self::getContainer()->get(GetParticipantsSheetState::class)->person(self::EVENT, $this->participantOf('Robin Reed'), null);
-        self::assertTrue($person->isGuest);
+        self::assertSame(self::EMAIL, $person->guestEmail, 'Where the site writes, not what the organiser typed');
     }
 
     public function testRoundsAreGivenByTheConfirmationAndChangedByTheLink(): void
@@ -129,10 +131,12 @@ final class GuestRegistrationTest extends KernelTestCase
         $registrationId = $this->idOf('Robin Reed');
         $payments = $this->paymentsOf('Robin Reed');
         self::assertCount(1, $payments);
-        $this->assertRefused(RoundRegistrationRefusal::Paid, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, 'Robin Reed', null, [], [self::ROUND])));
+        $this->assertRefused(RoundRegistrationRefusal::Paid, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, [], [self::ROUND], mayEnd: true)));
         $this->assertRefused(RoundRegistrationRefusal::Paid, fn () => $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $registrationId)));
         $participantId = $this->participantOf('Robin Reed');
-        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, 'Robin Reed', null, [], [self::ROUND], releasedPayments: $payments));
+        // ... and only once they were told that it ends the registration
+        $this->assertRefused(GuestRegistrationRefusal::EndsRegistration, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, [], [self::ROUND], releasedPayments: $payments)));
+        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, [], [self::ROUND], releasedPayments: $payments, mayEnd: true));
 
         self::assertSame(['Sam Stone' => 'waitlisted'], $this->statuses(), 'The place is not given to the next person by itself');
         self::assertSame(0, $this->rowsIn('guest_registration', "email = 'robin@example.com'"));
@@ -242,12 +246,44 @@ final class GuestRegistrationTest extends KernelTestCase
         self::assertSame(['Kim Kelp', 'Sam Stone'], $this->database->fetchFirstColumn('SELECT name FROM guest_registration ORDER BY name'));
     }
 
+    /**
+     * Sent again (or confirmed) by its person while the clean-up runs: what makes a row deletable is asked by the statement
+     * that deletes it. No second connection here - the request is renewed the moment the clean-up would read it.
+     */
+    public function testARequestRenewedWhileTheCleanUpRunsStays(): void
+    {
+        $this->settings();
+        $this->request('Robin Reed', self::EMAIL);
+        $this->database->executeStatement("UPDATE guest_registration SET requested_at = requested_at - INTERVAL '24 hours'");
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $renews = new class ($this->database) {
+            public bool $happened = false;
+
+            public function __construct(private readonly Connection $database)
+            {
+            }
+
+            public function postLoad(): void
+            {
+                $this->happened = true;
+                $this->database->executeStatement('UPDATE guest_registration SET requested_at = ' . TestClock::SQL_NOW);
+            }
+        };
+        $entityManager->getEventManager()->addEventListener(Events::postLoad, $renews);
+
+        $deleted = $this->messageBus->dispatch(new PruneGuestRegistrations())->last(HandledStamp::class)?->getResult();
+
+        self::assertFalse($renews->happened, 'Read first and deleted by its id, a renewed request goes with the old ones');
+        self::assertSame(1, $deleted);
+    }
+
     public function testTheNameIsChangedAndTheRegistrationCancelledByTheLink(): void
     {
         $this->settings();
         $this->request('Robin Reed', self::EMAIL);
         $this->confirm('Robin Reed');
-        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->idOf('Robin Reed'), 'Robin Reedman', 'ca'));
+        $this->messageBus->dispatch(new RenameGuestRegistration(self::EVENT, $this->idOf('Robin Reed'), 'Robin Reedman', 'ca'));
         self::assertSame(['Robin Reedman' => 'reserved'], $this->statuses());
         self::assertSame('ca', $this->database->fetchOne("SELECT country FROM competition_participant WHERE name = 'Robin Reedman'"));
 
@@ -274,7 +310,7 @@ final class GuestRegistrationTest extends KernelTestCase
 
         $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [$this->participantOf('Robin Reed')]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $this->assertRefused(GuestRegistrationRefusal::NotYours, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $id, 'Robin', null)));
+        $this->assertRefused(GuestRegistrationRefusal::NotYours, fn () => $this->messageBus->dispatch(new RenameGuestRegistration(self::EVENT, $id, 'Robin', null)));
 
         // Removed by the organiser, they may ask again - nothing of the old registration changes before they confirm
         $this->request('Robin Reed', self::EMAIL);
@@ -336,6 +372,52 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->messageBus->dispatch(new EraseParticipantEmails());
         self::assertSame(0, $this->rowsIn('guest_registration'), 'Also when the organiser cleared their own column');
         self::assertSame(['Robin Reed' => 'reserved'], $this->statuses());
+    }
+
+    /**
+     * The event lost its date after somebody registered - postponed, or never coming back
+     */
+    public function testAnEventThatLostItsDateKeepsTheAddressesForAWhileAndNotForEver(): void
+    {
+        $this->settings();
+        $this->request('Robin Reed', self::EMAIL);
+        $this->confirm('Robin Reed');
+        $this->database->executeStatement("INSERT INTO competition_participant (id, name, country, competition_id, source, email) VALUES (?, 'Lee Listed', NULL, ?, 'manual', 'lee@example.com')", [Uuid::uuid7()->toString(), self::EVENT]);
+        $this->database->executeStatement('UPDATE competition SET date_from = NULL, date_to = NULL WHERE id = ?', [self::EVENT]);
+        $addresses = fn (): array => $this->database->fetchFirstColumn('SELECT email FROM competition_participant WHERE competition_id = ? AND email IS NOT NULL ORDER BY email', [self::EVENT]);
+
+        // A round ahead, then one long ago
+        $this->messageBus->dispatch(new EraseParticipantEmails());
+        self::assertSame(['lee@example.com', self::EMAIL], $addresses());
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '59 days' WHERE competition_id = ?", [self::EVENT]);
+        $this->messageBus->dispatch(new EraseParticipantEmails());
+        self::assertSame(1, $this->rowsIn('guest_registration'));
+
+        // No round to count from: a year from their own confirmation, however long the event has no date
+        $this->database->executeStatement('UPDATE competition_round SET competition_id = ? WHERE competition_id = ?', [CompetitionFixture::COMPETITION_WJPC_2024, self::EVENT]);
+        $this->database->executeStatement('UPDATE guest_registration SET confirmed_at = ' . TestClock::SQL_NOW . " - INTERVAL '11 months'");
+        $this->messageBus->dispatch(new EraseParticipantEmails());
+        self::assertSame(1, $this->rowsIn('guest_registration'));
+        $this->database->executeStatement('UPDATE guest_registration SET confirmed_at = ' . TestClock::SQL_NOW . " - INTERVAL '12 months 1 day'");
+        $this->messageBus->dispatch(new EraseParticipantEmails());
+        self::assertSame(0, $this->rowsIn('guest_registration'));
+        // What the organiser wrote themselves has nothing to count from (participant-linking.md D15)
+        self::assertSame(['lee@example.com'], $addresses());
+        self::assertSame(['Lee Listed' => null, 'Robin Reed' => 'reserved'], $this->statuses());
+    }
+
+    public function testAnEventThatLostItsDateCountsFromItsLastRound(): void
+    {
+        $this->settings();
+        $this->request('Robin Reed', self::EMAIL);
+        $this->confirm('Robin Reed');
+        $this->database->executeStatement('UPDATE competition SET date_from = NULL, date_to = NULL WHERE id = ?', [self::EVENT]);
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '62 days' WHERE competition_id = ?", [self::EVENT]);
+
+        $this->messageBus->dispatch(new EraseParticipantEmails());
+
+        self::assertSame(0, $this->rowsIn('guest_registration'));
+        self::assertSame(0, $this->rowsIn('competition_participant', 'email IS NOT NULL'));
     }
 
     private function settings(

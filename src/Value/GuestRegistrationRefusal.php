@@ -20,4 +20,6 @@ enum GuestRegistrationRefusal: string
     case NotYours = 'not_yours';
     // A result, or the organiser's own list - theirs to change
     case AskOrganiser = 'ask_organiser';
+    // The last round given back ends the registration, and nobody said yes to that
+    case EndsRegistration = 'ends_registration';
 }

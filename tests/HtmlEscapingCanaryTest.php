@@ -1060,6 +1060,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                 'locale' => 'en',
                 'eventName' => $field === 'eventName' ? self::PAYLOAD : 'Cup',
                 'linkUrl' => 'https://example.com/registration/x',
+                'eventUrl' => 'https://example.com/events/cup',
                 'hours' => 24,
                 'rounds' => [new RegistrationEmailRound($field === 'round' ? self::PAYLOAD : 'Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
             ]];

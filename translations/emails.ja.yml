@@ -167,13 +167,13 @@ moderator_invitation:
 guest_registration:
     confirm:
         subject: "%event%の登録を確認してください"
-        preheader: "ワンクリックで枠が確保されます。"
+        preheader: "ページを開いて確認ボタンを押すと、枠が確保されます。"
         title: "登録を確認してください"
         content: "<p>このメールアドレスで<strong>%event%</strong>への登録の申し込みがありました。</p>"
         rounds: "選んだラウンド:"
-        button: "登録を確認する"
-        until_then: "まだ枠は確保されていません。確認した時点で確保されます。リンクは%hours%時間有効で、その後は登録の変更や取り消しに使えます。"
-        not_you: "心当たりがない場合は、このメールを無視してください。登録はされておらず、アドレスは1日ほどで削除されます。"
+        button: "開いて確認する"
+        until_then: "%hours%時間以内に確認してください。その後は、同じリンクから変更や取り消しができます。"
+        not_you: "心当たりがない場合は、このメールを無視してください。登録はされておらず、申し込みは1日ほどで削除されます。"
     already:
         subject: "%event%にはすでに登録済みです"
         preheader: "登録の確認、変更、取り消しができるリンクです。"
@@ -182,6 +182,7 @@ guest_registration:
         button: "登録を確認・変更する"
         not_you: "心当たりがない場合は、何もする必要はありません。"
     privacy: "データの取り扱い: <a href=\"%privacyUrl%\">プライバシーポリシー</a>"
+    keep: "このメールを保存してください。ボタンから変更や取り消しができます。"
 
 competition_registration:
     entry_fee: "参加費（主催者が設定）："

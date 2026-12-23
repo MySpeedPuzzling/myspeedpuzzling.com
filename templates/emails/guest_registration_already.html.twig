@@ -18,9 +18,7 @@
             <row>
                 <columns>
                     {{ 'guest_registration.already.content'|trans({'%event%': eventName|e})|raw }}
-                    <center>
-                        <button href="{{ linkUrl }}">{{ 'guest_registration.already.button'|trans }}</button>
-                    </center>
+                    <button href="{{ linkUrl }}">{{ 'guest_registration.already.button'|trans }}</button>
                     <spacer size-sm="10"></spacer>
                     <p class="small-print">{{ 'guest_registration.already.not_you'|trans }}</p>
                     <p class="small-print">{{ 'guest_registration.privacy'|trans({'%privacyUrl%': (url('privacy_policy', {_locale: locale}) ~ '#competitions')|e('html_attr')})|raw }}</p>

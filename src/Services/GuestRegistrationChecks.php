@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Services\Email\EmailDomainMailCheck;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\GuestName;
+use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\MistypedEmailDomain;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
+use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use SpeedPuzzling\Web\Value\TurnstileVerdict;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * What stands between the open form of a registration without an account and the e-mail it sends
- * (docs/features/competitions-management/registration.md "Bots and floods"). In this order: the fields, the bot check, the
+ * (docs/features/competitions-management/registration.md "Bots and floods"). In this order: what was typed, the bot check, the
  * limits - a person's bot check is never used up on a mistake, and a refused robot uses up nobody's limit. The answers
  * are the same for every address, registered here or not - the limit of mails to one address is silent for that reason
  * (RequestGuestRegistrationHandler).
@@ -30,32 +36,41 @@ readonly final class GuestRegistrationChecks
         private EmailDomainMailCheck $emailDomainMailCheck,
         private RateLimiterFactoryInterface $guestRegistrationIpLimiter,
         private RateLimiterFactoryInterface $guestRegistrationEventLimiter,
+        private CompetitionRepository $competitionRepository,
+        private RoundRegistrations $roundRegistrations,
+        private ClockInterface $clock,
     ) {
     }
 
     /**
-     * @return array<string, string> field (`name`, `email`, `form`) => translation key; empty = the mail may be sent
+     * Everything the person has to correct, at once
+     *
+     * @return array<string, string> field (`name`, `email`, `rounds`, `division`) => translation key
      */
-    public function problems(Request $request, string $competitionId, string $name, string $email): array
+    public function mistakes(string $competitionId, GuestRegistrationForm $form): array
     {
-        $address = ParticipantEmail::read($email);
-        $problems = GuestName::read($name) === null ? ['name' => 'guest_registration.refusal.name_invalid'] : [];
+        $mistakes = GuestName::read($form->name) === null ? ['name' => 'guest_registration.refusal.name_invalid'] : [];
+        $address = ParticipantEmail::read($form->email);
 
         if (is_string($address) === false) {
-            return $problems + ['email' => 'guest_registration.refusal.email_invalid'];
-        }
-
-        if (MistypedEmailDomain::isMistyped($address)) {
-            $problems['email'] = 'newsletter.flash.mistyped_email';
+            $mistakes['email'] = 'guest_registration.refusal.email_invalid';
+        } elseif (MistypedEmailDomain::isMistyped($address)) {
+            $mistakes['email'] = 'newsletter.flash.mistyped_email';
         } elseif ($this->emailDomainMailCheck->acceptsNoMail($address)) {
-            $problems['email'] = 'newsletter.flash.domain_no_mail';
+            $mistakes['email'] = 'newsletter.flash.domain_no_mail';
         }
 
-        if ($problems !== []) {
-            return $problems;
-        }
+        return $mistakes + $this->mistakesInRounds($competitionId, $form);
+    }
 
-        if ($this->turnstile->isOn()) {
+    /**
+     * @param bool $botCheck false = asked again for what passed it before
+     *
+     * @return null|string translation key of why no mail may be sent now, null = it may
+     */
+    public function refusal(Request $request, string $competitionId, bool $botCheck = true): null|string
+    {
+        if ($botCheck && $this->turnstile->isOn()) {
             $verdict = $this->turnstile->verify(
                 $request->request->getString('cf-turnstile-response'),
                 self::TURNSTILE_ACTION,
@@ -64,21 +79,50 @@ readonly final class GuestRegistrationChecks
             );
 
             if ($verdict !== TurnstileVerdict::Passed) {
-                return ['form' => $verdict === TurnstileVerdict::Unavailable ? 'online_join.error.check_unavailable' : 'online_join.error.check_failed'];
+                return $verdict === TurnstileVerdict::Unavailable ? 'online_join.error.check_unavailable' : 'online_join.error.check_failed';
             }
         }
 
-        foreach (
-            [
+        $limiters = [
             $this->guestRegistrationIpLimiter->create(OnlineVenueAttempts::addressOf($request->getClientIp())),
             $this->guestRegistrationEventLimiter->create(strtolower($competitionId)),
-            ] as $limiter
-        ) {
+        ];
+
+        foreach ($limiters as $limiter) {
             if ($limiter->consume()->isAccepted() === false) {
-                return ['form' => 'guest_registration.form.too_many'];
+                return 'guest_registration.form.too_many';
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * What the handler would refuse, said beside the other mistakes - it decides again when the request is written
+     *
+     * @return array<string, string>
+     */
+    private function mistakesInRounds(string $competitionId, GuestRegistrationForm $form): array
+    {
+        $competition = $this->competitionRepository->get($competitionId);
+
+        if ($competition->takesRegistrationsByRound() === false) {
+            return [];
+        }
+
+        try {
+            $this->roundRegistrations->plan($competition, null, $form->roundIds, [], $form->divisionId, $this->clock->now());
+        } catch (RoundRegistrationRefused $refused) {
+            return [self::fieldOf($refused->refusal) => 'round_registration.refusal.' . $refused->refusal->value];
+        } catch (RegistrationNotOpen) {
+            // Nothing to correct in the form
         }
 
         return [];
+    }
+
+    public static function fieldOf(RoundRegistrationRefusal $refusal): string
+    {
+        return $refusal === RoundRegistrationRefusal::DivisionMissing || $refusal === RoundRegistrationRefusal::DivisionUnknown ? 'division' : 'rounds';
     }
 }

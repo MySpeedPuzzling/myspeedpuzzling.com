@@ -66,10 +66,19 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   limit per address is therefore counted in the handler, after what was typed is checked, and silent. Never add a text, a status or a flash that depends on what the address has here; it is said only by e-mail to that address.
 - Before the confirmation an e-mail never repeats what was typed (`GuestRegistrationMailer`). The site writes to
   `guest_registration.email` only, never to `competition_participant.email` (the organiser may change that one).
+- "Check your e-mail" lives in the session (`GuestRegistrationMemo`: 24 hours, per event, gone once confirmed or started anew);
+  "Send it again" skips only the bot check, never a limit. All mistakes of the form are said at once (`GuestRegistrationChecks::mistakes()`).
+- The link changes rounds (`ChangeGuestRegistration`) and name + country (`RenameGuestRegistration`) by two messages - never
+  validate the name on a change of rounds, the organiser may have written it. The last round given back ends the registration
+  only with `mayEnd`.
 - Opening the link changes nothing; its page is private like a claim link (headers, `PrivateAddress`, `OnlineTokenRedactor`).
-  The database holds only the hash of its token: `GuestRegistrationLinks` makes the link again for every e-mail.
+  The database holds only the hash of its token: `GuestRegistrationLinks` makes the link again for every e-mail, and the copies
+  of e-mails in `email_audit_log` (90 days, address included) have the tokens of all personal links masked. **Never promise an
+  address is deleted everywhere**: texts say "from the registration", the privacy policy names the 90 days.
 - Whoever ends the registration themselves - by the link, or later by the account - leaves no address behind
   (`GuestRegistrationAddress::forget()`); removed by the organiser it stays for the link's page until the address clean-up.
-- Connecting to an account: only the claim link, or the organiser. A verified account address is an offer, a name is a request.
-- Offered only at an event with a date: `erase-participant-emails` deletes the addresses 60 days after its last day.
+- Connecting to an account: only the claim link, or the organiser. A verified account address is an offer, a name is a request -
+  at the venue's door too (`VenueAccountMatches`: a guest's row is a host's decision). Unlinked by the organiser, the row gets a new claim token.
+- Offered only at an event with a date: `erase-participant-emails` deletes the addresses 60 days after its last day; an event that lost
+  its date counts from its last round, else 12 months from the confirmation (`GetGuestRegistrationsWithoutEventDate`).
 - `myspeedpuzzling:prune-guest-registrations` (hourly) deletes what nobody confirmed; the switch is not for use without it.

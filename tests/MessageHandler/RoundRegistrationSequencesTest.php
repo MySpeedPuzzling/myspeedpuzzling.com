@@ -422,10 +422,10 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
 
         return match ($this->number(1, 8)) {
             1, 2 => $this->isByRound
-                ? new SequenceStep($guest . ' adds ' . $names . ' by the link', new ChangeGuestRegistration(self::EVENT, $id, $guest, null, $rounds), [$person->id], isTheirOwn: true)
+                ? new SequenceStep($guest . ' adds ' . $names . ' by the link', new ChangeGuestRegistration(self::EVENT, $id, $rounds), [$person->id], isTheirOwn: true)
                 : SequenceStep::nothingToDo(),
             3, 4 => $this->isByRound && $back !== []
-                ? new SequenceStep($guest . ' gives back ' . implode(' + ', array_map(static fn (string $id): string => self::ROUNDS[$id], $back)) . $yes, new ChangeGuestRegistration(self::EVENT, $id, $guest, null, [], $back, releasedPayments: $agreed), [$person->id], less: $releases ? $all : 0, endsWaits: true, isTheirOwn: true)
+                ? new SequenceStep($guest . ' gives back ' . implode(' + ', array_map(static fn (string $id): string => self::ROUNDS[$id], $back)) . $yes, new ChangeGuestRegistration(self::EVENT, $id, [], $back, releasedPayments: $agreed, mayEnd: true), [$person->id], less: $releases ? $all : 0, endsWaits: true, isTheirOwn: true)
                 : SequenceStep::nothingToDo(),
             5 => new SequenceStep($guest . ' cancels by the link' . $yes, new CancelGuestRegistration(self::EVENT, $id, $agreed), [$person->id], less: $this->isByRound && $releases === false ? 0 : $all, endsWaits: true),
             6 => new SequenceStep($guest . ' is removed by the organiser', $this->sheetOf(SheetChange::remove($person->id)), [$person->id], less: $all, endsWaits: true),

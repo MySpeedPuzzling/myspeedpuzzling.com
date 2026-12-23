@@ -9,11 +9,12 @@ import { chooseTranslation } from '../translation_choice.js';
  * enabled button are there and the server decides.
  */
 export default class extends Controller {
-    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'summary', 'submit', 'paid', 'division'];
+    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'summary', 'submit', 'paid', 'ends', 'division'];
     static values = { texts: Object, paidAhead: Boolean };
 
     connect() {
         this.hint = this.summaryTarget.textContent;
+        this.save = this.hasSubmitTarget ? this.submitTarget.textContent : '';
 
         if (this.hasChipsTarget) {
             this.chipsTarget.hidden = false;
@@ -34,7 +35,7 @@ export default class extends Controller {
             back.length > 0 ? this.withRounds('giveUp', back) : null,
         ].filter(Boolean);
 
-        this.summaryTarget.textContent = words.length > 0 ? words.join(' · ') : this.hint;
+        this.summaryTarget.textContent = words.length > 0 ? this.sentence(words.join(' · ')) : this.hint;
 
         // The form without an account has more to fill in, and its button waits for the bot check
         if (this.hasSubmitTarget) {
@@ -46,7 +47,32 @@ export default class extends Controller {
         }
 
         this.askAboutPaid(back);
+        this.sayItEnds(back);
         this.noteSameTimes();
+    }
+
+    // What the page of a registration without an account says about giving back the last round: the bar tells it, the red
+    // button is the yes. Without JavaScript the box is ticked by hand
+    sayItEnds(back) {
+        if (!this.hasEndsTarget) {
+            return;
+        }
+
+        const ends = back.length > 0 && !this.boxTargets.some(box => box.checked);
+
+        this.endsTarget.hidden = true;
+        this.endsTarget.querySelector('input').checked = ends;
+        this.submitTarget.textContent = ends ? this.textsValue.ends.button : this.save;
+        this.submitTarget.classList.toggle('btn-primary', !ends);
+        this.submitTarget.classList.toggle('btn-danger', ends);
+
+        if (ends) {
+            this.summaryTarget.textContent = this.textsValue.ends.text;
+        }
+    }
+
+    sentence(words) {
+        return this.textsValue.adds ? this.textsValue.adds.replace('%rounds%', () => words) : words;
     }
 
     // A paid round being given back; or everything, by somebody whose payment waits for a round

@@ -36,19 +36,16 @@
   border-radius: $input-border-radius !important;
 }
 
-// A button joined to a field is a part of its box: the same corners and, a quiet one, the same edge
-.input-group > .btn {
-  border-radius: $input-border-radius;
-
-  &:is(.btn-outline-secondary, .btn-white):not(.border-danger) {
-    --#{$prefix}btn-border-color: #{$field-edge};
-    --#{$prefix}btn-hover-border-color: #{$field-edge};
-    --#{$prefix}border-color: #{$field-edge};
-  }
+// A button joined to a field is a part of its box (its corners and its line: _buttons.scss). A quiet one keeps that line
+// under the mouse, and a white one, whose line is a border utility, has it too
+.input-group > .btn:is(.btn-outline-secondary, .btn-white):not(.border-danger) {
+  --#{$prefix}btn-hover-border-color: #{$field-edge};
+  --#{$prefix}btn-active-border-color: #{$field-edge};
+  --#{$prefix}border-color: #{$field-edge};
 }
 
 .input-group-sm > .btn {
-  border-radius: $input-border-radius-sm;
+  --#{$prefix}btn-border-radius: #{$input-border-radius-sm};
 }
 
 // Text that can be copied and not changed (a link, a name): the ground of a locked field, the words as dark as ever. A
@@ -386,7 +383,6 @@ a.field-label-aside {
     align-items: center;
     justify-content: center;
     gap: .5rem;
-    min-height: 48px;
     white-space: normal;
     line-height: 1.2;
   }
@@ -432,7 +428,7 @@ a.field-label-aside {
 .form-end-delete .btn {
   --#{$prefix}btn-color: #{$primary-ink};
   --#{$prefix}btn-bg: #{$white};
-  --#{$prefix}btn-border-color: #cfd7e2;
+  --#{$prefix}btn-border-color: #{$edge};
   --#{$prefix}btn-hover-color: #{$primary-ink};
   --#{$prefix}btn-hover-bg: rgba(#{red($primary)}, #{green($primary)}, #{blue($primary)}, .08);
   --#{$prefix}btn-hover-border-color: #{$primary-ink};
@@ -455,9 +451,9 @@ a.field-label-aside {
   }
 
   .form-end-cancel.btn {
-    --#{$prefix}btn-border-color: #cfd7e2;
+    --#{$prefix}btn-border-color: #{$edge};
     --#{$prefix}btn-bg: #{$white};
-    --#{$prefix}btn-hover-border-color: #cfd7e2;
+    --#{$prefix}btn-hover-border-color: #{$edge};
   }
 
   .form-end-delete {

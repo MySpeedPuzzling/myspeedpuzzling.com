@@ -1150,8 +1150,9 @@ button[data-submit-prevention-target] {
     max-width: 320px;
 }
 
+// As high as the fields beside it
 .ts-control {
-    min-height: 46px;
+    min-height: $input-height;
 }
 
 .filters {

@@ -73,6 +73,8 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
 | `class`, `attributes` | of the block, for example to make it stick inside a tall window |
 
+Its buttons are the family's (44px, 48 on Android, round ends).
+
 ## Values
 
 Edge `$field-edge` (3.25:1 on white), corners 10px, 48px high, text 16px (smaller and an iPhone zooms in). You are in it: edge and an

@@ -790,7 +790,7 @@
     "legend_other": "Jemand anderes ist am schnellsten"
     "legend_marks": "+ Rückstand auf die Bestzeit · — nicht gelöst"
   "charts_locked":
-    "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · Ihre Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
+    "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · deine Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
   "add":
     "title_solo": "Spieler hinzufügen"
     "title_pairs": "Paar hinzufügen"
@@ -7208,7 +7208,6 @@ official_results:
   "hour_of_day_hint": "Zu welchen Tageszeiten hast du in diesem Monat Puzzles erfasst?"
   "stats_locked_title": "Einblicke nur für Mitglieder"
   "stats_locked_text": "Serien-Tracking, Wochentag-Heatmap und Tageszeit-Rhythmus sind nur für Mitglieder verfügbar."
-  "stats_locked_cta": "Mitglied werden"
   "monday_short": "Mo"
   "tuesday_short": "Di"
   "wednesday_short": "Mi"

@@ -71,15 +71,6 @@
             </div>
         {% endif %}
     {% else %}
-        <div class="player-chart-placeholder text-center">
-            <button
-                class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
-                data-bs-toggle="modal"
-                data-bs-target="#membersExclusiveModal"
-            >
-                <i class="ci-locked me-1"></i>
-                {{ 'membership.members_exclusive_button'|trans }}
-            </button>
-        </div>
+        {{ include('members_only/_glass.html.twig', {feature: 'average_time', size: 'tall', bare: true, testid: 'average-time-locked'}, with_context = false) }}
     {% endif %}
 </div>

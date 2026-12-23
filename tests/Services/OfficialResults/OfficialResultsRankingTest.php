@@ -37,6 +37,53 @@ final class OfficialResultsRankingTest extends TestCase
         ], $ranks);
     }
 
+    /**
+     * Extra time (docs/features/online-competitions/extra-time.md, Jan's decisions): 1) finished within the limit by time,
+     * 2) finished in the extra time by time, 3) stopped at the limit by pieces, 4) kept going and unfinished by pieces -
+     * more pieces after keeping going never pass somebody who stopped.
+     */
+    public function testExtraTimeRanksInFourGroups(): void
+    {
+        $ranks = OfficialResultsRanking::rank([
+            'kept-going-many' => RoundEntryResult::unfinished(990)->withExtraTime(true),
+            'extra-slow' => RoundEntryResult::finished(3500)->withExtraTime(true),
+            'stopped-few' => RoundEntryResult::unfinished(300),
+            'in-time-slow' => RoundEntryResult::finished(2700),
+            'extra-fast' => RoundEntryResult::finished(2750)->withExtraTime(true),
+            'stopped-many' => RoundEntryResult::unfinished(800),
+            'kept-going-few' => RoundEntryResult::unfinished(500)->withExtraTime(true),
+            'in-time-fast' => RoundEntryResult::finished(2400),
+            'dns' => RoundEntryResult::didNotStart(),
+        ]);
+
+        self::assertSame([
+            'kept-going-many' => 7,
+            'extra-slow' => 4,
+            'stopped-few' => 6,
+            'in-time-slow' => 2,
+            'extra-fast' => 3,
+            'stopped-many' => 5,
+            'kept-going-few' => 8,
+            'in-time-fast' => 1,
+            'dns' => null,
+        ], $ranks);
+    }
+
+    public function testWithoutTheMarkNothingChanges(): void
+    {
+        $results = [RoundEntryResult::finished(100), RoundEntryResult::unfinished(10), RoundEntryResult::unfinished(20), RoundEntryResult::didNotStart()];
+
+        self::assertSame(
+            OfficialResultsRanking::rank($results),
+            OfficialResultsRanking::rank(array_map(static fn (RoundEntryResult $result): RoundEntryResult => $result->withExtraTime(false), $results)),
+        );
+        // The mark never goes with a result that is not ranked, and never into the wire format
+        self::assertFalse(RoundEntryResult::didNotStart()->withExtraTime(true)->inExtraTime);
+        self::assertFalse(RoundEntryResult::none()->withExtraTime(true)->inExtraTime);
+        self::assertSame(['seconds' => 100], RoundEntryResult::finished(100)->withExtraTime(true)->toWire());
+        self::assertTrue(RoundEntryResult::finished(100)->withExtraTime(true)->equals(RoundEntryResult::finished(100)));
+    }
+
     public function testAnUnfinishedResultNeverBeatsAFinishedOne(): void
     {
         $ranks = OfficialResultsRanking::rank([

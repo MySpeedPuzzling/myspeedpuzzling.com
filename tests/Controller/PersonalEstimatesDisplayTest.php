@@ -118,14 +118,14 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $card = $page->filter('[data-testid="estimate-card"]');
         self::assertCount(1, $card);
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'));
-        $chip = $card->filter('[data-testid="estimate-chip"]');
+        // Once on the page: in the line of facts, in place of "not enough data" - not on the card again
+        self::assertCount(0, $card->filter('[data-testid="estimate-chip"]'));
+        $chip = $page->filter('.puzzle-head-difficulty [data-testid="estimate-chip"]');
         self::assertCount(1, $chip);
         self::assertNotNull($chip->attr('data-estimated'));
         self::assertStringContainsString('est-chip--estimated', (string) $chip->attr('class'));
         self::assertStringEndsWith('?', trim($chip->filter('.est-chip__label')->text()));
         self::assertStringContainsString('(estimated)', $chip->filter('.visually-hidden')->text());
-        // The head's chip too, in place of "not enough data"
-        self::assertCount(1, $page->filter('.puzzle-head-difficulty [data-testid="estimate-chip"][data-estimated]'));
     }
 
     public function testAFreePlayerGetsTheLockOnThePuzzlePageAndTodaysRowsElsewhere(): void
@@ -197,7 +197,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $card->filter('[data-testid="estimate-card-title"]'));
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'));
         self::assertSame('From your pace and the picture', $card->filter('[data-testid="estimate-card-basis"]')->text());
-        self::assertCount(1, $card->filter('[data-testid="estimate-chip"][data-estimated]'));
+        self::assertCount(1, $page->filter('.puzzle-head-difficulty [data-testid="estimate-chip"][data-estimated]'));
         $gateReads = array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'image_estimate_evaluation'));
         self::assertCount(1, $gateReads, 'the gate record, once per request');
 

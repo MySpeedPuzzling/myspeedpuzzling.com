@@ -601,13 +601,11 @@
                     {% endif %}
                 </div>
             {% endif %}
-
-            {# Your time on it (docs/features/insights/estimates.md) #}
-            {% if estimate_card|default(null) is not null %}{{ include('insights/estimate/_card.html.twig', {card: estimate_card}, with_context = false) }}{% endif %}
         </aside>
 
         <div class="puzzle-main" id="puzzle-times">
-            <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" />
+            {# One switch for your time on it (docs/features/insights/estimates.md) and for everybody's times #}
+            <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" :estimateCard="estimate_card|default(null)" />
         </div>
         {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the
             DOM; from 992 px placed by its own grid lines under the aside, beside the leaderboard (.puzzle-layout.has-qa) -#}

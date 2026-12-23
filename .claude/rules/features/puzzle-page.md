@@ -9,6 +9,8 @@ paths:
   - "src/Controller/Collections/*AtOnceController.php"
   - "src/Value/BareCollectionItem.php"
   - "assets/controllers/puzzle_toggles_controller.js"
+  - "assets/controllers/puzzle_kind_switch_controller.js"
+  - "templates/components/PuzzleTimes.html.twig"
 ---
 
 # The puzzle page's top
@@ -25,6 +27,9 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
   comment, copies, own values, photos, added by the player; one open item, no offer, no loan): a new thing an item can hold goes in
   there. What an add does on its own (wish removed, awaited lists finished) is read before it and undone by
   `UndoPuzzleAddedToCollection` - a new side effect of an add needs its way back. The solve count is read once (page → XP + switch).
+- **One Solo · Pair · Team switch** for the prediction and the times, in `PuzzleTimes` (`insights/estimates.md` "One switch"):
+  the card is handed over at mount, stands in `#puzzle-estimate` (`data-live-ignore`) and is never built by a re-render; the
+  switch changes it as a form into its frame. Never a second switch on the card.
 - The light behind the box is a CSS background, never a second `<img>` (catalogue.md "A puzzle page's Google preview").
 - The difficulty word is for members only; XP without it for everybody else. A free player's lock is the prediction card's.
 - A chip opens a panel or leads to a page; a gallery never stands on the page itself. No statement for the head alone

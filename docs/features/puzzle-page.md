@@ -1,8 +1,8 @@
 # The puzzle page's top
 
 How `/puzzle/{id}` starts: the picture first, then what the puzzle is, what you can do and what there is to see. Jan chose
-"Picture first" on 2026-12-23. Below it stand the prediction (`insights/estimates.md`) and the rankings
-(`puzzle-leaderboard-chart.md`).
+"Picture first" on 2026-12-23. Below it stand one Solo · Pair · Team switch, the prediction (`insights/estimates.md` "One
+switch") and the rankings (`puzzle-leaderboard-chart.md`).
 
 ## The head
 
@@ -63,7 +63,7 @@ The other ways to change something (⋯, dialogs) draw the switches and pills an
 
 ## Guards
 
-`PuzzleTogglesTest` (every tap, Undo and refusal), `SecretPuzzleRoutesTest`, 
+`PuzzleTogglesTest` (every tap, Undo and refusal), `SecretPuzzleRoutesTest`,
 `PuzzleDetailControllerTest`, `PuzzleDetailQueryBudgetTest` (the page's statements), `SharingButtonsTest`, `PuzzleQaTest`,
 `ResultPhotosGridTest`, `ProgressionPagesTest` (the XP). A guest's page is the same for every guest: the shared cache
 keeps it.

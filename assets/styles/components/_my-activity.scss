@@ -6,31 +6,6 @@
   max-width: 640px;
 }
 
-.my-activity-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: .5rem;
-}
-
-.my-activity-stat {
-  background: $gray-100;
-  border-radius: $border-radius-lg;
-  padding: .75rem;
-  text-align: center;
-
-  b {
-    display: block;
-    font-size: 1.375rem;
-    line-height: 1.2;
-    color: $headings-color;
-  }
-
-  span {
-    font-size: $font-size-sm;
-    color: $text-muted;
-  }
-}
-
 .my-activity-link {
   min-height: 44px;
 }

@@ -11801,11 +11801,6 @@ my_activity:
         two_weeks: "Next two weeks"
         month: "Next month"
     numbers_label: "In numbers"
-    stat:
-        puzzles: "{1}puzzle|]1,Inf[puzzles|{0}puzzles"
-        pieces: "{1}piece|]1,Inf[pieces|{0}pieces"
-        time: "puzzling time"
-        streak: "day streak"
     empty: "Nothing logged in this period."
     empty_in_progress: "Nothing logged yet – there is still time."
     add_time: "Add a time"

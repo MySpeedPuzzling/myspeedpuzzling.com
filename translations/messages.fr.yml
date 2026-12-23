@@ -11550,11 +11550,6 @@ my_activity:
         two_weeks: "Deux semaines suivantes"
         month: "Mois suivant"
     numbers_label: "En chiffres"
-    stat:
-        puzzles: "{1}puzzle|]1,Inf[puzzles|{0}puzzle"
-        pieces: "{1}pièce|]1,Inf[pièces|{0}pièce"
-        time: "temps de puzzle"
-        streak: "jours d'affilée"
     empty: "Rien d'enregistré sur cette période."
     empty_in_progress: "Rien d'enregistré pour l'instant – il reste encore du temps."
     add_time: "Ajouter un temps"

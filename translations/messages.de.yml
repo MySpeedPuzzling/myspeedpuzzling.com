@@ -11498,11 +11498,6 @@ my_activity:
         week: "Meine Woche auf MySpeedPuzzling: %puzzles% Puzzles, %pieces% Teile"
     skill_tier: "Neue Skill-Stufe bei %pieces% Teilen: %tier%"
     so_far: "bisher"
-    stat:
-        pieces: "{1}Teil|]1,Inf[Teile|{0}Teile"
-        puzzles: "{1}Puzzle|]1,Inf[Puzzles|{0}Puzzles"
-        streak: "Tage in Folge"
-        time: "Puzzlezeit"
     title:
         month: "Dein Monat"
         two_weeks: "Deine zwei Wochen"

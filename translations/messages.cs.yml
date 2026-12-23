@@ -11554,11 +11554,6 @@ my_activity:
         two_weeks: "Další dva týdny"
         month: "Další měsíc"
     numbers_label: "V číslech"
-    stat:
-        puzzles: "{0}puzzlí|{1}puzzle|[2,4]puzzle|[5,Inf[puzzlí"
-        pieces: "{0}dílků|{1}dílek|[2,4]dílky|[5,Inf[dílků"
-        time: "čas skládání"
-        streak: "dní v řadě"
     empty: "V tomto období nejsou žádné záznamy."
     empty_in_progress: "Zatím tu nic není – ještě je čas."
     add_time: "Přidat čas"

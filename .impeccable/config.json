@@ -11,7 +11,137 @@
         ],
         "createdAt": "2026-12-21T21:53:46.690Z",
         "reason": "Claude: the flagged rule is a 1px grey hairline divider between the live pill's link and its dismiss button inside a fully rounded pill (::before, top/bottom 25%), not an accent bar on a box"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "templates/**"
+        ],
+        "createdAt": "2026-12-22T18:30:44.236Z",
+        "reason": "Claude: a Twig file does not load our stylesheet, so the scanner reads default black on every element (1,798 false hits); colours are checked on the rendered page"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "templates/compete/_round_puzzle.html.twig",
+          "templates/compete/advance.html.twig",
+          "templates/components/MultiscanTray.html.twig",
+          "templates/online_advance/run.html.twig",
+          "templates/online_rounds/review.html.twig",
+          "templates/page_section_form.html.twig",
+          "templates/puzzle_detail.html.twig",
+          "templates/puzzle_picker/_results.html.twig",
+          "templates/puzzled/_macros.html.twig",
+          "templates/puzzled/slides/_last_piece.html.twig",
+          "templates/settings/_photo_position.html.twig"
+        ],
+        "createdAt": "2026-12-22T18:30:44.261Z",
+        "reason": "Claude: checked each one - a Stimulus controller fills src (camera, upload and photo previews), Twig prints src / data-src conditionally, or the tag stands in a comment (puzzle_detail)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "templates/collections/labels.html.twig",
+          "templates/league_manage/puzzle_plan_print.html.twig",
+          "templates/live_results/competition_tags.html.twig",
+          "templates/live_results/name_tags.html.twig",
+          "templates/online_rounds/links_qr_sheet.html.twig",
+          "templates/print_round_tables.html.twig",
+          "templates/seating/print.html.twig"
+        ],
+        "createdAt": "2026-12-22T18:30:44.281Z",
+        "reason": "Claude: printed sheets use the printer-safe Arial on purpose"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "assets/styles/_result-picture.scss",
+          "assets/styles/components/_stopwatch.scss",
+          "templates/asset-recovery.html.twig",
+          "templates/collections/labels.html.twig",
+          "templates/competition_display/_fonts.html.twig",
+          "templates/competition_display/not_found.html.twig",
+          "templates/emails/**",
+          "templates/league/embed_not_found.html.twig",
+          "templates/league_manage/puzzle_plan_print.html.twig",
+          "templates/live_results/competition_tags.html.twig",
+          "templates/live_results/name_tags.html.twig",
+          "templates/native/browser_ticket_used.html.twig",
+          "templates/online_rounds/links_qr_sheet.html.twig",
+          "templates/print_round_tables.html.twig",
+          "templates/result_picture/_fonts.html.twig",
+          "templates/sandbox/gate.html.twig",
+          "templates/seating/print.html.twig",
+          "templates/standing/embed_not_found.html.twig"
+        ],
+        "createdAt": "2026-12-22T18:30:44.302Z",
+        "reason": "Claude: printed sheets, the stage display's and picture editor's own fonts, and standalone pages without our assets (DESIGN.md 'Own worlds')"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "templates/collections/labels.html.twig",
+          "templates/live_results/competition_tags.html.twig",
+          "templates/live_results/name_tags.html.twig",
+          "templates/online_rounds/links_qr_sheet.html.twig"
+        ],
+        "createdAt": "2026-12-22T18:30:44.320Z",
+        "reason": "Claude: sizes of printed labels, tags and QR sheets in pt / mm, not screen text"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bootstrap-icons",
+        "createdAt": "2026-12-22T18:30:44.337Z",
+        "reason": "Claude: icon font, not text"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cartzilla-icons",
+        "createdAt": "2026-12-22T18:30:44.358Z",
+        "reason": "Claude: icon font, not text"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "assets/styles/compete.scss",
+          "assets/styles/online_watch.scss"
+        ],
+        "createdAt": "2026-12-22T18:31:04.683Z",
+        "reason": "Claude: the system monospace for a running clock's digits"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cartzilla-icons' !default",
+        "createdAt": "2026-12-22T18:31:04.710Z",
+        "reason": "Claude: icon font, not text (Sass default flag read as part of the name)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "templates/base.html.twig",
+          "templates/asset-recovery.html.twig",
+          "templates/print_round_tables.html.twig"
+        ],
+        "createdAt": "2026-12-23T05:00:00.000Z",
+        "reason": "Jan, 2026-12-22: white on coral and coral links stay"
+      }
+    ],
+    "extensions": [
+      {
+        "ext": ".html.twig",
+        "engine": "html"
       }
     ]
+  },
+  "buildPath": "code",
+  "hook": {
+    "quiet": true
   }
 }

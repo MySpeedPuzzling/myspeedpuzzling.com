@@ -5,7 +5,8 @@
     Inputs:
       - time_id (string) - only for whoever may edit (or release) the result: its share sheet is theirs (the square card's
         `?e=`, the cover whether shown to others or not - docs/features/result-photos.md §4)
-      - puzzle_name (string): kept by the callers, no longer read here
+      - puzzle_name (string): in the button's name for screen readers with quiet_on_phones
+      - quiet_on_phones (bool, optional): on phones the button is a grey ⋯ at the end of the row (_result-row.scss)
       - relay (bool, optional): a relay team's result - no Share (no result page, no time of its own)
       - can_delete (bool): the viewer tracked the time - group members may edit, deleting stays with the tracker
       - edit_context (string, optional): opens the edit form in the modal and returns there afterwards
@@ -13,9 +14,11 @@
       - imported (bool, optional): an imported event result - the event's, so no edit and no delete, only "Remove from my
         profile" (docs/features/event-results-import/README.md "Gates")
 #}
+{%- set quiet = quiet_on_phones|default(false) -%}
 <div class="dropdown position-absolute ps-actions">
-    <button class="btn btn-outline-primary btn-xs dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'edit'|trans }}">
+    <button class="btn btn-outline-primary btn-xs dropdown-toggle{{ quiet and is_android() ? ' is-android' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ quiet ? 'accessibility.actions_menu'|trans ~ ': ' ~ puzzle_name : 'edit'|trans }}">
         <i class="ci-menu"></i>
+        {%- if quiet %}<i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>{% endif %}
     </button>
 
     <ul class="dropdown-menu">

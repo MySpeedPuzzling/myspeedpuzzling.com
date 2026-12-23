@@ -452,6 +452,13 @@ a.popular-event-link:hover .popular-event-name {
         height: 100%;
     }
 
+    // In the apps the rows stand on the page: the columns' gap is no wider than the page's margin on both sides (sideways
+    // scroll again otherwise)
+    .popular-rows-ios,
+    .popular-rows-android {
+        --#{$prefix}gutter-x: 2rem;
+    }
+
     .popular-rows-web {
         margin-right: 0;
         margin-left: 0;

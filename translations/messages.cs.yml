@@ -10965,6 +10965,7 @@ collection_sharing:
         public: "Tahle sbírka je teď veřejná, takže ji vidí všichni. Zvol „Jen lidé, které vyberu“, a uvidí ji jen lidé níže."
         shared: "Tuhle sbírku vidíš jen ty a lidé níže."
     suggestions: "Hráči, které sleduješ:"
+    suggestions_more: "Zobrazit další (%count%)"
     title: "Kdo vidí „%name%“"
     visibility_shared: "Jen lidé, které vyberu"
     with_you:

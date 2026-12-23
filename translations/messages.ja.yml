@@ -10879,6 +10879,7 @@ collection_sharing:
         public: "このコレクションは現在公開されているため、全員に表示されます。下の人たちだけに見せるには「選んだ人だけ」を選んでください。"
         shared: "このコレクションを見られるのは、あなたと下の人たちだけです。"
     suggestions: "フォロー中のプレイヤー："
+    suggestions_more: "さらに%count%人を表示"
     title: "「%name%」を見られる人"
     visibility_shared: "選んだ人だけ"
     with_you:

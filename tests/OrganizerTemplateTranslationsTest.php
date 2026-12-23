@@ -10,11 +10,12 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * A text that is missing stands on the page as its raw key ("organizer.remove" on a button). Every key written whole in
- * the organiser and league manage templates exists; one joined from parts is not seen here.
+ * the organiser and league manage templates, and in the two "Who can see" sharing pages (collection, gallery), exists;
+ * one joined from parts is not seen here.
  */
 final class OrganizerTemplateTranslationsTest extends TestCase
 {
-    private const array TEMPLATES = ['organizer', 'league_manage', 'league_roster'];
+    private const array TEMPLATES = ['organizer', 'league_manage', 'league_roster', 'collection_sharing', 'gallery_sharing'];
 
     public function testEveryKeyWrittenInTheTemplatesHasAText(): void
     {

@@ -11214,6 +11214,7 @@ collection_sharing:
         public: "This collection is public right now, so everybody sees it. Choose \"Only people I choose\" to show it to the people below only."
         shared: "Only you and the people below see this collection."
     suggestions: "Players you follow:"
+    suggestions_more: "Show %count% more"
     title: "Who can see “%name%”"
     visibility_shared: "Only people I choose"
     with_you:

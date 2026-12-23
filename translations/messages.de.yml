@@ -10888,6 +10888,7 @@ collection_sharing:
         public: "Diese Sammlung ist gerade öffentlich, also sieht sie jeder. Wähle „Nur Personen, die ich auswähle“, um sie nur den Personen unten zu zeigen."
         shared: "Nur du und die Personen unten sehen diese Sammlung."
     suggestions: "Spieler, denen du folgst:"
+    suggestions_more: "%count% weitere anzeigen"
     title: "Wer „%name%“ sehen kann"
     visibility_shared: "Nur Personen, die ich auswähle"
     with_you:

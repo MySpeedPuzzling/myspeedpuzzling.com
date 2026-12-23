@@ -10874,6 +10874,7 @@ collection_sharing:
     add_help: "Busca por nombre o código de jugador. Nadie recibe ninguna notificación."
     add_submit: "Añadir"
     suggestions: "Jugadores que sigues:"
+    suggestions_more: "Mostrar %count% más"
     list_title: "Personas que elegiste (%count%)"
     empty: "Nadie todavía. Añade a las personas que deben ver esta colección."
     remove: "Quitar"

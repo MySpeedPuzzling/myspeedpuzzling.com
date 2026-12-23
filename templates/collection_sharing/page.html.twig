@@ -81,7 +81,7 @@
                     </div>
                     {% if suggestions|length > shown_first %}
                         <details class="mt-2 collection-sharing-more">
-                            <summary class="fs-sm text-primary collection-sharing-target d-inline-flex align-items-center">{{ 'collection_sharing.suggestions_more'|trans({'%count%': suggestions|length - shown_first}) }}</summary>
+                            <summary class="btn btn-sm btn-outline-secondary rounded-pill collection-sharing-target d-inline-flex align-items-center gap-1" data-testid="collection-sharing-more">{{ 'collection_sharing.suggestions_more'|trans({'%count%': suggestions|length - shown_first}) }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 {% for suggestion in suggestions|slice(shown_first) %}
                                     {{ include('collection_sharing/_suggestion.html.twig', {suggestion: suggestion, route_collection_id: route_collection_id, csrf: csrf}, with_context = false) }}

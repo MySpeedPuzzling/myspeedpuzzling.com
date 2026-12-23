@@ -6,12 +6,11 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use Symfony\Component\Security\Core\User\UserInterface;
-use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Exceptions\MembershipPaymentPending;
 use SpeedPuzzling\Web\Exceptions\PlayerAlreadyHaveMembership;
-use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
-use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Query\GetPendingReferral;
 use SpeedPuzzling\Web\Services\MembershipManagement;
+use SpeedPuzzling\Web\Services\Referral\ReferralCookieToAccount;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\BillingPeriod;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +27,8 @@ final class BuyMembershipController extends AbstractController
     public function __construct(
         readonly private MembershipManagement $membershipManagement,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private PlayerRepository $playerRepository,
+        readonly private ReferralCookieToAccount $referralCookieToAccount,
+        readonly private GetPendingReferral $getPendingReferral,
     ) {
     }
 
@@ -57,7 +57,8 @@ final class BuyMembershipController extends AbstractController
         /** @var null|string $priceLookupKey */
         $priceLookupKey = $request->query->get('priceLookupKey');
 
-        $referralPlayerId = $this->resolveReferralPlayerId($request);
+        $this->referralCookieToAccount->copy($request, $player->playerId);
+        $referralPlayerId = $this->getPendingReferral->ofPlayer($player->playerId)?->playerId;
 
         try {
             $paymentUrl = $this->membershipManagement->getMembershipPaymentUrl($player->locale, $billingPeriod, $priceLookupKey, $referralPlayerId);
@@ -74,27 +75,5 @@ final class BuyMembershipController extends AbstractController
         }
 
         return $this->redirect($paymentUrl, 303);
-    }
-
-    private function resolveReferralPlayerId(Request $request): null|string
-    {
-        $code = $request->getSession()->get('referral_code')
-            ?? $request->cookies->get(ReferralCookieSubscriber::COOKIE_NAME);
-
-        if (!is_string($code) || $code === '') {
-            return null;
-        }
-
-        try {
-            $player = $this->playerRepository->getByCode($code);
-        } catch (PlayerNotFound) {
-            return null;
-        }
-
-        if (!$player->isInReferralProgram()) {
-            return null;
-        }
-
-        return $player->id->toString();
     }
 }

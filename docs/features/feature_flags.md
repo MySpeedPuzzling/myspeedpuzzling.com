@@ -108,12 +108,13 @@ announces the story. The switch was never on outside tests; production has no `p
 `puzzled2026Announcement` parameter and binding, the `puzzled.announcement.*` texts in all six locales and the modal's
 cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harmless - nothing reads it.
 
-## The second factor of the admin pages (`ADMIN_TWO_FACTOR_ENABLED`)
+## Two-factor sign-in (`TWO_FACTOR_ENABLED`)
 
 Not a rollout flag: an emergency switch, kept for good. 1 in `.env` (production and the sandbox need no configuration), 0
-in `.env.dev` and `.env.test`. Set to 0 in a server's compose file, everything under `/admin` opens with the sign-in
-alone. Read by `AdminTwoFactorSubscriber` only. One locked-out admin does not need it:
-`myspeedpuzzling:admin-two-factor:reset <email>` (`docs/features/auth-hardening/admin-two-factor.md`).
+in `.env.dev` and `.env.test`. Set to 0 in a server's compose file, nobody is asked for a code (everything
+under `/admin` opens with the sign-in alone) and Settings do not offer it; what is set up stays stored. Read by
+`TwoFactorPending`. Until 2026-12-22 it was `ADMIN_TWO_FACTOR_ENABLED`. One locked-out admin does not need it:
+`myspeedpuzzling:two-factor:reset <email>` (`docs/features/auth-hardening/two-factor.md`).
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
@@ -545,6 +546,16 @@ alone. Read by `AdminTwoFactorSubscriber` only. One locked-out admin does not ne
   `PuzzleAddController`; `src/Services/HiddenResults/ApiHiddenResultCheck.php` (`isEnabled()`), used by
   `CreateSolvingTimeProcessor::createHidden()`.
 - **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.
+
+## Boxes in the add form (`BOXES_IN_ADD_FORM`)
+
+- **Feature:** a scanned barcode of a box with several puzzles asks "Which puzzle from the box is it?", a new puzzle can be
+  marked as part of a box, and the result page offers the next one (`docs/features/multi-box/README.md` "As built: part 3").
+- **Flag:** env var `BOXES_IN_ADD_FORM` → parameter `boxesInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `ScannedBoxesForForm` and `AddFormSameBox`.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `BOXES_IN_ADD_FORM=0` (Infisical, then
+  a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
+- **Remove when:** it has been live a few weeks without trouble.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)
 

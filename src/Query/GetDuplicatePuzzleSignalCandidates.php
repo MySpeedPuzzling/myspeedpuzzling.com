@@ -35,6 +35,8 @@ readonly final class GetDuplicatePuzzleSignalCandidates
      */
     public function all(): array
     {
+        // Puzzles of one box, or of separate boxes with one barcode, are no duplicates (docs/features/multi-box/README.md)
+        $toldApart = GetPuzzleBoxAnswers::sqlToldApart('a.puzzle_id', 'b.puzzle_id');
         $query = <<<SQL
 WITH person_result AS (
     SELECT pst.id, pst.player_id AS person_id, pst.puzzle_id, pst.seconds_to_solve,
@@ -63,6 +65,7 @@ twin AS (
     INNER JOIN puzzle puzzle_a ON puzzle_a.id = a.puzzle_id
     INNER JOIN puzzle puzzle_b ON puzzle_b.id = b.puzzle_id
     WHERE puzzle_b.pieces_count = puzzle_a.pieces_count
+        AND NOT {$toldApart}
 ),
 pair AS (
     SELECT

@@ -27,6 +27,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
     private const array ALLOWED = [
         'src/MessageHandler/AddOnlineResultToProfileHandler.php' => 'The online result to the profile (venue-parts.md §1): a secret puzzle\'s result is saved hidden until the reveal SecretPuzzleAccess::pendingReveal() gives (RoundPuzzleReveal\'s moment), only clamped into the hidden-until window (a minute ahead, 90 days less a minute) - no reveal moment of its own.',
         'src/MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill: a result logged more than 7 days after its solve day is left out (make_interval(days => ...)) - no round, no reveal moment.',
+        'src/Controller/OnlineVenue/OnlineVenueController.php' => 'The venue\'s "Which one are you here for?" (venue.md "As built: A1"): events ordered by how far their first start is from now (byNearestStart()) - an order, no reveal moment; nothing about a puzzle.',
         'src/Query/OnlineAutomaticResult.php' => 'Whether an official result was written by the automatic online confirmation: result_entered_at within a minute after online_entry.auto_confirmed_at - no reveal moment.',
         'src/Value/RoundPuzzleReveal.php' => 'The one place: PHP and SQL of the reveal moment.',
         'src/Value/RoundDay.php' => 'The latest start of a round whose day is not known yet (its week\'s last day) - RoundPuzzleReveal adds the delay to it; no reveal moment of its own.',
@@ -35,6 +36,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Value/RecapProgress.php' => 'Whether a recap is opened right after the time was saved (the level-up celebration) - no round, no reveal moment.',
         'src/Services/Sandbox/SandboxPeople.php' => 'Sandbox only: made-up players\' sign-up moments - no round, no reveal moment.',
         'src/Query/GetStoreSubscriptionsToReconcile.php' => 'In-app store billing reconcile: a store notification still unprocessed after 10 minutes counts as stuck - no round, no reveal moment.',
+        'src/Query/Revenue/GetStoreReferralPayoutWork.php' => 'Referral shares of store payments: a payment recorded up to 15 minutes before its referral still counts - no round, no reveal moment.',
         'src/Query/GetTimeProposals.php' => 'The judge page lists proposals decided in the last 10 minutes next to the pending ones - no round start, no reveal moment.',
         'src/Query/GetVenueEvents.php' => 'The online venue: which event a check-in goes to - its rounds\' window opens hours before the first start and closes hours after the last end (start + time limit) - no reveal moment, nothing of a puzzle.',
         'src/Query/GetExpiredOnlineSlides.php' => 'The stage\'s slides (venue-parts.md §3) go 30 days after the event\'s last round (start + limit) - a prune, no reveal moment.',

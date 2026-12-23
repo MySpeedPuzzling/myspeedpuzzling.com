@@ -1277,6 +1277,40 @@ competition_referees:
   "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
   "whole_as_one": "Alle zusammen als ein Bild"
   "solved": "Gelöst"
+  "page":
+    "native_title": "Schachtel"
+    "meta_title": "%name%: Puzzles in der Schachtel"
+    "meta_description": "%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
+    "pieces_each": "je %count% Teile"
+    "progress": "%solved% von %count% gelöst"
+  "add_form":
+    "in_box": "Es ist in der Schachtel %box%"
+    "with_puzzle": "Es ist mit %puzzle% in einer Schachtel"
+    "with_others": "Es ist mit anderen Puzzles in einer Schachtel"
+  "next":
+    "title": "Noch mehr in dieser Schachtel?"
+    "text": "Marke, Teile und Barcode sind schon ausgefüllt. Es fehlen nur Name, Foto und Zeit."
+    "button": "Nächstes Puzzle hinzufügen"
+  "same_box":
+    "tab": "Gleiche Schachtel"
+    "question": "Was ist noch in der Schachtel?"
+    "missing": "Ist noch ein anderes Puzzle in dieser Schachtel?"
+    "same_barcode": "Diese haben denselben Barcode. Tippen Sie auf die, die in Ihrer Schachtel waren."
+    "find": "Suchen Sie die anderen Puzzles nach Namen oder scannen Sie ihren Barcode."
+    "search": "Anderes Puzzle oder Barcode"
+    "submit": "Senden"
+    "sent": "Danke! Ein Moderator verknüpft die Puzzles."
+    "pick_one": "Tippen Sie auf mindestens ein weiteres Puzzle aus der Schachtel."
+    "not_available": "Eines dieser Puzzles ist nicht verfügbar. Bitte wählen Sie erneut."
+    "known_box": "Diese Puzzles sind bereits als Schachtel %name% verknüpft."
+    "known_separate": "Ein Moderator hat diese Puzzles schon geprüft."
+    "nothing_found": "Kein Puzzle gefunden"
+    "comes_with_others": "Es ist mit anderen Puzzles in einer Schachtel"
+  "same_picture":
+    "question": "Ist es dasselbe Bild?"
+    "known_box": "Beide sind als verschiedene Puzzles in der Schachtel %name%."
+    "yes": "Ja, zweimal dasselbe Puzzle"
+    "no": "Nein, verschiedene Puzzles"
 
 "puzzle_detail":
   "details": "Details"
@@ -2501,6 +2535,7 @@ badges:
   "shared_code":
     "not_this": "Nicht dieses?"
     "several": "%count% Puzzles haben diesen Barcode. Welches haben Sie?"
+    "which_of_box": "Welches Puzzle aus der Schachtel ist es?"
     "none": "Keines davon, nach Namen suchen"
     "show_all": "Alle %count% anzeigen"
     "also_on": "Dieser Barcode gehört schon zu einem anderen Puzzle. Ist es Ihres?"
@@ -3095,7 +3130,7 @@ badges:
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
         <li><strong>Notwendige Cookies</strong> halten Sie angemeldet (bis zu 30 Tage seit Ihrem letzten Besuch), schützen Formulare vor Missbrauch und helfen uns, echte Besucher von Bots zu unterscheiden. Ohne sie funktioniert die Website nicht.</li>
-        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden.</li>
+        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden. Wenn Sie angemeldet sind, speichern wir ihn ebenso lange auch in Ihrem Konto.</li>
         <li><strong>Google-Analytics-Cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) zählen Besuche; sie werden bis zu 2 Jahre gespeichert.</li>
     </ul>
     <p>Sie können Cookies jederzeit in den Einstellungen Ihres Browsers löschen oder blockieren; wenn Sie die notwendigen blockieren, funktioniert die Anmeldung nicht mehr.</p>
@@ -3177,6 +3212,7 @@ badges:
         <li>Die Sicherheit unserer Benutzer hat Priorität - Server und Datenbanken sind gegen unbefugten Zugang, Datenlecks und andere Cyber-Bedrohungen geschützt.</li>
         <li>Die gesamte Kommunikation mit der Website ist verschlüsselt (HTTPS), und Zugriff auf die Datenbank haben nur die Personen, die die Plattform betreiben.</li>
         <li>Wir halten alle Standard-Sicherheitsmaßnahmen ein und arbeiten kontinuierlich daran, unsere Sicherheit zu verbessern.</li>
+        <li>Die <strong>Zwei-Faktor-Anmeldung</strong> ist freiwillig: Wenn Sie sie einschalten, speichern wir den mit Ihrer Authentifizierungs-App geteilten Schlüssel (verschlüsselt), Ihre Backup-Codes (nur als Hash), den Zeitpunkt des Einschaltens und das Zeitfenster des zuletzt verwendeten Codes. Diese Daten werden gelöscht, wenn Sie sie ausschalten oder Ihr Konto löschen. Die App wählen Sie selbst; wir senden ihr nichts.</li>
     </ul>
     <h2>8. Anmeldung mit Google, Microsoft, Apple und Facebook (Meta)</h2>
     <p>Statt mit einem Passwort können Sie sich mit Ihrem Google-, Microsoft-, Apple- oder Facebook-Konto anmelden. Wenn Sie Instagram nutzen, können Sie sich über das Facebook-Konto anmelden, das in der Meta-Kontenübersicht mit Instagram verknüpft ist. Diese Anmeldemethoden sind völlig freiwillig – Sie können sich jederzeit auch mit E-Mail-Adresse und Passwort oder über einen per E-Mail gesendeten Anmeldelink anmelden.</p>
@@ -3219,7 +3255,7 @@ badges:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/de/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Sicherheitsprotokoll der Anmeldungen</h2>
-    <p>Zum Schutz Ihres Kontos protokollieren wir sicherheitsrelevante Ereignisse: erfolgreiche und fehlgeschlagene Anmeldungen, Abmeldungen, Anfragen nach Anmelde- oder Passwort-Reset-Links, Änderungen von Passwort und E-Mail-Adresse, die Registrierung, das Verknüpfen und Trennen von Google, Microsoft, Apple oder Facebook sowie Anträge auf Löschung des Kontos.</p>
+    <p>Zum Schutz Ihres Kontos protokollieren wir sicherheitsrelevante Ereignisse: erfolgreiche und fehlgeschlagene Anmeldungen, Abmeldungen, Anfragen nach Anmelde- oder Passwort-Reset-Links, Änderungen von Passwort und E-Mail-Adresse, die Registrierung, das Verknüpfen und Trennen von Google, Microsoft, Apple oder Facebook sowie Anträge auf Löschung des Kontos. Protokolliert wird auch, wann die Zwei-Faktor-Anmeldung ein- oder ausgeschaltet wird und ob ein eingegebener Code richtig war – nie der Code selbst.</p>
     <ul>
         <li>Jeder Eintrag enthält die Art des Ereignisses, den Zeitpunkt, die verwendete Anmeldemethode, die betroffene E-Mail-Adresse, die IP-Adresse und die Kennung Ihres Browsers und Geräts (den sogenannten User-Agent).</li>
         <li>Wir nutzen das Protokoll, um unbefugte Zugriffe auf Konten zu erkennen und aufzuklären, und um Ihnen Ihren eigenen Verlauf zu zeigen – Sie können ihn jederzeit auf der Seite <strong>Letzte Kontoaktivitäten</strong> in Ihren Einstellungen einsehen.</li>
@@ -3266,7 +3302,8 @@ badges:
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
         <li><strong>Notwendige Cookies</strong> halten Sie angemeldet (bis zu 30 Tage seit Ihrem letzten Besuch), schützen Formulare vor Missbrauch und helfen uns, echte Besucher von Bots zu unterscheiden. Ohne sie funktioniert die Website nicht.</li>
-        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden.</li>
+        <li><strong>Cookie der Zwei-Faktor-Anmeldung</strong> (<code>msp_2fa_…</code>): Wenn Sie die Zwei-Faktor-Anmeldung nutzen, merkt sich Ihr Browser 30 Tage lang, dass Sie den Code auf diesem Gerät eingegeben haben (gelöscht nach 31 Tagen); er merkt sich auch, dass Sie sich mit Google, Microsoft, Apple oder Facebook angemeldet haben, damit wir nicht nach einem Code fragen (höchstens 400 Tage).</li>
+        <li><strong>Empfehlungs-Cookie:</strong> Wenn Sie einen Link mit dem Empfehlungscode eines Spielers öffnen, merken wir uns diesen Code 30 Tage lang, damit der Spieler die Empfehlung gutgeschrieben bekommt, falls Sie Mitglied werden. Wenn Sie angemeldet sind, speichern wir ihn ebenso lange auch in Ihrem Konto.</li>
         <li><strong>Cookie für Online-Wettbewerbe:</strong> Wenn Sie ohne Konto über den Link eines Online-Wettbewerbs beitreten, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang, damit die Seite ihn Ihnen wieder zeigen kann.</li>
         <li><strong>Cookies zum Einchecken bei Online-Veranstaltungen:</strong> Wenn Sie ohne Konto auf der eigenen Seite einer Online-Veranstaltung einchecken, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang (<code>msp_venue</code>), damit die Seite Sie wiedererkennt, wenn Sie zurückkommen. Während Sie darauf warten, dass ein Veranstalter Sie hereinlässt, merkt er sich Ihr Einchecken 1 Tag lang (<code>msp_venue_wait</code>). Wenn Sie den Veranstaltern nach einer Runde Ihre Zeit schicken, merkt er sich das 60 Tage lang (<code>msp_unofficial</code>), damit Sie ihre Antwort sehen und die Zeit ändern können. Nur die Eincheck-Seiten dieser Organisation verwenden diese Cookies; „Nicht Sie?“ löscht dort die ersten beiden.</li>
         <li><strong>Cookie für die Ergebniseingabe:</strong> Wenn Sie als Veranstalter oder Schiedsrichter die Ergebnisse einer Veranstaltung eingeben, merkt sich Ihr Browser 30 Tage lang, welcher Spieler das auf diesem Gerät tut (<code>msp_live_player</code>), damit die Seite die dort gespeicherten Ergebnisse auch ohne Verbindung zeigen kann. Beim Abmelden wird es gelöscht.</li>
@@ -7117,7 +7154,7 @@ official_results:
     "how_it_works_title": "So funktioniert es"
     "how_it_works_step1": "Teile deinen Empfehlungslink oder Code mit deiner Community"
     "how_it_works_step2": "Wenn jemand über deinen Link oder Code abonniert, wird er dein Unterstützer"
-    "how_it_works_step3": "Du verdienst 10 % seiner Abo-Zahlung, solange er abonniert bleibt"
+    "how_it_works_step3": "Du verdienst 10 % jeder seiner Abo-Zahlungen, egal wo er das Abo abgeschlossen hat, solange er abonniert bleibt"
     "clicks":
       "title": "Link-Klicks"
       "total": "Insgesamt %count%"
@@ -7599,10 +7636,10 @@ account_activity:
         account_deletion_requested: "Kontolöschung angefordert"
         sign_in_code_used: "Mit einem per E-Mail gesendeten Code angemeldet"
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
-        admin_two_factor_enabled: "Zwei-Faktor-Anmeldung für Admins aktiviert"
-        admin_two_factor_passed: "Zwei-Faktor-Code für Admins akzeptiert"
-        admin_two_factor_failed: "Falscher Zwei-Faktor-Code für Admins eingegeben"
-        admin_two_factor_reset: "Zwei-Faktor-Anmeldung für Admins zurückgesetzt"
+        admin_two_factor_enabled: "Zwei-Faktor-Anmeldung eingeschaltet"
+        admin_two_factor_passed: "Zwei-Faktor-Code akzeptiert"
+        admin_two_factor_failed: "Falscher Zwei-Faktor-Code eingegeben"
+        admin_two_factor_reset: "Zwei-Faktor-Anmeldung ausgeschaltet"
 
 account_deletion:
     store_notice:
@@ -8500,9 +8537,14 @@ multiscan:
         none_of_these: "Keines davon – das richtige Puzzle suchen"
         remove: "Entfernen"
         ambiguous: "%count% Puzzles teilen sich den Code %ean% - welches ist es?"
+        which_one: "Welches hast du?"
+        all_in_my_box: "Sie sind alle in meiner Schachtel"
         unknown: "Unbekanntes Puzzle"
         resolve: "Zuordnen"
         pick_source: "In mehreren Sammlungen – aus welcher kommt es?"
+    box:
+        all: "{0}%count% Puzzles|{1}%count% Puzzle|]1,Inf[Alle %count% Puzzles"
+        some: "%ticked% von %count% Puzzles"
     action:
         label: "Was soll mit den gescannten Puzzles passieren"
         add_to_library: "In die Bibliothek"
@@ -12226,6 +12268,11 @@ online_rounds:
             without: "Ohne unseren Timer"
             to_confirm: "{1}1 zu bestätigen|[0,Inf[%count% zu bestätigen"
             not_entered: "{1}1 Person ist dabei, aber noch nicht in dieser Runde|[0,Inf[%count% Personen sind dabei, aber noch nicht in dieser Runde"
+            gap: "{1}1 Person hat %earlier% beendet, ist aber nicht in %round%|[0,Inf[%count% Personen haben %earlier% beendet, sind aber nicht in %round%"
+            gap_several: "{1}1 Person hat heute eine frühere Runde beendet, ist aber nicht in %round%|[0,Inf[%count% Personen haben heute frühere Runden beendet, sind aber nicht in %round%"
+            gap_of_them: "{1}1 davon hat %earlier% beendet|[0,Inf[%count% davon haben %earlier% beendet"
+            gap_of_them_several: "{1}1 davon hat heute eine frühere Runde beendet|[0,Inf[%count% davon haben heute frühere Runden beendet"
+            gap_add: "Hinzufügen"
             nobody:
                 solo: "In dieser Runde ist noch niemand"
                 duo: "In dieser Runde ist noch kein Paar"
@@ -12790,18 +12837,18 @@ online_rounds:
                 offline: "Keine Verbindung – versuchen Sie es erneut, sobald Sie online sind."
                 failed: "Das hat nicht geklappt – versuchen Sie es erneut."
     studio:
-        title: "Studio"
-        intro: "Sprechen Sie auf Sendung mit den Teilnehmern, die fertig sind – alle, die die Runde live verfolgen, sehen und hören das Studio. Laden Sie die Teilnehmer aus dem Kontrollraum ein: Sobald sie beitreten, erscheinen sie hier."
+        title: "Öffentliche Übertragung"
+        intro: "Sprechen Sie auf Sendung mit den Teilnehmern, die fertig sind – alle, die die Runde live verfolgen, sehen und hören diese Übertragung. Laden Sie die Teilnehmer aus dem Kontrollraum ins Studio ein: Sobald sie beitreten, erscheinen sie hier."
         control_room: "Kontrollraum"
         live: "Live"
         not_live: "Nicht live"
         audience: "{0}Noch sieht niemand zu|{1}1 Person sieht zu|]1,Inf[%count% Personen sehen zu"
         missing:
-            unavailable: "Live-Video ist auf diesem Server noch nicht verfügbar, daher lässt sich das Studio nicht öffnen."
-            "off": "Das Live-Video ist für diese Runde ausgeschaltet. Schalten Sie es in der Online-Zeitmessung der Runde ein und öffnen Sie das Studio dann erneut."
+            unavailable: "Live-Video ist auf diesem Server noch nicht verfügbar, daher lässt sich die öffentliche Übertragung nicht öffnen."
+            "off": "Das Live-Video ist für diese Runde ausgeschaltet. Schalten Sie es in der Online-Zeitmessung der Runde ein und öffnen Sie die öffentliche Übertragung dann erneut."
         stage:
             name_loading: "Name wird geladen…"
-            title: "Auf der Bühne"
+            title: "In der Übertragung"
             you: "Sie"
             on_air: "Auf Sendung"
             off_air: "Nicht auf Sendung"
@@ -24343,8 +24390,21 @@ online_venue:
         not_let_in: "Der Veranstalter konnte Sie so nicht hineinlassen. Sprechen Sie mit ihm, oder melden Sie sich an und versuchen Sie es noch einmal."
         account_now: "Für diese Veranstaltung ist jetzt ein MySpeedPuzzling-Konto nötig. Melden Sie sich an, um einzuchecken."
         request_ended: "Ihre Anfrage wurde beendet, bevor die Veranstalter geantwortet haben. Fragen Sie unten erneut an."
+    choose:
+        title: "Für welchen Wettbewerb sind Sie hier?"
+    more:
+        summary: "Weitere Optionen"
+        other_event: "Anderer Wettbewerb"
+    partner_step:
+        next: "Weiter"
+        later: "Ich sage es dem Veranstalter später"
+    match:
+        title: "Sind Sie das?"
+        help: "Der Host hat diesen Namen auf der Liste."
+        help_several: "Der Host hat diese Namen auf der Liste."
+        yes: "Ja, ich bin %name%"
+        new: "Keiner davon, ich bin neu"
     form:
-        event: "Welcher Wettbewerb?"
         finished: "beendet"
         earlier: "Ihre Wettbewerbsseite: %event%"
         passcode: "Passwort"
@@ -24359,9 +24419,8 @@ online_venue:
         teams:
             question_pair: "Mit wem bilden Sie ein Paar?"
             question_team: "Wer ist in Ihrem Team?"
-            later: "Das weiß ich noch nicht"
-            help_pair: "Die andere Person kann sich auch auf dem eigenen Gerät anmelden. Ein Paar, das der Veranstalter gebildet hat, bleibt. Hat jemand anderes Sie angegeben, entscheidet der Veranstalter."
-            help_team: "Die anderen im Team können sich auch auf ihren eigenen Geräten anmelden. Ein Team, das der Veranstalter gebildet hat, bleibt. Hat jemand anderes Sie angegeben, entscheidet der Veranstalter."
+            help_pair: "Die andere Person kann auch am eigenen Handy einchecken."
+            help_team: "Die anderen im Team können auch an ihren eigenen Handys einchecken."
             same_pair: "Dasselbe Paar wie in %round%"
             same_team: "Dasselbe Team wie in %round%"
         submit: "Einchecken"
@@ -24374,7 +24433,7 @@ online_venue:
         expired: "Die Seite war zu lange offen. Bitte versuchen Sie es noch einmal."
         name_missing: "Schreiben Sie Ihren Namen."
         name_too_long: "Dieser Name ist zu lang."
-        partner_missing: "Schreiben Sie, wer mit Ihnen spielt, oder kreuzen Sie „Das weiß ich noch nicht“ an."
+        partner_missing: "Schreiben Sie, wer mit Ihnen spielt, oder tippen Sie auf „Ich sage es dem Veranstalter später“."
         partner_is_you: "Das ist Ihr eigener Name. Schreiben Sie, wer mit Ihnen spielt."
         partner_twice: "Dieser Name steht zweimal da."
         partner_name_too_long: "Dieser Name ist zu lang."
@@ -24392,6 +24451,7 @@ online_venue:
         account_required: "Dieser Wettbewerb ist für MySpeedPuzzling-Konten. Melden Sie sich an, um einzuchecken."
         sign_in_button: "Mit MySpeedPuzzling anmelden"
         or_guest: "Oder als Gast einchecken"
+        guest_button: "Als Gast einchecken"
         by_qr: "Sie kommen über den QR-Code des Veranstalters, also brauchen Sie kein Passwort."
         welcome_back: "Willkommen zurück, %name%"
         not_you: "Nicht %name%?"
@@ -24413,7 +24473,7 @@ online_venue:
                 help: "Nur Personen auf Ihrer Liste, mit einem MySpeedPuzzling-Konto. Alle geben das Passwort ein."
             balanced:
                 title: "Ausgewogen"
-                help: "Ihre Liste und andere, sobald Sie sie hereinlassen. Nur wen wir nicht erkennen, gibt das Passwort ein: angemeldete Spieler auf Ihrer Liste, der QR-Code des Treffpunkts und für %days% Tage gemerkte Geräte überspringen es."
+                help: "Ihre Liste und andere, sobald Sie sie hereinlassen - angemeldete Spieler wählen ihren Namen oder machen sofort mit. Nur wen wir nicht erkennen, gibt das Passwort ein: angemeldete Spieler auf Ihrer Liste, der QR-Code des Treffpunkts und für %days% Tage gemerkte Geräte überspringen es."
             convenient:
                 title: "Am bequemsten"
                 help: "Jeder mit der Adresse, nach den Regeln des Beitrittslinks. Niemand gibt ein Passwort ein. Gäste willkommen."
@@ -24427,6 +24487,11 @@ online_venue:
             list_and_asked: "Meine Liste und Personen, die ich hereinlasse"
             anyone: "Jeder mit der Adresse"
             help: "Jemand Neues kommt sofort nur über den Beitrittslink des Wettbewerbs und eine zum Beitritt offene Einzelrunde hinein. Sonst wartet die Person auf Sie."
+        signed_in:
+            label: "Angemeldete, die nicht auf meiner Liste stehen"
+            pick: "Sie wählen ihren Namen oder machen sofort mit"
+            wait: "Sie warten auf mich"
+            help: "Sie wählen einen freien Namen Ihrer Liste, der zu ihrem Profilnamen passt, oder machen neu mit. Ein Wettbewerb mit Anmeldung (zum Beispiel ein bezahlter) wartet immer auf Sie, ebenso einer, dessen Beitrittslink gerade niemanden aufnimmt."
         passcode:
             label: "Wer das Passwort eingibt"
             everyone: "Alle"
@@ -24525,6 +24590,11 @@ online_venue:
         door_none: "An der Tür ist niemand."
         arrived: "Da (%count%)"
         newcomers: "Nicht auf Ihrer Liste (%count%)"
+        new_name: "Neuer Name"
+        waiting_help_open: "Prüfen Sie diese Namen, bevor sie spielen: Jemand hier hat denselben oder einen ähnlichen Namen, oder der Link nimmt gerade niemand Neues auf."
+        account_name_open: "Dieser Name gehört jemandem mit einem MySpeedPuzzling-Konto. Ist es diese Person, bitten Sie sie, sich anzumelden: dann genügt das Passwort. 'Als neue Person hineinlassen' fügt eine zweite Person mit diesem Namen hinzu."
+        alike_open: "Hier sind %count% Personen mit dem Namen %name%, und nichts unterscheidet sie. Fragen Sie nach etwas, das nur die richtige Person weiß."
+        instead_no_list: "Niemand kann übernehmen: Ihre Veranstaltung hat keine Liste, und niemand hier hat diesen Namen. Sie können die Person als neue Person hineinlassen oder nicht hineinlassen."
         missing: "Fehlen (%count%)"
         replaced: "Ersetzt (%count%)"
         replaced_by: "Ersetzt durch: %name%"
@@ -24541,6 +24611,7 @@ online_venue:
         round_with: "%round% mit %names%"
         round_with_by: "%round% mit %names% (angegeben von %by%)"
         no_facts: "Mehr steht nicht auf Ihrer Liste"
+        no_facts_open: "Mehr ist nicht bekannt"
         alike: "Auf Ihrer Liste stehen %count% Personen mit dem Namen %name%, und nichts unterscheidet sie. Fragen Sie nach etwas, das nur die richtige Person weiß."
         instead_of: "Spielt anstelle von: %name%"
         instead_unknown: "Niemand auf der Liste hat diesen Namen. Sie können die Person als neue Person hineinlassen oder nicht hineinlassen."
@@ -24627,6 +24698,7 @@ online_venue:
             passcode: "Passwort"
             open: "offene Tür"
             personal_link: "persönlicher Link"
+            picked_name: "eigenen Namen gewählt"
     links_card:
         title: "Online-Treffpunkt"
         line: "Die Leute checken unter %address% ein."
@@ -25473,7 +25545,7 @@ online_stage:
     on_air_badge: "Gastgeber auf Sendung"
     off_air_badge: "Gastgeber nicht auf Sendung"
     tabs:
-        label: "Studio"
+        label: "Bühne und öffentliche Übertragung"
         stage: "Bühne"
         broadcast: "Öffentliche Übertragung"
     scenes:
@@ -25960,3 +26032,45 @@ online_advance:
             other_account: "Diese Person hat ein Konto, und wer fragt, ist nicht damit angemeldet. Bitten Sie sie, sich zuerst anzumelden."
             not_in_round: "Die Person ist nicht in dieser Runde. Paare und Teams werden in der Teilnehmertabelle zusammengestellt."
             name_taken: "Jemand mit diesem Namen ist schon bei der Veranstaltung. Wählen Sie die Person aus oder bitten Sie um einen längeren Namen."
+
+two_factor:
+    title: "Zwei-Faktor-Anmeldung"
+    row_help: "Ein Code vom Handy auf jedem neuen Gerät"
+    social: "Bei der Anmeldung mit Google, Microsoft, Apple oder Facebook fragen wir nicht danach."
+    on: "An"
+    off: "Aus"
+    turned_off: "Die Zwei-Faktor-Anmeldung ist aus."
+    error:
+        empty: "Gib den Code ein."
+        wrong: "Dieser Code funktioniert nicht. Gib den neuesten ein, den deine App anzeigt."
+        too_many: "Zu viele Versuche. Warte eine Stunde und versuche es noch einmal."
+    challenge:
+        title: "Gib deinen Code ein"
+        lead: "Bei dir ist die Zwei-Faktor-Anmeldung an. Öffne deine Authentifizierungs-App und gib den 6-stelligen Code ein. Auf diesem Gerät fragen wir dann 30 Tage lang nicht mehr."
+        submit: "Weiter"
+        backup_code: "Backup-Code"
+        use_backup: "Backup-Code verwenden"
+        use_app: "Code aus der App verwenden"
+        no_phone: "Weder Handy noch Backup-Codes? Schreib uns von der E-Mail-Adresse deines Kontos."
+        contact: "Schreib uns"
+        log_out: "Abmelden"
+    set_up:
+        lead: "Nach der Anmeldung auf einem neuen Gerät gibst du noch einen Code aus einer App auf deinem Handy ein. Mit dem Passwort allein kommt niemand hinein."
+        lead_admin: "Dein Konto kann die Admin-Seiten öffnen und braucht deshalb einen zweiten Faktor: einen Code aus einer App auf deinem Handy."
+        scan: "Scanne das mit einer Authentifizierungs-App (Google Authenticator, 1Password, Apple Passwörter…):"
+        key: "Bist du gerade an diesem Handy? Kopiere den Schlüssel in die App:"
+        copy: "Schlüssel kopieren"
+        copied: "Kopiert"
+        password: "Dein aktuelles Passwort"
+        code: "6-stelliger Code aus der App"
+        submit: "Einschalten"
+    manage:
+        save_codes: "Speichere jetzt diese Backup-Codes"
+        codes_help: "Jeder funktioniert einmal, falls du dein Handy verlierst. Sie werden nicht noch einmal angezeigt."
+        saved: "Gespeichert, weiter"
+        on_since: "An seit %date%."
+        codes_left: "Übrige Backup-Codes: %count%."
+        code: "Gib für jede Änderung einen Code ein"
+        new_codes: "Neue Backup-Codes erstellen"
+        turn_off: "Ausschalten"
+        another_app: "Andere Authentifizierungs-App einrichten"

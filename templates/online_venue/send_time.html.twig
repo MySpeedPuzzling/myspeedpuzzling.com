@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
     "Send your time" (SendUnofficialResultController, docs/features/online-competitions/venue-parts.md §5): for people who
@@ -9,14 +9,9 @@
     page_url, venue_url, login_url, csrf_token_id.
 #}
 
-{% set hide_comparison_launcher = true %}
 {% set on_send_time_page = true %}
 
 {% block title %}{{ 'unofficial_results.send.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     {#- The deadline in the round's zone, and the visitor's own time beside it when it differs (_send_time_until.html.twig) -#}

@@ -324,7 +324,7 @@ return App::config([
             // review queues, a puzzle's direct edit and its history (/admin/puzzles/{id}/...).
             // Must stay above ^/admin - the first matching rule wins.
             [
-                'path' => '^/admin/puzzle(s/|-((change|merge)-requests|approvals))',
+                'path' => '^/admin/puzzle(s/|-((change|merge)-requests|approvals|boxes))',
                 'roles' => [PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS],
             ],
             // The artists (docs/features/artists/README.md "Moderator tools") - list, rename, merge, delete for admins

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Services\AddFormSameBox;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +22,7 @@ final class AddedTrackingRecapController extends AbstractController
     public function __construct(
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private ClockInterface $clock,
+        readonly private AddFormSameBox $addFormSameBox,
     ) {
     }
 
@@ -44,6 +46,8 @@ final class AddedTrackingRecapController extends AbstractController
 
         return $this->render('added_tracking_recap.html.twig', [
             'tracked_puzzle' => $trackedPuzzle,
+            // The browser that added it (docs/features/multi-box/README.md)
+            'box_asks_for_next' => $this->addFormSameBox->asksForNext($request, $trackedPuzzle->puzzleId),
             'celebrate' => $trackedPuzzle->trackedAt !== null && RecapProgress::isFresh($trackedPuzzle->trackedAt, $this->clock->now()),
         ]);
     }

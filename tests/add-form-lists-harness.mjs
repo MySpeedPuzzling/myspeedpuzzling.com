@@ -246,7 +246,7 @@ function attribute(value) {
 // `chosenPuzzle`: the add form's option of a refused save's picked puzzle (PuzzleAddController, chosen_puzzle_option)
 // `scanner`: the add form's barcode sheet (_solving_time_form.html.twig) - its button, the sheet, the message line and the EAN field
 const SCANNER_TEXTS = { eanLookingUp: 'Looking up %ean% …', eanLookupFailed: 'Could not look up %ean%.', tryAgain: 'Try again' };
-const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %count%', none: 'None', showAll: 'Show all %count%', alsoOn: 'Also on', alsoOnSeveral: 'Also on these', keepMine: 'Keep mine', kept: 'Kept', searchName: 'Search name', chooseBrand: 'Choose brand', backTo: 'Back to %puzzle%', proposed: 'Proposed' };
+const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %count%', none: 'None', showAll: 'Show all %count%', alsoOn: 'Also on', alsoOnSeveral: 'Also on these', keepMine: 'Keep mine', kept: 'Kept', searchName: 'Search name', chooseBrand: 'Choose brand', backTo: 'Back to %puzzle%', proposed: 'Proposed', whichOfBox: 'Which of the box?', solved: 'Solved', wholeAsOne: 'All as one', inBox: 'In the box %box%', withPuzzle: 'With %puzzle%', withOthers: 'With others' };
 // `typed`: "Type it" beside the scan button and the texts of a code no puzzle has (docs/features/barcode-scanner/typed-barcode.md)
 const TYPED_TEXTS = { start: 'Start', wrong: 'Wrong', length: 'Length %count%', complete: 'Complete' };
 const MISSED_TEXTS = { proposed: 'Suggest %ean%', decline: 'Decline', changeNumber: 'Change' };
@@ -265,7 +265,7 @@ function scannerParts(shared, typed) {
         markup: `${typed ? TYPED_ROW : ''}<div id="message" class="alert alert-warning d-none" data-time-form-autocomplete-target="scannerMessage"></div>
             <button type="button" id="scan" data-action="click->time-form-autocomplete#openScanner"></button>
             <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button><button type="button" id="type-instead" data-action="click->time-form-autocomplete#typeInstead"></button></div>`,
-        ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput">',
+        ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput" data-action="input->time-form-autocomplete#offerSameBox"><div id="same" class="d-none" data-time-form-autocomplete-target="sameBox"><input type="checkbox" name="same_box" value="1" disabled><label data-time-form-autocomplete-target="sameBoxLabel"></label></div>',
     };
 }
 
@@ -475,7 +475,7 @@ async function sharedCodeScenario(item, form, application) {
         }
         if (step.click) { form.querySelector(step.click).click(); }
         if (step.enter) { form.querySelector('#number').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
-        if (step.ean !== undefined) { form.querySelector('#ean').value = step.ean; }
+        if (step.ean !== undefined) { form.querySelector('#ean').value = step.ean; form.querySelector('#ean').dispatchEvent(new window.Event('input', { bubbles: true })); }
         if (step.suggested) { form.querySelector(`[data-scan-suggestions] [data-puzzle-id="${step.suggested}"]`).click(); }
         if (step.save) { form.requestSubmit(); }
         if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }
@@ -495,6 +495,13 @@ async function sharedCodeScenario(item, form, application) {
             panels: form.querySelectorAll('[data-shared-code]').length,
             panelText: panel?.textContent ?? null,
             rows: panel?.querySelectorAll('[data-puzzle-id]').length ?? 0,
+            box: panel?.querySelector('.shared-box') ? {
+                head: panel.querySelector('.shared-box__head').textContent,
+                tiles: [...panel.querySelectorAll('.shared-box [data-puzzle-id]')].map((tile) => ({ id: tile.dataset.puzzleId, text: tile.textContent, says: tile.getAttribute('aria-label'), next: tile.classList.contains('is-next') })),
+                injected: panel.querySelectorAll('script, img').length,
+            } : null,
+            sameBox: form.querySelector('#same')?.classList.contains('d-none') ? null : (form.querySelector('#same label')?.textContent ?? null),
+            sameBoxSent: form.querySelector('#same input')?.disabled === false,
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             options: Object.keys(tom('puzzle').options),
             puzzleFocused: focused,

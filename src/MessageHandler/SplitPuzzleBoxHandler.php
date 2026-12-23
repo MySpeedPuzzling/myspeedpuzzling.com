@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
 /**
  * Moves some puzzles of a box into a new one. Both keep the barcodes - what a scan then offers is a choice of two boxes.
@@ -106,6 +107,6 @@ readonly final class SplitPuzzleBoxHandler
      */
     private static function inside(array $items): int
     {
-        return max(2, count(array_filter($items, static fn (PuzzleBoxItem $item): bool => $item->wholeAsOne === false)));
+        return max(2, PuzzleBoxPlace::countInside(array_map(static fn (PuzzleBoxItem $item): PuzzleBoxPlace => $item->place(), $items)));
     }
 }

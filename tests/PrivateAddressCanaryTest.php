@@ -41,8 +41,8 @@ final class PrivateAddressCanaryTest extends WebTestCase
         platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber type variant version year';
 
     /** The same for `?parameters=` */
-    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back batch
-        before below borrower boxes brand by cancel case category change chip collection collection_id comment competition
+    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back backup batch
+        before below borrower boxes brand by cancel case category change chip choose collection collection_id comment competition
         confirm context count country cursor date day days delete_return division done duplicate_confirmed ean edition entrant
         entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow
         focus for form format frame from from_detail from_round group group_players hint ids import input joined kind labels last
@@ -94,6 +94,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         'guest' => ['GuestClaimPreviewController' => 'a guest\'s key (a folded name) in a pair/team - the page is the signed-in player\'s own, a private or blocked partner is a 404'],
         'userId' => ['TestLoginController' => 'the test environment only'],
         'appTransactionId' => ['AppleIntroOfferEligibilityController' => 'the app asks, answered with JSON'],
+        'merge_request' => ['PuzzleBoxCardController' => 'the id of a merge request, for moderators only'],
         'door' => ['OnlineVenueQrController' => 'a switch (=1) for the download with the door key - the organisation\'s team only, a file, no page'],
     ];
 

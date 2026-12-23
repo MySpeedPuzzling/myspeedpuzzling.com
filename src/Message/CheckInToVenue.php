@@ -29,6 +29,8 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  */
 readonly final class CheckInToVenue implements SerializedByLock
 {
+    public const string MATCH_NEW = 'new';
+
     /**
      * @param list<VenueTeam> $teams
      */
@@ -52,6 +54,9 @@ readonly final class CheckInToVenue implements SerializedByLock
         public null|int $rememberedSince = null,
         public null|string $clientIp = null,
         public null|string $deviceWaitToken = null,
+        // "Is this you?" (a signed-in player linked to nobody, VenueDoorSignedIn::PickOrJoin): the token of the name they
+        // said they are (VenueAccountOffer), or MATCH_NEW for "None of these, I'm new"; null = not asked yet
+        public null|string $match = null,
     ) {
     }
 

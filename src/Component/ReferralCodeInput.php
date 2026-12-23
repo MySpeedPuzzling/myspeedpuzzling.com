@@ -4,23 +4,30 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
-use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Message\ForgetReferral;
+use SpeedPuzzling\Web\Message\RememberReferral;
+use SpeedPuzzling\Web\Query\GetPendingReferral;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
-use Symfony\Component\HttpFoundation\RequestStack;
+use SpeedPuzzling\Web\Value\ReferralSource;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
+/**
+ * "Know someone who sent you here?": the code goes to the player's account at once (docs/features/referral-program.md
+ * "Remembered on the account"), so it counts wherever they become a member
+ */
 #[AsLiveComponent]
 final class ReferralCodeInput
 {
     use DefaultActionTrait;
-
-    private const string SESSION_KEY = 'referral_code';
 
     #[LiveProp(writable: true)]
     public string $code = '';
@@ -33,87 +40,67 @@ final class ReferralCodeInput
 
     public function __construct(
         private readonly PlayerRepository $playerRepository,
-        private readonly RequestStack $requestStack,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly GetPendingReferral $getPendingReferral,
+        private readonly MessageBusInterface $messageBus,
+        private readonly ClockInterface $clock,
     ) {
     }
 
     #[PostMount]
     public function prefill(): void
     {
-        $request = $this->requestStack->getCurrentRequest();
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $affiliate = $playerId !== null ? $this->getPendingReferral->ofPlayer($playerId) : null;
 
-        if ($request === null) {
+        if ($affiliate === null) {
             return;
         }
 
-        $code = $request->getSession()->get(self::SESSION_KEY)
-            ?? $request->cookies->get(ReferralCookieSubscriber::COOKIE_NAME);
-
-        if (!is_string($code) || $code === '') {
-            return;
-        }
-
-        try {
-            $player = $this->playerRepository->getByCode($code);
-        } catch (PlayerNotFound) {
-            return;
-        }
-
-        if (!$player->isInReferralProgram()) {
-            return;
-        }
-
-        $this->code = $player->code;
-        $this->validatedAffiliateName = PlayerDisplayName::of($player->name, $player->code);
+        $this->code = $affiliate->code;
+        $this->validatedAffiliateName = PlayerDisplayName::of($affiliate->name, $affiliate->code);
     }
 
     #[LiveAction]
     public function validateCode(): void
     {
         $code = ltrim(trim($this->code), '#');
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $this->validatedAffiliateName = null;
+        $this->error = null;
 
-        if ($code === '') {
-            $this->validatedAffiliateName = null;
-            $this->error = null;
-            $this->clearSession();
+        if ($code === '' || $playerId === null) {
             return;
         }
 
         try {
-            $player = $this->playerRepository->getByCode($code);
+            $affiliate = $this->playerRepository->getByCode($code);
         } catch (PlayerNotFound) {
-            $this->validatedAffiliateName = null;
+            $affiliate = null;
+        }
+
+        // The player's own code credits nobody
+        if ($affiliate === null || !$affiliate->isInReferralProgram() || $affiliate->id->toString() === $playerId) {
             $this->error = 'referral.code_not_found';
-            $this->clearSession();
+
             return;
         }
 
-        if (!$player->isInReferralProgram()) {
-            $this->validatedAffiliateName = null;
-            $this->error = 'referral.code_not_found';
-            $this->clearSession();
-            return;
-        }
-
-        $this->validatedAffiliateName = PlayerDisplayName::of($player->name, $player->code);
-        $this->error = null;
-
-        $session = $this->requestStack->getSession();
-        $session->set(self::SESSION_KEY, $player->code);
+        $this->messageBus->dispatch(new RememberReferral($playerId, $affiliate->code, ReferralSource::Code, $this->clock->now()));
+        $this->validatedAffiliateName = PlayerDisplayName::of($affiliate->name, $affiliate->code);
     }
 
     #[LiveAction]
     public function clearCode(): void
     {
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
+        if ($playerId !== null) {
+            $this->messageBus->dispatch(new ForgetReferral($playerId));
+        }
+
         $this->code = '';
         $this->validatedAffiliateName = null;
         $this->error = null;
-        $this->clearSession();
-    }
-
-    private function clearSession(): void
-    {
-        $session = $this->requestStack->getSession();
-        $session->remove(self::SESSION_KEY);
     }
 }

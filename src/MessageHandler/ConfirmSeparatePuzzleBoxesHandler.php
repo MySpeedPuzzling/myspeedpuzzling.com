@@ -58,7 +58,7 @@ readonly final class ConfirmSeparatePuzzleBoxesHandler
             $boxId = $item->puzzleBox->id->toString();
 
             if (isset($inBox[$boxId])) {
-                throw new InvalidPuzzleBox(sprintf('Two of these puzzles are in one box: "%s". Take them out of it first.', $item->puzzleBox->name));
+                throw new InvalidPuzzleBox(sprintf('Two of these puzzles are in the box "%s" already. Leave only what is in that box ticked and answer "One box".', $item->puzzleBox->name));
             }
 
             $inBox[$boxId] = true;

@@ -287,6 +287,22 @@ final class BarcodeAcceptanceScriptTest extends TestCase
         return $result;
     }
 
+    public function testABoxHeldInFrontOfTheCameraIsTakenOnce(): void
+    {
+        $held = array_map(static fn (int $at): array => ['A', $at], range(0, 9000, 500));
+        [$takenWhileHeld, $takenAgain, $paused] = $this->harness([
+            ['continuous' => $held],
+            // Gone for a second and a half = scanned again, a blurred second is not; another box is not in its way
+            ['continuous' => [['A', 0], ['A', 1000], ['A', 2000], ['A', 3000], ['B', 3100], ['A', 4600], ['A', 5000]]],
+            // The sheet was open for a minute, the box did not move
+            ['continuous' => [['A', 0], ['pause', 60000], ['A', 61000], ['A', 63000]]],
+        ]);
+
+        self::assertSame([true, ...array_fill(0, count($held) - 1, false)], $takenWhileHeld);
+        self::assertSame([true, false, false, false, true, true, false], $takenAgain);
+        self::assertSame([true, null, false, true], $paused);
+    }
+
     /**
      * @return list<array{reader: string, code: string, quality?: int, at: int}>
      */

@@ -1766,6 +1766,40 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    page:
+        native_title: "Box"
+        meta_title: "%name%: puzzles in the box"
+        meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
+        pieces_each: "%count% pieces each"
+        progress: "%solved% of %count% solved"
+    add_form:
+        in_box: "It comes in the box %box%"
+        with_puzzle: "It comes in one box with %puzzle%"
+        with_others: "It comes in one box with other puzzles"
+    next:
+        title: "More from this box?"
+        text: "Brand, pieces and barcode are filled in. You add the name, the photo and your time."
+        button: "Add the next puzzle"
+    same_box:
+        tab: "Same box"
+        question: "What else is in the box?"
+        missing: "Is another puzzle in this box?"
+        same_barcode: "These have the same barcode. Tap the ones that were in your box."
+        find: "Search for the other puzzles by name, or scan their barcode."
+        search: "Another puzzle or barcode"
+        submit: "Send"
+        sent: "Thank you! A moderator will link the puzzles."
+        pick_one: "Tap at least one other puzzle from the box."
+        not_available: "One of these puzzles is not available. Please pick again."
+        known_box: "These puzzles are already linked as the box %name%."
+        known_separate: "A moderator has already checked these puzzles."
+        nothing_found: "No puzzle found"
+        comes_with_others: "It comes in one box with other puzzles"
+    same_picture:
+        question: "Is it the same picture?"
+        known_box: "Both are in the box %name%, as different puzzles."
+        yes: "Yes, the same puzzle twice"
+        no: "No, different puzzles"
 
 puzzle_detail:
     details: "Details"
@@ -3024,6 +3058,7 @@ scan:
         choose_brand: "Choose the brand on your box first."
         back_to: "Go back to %puzzle%"
         proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
+        which_of_box: "Which puzzle from the box is it?"
 
 wjpc2024:
     meta:
@@ -3695,7 +3730,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
         </ul>
         <p>You can delete or block cookies in your browser settings at any time; blocking the necessary ones will stop signing in from working.</p>
@@ -3777,6 +3812,7 @@ privacy_policy:
             <li>The security of our users is our priority – servers and databases are protected against unauthorized access, data leaks, and other cyber threats.</li>
             <li>All communication with the website is encrypted (HTTPS), and only the people who run the platform have access to the database.</li>
             <li>We uphold all standard security measures and continually work to improve our security.</li>
+            <li><strong>Two-factor sign-in</strong> is optional: if you turn it on, we store the key shared with your authenticator app (encrypted), your backup codes (only as a hash), when you turned it on and the time window of the last code used. It is deleted when you turn it off or delete your account. The authenticator app is your choice; we send it nothing.</li>
         </ul>
         <h2>8. Signing in with Google, Microsoft, Apple and Facebook (Meta)</h2>
         <p>Instead of a password, you can sign in with your Google, Microsoft, Apple or Facebook account. If you use Instagram, you can sign in through the Facebook account connected to it in Meta Accounts Center. These sign-in methods are entirely optional – you can always sign in with your e-mail address and password, or with a sign-in link sent by e-mail, instead.</p>
@@ -3819,7 +3855,7 @@ privacy_policy:
             <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
         </ul>
         <h2>9. Sign-in security log</h2>
-        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account.</p>
+        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account. The log also records when two-factor sign-in is turned on or off and whether an entered code was right – never the code itself.</p>
         <ul>
             <li>Each record contains the type of event, when it happened, the sign-in method used, the e-mail address concerned, the IP address and the identification of your browser and device (the so-called user agent).</li>
             <li>We use it to detect and investigate unauthorised access to accounts, and to show you your own history – you can review it at any time on the <strong>Recent account activity</strong> page in your settings.</li>
@@ -3866,7 +3902,8 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Two-factor sign-in cookie</strong> (<code>msp_2fa_…</code>): if you use two-factor sign-in, your browser remembers for 30 days that you entered the code on this device (it is deleted after 31 days); it also remembers that you signed in with Google, Microsoft, Apple or Facebook, so that we do not ask for a code (at most 400 days).</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
             <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>
@@ -7596,7 +7633,7 @@ referral:
         how_it_works_title: "How it works"
         how_it_works_step1: "Share your referral link or code with your community"
         how_it_works_step2: "When someone subscribes using your link or code, they become your supporter"
-        how_it_works_step3: "You earn 10% of their subscription payment for as long as they stay subscribed"
+        how_it_works_step3: "You earn 10% of every subscription payment they make, wherever they subscribed, for as long as they stay subscribed"
         clicks:
             title: "Link clicks"
             total: "%count% in total"
@@ -8099,10 +8136,10 @@ account_activity:
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
-        admin_two_factor_enabled: "Admin two-factor sign-in turned on"
-        admin_two_factor_passed: "Admin two-factor code accepted"
-        admin_two_factor_failed: "Wrong admin two-factor code entered"
-        admin_two_factor_reset: "Admin two-factor sign-in reset"
+        admin_two_factor_enabled: "Two-factor sign-in turned on"
+        admin_two_factor_passed: "Two-factor code accepted"
+        admin_two_factor_failed: "Wrong two-factor code entered"
+        admin_two_factor_reset: "Two-factor sign-in turned off"
 
 account_deletion:
     store_notice:
@@ -9001,9 +9038,14 @@ multiscan:
         none_of_these: "None of these - find the right puzzle"
         remove: "Remove"
         ambiguous: "%count% puzzles share the code %ean% - which one is it?"
+        which_one: "Which one do you have?"
+        all_in_my_box: "They are all in my box"
         unknown: "Unknown puzzle"
         resolve: "Resolve"
         pick_source: "In several collections - which one does it leave?"
+    box:
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[All %count% puzzles"
+        some: "%ticked% of %count% puzzles"
     action:
         label: "What to do with the scanned puzzles"
         add_to_library: "Add to library"
@@ -12472,6 +12514,11 @@ online_rounds:
             without: "Without our timer"
             to_confirm: "{1}1 to confirm|[0,Inf[%count% to confirm"
             not_entered: "{1}1 person going is not entered in this round yet|[0,Inf[%count% people going are not entered in this round yet"
+            gap: "{1}1 person who finished %earlier% is not in %round%|[0,Inf[%count% people who finished %earlier% are not in %round%"
+            gap_several: "{1}1 person who finished an earlier round today is not in %round%|[0,Inf[%count% people who finished earlier rounds today are not in %round%"
+            gap_of_them: "{1}1 of them finished %earlier%|[0,Inf[%count% of them finished %earlier%"
+            gap_of_them_several: "{1}1 of them finished an earlier round today|[0,Inf[%count% of them finished earlier rounds today"
+            gap_add: "Add them"
             nobody:
                 solo: "Nobody is in this round yet"
                 duo: "No pair is in this round yet"
@@ -13036,18 +13083,18 @@ online_rounds:
                 offline: "No connection - try again once you are online."
                 failed: "That did not work - try again."
     studio:
-        title: "Studio"
-        intro: "Talk with the finishers on air - everybody watching the round live sees and hears the studio. Invite finishers from the control room: they appear here once they join."
+        title: "Public broadcast"
+        intro: "Talk with the finishers on air - everybody watching the round live sees and hears this broadcast. Invite finishers to the studio from the control room: they appear here once they join."
         control_room: "Control room"
         live: "Live"
         not_live: "Not live"
         audience: "{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching"
         missing:
-            unavailable: "Live video is not available on this server yet, so the studio cannot open."
-            "off": "Live video is off for this round. Turn it on in the round's online timing, then open the studio again."
+            unavailable: "Live video is not available on this server yet, so the public broadcast cannot open."
+            "off": "Live video is off for this round. Turn it on in the round's online timing, then open the public broadcast again."
         stage:
             name_loading: "Name loading…"
-            title: "On stage"
+            title: "In the broadcast"
             you: "You"
             on_air: "On air"
             off_air: "Off air"
@@ -24607,8 +24654,21 @@ online_venue:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
         account_now: "This event now needs a MySpeedPuzzling account. Sign in to check in."
         request_ended: "Your request ended before an organiser answered. Ask again below."
+    choose:
+        title: "Which one are you here for?"
+    more:
+        summary: "Other options"
+        other_event: "Another competition"
+    partner_step:
+        next: "Next"
+        later: "I'll tell the organiser later"
+    match:
+        title: "Is this you?"
+        help: "The host has this name on the list."
+        help_several: "The host has these names on the list."
+        yes: "Yes, I'm %name%"
+        new: "None of these, I'm new"
     form:
-        event: "Which competition?"
         finished: "finished"
         earlier: "Your competition page: %event%"
         passcode: "Passcode"
@@ -24623,9 +24683,8 @@ online_venue:
         teams:
             question_pair: "Who is your partner?"
             question_team: "Who is on your team?"
-            later: "I don't know yet"
-            help_pair: "Your partner can check in on their own device too. A pair the organiser made stays as it is. If somebody else has named you, the organiser decides."
-            help_team: "Your teammates can check in on their own devices too. A team the organiser made stays as it is. If somebody else has named you, the organiser decides."
+            help_pair: "Your partner can also check in on their own phone."
+            help_team: "Your teammates can also check in on their own phones."
             same_pair: "Same partner as in %round%"
             same_team: "Same team as in %round%"
         submit: "Check in"
@@ -24638,7 +24697,7 @@ online_venue:
         expired: "The page was open for too long. Please try again."
         name_missing: "Type your name."
         name_too_long: "That name is too long."
-        partner_missing: "Type your partner's name, or tick \"I don't know yet\"."
+        partner_missing: "Type your partner's name, or tap \"I'll tell the organiser later\"."
         partner_is_you: "That is your own name. Type your partner's name."
         partner_twice: "You typed this name twice."
         partner_name_too_long: "That name is too long."
@@ -24656,6 +24715,7 @@ online_venue:
         account_required: "This competition is for MySpeedPuzzling accounts. Sign in to check in."
         sign_in_button: "Sign in with MySpeedPuzzling"
         or_guest: "Or check in as a guest"
+        guest_button: "Check in as a guest"
         by_qr: "You came by the organiser's QR code, so no passcode is needed."
         welcome_back: "Welcome back, %name%"
         not_you: "Not %name%?"
@@ -24677,7 +24737,7 @@ online_venue:
                 help: "Only people on your list, with a MySpeedPuzzling account. Everybody types the passcode."
             balanced:
                 title: "Balanced"
-                help: "Your list, and others once you let them in. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
+                help: "Your list, and others once you let them in - signed-in players pick their name or join at once. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
             convenient:
                 title: "Most convenient"
                 help: "Anyone with the address, by the join link's rules. Nobody types a passcode. Guests welcome."
@@ -24691,6 +24751,11 @@ online_venue:
             list_and_asked: "My list, and people I let in"
             anyone: "Anyone with the address"
             help: "Somebody new joins at once only through the competition's join link and a solo round open for joining. Otherwise they wait for you."
+        signed_in:
+            label: "Signed-in people not on my list"
+            pick: "They pick their name or join at once"
+            wait: "They wait for me"
+            help: "They pick a free name on your list that matches their profile name, or join as someone new. A competition with registration (a paid one, for example) always waits for you, and so does one whose join link takes nobody now."
         passcode:
             label: "Who types the passcode"
             everyone: "Everyone"
@@ -24789,6 +24854,12 @@ online_venue:
         door_none: "Nobody is at the door."
         arrived: "Arrived (%count%)"
         newcomers: "Not on your list (%count%)"
+        # An open link and nobody on the organiser's list: no list words (venue.md §3 "As built: an event without a list")
+        new_name: "New name"
+        waiting_help_open: "Check these names before they play: somebody here has the same or a similar name, or the link takes nobody new right now."
+        account_name_open: "This name belongs to somebody with a MySpeedPuzzling account. If it is them, ask them to sign in: the passcode then lets them in. 'Let in as a new person' adds a second person of that name."
+        alike_open: "%count% people called %name% are here, and nothing tells them apart. Ask for something only they know."
+        instead_no_list: "Nobody can take over: your event has no list, and nobody here has that name. You can let them in as a new person, or not let them in."
         missing: "Missing (%count%)"
         replaced: "Replaced (%count%)"
         replaced_by: "Replaced by %name%"
@@ -24805,6 +24876,7 @@ online_venue:
         round_with: "%round% with %names%"
         round_with_by: "%round% with %names% (named by %by%)"
         no_facts: "Nothing more on your list"
+        no_facts_open: "Nothing more is known"
         alike: "Your list has %count% people called %name%, and nothing on it tells them apart. Ask for something only they know."
         instead_of: "Playing instead of: %name%"
         instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
@@ -24891,6 +24963,7 @@ online_venue:
             passcode: "passcode"
             open: "open door"
             personal_link: "personal link"
+            picked_name: "picked their name"
     links_card:
         title: "Online venue"
         line: "People check in at %address%."
@@ -25737,7 +25810,7 @@ online_stage:
     on_air_badge: "Hosts on air"
     off_air_badge: "Hosts off air"
     tabs:
-        label: "Studio"
+        label: "Stage and public broadcast"
         stage: "Stage"
         broadcast: "Public broadcast"
     scenes:
@@ -26224,3 +26297,45 @@ online_advance:
             other_account: "This person has an account, and whoever asks is not signed in with it. Ask them to sign in first."
             not_in_round: "They are not in this round. Pairs and teams are put together on the participants sheet."
             name_taken: "Somebody with this name is already at the event. Choose them, or ask for a longer name."
+
+two_factor:
+    title: "Two-factor sign-in"
+    row_help: "A code from your phone on every new device"
+    social: "Signing in with Google, Microsoft, Apple or Facebook does not ask for it."
+    on: "On"
+    off: "Off"
+    turned_off: "Two-factor sign-in is off."
+    error:
+        empty: "Enter the code."
+        wrong: "This code does not work. Enter the newest one your app shows."
+        too_many: "Too many tries. Wait an hour and try again."
+    challenge:
+        title: "Enter your code"
+        lead: "You have two-factor sign-in on. Open your authenticator app and enter the 6-digit code. This device will not ask again for 30 days."
+        submit: "Continue"
+        backup_code: "Backup code"
+        use_backup: "Use a backup code"
+        use_app: "Use the code from the app"
+        no_phone: "No phone and no backup codes? Write to us from the e-mail address of your account."
+        contact: "Contact us"
+        log_out: "Log out"
+    set_up:
+        lead: "After signing in on a new device, you also enter a code from an app on your phone. Nobody gets in with your password alone."
+        lead_admin: "Your account can open the admin pages, so it needs a second factor: a code from an app on your phone."
+        scan: "Scan this with an authenticator app (Google Authenticator, 1Password, Apple Passwords…):"
+        key: "On this phone? Copy the key into the app:"
+        copy: "Copy key"
+        copied: "Copied"
+        password: "Your current password"
+        code: "6-digit code from the app"
+        submit: "Turn on"
+    manage:
+        save_codes: "Save these backup codes now"
+        codes_help: "Each one works once if you lose your phone. They are not shown again."
+        saved: "I saved them, continue"
+        on_since: "On since %date%."
+        codes_left: "Backup codes left: %count%."
+        code: "Enter a code to change anything"
+        new_codes: "Make new backup codes"
+        turn_off: "Turn off"
+        another_app: "Set up another authenticator app"

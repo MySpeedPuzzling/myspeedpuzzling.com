@@ -705,3 +705,23 @@ competition_join_invite:
     button: "Annehmen oder ablehnen"
     why: "Wenn du annimmst, wird der Platz mit deinem Profil verknüpft, und das Ergebnis gehört dir. Bis du antwortest, passiert nichts."
     opt_out: "Du bekommst diese E-Mail, weil du E-Mail-Benachrichtigungen eingeschaltet hast. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> · <a href=\"%unsubscribeUrl%\">Diese E-Mails abbestellen</a>"
+
+two_factor_on:
+    subject: "Die Zwei-Faktor-Anmeldung ist an"
+    preheader: "Neue Geräte fragen nach einem Code aus deiner App. Das warst nicht du? So gehst du vor."
+    title: "Die Zwei-Faktor-Anmeldung ist an"
+    content: |
+        <p>Für dein MySpeedPuzzling-Konto <strong>%email%</strong> wurde soeben die Zwei-Faktor-Anmeldung eingeschaltet (%changedAt%). Neue Geräte fragen jetzt auch nach einem Code aus deiner Authentifizierungs-App. Bei der Anmeldung mit Google, Microsoft, Apple oder Facebook brauchst du ihn nicht.</p>
+        <p>Wenn du das warst oder uns darum gebeten hast, musst du nichts weiter tun.</p>
+    not_you_title: "Das warst nicht du?"
+    not_you: |
+        <p>Dann kann sich möglicherweise jemand anderes in dein Konto einloggen. <a href="%resetPasswordUrl%">Ändere dein Passwort</a> und schreib uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    button: "Anmeldung und Sicherheit öffnen"
+
+two_factor_off:
+    subject: "Die Zwei-Faktor-Anmeldung ist aus"
+    preheader: "Dein Konto fragt nicht mehr nach einem Code. Das warst nicht du? So gehst du vor."
+    title: "Die Zwei-Faktor-Anmeldung ist aus"
+    content: |
+        <p>Für dein MySpeedPuzzling-Konto <strong>%email%</strong> wurde soeben die Zwei-Faktor-Anmeldung ausgeschaltet (%changedAt%). Bei der Anmeldung wird kein Code mehr verlangt.</p>
+        <p>Wenn du das warst oder uns darum gebeten hast, musst du nichts weiter tun.</p>

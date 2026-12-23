@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\EventSubscriber;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
 use SpeedPuzzling\Web\Message\RecordReferralClick;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\ReferralCookie;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -57,6 +60,7 @@ final class ReferralCookieSubscriberTest extends KernelTestCase
             $messageBus,
             $container->get(RetrieveLoggedUserProfile::class),
             new NullLogger(),
+            $container->get(ClockInterface::class),
         );
         $this->httpKernel = $this->createMock(HttpKernelInterface::class);
     }
@@ -74,8 +78,8 @@ final class ReferralCookieSubscriberTest extends KernelTestCase
 
         $cookies = $response->headers->getCookies();
         self::assertCount(1, $cookies);
-        self::assertSame(ReferralCookieSubscriber::COOKIE_NAME, $cookies[0]->getName());
-        self::assertSame('player1', $cookies[0]->getValue());
+        self::assertSame(ReferralCookie::NAME, $cookies[0]->getName());
+        self::assertSame('player1|' . TestClock::now()->getTimestamp(), $cookies[0]->getValue());
         self::assertTrue($cookies[0]->isHttpOnly());
     }
 
@@ -114,7 +118,7 @@ final class ReferralCookieSubscriberTest extends KernelTestCase
     public function testOverwritesExistingCookie(): void
     {
         $request = Request::create('/?ref=player1');
-        $request->cookies->set(ReferralCookieSubscriber::COOKIE_NAME, 'old_code');
+        $request->cookies->set(ReferralCookie::NAME, 'old_code');
         $event = new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST);
 
         $this->subscriber->onKernelRequest($event);
@@ -123,7 +127,7 @@ final class ReferralCookieSubscriberTest extends KernelTestCase
         self::assertInstanceOf(RedirectResponse::class, $response);
 
         $cookies = $response->headers->getCookies();
-        self::assertSame('player1', $cookies[0]->getValue());
+        self::assertSame('player1|' . TestClock::now()->getTimestamp(), $cookies[0]->getValue());
     }
 
     public function testNoRedirectWhenNoRefParam(): void
@@ -156,6 +160,7 @@ final class ReferralCookieSubscriberTest extends KernelTestCase
     public function testSameDeviceOpeningTheLinkAgainIsNotCounted(): void
     {
         $this->visit('/?ref=player1', cookie: 'player1');
+        $this->visit('/?ref=player1', cookie: 'player1|' . TestClock::now()->modify('-1 day')->getTimestamp());
 
         self::assertSame([], $this->dispatched);
     }
@@ -190,7 +195,7 @@ final class ReferralCookieSubscriberTest extends KernelTestCase
         $request = Request::create($uri, server: ['HTTP_USER_AGENT' => $userAgent]);
 
         if ($cookie !== null) {
-            $request->cookies->set(ReferralCookieSubscriber::COOKIE_NAME, $cookie);
+            $request->cookies->set(ReferralCookie::NAME, $cookie);
         }
 
         $this->subscriber->onKernelRequest(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));

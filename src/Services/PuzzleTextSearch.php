@@ -60,6 +60,7 @@ readonly final class PuzzleTextSearch
 
         if ($this->query->artistContains !== null) {
             $tests[] = self::artistTest($alias);
+            $tests[] = self::boxTest($alias);
         }
 
         return '(' . implode(' OR ', $tests) . ')';
@@ -68,7 +69,7 @@ readonly final class PuzzleTextSearch
     /**
      * How well a row matches, for `ORDER BY … DESC`: 6 the exact barcode or brand code, 5 a whole name, 4 a name holds
      * it as a whole word (anywhere: "Puzzle Moment: Parrot" for "parrot"), 3 a name or a word of it only starts with it
-     * ("Parrots"), 2 a name contains it, 1 a part of a code (5+ letters or digits), 0 only an artist's name contains it
+     * ("Parrots"), 2 a name contains it, 1 a part of a code (5+ letters or digits), 0 only an artist's or a box's name contains it
      * (the lowest tier - no test of its own here, the condition() found the row) or nothing was typed. Within a
      * rank the queries order by the most solved, so a popular whole-word match is not buried under barely solved
      * names that merely begin with the word.
@@ -358,6 +359,21 @@ readonly final class PuzzleTextSearch
             . ' INNER JOIN artist pts_artist ON pts_artist.id = pts_pa.artist_id'
             . ' WHERE (pts_artist.name_key LIKE :ptsArtistContains OR pts_artist.other_name_keys LIKE :ptsArtistContains)))'
             . ' AND ' . self::codesPublic($alias) . ')';
+    }
+
+    /**
+     * The puzzle comes in a box whose name contains the query (docs/features/multi-box/README.md) - "Happy Days No6" finds
+     * its four puzzles, whatever they are named. The same shape and tier as artistTest(). Said only of what the box page
+     * shows: approved puzzles without a secret, and at least two of them.
+     */
+    private static function boxTest(string $alias): string
+    {
+        return "({$alias}.id = ANY(ARRAY(SELECT pts_item.puzzle_id FROM puzzle_box pts_box"
+            . ' INNER JOIN puzzle_box_item pts_item ON pts_item.puzzle_box_id = pts_box.id'
+            . ' WHERE pts_box.name_key LIKE :ptsArtistContains'
+            . ' AND (SELECT count(*) FROM puzzle_box_item pts_other INNER JOIN puzzle pts_other_puzzle ON pts_other_puzzle.id = pts_other.puzzle_id'
+            . ' WHERE pts_other.puzzle_box_id = pts_box.id AND pts_other_puzzle.approved = true AND ' . self::codesPublic('pts_other_puzzle') . ') > 1))'
+            . " AND {$alias}.approved = true AND " . self::codesPublic($alias) . ')';
     }
 
     /**

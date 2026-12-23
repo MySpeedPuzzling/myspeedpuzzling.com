@@ -78,7 +78,6 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => null,
             'allowed' => [
                 'templates/home_feed/cards/beat.html.twig' => 'how much faster somebody else was: no icon of the set says it, choices to be drawn',
-                'templates/puzzle_picker/_presets.html.twig' => 'the word "Presets": no icon of the set says it, choices to be drawn',
                 'templates/guides/_guide_base.html.twig' => 'a guide about getting faster: choices to be drawn',
                 'templates/methodology/index.html.twig' => 'a large picture for the MSP Rating: choices to be drawn',
                 'templates/puzzle-tracker-app.html.twig' => 'a large picture for people who like speed: choices to be drawn',

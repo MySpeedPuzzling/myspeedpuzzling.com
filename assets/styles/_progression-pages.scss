@@ -22,9 +22,7 @@ $progression-muted: #5b616d;
 }
 
 .progression-hub-card {
-    border: 1px solid #e3e9ef;
-    border-radius: .75rem;
-    background: #fff;
+    @include white-card;
     overflow: hidden;
 }
 
@@ -190,9 +188,7 @@ $progression-muted: #5b616d;
 // --- XP history: one block per solve --------------------------------------------------------------------------------
 
 .xp-history-block {
-    border: 1px solid #e3e9ef;
-    border-radius: .75rem;
-    background: #fff;
+    @include white-card;
     padding: .75rem 1rem;
 
     & + & {

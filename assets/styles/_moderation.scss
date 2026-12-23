@@ -98,9 +98,7 @@
     gap: 1rem;
     margin-top: 1.5rem;
     padding: 1rem 1.25rem;
-    border-radius: 1rem;
-    background: #fff;
-    box-shadow: 0 .5rem 1.5rem -.75rem rgba($gray-900, .25);
+    @include white-card;
 
     .mg-motto-icon {
         flex: 0 0 auto;
@@ -276,9 +274,8 @@
 }
 
 .mg-situation {
-    border: 1px solid $gray-300;
-    border-radius: .75rem;
-    background: #fff;
+    @include white-card;
+    border: 1px solid transparent; // coral while it is open or linked to
     scroll-margin-top: 8rem;
 
     > summary {
@@ -314,7 +311,6 @@
 
     &[open] {
         border-color: rgba($primary, .45);
-        box-shadow: 0 .375rem 1rem -.75rem rgba($gray-900, .35);
     }
 
     &:target {

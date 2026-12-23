@@ -247,10 +247,6 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
-// A small lift for the progression cards - the shelf cells and reference cards
-// (_achievements-shelf.scss reuses it as $shelf-shadow)
-$progression-card-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 4px 14px rgba(43, 52, 69, .06);
-
 // The achievements showcase (components/AchievementsShowcase.html.twig): best first, scrolling sideways on phones
 .achievements-showcase {
     padding: .5rem .875rem .75rem;

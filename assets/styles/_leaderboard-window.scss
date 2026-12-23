@@ -123,10 +123,10 @@ $lb-window-link: #c7393b; // coral ink: 5.2:1 on white
 // --- Position line ---------------------------------------------------------------------------------------------------
 
 .lb-position {
+    @include white-card;
+
     margin: .5rem 0 .75rem; // clear of a filter row above it (the Times boards' country select touched it)
     padding: .625rem .75rem;
-    border: 1px solid #e3e9ef;
-    border-radius: 12px;
     font-size: .875rem;
     color: $lb-window-secondary;
     font-variant-numeric: tabular-nums;
@@ -170,10 +170,10 @@ tr[id^="board-row-"] {
 // --- Not on this board: one line saying why, with what to do (design-spec §8.4) -------------------------------------
 
 .lb-not-on-board {
+    @include white-card;
+
     margin: 0 0 .75rem;
     padding: .625rem .75rem;
-    border: 1px solid #e3e9ef;
-    border-radius: 12px;
     font-size: .875rem;
     color: $lb-window-secondary;
 

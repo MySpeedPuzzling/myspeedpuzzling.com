@@ -372,13 +372,12 @@ $cmp-divider: #eceef2;
 }
 
 .cmp-similar-card {
+    @include white-card;
+
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 1.125rem .875rem 1rem;
-    border: 1px solid $cmp-divider;
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
     text-align: center;
 
     .player-chip {

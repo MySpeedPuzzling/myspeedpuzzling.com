@@ -2344,7 +2344,7 @@ export default class extends Controller {
 
         const marked = this.shown(entry, EXTRA_TIME) === true;
 
-        return `<button type="button" class="mng-menu-item" data-action="results-desk#toggleExtraTime" data-ref="${escapeHtml(entry.ref)}" data-results-desk-extra-time="${marked ? 'on' : 'off'}"><i class="bi bi-stopwatch" aria-hidden="true"></i>${escapeHtml(this.t(marked ? 'extra_time_unmark' : 'extra_time_mark'))}</button>`;
+        return `<button type="button" class="mng-menu-item" data-action="results-desk#toggleExtraTime" data-ref="${escapeHtml(entry.ref)}" data-results-desk-extra-time="${marked ? 'on' : 'off'}"><i class="bi bi-hourglass-split" aria-hidden="true"></i>${escapeHtml(this.t(marked ? 'extra_time_unmark' : 'extra_time_mark'))}</button>`;
     }
 
     toggleExtraTime(event) {

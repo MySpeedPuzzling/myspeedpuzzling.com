@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Tests\DataFixtures\MembershipFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Value\MembersOnlyFeature;
 use SpeedPuzzling\Web\Value\MembersOnlyPreview;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -61,11 +62,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'styles/_player-statistics.scss' => 'until the statistics page has the glass',
     ];
 
-    /** Pictures of a chart that still stand behind a lock: shapes are drawn, never a screenshot */
-    private const array PLACEHOLDER_PICTURES = [
-        'app.scss' => 'player-chart-placeholder.png',
-    ];
-
     /**
      * Templates with the old words "Members exclusive", which do not say what a member gets. The list only shrinks.
      */
@@ -90,13 +86,8 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'players/_card.html.twig',
         // Not on the glass or the small tag yet
         'added_time_recap/_prediction_locked.html.twig',
-        'comparison/_charts_locked.html.twig',
-        'components/ActivityCalendar.html.twig',
-        'components/Chart/PlayerAverageTimeChart.html.twig',
         'components/ComparisonSimilarSpeed.html.twig',
-        'components/CompetitionParticipants.html.twig',
         'pairs_and_teams/team_detail.html.twig',
-        'puzzle_result/_body.html.twig',
     ];
 
     public function testTheShapeHoldsNoTextAndNoDataAndIsTheSameForEverybody(): void
@@ -252,12 +243,12 @@ final class MembersOnlyCanaryTest extends WebTestCase
             }
 
             if ($file->getExtension() === 'scss' && preg_match('~[\w-]*placeholder[\w-]*\.(?:png|jpe?g|webp|avif)~', $source, $picture) === 1) {
-                $pictures[$file->getRelativePathname()] = $picture[0];
+                $pictures[] = "{$file->getRelativePathname()}: {$picture[0]}";
             }
         }
 
         self::assertEqualsCanonicalizing(array_keys(self::BLURS), $blurs, 'A members-only lock is members_only/_glass.html.twig. Any other blur gets a row with its reason in BLURS, one that is gone leaves the list');
-        self::assertSame(self::PLACEHOLDER_PICTURES, $pictures, 'Behind a lock is a drawn shape, never a picture of a page');
+        self::assertSame([], $pictures, 'Behind a lock is a drawn shape, never a picture of a page');
     }
 
     public function testNoNewLockUsesTheOldWords(): void
@@ -333,6 +324,49 @@ final class MembersOnlyCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::CHART_VALUE, $html, $viewer);
             self::assertEqualsCanonicalizing($expected, $crawler->filter('[data-members-glass]')->each(static fn (Crawler $lock): string => (string) $lock->attr('data-members-glass')), $viewer);
             self::assertCount(1, $crawler->filter('.members-glass--tall'), "{$viewer}: one button per page");
+        }
+    }
+
+    /**
+     * The other pages with a chart behind a lock: its data are in a member's page and in nobody else's.
+     */
+    public function testChartsOfOtherPagesKeepTheirDataToMembers(): void
+    {
+        $browser = self::createClient();
+        $player = PlayerFixture::PLAYER_REGULAR;
+        $pages = [
+            'result_tries' => '/en/result/' . PuzzleSolvingTimeFixture::TIME_01,
+            'average_time' => "/en/player-profile/{$player}",
+            'event_times' => '/en/events/wjpc-2024',
+            'activity_statistics' => "/en/activity-calendar/{$player}",
+            'comparison_charts' => '/en/compare?kind=solo&tab=charts',
+        ];
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach ($pages as $page) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            self::assertGreaterThan(0, $crawler->filter('[' . self::CHART_VALUE . ']')->count(), "control: a member gets the chart of {$page}");
+            self::assertCount(0, $crawler->filter('[data-members-glass]'), "a member sees no lock on {$page}");
+        }
+
+        foreach (['free player', 'guest'] as $viewer) {
+            $viewer === 'guest' ? $browser->restart() : TestingLogin::asPlayer($browser, $player);
+
+            foreach ($pages as $feature => $page) {
+                $crawler = $browser->request('GET', $page);
+
+                if ($viewer === 'guest' && $feature === 'comparison_charts') {
+                    self::assertStringNotContainsString(self::CHART_VALUE, (string) $browser->getResponse()->getContent());
+                    continue;
+                }
+
+                self::assertResponseIsSuccessful($page);
+                self::assertCount(1, $crawler->filter("[data-members-glass=\"{$feature}\"]"), "{$viewer}, {$page}");
+                self::assertCount(1, $crawler->filter('[data-members-glass]'), "{$viewer}, {$page}: one lock");
+                self::assertStringNotContainsString(self::CHART_VALUE, (string) $browser->getResponse()->getContent(), "{$viewer}, {$page}");
+            }
         }
     }
 

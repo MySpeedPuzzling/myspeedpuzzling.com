@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Component\LadderTable;
 use SpeedPuzzling\Web\Component\MarketplaceListing;
 use SpeedPuzzling\Web\Component\RecentActivity;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -71,18 +72,38 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
     }
 
     /**
-     * The starting view's rows (All time: no window to seed) - a member also sees that a puzzle has no difficulty yet
+     * The starting view's rows (All time: no window to seed) and the results of a filter - a member also sees that a
+     * puzzle has no difficulty yet
      */
     public function testPuzzleDatabaseRows(): void
     {
         foreach ($this->viewers() as $viewer => $isMember) {
-            $crawler = $this->browser($viewer)->request('GET', '/en/puzzle?period=all-time');
-            self::assertResponseIsSuccessful();
-            $rows = $crawler->filter('.puzzle-row');
+            $browser = $this->browser($viewer);
 
-            self::assertGreaterThan(0, $rows->count());
-            $this->assertCorners($isMember ? $rows->count() : 0, $rows, $viewer);
-            self::assertCount(0, $rows->filter('.bi-lock, .bi-lock-fill, .ci-lock'), 'No lock for anybody');
+            foreach (['/en/puzzle?period=all-time' => '.popular-row', '/en/puzzle/500-pieces' => '.puzzle-list-item'] as $url => $row) {
+                $rows = $browser->request('GET', $url)->filter($row . '.puzzle-row');
+                self::assertResponseIsSuccessful();
+
+                self::assertGreaterThan(0, $rows->count(), $url);
+                $this->assertCorners($isMember ? $rows->count() : 0, $rows, $viewer);
+                self::assertCount(0, $rows->filter('.bi-lock, .bi-lock-fill, .ci-lock'), 'No lock for anybody');
+            }
+
+            self::ensureKernelShutdown();
+        }
+    }
+
+    /**
+     * The rows of a library, on the owner's page and on somebody else's: the viewer's membership decides
+     */
+    public function testLibraryRows(): void
+    {
+        foreach ($this->viewers() as $viewer => $isMember) {
+            $rows = $this->browser($viewer)->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC)->filter('[id^="library-collection-"] > .puzzle-row');
+            self::assertResponseIsSuccessful();
+
+            self::assertCount(8, $rows);
+            $this->assertCorners($isMember ? 8 : 0, $rows, $viewer);
             self::ensureKernelShutdown();
         }
     }

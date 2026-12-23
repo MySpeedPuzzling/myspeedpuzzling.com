@@ -2355,7 +2355,6 @@ statistics:
             brands: "All %number% brands|All %number% brands"
         upsell:
             title: "More with membership"
-            example: "example"
             activity: "Activity chart"
             activity_day: "puzzles, time and pieces for the day|puzzles, time and pieces for each of %number% days"
             activity_month: "puzzles, time and pieces for the month|puzzles, time and pieces for each of %number% months"
@@ -7944,7 +7943,6 @@ activity_calendar:
     hour_of_day_hint: "Which hours of the day did you log solves in this month?"
     stats_locked_title: "Members-only insights"
     stats_locked_text: "Streak tracking, day-of-week heatmap and hour-of-day rhythm are available to members."
-    stats_locked_cta: "Become a member"
     monday_short: "Mon"
     tuesday_short: "Tue"
     wednesday_short: "Wed"
@@ -8770,7 +8768,7 @@ puzzle_picker:
         sign_in_to_solve: "Sign in to start solving"
         detail: "Puzzle detail"
         prediction: "Your prediction:"
-        prediction_locked: "Your time prediction – members only"
+        prediction_locked: "Your time prediction"
         prediction_unavailable: "No time prediction yet – not enough data for this piece count."
         prediction_beats_record: "could beat your record by %delta%"
         prediction_slower_than_best: "%delta% slower than your best"
@@ -13564,8 +13562,6 @@ insights:
         for_you: "%time% for you"
         most_likely: "Most likely for you"
         community_time: "Typically ≈ %time%"
-        locked: "≈ ? for you"
-        locked_hint: "Members see their own time for every puzzle."
         none: "Not enough data for your own estimate yet."
         tier_estimated: "%tier% (estimated)"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
@@ -13824,7 +13820,6 @@ insights:
             locked: "{0}Surprises are counted once you have results with predictions. Members see which.|{1}1 surprise in this period. Members see which.|]1,Inf[%count% surprises in this period. Members see which."
     tiles:
         not_enough: "Not enough results yet"
-        members: "Members"
         speed:
             label: "Speed vs. the median solver"
             faster: "{1}faster · 1 result|[0,Inf[faster · %count% results"
@@ -24652,7 +24647,6 @@ series_manage:
 settings:
     title: "Settings"
     more_about: "More about %setting%"
-    members: "Members"
     save_failed: "Couldn't save, it's back as it was. Please try again."
     saved_flash: "Saved."
     moved_flash: "This setting has a new place: here. Nothing was changed, please set it once more."

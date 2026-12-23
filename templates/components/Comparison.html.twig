@@ -102,7 +102,10 @@
                             {% if this.isMember %}
                                 <twig:ComparisonCharts :result="this.result" :subjects="this.compared" />
                             {% else %}
-                                {{ include('comparison/_charts_locked.html.twig') }}
+                                {# Charts are members-only (D4) #}
+                                <div class="mt-3">
+                                    {{ include('members_only/_glass.html.twig', {feature: 'comparison_charts', size: 'tall', testid: 'comparison-charts-locked'}, with_context = false) }}
+                                </div>
                             {% endif %}
                         {% else %}
                             {{ include('comparison/_results.html.twig') }}

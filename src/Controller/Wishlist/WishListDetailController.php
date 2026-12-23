@@ -87,7 +87,7 @@ final class WishListDetailController extends AbstractController
             'items' => $items,
             'player' => $player,
             'puzzle_statuses' => $puzzleStatuses,
-            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, $puzzleIds)->templateParameters(),
+            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, $puzzleIds)->templateParameters(),
             // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
             'estimates' => $this->resolveListEstimates->forViewer($loggedPlayerProfile, $puzzleIds),
             // Marketplace offers for everybody, favorites who could lend them for the owner (docs/features/wishlist-availability.md)

@@ -1889,7 +1889,6 @@ competition_referees:
       "brands": "Všechny %number% značky|Všechny %number% značky|Všech %number% značek"
     "upsell":
       "title": "Více s členstvím"
-      "example": "ukázka"
       "activity": "Graf aktivity"
       "activity_day": "puzzle, čas a dílky za den|puzzle, čas a dílky za každý z %number% dní|puzzle, čas a dílky za každý z %number% dní"
       "activity_month": "puzzle, čas a dílky za měsíc|puzzle, čas a dílky za každý z %number% měsíců|puzzle, čas a dílky za každý z %number% měsíců"
@@ -7530,7 +7529,6 @@ official_results:
   "hour_of_day_hint": "Ve kterých hodinách dne jste tento měsíc zaznamenávali skládání?"
   "stats_locked_title": "Statistiky pouze pro členy"
   "stats_locked_text": "Sledování sérií, heatmapa dnů v týdnu a rytmus hodin jsou dostupné členům."
-  "stats_locked_cta": "Staňte se členem"
   "monday_short": "Po"
   "tuesday_short": "Út"
   "wednesday_short": "St"
@@ -8336,7 +8334,7 @@ puzzle_picker:
         sign_in_to_solve: "Přihlásit se a skládat"
         detail: "Detail puzzle"
         prediction: "Vaše predikce:"
-        prediction_locked: "Predikce vašeho času – jen pro členy"
+        prediction_locked: "Predikce tvého času"
         prediction_unavailable: "Predikce zatím není – pro tento počet dílků je málo dat."
         prediction_beats_record: "můžete překonat svůj rekord o %delta%"
         prediction_slower_than_best: "o %delta% pomaleji než váš nejlepší čas"
@@ -13316,8 +13314,6 @@ insights:
         for_you: "%time% pro tebe"
         most_likely: "Nejspíš pro tebe"
         community_time: "Obvykle ≈ %time%"
-        locked: "≈ ? pro tebe"
-        locked_hint: "Členové vidí u každého puzzle svůj vlastní čas."
         none: "Pro tvůj vlastní odhad zatím nemáme dost dat."
         tier_estimated: "%tier% (odhad)"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
@@ -13576,7 +13572,6 @@ insights:
             locked: "{0}Překvapení se počítají, jakmile máte výsledky s predikcí. Členové uvidí která.|{1}1 překvapení v tomto období. Členové uvidí které.|[2,4]%count% překvapení v tomto období. Členové uvidí která.|[5,Inf[%count% překvapení v tomto období. Členové uvidí která."
     tiles:
         not_enough: "Zatím málo výsledků"
-        members: "Členové"
         speed:
             label: "Rychlost proti mediánu"
             faster: "{1}rychleji · 1 výsledek|[2,4]rychleji · %count% výsledky|[0,Inf[rychleji · %count% výsledků"
@@ -24388,7 +24383,6 @@ series_manage:
 settings:
     title: "Nastavení"
     more_about: "Více o: %setting%"
-    members: "Pro členy"
     save_failed: "Nepodařilo se uložit, vše je zpět, jak bylo. Zkus to prosím znovu."
     saved_flash: "Uloženo."
     moved_flash: "Tohle nastavení má nové místo: tady. Nic se nezměnilo, nastav to prosím ještě jednou."

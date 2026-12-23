@@ -60,7 +60,7 @@ $members-histogram: 8 14 26 45 70 88 100 82 64 50 34 24 15 9 5;
 
     .members-glass__below {
         position: relative;
-        margin-top: -.75rem;
+        margin-top: .25rem;
         padding: 0 1rem 1rem;
         text-align: center;
     }
@@ -170,6 +170,8 @@ button.members-glass {
 .members-tag {
     display: inline-flex;
     align-items: center;
+    // The padlock keeps its size in a tight row
+    flex: none;
     gap: .25rem;
     color: $members-quiet;
     font-size: .8125rem;
@@ -178,8 +180,28 @@ button.members-glass {
     white-space: nowrap;
 
     .own-icon {
+        flex: none;
         font-size: 12px;
         line-height: 1;
+    }
+}
+
+.members-tag--button {
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: .25rem;
+    background: none;
+
+    // Small to look at, 44px high to tap
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -.875rem -.5rem;
+    }
+
+    &:hover {
+        color: $gray-900;
     }
 }
 

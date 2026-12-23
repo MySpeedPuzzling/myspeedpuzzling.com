@@ -232,7 +232,7 @@
                 '%to%': pagination.lastItem|plain_number,
                 '%total%': pagination.totalItems|plain_number,
             }) }}</p>
-            <div class="row g-2 g-md-3">
+            <div class="row puzzle-rows">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': puzzles,
                     'search': null,

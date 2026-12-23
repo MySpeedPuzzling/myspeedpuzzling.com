@@ -84,7 +84,7 @@ final class SolvedPuzzlesDetailController extends AbstractController
             'player' => $player,
             'isOwnProfile' => $isOwnProfile,
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
+            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
         ]);
     }
 }

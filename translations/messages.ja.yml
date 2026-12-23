@@ -2226,7 +2226,6 @@ competition_referees:
       "brands": "全%number%ブランド"
     "upsell":
       "title": "メンバーシップでもっと"
-      "example": "例"
       "activity": "アクティビティグラフ"
       "activity_day": "%number%日それぞれのパズル・時間・ピース"
       "activity_month": "%number%か月それぞれのパズル・時間・ピース"
@@ -7454,7 +7453,6 @@ official_results:
   "hour_of_day_hint": "今月、何時頃に解答を記録しましたか？"
   "stats_locked_title": "メンバー限定のインサイト"
   "stats_locked_text": "連続記録、曜日別ヒートマップ、時間帯別リズムはメンバー向けの機能です。"
-  "stats_locked_cta": "メンバーになる"
   "monday_short": "月"
   "tuesday_short": "火"
   "wednesday_short": "水"
@@ -8260,7 +8258,7 @@ puzzle_picker:
         sign_in_to_solve: "サインインして始める"
         detail: "パズルの詳細"
         prediction: "あなたの予測："
-        prediction_locked: "あなたのタイム予測 – メンバー限定"
+        prediction_locked: "あなたのタイム予測"
         prediction_unavailable: "まだ予測がありません – このピース数のデータが不足しています。"
         prediction_beats_record: "自己ベストを%delta%更新できるかも"
         prediction_slower_than_best: "自己ベストより%delta%遅い"
@@ -13308,8 +13306,6 @@ insights:
         for_you: "あなたなら %time%"
         most_likely: "あなたの予測タイム"
         community_time: "一般的に ≈ %time%"
-        locked: "あなたなら ≈ ?"
-        locked_hint: "メンバーはすべてのパズルで自分の予想タイムを見られます。"
         none: "あなた専用の予想を出すには、まだデータが足りません。"
         tier_estimated: "%tier%（推定）"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
@@ -13568,7 +13564,6 @@ insights:
             locked: "{0}予想付きの結果がそろうとサプライズを数えます。どれかはメンバーが見られます。|[1,Inf[この期間のサプライズは%count%件。どれかはメンバーが見られます。"
     tiles:
         not_enough: "まだ結果が足りません"
-        members: "メンバー"
         speed:
             label: "中央値と比べたスピード"
             faster: "速い · %count%件の結果"
@@ -24352,7 +24347,6 @@ series_manage:
 settings:
     title: "設定"
     more_about: "%setting%について詳しく"
-    members: "メンバー限定"
     save_failed: "保存できませんでした。元の状態に戻しました。もう一度お試しください。"
     saved_flash: "保存しました。"
     moved_flash: "この設定はこちらに移動しました。変更は保存されていませんので、もう一度設定してください。"

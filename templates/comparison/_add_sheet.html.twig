@@ -63,7 +63,7 @@
                         <button type="button" class="cmp-locked-line" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="comparison-similar-locked">
                             <i class="bi bi-dice-5" aria-hidden="true"></i>
                             <span>{{ 'comparison.add.similar_locked'|trans }}</span>
-                            <span class="cmp-members-tag"><i class="ci-locked" aria-hidden="true"></i>{{ 'membership.members_exclusive_short'|trans }}</span>
+                            {{ include('members_only/_tag.html.twig', with_context = false) }}
                         </button>
                     {% endif %}
                 {% endif %}

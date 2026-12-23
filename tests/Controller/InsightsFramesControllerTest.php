@@ -141,7 +141,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertMatchesRegularExpression('/\+\d/', $top->filter('[data-testid="insights-finding-rating_moves"]')->text());
 
         $page = $browser->request('GET', '/en/insights');
-        self::assertCount(0, $page->filter('[data-testid="insights-tile-rating"] .ci-locked'));
+        self::assertCount(0, $page->filter('[data-testid="insights-tile-rating"] .members-tag'));
 
         $resolve = $frames['/en/insights/re-solve'];
         self::assertGreaterThan(0, $resolve->filter('[data-testid="insights-resolve-list"] li')->count(), 'old puzzles to re-solve');
@@ -233,7 +233,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertStringNotContainsString('Likely', (string) $top->html());
 
         $page = $browser->request('GET', '/en/insights');
-        self::assertCount(1, $page->filter('[data-testid="insights-tile-rating"] .ci-locked'));
+        self::assertCount(1, $page->filter('[data-testid="insights-tile-rating"] .members-tag'));
     }
 
     public function testPredictionsSwitchedOffMeanNoExpectedTimes(): void

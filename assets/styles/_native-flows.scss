@@ -36,8 +36,8 @@ html.native-app {
     // Puzzle list (R4-9, components/PuzzleSearch.html.twig): the filters sit in the bottom sheet behind "Filters (n)"
     // at every width - _puzzle-search.scss (.puzzle-search-native)
 
-    // A whole puzzle card opens the puzzle (_puzzle_item.html.twig): the name's link is stretched over the card, the
-    // card's own links and buttons (brand, badges, the members lock) stay above it; the ≡ menu sits outside the card
+    // A whole puzzle row opens the puzzle (_puzzle_item.html.twig): the name's link is stretched over the row, the
+    // row's own links and buttons (brand, badges, the ⋯ menu) stay above it
     .puzzle-list-item {
         .puzzle-name > a:first-child {
             text-decoration: none !important;
@@ -60,15 +60,6 @@ html.native-app {
         [data-bs-toggle] {
             position: relative;
             z-index: 2;
-        }
-    }
-
-    // Above the stretched link; the open one above every other card's ≡ (each wrapper is its own stacking context now)
-    .puzzle-list-dropdown {
-        z-index: 3;
-
-        &:has(> .dropdown-menu.show) {
-            z-index: $zindex-dropdown;
         }
     }
 }

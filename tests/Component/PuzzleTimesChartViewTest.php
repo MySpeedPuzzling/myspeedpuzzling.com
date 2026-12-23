@@ -130,7 +130,7 @@ final class PuzzleTimesChartViewTest extends WebTestCase
         $crawler = $this->mount($client)->render()->crawler();
 
         self::assertCount(0, $crawler->filter('[data-testid="leaderboard-chart-switch"]'));
-        self::assertCount(1, $crawler->filter('.puzzle-detail-chart-placeholder'));
+        self::assertCount(1, $crawler->filter('[data-members-glass="puzzle_times"]'));
     }
 
     public function testWithoutASignedInPlayerTheActionStoresNothing(): void

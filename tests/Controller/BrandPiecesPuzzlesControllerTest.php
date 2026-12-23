@@ -53,8 +53,9 @@ final class BrandPiecesPuzzlesControllerTest extends WebTestCase
         // Stats: puzzles, solves, median solo
         self::assertStringContainsString('Median solo time', $crawler->text());
         self::assertCount(8, $crawler->filter('.puzzle-list-item'));
-        foreach ($crawler->filter('.puzzle-list-item .puzzle-name') as $name) {
-            self::assertStringContainsString('500', (string) $name->textContent);
+        self::assertCount(8, $crawler->filter('.puzzle-list-item .puzzle-row-pieces'));
+        foreach ($crawler->filter('.puzzle-list-item .puzzle-row-pieces') as $pieces) {
+            self::assertStringContainsString('500', (string) $pieces->textContent);
         }
 
         // Links: brand hub, the global pieces hub, the brand's other piece counts

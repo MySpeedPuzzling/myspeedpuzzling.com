@@ -188,14 +188,14 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
 
         $crawler = $this->modal($browser, $timeId);
         self::assertCount(0, $crawler->filter('canvas'));
-        $placeholder = $crawler->filter('.player-chart-placeholder a');
-        self::assertSame('/en/membership', $placeholder->attr('href'));
-        self::assertSame('_top', $placeholder->attr('data-turbo-frame'));
+        $lock = $crawler->filter('[data-testid="result-chart-locked"]');
+        self::assertSame('/en/membership', $lock->attr('href'));
+        self::assertSame('_top', $lock->attr('data-turbo-frame'));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $this->modal($browser, $timeId);
         self::assertCount(1, $crawler->filter('canvas'));
-        self::assertCount(0, $crawler->filter('.player-chart-placeholder'));
+        self::assertCount(0, $crawler->filter('[data-members-glass]'));
 
         // The puzzle's fastest and median time as captioned reference lines (time_chart_controller.js draws them)
         $chartData = (string) $crawler->filter('canvas')->attr('data-symfony--ux-chartjs--chart-view-value');

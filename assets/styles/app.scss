@@ -686,11 +686,6 @@ td.rank {
     color: $gray-800;
 }
 
-// Sell/swap card: clear of the owner's menu button, like the title above (templates/sell-swap/_item_card.html.twig)
-.puzzle-name-local.sell-swap-card-name {
-    padding-right: 45px;
-}
-
 // A flex child that may shrink below its content, so `text-truncate` inside it cuts instead of pushing the row out
 // (multiscan rows with a long name and its second line, and every other template using it - Bootstrap has none)
 .min-w-0 {
@@ -1293,36 +1288,6 @@ button[data-submit-prevention-target] {
     top: 0;
     right: 0;
     background: #fff;
-}
-
-.puzzle-list-dropdown {
-    right: 8px;
-    top: 8px;
-}
-
-.puzzle-list-item {
-    line-height: 120%;
-
-    .puzzle-name {
-        padding-right: 50px;
-
-        @media (min-width: 768px) {
-            width: 50%;
-            padding-right: 0;
-        }
-    }
-
-    .puzzle-times-info {
-        @media (min-width: 768px) {
-            width: 160px;
-        }
-    }
-
-    .manufacturer-name {
-        @media (min-width: 768px) {
-            padding-right: 50px;
-        }
-    }
 }
 
 canvas {
@@ -2159,12 +2124,6 @@ div[data-countdown-target] {
     font-variant-numeric: tabular-nums;
 }
 
-.player-chart-placeholder {
-    height: 200px;
-    background: url('../img/player-chart-placeholder.png') center center no-repeat;
-    background-size: 100% 100%;
-}
-
 .collapse-chevron {
     transition: transform 0.2s ease;
 }
@@ -2172,25 +2131,6 @@ div[data-countdown-target] {
 [aria-expanded="true"] .collapse-chevron {
     transform: rotate(180deg);
 }
-
-.puzzle-detail-chart-placeholder {
-    height: 120px;
-    // Pure-CSS stand-in for the old blurred-chart PNG (LCP element for
-    // anonymous visitors on puzzle detail - a CSS background image is
-    // discovered too late): rising "area chart" fill + faint gridlines.
-    background:
-        linear-gradient(to top right, rgba(75, 86, 107, 0.12) 47%, rgba(75, 86, 107, 0) 53%) bottom left / 100% 82% no-repeat,
-        repeating-linear-gradient(to top, rgba(75, 86, 107, 0.07) 0, rgba(75, 86, 107, 0.07) 1px, transparent 1px, transparent 24px) bottom left / 100% 100% no-repeat;
-}
-
-
-
-
-
-
-
-
-
 
 // The site header only: on any other <header> the filter makes a stacking context that traps its dropdowns under
 // later content (the events page "My organizations" menu went under the sticky toolbar and the cards)

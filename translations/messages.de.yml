@@ -796,7 +796,7 @@
     "legend_other": "Jemand anderes ist am schnellsten"
     "legend_marks": "+ Rückstand auf die Bestzeit · — nicht gelöst"
   "charts_locked":
-    "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · Ihre Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
+    "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · deine Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
   "add":
     "title_solo": "Spieler hinzufügen"
     "title_pairs": "Paar hinzufügen"
@@ -1845,7 +1845,6 @@ competition_referees:
       "brands": "Alle %number% Marken|Alle %number% Marken"
     "upsell":
       "title": "Mehr mit Mitgliedschaft"
-      "example": "Beispiel"
       "activity": "Aktivitätsdiagramm"
       "activity_day": "Puzzles, Zeit und Teile für den Tag|Puzzles, Zeit und Teile für jeden der %number% Tage"
       "activity_month": "Puzzles, Zeit und Teile für den Monat|Puzzles, Zeit und Teile für jeden der %number% Monate"
@@ -7464,7 +7463,6 @@ official_results:
   "hour_of_day_hint": "Zu welchen Tageszeiten hast du in diesem Monat Puzzles erfasst?"
   "stats_locked_title": "Einblicke nur für Mitglieder"
   "stats_locked_text": "Serien-Tracking, Wochentag-Heatmap und Tageszeit-Rhythmus sind nur für Mitglieder verfügbar."
-  "stats_locked_cta": "Mitglied werden"
   "monday_short": "Mo"
   "tuesday_short": "Di"
   "wednesday_short": "Mi"
@@ -8270,7 +8268,7 @@ puzzle_picker:
         sign_in_to_solve: "Anmelden und lospuzzeln"
         detail: "Puzzle-Details"
         prediction: "Ihre Vorhersage:"
-        prediction_locked: "Ihre Zeitvorhersage – nur für Mitglieder"
+        prediction_locked: "Deine Zeitvorhersage"
         prediction_unavailable: "Noch keine Zeitvorhersage – zu wenig Daten für diese Teilezahl."
         prediction_beats_record: "könnte Ihren Rekord um %delta% schlagen"
         prediction_slower_than_best: "%delta% langsamer als Ihre Bestzeit"
@@ -13317,8 +13315,6 @@ insights:
         for_you: "%time% für dich"
         most_likely: "Am wahrscheinlichsten für dich"
         community_time: "Üblich ≈ %time%"
-        locked: "≈ ? für dich"
-        locked_hint: "Mitglieder sehen bei jedem Puzzle ihre eigene Zeit."
         none: "Für deine eigene Schätzung reichen die Daten noch nicht."
         tier_estimated: "%tier% (geschätzt)"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
@@ -13577,7 +13573,6 @@ insights:
             locked: "{0}Überraschungen werden gezählt, sobald du Ergebnisse mit Vorhersagen hast. Mitglieder sehen, welche.|{1}1 Überraschung in diesem Zeitraum. Mitglieder sehen, welche.|]1,Inf[%count% Überraschungen in diesem Zeitraum. Mitglieder sehen, welche."
     tiles:
         not_enough: "Noch nicht genug Ergebnisse"
-        members: "Mitglieder"
         speed:
             label: "Tempo gegenüber dem Median"
             faster: "{1}schneller · 1 Ergebnis|[0,Inf[schneller · %count% Ergebnisse"
@@ -24388,7 +24383,6 @@ series_manage:
 settings:
     title: "Einstellungen"
     more_about: "Mehr zu %setting%"
-    members: "Für Mitglieder"
     save_failed: "Speichern hat nicht geklappt, alles ist wieder wie vorher. Bitte versuche es noch einmal."
     saved_flash: "Gespeichert."
     moved_flash: "Diese Einstellung hat einen neuen Platz: hier. Es wurde nichts geändert, bitte stelle sie noch einmal ein."

@@ -104,7 +104,7 @@
     {% if items is empty %}
         {{ include('wishlist/_empty_state.html.twig', {isOwnProfile: isOwnProfile, player: player}) }}
     {% else %}
-        <div class="row g-3 mb-3">
+        <div class="row puzzle-rows mb-3">
             {% for item in items %}
                 {{ include('_puzzle_library_item.html.twig', {
                     item: item,

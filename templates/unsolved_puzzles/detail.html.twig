@@ -103,7 +103,7 @@
             <p class="text-muted">{{ 'unsolved_puzzles.empty.message'|trans }}</p>
         </div>
     {% else %}
-        <div class="row g-3 mb-3">
+        <div class="row puzzle-rows mb-3">
             {% for item in items %}
                 {{ include('_puzzle_library_item.html.twig', {
                     item: item,

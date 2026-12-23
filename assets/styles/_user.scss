@@ -44,9 +44,12 @@ $soft-teal: #5bc0de;
     }
 
     // Mute text content
-    a:not(.dropdown-item):not(.btn),
+    // (never the picture's link: the discs on it stay clear)
+    a:not(.dropdown-item):not(.btn):not(.puzzle-row-picture),
     small,
-    .text-muted {
+    .text-muted,
+    .puzzle-row-meta,
+    .puzzle-row-facts {
         opacity: 0.6;
     }
 

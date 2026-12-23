@@ -1848,7 +1848,6 @@ competition_referees:
       "brands": "Las %number% marcas|Las %number% marcas"
     "upsell":
       "title": "Más con la membresía"
-      "example": "ejemplo"
       "activity": "Gráfico de actividad"
       "activity_day": "puzzles, tiempo y piezas del día|puzzles, tiempo y piezas de cada uno de los %number% días"
       "activity_month": "puzzles, tiempo y piezas del mes|puzzles, tiempo y piezas de cada uno de los %number% meses"
@@ -7465,7 +7464,6 @@ official_results:
   "hour_of_day_hint": "¿A qué horas del día registraste resoluciones este mes?"
   "stats_locked_title": "Estadísticas solo para miembros"
   "stats_locked_text": "El seguimiento de rachas, el mapa de calor por día de la semana y el ritmo por hora están disponibles para los miembros."
-  "stats_locked_cta": "Hazte miembro"
   "monday_short": "Lun"
   "tuesday_short": "Mar"
   "wednesday_short": "Mié"
@@ -8271,7 +8269,7 @@ puzzle_picker:
         sign_in_to_solve: "Inicia sesión para empezar a armar"
         detail: "Detalle del puzzle"
         prediction: "Tu predicción:"
-        prediction_locked: "Tu predicción de tiempo – solo para miembros"
+        prediction_locked: "Tu predicción de tiempo"
         prediction_unavailable: "Aún no hay predicción – faltan datos para este número de piezas."
         prediction_beats_record: "podrías batir tu récord por %delta%"
         prediction_slower_than_best: "%delta% más lento que tu mejor tiempo"
@@ -13317,8 +13315,6 @@ insights:
         for_you: "%time% para ti"
         most_likely: "Lo más probable para ti"
         community_time: "Lo habitual ≈ %time%"
-        locked: "≈ ? para ti"
-        locked_hint: "Los miembros ven su propio tiempo en cada puzzle."
         none: "Aún no hay datos suficientes para tu propia estimación."
         tier_estimated: "%tier% (estimado)"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
@@ -13577,7 +13573,6 @@ insights:
             locked: "{0}Las sorpresas se cuentan cuando tienes resultados con predicción. Los miembros ven cuáles.|{1}1 sorpresa en este periodo. Los miembros ven cuál.|]1,Inf[%count% sorpresas en este periodo. Los miembros ven cuáles."
     tiles:
         not_enough: "Aún no hay suficientes resultados"
-        members: "Miembros"
         speed:
             label: "Velocidad frente a la mediana"
             faster: "{1}más rápido · 1 resultado|[0,Inf[más rápido · %count% resultados"
@@ -24391,7 +24386,6 @@ series_manage:
 settings:
     title: "Ajustes"
     more_about: "Más sobre %setting%"
-    members: "Miembros"
     save_failed: "No se pudo guardar, todo vuelve a estar como antes. Inténtalo de nuevo."
     saved_flash: "Guardado."
     moved_flash: "Este ajuste tiene un nuevo lugar: aquí. No se ha cambiado nada, ajústalo otra vez, por favor."

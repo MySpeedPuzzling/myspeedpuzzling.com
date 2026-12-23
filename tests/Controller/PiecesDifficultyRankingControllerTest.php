@@ -89,8 +89,9 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('main a[href="/en/puzzle/brand/ravensburger/hardest"]'));
         self::assertCount(0, $crawler->filter('main a[href="/en/puzzle/750-pieces/hardest"]'));
 
-        // Locked difficulty per row + the members call to action
-        self::assertCount(25, $crawler->filter('#difficulty-ranking button[data-bs-target="#membersExclusiveModal"]'));
+        // The rows say nothing of a difficulty the visitor may not see - one members call to action beside the list does
+        self::assertCount(0, $crawler->filter('#difficulty-ranking button, #difficulty-ranking svg.diff-icon'));
+        self::assertCount(1, $crawler->filter('main aside button[data-bs-target="#membersExclusiveModal"]'));
         self::assertStringContainsString('Full ranking of 55 puzzles with difficulty scores', $crawler->filter('main')->text());
     }
 

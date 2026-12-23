@@ -195,7 +195,7 @@
                         {% if show_insights %}
                             {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
                             <span class="d-inline-flex align-items-center gap-1">
-                                {{ difficulty_icon(insight.difficultyTier ?? null, not with_difficulty) }}
+                                {% if with_difficulty %}{{ difficulty_icon(insight.difficultyTier ?? null) }}{% endif %}
                                 <small class="fw-bold">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
                             </span>
                         {% else %}

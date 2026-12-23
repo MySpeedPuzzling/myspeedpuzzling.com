@@ -8149,7 +8149,6 @@ difficulty_ranking:
     breadcrumb_pieces: "Puzzles %pieces% pièces"
     median_solo: "Médiane %time%"
     solo_solves: "%count% assemblage en solo|%count% assemblages en solo"
-    difficulty: "Difficulté"
     difficulty_locked: "Difficulté – réservée aux membres"
     members_cta:
         title: "Classement complet de %total% puzzles avec leur difficulté"

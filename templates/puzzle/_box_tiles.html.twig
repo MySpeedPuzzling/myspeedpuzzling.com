@@ -1,0 +1,28 @@
+{# The puzzles of a box side by side: pictures for a few, numbers for many - on a puzzle's page (_box_strip.html.twig) and
+   on a full box in a collection (collections/_box_card.html.twig). The pictures are backgrounds, see the strip.
+
+   box: PuzzleBoxView, puzzle_statuses: null|UserPuzzleStatuses (whose solves are ticked), current_id: null|string,
+   replaces: a tap takes the place of this page, back: query parameters of the links #}
+<ul class="puzzle-box-puzzles {{ box.showsPictures ? 'puzzle-box-pictures' : 'puzzle-box-numbers' }}"{% if box.showsPictures %} style="--puzzle-box-columns: {{ box.columns }}"{% endif %}>
+    {% for item in box.puzzles %}
+        {% set is_current = item.puzzleId == current_id %}
+        {% set is_solved = puzzle_statuses is not null and puzzle_statuses.isSolved(item.puzzleId) %}
+        {% set has_picture = box.showsPictures and item.puzzleImage is not null %}
+        <li>
+            <a class="puzzle-box-tile{{ is_solved ? ' is-solved' }}"
+               href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}|merge(back)) }}"
+               {% if replaces %}data-turbo-action="replace"{% endif %}
+               {% if is_current %}aria-current="page"{% endif %}
+               title="{{ item.label is not null ? item.label ~ ' · ' ~ item.puzzleName : item.puzzleName }}"
+               {% if has_picture %}style="background-image: url('{{ item.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %}
+            >
+                <span class="{{ has_picture ? 'visually-hidden' }}" {% if not has_picture %}aria-hidden="true"{% endif %}>{{ has_picture ? (item.label is not null ? item.label ~ ', ' ~ item.puzzleName : item.puzzleName) : item.tileText }}</span>
+                {% if not has_picture %}<span class="visually-hidden">{{ item.label is not null ? item.label ~ ', ' ~ item.puzzleName : item.puzzleName }}</span>{% endif %}
+                {% if is_solved %}
+                    <i class="bi bi-check puzzle-box-solved" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{ 'puzzle_box.solved'|trans }}</span>
+                {% endif %}
+            </a>
+        </li>
+    {% endfor %}
+</ul>

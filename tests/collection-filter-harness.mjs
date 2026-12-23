@@ -90,7 +90,7 @@ async function mount(cards, { sortKey = 'collection-sort:abc', selection = false
     document.body.innerHTML = '';
     await settle();
     document.body.innerHTML = `
-        <div data-controller="collection-filter${selection ? ' collection-selection' : ''}" data-collection-filter-sort-key-value="${sortKey}">
+        <div data-controller="collection-filter${selection ? ' collection-selection' : ''}" data-collection-filter-sort-key-value="${sortKey}"${selection ? ' data-action="click->collection-selection#cardClick"' : ''}>
             ${chips('solvedChip', 'solved', page === 'owner' ? 'owner_solved' : null)}
             ${page === 'visitor' ? chips('ownerSolvedChip', 'ownerSolved', 'owner_solved') : ''}
             ${chips('lentChip', 'lent')}
@@ -145,7 +145,84 @@ const CARDS = [
 const OWNER_CARDS = CARDS.map((c, index) => ({ ...c, ownerSolved: c.id === 'p5' ? null : (index < 2 ? '1' : '0') }));
 const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:checked')].map((chip) => `${chip.name}=${chip.value}`);
 
+// A full box in front of its first puzzle's card (collections/_box_card.html.twig)
+function putBox(name, ids) {
+    ids.forEach((id) => document.querySelector(`[data-puzzle-id="${id}"]`).classList.add('collection-in-box'));
+    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-box-puzzles='${JSON.stringify(ids)}'>
+        <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
+        <a href="#box">${name}</a>
+        <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button></div>`);
+}
+
+const root = () => document.querySelector('[data-controller~="collection-filter"]');
+const isHidden = (item) => item.style.display === 'none' || (root().classList.contains('collection-boxes-apart') ? item.classList.contains('collection-box') : item.matches('.collection-in-box:not(.is-open)'));
+// What a person sees, in the order they see it: a box by its name, a puzzle by its id
+const seen = () => [...document.querySelectorAll('#list > *')]
+    .map((item, index) => ({ item, order: item.style.order === '' ? index : Number(item.style.order) }))
+    .sort((a, b) => a.order - b.order)
+    .filter(({ item }) => !isHidden(item))
+    .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
+
 const scenarios = {
+    // A full box: one card, its puzzles behind it (docs/features/multi-box/README.md)
+    async box() {
+        window.localStorage.clear();
+        await mount(CARDS, { selection: true });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        const count = () => document.querySelector('[data-collection-filter-target="visibleCount"]').textContent;
+        const facts = { page: seen(), count: count() };
+
+        const toggle = () => document.querySelector('.collection-box button').click();
+        toggle();
+        facts.opened = seen();
+        facts.expanded = document.querySelector('.collection-box button').getAttribute('aria-expanded');
+        await reconciled();
+        facts.openedInTheDom = [...document.querySelectorAll('#list > *')].map((item) => item.dataset.puzzleId ?? item.dataset.name);
+        toggle();
+        facts.closed = seen();
+
+        facts.sorts = {};
+        for (const by of ['oldest', 'name', 'pieces_asc', 'pieces_desc', 'hardest', '']) {
+            sortBy(by);
+            facts.sorts[by === '' ? 'recent' : by] = seen();
+            await reconciled();
+        }
+
+        pick('solved', '1');
+        facts.filtered = seen();
+        pick('solved', '');
+        facts.unfiltered = seen();
+        facts.countAfter = count();
+
+        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const boxCheckbox = () => document.querySelector('.collection-box input');
+        boxCheckbox().click();
+        facts.ticked = picked();
+        document.querySelector('[data-puzzle-id="p4"] span').click();
+        facts.oneLeftOut = { picked: picked(), checked: boxCheckbox().checked, indeterminate: boxCheckbox().indeterminate };
+        // While selecting, a tap on the card ticks the rest of the box instead of opening it
+        document.querySelector('.collection-box a').click();
+        facts.tapped = picked();
+        const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
+        selection.clear();
+        facts.cleared = picked();
+
+        // A stream draws one card again: it goes back behind the box
+        const old = document.querySelector('[data-puzzle-id="p4"]');
+        old.insertAdjacentHTML('afterend', card(CARDS[3], true));
+        old.remove();
+        await settle();
+        facts.redrawn = seen();
+
+        // One is moved away: the box is not full any more
+        document.querySelector('[data-puzzle-id="p4"]').remove();
+        await settle();
+        facts.takenApart = seen();
+
+        return facts;
+    },
+
     // "Solved by <owner>" chips with the viewer's own; a link's ?owner_solved checks the owner's group only
     async ownerSolved() {
         window.localStorage.clear();

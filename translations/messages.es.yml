@@ -992,12 +992,23 @@
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Todos como una sola imagen"
   "solved": "Resuelto"
+  "choice":
+    "have": "¿Qué tienes?"
+    "want": "¿Qué quieres?"
+    "just_this": "Solo este puzzle"
+    "whole": "La caja entera"
+  "in_collection":
+    "one_by_one": "Mostrar uno por uno"
+    "as_one": "Mostrar como caja"
+    "lent": "Prestados: %count%"
+    "select": "Seleccionar la caja entera %name%"
   "page":
     "native_title": "Caja"
     "meta_title": "%name%: puzzles de la caja"
     "meta_description": "%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
     "pieces_each": "%count% piezas cada uno"
     "progress": "%solved% de %count% resueltos"
+    "add": "Añadir la caja a la colección"
   "add_form":
     "in_box": "Viene en la caja %box%"
     "with_puzzle": "Viene en la misma caja que %puzzle%"
@@ -3772,6 +3783,8 @@ badges:
   "flash":
     "default_changed": "Colección predeterminada cambiada."
     "puzzle_added_to": "Puzzle añadido a %collection%."
+    "puzzle_already_in": "El puzzle ya está en %collection%."
+    "box_added_to": "{0}La caja entera ya está en %collection%.|{1}1 puzzle de la caja añadido a %collection%.|[2,Inf[%count% puzzles de la caja añadidos a %collection%."
     "collection_unavailable": "Esa colección ya no está disponible — puede que haya sido eliminada."
     "comment_updated": "El comentario se ha actualizado correctamente."
     "created": "La colección se ha creado correctamente."
@@ -3966,6 +3979,7 @@ badges:
     "title": "Añadir a Lista de Deseos"
     "button": "Añadir a Lista de Deseos"
     "success": "El puzzle fue añadido a tu lista de deseos."
+    "box_success": "{0}Ya tienes o deseas todos los puzzles de la caja.|{1}1 puzzle de la caja añadido a tu lista de deseos.|[2,Inf[%count% puzzles de la caja añadidos a tu lista de deseos."
   "remove":
     "button": "Eliminar de Lista de Deseos"
     "success": "El puzzle fue eliminado de tu lista de deseos."

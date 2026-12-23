@@ -1310,12 +1310,23 @@ competition_referees:
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
+  "choice":
+    "have": "Qu'avez-vous ?"
+    "want": "Que souhaitez-vous ?"
+    "just_this": "Seulement ce puzzle"
+    "whole": "La boîte entière"
+  "in_collection":
+    "one_by_one": "Afficher un par un"
+    "as_one": "Afficher comme une boîte"
+    "lent": "Prêtés : %count%"
+    "select": "Sélectionner la boîte entière %name%"
   "page":
     "native_title": "Boîte"
     "meta_title": "%name% : les puzzles de la boîte"
     "meta_description": "%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
     "pieces_each": "%count% pièces chacun"
     "progress": "%solved% sur %count% terminés"
+    "add": "Ajouter la boîte à la collection"
   "add_form":
     "in_box": "Il est dans la boîte %box%"
     "with_puzzle": "Il est dans la même boîte que %puzzle%"
@@ -3828,6 +3839,8 @@ competition_referees:
   "flash":
     "default_changed": "Collection par défaut modifiée."
     "puzzle_added_to": "Puzzle ajouté à %collection%."
+    "puzzle_already_in": "Le puzzle est déjà dans %collection%."
+    "box_added_to": "{0}La boîte entière est déjà dans %collection%.|{1}1 puzzle de la boîte ajouté à %collection%.|[2,Inf[%count% puzzles de la boîte ajoutés à %collection%."
     "comment_updated": "Le commentaire a été mis à jour avec succès."
     "created": "La collection a été créée avec succès."
     "deleted": "La collection a été supprimée avec succès."
@@ -4022,6 +4035,7 @@ competition_referees:
     "title": "Ajouter à la liste de souhaits"
     "button": "Ajouter à la liste de souhaits"
     "success": "Le puzzle a été ajouté à votre liste de souhaits."
+    "box_success": "{0}Vous avez ou souhaitez déjà tous les puzzles de la boîte.|{1}1 puzzle de la boîte ajouté à votre liste de souhaits.|[2,Inf[%count% puzzles de la boîte ajoutés à votre liste de souhaits."
   "remove":
     "button": "Retirer de la liste de souhaits"
     "success": "Le puzzle a été retiré de votre liste de souhaits."

@@ -11,6 +11,7 @@
         }
     }) }}
         <input type="hidden" name="context" value="{{ context }}">
+        {{ include('puzzle/_box_choice.html.twig', {boxes: boxes|default([]), chosen: chosen_box|default(null), puzzle: puzzle, only_box: context == 'box', question: 'puzzle_box.choice.have'}, with_context = false) }}
         {% if not has_active_membership %}
             {# Non-member: only show system collection as disabled #}
             <div class="mb-3">

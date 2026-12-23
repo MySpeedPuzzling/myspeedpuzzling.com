@@ -16,7 +16,8 @@ import { chooseTranslation } from '../translation_choice.js';
  * The counter's text comes from Twig (browser_translation()), plural form picked like PHP does.
  */
 export default class extends Controller {
-    static targets = ['checkbox', 'bar', 'count', 'inputs'];
+    // boxCheckbox: on a full box's card - stands for the checkboxes of its puzzles (docs/features/multi-box/README.md)
+    static targets = ['checkbox', 'boxCheckbox', 'bar', 'count', 'inputs'];
 
     static values = {
         countText: Object,
@@ -80,9 +81,43 @@ export default class extends Controller {
         this.update();
     }
 
+    // The whole box at once
+    toggleBox(event) {
+        this.checkBox(event.currentTarget, event.currentTarget.checked);
+    }
+
+    checkBox(boxCheckbox, checked) {
+        this.checkboxesOf(boxCheckbox).forEach((checkbox) => {
+            checkbox.checked = checked;
+        });
+
+        this.lastToggled = null;
+        this.update();
+    }
+
+    checkboxesOf(boxCheckbox) {
+        const ids = new Set(JSON.parse(boxCheckbox.closest('[data-box-puzzles]').dataset.boxPuzzles));
+
+        return this.checkboxTargets.filter((checkbox) => ids.has(checkbox.value));
+    }
+
     // While selecting, a tap on a card (outside its checkbox) toggles the card instead of following its links
     cardClick(event) {
         if (!this.selecting()) {
+            return;
+        }
+
+        const box = event.target.closest('[data-box-puzzles]');
+
+        if (box !== null && this.element.contains(box)) {
+            const boxCheckbox = box.querySelector('[data-collection-selection-target~="boxCheckbox"]');
+
+            // Its "Show one by one" keeps working: that is how one puzzle is left out
+            if (boxCheckbox !== null && event.target.closest('input, button, .collection-select-check') === null) {
+                event.preventDefault();
+                this.checkBox(boxCheckbox, !boxCheckbox.checked);
+            }
+
             return;
         }
 
@@ -160,7 +195,9 @@ export default class extends Controller {
             const card = checkbox.closest('[data-collection-filter-target~="item"]');
 
             // Hidden by a filter, or on another tab (lend/borrow): not shown = not picked by "Select all"
-            return card === null || card.getClientRects().length > 0;
+            // - but behind its box's card it is shown, by the box
+            return card === null || card.getClientRects().length > 0
+                || (card.matches('.collection-in-box') && this.element.matches('.collection-boxes-apart') === false);
         });
     }
 
@@ -171,6 +208,15 @@ export default class extends Controller {
         this.element.classList.toggle('collection-selecting', count > 0);
         this.checkboxTargets.forEach((checkbox) => {
             checkbox.closest('[data-collection-filter-target~="item"]')?.classList.toggle('collection-item-selected', checkbox.checked);
+        });
+
+        this.boxCheckboxTargets.forEach((boxCheckbox) => {
+            const boxes = this.checkboxesOf(boxCheckbox);
+            const checked = boxes.filter((checkbox) => checkbox.checked).length;
+
+            boxCheckbox.checked = checked > 0 && checked === boxes.length;
+            boxCheckbox.indeterminate = checked > 0 && checked < boxes.length;
+            boxCheckbox.closest('[data-box-puzzles]').classList.toggle('collection-item-selected', boxCheckbox.checked);
         });
 
         if (!this.hasBarTarget) {

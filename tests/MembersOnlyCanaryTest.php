@@ -1,0 +1,334 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Tests\DataFixtures\MembershipFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\MembersOnlyFeature;
+use SpeedPuzzling\Web\Value\MembersOnlyPreview;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Twig\Environment;
+use Twig\Error\RuntimeError;
+
+/**
+ * Behind a members-only lock ("a look through the glass", docs/features/membership-page.md "How a lock looks") is a made-up shape,
+ * the same for everybody: never somebody's data and never a word or a number, blurred or not - it would still be in the page's
+ * source, for people and for search engines. One template draws every lock and takes no data; this test keeps it that way.
+ */
+final class MembersOnlyCanaryTest extends WebTestCase
+{
+    private const string TEMPLATES = __DIR__ . '/../templates';
+    private const string STYLES = __DIR__ . '/../assets/styles';
+
+    private const string WEB = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+    /** What an include of the glass may say, all of it literals */
+    private const array GLASS_ARGUMENTS = ['feature', 'size', 'bare', 'in_modal', 'testid'];
+
+    /**
+     * Files that blur something, and why that is not a home-made lock. A new members-only lock is
+     * members_only/_glass.html.twig, never a row here.
+     */
+    private const array BLURS = [
+        'styles/_members-only.scss' => 'the glass itself',
+        'styles/_result-page.scss' => 'the light of the result\'s own picture behind it',
+        'styles/_last-piece-reveal.scss' => 'shadows of the last piece',
+        'styles/_membership.scss' => 'the sticky bar of the membership page',
+        'styles/_settings.scss' => 'the sticky save bar',
+        'styles/_events-page.scss' => 'the sticky toolbar',
+        'styles/_site-search.scss' => 'the page behind the open search',
+        'styles/app.scss' => 'the sticky site header',
+        'styles/online_rounds.scss' => 'the glass bar of the iOS app',
+        'styles/components/_gallery.scss' => 'the photo viewer\'s buttons in the iOS app',
+        'templates/base.html.twig' => 'the site header in the critical CSS',
+        'templates/components/PlayerSolvedPuzzles.html.twig' => 'filters a non-member sees but cannot use: controls without a value',
+        'styles/players/_card.scss' => 'the player card\'s months: fixed bars, no text, no data',
+        // Not on the glass yet
+        'templates/puzzle/_difficulty_section.html.twig' => 'until the puzzle page has the glass',
+        'styles/_recap-prediction.scss' => 'until the result page has the glass',
+        'styles/_player-statistics.scss' => 'until the statistics page has the glass',
+    ];
+
+    /** Pictures of a chart that still stand behind a lock: shapes are drawn, never a screenshot */
+    private const array PLACEHOLDER_PICTURES = [
+        'app.scss' => 'player-chart-placeholder.png',
+    ];
+
+    /**
+     * Templates with the old words "Members exclusive", which do not say what a member gets. The list only shrinks.
+     */
+    private const array OLD_WORDS = [
+        // Forms and actions, nothing to show through glass
+        '_solving_time_form.html.twig',
+        '_difficulty_filter_live.html.twig',
+        'collections/_add_form.html.twig',
+        'collections/_move_form.html.twig',
+        'collections/modal.html.twig',
+        'collections/move_modal.html.twig',
+        'comparison/_swap_modal.html.twig',
+        'components/BorrowPuzzleForm.html.twig',
+        'components/LendPuzzleForm.html.twig',
+        'components/MarketplaceListing.html.twig',
+        'components/PlayerSolvedPuzzles.html.twig',
+        'lend-borrow/borrow.html.twig',
+        'lend-borrow/lend.html.twig',
+        'lend-borrow/pass.html.twig',
+        'sell-swap/add_item.html.twig',
+        'sell-swap/modal.html.twig',
+        'players/_card.html.twig',
+        // Not on the glass or the small tag yet
+        'added_time_recap/_prediction_locked.html.twig',
+        'comparison/_charts_locked.html.twig',
+        'components/ActivityCalendar.html.twig',
+        'components/Chart/PlayerAverageTimeChart.html.twig',
+        'components/Chart/PuzzleTimesChart.html.twig',
+        'components/ComparisonSimilarSpeed.html.twig',
+        'components/CompetitionParticipants.html.twig',
+        'components/PuzzleTimes.html.twig',
+        'pairs_and_teams/team_detail.html.twig',
+        'puzzle/_difficulty_section.html.twig',
+        'puzzle_result/_body.html.twig',
+    ];
+
+    public function testTheShapeHoldsNoTextAndNoDataAndIsTheSameForEverybody(): void
+    {
+        $shapes = [];
+
+        foreach (['guest', 'free player', 'trial used'] as $viewer) {
+            $this->seenBy($viewer);
+
+            foreach (MembersOnlyFeature::cases() as $feature) {
+                foreach (['tall', 'low'] as $size) {
+                    $case = "{$feature->value}, {$size}, {$viewer}";
+                    $glass = $this->glass($feature->value, $size);
+
+                    self::assertCount(1, $glass->filter("[data-members-glass=\"{$feature->value}\"]"), $case);
+                    self::assertCount(1, $glass->filter('div[data-nosnippet] .members-glass__shape[aria-hidden="true"]'), $case);
+
+                    $shape = $glass->filter('.members-glass__shape');
+                    self::assertSame('', trim($shape->text()), "{$case}: text behind the glass");
+                    self::assertGreaterThan(0, $shape->filter('span, path')->count(), "{$case}: nothing is drawn");
+                    self::assertDoesNotMatchRegularExpression('/\s(?:title|alt|aria-label|style|src|href|data-[\w-]+)=/', $shape->html(), $case);
+
+                    $shapes[$feature->preview()->value][] = $shape->outerHtml();
+
+                    // The words are real ones, not translation keys
+                    $words = $glass->filter('.members-glass__title')->text() . ' ' . $glass->filter('.members-glass__text')->text();
+                    self::assertDoesNotMatchRegularExpression('/\w\.\w+\.\w/', $words, $case);
+                }
+            }
+        }
+
+        self::assertEqualsCanonicalizing(array_map(static fn (MembersOnlyPreview $preview): string => $preview->value, MembersOnlyPreview::cases()), array_keys($shapes));
+
+        foreach ($shapes as $preview => $drawn) {
+            self::assertCount(1, array_unique($drawn), "{$preview} differs between viewers or places");
+        }
+    }
+
+    public function testAnUnknownFeatureThrows(): void
+    {
+        $this->seenBy('guest');
+
+        $this->expectException(RuntimeError::class);
+        $this->glass('something_new', 'tall');
+    }
+
+    #[DataProvider('waysOn')]
+    public function testWhereTheLockLeads(string $viewer, string $userAgent, bool $inModal, null|string $button, null|string $target): void
+    {
+        $this->seenBy($viewer, $userAgent);
+
+        $tall = $this->glass('puzzle_times', 'tall', $inModal);
+        $low = $this->glass('prediction', 'low', $inModal);
+        $actions = '[data-bs-target], a, button';
+
+        self::assertCount($button === null ? 0 : 1, $tall->filter($actions));
+        self::assertCount($button === null ? 0 : 1, $low->filter($actions));
+
+        if ($button === null) {
+            self::assertCount(0, $low->filter('.members-glass__chevron'));
+
+            return;
+        }
+
+        self::assertSame($button, trim($tall->filter($actions)->text()));
+
+        foreach ([$tall->filter($actions), $low->filter('[data-testid="glass"]')] as $action) {
+            self::assertSame($target === 'page' ? 'a' : 'button', $action->nodeName());
+            self::assertSame($target === 'page' ? '/en/membership' : null, $action->attr('href'));
+            self::assertSame($target === 'page' ? '_top' : null, $action->attr('data-turbo-frame'));
+            self::assertSame($target === 'modal' ? '#membersExclusiveModal' : null, $action->attr('data-bs-target'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool, null|string, null|string}>
+     */
+    public static function waysOn(): iterable
+    {
+        $selling = NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS;
+        $notSelling = NativeAppPurchaseCanaryTest::APP_USER_AGENTS;
+
+        yield 'web, trial to have' => ['free player', self::WEB, false, 'Try it free for 10 days', 'modal'];
+        yield 'web, trial used' => ['trial used', self::WEB, false, 'See membership', 'modal'];
+        yield 'web, guest' => ['guest', self::WEB, false, 'See membership', 'modal'];
+        yield 'web, in a modal' => ['free player', self::WEB, true, 'Try it free for 10 days', 'page'];
+        yield 'selling iPhone app' => ['free player', $selling['iOS'], false, 'See membership', 'page'];
+        yield 'selling Android app' => ['free player', $selling['Android'], false, 'See membership', 'page'];
+        yield 'selling app, in a modal' => ['free player', $selling['iOS'], true, 'See membership', 'page'];
+        yield 'app that does not sell' => ['free player', $notSelling['iOS'], false, 'What members get', 'modal'];
+        yield 'app that does not sell, in a modal' => ['free player', $notSelling['Android'], true, null, null];
+    }
+
+    public function testNobodyHandsDataToTheGlass(): void
+    {
+        $includes = 0;
+        $wrong = [];
+
+        foreach (new Finder()->files()->in(self::TEMPLATES)->notPath('members_only')->name('*.twig') as $file) {
+            $source = $file->getContents();
+            $mentions = preg_match_all('~[\'"]members_only/_(?:glass|preview|action)\b~', $source);
+
+            if ($mentions === 0) {
+                continue;
+            }
+
+            preg_match_all("~include\\('members_only/_(glass|preview)\\.html\\.twig', \\{([^{}]*)\\}, with_context = false\\)~", $source, $calls, PREG_SET_ORDER);
+
+            if (count($calls) !== $mentions) {
+                $wrong[] = $file->getRelativePathname() . ': not `include(…, {literals}, with_context = false)`';
+            }
+
+            foreach ($calls as [, $template, $arguments]) {
+                $includes++;
+                $allowed = $template === 'glass' ? self::GLASS_ARGUMENTS : ['preview'];
+
+                foreach (explode(',', $arguments) as $argument) {
+                    if (preg_match('~^\s*(\w+): (?:\'([\w-]+)\'|true|false)\s*$~', $argument, $parts) !== 1 || !in_array($parts[1], $allowed, true)) {
+                        $wrong[] = $file->getRelativePathname() . ': ' . trim($argument);
+
+                        continue;
+                    }
+
+                    $value = $parts[2] ?? '';
+
+                    if (($parts[1] === 'feature' && MembersOnlyFeature::tryFrom($value) === null) || ($parts[1] === 'preview' && MembersOnlyPreview::tryFrom($value) === null)) {
+                        $wrong[] = $file->getRelativePathname() . ': unknown ' . $value;
+                    }
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $includes, 'The scan found no lock');
+        self::assertSame([], $wrong);
+
+        foreach (['_glass', '_preview', '_tag'] as $template) {
+            self::assertDoesNotMatchRegularExpression('/logged_user|\bthis\.|\bcomputed\b|\bapp\./', (string) file_get_contents(self::TEMPLATES . "/members_only/{$template}.html.twig"), $template);
+        }
+    }
+
+    public function testNoLockIsBlurredByHand(): void
+    {
+        $blurs = [];
+        $pictures = [];
+
+        foreach (new Finder()->files()->in([self::TEMPLATES, self::STYLES])->notPath('emails')->name(['*.twig', '*.scss']) as $file) {
+            $name = ($file->getExtension() === 'twig' ? 'templates/' : 'styles/') . $file->getRelativePathname();
+            // Comments may talk about it
+            $source = (string) preg_replace('~\{#.*?#\}|/\*.*?\*/|(?<!:)//[^\n]*~s', '', $file->getContents());
+
+            if (preg_match('/filter:[^;"]*\bblur\(/', $source) === 1) {
+                $blurs[] = $name;
+            }
+
+            if ($file->getExtension() === 'scss' && preg_match('~[\w-]*placeholder[\w-]*\.(?:png|jpe?g|webp|avif)~', $source, $picture) === 1) {
+                $pictures[$file->getRelativePathname()] = $picture[0];
+            }
+        }
+
+        self::assertEqualsCanonicalizing(array_keys(self::BLURS), $blurs, 'A members-only lock is members_only/_glass.html.twig. Any other blur gets a row with its reason in BLURS, one that is gone leaves the list');
+        self::assertSame(self::PLACEHOLDER_PICTURES, $pictures, 'Behind a lock is a drawn shape, never a picture of a page');
+    }
+
+    public function testNoNewLockUsesTheOldWords(): void
+    {
+        $templates = [];
+
+        foreach (new Finder()->files()->in(self::TEMPLATES)->name('*.twig') as $file) {
+            if (str_contains($file->getContents(), 'membership.members_exclusive_button')) {
+                $templates[] = $file->getRelativePathname();
+            }
+        }
+
+        self::assertEqualsCanonicalizing(self::OLD_WORDS, $templates, 'A lock says what members get (members_only/_glass.html.twig) or is the small tag (_tag.html.twig)');
+    }
+
+    public function testTheStopwatchTellsTheRankToMembersOnly(): void
+    {
+        $browser = self::createClient();
+        $page = '/en/puzzle-stopwatch/' . PuzzleFixture::PUZZLE_500_01 . '?new=1';
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $stopwatch = $browser->request('GET', $page)->filter('[data-controller="stopwatch"]');
+        self::assertResponseIsSuccessful();
+        self::assertNotSame('[]', $stopwatch->attr('data-stopwatch-milestones-value'), 'control: a member gets the names to catch up with');
+        self::assertNotSame('[]', $stopwatch->attr('data-stopwatch-solo-times-value'), 'control: a member gets the times for the rank');
+        self::assertCount(0, $stopwatch->filter('[data-members-glass]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $stopwatch = $browser->request('GET', $page)->filter('[data-controller="stopwatch"]');
+        self::assertResponseIsSuccessful();
+        self::assertSame('[]', $stopwatch->attr('data-stopwatch-milestones-value'));
+        self::assertSame('[]', $stopwatch->attr('data-stopwatch-solo-times-value'));
+        self::assertCount(1, $stopwatch->filter('[data-members-glass="stopwatch_rank"]'));
+    }
+
+    private function glass(string $feature, string $size, bool $inModal = false): Crawler
+    {
+        return new Crawler(self::getContainer()->get(Environment::class)->render('members_only/_glass.html.twig', [
+            'feature' => $feature,
+            'size' => $size,
+            'in_modal' => $inModal,
+            'testid' => 'glass',
+        ]));
+    }
+
+    private function seenBy(string $viewer, string $userAgent = self::WEB): void
+    {
+        $container = self::getContainer();
+        $request = Request::create('/en/', server: ['HTTP_USER_AGENT' => $userAgent]);
+        $request->setLocale('en');
+        $container->get(RequestStack::class)->push($request);
+
+        if ($viewer === 'guest') {
+            TestingViewer::signOut($container);
+
+            return;
+        }
+
+        if ($viewer === 'trial used') {
+            $container->get(Connection::class)->executeStatement(
+                'UPDATE membership SET ends_at = :ended, billing_period_ends_at = NULL WHERE id = :id',
+                ['ended' => '2020-01-01 00:00:00', 'id' => MembershipFixture::MEMBERSHIP_ACTIVE],
+            );
+        }
+
+        TestingViewer::signIn($container, $viewer === 'trial used' ? PlayerFixture::PLAYER_WITH_STRIPE : PlayerFixture::PLAYER_REGULAR);
+
+        $profile = $container->get(RetrieveLoggedUserProfile::class)->getProfile();
+        self::assertNotNull($profile);
+        self::assertFalse($profile->activeMembership);
+        self::assertSame($viewer === 'free player', $profile->canStartFreeTrial());
+    }
+}

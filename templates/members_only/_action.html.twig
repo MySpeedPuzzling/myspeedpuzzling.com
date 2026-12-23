@@ -1,0 +1,38 @@
+{#
+    Where a members-only lock (_glass.html.twig) leads - the only file of the lock that asks who is looking and on what:
+
+    the web, free trial still to have   "Try it free for 10 days"   the members-only modal, whose button starts it
+    the web, everybody else             "See membership"            the same modal (become a member, or sign in)
+    an app that sells                   "See membership"            the membership page = its paywall
+    an app that does not                "What members get"          the modal, which offers nothing there
+    in_modal                            a link to the membership page (no modal over a modal); where nothing is sold, only words
+
+    The trial never starts right here: it can be used once, a stray tap must not spend it.
+
+    Without `content` it prints the button of the tall lock; with it (the low lock) the whole content is one button.
+    Variables: in_modal, content, class, feature, testid (the last four for the low lock only)
+#}
+{%- set profile = logged_user.profile -%}
+{%- set low = content is defined -%}
+{%- set to_page = in_modal ? sells_membership() : (not is_web() and sells_membership()) -%}
+{%- set only_words = in_modal and not sells_membership() -%}
+{%- set button_class = low ? class : 'btn btn-outline-secondary rounded-pill members-glass__button' ~ (is_android() ? ' members-glass__button--android') -%}
+{%- set attributes -%}
+    class="{{ button_class }}"{% if low %} data-members-glass="{{ feature }}"{% if testid is not null %} data-testid="{{ testid }}"{% endif %}{% endif %}
+{%- endset -%}
+{%- set label -%}
+    {%- if low -%}
+        {{ content }}{% if not only_words %}<i class="bi bi-chevron-right members-glass__chevron" aria-hidden="true"></i>{% endif %}
+    {%- elseif is_web() and profile is not null and profile.canStartFreeTrial -%}
+        {{ 'free_trial.modal.button'|trans({'%days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS')}) }}
+    {%- else -%}
+        {{ (sells_membership() ? 'statistics.page.upsell.button' : 'statistics.page.upsell.button_app')|trans }}
+    {%- endif -%}
+{%- endset -%}
+{%- if only_words -%}
+    {%- if low %}<div {{ attributes }}>{{ label }}</div>{% endif -%}
+{%- elseif to_page -%}
+    <a href="{{ path('membership') }}" data-turbo-frame="_top" {{ attributes }}>{{ label }}</a>
+{%- else -%}
+    <button type="button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" {{ attributes }}>{{ label }}</button>
+{%- endif -%}

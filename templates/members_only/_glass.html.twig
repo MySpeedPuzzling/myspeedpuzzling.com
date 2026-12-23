@@ -1,0 +1,46 @@
+{#
+    A members-only lock: "a look through the glass" (docs/features/membership-page.md "How a lock looks") - a blurred made-up shape, words
+    under it that say what members get, one way on. The one look for every place where a feature is missing for somebody
+    without a membership; in a row or next to a word use _tag.html.twig.
+
+    IT TAKES NO DATA. The page names the feature, the words and the shape come from MembersOnlyFeature. Include it with
+    `with_context = false` and literals only (MembersOnlyCanaryTest reads every include).
+
+    feature   a MembersOnlyFeature value; an unknown one throws
+    size      'tall' (centred words and a button - one per page) or 'low' (one line, the whole card is the button)
+    bare      true inside a card: no background, corners or shadow of its own (no cards in cards)
+    in_modal  true where the page may stand in a modal: a link instead of the members-only modal
+    testid    data-testid of the card (of the button itself when low)
+#}
+{%- set lock = enum('SpeedPuzzling\\Web\\Value\\MembersOnlyFeature').from(feature) -%}
+{%- set size = size|default('tall') -%}
+{%- set in_modal = in_modal|default(false) -%}
+{%- set classes = 'members-glass members-glass--' ~ size ~ (bare|default(false) ? ' members-glass--bare') -%}
+{%- set shape -%}
+    <span class="members-glass__shape" aria-hidden="true">{{ include('members_only/_preview.html.twig', {preview: lock.preview.value}, with_context = false) }}</span>
+{%- endset -%}
+<div data-nosnippet>
+{%- if size == 'low' -%}
+    {%- set content -%}
+        {{ shape }}
+        <span class="members-glass__line">
+            {{ own_icon('lock', 'line', 'members-glass__lock') }}
+            <span class="members-glass__words">
+                <span class="members-glass__title">{{ lock.titleKey|trans }}</span>
+                <span class="visually-hidden">({{ 'membership.members_exclusive_short'|trans }})</span>
+                <span class="members-glass__text">{{ lock.textKey|trans }}</span>
+            </span>
+        </span>
+    {%- endset -%}
+    {{ include('members_only/_action.html.twig', {content: content, class: classes, feature: lock.value, in_modal: in_modal, testid: testid|default(null)}, with_context = false) }}
+{%- elseif size == 'tall' -%}
+    <div class="{{ classes }}" data-members-glass="{{ lock.value }}"{% if testid|default(null) is not null %} data-testid="{{ testid }}"{% endif %}>
+        {{ shape }}
+        <div class="members-glass__below">
+            <p class="members-glass__title">{{ own_icon('lock', 'line', 'members-glass__lock') }}{{ lock.titleKey|trans }}</p>
+            <p class="members-glass__text">{{ lock.textKey|trans }}</p>
+            {{ include('members_only/_action.html.twig', {in_modal: in_modal}, with_context = false) }}
+        </div>
+    </div>
+{%- endif -%}
+</div>

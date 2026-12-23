@@ -81,9 +81,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'sell-swap/add_item.html.twig',
         'sell-swap/modal.html.twig',
         'players/_card.html.twig',
-        // Not on the glass or the small tag yet
-        'components/ComparisonSimilarSpeed.html.twig',
-        'pairs_and_teams/team_detail.html.twig',
     ];
 
     public function testTheShapeHoldsNoTextAndNoDataAndIsTheSameForEverybody(): void
@@ -184,13 +181,13 @@ final class MembersOnlyCanaryTest extends WebTestCase
 
         foreach (new Finder()->files()->in(self::TEMPLATES)->notPath('members_only')->name('*.twig') as $file) {
             $source = $file->getContents();
-            $mentions = preg_match_all('~[\'"]members_only/_(?:glass|preview|action)\b~', $source);
+            $mentions = preg_match_all('~[\'"]members_only/_(?:glass|preview|action|tag)\b~', $source);
 
             if ($mentions === 0) {
                 continue;
             }
 
-            preg_match_all("~include\\('members_only/_(glass|preview|action)\\.html\\.twig', \\{([^{}]*)\\}, with_context = false\\)~", $source, $calls, PREG_SET_ORDER);
+            preg_match_all("~include\\('members_only/_(glass|preview|action|tag)\\.html\\.twig'(?:, \\{([^{}]*)\\})?, with_context = false\\)~", $source, $calls, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
 
             if (count($calls) !== $mentions) {
                 $wrong[] = $file->getRelativePathname() . ': not `include(…, {literals}, with_context = false)`';
@@ -201,10 +198,11 @@ final class MembersOnlyCanaryTest extends WebTestCase
                 $allowed = match ($template) {
                     'glass' => self::GLASS_ARGUMENTS,
                     'preview' => ['preview'],
+                    'tag' => ['button', 'testid'],
                     default => ['in_modal'],
                 };
 
-                foreach (explode(',', $arguments) as $argument) {
+                foreach ($arguments === null ? [] : explode(',', $arguments) as $argument) {
                     if (preg_match('~^\s*(\w+): (?:\'([\w-]+)\'|true|false)\s*$~', $argument, $parts) !== 1 || !in_array($parts[1], $allowed, true)) {
                         $wrong[] = $file->getRelativePathname() . ': ' . trim($argument);
 

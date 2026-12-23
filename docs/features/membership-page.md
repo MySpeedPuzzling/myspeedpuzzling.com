@@ -81,7 +81,8 @@ shape, words under it that say what members get, one way on. One template draws 
 - `_action.html.twig` is the only part that asks who is looking: the web opens `#membersExclusiveModal` ("Try it free for 10 days"
   while the trial is there to have, else "See membership"), an app that sells goes to the membership page, an app that does not says
   "What members get" and offers nothing. The trial never starts right on the lock: it can be used once.
-- A row or a word gets the small tag instead (`_tag.html.twig`: a tiny padlock + "Members"), without a preview.
+- A row or a word gets the small tag instead (`_tag.html.twig`: a tiny padlock + "Members"), without a preview; `button: true`
+  where nothing around it opens the members' window. A library tile has room for the padlock only, "Members" is read by screen readers.
 - A new lock = a case in `MembersOnlyFeature` + `members_only.<feature>.title` / `.text` in all 6 locales. The padlock means "for members"
   only, never "private".
 - Locks that say the player's own real count in plain text (the Insights page, the lines on the statistics page, "N wait for you") stay as they

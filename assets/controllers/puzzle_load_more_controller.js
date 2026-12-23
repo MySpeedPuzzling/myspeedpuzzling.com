@@ -19,6 +19,9 @@ const APPENDED = 'data-msp-appended';
  * reaching the end of the list empties the footer instead of hiding it (a popular window's list puts the answer's
  * `endHtml` - "Browse all puzzles" - there instead; docs/features/puzzle-overview/popular-puzzles.md).
  *
+ * The footer holds the shared end of a list (templates/_show_more.html.twig): after each page its words are written anew
+ * from the answer; "Show all" (`all=1`, up to 500 rows) brings the rest in one answer and is remembered for Back as `all`.
+ *
  * In the apps, Back is a Turbo restore visit that fetches the page fresh (no snapshot cache:
  * turbo-cache-control no-cache, kept while Hotwire iOS is pinned to 1.3.1 - #276): the pages
  * appended here were gone and Turbo's scroll restore stopped at the end of page one. So the
@@ -46,7 +49,7 @@ const APPENDED = 'data-msp-appended';
  * skipped: the read-time guard leaving a puzzle out shifts the pages after it, so one row can come twice.
  */
 export default class extends Controller {
-    static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
+    static targets = ['grid', 'footer', 'button', 'all'];
 
     loading = false;
 
@@ -69,6 +72,7 @@ export default class extends Controller {
 
         if (held > 0) {
             this.pages = held;
+            this.all = saved?.all;
         } else if (saved !== null && saved.pages > 0) {
             this.restore(saved);
         }
@@ -133,6 +137,7 @@ export default class extends Controller {
 
         this.forget();
         this.pages = 0;
+        this.all = false;
         this.restoreKey = this.keyForHere();
         if (this.hasGridTarget) {
             this.gridTarget.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
@@ -145,7 +150,7 @@ export default class extends Controller {
 
     remember() {
         if (this.restoreKey && this.pages > 0) {
-            this.write({ pages: this.pages, y: window.scrollY });
+            this.write({ pages: this.pages, all: this.all === true, y: window.scrollY });
         }
     }
 
@@ -161,8 +166,8 @@ export default class extends Controller {
         this.restoring = true;
 
         try {
-            for (let page = 0; page < saved.pages && this.hasButtonTarget && this.buttonTarget.dataset.nextUrl; page++) {
-                await this.load();
+            for (let page = 1; page <= saved.pages && this.hasButtonTarget && this.buttonTarget.dataset.nextUrl; page++) {
+                await (saved.all === true && page === saved.pages && this.hasAllTarget ? this.loadAll() : this.load());
             }
         } finally {
             this.restoring = false;
@@ -200,16 +205,20 @@ export default class extends Controller {
     }
 
     ready() {
-        if (this.hasButtonTarget) {
-            this.buttonTarget.removeAttribute('aria-busy');
-            this.buttonTarget.disabled = false;
-            if (this.hasSpinnerTarget) {
-                this.spinnerTarget.classList.add('d-none');
-            }
-            if (this.hasLabelTarget) {
-                this.labelTarget.classList.remove('d-none');
-            }
-        }
+        this.buttons().forEach((button) => {
+            button.removeAttribute('aria-busy');
+            button.disabled = false;
+        });
+        this.part('wheel')?.classList.add('d-none');
+    }
+
+    buttons() {
+        return [...this.buttonTargets, ...this.allTargets];
+    }
+
+    // The label, the wheel, the count and "Show all" of the shared end of a list (templates/_show_more.html.twig)
+    part(name) {
+        return this.hasFooterTarget ? this.footerTarget.querySelector(`[data-show-more-${name}]`) : null;
     }
 
     // A re-render of the component running (the library's own `aria-busy` on its root, or the background refresh's mark):
@@ -237,21 +246,37 @@ export default class extends Controller {
         });
     }
 
-    async load() {
-        if (this.loading || !this.hasButtonTarget || !this.buttonTarget.dataset.nextUrl) {
+    load() {
+        return this.loadFrom(() => (this.hasButtonTarget ? this.buttonTarget : null));
+    }
+
+    // "Show all": the rest in one page
+    async loadAll() {
+        const pages = this.pages ?? 0;
+        this.all = true;
+        await this.loadFrom(() => (this.hasAllTarget ? this.allTarget : null));
+
+        if ((this.pages ?? 0) === pages) {
+            this.all = false;
+        }
+    }
+
+    async loadFrom(tapped) {
+        if (this.loading || !tapped()?.dataset.nextUrl) {
             return;
         }
 
         this.loading = true;
-        this.buttonTarget.setAttribute('aria-busy', 'true');
-        this.buttonTarget.disabled = true;
-        this.spinnerTarget.classList.remove('d-none');
-        this.labelTarget.classList.add('d-none');
+        this.buttons().forEach((button) => {
+            button.setAttribute('aria-busy', 'true');
+            button.disabled = true;
+        });
+        this.part('wheel')?.classList.remove('d-none');
 
         try {
             await this.renderDone();
             // After a background re-render the button is page one's: its URL is the one to load
-            const url = this.hasButtonTarget ? this.buttonTarget.dataset.nextUrl : null;
+            const url = tapped()?.dataset.nextUrl;
             if (!url) {
                 return;
             }
@@ -291,8 +316,12 @@ export default class extends Controller {
 
             if (data.hasMore) {
                 this.buttonTarget.dataset.nextUrl = data.nextUrl;
-                if (this.hasRemainingTarget) {
-                    this.remainingTarget.textContent = data.remainingLabel;
+                this.part('label').textContent = data.buttonLabel;
+                this.part('count').textContent = data.countLabel;
+                if (this.hasAllTarget && data.allUrl) {
+                    this.allTarget.dataset.nextUrl = data.allUrl;
+                } else {
+                    this.part('all')?.setAttribute('hidden', '');
                 }
             } else if (data.endHtml) {
                 // A popular window's last page: the footer turns into "Browse all puzzles" (inside the footer only)

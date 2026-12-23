@@ -79,6 +79,13 @@
 "pieces_count": "%count%&nbsp;ピース"
 "pieces_count_short": "%count%&nbsp;ピース"
 "show_more": "もっと見る"
+"show_more_end":
+    "step": "さらに%count%件表示"
+    "count": "%total%件中%shown%件"
+    "stop": "。"
+    "all": "すべて表示"
+    "came": "続きを表示しました"
+    "all_came": "すべて表示しました"
 "show_less": "閉じる"
 "page_head":
   "show_all": "すべて表示"
@@ -115,10 +122,8 @@
 "puzzle_waiting_for_approval": "最近追加されたパズルで、管理者の確認を待っています。少し時間がかかることがありますが、できる限り対応しています。ご辛抱をお願いします。"
 "puzzle_img_alt": "%puzzle% - パズル画像"
 "searching": "検索中..."
-"load_more": "さらに読み込む..."
 "back_to_top": "トップに戻る"
 "total_found": "合計発見数: %count%"
-"remaining": "残り: %puzzle%"
 "loading": "読み込み中"
 "any": "すべて"
 "all_pieces": "すべて"
@@ -689,7 +694,6 @@
     "puzzles": "%count%個のパズル"
     "show": "%player%：%count%個のパズルを表示"
   "unfinished": "未完成: %pieces%"
-  "show_more": "さらに表示"
   "new_notification": "新しい通知"
   "group_time_edited": "が共有の記録を編集しました："
   "group_time_edited_now": "現在のタイム："
@@ -1472,7 +1476,6 @@ competition_referees:
   "list":
     "count": "{0}パズルなし|]0,Inf[%count%個のパズル"
     "tap_hint": "タイムをタップするとすべての記録を表示します"
-    "show_more": "さらに%count%件表示"
     "none_shared_both": "両方が解いたパズルはまだありません。"
     "none_shared": "比較リストの複数が解いたパズルはまだありません。"
     "show_all": "すべてのパズルを表示"
@@ -1565,7 +1568,6 @@ competition_referees:
   "code": "エラーコード: %code%"
   "code_hint": "お問い合わせの際はこのコードをお知らせください。何が起きたのか調べます。"
 "profile":
-  "results_shown": "%total%件中%shown%件を表示"
   "add_to_favorites": "お気に入りに追加"
   "remove_from_favorites": "お気に入りから削除"
   "no_puzzles_solved": "解いたパズルがありませんか？挑戦してみて、どれだけできるか見てみましょう！できると信じています！"
@@ -1936,7 +1938,6 @@ competition_referees:
         "month": "過去30日間"
         "all_time": "全期間"
       "solo": "ソロ・%period%"
-    "show_more": "もっと見る"
     "limit_reached": "最初の%shown%人を表示しています。上の絞り込みでリストを絞れます。"
     "empty": "公開プロフィールを持つパズラーはまだいません。"
     "empty_filtered": "これらの条件すべてに当てはまる人はまだいません。"
@@ -2505,8 +2506,6 @@ badges:
     holders:
         your_tier: "あなたのティア"
         all_went_further: "このティアを獲得した全員が、すでに上のティアに進んでいます。"
-        show_more: "さらに%count%件表示"
-        show_all: "%count%件すべて表示"
         unlisted: "非公開プロフィールのパズラー +%count%人"
         you_hold: "あなたは%tier%を保持 · %total%人中%serial%番目"
         ladder_label: "ティアごとの保持者"
@@ -4703,7 +4702,6 @@ badges:
     "free": "無料"
     "sell": "売却"
     "swap": "交換"
-  "load_more": "もっと読み込む"
   "manage_my_offers": "オファーを管理"
   "max": "最大"
   "meta":
@@ -22079,7 +22077,6 @@ community_today:
     "events": "今週のイベントで"
     "trending_subtitle": "いつもの週より伸びているパズル"
     "events_subtitle": "パズラーが集まった場所"
-  "show_more": "もっと見る"
   "reason":
     "new": "%count%人 · 新登場"
     "usual": "%count%人 · 普段は週%usual%人"
@@ -23111,7 +23108,6 @@ result_comments:
     reply: "あなたの返信"
     deleted: "削除済み - モデレーションのため30日間保管された後、消去されます。"
     open: "開く"
-    more: "もっと見る"
 online_join:
     title: "%event%に参加する"
     eyebrow: "オンライン大会"
@@ -23306,7 +23302,6 @@ puzzle_qa:
     remove_confirm: "全員に対して取り下げますか？モデレーションのためだけに30日間保存されます。"
     open_question: "質問を開く"
     open_your_question: "あなたの質問を開く"
-    show_more: "もっと見る"
     state:
         finding: "完成させたパズラーを探しています…"
         sent: "完成させたパズラーに送信しました"

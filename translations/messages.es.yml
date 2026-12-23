@@ -79,6 +79,13 @@
 "pieces_count": "%count%&nbsp;piezas"
 "pieces_count_short": "%count%&nbsp;piezas"
 "show_more": "Mostrar más"
+"show_more_end":
+    "step": "Mostrar 1 más|Mostrar %count% más"
+    "count": "%shown% de %total%"
+    "stop": "."
+    "all": "Mostrar todo"
+    "came": "Se muestran más"
+    "all_came": "Se muestra todo"
 "show_less": "Mostrar menos"
 "page_head":
   "show_all": "Ver todo"
@@ -115,10 +122,8 @@
 "puzzle_waiting_for_approval": "Puzzle añadido recientemente, pendiente de revisión por un administrador. Puede tardar un poco, pero hacemos todo lo posible: gracias por tu paciencia."
 "puzzle_img_alt": "%puzzle% - imagen del puzzle"
 "searching": "Buscando..."
-"load_more": "Cargar más..."
 "back_to_top": "Volver arriba"
 "total_found": "Total encontrado: %count%"
-"remaining": "Restante: %puzzle%"
 "loading": "Cargando"
 "any": "Cualquiera"
 "all_pieces": "Todas"
@@ -789,7 +794,6 @@
   "list":
     "count": "{0}Ningún puzzle|{1}1 puzzle|]1,Inf[%count% puzzles"
     "tap_hint": "Toca un tiempo para ver todos los intentos"
-    "show_more": "Mostrar 1 más|Mostrar %count% más"
     "none_shared_both": "Aún no hay ningún puzzle resuelto por ambos."
     "none_shared": "Aún no hay ningún puzzle resuelto por dos o más de la selección."
     "show_all": "Mostrar todos los puzzles"
@@ -882,7 +886,6 @@
   "code": "Código de error: %code%"
   "code_hint": "Si nos escribes sobre esto, incluye este código y averiguaremos qué pasó."
 "profile":
-  "results_shown": "Mostrando %shown% de %total%"
   "add_to_favorites": "Añadir a favoritos"
   "remove_from_favorites": "Eliminar de favoritos"
   "no_puzzles_solved": "¿No hay rompecabezas resueltos? ¡Inténtalo y ve cómo lo haces! ¡Creemos que puedes hacerlo!"
@@ -1558,7 +1561,6 @@ competition_referees:
         "month": "últimos 30 días"
         "all_time": "en total"
       "solo": "solo, %period%"
-    "show_more": "Mostrar más"
     "limit_reached": "Se muestran los primeros %shown%. Los filtros de arriba acotan la lista."
     "empty": "Todavía ningún puzzlero tiene un perfil público."
     "empty_filtered": "Todavía nadie cumple todos estos filtros."
@@ -1938,7 +1940,6 @@ competition_referees:
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player%: ver el puzzle|%player%: ver los %count% puzzles"
   "unfinished": "Sin terminar: %pieces%"
-  "show_more": "Ver más"
   "mark_all_as_read": "Marcar todo como leído"
   "mark_as_read": "Marcar como leído"
   "new_notification": "Nueva notificación"
@@ -2240,8 +2241,6 @@ badges:
     holders:
         your_tier: "Tu rango"
         all_went_further: "Todos los que consiguieron este rango ya han llegado más lejos."
-        show_more: "Mostrar %count% más"
-        show_all: "Mostrar los %count%"
         unlisted: "{1}+1 puzzlero con perfil no público|[0,Inf[+%count% puzzleros con perfil no público"
         you_hold: "Tienes el rango %tier% · n.º %serial% de %total%"
         ladder_label: "Poseedores de cada rango"
@@ -4714,7 +4713,6 @@ badges:
     "free": "Gratis"
     "sell": "Venta"
     "swap": "Intercambio"
-  "load_more": "Cargar más"
   "manage_my_offers": "Administrar mis ofertas"
   "max": "Máx"
   "meta":
@@ -22118,7 +22116,6 @@ community_today:
     "events": "En eventos esta semana"
     "trending_subtitle": "Despegan frente a una semana normal"
     "events_subtitle": "Donde se reunieron los puzzleros"
-  "show_more": "Mostrar más"
   "reason":
     "new": "1 puzzlero · nuevo|%count% puzzleros · nuevo"
     "usual": "%count% · normalmente %usual% por semana"
@@ -23150,7 +23147,6 @@ result_comments:
     reply: "Tu respuesta"
     deleted: "Eliminado - se guarda 30 días para la moderación y luego se borra."
     open: "Abrir"
-    more: "Ver más"
 online_join:
     title: "Inscríbete: %event%"
     eyebrow: "Competición en línea"
@@ -23345,7 +23341,6 @@ puzzle_qa:
     remove_confirm: "¿Retirarlo para todos? Se guarda 30 días solo para moderación."
     open_question: "Abrir la pregunta"
     open_your_question: "Abrir tu pregunta"
-    show_more: "Mostrar más"
     state:
         finding: "Buscando puzzleros que lo han completado…"
         sent: "Enviada a puzzleros que lo han completado"

@@ -40,11 +40,13 @@ const midLoad = input.midLoad === true;
 const quiet = input.quiet === true ? ' data-msp-quiet-render' : (input.busy === true ? ' aria-busy="true"' : '');
 // Rows keyed like the list's own (`puzzle-list-item-<id>`)
 const items = (from, count) => Array.from({ length: count }, (_, i) => `<div class="item" id="puzzle-list-item-${from + i}">puzzle ${from + i}</div>`).join('');
+// The shared end of a list (templates/_show_more.html.twig)
+const end = (page, busy = false) => `<div class="show-more"><button type="button" data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=${page}"${busy ? ' disabled' : ''}>`
+    + `<span data-show-more-label>Show 2 more</span><span data-show-more-wheel class="${busy ? '' : 'd-none'}"></span></button>`
+    + `<p><span data-show-more-count>2 of 40</span><span data-show-more-all>. <button type="button" id="all" data-action="puzzle-load-more#loadAll" data-puzzle-load-more-target="all" data-next-url="/en/puzzle-search-items?page=${page}&all=1">Show all</button></span></p></div>`;
 const dom = new JSDOM(`<!doctype html><html><body><div id="root" data-controller="live"${quiet}><div data-controller="puzzle-load-more">`
     + `<div data-puzzle-load-more-target="grid">${hold}${items(1, 2 + 2 * (Number(input.hold) || 0))}</div>`
-    + `<p data-puzzle-load-more-target="footer"><button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=${2 + (Number(input.hold) || 0)}"${midLoad ? ' disabled' : ''}>`
-    + `<span data-puzzle-load-more-target="spinner" class="${midLoad ? '' : 'd-none'}"></span><span data-puzzle-load-more-target="label" class="${midLoad ? 'd-none' : ''}">Show more</span></button>`
-    + `<small data-puzzle-load-more-target="remaining">40 more</small></p></div></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
+    + `<div data-puzzle-load-more-target="footer">${end(2 + (Number(input.hold) || 0), midLoad)}</div></div></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'sessionStorage', 'location']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -63,19 +65,23 @@ globalThis.fetch = async (url) => {
     // `overlap`: the page starts one row early (the read-time guard left a puzzle of an earlier page out) - its first row
     // is the grid's last one
     if (input.overlap === true) {
-        return { ok: true, json: async () => ({ html: items(page * 2 - 2, 3), hasMore: true, nextUrl: `/en/puzzle-search-items?page=${page + 1}`, remainingLabel: 'more' }) };
+        return { ok: true, json: async () => ({ html: items(page * 2 - 2, 3), hasMore: true, nextUrl: `/en/puzzle-search-items?page=${page + 1}`, allUrl: page > 3 ? null : `/en/puzzle-search-items?page=${page + 1}&all=1`, buttonLabel: 'Show 1 more', countLabel: `${page * 2} of 40` }) };
+    }
+
+    if (new URL(String(url), 'https://msp.test').searchParams.get('all') === '1') {
+        return { ok: true, json: async () => ({ html: items(page * 2 - 1, 10), hasMore: false, nextUrl: null }) };
     }
 
     if (input.lastPage === true) {
-        return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: false, nextUrl: null, remainingLabel: '', endHtml: '<a data-testid="popular-browse-all" href="/en/puzzle?period=all-time">Browse all puzzles</a>' }) };
+        return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: false, nextUrl: null, endHtml: '<a data-testid="popular-browse-all" href="/en/puzzle?period=all-time">Browse all puzzles</a>' }) };
     }
 
-    return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: true, nextUrl: `/en/puzzle-search-items?page=${page + 1}`, remainingLabel: 'more' }) };
+    return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: true, nextUrl: `/en/puzzle-search-items?page=${page + 1}`, allUrl: page > 3 ? null : `/en/puzzle-search-items?page=${page + 1}&all=1`, buttonLabel: 'Show 1 more', countLabel: `${page * 2} of 40` }) };
 };
 
 // What the list remembered for this history entry (Back after "Show more" twice, scrolled)
 if (input.remembered) {
-    window.sessionStorage.setItem('msp-load-more:r1:/en/puzzle', JSON.stringify({ pages: input.remembered, y: 900 }));
+    window.sessionStorage.setItem('msp-load-more:r1:/en/puzzle', JSON.stringify({ pages: input.remembered, all: input.rememberedAll === true, y: 900 }));
 }
 
 const { Application } = await import('@hotwired/stimulus');
@@ -91,10 +97,9 @@ const items_ = () => grid().querySelectorAll('.item').length;
 const hold_ = () => grid().querySelector('[data-msp-refresh-hold]')?.getAttribute('data-msp-refresh-hold') ?? null;
 const button = () => window.document.querySelector('button');
 const buttonState = () => ({
-    disabled: button().disabled,
-    spinner: !window.document.querySelector('[data-puzzle-load-more-target="spinner"]').classList.contains('d-none'),
-    label: !window.document.querySelector('[data-puzzle-load-more-target="label"]').classList.contains('d-none'),
-    busy: button().getAttribute('aria-busy'),
+    disabled: button()?.disabled ?? null,
+    wheel: window.document.querySelector('[data-show-more-wheel]')?.classList.contains('d-none') === false,
+    busy: button()?.getAttribute('aria-busy') ?? null,
 });
 const out = { fetchedAtConnect: [...fetched], itemsAtConnect: items_(), holdAtConnect: hold_(), gridAttribute: grid().hasAttribute('data-msp-refresh-hold'), buttonAtConnect: buttonState() };
 
@@ -125,7 +130,7 @@ if (input.quiet || input.busy) {
     out.fetchedWhileQuiet = [...fetched];
     // The render's answer: page one's grid and button
     grid().innerHTML = items(1, 2);
-    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = '<button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=2"><span data-puzzle-load-more-target="spinner" class="d-none"></span><span data-puzzle-load-more-target="label">Show more</span></button><small data-puzzle-load-more-target="remaining">40 more</small>';
+    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = end(2);
     window.document.getElementById('root').removeAttribute('data-msp-quiet-render');
     window.document.getElementById('root').removeAttribute('aria-busy');
     await settle();
@@ -133,8 +138,8 @@ if (input.quiet || input.busy) {
     out.afterQuiet = { fetched: [...fetched], items: items_(), hold: hold_() };
 }
 
-if (input.thenLoad) {
-    window.document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+if (input.thenLoad || input.thenAll) {
+    window.document.querySelector(input.thenAll ? '#all' : 'button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     await settle();
     out.afterLoad = {
         items: items_(),
@@ -144,6 +149,10 @@ if (input.thenLoad) {
         appended: grid().querySelectorAll('.item[data-msp-appended]').length,
         ids: [...grid().querySelectorAll('.item')].map((row) => row.id),
         footer: window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML,
+        label: window.document.querySelector('[data-show-more-label]')?.textContent ?? null,
+        count: window.document.querySelector('[data-show-more-count]')?.textContent ?? null,
+        allUrl: window.document.querySelector('[data-show-more-all]:not([hidden]) button')?.dataset.nextUrl ?? null,
+        kept: window.sessionStorage.getItem('msp-load-more:r1:/en/puzzle'),
     };
 }
 
@@ -155,7 +164,7 @@ if (input.thenRender) {
 
 if (input.thenFilter) {
     // A filter change: the library replaces the footer with page one's button
-    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = '<button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=2&brand=x"><span data-puzzle-load-more-target="spinner"></span><span data-puzzle-load-more-target="label"></span></button><small data-puzzle-load-more-target="remaining"></small>';
+    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = end('2&brand=x');
     await settle();
     out.afterFilter = { hold: hold_() };
 }

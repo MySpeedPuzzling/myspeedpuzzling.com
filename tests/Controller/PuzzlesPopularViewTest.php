@@ -489,14 +489,14 @@ final class PuzzlesPopularViewTest extends WebTestCase
     }
 
     /**
-     * @return array{html: string, hasMore: bool, nextUrl: null|string, remainingLabel: string, endHtml?: null|string}
+     * @return array{html: string, hasMore: bool, nextUrl: null|string, countLabel: string, endHtml?: null|string}
      */
     private function items(string $url): array
     {
         $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful();
 
-        /** @var array{html: string, hasMore: bool, nextUrl: null|string, remainingLabel: string, endHtml?: null|string} $data */
+        /** @var array{html: string, hasMore: bool, nextUrl: null|string, countLabel: string, endHtml?: null|string} $data */
         $data = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
 
         return $data;

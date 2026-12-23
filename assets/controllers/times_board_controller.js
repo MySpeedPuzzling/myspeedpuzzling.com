@@ -1,9 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
+import { announce } from '../live_region.js';
 
 /* stimulusFetch: 'lazy' */
 
-// The polite live region leaderboard_window_controller.js announces revealed rows in - one per page
-const LIVE_REGION_ID = 'leaderboard-window-live';
 // native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
 const HOLD = 'data-msp-refresh-hold';
 // How long a tap waits for a background re-render of the board at most
@@ -215,31 +214,9 @@ export default class extends Controller {
 
         this.tapped = null;
 
-        if (event.detail?.fetchResponse?.statusCode === 204) {
-            this.announce(this.nothingMoreValue);
+        if (event.detail?.fetchResponse?.statusCode === 204 && this.nothingMoreValue) {
+            announce(this.nothingMoreValue);
         }
-    }
-
-    announce(text) {
-        if (!text) {
-            return;
-        }
-
-        let region = document.getElementById(LIVE_REGION_ID);
-
-        if (!region) {
-            region = document.createElement('div');
-            region.id = LIVE_REGION_ID;
-            region.className = 'visually-hidden';
-            region.setAttribute('role', 'status');
-            region.setAttribute('aria-live', 'polite');
-            document.body.appendChild(region);
-        }
-
-        region.textContent = '';
-        setTimeout(() => {
-            region.textContent = text;
-        }, 100);
     }
 
     dropRowsOnScreen(event) {

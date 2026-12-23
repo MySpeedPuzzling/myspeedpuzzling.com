@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { announce } from '../live_region.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -8,20 +9,11 @@ import { Controller } from '@hotwired/stimulus';
  * region says what came (WCAG 4.1.3). Runs on connect (a Turbo Frame render) and whenever the values change (a Live
  * Component morph).
  */
-const LIVE_REGION_ID = 'leaderboard-window-live';
-
 export default class extends Controller {
     static values = { focus: String, announce: String };
 
     connect() {
         this.run();
-    }
-
-    disconnect() {
-        if (this.timer) {
-            clearTimeout(this.timer);
-            this.timer = null;
-        }
     }
 
     focusValueChanged() {
@@ -50,33 +42,7 @@ export default class extends Controller {
         }
 
         if (this.announceValue) {
-            const region = this.liveRegion();
-            region.textContent = '';
-
-            // A changed text is announced; set it after the focus move so both are read
-            if (this.timer) {
-                clearTimeout(this.timer);
-            }
-
-            this.timer = setTimeout(() => {
-                region.textContent = this.announceValue;
-                this.timer = null;
-            }, 100);
+            announce(this.announceValue);
         }
-    }
-
-    liveRegion() {
-        let region = document.getElementById(LIVE_REGION_ID);
-
-        if (!region) {
-            region = document.createElement('div');
-            region.id = LIVE_REGION_ID;
-            region.className = 'visually-hidden';
-            region.setAttribute('role', 'status');
-            region.setAttribute('aria-live', 'polite');
-            document.body.appendChild(region);
-        }
-
-        return region;
     }
 }

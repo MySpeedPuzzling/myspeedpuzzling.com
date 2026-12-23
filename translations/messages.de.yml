@@ -77,6 +77,13 @@
 "pieces_count": "%count%&nbsp;Teile"
 "pieces_count_short": "%count%&nbsp;Teile"
 "show_more": "Mehr anzeigen"
+"show_more_end":
+    "step": "1 weiteres anzeigen|%count% weitere anzeigen"
+    "count": "%shown% von %total%"
+    "stop": "."
+    "all": "Alle anzeigen"
+    "came": "Weitere werden angezeigt"
+    "all_came": "Alles wird angezeigt"
 "show_less": "Weniger anzeigen"
 "page_head":
   "show_all": "Alle anzeigen"
@@ -112,10 +119,8 @@
 "puzzle_waiting_for_approval": "Kürzlich hinzugefügtes Puzzle wartet auf die Prüfung durch einen Administrator. Das kann eine Weile dauern, aber wir tun unser Bestes - vielen Dank für Ihre Geduld."
 "puzzle_img_alt": "%puzzle% - Puzzlebild"
 "searching": "Suche läuft..."
-"load_more": "Mehr laden..."
 "back_to_top": "Nach oben"
 "total_found": "Insgesamt gefunden: %count%"
-"remaining": "Übrig: %puzzle%"
 "loading": "Lädt"
 "any": "Beliebig"
 "all_pieces": "Alle"
@@ -787,7 +792,6 @@
   "list":
     "count": "{0}Keine Puzzles|{1}1 Puzzle|]1,Inf[%count% Puzzles"
     "tap_hint": "Tippen Sie auf eine Zeit, um alle Versuche zu sehen"
-    "show_more": "1 weiteres anzeigen|%count% weitere anzeigen"
     "none_shared_both": "Noch kein Puzzle von beiden gelöst."
     "none_shared": "Noch kein Puzzle, das zwei oder mehr aus der Aufstellung gelöst haben."
     "show_all": "Alle Puzzles anzeigen"
@@ -1167,7 +1171,6 @@ competition_referees:
   "question_shared_computer": "Ich habe mich an einem gemeinsam genutzten oder öffentlichen Computer angemeldet – was nun?"
   "answer_shared_computer": "<p class=\"mb-0\">Melden Sie sich ab, wenn Sie fertig sind: Öffnen Sie das Menü unter Ihrem Profil und wählen Sie <strong>Abmelden</strong>. Sonst bleiben Sie an diesem Computer 30 Tage lang angemeldet.</p>"
 "profile":
-  "results_shown": "%shown% von %total% angezeigt"
   "add_to_favorites": "Zu Favoriten hinzufügen"
   "remove_from_favorites": "Aus Favoriten entfernen"
   "no_puzzles_solved": "Keine Puzzles gelöst? Versuchen Sie es und sehen Sie, wie Sie abschneiden! Wir glauben, Sie können es schaffen!"
@@ -1556,7 +1559,6 @@ competition_referees:
         "month": "letzte 30 Tage"
         "all_time": "insgesamt"
       "solo": "solo, %period%"
-    "show_more": "Mehr anzeigen"
     "limit_reached": "Die ersten %shown% werden angezeigt. Mit den Filtern oben grenzen Sie die Liste ein."
     "empty": "Noch hat kein Puzzler ein öffentliches Profil."
     "empty_filtered": "Noch passt niemand zu all diesen Filtern."
@@ -1928,7 +1930,6 @@ competition_referees:
     "puzzles": "%count% Puzzle|%count% Puzzles"
     "show": "%player%: das Puzzle anzeigen|%player%: alle %count% Puzzles anzeigen"
   "unfinished": "Nicht fertig: %pieces%"
-  "show_more": "Mehr anzeigen"
   "mark_all_as_read": "Alle als gelesen markieren"
   "mark_as_read": "Als gelesen markieren"
   "new_notification": "Neue Benachrichtigung"
@@ -2230,8 +2231,6 @@ badges:
     holders:
         your_tier: "Deine Stufe"
         all_went_further: "Alle, die diese Stufe verdient haben, sind schon weiter."
-        show_more: "%count% weitere anzeigen"
-        show_all: "Alle %count% anzeigen"
         unlisted: "{1}+1 Puzzler mit nicht öffentlichem Profil|[0,Inf[+%count% Puzzler mit nicht öffentlichem Profil"
         you_hold: "Du hast %tier% · Nr. %serial% von %total%"
         ladder_label: "Inhaber der einzelnen Stufen"
@@ -4713,7 +4712,6 @@ badges:
     "free": "Kostenlos"
     "sell": "Verkauf"
     "swap": "Tausch"
-  "load_more": "Mehr laden"
   "manage_my_offers": "Meine Angebote verwalten"
   "max": "Max"
   "meta":
@@ -22115,7 +22113,6 @@ community_today:
     "events": "Diese Woche bei Events"
     "trending_subtitle": "Legen gegenüber einer üblichen Woche zu"
     "events_subtitle": "Wo sich Puzzler getroffen haben"
-  "show_more": "Mehr anzeigen"
   "reason":
     "new": "1 Puzzler · neu|%count% Puzzler · neu"
     "usual": "%count% · sonst %usual% pro Woche"
@@ -23147,7 +23144,6 @@ result_comments:
     reply: "Deine Antwort"
     deleted: "Gelöscht - 30 Tage lang für die Moderation aufbewahrt, dann entfernt."
     open: "Öffnen"
-    more: "Mehr anzeigen"
 online_join:
     title: "Teilnehmen: %event%"
     eyebrow: "Online-Wettbewerb"
@@ -23342,7 +23338,6 @@ puzzle_qa:
     remove_confirm: "Für alle entfernen? Es wird 30 Tage nur zur Moderation aufbewahrt."
     open_question: "Frage öffnen"
     open_your_question: "Deine Frage öffnen"
-    show_more: "Mehr anzeigen"
     state:
         finding: "Wir suchen Puzzler, die es gelöst haben…"
         sent: "An Puzzler gesendet, die es gelöst haben"

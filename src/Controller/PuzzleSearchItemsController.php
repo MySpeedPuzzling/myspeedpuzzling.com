@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
+use SpeedPuzzling\Web\Value\ShowAll;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -76,7 +78,7 @@ final class PuzzleSearchItemsController extends AbstractController
         $window = is_string($period) ? PopularWindow::tryFrom($period) : null;
 
         if ($window !== null && $window->isRanked() && $criteria->isDefault()) {
-            return $this->popularPage($window, $offset, $playerProfile);
+            return $this->popularPage($request, $window, $offset, $playerProfile);
         }
 
         $piecesFilter = $criteria->piecesRange();
@@ -97,6 +99,7 @@ final class PuzzleSearchItemsController extends AbstractController
         );
 
         $offset = min($offset, $totalCount);
+        $limit = $this->pageSize($request, $totalCount);
 
         $puzzles = $this->searchPuzzle->byUserInput(
             $criteria->brandId,
@@ -105,7 +108,7 @@ final class PuzzleSearchItemsController extends AbstractController
             $criteria->tagId,
             $criteria->sortBy,
             offset: $offset,
-            limit: PuzzleSearchCriteria::PAGE_SIZE,
+            limit: $limit,
             difficultyTiers: $criteria->difficultyTiers,
             list: $criteria->list,
             listPlayerId: $playerProfile?->playerId,
@@ -134,23 +137,53 @@ final class PuzzleSearchItemsController extends AbstractController
         ]);
 
         $shownCount = $offset + count($puzzles);
-        $hasMore = $shownCount < $totalCount;
 
-        return new JsonResponse([
-            'html' => $html,
-            'hasMore' => $hasMore,
-            'nextUrl' => $hasMore
-                ? $this->generateUrl('puzzle_search_items', $criteria->toQueryParameters() + ['offset' => $shownCount])
-                : null,
-            'remainingLabel' => $this->translator->trans('remaining', ['%puzzle%' => max(0, $totalCount - $shownCount)]),
-        ]);
+        return new JsonResponse(['html' => $html] + $this->listEnd($shownCount, $totalCount, $criteria->toQueryParameters()));
     }
 
-    private function popularPage(PopularWindow $window, int $offset, null|PlayerProfile $playerProfile): JsonResponse
+    /**
+     * "Show all" (`all=1`) brings the rest at once, but only of a list that fits
+     */
+    private function pageSize(Request $request, int $totalCount): int
+    {
+        return $request->query->getBoolean('all') && $totalCount <= ShowAll::UP_TO
+            ? ShowAll::UP_TO
+            : PuzzleSearchCriteria::PAGE_SIZE;
+    }
+
+    /**
+     * What stands under the list now (templates/_show_more.html.twig), as ready texts and addresses
+     *
+     * @param array<string, mixed> $parameters
+     *
+     * @return array<string, null|bool|string>
+     */
+    private function listEnd(int $shown, int $total, array $parameters): array
+    {
+        $left = max(0, $total - $shown);
+        $count = $this->translator->trans('show_more_end.count', [
+            '%shown%' => PlainNumber::format($shown),
+            '%total%' => PlainNumber::format($total),
+        ]);
+
+        return [
+            'hasMore' => $left > 0,
+            'nextUrl' => $left > 0 ? $this->generateUrl('puzzle_search_items', $parameters + ['offset' => $shown]) : null,
+            'allUrl' => $left > PuzzleSearchCriteria::PAGE_SIZE && $total <= ShowAll::UP_TO
+                ? $this->generateUrl('puzzle_search_items', $parameters + ['offset' => $shown, 'all' => 1])
+                : null,
+            'buttonLabel' => $this->translator->trans('show_more_end.step', ['%count%' => min(PuzzleSearchCriteria::PAGE_SIZE, $left)]),
+            'countLabel' => $count,
+            // A tab opened before the deploy still writes this one under its list
+            'remainingLabel' => $count,
+        ];
+    }
+
+    private function popularPage(Request $request, PopularWindow $window, int $offset, null|PlayerProfile $playerProfile): JsonResponse
     {
         $list = $this->popularPuzzles->list($window);
         $offset = min($offset, $list->count());
-        $entries = $list->slice($offset, PuzzleSearchCriteria::PAGE_SIZE);
+        $entries = $list->slice($offset, $this->pageSize($request, $list->count()));
 
         $popular = [];
         $puzzles = [];
@@ -181,13 +214,8 @@ final class PuzzleSearchItemsController extends AbstractController
 
         return new JsonResponse([
             'html' => $html,
-            'hasMore' => $hasMore,
-            'nextUrl' => $hasMore
-                ? $this->generateUrl('puzzle_search_items', ['period' => $window->value, 'offset' => $shownCount])
-                : null,
-            'remainingLabel' => '',
             // After the last page: on to the whole catalogue (All time)
             'endHtml' => $hasMore ? null : $this->renderView('puzzle/_popular_browse_all.html.twig'),
-        ]);
+        ] + $this->listEnd($shownCount, $list->count(), ['period' => $window->value]));
     }
 }

@@ -159,9 +159,17 @@
 
         {% set show_more_url = this.showMoreUrl(page) %}
         {% if show_more_url is not null %}
-            <div class="players-directory-more">
-                <a class="btn btn-outline-primary" href="{{ show_more_url }}" rel="nofollow"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>{{ 'players.directory.show_more'|trans }}</a>
-            </div>
+            {% set shown_cards = page.cards|length %}
+            {% set link = {rel: 'nofollow'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {}) %}
+            {% set show_all_url = this.showAllUrl(page) %}
+            {{ include('_show_more.html.twig', {
+                list: '.players-directory-card',
+                step: min(constant('SpeedPuzzling\\Web\\Value\\PlayersDirectoryCriteria::PAGE_SIZE'), page.total - shown_cards),
+                shown: shown_cards,
+                total: page.total,
+                button: link|merge({href: show_more_url}),
+                show_all: show_all_url is null ? null : link|merge({href: show_all_url}),
+            }, with_context = false) }}
         {% elseif page.hasMore %}
             <p class="players-directory-note">{{ 'players.directory.limit_reached'|trans({'%shown%': page.cards|length|plain_number}) }}</p>
         {% endif %}

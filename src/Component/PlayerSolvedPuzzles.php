@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
+use SpeedPuzzling\Web\Value\ShowAll;
 use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
@@ -346,6 +347,13 @@ final class PlayerSolvedPuzzles
     public function showMore(): void
     {
         $this->limit += self::PAGE_SIZE;
+    }
+
+    // Offered only for a list that fits (_show_more.html.twig); a longer one grows step by step
+    #[LiveAction]
+    public function showAllRows(): void
+    {
+        $this->limit = max($this->limit, ShowAll::UP_TO);
     }
 
     #[LiveAction]

@@ -349,24 +349,22 @@
                     }) }}
                 </div>
 
-                <p class="text-center mt-3" data-skip-morph data-puzzle-load-more-target="footer">
+                <div data-skip-morph data-puzzle-load-more-target="footer">
                     {% if this.popularRemainingCount > 0 %}
-                        <button
-                            type="button"
-                            class="btn btn-sm btn-outline-primary"
-                            data-action="puzzle-load-more#load"
-                            data-puzzle-load-more-target="button"
-                            data-next-url="{{ path('puzzle_search_items', this.popularLoadMoreUrlParameters) }}"
-                        >
-                            <span class="d-none" data-puzzle-load-more-target="spinner">
-                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>{{ 'loading'|trans }}
-                            </span>
-                            <span data-puzzle-load-more-target="label">{{ 'popular_puzzles.show_more'|trans }}</span>
-                        </button>
+                        {% set popular_shown = this.popularCount - this.popularRemainingCount %}
+                        {% set page_size = constant('SpeedPuzzling\\Web\\Value\\PuzzleSearchCriteria::PAGE_SIZE') %}
+                        {{ include('_show_more.html.twig', {
+                            list: '#puzzle-search-results [data-puzzle-load-more-target="grid"] > [id]',
+                            step: min(page_size, this.popularCount - popular_shown),
+                            shown: popular_shown,
+                            total: this.popularCount,
+                            button: {'data-action': 'puzzle-load-more#load', 'data-puzzle-load-more-target': 'button', 'data-next-url': path('puzzle_search_items', this.popularLoadMoreUrlParameters)},
+                            show_all: {'data-action': 'puzzle-load-more#loadAll', 'data-puzzle-load-more-target': 'all', 'data-next-url': path('puzzle_search_items', this.popularLoadMoreUrlParameters|merge({all: 1}))},
+                        }, with_context = false) }}
                     {% else %}
                         {{ include('puzzle/_popular_browse_all.html.twig', with_context = false) }}
                     {% endif %}
-                </p>
+                </div>
             </div>
         {% endif %}
     {% elseif this.totalCount == 0 %}
@@ -392,26 +390,18 @@
             </div>
 
             {% if this.hasMore %}
-                <p class="text-center mt-3" data-skip-morph data-puzzle-load-more-target="footer">
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-outline-primary"
-                        data-action="puzzle-load-more#load"
-                        data-puzzle-load-more-target="button"
-                        data-next-url="{{ path('puzzle_search_items', this.loadMoreUrlParameters) }}"
-                    >
-                        <span class="d-none" data-puzzle-load-more-target="spinner">
-                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>{{ 'loading'|trans }}
-                        </span>
-                        <span data-puzzle-load-more-target="label">
-                            {{ 'load_more'|trans }}
-                        </span>
-                    </button>
-                    <br>
-                    <small class="text-muted" data-puzzle-load-more-target="remaining">{{ 'remaining'|trans({'%puzzle%': this.remainingCount }) }}</small>
-                    <br>
-                    <a class="small" href="#top" data-turbo="false">{{ 'back_to_top'|trans }}</a>
-                </p>
+                {% set page_size = constant('SpeedPuzzling\\Web\\Value\\PuzzleSearchCriteria::PAGE_SIZE') %}
+                <div data-skip-morph data-puzzle-load-more-target="footer">
+                    {{ include('_show_more.html.twig', {
+                        list: '#puzzle-search-results [data-puzzle-load-more-target="grid"] > [id]',
+                        step: min(page_size, this.totalCount - page_size),
+                        shown: page_size,
+                        total: this.totalCount,
+                        button: {'data-action': 'puzzle-load-more#load', 'data-puzzle-load-more-target': 'button', 'data-next-url': path('puzzle_search_items', this.loadMoreUrlParameters)},
+                        show_all: {'data-action': 'puzzle-load-more#loadAll', 'data-puzzle-load-more-target': 'all', 'data-next-url': path('puzzle_search_items', this.loadMoreUrlParameters|merge({all: 1}))},
+                    }, with_context = false) }}
+                    <p class="text-center"><a class="small" href="#top" data-turbo="false">{{ 'back_to_top'|trans }}</a></p>
+                </div>
             {% endif %}
         </div>
     {% endif %}

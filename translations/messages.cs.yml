@@ -77,6 +77,13 @@
 "pieces_count": "%count%&nbsp;dílků"
 "pieces_count_short": "%count%&nbsp;dílků"
 "show_more": "Zobrazit více"
+"show_more_end":
+    "step": "Zobrazit další 1|Zobrazit další %count%|Zobrazit dalších %count%"
+    "count": "%shown% z %total%"
+    "stop": "."
+    "all": "Zobrazit vše"
+    "came": "Zobrazeno další"
+    "all_came": "Zobrazeno vše"
 "show_less": "Skrýt"
 "page_head":
   "show_all": "Zobrazit vše"
@@ -113,10 +120,8 @@
 "puzzle_waiting_for_approval": "Nově přidané puzzle čeká na kontrolu administrátorem. Může to chvíli trvat, ale děláme, co můžeme - děkujeme za trpělivost."
 "puzzle_img_alt": "%puzzle% - obrázek puzzlí"
 "searching": "Vyhledávám..."
-"load_more": "Načíst více..."
 "back_to_top": "Zpět nahoru"
 "total_found": "Celkem nalezeno: %count%"
-"remaining": "Zbývá: %puzzle%"
 "loading": "Načítám"
 "any": "Libovolný"
 "all_pieces": "Vše"
@@ -824,7 +829,6 @@ comparison:
     list:
         count: "{0}Žádná puzzle|{1}1 puzzle|[2,4]%count% puzzle|[5,Inf[%count% puzzlí"
         tap_hint: "Klepni na čas a uvidíš všechny pokusy"
-        show_more: "Zobrazit další 1|Zobrazit další %count%|Zobrazit dalších %count%"
         none_shared_both: "Zatím žádné puzzle složené oběma."
         none_shared: "Zatím žádné puzzle, které by složili aspoň dva ze sestavy."
         show_all: "Zobrazit všechna puzzle"
@@ -1211,7 +1215,6 @@ competition_referees:
   "question_shared_computer": "Přihlásil/a jsem se na sdíleném nebo veřejném počítači – co mám udělat?"
   "answer_shared_computer": "<p class=\"mb-0\">Až skončíte, odhlaste se: otevřete nabídku pod svým profilem a zvolte <strong>Odhlásit se</strong>. Jinak na tom počítači zůstanete přihlášeni 30 dní.</p>"
 "profile":
-  "results_shown": "Zobrazeno %shown% z %total%"
   "add_to_favorites": "Přidat do oblíbených"
   "remove_from_favorites": "Odebrat z oblíbených"
   "no_puzzles_solved": "Žádné poskládané puzzle? Tak to jsi teda pěkná bačkora."
@@ -1600,7 +1603,6 @@ competition_referees:
         "month": "posledních 30 dní"
         "all_time": "celkem"
       "solo": "sólo, %period%"
-    "show_more": "Zobrazit další"
     "limit_reached": "Zobrazujeme prvních %shown%. Seznam zúžíš filtry nahoře."
     "empty": "Zatím tu není žádný puzzler s veřejným profilem."
     "empty_filtered": "Všem těmto filtrům zatím nikdo neodpovídá."
@@ -1972,7 +1974,6 @@ competition_referees:
     "puzzles": "%count% puzzle"
     "show": "%player%: zobrazit všech %count% puzzle"
   "unfinished": "Nedokončeno: %pieces%"
-  "show_more": "Zobrazit další"
   "mark_all_as_read": "Označit vše jako přečtené"
   "mark_as_read": "Označit jako přečtené"
   "new_notification": "Nová notifikace"
@@ -2274,8 +2275,6 @@ badges:
     holders:
         your_tier: "Tvůj stupeň"
         all_went_further: "Všichni, kdo tento stupeň získali, už jsou dál."
-        show_more: "Zobrazit dalších %count%"
-        show_all: "Zobrazit všech %count%"
         unlisted: "{1}+1 puzzler, jehož profil není veřejný|{2,3,4}+%count% puzzleři, jejichž profily nejsou veřejné|[0,Inf[+%count% puzzlerů, jejichž profily nejsou veřejné"
         you_hold: "Máš stupeň %tier% · č. %serial% z %total%"
         ladder_label: "Držitelé jednotlivých stupňů"
@@ -4779,7 +4778,6 @@ recap_progress:
     "free": "Zdarma"
     "sell": "Prodej"
     "swap": "Výměna"
-  "load_more": "Načíst další"
   "manage_my_offers": "Spravovat moje nabídky"
   "max": "Max"
   "meta":
@@ -22114,7 +22112,6 @@ community_today:
     "events": "Na akcích tento týden"
     "trending_subtitle": "Rozjíždějí se oproti běžnému týdnu"
     "events_subtitle": "Kde se puzzleři potkali"
-  "show_more": "Zobrazit další"
   "reason":
     "new": "1 puzzler · nové|%count% puzzleři · nové|%count% puzzlerů · nové"
     "usual": "%count% · obvykle %usual% týdně"
@@ -23147,7 +23144,6 @@ result_comments:
     reply: "Tvoje odpověď"
     deleted: "Smazáno - moderátoři ho vidí ještě 30 dní, pak se vymaže."
     open: "Otevřít"
-    more: "Zobrazit další"
 online_join:
     title: "Přihlásit se: %event%"
     eyebrow: "Online soutěž"
@@ -23342,7 +23338,6 @@ puzzle_qa:
     remove_confirm: "Odstranit pro všechny? Uchová se 30 dní jen pro účely moderace."
     open_question: "Otevřít otázku"
     open_your_question: "Otevřít tvou otázku"
-    show_more: "Zobrazit další"
     state:
         finding: "Hledáme skládače, kteří ho složili…"
         sent: "Posláno skládačům, kteří ho složili"

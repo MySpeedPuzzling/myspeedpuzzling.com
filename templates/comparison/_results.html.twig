@@ -57,11 +57,15 @@
         {{ include('comparison/_duel_rows.html.twig') }}
     {% endif %}
 
-    {% if result.hasMore %}
-        <div class="cmp-more">
-            <button type="button" class="btn btn-outline-secondary" data-action="live#action" data-live-action-param="showMore" data-testid="comparison-show-more">
-                {{ 'comparison.list.show_more'|trans({'%count%': min(result.remaining, constant('SpeedPuzzling\\Web\\Value\\ComparisonCriteria::PAGE_SIZE'))}) }}
-            </button>
-        </div>
+    {% if result.hasMore and result.criteria.limit < constant('SpeedPuzzling\\Web\\Value\\ComparisonCriteria::MAX_LIMIT') %}
+        {{ include('_show_more.html.twig', {
+            list: '[data-testid="comparison-row"]',
+            step: min(result.remaining, constant('SpeedPuzzling\\Web\\Value\\ComparisonCriteria::PAGE_SIZE')),
+            shown: result.total - result.remaining,
+            total: result.total,
+            button: {'data-action': 'live#action', 'data-live-action-param': 'showMore', 'data-loading': 'addAttribute(disabled)', 'data-testid': 'comparison-show-more'},
+            show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
+            loading: 'action(showMore)|removeClass(d-none)',
+        }, with_context = false) }}
     {% endif %}
 {% endif %}

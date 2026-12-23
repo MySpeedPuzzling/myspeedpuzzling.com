@@ -498,11 +498,6 @@ final class PuzzleSearch
         $this->difficultyData = $this->getPuzzleDifficulty->forPuzzleList($puzzleIds);
     }
 
-    public function getRemainingCount(): int
-    {
-        return max(0, $this->totalCount - PuzzleSearchCriteria::PAGE_SIZE);
-    }
-
     public function hasMore(): bool
     {
         return $this->totalCount > PuzzleSearchCriteria::PAGE_SIZE;
@@ -540,9 +535,14 @@ final class PuzzleSearch
         return $this->popularEntries;
     }
 
+    public function getPopularCount(): int
+    {
+        return $this->popularView?->list?->count() ?? 0;
+    }
+
     public function getPopularRemainingCount(): int
     {
-        return max(0, ($this->popularView?->list?->count() ?? 0) - self::POPULAR_FIRST_PAGE);
+        return max(0, $this->getPopularCount() - self::POPULAR_FIRST_PAGE);
     }
 
     /**

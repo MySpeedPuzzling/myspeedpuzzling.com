@@ -50,7 +50,7 @@
                 {% endfor %}
             </ul>
             {% if has_more %}
-                <a class="btn btn-outline-primary btn-sm" href="{{ path('result_comments_mine', {offset: next_offset}) }}">{{ 'result_comments.mine.more'|trans }}</a>
+                {{ include('_show_more.html.twig', {list: '.rc-mine-item', button: {href: path('result_comments_mine', {offset: next_offset})}}, with_context = false) }}
             {% endif %}
         {% endif %}
     </div>

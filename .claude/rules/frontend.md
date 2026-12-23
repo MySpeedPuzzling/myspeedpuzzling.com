@@ -51,6 +51,16 @@ Jan does not type design commands: pick the step by the size of the change and j
   at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
   nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
 
+## Asking first (`assets/question.js`, `templates/_question.html.twig`)
+- "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`
+  (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.
+  The web opens our own question, the apps the system's box (iOS reads the same attributes and needs the unchanged text). Never a
+  bare `confirm()`. Without the verb the browser's box asks: organiser and admin pages until they get theirs
+  (`DestructiveActionsAskFirstTest` lists them).
+- A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
+- A script: `await ask(question, { yes, danger: true, opener })`.
+- The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:
@@ -75,6 +85,7 @@ address to nobody. Two independent halves:
   page moves it into a cookie and redirects to the clean address at once, venue.md "As built: the door").
 
 ## Frontend Architecture
+- **Form fields** (`docs/design-system/forms.md`): a form of a player's page starts with `{% form_theme form 'form/fields.html.twig' %}`; fields by hand include `form/_label`, `_help`, `_error`, `_choice` (switch, tick), such a form ends with `form/_end`. Star or "optional" is worked out by `FieldMarkExtension`; the option `field_mark` corrects it where the server says something else - never change `required` for the look. Pages move family by family, organiser pages keep " * Required"
 - **Our own icons**: `{{ own_icon('wish', 'off', 'me-1') }}` - look `line` (a fact), `off` (soft coral: choose or open) or `on` (red: chosen, yours); a script toggles the one class `own-icon--on` on the `<i>`. One icon = one meaning: take the name from the dictionary in `docs/design-system/icons.md` before you use or draw one
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)

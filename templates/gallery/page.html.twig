@@ -64,7 +64,7 @@
                     {% elseif gallery.linkWorks() %}
                         <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}
                     {% elseif gallery.linkPaused() %}
-                        <span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>{{ 'photo_wall.paused_text'|trans }}
+                        {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'me-1'}, with_context = false) }}{{ 'photo_wall.paused_text'|trans }}
                     {% elseif visibility == 'chosen' %}
                         <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_chosen'|trans }}
                     {% elseif visibility == 'profile' %}
@@ -152,11 +152,11 @@
                     <span class="text-muted">{{ 'gallery.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</span>
                 {% else %}
                     <a class="text-muted" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="gallery-report"><i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'gallery.page.report'|trans }}</a>
-                    <form method="post" action="{{ path('block_by_content', {type: 'gallery', subjectId: gallery.galleryId}) }}" class="d-inline">
+                    <form method="post" action="{{ path('block_by_content', {type: 'gallery', subjectId: gallery.galleryId}) }}" class="d-inline" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}" onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
                         <input type="hidden" name="proof" value="{{ report_proof }}">
-                        {# A native confirm: on the web this page is no Turbo document, where data-turbo-confirm would never ask #}
-                        <button type="submit" class="btn btn-link btn-sm text-muted p-0 fs-sm" onclick="return confirm('{{ 'blocklist.block_confirm'|trans|e('js') }}')" data-testid="gallery-block"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                        {# onsubmit: on the web this page is no Turbo document, where data-turbo-confirm alone would never ask (question.js) #}
+                        <button type="submit" class="btn btn-link btn-sm text-muted p-0 fs-sm" data-testid="gallery-block"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
                     </form>
                 {% endif %}
             </div>

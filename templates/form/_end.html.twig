@@ -1,0 +1,47 @@
+{#
+    The end of a form, the same on a page and in a window (docs/design-system/forms.md): the main button, the way out and,
+    where there is one, deleting. Phone: the main button over the whole width, Cancel as plain words below, Delete after a
+    line. Computer: one row on the right, Delete alone on the left. It stands inside the <form> and knows nothing about the
+    page or the window around it.
+
+    Inputs:
+      - main: the words of the main button, translated ("Save", "Send the suggestion")
+      - main_attributes: anything else of it - targets of submit-prevention, a name, `form` when it stands outside the form
+      - cancel: the way out. {href} = a link, {attributes: {'data-bs-dismiss': 'modal'}} = a button that closes the window;
+        `words` instead of "Cancel". Leave it out where there is none
+      - delete: {words, form} = a button that sends the small <form id="…"> which the page has AFTER this one (a form cannot
+        stand in a form); that form asks first (data-turbo-confirm, data-native-confirm-*). {words, href, attributes} = a link
+        or a window that asks. {markup} = something ready
+      - form: the whole Symfony form: a refused one says above the button how many fields need a look and leads to the first.
+        By hand: wrong = {count, first: the id of the first one, all_empty: true when they are only missing}
+      - class, attributes: of the whole block
+#}
+{%- set end_wrong = wrong ?? form.vars.wrong_fields ?? null -%}
+{%- set end_cancel = cancel ?? null -%}
+{%- set end_delete = delete ?? null -%}
+<div {{ html_attr({class: ['form-end', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
+    {% if end_wrong %}
+        <p class="form-end-wrong invalid-feedback d-block">
+            {{- (end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check')|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
+        </p>
+    {% endif %}
+    <button {{ html_attr({class: ['btn', 'btn-primary', 'form-end-main'], type: 'submit'}, main_attributes ?? {}) }}>{{ main }}</button>
+    {% if end_cancel is not null %}
+        {% if end_cancel.href is defined %}
+            <a {{ html_attr({class: ['btn', 'form-end-cancel'], href: end_cancel.href}, end_cancel.attributes ?? {}) }}>{{ end_cancel.words ?? 'forms.cancel'|trans }}</a>
+        {% else %}
+            <button {{ html_attr({class: ['btn', 'form-end-cancel'], type: 'button'}, end_cancel.attributes ?? {}) }}>{{ end_cancel.words ?? 'forms.cancel'|trans }}</button>
+        {% endif %}
+    {% endif %}
+    {% if end_delete is not null %}
+        <div class="form-end-delete">
+            {% if end_delete.markup is defined %}
+                {{ end_delete.markup }}
+            {% elseif end_delete.href is defined %}
+                <a {{ html_attr({class: ['btn'], href: end_delete.href}, end_delete.attributes ?? {}) }}><i class="bi bi-trash3" aria-hidden="true"></i>{{ end_delete.words }}</a>
+            {% else %}
+                <button {{ html_attr({class: ['btn'], type: 'submit', form: end_delete.form}, end_delete.attributes ?? {}) }}><i class="bi bi-trash3" aria-hidden="true"></i>{{ end_delete.words }}</button>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

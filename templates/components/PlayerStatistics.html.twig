@@ -246,40 +246,62 @@
     {% else %}
         {# --- The four numbers -------------------------------------------------------------------------------- #}
         {% set show_deltas = is_member and previous is not null %}
-        <ul class="pstats-tiles" role="list" data-testid="statistics-tiles">
-            <li class="pstats-tile">
-                <span class="pstats-tile__label">{{ 'statistics.page.tiles.solves'|trans }}</span>
-                <span class="pstats-tile__value">{{ totals.solves|locale_number }}</span>
-                {% if totals.relaxSolves > 0 %}
-                    <span class="pstats-tile__sub" data-testid="timed-relax-split">{{ 'statistics.timed_count'|trans({'%count%': totals.timedSolves|locale_number}) }} · {{ 'statistics.relax_count'|trans({'%count%': totals.relaxSolves|locale_number}) }}</span>
-                {% endif %}
-                {% if show_deltas and previous.solves > 0 %}{{ stats.delta(totals.solves - previous.solves, (totals.solves - previous.solves)|abs|locale_number, compared_with) }}{% endif %}
-            </li>
-            <li class="pstats-tile">
-                <span class="pstats-tile__label">{{ 'statistics.page.tiles.pieces'|trans }}</span>
-                <span class="pstats-tile__value">{{ totals.pieces|locale_number }}</span>
-                <span class="pstats-tile__sub">{{ 'statistics.page.tiles.pieces_sub'|trans({'%count%': totals.distinctPuzzles, '%number%': totals.distinctPuzzles|locale_number}) }}</span>
-                {% if show_deltas and previous.pieces > 0 %}
-                    {% set change = totals.pieces - previous.pieces %}
-                    {{ stats.delta(change, previous.pieces >= 1000 ? ((change|abs / previous.pieces)|format_percent_number) : change|abs|locale_number, compared_with) }}
-                {% endif %}
-            </li>
-            <li class="pstats-tile">
-                <span class="pstats-tile__label">{{ 'statistics.page.tiles.time'|trans }}</span>
-                <span class="pstats-tile__value">{{ stats.duration(totals.seconds, true) }}</span>
-                {% if totals.relaxSolves > 0 %}
-                    <span class="pstats-tile__sub" data-testid="time-relax-note">{{ 'statistics.page.tiles.time_sub'|trans }}</span>
-                {% endif %}
-                {% if show_deltas and previous.seconds > 0 %}{{ stats.delta(totals.seconds - previous.seconds, stats.duration((totals.seconds - previous.seconds)|abs), compared_with) }}{% endif %}
-            </li>
-            <li class="pstats-tile">
-                <span class="pstats-tile__label">{{ 'statistics.page.tiles.days'|trans }}</span>
-                <span class="pstats-tile__value">{{ totals.activeDays|locale_number }}</span>
-                {% set days_so_far = period.daysSoFar(this.now) %}
-                <span class="pstats-tile__sub">{{ (days_so_far < period.days ? 'statistics.page.tiles.days_sub_so_far' : 'statistics.page.tiles.days_sub')|trans({'%count%': days_so_far, '%number%': days_so_far|locale_number}) }}</span>
-                {% if show_deltas and previous.activeDays > 0 %}{{ stats.delta(totals.activeDays - previous.activeDays, (totals.activeDays - previous.activeDays)|abs|locale_number, compared_with) }}{% endif %}
-            </li>
-        </ul>
+        {% set days_so_far = period.daysSoFar(this.now) %}
+        {% set pieces_change = previous is null ? 0 : totals.pieces - previous.pieces %}
+        {{ include('_numbers.html.twig', {
+            big: true,
+            class: 'pstats-numbers',
+            attributes: {'data-testid': 'statistics-tiles'},
+            items: [
+                {
+                    icon: 'puzzle',
+                    label: 'statistics.page.tiles.solves'|trans,
+                    value: totals.solves|locale_number,
+                    testid: 'statistics-solves',
+                    sub: totals.relaxSolves > 0 ? 'statistics.timed_count'|trans({'%count%': totals.timedSolves|locale_number}) ~ ' · ' ~ 'statistics.relax_count'|trans({'%count%': totals.relaxSolves|locale_number}) : null,
+                    sub_testid: 'timed-relax-split',
+                    change: show_deltas and previous.solves > 0 ? {
+                        by: totals.solves - previous.solves,
+                        amount: (totals.solves - previous.solves)|abs|locale_number,
+                        than: compared_with,
+                    } : null,
+                },
+                {
+                    icon: 'pieces',
+                    label: 'statistics.page.tiles.pieces'|trans,
+                    value: totals.pieces|locale_number,
+                    sub: 'statistics.page.tiles.pieces_sub'|trans({'%count%': totals.distinctPuzzles, '%number%': totals.distinctPuzzles|locale_number}),
+                    change: show_deltas and previous.pieces > 0 ? {
+                        by: pieces_change,
+                        amount: previous.pieces >= 1000 ? ((pieces_change|abs / previous.pieces)|format_percent_number) : pieces_change|abs|locale_number,
+                        than: compared_with,
+                    } : null,
+                },
+                {
+                    icon: 'time',
+                    label: 'statistics.page.tiles.time'|trans,
+                    value: stats.duration(totals.seconds, true),
+                    sub: totals.relaxSolves > 0 ? 'statistics.page.tiles.time_sub'|trans : null,
+                    sub_testid: 'time-relax-note',
+                    change: show_deltas and previous.seconds > 0 ? {
+                        by: totals.seconds - previous.seconds,
+                        amount: stats.duration((totals.seconds - previous.seconds)|abs),
+                        than: compared_with,
+                    } : null,
+                },
+                {
+                    icon: 'cal',
+                    label: 'statistics.page.tiles.days'|trans,
+                    value: totals.activeDays|locale_number,
+                    sub: (days_so_far < period.days ? 'statistics.page.tiles.days_sub_so_far' : 'statistics.page.tiles.days_sub')|trans({'%count%': days_so_far, '%number%': days_so_far|locale_number}),
+                    change: show_deltas and previous.activeDays > 0 ? {
+                        by: totals.activeDays - previous.activeDays,
+                        amount: (totals.activeDays - previous.activeDays)|abs|locale_number,
+                        than: compared_with,
+                    } : null,
+                },
+            ],
+        }, with_context = false) }}
 
         {% if not this.streakOptedOut and totals.longestStreak >= 2 %}
             <p class="pstats-streak">
@@ -299,7 +321,7 @@
         {% if this.isOwner %}
             <p class="pstats-cross-link">
                 {{ 'statistics.page.insights_question'|trans }}
-                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>{% if insights_page_is_new() %} <span class="badge bg-primary">{{ 'new_badge'|trans }}</span>{% endif %}
+                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>{% if insights_page_is_new() %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}
             </p>
         {% endif %}
     {% endif %}

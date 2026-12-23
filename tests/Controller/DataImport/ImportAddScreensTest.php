@@ -1265,7 +1265,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         self::assertMatchesRegularExpression('/^Added 2 on .+\.$/', self::spaced($card->filter('[data-testid="data-import-status"]')->text()));
         self::assertSame(['See what was added', '/en/import/' . $importId . '/added'], [self::spaced($card->filter('[data-testid="data-import-button"]')->text()), $card->filter('[data-testid="data-import-button"]')->attr('href')]);
         self::assertStringContainsString('btn-outline-primary', (string) $card->filter('[data-testid="data-import-button"]')->attr('class'));
-        self::assertCount(0, $card->filter('.badge'));
+        self::assertCount(0, $card->filter('.badge, .label-pill'));
 
         // The import's page: no Discard - it says what is kept, and how to take back what was added
         $crawler = $this->browser->request('GET', '/en/import/' . $importId);

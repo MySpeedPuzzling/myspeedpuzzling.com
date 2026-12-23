@@ -1,0 +1,361 @@
+// One result in a list, "Like the puzzle list" (templates/result/_row.html.twig, docs/features/result-row.md). The list is
+// a table (.ps-table in _leaderboard.scss) and keeps that look from 576 px; on phones its rows are laid out like the rows
+// of the puzzle lists (_puzzle-row.scss): the cells give up their boxes and their content joins one grid
+
+$result-row-phone: 575.98px;
+
+.result-row-phone {
+    @media (min-width: ($result-row-phone + .02px)) {
+        display: none !important;
+    }
+}
+
+.result-row-wide {
+    @media (max-width: $result-row-phone) {
+        display: none !important;
+    }
+}
+
+// The table's look: the menu lies on the picture's corner, the event on a line of its own under everything
+.result-row {
+    .ps-actions > .dropdown-toggle > .bi {
+        display: none;
+    }
+
+    @media (min-width: ($result-row-phone + .02px)) {
+        td.ps-image {
+            position: relative;
+        }
+
+        .ps-actions {
+            top: calc(.5rem - 5px);
+            left: 5px;
+        }
+    }
+}
+
+@media (max-width: $result-row-phone) {
+    .custom-table-wrapper.result-rows {
+        overflow: visible;
+        box-shadow: none;
+
+        .ps-table,
+        .ps-table > tbody {
+            display: block;
+        }
+    }
+
+    // Above the table's own `.custom-table-wrapper .table a.…`
+    .custom-table-wrapper.result-rows .result-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        column-gap: .875rem;
+        align-items: start;
+        padding-block: .75rem;
+        border-bottom: 1px solid $gray-300;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        > td {
+            display: contents;
+        }
+
+        // --- The picture: its own shape in a column of 64 px, the difficulty on its corner
+        .diff-corner-host {
+            grid-row: 1 / span 4;
+            grid-column: 1;
+            align-self: center;
+            width: 64px;
+            text-align: center;
+        }
+
+        .puzzle-row-image {
+            width: auto !important;
+            height: auto !important;
+            max-width: none;
+            max-height: none;
+            border-radius: 8px;
+            box-shadow: 0 3px 6px rgba($gray-900, .22);
+            overflow: hidden;
+            vertical-align: middle;
+            zoom: .8;
+
+            img {
+                max-width: 80px;
+                max-height: 80px !important;
+            }
+        }
+
+        .diff-corner {
+            right: -6px;
+            bottom: -6px;
+        }
+
+        .ps-photo {
+            display: none;
+        }
+
+        // --- Name and time
+        .ps-puzzle-name {
+            grid-row: 1;
+            grid-column: 2;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            color: $gray-900;
+            font-size: 1rem;
+            font-weight: $font-weight-medium;
+            overflow-wrap: anywhere;
+        }
+
+        .ps-time-value {
+            grid-row: 1;
+            grid-column: 3;
+            color: $gray-900;
+            font-size: 1.0625rem;
+            font-weight: $font-weight-medium;
+            line-height: 1.2;
+            text-align: right;
+            white-space: nowrap;
+
+            // A relay's "3 puzzles · total 02:32:05" takes two lines before it takes the name's room
+            > .small {
+                max-width: 7rem;
+                margin-left: auto;
+                font-size: .75rem;
+                font-weight: $font-weight-normal;
+                white-space: normal;
+            }
+        }
+
+        // The pieces placed stand where the time would, in its look; when it was finished later is in the result itself
+        .unfinished-result-badge {
+            padding: 0;
+            border: 0 !important;
+            background: none !important;
+            color: inherit !important;
+            font: inherit;
+
+            .bi {
+                display: none;
+            }
+        }
+
+        .unfinished-result-later,
+        .unfinished-result-badge ~ br {
+            display: none;
+        }
+
+        // --- "500 pieces · Brand · 2 Sep": one line, only the brand is ever cut
+        .ps-puzzle-meta {
+            grid-column: 2 / -1;
+            display: flex;
+            margin-top: .1rem;
+            color: $text-soft;
+            font-size: .8125rem;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .result-row-maker {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .result-row-date {
+            flex: none;
+            white-space: pre;
+        }
+
+        .lb-pcs-long {
+            display: inline;
+        }
+
+        .lb-pcs-short {
+            display: none;
+        }
+
+        // --- The people of a pair or team: one line, two of them and how many more
+        .ps-members {
+            grid-column: 2 / -1;
+            // Columns grow evenly up to what their name needs: a long name never takes the other's place
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, auto);
+            justify-content: start;
+            gap: .625rem;
+            margin-top: .25rem;
+            min-width: 0;
+
+            .lb-player {
+                min-width: 0;
+            }
+        }
+
+        .lb-player-sm .lb-avatar {
+            margin-left: 0;
+        }
+
+        .result-row-crowd > .lb-anonymous-more,
+        .result-row-crowd > .lb-player:nth-child(n + 3) {
+            display: none;
+        }
+
+        .result-row-more,
+        .lb-anonymous-more {
+            flex: none;
+            align-self: center;
+            color: $text-soft;
+            font-size: .8125rem;
+        }
+
+        // --- Pills and facts: what waits for a check first, then the pills, the place, the event, applause, PPM
+        .ps-tags {
+            grid-column: 2 / -1;
+            gap: .25rem .375rem;
+            margin-top: .3rem;
+            font-size: .8125rem;
+
+            // Nothing in it: no line
+            &:not(:has(> *)) {
+                display: none;
+            }
+        }
+
+        .result-pill-verification {
+            order: -1;
+        }
+
+        .result-row-photos {
+            order: 1;
+
+            > a {
+                // A target of 32 px around the small pill, never over the line above or below
+                position: relative;
+                display: inline-flex;
+                text-decoration: none;
+
+                &::after {
+                    content: '';
+                    position: absolute;
+                    inset: -.4rem -.25rem;
+                }
+            }
+        }
+
+        .result-fact,
+        .pr-chip-prediction {
+            order: 2;
+        }
+
+        .result-fact {
+            margin-inline: 0 .125rem;
+            font-size: .8125rem;
+        }
+
+        // The share of the field is in the result itself
+        .rank-share,
+        .pr-rank-fact:has(~ .pr-chip-prediction) {
+            display: none;
+        }
+
+        .lb-event {
+            order: 3;
+            flex: 0 1 auto;
+            max-width: 9.5rem;
+            contain: none;
+        }
+
+        .social-compact {
+            order: 4;
+            margin-left: .125rem;
+        }
+
+        // One line high, what does not fit wraps below it and is not shown
+        .result-row-spare {
+            order: 5;
+            flex: 1 1 0;
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: .5rem;
+            height: 1.25rem;
+            overflow: hidden;
+            color: $text-soft;
+            line-height: 1.25rem;
+            white-space: nowrap;
+
+            // Holds the line, so even the first of them can wrap out of it
+            &::before {
+                content: '';
+                height: 1.25rem;
+                margin-right: -.5rem;
+            }
+        }
+
+        // --- Own results: a quiet ⋯ at the end of the row, in a 44 px target (48 in the Android app)
+        .ps-actions {
+            inset: auto 0 1px auto;
+
+            > .dropdown-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 44px;
+                height: 44px;
+                padding: 0;
+                border: 0;
+                border-radius: 50%;
+                background: transparent;
+                box-shadow: none;
+                color: $gray-600;
+                // Not the coral icon of a second button (components/_buttons.scss)
+                --btn-icon: #{$gray-600};
+                font-size: 1rem;
+
+                &:hover,
+                &[aria-expanded="true"] {
+                    color: $gray-900;
+                }
+
+                &:focus-visible {
+                    box-shadow: inset 0 0 0 .2rem rgba($primary, .25);
+                }
+
+                &.is-android {
+                    width: 48px;
+                    height: 48px;
+                }
+
+                &::after,
+                .ci-menu {
+                    display: none;
+                }
+
+                .bi {
+                    display: block;
+                }
+            }
+        }
+
+        &.result-row-own {
+            .ps-tags,
+            .ps-members {
+                padding-right: 2rem;
+            }
+        }
+    }
+
+    // Nothing solved yet
+    .result-rows .ps-table > tbody > tr:not(.result-row) > td {
+        display: block;
+    }
+}
+
+.result-rows {
+    @include list-edge-to-edge('.result-row');
+}

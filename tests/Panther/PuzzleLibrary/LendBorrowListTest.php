@@ -41,7 +41,7 @@ final class LendBorrowListTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector);
 
         // Verify initial holder is John Doe (PLAYER_REGULAR)
-        $holderBadge = $client->getCrawler()->filter($puzzleCardSelector . ' .badge.bg-purple')->text();
+        $holderBadge = $client->getCrawler()->filter($puzzleCardSelector . ' .label-pill')->text();
         self::assertStringContainsString('John Doe', $holderBadge, 'Initial holder should be John Doe');
 
         // ============================================
@@ -77,10 +77,10 @@ final class LendBorrowListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for the card to update with new holder name
-        $client->waitForElementToContain($puzzleCardSelector . ' .badge.bg-purple', 'Michael Johnson');
+        $client->waitForElementToContain($puzzleCardSelector . ' .label-pill', 'Michael Johnson');
 
         // Verify holder name changed to Michael Johnson
-        $holderBadge = $client->getCrawler()->filter($puzzleCardSelector . ' .badge.bg-purple')->text();
+        $holderBadge = $client->getCrawler()->filter($puzzleCardSelector . ' .label-pill')->text();
         self::assertStringContainsString('Michael Johnson', $holderBadge, 'Holder should be Michael Johnson after pass');
 
         // Verify lent count is still 4 (pass doesn't change count)
@@ -120,10 +120,10 @@ final class LendBorrowListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for the card to update with new holder name
-        $client->waitForElementToContain($puzzleCardSelector . ' .badge.bg-purple', 'SOME_PLAYER');
+        $client->waitForElementToContain($puzzleCardSelector . ' .label-pill', 'SOME_PLAYER');
 
         // Verify holder name changed to SOME_PLAYER
-        $holderBadge = $client->getCrawler()->filter($puzzleCardSelector . ' .badge.bg-purple')->text();
+        $holderBadge = $client->getCrawler()->filter($puzzleCardSelector . ' .label-pill')->text();
         self::assertStringContainsString('SOME_PLAYER', $holderBadge, 'Holder should be SOME_PLAYER after pass');
 
         // Verify lent count is still 4

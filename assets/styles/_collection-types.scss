@@ -216,12 +216,14 @@
     }
 }
 
+// A list of the player's own on a label: a long name stays on one line
 .collection-list-badge {
     max-width: 14rem;
-    font-weight: 400;
 
-    > i {
-        margin-right: .125rem;
+    > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 

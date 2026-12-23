@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\PartnerFinder;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PartnerFinderEmailsUnsubscribeControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string PLAYER = PlayerFixture::PLAYER_REGULAR;
 
     public function testOneClickPostSwitchesOffOnlyThePartnerFinderEMails(): void
@@ -42,7 +45,7 @@ final class PartnerFinderEmailsUnsubscribeControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="partner-finder-emails-unsubscribed"]'));
+        self::assertSaysOneThing($crawler, 'partner-finder-emails-unsubscribed', 'No more partner finder e-mails', '/');
         self::assertCount(0, $crawler->filter('[data-testid="partner-finder-emails-unsubscribe-form"]'));
     }
 
@@ -59,6 +62,7 @@ final class PartnerFinderEmailsUnsubscribeControllerTest extends WebTestCase
         self::assertTrue($browser->getContainer()->get(PlayerRepository::class)->get(self::PLAYER)->partnerFinderEmails);
 
         // The page's button posts to the very same signed link
+        self::assertSaysOneThing($crawler, null, 'Stop partner finder e-mails?', $url);
         $form = $crawler->filter('[data-testid="partner-finder-emails-unsubscribe-form"]')->form();
         $browser->submit($form);
 

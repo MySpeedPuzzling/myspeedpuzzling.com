@@ -91,9 +91,9 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 
 ## Platforms
 
-- Mobile-first: 2×2 tiles (values sized to the tile, a long time breaks as "15 Std." / "51 Min."), sizes as rows, the
+- Mobile-first: 2×2 numbers in one card (`docs/design-system/numbers.md`; a long time breaks as "15 Std." / "51 Min."), sizes as rows, the
   scope chips and Filters in one row (the chips scroll sideways with a fade), a fullscreen filter sheet on phones. From
-  md up: 4 tiles, a sizes table next to brands (fixed column floors, so rows line up in the half-width card), bests
+  md up: the 4 numbers in a row, a sizes table next to brands (fixed column floors, so rows line up in the half-width card), bests
   next to a column of the mix and records; without bests, mix and records side by side. The period picker closes
   after a choice (`statistics_picker_controller.js`: Live would re-open a menu Bootstrap opened).
 - The apps use the same in-page sheet for filters (a native sheet is a TODO). The chart draws without animation under

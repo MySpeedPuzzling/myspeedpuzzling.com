@@ -569,6 +569,14 @@ puzzle_result:
   "invalid_file_upload": "Soubor se nepodařilo nahrát."
   "add_new_brand": "Přidat jako novou značku"
   "max_characters": "Maximálně 500 znaků"
+  "mark":
+    "optional": "nepovinné"
+    "fill_in": "Vyplň prosím"
+    "all_optional": "Všechno můžeš nechat prázdné"
+  "end":
+    "missing": "Jedna věc chybí.|%count% věci chybí.|%count% věcí chybí."
+    "check": "Jedno pole potřebuje opravit.|%count% pole potřebují opravit.|%count% polí potřebuje opravit."
+    "go_to_first": "Ukázat|Přejít na první|Přejít na první"
   "required_field": "Toto pole je povinné!"
   "empty_group_error": "Nelze vytvořit skupinu pouze sám se sebou, to pak není skupinové skládání :-)"
   "empty_group_player": "Jeden z puzzlerů je prázdný - vyplňte jeho jméno nebo kód, případně ho odeberte."
@@ -4291,7 +4299,6 @@ recap_progress:
   "remove_reservation":
     "button": "Zrušit rezervaci"
   "reservation_removed.success": "Puzzle již není rezervované a je opět dostupné."
-  "reserved": "REZERVOVÁNO"
   "reserved.success": "Nabídka byla označena jako rezervovaná."
   "settings_alert":
     "cta": "Dokončit nastavení"
@@ -7668,17 +7675,17 @@ auth:
     verify_email:
         success:
             headline: "E-mailová adresa je potvrzená"
-            message: "Děkujeme — vaše e-mailová adresa je potvrzená."
+            message: "Děkujeme, to je všechno, co jsme potřebovali."
         expired:
             headline: "Platnost tohoto odkazu vypršela"
-            message: "Potvrzovací odkazy platí 24 hodin. Přihlaste se a pošlete si nový z nastavení."
+            message: "Přihlaste se a pošlete si nový z nastavení."
+            note: "Potvrzovací odkazy platí 24 hodin."
         invalid:
             headline: "Tento odkaz nefunguje"
-            message: "Možná už byl použit, nebo se od jeho odeslání změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení."
+            message: "Možná už byl použit, nebo se změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení."
         failed:
             headline: "Něco se pokazilo"
             message: "Vaši e-mailovou adresu se nepodařilo potvrdit. Zkuste to prosím za chvíli znovu."
-        to_profile: "Přejít na můj profil"
         resend_sent: "Potvrzovací e-mail jsme odeslali. Zkontrolujte svou schránku — i složku se spamem."
         resend_too_many: "Právě jsme jeden poslali. Počkejte prosím pár minut, než si vyžádáte další."
         resend_failed: "Potvrzovací e-mail se nepodařilo odeslat. Zkuste to prosím za chvíli znovu."
@@ -7698,10 +7705,11 @@ auth:
         done: "Nové heslo je uložené a jste přihlášeni."
         expired:
             headline: "Platnost tohoto odkazu pro obnovu hesla vypršela"
-            message: "Odkazy pro obnovu hesla platí jednu hodinu. Vyžádejte si nový a hned ho použijte."
+            message: "Vyžádejte si nový a hned ho použijte."
+            note: "Odkazy pro obnovu hesla platí jednu hodinu."
         invalid:
             headline: "Tento odkaz pro obnovu hesla nefunguje"
-            message: "Možná už byl použit, nebo ho nahradil novější odkaz pro obnovu hesla. Níže si vyžádejte nový."
+            message: "Možná už byl použit, nebo ho nahradil novější odkaz."
         just_get_in: "Chcete se jen dostat dovnitř?"
         get_link_instead: "Pošlete si přihlašovací kód"
         submitting: "Ukládáme…"
@@ -7801,15 +7809,14 @@ newsletter:
         too_many_attempts: "Příliš mnoho pokusů, zkuste to prosím později."
         turned_on: "Měsíční e-mail s novinkami je zapnutý. Děkujeme!"
     check_inbox:
-        headline: "Ještě jeden krok — mrkněte do e-mailu"
-        sent: "Právě jsme vám poslali potvrzovací e-mail. Klikněte na odkaz v něm a newsletter je váš."
-        spam_hint: "Nic nedorazilo? Dejte tomu chvilku — a pro jistotu mrkněte i do spamu."
-        expires: "Potvrzovací odkaz platí %hours% hodin."
+        headline: "Ještě jeden krok: mrkni do e-mailu"
+        sent: "Klikni na odkaz v e-mailu, který jsme ti právě poslali, a newsletter je tvůj."
+        hint: "Nic nedorazilo? Dej tomu chvilku a mrkni i do spamu. Odkaz platí %hours% hodin."
         cta_homepage: "Prozkoumat MySpeedPuzzling"
     confirm:
         headline: "A je to! 🧩"
-        text: "Odběr je potvrzený. Příští newsletter MySpeedPuzzling vám přistane rovnou do schránky."
-        register_pitch: "Chcete víc než novinky? Založte si zdarma účet — měřte si časy skládání, budujte sbírku puzzlí a porovnávejte se s puzzlaři z celého světa."
+        text: "Příští newsletter MySpeedPuzzling ti přistane rovnou do schránky."
+        register_pitch: "S účtem zdarma si můžeš i měřit časy skládání a vést sbírku puzzlí."
         cta_register: "Založit účet zdarma"
         cta_homepage: "Prozkoumat MySpeedPuzzling"
     signup:
@@ -7825,26 +7832,25 @@ newsletter:
         error_check_failed: "Rychlá kontrola neprošla. Zkuste to prosím ještě jednou."
         error_check_unavailable: "Rychlá kontrola teď neodpovídá. Zkuste to prosím za pár minut."
     confirm_page:
-        headline: "Potvrďte odběr"
-        text: "Jedno kliknutí a newsletter MySpeedPuzzling začne chodit na <strong>%email%</strong>."
+        headline: "Potvrď odběr"
+        text: "Jedno kliknutí a newsletter MySpeedPuzzling začne chodit na %email%."
         confirm_button: "Ano, chci odebírat"
     unsubscribe:
         headline: "Odhlásit odběr newsletteru?"
-        text: "Tímto přestane chodit newsletter MySpeedPuzzling na adresu <strong>%email%</strong>."
+        text: "Newsletter MySpeedPuzzling přestane chodit na %email%."
         confirm_button: "Ano, odhlásit odběr"
-        manage_hint: "Radši méně e-mailů než žádné? V nastavení notifikací si můžete doladit, co vám posíláme."
-        manage_button: "Spravovat nastavení notifikací"
+        manage_button: "Raději dostávat méně e-mailů"
     unsubscribed:
-        headline: "Odběr je odhlášený"
-        text: "Hotovo — žádné další newslettery od nás. Vaše schránka, vaše pravidla. ❤️"
-        resubscribe_player: 'Rozmysleli jste si to? Odběr si můžete kdykoliv znovu zapnout v <a href="%settingsUrl%">nastavení notifikací</a>.'
-        resubscribe_guest: "Rozmysleli jste si to? K odběru se můžete kdykoliv znovu přihlásit formulářem v patičce stránky."
-        cta_homepage: "Zpět na MySpeedPuzzling"
+        headline: "Žádné další newslettery"
+        text: "Další už od nás nepřijdou."
+        text_player: "Další už od nás nepřijdou. Ostatní e-maily, třeba k přihlášení, chodí dál."
+        resubscribe_player: "Chci je zase dostávat"
+        resubscribe_guest: "K odběru se můžeš kdykoli znovu přihlásit formulářem dole na stránce."
     invalid:
         headline: "Tento odkaz už nefunguje"
-        invalid_text: "Odkaz je neplatný nebo už neplatí. Pokud jste se chtěli přihlásit k odběru newsletteru, použijte formulář v patičce stránky."
-        expired_text: "Platnost potvrzovacího odkazu vypršela. Nic se neděje — přihlaste se znovu formulářem v patičce stránky a pošleme vám nový."
-        cta_homepage: "Zpět na MySpeedPuzzling"
+        invalid_text: "Možná je moc starý nebo z něj kousek chybí."
+        expired_text: "Byl už moc starý. Nic se neděje, nový máš za chvilku."
+        form_hint: "Newsletter si objednáš formulářem dole na stránce."
 
 email_preferences:
     headline: "Nastavení e-mailů"
@@ -7918,28 +7924,27 @@ account_deletion:
         switch_stay: "Nic nemazat, zůstat přihlášen jako %current%"
         switch_notice: "Smaže se jen účet %target%. Jako %current% zůstanete přihlášeni."
     dead_link:
-        nothing_deleted: "Nic nebylo smazáno — váš účet je přesně tak, jak byl."
         to_settings: "Požádat o nový odkaz"
     expired:
         headline: "Platnost odkazu ke smazání vypršela"
-        message: "Odkazy ke smazání platí jednu hodinu. Pokud chcete účet stále smazat, požádejte o nový odkaz a použijte ho hned."
+        message: "Nic nebylo smazáno: váš účet je přesně tak, jak byl."
+        note: "Odkazy ke smazání platí jednu hodinu."
     invalid:
         headline: "Tento odkaz ke smazání nefunguje"
-        message: "Možná už byl použit, nebo ho nahradil novější odkaz. Pokud chcete účet stále smazat, požádejte o nový."
+        message: "Možná už byl použit, nebo ho nahradil novější odkaz."
+        note: "Právě teď nebylo nic smazáno."
     failed:
         headline: "Účet se nepodařilo smazat"
-        message: "Něco se pokazilo na naší straně a nic nebylo smazáno. Zkuste to prosím za chvíli znovu — a pokud se to bude opakovat, ozvěte se nám."
+        message: "Něco se pokazilo na naší straně. Nic nebylo smazáno."
+        note: "Zkuste to prosím za chvíli znovu. Pokud se to bude opakovat, ozvěte se nám."
     deleted:
         title: "Účet smazán"
         headline: "Váš účet byl smazán"
         done: "A je to — váš účet i všechna data jsou nenávratně pryč."
-        farewell: "Mrzí nás, že odcházíte, a děkujeme za čas, který jste s MySpeedPuzzling strávili. Doufáme, že jste si ho užili."
-        come_back: "Kdybyste někdy zase dostali chuť sledovat své časy, budete tu vždycky vítáni — stačí si založit nový účet. Šťastné skládání!"
-        to_homepage: "Zpět na hlavní stránku"
+        come_back: "Děkujeme za čas, který jste s MySpeedPuzzling strávili. Kdykoli budete zase vítáni, stačí si založit nový účet."
         other_headline: "Účet byl smazán"
         other_done: "Účet %target% (%player%) i všechna jeho data jsou nenávratně pryč."
         other_still_signed_in: "Jste stále přihlášeni jako %current%."
-        other_to_profile: "Zpět na můj profil"
 
 wjpf:
     connect:
@@ -8348,6 +8353,7 @@ blocklist:
     modal_text: "Tohoto hráče přestanete vídat všude na MySpeedPuzzling - v žebříčcích, výsledcích, aktivitě i oznámeních - a nebude vám moci psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
     modal_undo: "Kdykoliv to můžete vrátit v Nastavení → Soukromí, v části Blokovaní hráči."
     cancel: "Zrušit"
+    block: "Zablokovat"
     unblock: "Odblokovat"
     unblock_confirm: "Odblokovat tohoto hráče? Začnete ho znovu vídat."
     blocked_on: "Zablokováno"
@@ -9166,19 +9172,15 @@ review_results:
 
 result_emails:
     unsubscribe:
-        headline: "E-maily o tvých výsledcích"
-        text: "Nechceš už dostávat e-maily o výsledcích, které se objevují dvakrát? Ostatní e-maily (souhrn zpráv, newsletter) zůstanou, jak jsou."
-        confirm_button: "Už mi je neposílejte"
-        done: "Hotovo – e-maily o tvých výsledcích už ti posílat nebudeme."
-        settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
+        headline: "Přestat posílat e-maily o tvých výsledcích?"
+        text: "Jde o e-maily o výsledcích, které se objevují dvakrát. Ostatní e-maily zůstanou, jak jsou."
+        done: "Žádné další e-maily o tvých výsledcích"
 
 digest_emails:
     unsubscribe:
-        headline: "E-maily o tvých zprávách"
-        text: "Nechceš už dostávat e-maily o nových zprávách a žádostech o konverzaci? Ostatní e-maily (o tvých výsledcích, newsletter) zůstanou, jak jsou."
-        confirm_button: "Už mi je neposílejte"
-        done: "Hotovo – e-maily o nových zprávách už ti posílat nebudeme. Zprávy ti na MySpeedPuzzling budou chodit dál jako obvykle."
-        settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
+        headline: "Přestat posílat e-maily o tvých zprávách?"
+        text: "Zprávy a žádosti o konverzaci ti na MySpeedPuzzling chodí dál a ostatní e-maily zůstanou, jak jsou."
+        done: "Žádné další e-maily o tvých zprávách"
 
 # "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
 live_event_pill:
@@ -11523,15 +11525,12 @@ activity_digest:
     preferences_title: "Tvoje aktivita"
     preferences_description: "Tvoje složená puzzle, úroveň, úspěchy a oblíbení puzzleři – chodí v pondělí, a jen když máš nové časy. Po čtyřech týdnech bez skládání se jednou ozveme, víc ne."
     unsubscribe:
-        meta_title: "Odhlášení e-mailu o aktivitě"
         confirm_title: "Zastavit e-mail o aktivitě?"
-        confirm_text: "Jedno kliknutí níže a e-mail o aktivitě přestane chodit. Kdykoli ho můžeš znovu zapnout v nastavení e-mailů."
+        confirm_text: "Kdykoli ho můžeš znovu zapnout v nastavení e-mailů."
         confirm_button: "Ano, zastavit"
-        fewer_hint: "Chceš ho raději dostávat méně často?"
-        fewer_link: "Vyber si každé dva týdny nebo jednou měsíčně"
-        done_title: "Odběr je zrušený"
-        done_text: "E-mail o aktivitě už ti chodit nebude. Pokud ti bude chybět, zapni ho znovu v nastavení e-mailů."
-        back_home: "Zpět na MySpeedPuzzling"
+        fewer_link: "Raději každé dva týdny nebo měsíčně"
+        done_title: "Žádné další e-maily o aktivitě"
+        done_text: "Kdyby ti chyběly, zapni je znovu v nastavení e-mailů."
 
 my_activity:
     title:
@@ -11554,11 +11553,6 @@ my_activity:
         two_weeks: "Další dva týdny"
         month: "Další měsíc"
     numbers_label: "V číslech"
-    stat:
-        puzzles: "{0}puzzlí|{1}puzzle|[2,4]puzzle|[5,Inf[puzzlí"
-        pieces: "{0}dílků|{1}dílek|[2,4]dílky|[5,Inf[dílků"
-        time: "čas skládání"
-        streak: "dní v řadě"
     empty: "V tomto období nejsou žádné záznamy."
     empty_in_progress: "Zatím tu nic není – ještě je čas."
     add_time: "Přidat čas"
@@ -11671,6 +11665,9 @@ leaderboards:
         hidden_of_total: "⋯ další %number% z %total%|⋯ další %number% z %total%|⋯ dalších %number% z %total%"
     announce: "Zobrazena místa %from%–%to% z %total%"
     nothing_more: "Další řádky už nejsou"
+
+question:
+    failed: "Nepovedlo se to. Zkontroluj připojení a zkus to znovu."
 
 modal:
     load_failed: "Nepodařilo se to načíst. Zkontroluj připojení a zkus to znovu."
@@ -14137,11 +14134,9 @@ feature_request_emails:
     upvoted: "Jen ty, které jsem navrhl(a) nebo podpořil(a)"
     none: "Žádné"
     unsubscribe:
-        headline: "E-maily o návrzích funkcí"
-        text: "Už nechcete e-maily o dokončených a zamítnutých návrzích funkcí? Ostatní e-maily (o zprávách, o výsledcích, newsletter) zůstanou, jak jsou."
-        confirm_button: "Vypnout tyto e-maily"
-        done: "Hotovo – e-maily o návrzích funkcí už vám nepošleme, ani o vašich vlastních návrzích."
-        settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
+        headline: "Přestat posílat e-maily o návrzích funkcí?"
+        text: "Platí to i pro tvoje vlastní návrhy. Ostatní e-maily zůstanou, jak jsou."
+        done: "Žádné další e-maily o návrzích funkcí"
 puzzles_needing_improvement:
     title: "Puzzle k vylepšení"
     footer_link: "Pomozte vylepšit puzzle"
@@ -14370,11 +14365,9 @@ partner_finder:
         emails_label: "E-maily z hledání parťáků"
         emails_help: "E-mail, když s vámi někdo chce skládat přes váš inzerát v hledání parťáků. V upozorněních to uvidíte vždy."
         unsubscribe:
-            headline: "E-maily z hledání parťáků"
-            text: "Už nechcete e-maily, když s vámi někdo chce skládat? Žádosti dál uvidíte v upozorněních a ostatní e-maily zůstanou, jak jsou."
-            confirm_button: "Vypnout tyto e-maily"
-            done: "Hotovo - e-maily z hledání parťáků už vám nepošleme. Žádosti dál uvidíte v upozorněních."
-            settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
+            headline: "Přestat posílat e-maily z hledání parťáků?"
+            text: "Žádosti uvidíš dál v oznámeních a ostatní e-maily zůstanou, jak jsou."
+            done: "Žádné další e-maily z hledání parťáků"
 
 
     # Part D: gate.*
@@ -14462,11 +14455,9 @@ borrow_request:
         emails_label: "Poslat e-mail, když si někdo chce půjčit moje puzzle"
         emails_help: "Upozornění v MySpeedPuzzling dostanete vždy."
         unsubscribe:
-            headline: "E-maily o půjčování"
-            text: "Přestat posílat e-maily o tom, že si někdo chce půjčit puzzle z vaší sbírky? Žádosti uvidíte dál v upozorněních."
-            confirm_button: "Už neposílat"
-            done: "Hotovo. E-maily o žádostech o půjčení vám už posílat nebudeme."
-            settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
+            headline: "Přestat posílat e-maily o půjčování?"
+            text: "Žádosti uvidíš dál v oznámeních."
+            done: "Žádné další e-maily o půjčování"
     notification:
         requested: "{1}%player% si od vás chce půjčit puzzle.|[2,4]%player% si od vás chce půjčit %count% puzzle.|[0,Inf[%player% si od vás chce půjčit %count% puzzlí."
         requested_club: "{1}%player% si chce půjčit puzzle z kolekce %organization%.|[2,4]%player% si chce půjčit %count% puzzle z kolekce %organization%.|[0,Inf[%player% si chce půjčit %count% puzzlí z kolekce %organization%."
@@ -14573,11 +14564,9 @@ listing_request:
         emails_label: "Pošli mi e-mail, když si někdo řekne o puzzle z mého seznamu na prodej/výměnu"
         emails_help: "Upozornění v MySpeedPuzzling dostaneš vždy."
         unsubscribe:
-            headline: "E-maily o žádostech o puzzle na prodej/výměnu"
-            text: "Přestat posílat e-maily, když si někdo řekne o puzzle z tvého seznamu na prodej/výměnu? Žádosti dál uvidíš v upozorněních."
-            confirm_button: "Přestat posílat tyto e-maily"
-            done: "Hotovo. O žádostech o puzzle na prodej/výměnu ti už e-maily posílat nebudeme."
-            settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
+            headline: "Přestat posílat e-maily o prodeji a výměně?"
+            text: "Žádosti uvidíš dál v oznámeních."
+            done: "Žádné další e-maily o prodeji a výměně"
     notification:
         requested: "{1}%player% si říká o puzzle z tvého seznamu na prodej/výměnu.|[0,Inf[%player% si říká o %count% puzzle z tvého seznamu na prodej/výměnu."
         answered: "{0}%player% odpověděl(a) na tvou žádost - tentokrát ne.|]0,Inf[%player% odpověděl(a) na tvou žádost: ano u %count% z %total%."
@@ -16073,11 +16062,9 @@ data_import:
         emails_label: "E-maily o importu"
         emails_help: "E-mail, když se řádky z vašeho importu tabulky přidají do vašeho profilu. V oznámeních to uvidíte vždy."
     emails_unsubscribe:
-        headline: "E-maily o importu"
-        text: "Nechcete už dostávat e-mail, když je import vaší tabulky hotový? V oznámeních to uvidíte dál a ostatní e-maily zůstanou, jak jsou."
-        confirm_button: "Zastavit tyto e-maily"
-        done: "Hotovo - e-maily o importu už nedostanete. V oznámeních to uvidíte dál."
-        settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
+        headline: "Přestat posílat e-maily o importu?"
+        text: "Že je import hotový, uvidíš dál v oznámeních. Ostatní e-maily zůstanou, jak jsou."
+        done: "Žádné další e-maily o importu"
     notification:
         done: "Import souboru %file% je hotový."
         added: "{0}Nic se nepřidalo|{1}přidán 1 řádek|[2,4]přidány %count% řádky|[5,Inf[přidáno %count% řádků"
@@ -17049,6 +17036,8 @@ competition_toolkit:
             reload: "[0,1]Pro odhalení puzzle při startu znovu načti stránku.|]1,Inf[Pro odhalení puzzlí při startu znovu načti stránku."
             help: "[0,1]Zaškrtnuté = ostrý start - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Na vyzkoušení startu použij „Zkušební start“.|]1,Inf[Zaškrtnuté = ostrý start - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Na vyzkoušení startu použij „Zkušební start“."
             help_delayed: "[0,1]Zaškrtnuté = ostrý start - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstane skryté. Na vyzkoušení startu použij „Zkušební start“.|]1,Inf[Zaškrtnuté = ostrý start - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstanou skrytá. Na vyzkoušení startu použij „Zkušební start“."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Nezaškrtnuté = zkušební start - puzzle zůstane tajné. Pro ostrý start ho zaškrtni.|]1,Inf[Nezaškrtnuté = zkušební start - puzzle zůstanou tajná. Pro ostrý start ho zaškrtni."
         scope:
             everywhere: "všude na MySpeedPuzzling"
             name_everywhere: "jeho název všude, obrázek na této události"
@@ -18897,10 +18886,10 @@ participant_claim_invitation:
         none: "Doplň e-mailové adresy lidí v tabulce účastníků (sloupec E-mail) nebo ve svém souboru a pošli jim propojovací odkazy e-mailem."
         form_expired: "Stránka byla otevřená příliš dlouho – zkuste to prosím znovu."
     refuse:
-        headline: "Pozvánky pro tuto akci"
-        text: "Nechcete už dostávat e-maily s pozvánkou k propojení profilu s akcí %event%?"
+        headline: "Přestat posílat pozvánky pro tuto akci?"
+        text: "Jde o e-maily s pozvánkou k propojení profilu s akcí %event%."
         confirm: "Už mi neposílejte pozvánky"
-        done: "Hotovo – žádné další pozvánky pro %event% vám už nepošleme."
+        done: "Žádné další pozvánky pro tuto akci"
 participant_claim_link:
     page:
         title: "Propojte svůj profil MySpeedPuzzling"
@@ -24756,7 +24745,6 @@ online_venue:
         summary: "Další možnosti"
         other_event: "Jiná soutěž"
     partner_step:
-        next: "Dál"
         later: "Řeknu to pořadateli později"
     match:
         title: "Jsi to ty?"
@@ -26552,3 +26540,10 @@ puzzle_toggles:
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:
     to_site: "Přejít na MySpeedPuzzling"
+    to_home: "Přejít domů"
+    to_my_profile: "Přejít na můj profil"
+
+# The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
+emails_stop:
+    confirm: "Už je neposílat"
+    back_on: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."

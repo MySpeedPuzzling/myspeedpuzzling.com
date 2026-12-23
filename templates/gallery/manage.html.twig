@@ -27,7 +27,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% macro visibility_form(gallery_id, csrf, visibility, label, class, testid, reuse = false, ends_link = false) %}
-    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery_id}) }}" class="d-inline"{% if visibility == 'only_me' or ends_link %} data-turbo-confirm="{{ 'photo_wall.stop_confirm'|trans }}"{% endif %}>
+    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery_id}) }}" class="d-inline"{% if visibility == 'only_me' or ends_link %} data-turbo-confirm="{{ 'photo_wall.stop_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'photo_wall.stop'|trans }}"{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf }}">
         <input type="hidden" name="visibility" value="{{ visibility }}">
         {% if reuse %}<input type="hidden" name="reuseOldLink" value="1">{% endif %}
@@ -55,7 +55,7 @@
         <div class="card-body">
             {% if gallery.linkPaused() %}
                 <p class="mb-2">
-                    <span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>
+                    {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'me-1'}, with_context = false) }}
                     {{ 'photo_wall.paused_text'|trans }}
                 </p>
                 <div class="d-flex flex-wrap gap-2">
@@ -84,7 +84,7 @@
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_link', {token: gallery.shareToken}) }}" {% if is_web() %}data-turbo="false" {% endif %}data-testid="my-gallery-open">{{ 'photo_wall.open'|trans }}</a>
                     {{ _self.visibility_form(gallery.galleryId, csrf, 'only_me', 'photo_wall.stop'|trans, 'btn btn-outline-secondary btn-sm', 'my-gallery-stop') }}
-                    <form method="post" action="{{ path('gallery_reset_link', {galleryId: gallery.galleryId}) }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}">
+                    <form method="post" action="{{ path('gallery_reset_link', {galleryId: gallery.galleryId}) }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}" data-native-confirm-button="{{ 'photo_wall.reset'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="my-gallery-reset">{{ 'photo_wall.reset'|trans }}</button>
                     </form>
@@ -194,7 +194,7 @@
                                     <button type="submit" class="btn btn-sm btn-icon btn-light" aria-label="{{ 'gallery.manage.make_cover'|trans }}" title="{{ 'gallery.manage.make_cover'|trans }}" data-testid="my-gallery-make-cover"><i class="bi bi-star" aria-hidden="true"></i></button>
                                 </form>
                             {% endif %}
-                            <form method="post" action="{{ path('gallery_remove_item', {galleryId: gallery.galleryId, resultId: item.resultId}) }}" class="ms-auto" data-turbo-confirm="{{ 'gallery.manage.remove_confirm'|trans }}">
+                            <form method="post" action="{{ path('gallery_remove_item', {galleryId: gallery.galleryId, resultId: item.resultId}) }}" class="ms-auto" data-turbo-confirm="{{ 'gallery.manage.remove_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'gallery.manage.remove'|trans }}">
                                 <input type="hidden" name="_token" value="{{ csrf }}">
                                 <button type="submit" class="btn btn-sm btn-icon btn-light text-danger" aria-label="{{ 'gallery.manage.remove'|trans }}" title="{{ 'gallery.manage.remove'|trans }}" data-testid="my-gallery-remove"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             </form>
@@ -205,7 +205,7 @@
         </div>
     {% endif %}
 
-    <form method="post" action="{{ path('gallery_delete', {galleryId: gallery.galleryId}) }}" class="mt-4" data-turbo-confirm="{{ 'gallery.manage.delete_confirm'|trans }}">
+    <form method="post" action="{{ path('gallery_delete', {galleryId: gallery.galleryId}) }}" class="mt-4" data-turbo-confirm="{{ 'gallery.manage.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'gallery.manage.delete'|trans }}">
         <input type="hidden" name="_token" value="{{ csrf }}">
         <button type="submit" class="btn btn-link text-danger px-0" data-testid="my-gallery-delete"><i class="bi bi-trash me-1" aria-hidden="true"></i>{{ 'gallery.manage.delete'|trans }}</button>
     </form>

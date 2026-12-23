@@ -21,6 +21,12 @@
  *   TALK_EVENT on the card: joinTalk() asks by the same rule again and opens it as the button does - never a `stop`.
  * - **Video down** (video_reach.js: the page's video says it cannot reach the server, or there is no video): the
  *   microphone and the talk say "Video can't be reached" with Try again; the chat works on.
+ * - **The microphone refused** (the runtime's `micError`: the browser said no, or it could not be published): the line is
+ *   the failure with Try again alone, the button off - never "You can speak now". A voice the server opened meanwhile is
+ *   given back (one `stop` answered `done` per refusal, after a request on its way, again with a newer answer when it did
+ *   not get through - closeRefusedVoice()): nobody could hear it, yet it held a place and was listed to everybody. An
+ *   answer read before that is not believed about it (ownVoiceView()). Try again asks for it anew by the Microphone
+ *   button's rule - after a stop on its way, also while the cached answer still says "speaking" (micRetried()).
  * - **The chat** is a non-modal `<dialog>` (Android's Back closes `dialog[open]` first): lines as textContent only, at
  *   most MAX_TEXT characters with a counter, Delete on one's own, Report and "Hide this person" (this device only,
  *   HIDDEN_KEY) on the others'. A refusal says why; `too_soon` keeps the text. Once the venue read refuses the person
@@ -409,6 +415,19 @@ export function createLoungePanel({
     let busy = false;
     // "Join the talk" came while a request was on its way (busy): asked again the moment it is over (joinTalk())
     let talkWanted = false;
+    // The browser refused the microphone while the server had the voice open: this page gave the place back (a `stop`
+    // answered `done`, once per refusal - closeRefusedVoice()); Try again asks for it anew (micRetried()). A stop that
+    // failed is sent again with the next venue answer that still lists the voice, never on every draw
+    let refusedVoiceClosed = false;
+    let refusedStopFailedAt = null;
+    // When this page gave the voice back (the stop sent, then answered `done`): an answer read before it still says
+    // "speaking" - ownVoiceView() does not believe it (never "You can speak now", never a microphone, on it)
+    let voiceGivenBackAtMs = null;
+    // Try again was tapped: once a stop on its way is over, the place is asked for anew (micRetried())
+    let retryWanted = false;
+    // The place this page gave back is still owed: Try again asks for it once - not after the person's own Microphone
+    // or Hand, nor after a later refusal while they were not speaking
+    let reopenOwed = false;
     // F2: the view of the cameras, its page, the spotlight (a typed source reference), the tiles' elements by key, the
     // tiles handed to the video, "camera as it was" asked once per mount, the page's state (the puzzle picture)
     let tab = 'everyone';
@@ -541,8 +560,10 @@ export function createLoungePanel({
         const retry = make('button', 'btn btn-link btn-sm p-0 compete-lounge__retry', context.t('lounge_retry'));
         retry.type = 'button';
         retry.addEventListener('click', () => {
+            retryWanted = true;
             context.video?.()?.retryVideo?.();
             context.video?.()?.retryLoungeMicrophone?.();
+            micRetried();
         });
         // F2: the person's camera for the lounge, and one line about it (a host's stop, "as it was")
         const camera = make('button', 'btn btn-outline-primary btn-sm compete-lounge__camera');
@@ -756,7 +777,7 @@ export function createLoungePanel({
         }
 
         const lounge = answer?.lounge ?? null;
-        const view = voiceView(answer);
+        const view = ownVoiceView();
         const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         const showCamera = inside && ownCamera() === 'on';
         toldStale = inside && camerasAreStale();
@@ -843,7 +864,7 @@ export function createLoungePanel({
     // (or held: shown off). A request on its way (`busy`) does not count - it is over in a moment and joinTalk() waits
     const talkReady = () => {
         const lounge = answer?.lounge ?? null;
-        const view = voiceView(answer);
+        const view = ownVoiceView();
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
 
         return inside
@@ -871,7 +892,7 @@ export function createLoungePanel({
             return;
         }
 
-        if (voiceView(answer).state === 'speaking') {
+        if (ownVoiceView().state === 'speaking') {
             context.video?.()?.resumeLoungeMicrophone?.();
             draw();
 
@@ -885,18 +906,26 @@ export function createLoungePanel({
         if (talkWanted && !busy) {
             joinTalk();
         }
+
+        // A refused microphone's place, given back once the request on its way is over - and Try again's ask after it
+        closeRefusedVoice();
+        micRetried();
     };
     const micPressed = () => {
-        if (voiceView(answer).state === 'speaking' && micHeld()) {
+        if (ownVoiceView().state === 'speaking' && micHeld()) {
             context.video?.()?.resumeLoungeMicrophone?.();
             draw();
 
             return;
         }
 
-        voice(voiceView(answer).state === 'speaking' ? 'stop' : 'open');
+        reopenOwed = false;
+        voice(ownVoiceView().state === 'speaking' ? 'stop' : 'open');
     };
-    const handPressed = () => voice(voiceView(answer).state === 'in_line' ? 'stop' : 'hand');
+    const handPressed = () => {
+        reopenOwed = false;
+        voice(ownVoiceView().state === 'in_line' ? 'stop' : 'hand');
+    };
 
     // F2: the person's camera for the lounge - the server decides; `auto` = "camera as it was" (asked once, by itself)
     const camera = async (action, { auto = false } = {}) => {
@@ -1112,7 +1141,7 @@ export function createLoungePanel({
     const sendLine = async () => {
         const value = parts.text.value.trim();
 
-        if (value === '' || busy || voiceView(answer).state === 'off') {
+        if (value === '' || busy || ownVoiceView().state === 'off') {
             return;
         }
 
@@ -1272,9 +1301,12 @@ export function createLoungePanel({
         }
 
         const lounge = answer?.lounge ?? null;
-        const view = voiceView(answer);
+        const view = ownVoiceView();
         const video = videoState();
         const down = video !== 'ok';
+        // The browser refused the microphone (or it could not be published): nobody hears this page, whatever the
+        // server says - the line is the failure with Try again alone, the button never looks on
+        const micRefused = video === 'mic_refused';
 
         let line = '';
 
@@ -1286,6 +1318,9 @@ export function createLoungePanel({
             line = refusalText(view.reason);
         } else if (view.state === 'chat_only') {
             line = answer.me.roundVideo === true ? context.t('lounge_chat_only_here') : context.t('lounge_chat_only');
+        } else if (view.state === 'speaking' && micRefused) {
+            // Said by the video line (lounge_video_mic_refused) with Try again
+            line = '';
         } else if (view.state === 'speaking' && micHeld()) {
             line = context.t('lounge_mic_held');
         } else if (view.state === 'speaking') {
@@ -1310,7 +1345,7 @@ export function createLoungePanel({
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
-        const micOn = view.state === 'speaking' && !micHeld();
+        const micOn = view.state === 'speaking' && !micHeld() && !micRefused;
         const micIcon = element.ownerDocument.createElement('i');
         micIcon.className = `bi ${micOn ? 'bi-mic-fill' : 'bi-mic-mute'} me-1`;
         micIcon.setAttribute('aria-hidden', 'true');
@@ -1391,6 +1426,7 @@ export function createLoungePanel({
                 // A host in the table's room: "A moderator is here" also before the venue read says so
                 moderatorHere: (status.tableModerators ?? 0) > 0,
                 moving: movingToTable,
+                micRefused,
             });
             tables.element.hidden = !tablesShown;
         }
@@ -1405,12 +1441,98 @@ export function createLoungePanel({
         drawTiles(inside && !down);
 
         syncVideo();
+
+        if (!micRefused) {
+            // The refusal is over (Try again, the held microphone's tap): a new one gives the place back again
+            refusedVoiceClosed = false;
+            refusedStopFailedAt = null;
+        } else if (refusedVoiceToClose()) {
+            // After this draw (voice requests draw too); a request on its way: talkAfterBusy() asks again
+            Promise.resolve().then(() => closeRefusedVoice());
+        }
+    };
+
+    // The server holds the voice open (a place of MAX_OPEN, listed to everybody) while this page has no microphone to
+    // publish (the hall's: a table's microphone is the page's own): the place goes back
+    const refusedVoiceToClose = () => parts !== null
+        && !refusedVoiceClosed
+        && videoState() === 'mic_refused'
+        && ownVoiceView().state === 'speaking'
+        && tableOfVideo() === null
+        && (refusedStopFailedAt === null || refusedStopFailedAt !== answerAsOfMs);
+
+    // One `stop` per refusal, never a loop: handled once the server answered `done`; while another request is on its way
+    // it waits (talkAfterBusy()), a failed one is sent again with a newer venue answer
+    const closeRefusedVoice = async () => {
+        if (busy || !refusedVoiceToClose()) {
+            return;
+        }
+
+        busy = true;
+        voiceGivenBackAtMs = now();
+        reopenOwed = true;
+        draw();
+        const read = await context.api.loungeVoice({ action: 'stop' });
+        busy = false;
+
+        if (parts === null) {
+            return;
+        }
+
+        const done = read?.kind === 'ok' && read.data?.done !== false;
+        refusedVoiceClosed = done;
+        refusedStopFailedAt = done ? null : answerAsOfMs;
+        // Answered: only an answer read from now on knows it; not through: the voice is still open
+        voiceGivenBackAtMs = done ? now() : null;
+        reopenOwed = done;
+        askVenue();
+        draw();
+        talkAfterBusy();
+    };
+
+    // "Try again" after a refused microphone (the runtime forgot the refusal): the voice this page gave back - its stop
+    // answered, or still on its way: then right after it (talkAfterBusy()) - is asked for again by the Microphone
+    // button's own rule, free = `open`, also while the cached answer still says "speaking"; Hands only or a line: the
+    // person raises a hand. A voice still open on the server needs nothing: the runtime asks the browser again
+    const micRetried = () => {
+        if (!retryWanted || parts === null) {
+            return;
+        }
+
+        if (busy) {
+            draw();
+
+            return;
+        }
+
+        retryWanted = false;
+        const owed = reopenOwed;
+        reopenOwed = false;
+
+        if (owed && talkReady()) {
+            voice('open');
+
+            return;
+        }
+
+        draw();
+    };
+
+    // The person's voice by the answer - unless this page gave it back after that answer was read (closeRefusedVoice())
+    const ownVoiceView = () => {
+        const view = voiceView(answer);
+
+        if (view.state === 'speaking' && voiceGivenBackAtMs !== null && (answerAsOfMs === null || answerAsOfMs <= voiceGivenBackAtMs)) {
+            return { state: answer?.lounge?.handsForced ? 'forced' : 'free' };
+        }
+
+        return view;
     };
 
     // Nothing is sure to tell this page that a camera lapsed (its page silent for long) or that its own one did: while any
     // camera may be shown here, or its own camera or microphone is on, the answer is read again now and then
     const checkAnswer = () => {
-        const shows = ownCamera() === 'on' || voiceView(answer).state === 'speaking'
+        const shows = ownCamera() === 'on' || ownVoiceView().state === 'speaking'
             || (answer?.lounge?.cameras ?? []).length > 0 || (answer?.wall ?? []).length > 0;
 
         if (shows && wantedSinceMs === null && answerAsOfMs !== null && now() - answerAsOfMs >= checkAfterMs) {
@@ -1433,7 +1555,7 @@ export function createLoungePanel({
             return;
         }
 
-        const view = voiceView(answer);
+        const view = ownVoiceView();
         const lounge = answer?.lounge ?? null;
         const before = shownTiles;
         confirmCameras();
@@ -1690,6 +1812,11 @@ export function createLoungePanel({
             said = '';
             busy = false;
             talkWanted = false;
+            refusedVoiceClosed = false;
+            refusedStopFailedAt = null;
+            voiceGivenBackAtMs = null;
+            retryWanted = false;
+            reopenOwed = false;
             tab = 'everyone';
             page = 0;
             spotlight = null;

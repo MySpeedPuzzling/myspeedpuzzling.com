@@ -268,52 +268,24 @@
                 {# Context-specific badges #}
                 {% if page_context == 'lend-borrow-lent' %}
                     <div class="mt-1">
-                        <span class="badge bg-purple">
-                            <i class="bi bi-person me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName}) }}
-                        </span>
-                        <span class="badge bg-light text-dark">
-                            {{ own_icon('cal', 'line', 'bi me-1') }}{{ item.lentAt|format_date }}
-                        </span>
+                        {{ include('_label.html.twig', {kind: 'lent', label: 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName})}, with_context = false) }}
+                        <span class="small text-muted">{{ item.lentAt|format_date }}</span>
                     </div>
                 {% elseif page_context == 'lend-borrow-borrowed' %}
                     <div class="mt-1">
-                        <span class="badge bg-info">
-                            <i class="bi bi-person me-1"></i>{{ 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName}) }}
-                        </span>
-                        <span class="badge bg-light text-dark">
-                            {{ own_icon('cal', 'line', 'bi me-1') }}{{ item.lentAt|format_date }}
-                        </span>
+                        {{ include('_label.html.twig', {kind: 'borrowed', label: 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName})}, with_context = false) }}
+                        <span class="small text-muted">{{ item.lentAt|format_date }}</span>
                     </div>
                 {% elseif page_context == 'sell-swap' %}
                     <div class="mt-1">
                         {% if item.reserved %}
-                            <span class="badge bg-dark text-light">{{ 'sell_swap_list.reserved'|trans }}</span>
+                            {{ include('_label.html.twig', {kind: 'reserved'}, with_context = false) }}
                         {% endif %}
-                        {% if item.listingType.value == 'swap' %}
-                            <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                        {% elseif item.listingType.value == 'sell' %}
-                            <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                        {% elseif item.listingType.value == 'free' %}
-                            <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                        {% else %}
-                            <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                        {% endif %}
+                        {{ include('_label.html.twig', {kind: item.listingType.value}, with_context = false) }}
                         {% if item.price %}
-                            <span class="badge bg-warning text-dark">{{ item.price }} {{ settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : '') }}</span>
+                            {{ include('_label.html.twig', {label: item.price ~ ' ' ~ (settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : ''))}, with_context = false) }}
                         {% endif %}
-                        <span class="badge bg-secondary">
-                            {% if item.condition.value == 'new' %}
-                                {{ 'sell_swap_list.condition.new'|trans }}
-                            {% elseif item.condition.value == 'like_new' %}
-                                {{ 'sell_swap_list.condition.like_new'|trans }}
-                            {% elseif item.condition.value == 'normal' %}
-                                {{ 'sell_swap_list.condition.normal'|trans }}
-                            {% elseif item.condition.value == 'not_so_good' %}
-                                {{ 'sell_swap_list.condition.not_so_good'|trans }}
-                            {% else %}
-                                {{ 'sell_swap_list.condition.missing_pieces'|trans }}
-                            {% endif %}
-                        </span>
+                        {{ include('_label.html.twig', {kind: 'condition', label: ('sell_swap_list.condition.' ~ item.condition.value)|trans}, with_context = false) }}
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
                             <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
                                 {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.on_marketplace'|trans }}
@@ -352,34 +324,21 @@
                 {# Lent badge: show everywhere except lend-borrow-lent page #}
                 {% if isLent and page_context != 'lend-borrow-lent' and not club_lends %}
                     <div class="mt-1">
-                        <span class="badge bg-purple">
-                            <i class="bi bi-box-arrow-up-right me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': puzzle_statuses.lentToNames[item.puzzleId] ?? ''}) }}
-                        </span>
+                        {{ include('_label.html.twig', {kind: 'lent', label: 'lend_borrow.lent_to'|trans({'%name%': puzzle_statuses.lentToNames[item.puzzleId] ?? ''})}, with_context = false) }}
                     </div>
                 {% endif %}
 
                 {# Borrowed badge: show everywhere except lend-borrow-borrowed page #}
                 {% if isBorrowed and page_context != 'lend-borrow-borrowed' %}
                     <div class="mt-1">
-                        <span class="badge bg-purple">
-                            <i class="bi bi-box-arrow-in-left me-1"></i>{{ 'lend_borrow.borrowed_from'|trans({'%name%': puzzle_statuses.borrowedFromNames[item.puzzleId] ?? ''}) }}
-                        </span>
+                        {{ include('_label.html.twig', {kind: 'borrowed', label: 'lend_borrow.borrowed_from'|trans({'%name%': puzzle_statuses.borrowedFromNames[item.puzzleId] ?? ''})}, with_context = false) }}
                     </div>
                 {% endif %}
 
                 {# Sell/Swap badge: show listing type everywhere except sell-swap page (which shows full details) #}
                 {% if isForSaleSwap and page_context != 'sell-swap' %}
                     <div class="mt-1">
-                        {% set listingType = puzzle_statuses.sellSwapTypes[item.puzzleId] ?? '' %}
-                        {% if listingType == 'swap' %}
-                            <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                        {% elseif listingType == 'sell' %}
-                            <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                        {% elseif listingType == 'free' %}
-                            <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                        {% else %}
-                            <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                        {% endif %}
+                        {{ include('_label.html.twig', {kind: puzzle_statuses.sellSwapTypes[item.puzzleId] ?? 'both'}, with_context = false) }}
                     </div>
                 {% endif %}
 
@@ -387,9 +346,7 @@
                    the heart on the picture says it #}
                 {% if isOnWishlist and page_context != 'wishlist' and not (list_type is not null and list_type.countsAsWished) and not (isOwnProfile and mark_statuses.isSolved(item.puzzleId) == false) %}
                     <div class="mt-1">
-                        <span class="badge bg-danger">
-                            {{ own_icon('wish', 'line', 'bi me-1 own-icon--solid') }}{{ 'wish_list.on_wishlist'|trans }}
-                        </span>
+                        {{ include('_label.html.twig', {kind: 'wishlist', label: 'wish_list.on_wishlist'|trans, attributes: {'data-testid': 'library-row-wish'}}, with_context = false) }}
                     </div>
                 {% endif %}
 

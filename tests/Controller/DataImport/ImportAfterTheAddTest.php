@@ -232,7 +232,7 @@ final class ImportAfterTheAddTest extends WebTestCase
         self::assertStringContainsString('btn-primary', (string) $card->filter('[data-testid="data-import-button"]')->attr('class'));
         // One button a card - and no badge, no size, no date line
         self::assertCount(1, $card->filter('a.btn, button'));
-        self::assertCount(0, $card->filter('.badge'));
+        self::assertCount(0, $card->filter('.badge, .label-pill'));
         // The import waits for the player: its card carries the filled button, the page's own is quiet
         self::assertStringContainsString('btn-outline-primary', (string) $this->browser->getCrawler()->filter('[data-testid="import-a-spreadsheet"]')->attr('class'));
         $one = $this->statements('/en/import');

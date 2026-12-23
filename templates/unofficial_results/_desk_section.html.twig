@@ -13,7 +13,8 @@
         {%- if unofficial.days == 0 -%}
             {{ 'unofficial_results.desk.window_off'|trans }}
         {%- elseif unofficial.closesAt is not null -%}
-            {{ 'unofficial_results.desk.window_open'|trans({'%date%': unofficial.closesAt|format_datetime('medium', 'short')}) }}
+            {#- In the round's own zone, named, as the send-your-time page says it (zoned_datetime()) -#}
+            {{ 'unofficial_results.desk.window_open'|trans({'%date%': zoned_datetime(unofficial.closesAt, unofficial.timezone, unofficial.timezoneAssumed)}) }}
         {%- else -%}
             {{ 'unofficial_results.desk.window_closed'|trans({'%days%': unofficial.days}) }}
         {%- endif -%}

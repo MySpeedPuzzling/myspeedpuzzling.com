@@ -8,7 +8,8 @@ use DateTimeImmutable;
 
 /**
  * The results desk's "Unofficial results" section of an online round (venue-parts.md §5): its rows, who a host may add
- * one for from the list, the round's days for sending in and when they end (null = not taking any now)
+ * one for from the list, the round's days for sending in and when they end (null = not taking any now), in the round's
+ * own time zone (`timezoneAssumed`: RoundTimezone::isAssumed() - zoned_datetime() says so)
  */
 readonly final class UnofficialResultsDesk
 {
@@ -22,6 +23,8 @@ readonly final class UnofficialResultsDesk
         public int $days,
         public null|DateTimeImmutable $closesAt,
         public int $namesAllowed,
+        public string $timezone,
+        public bool $timezoneAssumed,
     ) {
     }
 

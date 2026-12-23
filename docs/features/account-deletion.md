@@ -59,7 +59,9 @@ spelled out on the public pages (keep this list honest when changing `DeletePlay
 - database backups (7 days) and Loki logs (30 days), Sentry events (Sentry's retention).
 
 Expired / invalid links get their own outcome page ("nothing has been deleted,
-request a new link from your profile settings").
+request a new link from your profile settings"). A link that was used already says only that nothing was deleted *just
+now*: its account may be gone. All of these pages, the other-account question and the goodbye page are pages that say
+one thing (`_one_thing.html.twig`); going on with another account's deletion is its quiet red form.
 
 ## Why the link does not delete on GET
 

@@ -714,9 +714,11 @@ final class DraftCanaryTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
         OnlineVenueScene::addTeamRound($connection, self::getContainer()->get(MessageBusInterface::class), 'Secret pairs');
-        // Its question about partners is on the form while it is public - else no canary
-        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        // Its question about partners (the server's answer to the check-in step) names the round while it is public - else no canary
+        $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, ['_token' => 'csrf-token', 'act' => 'check_in', 'event' => OnlineVenueScene::COMPETITION, 'name' => 'Nova Newcomer', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertStringContainsString('Secret pairs', (string) $browser->getResponse()->getContent());
+        $browser->getCookieJar()->clear();
         $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
         $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineVenueScene::SOLO]);
         $connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 3000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
@@ -730,6 +732,14 @@ final class DraftCanaryTest extends WebTestCase
         $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, ['_token' => 'csrf-token', 'action' => 'check_in', 'event' => OnlineVenueScene::COMPETITION, 'name' => 'Arthur Anonymous', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('Secret pairs', (string) $browser->getResponse()->getContent());
+        // ... nor the partner step's answer, nor a new name (the one the public event asked about its pairs above)
+        foreach ([['name' => 'Nova Newcomer'], ['name' => 'Nova Newcomer', 'partner_step' => '1', 'teams_later' => '1']] as $extra) {
+            $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, $extra + ['_token' => 'csrf-token', 'act' => 'check_in', 'event' => OnlineVenueScene::COMPETITION, 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
+            self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+            self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+            self::assertStringNotContainsString('Secret pairs', (string) $browser->getResponse()->getContent());
+        }
 
         // Later: not as the next date either
         $connection->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);

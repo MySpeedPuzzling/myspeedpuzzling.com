@@ -55,7 +55,7 @@
                     <div class="fw-medium">
                         {{ 'membership.voucher.free_months'|trans({'%count%': period.months}) }}
                         {% if period.hasStarted(now) %}
-                            <span class="badge bg-success ms-1">{{ 'membership.voucher.running_now'|trans }}</span>
+                            {{ include('_label.html.twig', {kind: 'done', label: 'membership.voucher.running_now'|trans, class: 'ms-1'}, with_context = false) }}
                         {% endif %}
                     </div>
                     <div class="small text-muted">

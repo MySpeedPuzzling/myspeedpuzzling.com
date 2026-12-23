@@ -107,9 +107,7 @@
                         {% elseif attempt.isUnfinished %}
                             {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds}) }}
                         {% else %}
-                            <span class="badge rounded-pill bg-secondary text-dark">
-                                {{ own_icon('relax', 'line', 'bi') }} {{ 'badge.relax'|trans }}
-                            </span>
+                            {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
                         {% endif %}
 
                         {% if attempt.isEditableBy(viewer_id) and not edit_in_footer %}

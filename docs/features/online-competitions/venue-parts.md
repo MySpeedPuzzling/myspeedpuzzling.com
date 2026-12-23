@@ -1710,7 +1710,15 @@ out.
   `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
   and the place in line; "Hear the talk" (the device's one `hearTalk` key, below); video down (`video_reach.js`
   unreachable, no video, the microphone refused, no room on this device) = voices off with Try again where it helps,
-  the chat goes on. The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
+  the chat goes on. **The microphone refused while the server opened the voice** (2026-12-23, found on the sandbox: the
+  line said "You can speak now" under a solid "Turn microphone off" beside "could not be opened"): the line is the failure
+  with Try again alone, the button off (`aria-pressed=false`, outline; a table's microphone too), and the page gives
+  the place back - one `stop` per refusal, counted once answered `done` (after a request on its way; one that did not
+  get through goes again with a newer venue answer - `closeRefusedVoice()`), so no voice that nobody can hear holds one of the 12
+  and is listed to everybody; an answer read before the stop's answer is not believed about the voice (`ownVoiceView()`:
+  no "You can speak now", no microphone on it). Try again forgets the refusal and asks `open` again by the Microphone
+  button's rule - right after a stop on its way, also while the cached answer still says speaking (`micRetried()`:
+  free = open, Hands only = a hand). The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
   from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
   not named there is not drawn and its name asked for), own line Delete, others' Report and "Hide this person" (this
   device, `msp:compete:lounge-hidden`) and, for the link's own signed-in player and a writer with an account (`account`
@@ -2431,7 +2439,8 @@ seen on the same page; a signed-in player also gets a notification.
   blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`: nothing of the profile; a
   host's row keeps the organiser's name like `OfficialEntrantsView`, a row the player sent shows "Hidden Puzzler"),
   drafts: the round page's own rule. Photo and note are hosts only.
-- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window,
+- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window
+  (its end in the round's own zone, named - `zoned_datetime()`, as the send-your-time page says it; 2026-12-23),
   every row (waiting first) with source, "not on the list", the photo (presigned 15 min), the note, Accept / Refuse /
   Correct / Remove, and Add (from the list = people of the round without a result, or a typed name). Rounds with online
   timing only.
@@ -3157,6 +3166,35 @@ before the event, which works today.
 > Since A1 (venue.md "As built: A1, the venue door", 2026-12-22) the questions are the check-in's own partner step - no
 > folds, and one big "I'll tell the organiser later" (`teams_later`, every round later) instead of the per-round "I don't
 > know yet" box (the server still reads `teams[x][later]`). The rest below holds.
+
+> **The partner step asks only who plays in a pair** (2026-12-23, branch `venue-partner-step-only-for-pairs`; a guest walk
+> on the sandbox: somebody on the list for Solo only was asked "Who is your partner?" for the Pairs round). The step is
+> no longer the page's own: the check-in step's button ("Check in" - "Next" is gone) sends the form, and the server
+> answers with the step only when it has something to ask. `CheckInToVenue::$askPartnersIn` = the event's pair/team rounds
+> still to come; the handler decides the own name as ever and, before any write, throws `VenuePartnersAsked` with the
+> rounds to ask (`askPartnersFirst()`): whoever is in by their own place (the one free exact name, a signed-in player on the
+> list, "Yes, I'm …") only for the rounds they are entered in **without a full pair or team** (`VenueTeamPlanner::
+> roundsToAsk()`: alone, or a team with a free place; an open-size team: alone; or a pair only another guest's form made -
+> their own word stands above a form) - Solo only, or in the organiser's full pair = straight in; everybody else (a new name, a name a host decides about, "I'm playing instead of …") for every round, as before, so
+> the question tells them nothing. A name the door turns away (list only) is refused at once, nobody asks it a partner.
+> The page (422) shows only those rounds, the check-in step's fields hidden and kept; its POST (`partner_step=1`, `match`
+> along after "Is this you?") is the whole check-in. Turnstile's token is used up by then: `VenuePartnerStepPass` (cache,
+> 10 min, the form's secret + event + person + "instead of") spares that answer the second robot check and the door's
+> count **once** - taken by the POST that gets past the cheap checks (CSRF, name, an unanswered round), gone whatever it
+> comes to, never renewed; another name, another "instead of", too late, used or the cache down = checked in full like the
+> first step. **The robot check's widget stays with the form** (under the partner step, outside both steps), so nobody
+> honest is stuck without a pass; the step's buttons wait for it only when no pass was just left (`data-venue-pass-held`,
+> forgotten once a tap went out). A refusal keeps the typed partners: the partner step again (`form` errors on it), or -
+> for a refusal about the check-in step's own fields (name, passcode, event, match) - that step first with the partner
+> step's answers along out of sight, its POST the whole check-in. The handler checks the passcode again either way. "I'll
+> tell the organiser later" answers only the asked rounds; a pairs-only event wants one answer among them. Back (the
+> event's name) shows the check-in step; its next POST is a check-in step's own again (`partner_step` left out), the typed
+> partners along with `partners_back` only to be filled in again on the partner step the server may answer with - never
+> taken as an answer. A page from before (with `teams` fields, no `partners_back`) is taken as answered. Accepted: a listed Solo-only person can no longer add themselves to an open Pairs
+> round at the door (a host can). Tests: `OnlineVenueTeamsPagesTest::testOnlyWhoPlaysInAPairRoundIsAskedAndOnlyAboutThatRound`,
+> `testThePartnerStepsPassIsForOneAnswerOfExactlyWhatWasAsked`, `testARefusedPasscodeOnThePartnerStepKeepsThePartners`,
+> `testASignedInPlayerIsAskedOnlyAboutTheirOwnPairRound`, `VenueDoorScriptTest` (the step as the server's answer, its
+> Back, the widget under it), the Draft / Blocklist / HtmlEscaping canaries.
 
 **The form.** `online_venue/_teams_question.html.twig`: one folded `<details>` for each pair and team round that has not
 started ("Who is your partner?" + the round's name), open after an error. The fields are the join page's own, taken out of

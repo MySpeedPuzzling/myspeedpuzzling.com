@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineJoinRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
+use SpeedPuzzling\Web\Exceptions\VenuePartnersAsked;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
@@ -97,6 +98,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    keeps the person at the door**: whoever has a place here (on the list, or a round that takes them alone) is in at
  *    once, and a host answers for that round later (`partnersToConfirm`, ConfirmVenuePartners). Only an event whose rounds
  *    open by link are for pairs and teams takes a new person together with a partner - without a clear one they wait.
+ *    The page asks about the partners only after this decision (askPartnersFirst(), VenuePartnersAsked): whoever is in
+ *    by their own place only for the pair/team rounds they play in without a full pair or team, everybody else for all.
  * In = a personal link (given when missing), `checkedInAt` set (after any join - register() empties it) and the record
  * `admitted`. A request = the record `pending` with the waiting browser's secret. A guest's name waits once at the event
  * (the same browser gets its request back, another one `name_waiting` - after NAME_HELD_FOR_SECONDS it takes the old
@@ -226,6 +229,7 @@ readonly final class CheckInToVenueHandler
             }
 
             $replaced = $insteadOfMatches->single();
+            $this->askPartnersFirst($message, null);
 
             return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now, $insteadOf, $replaced?->participantId);
         }
@@ -247,9 +251,12 @@ readonly final class CheckInToVenueHandler
                     || $this->requestRepository->wasLastTakenBack($participant->id->toString())
                     || $this->getVenueReplacement->isReplaced($participant->id->toString())
                 ) {
+                    $this->askPartnersFirst($message, null);
+
                     return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
                 }
 
+                $this->askPartnersFirst($message, $participant);
                 $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now, $newPeopleLeft);
 
                 // Their account is the proof they hold this row's link (CompetitionSelfJoin::handOwnLink()'s rule)
@@ -286,6 +293,7 @@ readonly final class CheckInToVenueHandler
 
                 // Read again under the lock: somebody else may have taken it since the matcher looked
                 if ($participant->player === null && $participant->checkedInAt === null && $participant->isGoing()) {
+                    $this->askPartnersFirst($message, $participant);
                     $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now, $newPeopleLeft);
                     $this->giveTheRoundsOfANewPerson($participant, $typedName, $now);
 
@@ -295,6 +303,8 @@ readonly final class CheckInToVenueHandler
         }
 
         if ($matches->isEmpty() === false) {
+            $this->askPartnersFirst($message, null);
+
             return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $matches->single()?->participantId, $now);
         }
 
@@ -305,9 +315,12 @@ readonly final class CheckInToVenueHandler
         }
 
         if ($policy->who === VenueDoorWho::ListAndAsked) {
+            $this->askPartnersFirst($message, null);
+
             return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
         }
 
+        $this->askPartnersFirst($message, null);
         $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $newPeopleLeft);
         $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== [], clientIp: $message->clientIp);
 
@@ -367,6 +380,8 @@ readonly final class CheckInToVenueHandler
             $chosen = $offer->offers($message->match);
 
             if ($chosen === null) {
+                $this->askPartnersFirst($message, null);
+
                 return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $offer->matched($message->match), $now);
             }
 
@@ -382,9 +397,12 @@ readonly final class CheckInToVenueHandler
                 || $this->requestRepository->wasLastTakenBack($participant->id->toString())
                 || $this->getVenueReplacement->isReplaced($participant->id->toString())
             ) {
+                $this->askPartnersFirst($message, null);
+
                 return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
             }
 
+            $this->askPartnersFirst($message, $participant);
             $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now, $newPeopleLeft);
             $this->participantLinks->link($participant, $player, ParticipantLinkMethod::VenueMatch, $player, $now);
             // Their account holds this row's link from now on: the next check-in knows them (step 3)
@@ -399,6 +417,7 @@ readonly final class CheckInToVenueHandler
             return null;
         }
 
+        $this->askPartnersFirst($message, null);
         $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $newPeopleLeft);
         $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== [], clientIp: $message->clientIp);
 
@@ -407,6 +426,28 @@ readonly final class CheckInToVenueHandler
         }
 
         return $this->admit($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $joined, $now, created: true);
+    }
+
+    /**
+     * "Who is your partner?" before anything is written (venue.md "As built: A1", "The partner step asks only who plays
+     * in a pair"): the page sends the rounds it has not asked about yet. Somebody the door lets in at once by their place
+     * ($own) is asked only for the pair and team rounds they play in without a full pair or team
+     * (VenueTeamPlanner::roundsToAsk()) - a Solo-only person goes straight in. Everybody else - a new name, a request for
+     * a host, "instead of" - is asked for every one of them, as before: the door must not tell them apart by the question.
+     *
+     * @throws VenuePartnersAsked
+     */
+    private function askPartnersFirst(CheckInToVenue $message, null|CompetitionParticipant $own): void
+    {
+        if ($message->askPartnersIn === []) {
+            return;
+        }
+
+        $asked = $own === null ? array_map(strtolower(...), $message->askPartnersIn) : $this->teamPlanner->roundsToAsk($own, $message->askPartnersIn);
+
+        if ($asked !== []) {
+            throw new VenuePartnersAsked($asked);
+        }
     }
 
     /**

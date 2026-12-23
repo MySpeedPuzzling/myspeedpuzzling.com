@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimInvitationsRefusalUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as Cup;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,6 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ParticipantClaimInvitationsControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string EVENT = Cup::COMPETITION_RESULTS_CUP;
     private const string ENDPOINT = '/en/participants-sheet-api/' . self::EVENT . '/claim-invitations';
 
@@ -101,6 +104,7 @@ final class ParticipantClaimInvitationsControllerTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
         self::assertStringContainsString('Results Cup', $page->text());
         self::assertCount(1, $page->filter('[data-testid="claim-invitations-refuse-form"]'));
+        self::assertSaysOneThing($page, null, 'Stop the invitations for this event?', $url);
         self::assertNull($this->refusedAt(Cup::PARTICIPANT_BEN));
 
         // The mail client's RFC 8058 one-click POST: a plain 200
@@ -112,7 +116,7 @@ final class ParticipantClaimInvitationsControllerTest extends WebTestCase
         $this->browser->request('POST', $url);
         self::assertResponseRedirects($url, Response::HTTP_SEE_OTHER);
         $page = $this->browser->followRedirect();
-        self::assertCount(1, $page->filter('[data-testid="claim-invitations-refused"]'));
+        self::assertSaysOneThing($page, 'claim-invitations-refused', 'No more invitations for this event', '/');
     }
 
     private function email(string $participantId, string $email): void

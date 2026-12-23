@@ -1,0 +1,15 @@
+{#
+    The site's own question before something is done (assets/question.js fills it and opens it) - on the web only, the apps
+    keep the system's box. Once per page, from base.html.twig.
+#}
+<dialog id="question" class="question" role="alertdialog" aria-labelledby="question-title" aria-describedby="question-text">
+    <div class="question-card">
+        <h2 class="question-title" id="question-title" data-question-title></h2>
+        <p class="question-text" id="question-text" data-question-text></p>
+        <p class="question-failed" role="alert" data-question-failed hidden>{{ 'question.failed'|trans }}</p>
+        <div class="question-buttons">
+            <button type="button" class="btn btn-outline-secondary question-no" data-question-no="{{ 'forms.cancel'|trans }}" data-question-close="{{ 'forms.close'|trans }}">{{ 'forms.cancel'|trans }}</button>
+            <button type="button" class="btn btn-primary question-yes" data-question-yes></button>
+        </div>
+    </div>
+</dialog>

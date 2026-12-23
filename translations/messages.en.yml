@@ -599,6 +599,14 @@ forms:
     update: "Update"
     yes: "Yes"
     max_characters: "Max 500 characters"
+    mark:
+        optional: "optional"
+        fill_in: "Please fill in"
+        all_optional: "You can leave anything empty"
+    end:
+        missing: "One thing is missing.|%count% things are missing."
+        check: "One field needs another look.|%count% fields need another look."
+        go_to_first: "Go there|Go to the first one"
     required_field: "This field is required!"
     empty_group_error: "You cannot create a group with yourself only, that's not group assembling :-)"
     empty_group_player: "One of the puzzlers is empty - fill in their name or code, or remove them."
@@ -4746,7 +4754,6 @@ sell_swap_list:
         removed: "Puzzle was removed from your sell/swap list."
         login_required: "You must be logged in to manage your sell/swap list."
         validation_error: "Please fix the errors and try again."
-    reserved: "RESERVED"
     reserved.success: "Listing was marked as reserved."
     reservation_removed.success: "Puzzle is no longer reserved and is available again."
     listing_unavailable: "This listing is no longer available — it may have already been sold, swapped or removed."
@@ -8102,17 +8109,17 @@ auth:
     verify_email:
         success:
             headline: "Email address confirmed"
-            message: "Thank you — your email address is confirmed."
+            message: "Thank you, that's all we needed."
         expired:
             headline: "This link has expired"
-            message: "Confirmation links are valid for 24 hours. Sign in and send yourself a new one from your settings."
+            message: "Sign in and send yourself a new one from your settings."
+            note: "Confirmation links work for 24 hours."
         invalid:
             headline: "This link does not work"
-            message: "It may already have been used, or the address on the account has changed since it was sent. Sign in and send yourself a new one from your settings."
+            message: "It may already have been used, or the address on the account has changed. Sign in and send yourself a new one from your settings."
         failed:
             headline: "Something went wrong"
             message: "We could not confirm your email address. Please try again in a moment."
-        to_profile: "Go to my profile"
         resend_sent: "Confirmation email sent. Check your inbox — and your spam folder."
         resend_too_many: "We just sent one. Please wait a few minutes before asking for another."
         resend_failed: "We could not send the confirmation email. Please try again in a moment."
@@ -8132,10 +8139,11 @@ auth:
         done: "Your new password is saved and you're signed in."
         expired:
             headline: "This reset link has expired"
-            message: "Reset links are valid for one hour. Ask for a new one and use it right away."
+            message: "Ask for a new one and use it right away."
+            note: "Reset links work for one hour."
         invalid:
             headline: "This reset link does not work"
-            message: "It may already have been used, or a newer reset link replaced it. Ask for a new one below."
+            message: "It may already have been used, or a newer link replaced it."
         just_get_in: "Just want to get in?"
         get_link_instead: "Get a sign-in code instead"
         submitting: "Saving…"
@@ -8235,15 +8243,14 @@ newsletter:
         too_many_attempts: "Too many attempts, please try again later."
         turned_on: "The monthly news e-mail is on. Thanks!"
     check_inbox:
-        headline: "One more step — check your inbox"
-        sent: "We've just sent you a confirmation e-mail. Click the link inside and the newsletter is yours."
-        spam_hint: "Nothing there? Give it a minute — and maybe peek into the spam folder, just in case."
-        expires: "The confirmation link is valid for %hours% hours."
+        headline: "One more step: check your inbox"
+        sent: "Click the link in the e-mail we've just sent you and the newsletter is yours."
+        hint: "Nothing there? Give it a minute and look into the spam folder. The link works for %hours% hours."
         cta_homepage: "Explore MySpeedPuzzling"
     confirm:
         headline: "You're in! 🧩"
-        text: "Your subscription is confirmed. The next MySpeedPuzzling newsletter will land right in your inbox."
-        register_pitch: "Want more than news? Create a free account to track your solving times, build your puzzle collection and compare with puzzlers worldwide."
+        text: "The next MySpeedPuzzling newsletter will land right in your inbox."
+        register_pitch: "With a free account you can also track your solving times and your puzzle collection."
         cta_register: "Create a free account"
         cta_homepage: "Explore MySpeedPuzzling"
     signup:
@@ -8260,25 +8267,24 @@ newsletter:
         error_check_unavailable: "The quick check isn't answering right now. Please try again in a few minutes."
     confirm_page:
         headline: "Confirm your subscription"
-        text: "One click and the MySpeedPuzzling newsletter starts coming to <strong>%email%</strong>."
+        text: "One click and the MySpeedPuzzling newsletter starts coming to %email%."
         confirm_button: "Yes, subscribe me"
     unsubscribe:
         headline: "Unsubscribe from the newsletter?"
-        text: "This will stop the MySpeedPuzzling newsletter for <strong>%email%</strong>."
+        text: "This stops the MySpeedPuzzling newsletter for %email%."
         confirm_button: "Yes, unsubscribe me"
-        manage_hint: "Prefer fewer e-mails instead of none? You can fine-tune what we send you in your notification settings."
-        manage_button: "Manage my notification settings"
+        manage_button: "Rather get fewer e-mails"
     unsubscribed:
-        headline: "You're unsubscribed"
-        text: "Done — no more newsletters from us. Your inbox, your rules. ❤️"
-        resubscribe_player: 'Changed your mind? You can re-subscribe anytime in your <a href="%settingsUrl%">notification settings</a>.'
-        resubscribe_guest: "Changed your mind? You can subscribe again anytime using the form in the page footer."
-        cta_homepage: "Back to MySpeedPuzzling"
+        headline: "No more newsletters"
+        text: "You won't get any more from us."
+        text_player: "You won't get any more from us. Your other e-mails, like for signing in, still come."
+        resubscribe_player: "I want them again"
+        resubscribe_guest: "You can subscribe again any time with the form at the bottom of this page."
     invalid:
         headline: "This link doesn't work anymore"
-        invalid_text: "The link is invalid or no longer valid. If you wanted to subscribe to the newsletter, just use the form in the page footer."
-        expired_text: "The confirmation link has expired. No worries — subscribe again using the form in the page footer and we'll send you a fresh one."
-        cta_homepage: "Back to MySpeedPuzzling"
+        invalid_text: "It may be too old, or a piece of it is missing."
+        expired_text: "It was too old. No worries, a new one is quick to get."
+        form_hint: "For the newsletter, use the form at the bottom of this page."
 
 email_preferences:
     headline: "Your e-mail preferences"
@@ -8352,28 +8358,27 @@ account_deletion:
         switch_stay: "Delete nothing, stay signed in as %current%"
         switch_notice: "Only the account %target% will be deleted. You stay signed in as %current%."
     dead_link:
-        nothing_deleted: "Nothing has been deleted — your account is exactly as it was."
         to_settings: "Request a new link"
     expired:
         headline: "This deletion link has expired"
-        message: "Deletion links are valid for one hour. If you still want to delete your account, ask for a new link and use it right away."
+        message: "Nothing has been deleted: your account is exactly as it was."
+        note: "Deletion links work for one hour."
     invalid:
         headline: "This deletion link does not work"
-        message: "It may already have been used, or a newer link replaced it. If you still want to delete your account, ask for a new link."
+        message: "It may already have been used, or a newer link replaced it."
+        note: "Nothing has been deleted just now."
     failed:
         headline: "We could not delete your account"
-        message: "Something went wrong on our side and nothing has been deleted. Please try again in a moment — and if it keeps failing, contact us."
+        message: "Something went wrong on our side. Nothing has been deleted."
+        note: "Please try again in a moment. If it keeps failing, contact us."
     deleted:
         title: "Account deleted"
         headline: "Your account has been deleted"
         done: "That's it — your account and all your data are gone for good."
-        farewell: "Sorry to see you go, and thank you for the time you spent with MySpeedPuzzling. We hope you enjoyed it."
-        come_back: "Should you ever feel like tracking your times again, you're always welcome to come back — just create a new account. Happy puzzling!"
-        to_homepage: "Back to the homepage"
+        come_back: "Thank you for the time you spent with MySpeedPuzzling. You're always welcome back: just create a new account."
         other_headline: "The account has been deleted"
         other_done: "The account %target% (%player%) and all its data are gone for good."
         other_still_signed_in: "You're still signed in as %current%."
-        other_to_profile: "Back to my profile"
 
 wjpf:
     connect:
@@ -8782,6 +8787,7 @@ blocklist:
     modal_text: "You will stop seeing this player everywhere on MySpeedPuzzling - leaderboards, results, activity, notifications - and they won't be able to message you. They are never told, and nothing changes on their side."
     modal_undo: "You can undo this anytime in Settings → Privacy, under Blocked players."
     cancel: "Cancel"
+    block: "Block"
     unblock: "Unblock"
     unblock_confirm: "Unblock this player? You will start seeing them again."
     blocked_on: "Blocked on"
@@ -9601,19 +9607,15 @@ review_results:
 
 result_emails:
     unsubscribe:
-        headline: "E-mails about your results"
-        text: "Don't want e-mails about results that show up twice any more? Your other e-mails (the messages digest, the newsletter) stay as they are."
-        confirm_button: "Stop these e-mails"
-        done: "Done – you won't get e-mails about your results any more."
-        settings_hint: "You can switch them on again any time in Settings → Notifications."
+        headline: "Stop e-mails about your results?"
+        text: "These are the ones about results that show up twice. Your other e-mails stay as they are."
+        done: "No more e-mails about your results"
 
 digest_emails:
     unsubscribe:
-        headline: "E-mails about your messages"
-        text: "Don't want e-mails about new messages and conversation requests any more? Your other e-mails (about your results, the newsletter) stay as they are."
-        confirm_button: "Stop these e-mails"
-        done: "Done – you won't get e-mails about new messages any more. Your messages still arrive on MySpeedPuzzling as usual."
-        settings_hint: "You can switch them on again any time in Settings → Notifications."
+        headline: "Stop e-mails about your messages?"
+        text: "New messages and conversation requests still arrive on MySpeedPuzzling, and your other e-mails stay as they are."
+        done: "No more e-mails about your messages"
 
 # "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
 live_event_pill:
@@ -11770,15 +11772,12 @@ activity_digest:
     preferences_title: "Your activity"
     preferences_description: "What you puzzled, your level, achievements and favourite puzzlers – sent on Mondays, only when you puzzled. After four quiet weeks we say hello once, no more."
     unsubscribe:
-        meta_title: "Unsubscribe from the activity e-mail"
         confirm_title: "Stop the activity e-mail?"
-        confirm_text: "One click below and the activity e-mail stops. You can switch it back on in your e-mail settings anytime."
+        confirm_text: "You can switch it back on in your e-mail settings any time."
         confirm_button: "Yes, stop it"
-        fewer_hint: "Rather get it less often?"
-        fewer_link: "Choose every two weeks or monthly"
-        done_title: "You are unsubscribed"
-        done_text: "The activity e-mail will not come any more. If you miss it, switch it back on in your e-mail settings."
-        back_home: "Back to MySpeedPuzzling"
+        fewer_link: "Rather every two weeks or monthly"
+        done_title: "No more activity e-mails"
+        done_text: "If you miss them, switch them back on in your e-mail settings."
 
 my_activity:
     title:
@@ -11801,11 +11800,6 @@ my_activity:
         two_weeks: "Next two weeks"
         month: "Next month"
     numbers_label: "In numbers"
-    stat:
-        puzzles: "{1}puzzle|]1,Inf[puzzles|{0}puzzles"
-        pieces: "{1}piece|]1,Inf[pieces|{0}pieces"
-        time: "puzzling time"
-        streak: "day streak"
     empty: "Nothing logged in this period."
     empty_in_progress: "Nothing logged yet – there is still time."
     add_time: "Add a time"
@@ -11918,6 +11912,9 @@ leaderboards:
         hidden_of_total: "⋯ 1 more of %total%|⋯ %number% more of %total%"
     announce: "Showing ranks %from%–%to% of %total%"
     nothing_more: "No more rows to show"
+
+question:
+    failed: "That didn't work. Check your connection and try again."
 
 modal:
     load_failed: "This couldn't be loaded. Check your connection and try again."
@@ -14385,11 +14382,9 @@ feature_request_emails:
     upvoted: "Only the ones I suggested or upvoted"
     none: "None"
     unsubscribe:
-        headline: "E-mails about feature requests"
-        text: "Don't want e-mails about completed and declined feature requests any more? Your other e-mails (about your messages, your results, the newsletter) stay as they are."
-        confirm_button: "Stop these e-mails"
-        done: "Done – you won't get e-mails about feature requests any more, not even about your own suggestions."
-        settings_hint: "You can switch them on again any time in Settings → Notifications."
+        headline: "Stop e-mails about feature requests?"
+        text: "That includes your own suggestions. Your other e-mails stay as they are."
+        done: "No more e-mails about feature requests"
 puzzles_needing_improvement:
     title: "Puzzles needing improvement"
     footer_link: "Help improve puzzles"
@@ -14618,11 +14613,9 @@ partner_finder:
         emails_label: "Partner finder e-mails"
         emails_help: "An e-mail when somebody would like to puzzle with you through your partner finder listing. You always see it in your notifications."
         unsubscribe:
-            headline: "Partner finder e-mails"
-            text: "Don't want e-mails when somebody would like to puzzle with you any more? You still see their requests in your notifications, and your other e-mails stay as they are."
-            confirm_button: "Stop these e-mails"
-            done: "Done - you won't get partner finder e-mails any more. Requests still arrive in your notifications."
-            settings_hint: "You can switch them on again any time in Settings → Notifications."
+            headline: "Stop partner finder e-mails?"
+            text: "You still see the requests in your notifications, and your other e-mails stay as they are."
+            done: "No more partner finder e-mails"
 
 
     # Part D: gate.*
@@ -14710,11 +14703,9 @@ borrow_request:
         emails_label: "E-mail me when somebody asks to borrow my puzzles"
         emails_help: "You always get a notification in MySpeedPuzzling."
         unsubscribe:
-            headline: "Borrow request e-mails"
-            text: "Stop the e-mails about people asking to borrow puzzles from your collection? You will still see their requests in your notifications."
-            confirm_button: "Stop these e-mails"
-            done: "Done. We won't e-mail you about borrow requests any more."
-            settings_hint: "You can switch them on again any time in Settings → Notifications."
+            headline: "Stop e-mails about borrow requests?"
+            text: "You still see the requests in your notifications."
+            done: "No more e-mails about borrow requests"
     notification:
         requested: "{1}%player% would like to borrow a puzzle from you.|[0,Inf[%player% would like to borrow %count% puzzles from you."
         requested_club: "{1}%player% would like to borrow a puzzle from %organization%.|[0,Inf[%player% would like to borrow %count% puzzles from %organization%."
@@ -14821,11 +14812,9 @@ listing_request:
         emails_label: "E-mail me when somebody asks for puzzles on my sell/swap list"
         emails_help: "You always get a notification in MySpeedPuzzling."
         unsubscribe:
-            headline: "Sell/swap request e-mails"
-            text: "Stop the e-mails about people asking for puzzles on your sell/swap list? You will still see their requests in your notifications."
-            confirm_button: "Stop these e-mails"
-            done: "Done. We won't e-mail you about sell/swap requests any more."
-            settings_hint: "You can switch them on again any time in Settings → Notifications."
+            headline: "Stop e-mails about sell/swap requests?"
+            text: "You still see the requests in your notifications."
+            done: "No more e-mails about sell/swap requests"
     notification:
         requested: "{1}%player% asks for a puzzle on your sell/swap list.|[0,Inf[%player% asks for %count% puzzles on your sell/swap list."
         answered: "{0}%player% answered your request - not this time.|]0,Inf[%player% answered your request: yes to %count% of %total%."
@@ -16321,11 +16310,9 @@ data_import:
         emails_label: "Import e-mails"
         emails_help: "An e-mail when rows of your spreadsheet import were added to your profile. You always see it in your notifications."
     emails_unsubscribe:
-        headline: "Import e-mails"
-        text: "Don't want an e-mail when your spreadsheet import is done any more? You still see it in your notifications, and your other e-mails stay as they are."
-        confirm_button: "Stop these e-mails"
-        done: "Done - you won't get import e-mails any more. You still see it in your notifications."
-        settings_hint: "You can switch them on again any time in Settings → Notifications."
+        headline: "Stop import e-mails?"
+        text: "Your notifications still tell you when an import is done, and your other e-mails stay as they are."
+        done: "No more import e-mails"
     notification:
         done: "Your import of %file% is done."
         added: "{0}Nothing added|{1}1 row added|]1,Inf[%count% rows added"
@@ -17300,6 +17287,8 @@ competition_toolkit:
             reload: "[0,1]Reload the page to reveal the puzzle at GO.|]1,Inf[Reload the page to reveal the puzzles at GO."
             help: "[0,1]Ticked, this start is the real one - once out, the puzzle can never be hidden again. To try the start first, use “Test start”.|]1,Inf[Ticked, this start is the real one - once out, the puzzles can never be hidden again. To try the start first, use “Test start”."
             help_delayed: "[0,1]Ticked, this start is the real one - once out, the puzzle can never be hidden again. Stop, pause or reset the stopwatch before then and it stays hidden. To try the start first, use “Test start”.|]1,Inf[Ticked, this start is the real one - once out, the puzzles can never be hidden again. Stop, pause or reset the stopwatch before then and they stay hidden. To try the start first, use “Test start”."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Unticked, this start is a test run - the puzzle stays secret. Tick it for the real start.|]1,Inf[Unticked, this start is a test run - the puzzles stay secret. Tick it for the real start."
         scope:
             everywhere: "everywhere on MySpeedPuzzling"
             name_everywhere: "its name everywhere, its picture on this event"
@@ -19152,10 +19141,10 @@ participant_claim_invitation:
         none: "Add people's e-mail addresses in the participants sheet (E-mail column) or in your file to send them their claim links by e-mail."
         form_expired: "The page was open too long - please try again."
     refuse:
-        headline: "Invitations for this event"
-        text: "Don't want more e-mails inviting you to link your profile to %event%?"
+        headline: "Stop the invitations for this event?"
+        text: "These are the e-mails inviting you to link your profile to %event%."
         confirm: "Don't send me more invitations"
-        done: "Done - no more invitations for %event% will be sent to you."
+        done: "No more invitations for this event"
 
 participant_claim_link:
     page:
@@ -25020,7 +25009,6 @@ online_venue:
         summary: "Other options"
         other_event: "Another competition"
     partner_step:
-        next: "Next"
         later: "I'll tell the organiser later"
     match:
         title: "Is this you?"
@@ -26817,3 +26805,10 @@ puzzle_toggles:
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:
     to_site: "Go to MySpeedPuzzling"
+    to_home: "Go to Home"
+    to_my_profile: "Go to my profile"
+
+# The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
+emails_stop:
+    confirm: "Stop these e-mails"
+    back_on: "You can switch them on again any time in Settings → Notifications."

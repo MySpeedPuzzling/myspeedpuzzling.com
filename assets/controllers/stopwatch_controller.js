@@ -3,6 +3,7 @@ import { Modal } from 'bootstrap';
 import { visit } from '@hotwired/turbo';
 import { haptic } from '../haptics.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { ask } from '../question.js';
 import {
     browserRandomBytes,
     elapsedAt,
@@ -62,6 +63,7 @@ export default class extends Controller {
         labelSolvedTimes: String,
         labelCurrentRanking: String,
         labelDeleteConfirm: String,
+        labelDelete: String,
         labelRunning: String,
         labelPaused: String,
         labelSwitchOne: String,
@@ -502,7 +504,7 @@ export default class extends Controller {
         const stopwatchId = event.params.stopwatchId;
         if (!stopwatchId) return;
 
-        if (!confirm(this.labelDeleteConfirmValue)) return;
+        if (!await ask(this.labelDeleteConfirmValue, { yes: this.labelDeleteValue, danger: true, opener: event.currentTarget })) return;
 
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });

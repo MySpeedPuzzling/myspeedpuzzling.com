@@ -51,7 +51,7 @@
         <div class="card-body">
             {% if wall.linkPaused() %}
                 <p class="mb-2">
-                    <span class="badge bg-warning text-dark me-1" data-testid="photo-wall-paused">{{ 'photo_wall.paused_badge'|trans }}</span>
+                    {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'me-1', attributes: {'data-testid': 'photo-wall-paused'}}, with_context = false) }}
                     {{ 'photo_wall.paused_text'|trans }}
                 </p>
                 <div class="d-flex flex-wrap gap-2">
@@ -80,7 +80,7 @@
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_link', {token: wall.shareToken}) }}" {% if is_web() %}data-turbo="false" {% endif %}data-testid="photo-wall-open">{{ 'photo_wall.open'|trans }}</a>
                     {{ include('photo_wall/_stop_form.html.twig') }}
-                    <form method="post" action="{{ path('photo_wall_reset_link') }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}">
+                    <form method="post" action="{{ path('photo_wall_reset_link') }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}" data-native-confirm-button="{{ 'photo_wall.reset'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">
                         <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="photo-wall-reset">{{ 'photo_wall.reset'|trans }}</button>
                     </form>

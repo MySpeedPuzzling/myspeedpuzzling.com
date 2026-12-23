@@ -16,15 +16,15 @@
  *
  */
 .ts-control {
-    border: 1px solid var(--#{$prefix}border-color);
-    padding: 10px 16px;
+    border: 1px solid $input-border-color;
+    padding: $input-padding-y $input-padding-x;
     width: 100%;
     overflow: hidden;
     position: relative;
     z-index: 1;
     box-sizing: border-box;
     box-shadow: none;
-    border-radius: var(--#{$prefix}border-radius);
+    border-radius: $input-border-radius;
     display: flex;
     flex-wrap: wrap;
 }
@@ -101,8 +101,9 @@
     margin: 0 4px 0 -2px !important;
 }
 .disabled .ts-control {
-    opacity: 0.5;
+    border-color: $input-disabled-border-color;
     background-color: $input-disabled-bg;
+    color: $input-disabled-color;
 }
 .input-hidden .ts-control > input {
     opacity: 0;
@@ -542,9 +543,9 @@
     }
 }
 .focus .ts-control {
-    border-color: rgba(var(--cz-primary-rgb), 0.35);
+    border-color: $input-focus-border-color;
     outline: 0;
-    box-shadow: inset 0 1px 2px transparent, 0 0.375rem 0.625rem -0.3125rem rgba(var(--cz-primary-rgb), 0.15);
+    box-shadow: $input-focus-box-shadow;
 }
 .ts-control .item {
     display: flex;
@@ -555,40 +556,25 @@
 }
 
 .ts-wrapper.focus {
-    border-color: rgba(var(--cz-primary-rgb), 0.35);
+    border-color: $input-focus-border-color;
 }
 
 .ts-wrapper.disabled .ts-control {
     cursor: not-allowed !important;
-    background-color: #f6f9fc;
+    background-color: $input-disabled-bg;
 }
 
+// Something is wrong: the red edge of every field, no icon inside the box (components/_field.scss). The wrapper of a field
+// with the class `form-control` or `form-select` draws the box itself, any other one leaves it to `.ts-control`
 .ts-wrapper.is-invalid,
 .was-validated .invalid,
 .was-validated :invalid + .ts-wrapper {
     border-color: $form-feedback-invalid-color;
-}
-.ts-wrapper.is-invalid:not(.single),
-.was-validated .invalid:not(.single),
-.was-validated :invalid + .ts-wrapper:not(.single) {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
-    background-position: right calc(0.375em + 0.1875rem) center;
-    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
-    background-repeat: no-repeat;
-}
-.ts-wrapper.is-invalid.single,
-.was-validated .invalid.single,
-.was-validated :invalid + .ts-wrapper.single {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"), url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
-    background-position: right 0.75rem center, center right 2.25rem;
-    background-size: 16px 12px, calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
-    background-repeat: no-repeat;
-}
-.ts-wrapper.is-invalid.focus .ts-control,
-.was-validated .invalid.focus .ts-control,
-.was-validated :invalid + .ts-wrapper.focus .ts-control {
-    border-color: $form-feedback-invalid-color;
-    box-shadow: 0 0 0 0.25rem rgba($form-feedback-invalid-color, .25);
+
+    &:not(.form-control, .form-select) .ts-control {
+        border-color: $form-feedback-invalid-color;
+        box-shadow: inset 0 0 0 1px $form-feedback-invalid-color;
+    }
 }
 
 .ts-wrapper.is-valid,
@@ -668,6 +654,26 @@
     height: auto;
     box-shadow: none;
     display: flex;
+}
+// The box is the wrapper's here, so is its ring
+.ts-wrapper.form-control.focus, .ts-wrapper.form-select.focus {
+    box-shadow: $input-focus-box-shadow;
+
+    .ts-control {
+        box-shadow: none;
+    }
+}
+.ts-wrapper.form-control.disabled, .ts-wrapper.form-select.disabled {
+    border-color: $input-disabled-border-color;
+    background-color: $input-disabled-bg;
+
+    // It would lie over the ring
+    .ts-control {
+        background-color: transparent !important;
+    }
+}
+.ts-wrapper.form-control.is-invalid, .ts-wrapper.form-select.is-invalid {
+    box-shadow: inset 0 0 0 1px $form-feedback-invalid-color;
 }
 .ts-wrapper.form-control .ts-control, .ts-wrapper.form-control.single.input-active .ts-control, .ts-wrapper.form-select .ts-control, .ts-wrapper.form-select.single.input-active .ts-control {
     border: none !important;

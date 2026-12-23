@@ -222,7 +222,15 @@ not fit on a phone is a round button with only its icon. The label says what hap
 
 - 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
-- Hover, pressed, focus, disabled, loading and danger are not drawn yet: keep today's.
+- A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red. So far only in the question below.
+- Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
+
+**The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
+as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.
+
+- 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last as
+  plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+- While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
 
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps
@@ -245,7 +253,8 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
 
 **The One Thing Page Rule.** A private list, a dead link, a used voucher: a big thin icon, what happened, one sentence what it means
 for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
-notice box, 460px wide on a computer. The words blame nobody and give nothing away. No way back: the apps have theirs.
+notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
+line. The words blame nobody and give nothing away. No way back: the apps have theirs.
 
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
@@ -269,9 +278,14 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   orange or blue: the word says it and its icon helps. Only a result's 1st try and Unboxed keep a colour
   (`docs/features/result-badges.md`). What a puzzle is *to you* is a mark on the picture's corner in a list and a round
   toggle on the puzzle page, never a row of pills.
-- **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
-  says what to do. Rare fields fold behind "More details".
-- **Numbers** come with a comparison (last month, the median). **Charts** keep the look they have
+- **Fields** (`docs/design-system/forms.md`). Name above, a 48px box with a dark grey edge. Where some fields are needed and some
+  are not: a star or the word "optional", and "* Please fill in" once above. Nothing beside a field that already has an answer.
+  A hint only where people really go wrong; the error takes its place and says what to do. Rare fields fold behind "More details".
+- **The end of a form.** Phone: the main button over the whole width, Cancel as words below, Delete after a line. Computer: one row on
+  the right, Delete alone on the left. No bar that stays.
+- **Numbers** before a list are one white card with thin lines, yours first on pale coral (`_numbers.html.twig`,
+  `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
+  with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have
   (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
 - **Tables:** a small grey head, dividers, no stripes.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.

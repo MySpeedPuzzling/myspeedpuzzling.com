@@ -62,16 +62,6 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     background: rgba(255, 193, 7, 0.06);
 }
 
-.multiscan-chip {
-    font-weight: 500;
-
-    &.multiscan-chip-in_library { background: #e7f1ff; color: #0a58ca; }
-    &.multiscan-chip-on_wishlist { background: #e0f7fa; color: #0c7c8a; }
-    &.multiscan-chip-lent { background: #efe4ff; color: #6f42c1; }
-    &.multiscan-chip-borrowed { background: #fff3cd; color: #8a6d00; }
-    &.multiscan-chip-not_in_library { background: #f1f3f5; color: #6c757d; }
-}
-
 // Puzzles of one box (or one code) often differ only at the end of a long name
 .multiscan-two-lines {
     display: -webkit-box;
@@ -208,14 +198,6 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     .multiscan-apply {
         white-space: nowrap;
     }
-}
-
-// "Suggested": the action the scanned puzzles point to, until the player picks one
-.multiscan-suggested {
-    background: rgba($primary, 0.12);
-    color: shade-color($primary, 35%);
-    font-weight: 500;
-    font-size: 0.6875rem;
 }
 
 .multiscan-action-sheet {

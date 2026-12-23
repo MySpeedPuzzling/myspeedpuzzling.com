@@ -21,7 +21,7 @@
         <header class="mb-3">
             <h1 class="h3 mb-1">
                 {{ ('my_activity.title.' ~ length)|trans }}
-                {% if in_progress %}<span class="badge bg-secondary align-middle fs-xs ms-1">{{ 'my_activity.so_far'|trans }}</span>{% endif %}
+                {% if in_progress %}{{ include('_label.html.twig', {kind: 'waiting', label: 'my_activity.so_far'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
             </h1>
             <p class="text-body-secondary mb-3" data-testid="my-activity-range">{{ range_label }}</p>
 
@@ -56,27 +56,18 @@
         </header>
 
         {# The numbers: the week first #}
-        <section class="my-activity-stats mb-4" aria-label="{{ 'my_activity.numbers_label'|trans }}">
-            <div class="my-activity-stat">
-                <b data-testid="my-activity-puzzles">{{ activity.puzzlesCount|plain_number }}</b>
-                <span>{{ 'my_activity.stat.puzzles'|trans({'%count%': activity.puzzlesCount}) }}</span>
-            </div>
-            <div class="my-activity-stat">
-                <b>{{ activity.piecesCount|plain_number }}</b>
-                <span>{{ 'my_activity.stat.pieces'|trans({'%count%': activity.piecesCount}) }}</span>
-            </div>
-            {% if activity.minutesSpent > 0 %}
-                <div class="my-activity-stat">
-                    <b>{{ (activity.minutesSpent * 60)|compactTime }}</b>
-                    <span>{{ 'my_activity.stat.time'|trans }}</span>
-                </div>
-            {% endif %}
-            {% if activity.streakDays > 1 %}
-                <div class="my-activity-stat">
-                    <b>{{ activity.streakDays }}</b>
-                    <span>{{ 'my_activity.stat.streak'|trans({'%count%': activity.streakDays}) }}</span>
-                </div>
-            {% endif %}
+        {% set numbers = [
+            {icon: 'puzzle', label: 'statistics.page.tiles.solves'|trans, value: activity.puzzlesCount|plain_number, testid: 'my-activity-puzzles'},
+            {icon: 'pieces', label: 'statistics.page.tiles.pieces'|trans, value: activity.piecesCount|plain_number},
+        ] %}
+        {% if activity.minutesSpent > 0 %}
+            {% set numbers = numbers|merge([{icon: 'time', label: 'statistics.page.tiles.time'|trans, value: (activity.minutesSpent * 60)|compactTime}]) %}
+        {% endif %}
+        {% if activity.streakDays > 1 %}
+            {% set numbers = numbers|merge([{icon: 'streak', label: 'settings.features.streak.label'|trans, value: 'statistics.page.streak_days'|trans({'%count%': activity.streakDays, '%number%': activity.streakDays|plain_number})}]) %}
+        {% endif %}
+        <section class="mb-4" aria-label="{{ 'my_activity.numbers_label'|trans }}">
+            {{ include('_numbers.html.twig', {items: numbers, big: true}, with_context = false) }}
         </section>
         {% set split = activity.splitByPuzzlingType() %}
         {% if split is not empty %}

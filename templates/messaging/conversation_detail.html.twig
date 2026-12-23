@@ -45,9 +45,9 @@
                     <li><hr class="dropdown-divider"></li>
                 {% endif %}
                 <li>
-                    <form action="{{ path('block_user', {playerId: other_player.id}) }}" method="post">
+                    <form action="{{ path('block_user', {playerId: other_player.id}) }}" method="post" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
-                        <button type="submit" class="dropdown-item text-danger" onclick="return confirm('{{ 'blocklist.block_confirm'|trans|e('js') }}')">
+                        <button type="submit" class="dropdown-item text-danger">
                             <i class="bi bi-slash-circle me-1"></i> {{ 'blocklist.block_player'|trans }}
                         </button>
                     </form>
@@ -76,18 +76,10 @@
                                     <span class="fw-bold text-dark" style="font-size: 0.75rem;">{{ puzzle_context.price }} {{ puzzle_context.currency is defined and puzzle_context.currency is not null ? puzzle_context.currency : '' }}</span>
                                 {% endif %}
 
-                                {% if puzzle_context.listingType == 'sell' %}
-                                    <span class="badge bg-success" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.sell'|trans }}</span>
-                                {% elseif puzzle_context.listingType == 'swap' %}
-                                    <span class="badge bg-info" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.swap'|trans }}</span>
-                                {% elseif puzzle_context.listingType == 'both' %}
-                                    <span class="badge bg-primary" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.both'|trans }}</span>
-                                {% elseif puzzle_context.listingType == 'free' %}
-                                    <span class="badge bg-danger" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.free'|trans }}</span>
-                                {% endif %}
+                                {{ include('_label.html.twig', {kind: puzzle_context.listingType}, with_context = false) }}
 
                                 {% if puzzle_context.condition is defined and puzzle_context.condition is not null %}
-                                    <span class="badge bg-secondary" style="font-size: 0.65rem;">{{ ('marketplace.condition.' ~ puzzle_context.condition)|trans }}</span>
+                                    {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ puzzle_context.condition)|trans}, with_context = false) }}
                                 {% endif %}
                             </div>
                         {% endif %}
@@ -206,7 +198,7 @@
     <div class="modal fade" id="reportConversationModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form action="{{ path('report_conversation', {conversationId: conversation.id}) }}" method="post" onsubmit="return confirm('{{ 'messaging.report_confirm'|trans }}')">
+                <form action="{{ path('report_conversation', {conversationId: conversation.id}) }}" method="post" data-turbo-confirm="{{ 'messaging.report_confirm'|trans }}" data-native-confirm-button="{{ 'messaging.report'|trans }}">
                     <div class="modal-header">
                         <h5 class="modal-title">{{ 'messaging.report_conversation'|trans }}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

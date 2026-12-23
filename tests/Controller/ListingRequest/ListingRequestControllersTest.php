@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\ListingRequestSeeding;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -20,6 +21,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ListingRequestControllersTest extends WebTestCase
 {
+    use OneThingPageAssertions;
     use ListingRequestSeeding;
 
     private const string SAME_ORIGIN = 'http://localhost';
@@ -171,6 +173,7 @@ final class ListingRequestControllersTest extends WebTestCase
 
         $this->browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
+        self::assertSaysOneThing($this->browser->getCrawler(), null, 'Stop e-mails about sell/swap requests?', $url);
         self::assertTrue($this->browser->getContainer()->get(PlayerRepository::class)->get($this->seller)->listingRequestEmails);
 
         $this->browser->request('POST', $url, ['List-Unsubscribe' => 'One-Click']);

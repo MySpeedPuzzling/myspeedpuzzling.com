@@ -536,6 +536,14 @@
   "delete": "Eliminar"
   "edit": "Editar"
   "max_characters": "Máximo 500 caracteres"
+  "mark":
+    "optional": "opcional"
+    "fill_in": "Obligatorio"
+    "all_optional": "Puedes dejar vacío lo que quieras"
+  "end":
+    "missing": "Falta una cosa.|Faltan %count% cosas."
+    "check": "Revisa un campo.|Revisa %count% campos."
+    "go_to_first": "Ir allí|Ir al primero"
   "next": "Siguiente"
   "no": "No"
   "ok": "OK"
@@ -4117,7 +4125,6 @@ badges:
   "remove_reservation":
     "button": "Eliminar reserva"
   "reservation_removed.success": "El puzzle ya no está reservado y está disponible de nuevo."
-  "reserved": "RESERVADO"
   "reserved.success": "La oferta fue marcada como reservada."
   "settings_alert":
     "cta": "Completar configuración"
@@ -7603,17 +7610,17 @@ guides:
   "verify_email":
     "success":
       "headline": "Dirección de correo electrónico confirmada"
-      "message": "Gracias: tu dirección de correo electrónico está confirmada."
+      "message": "Gracias, es todo lo que necesitábamos."
     "expired":
       "headline": "Este enlace ha caducado"
-      "message": "Los enlaces de confirmación son válidos durante 24 horas. Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Inicia sesión y envíate uno nuevo desde los ajustes."
+      "note": "Los enlaces de confirmación funcionan durante 24 horas."
     "invalid":
       "headline": "Este enlace no funciona"
-      "message": "Puede que ya se haya usado, o que la dirección de la cuenta haya cambiado desde que se envió. Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Puede que ya se haya usado o que la dirección de la cuenta haya cambiado. Inicia sesión y envíate uno nuevo desde los ajustes."
     "failed":
       "headline": "Algo ha salido mal"
       "message": "No hemos podido confirmar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
-    "to_profile": "Ir a mi perfil"
     "resend_sent": "Correo de confirmación enviado. Revisa tu bandeja de entrada y también la carpeta de spam."
     "resend_too_many": "Acabamos de enviarte uno. Espera unos minutos antes de pedir otro."
     "resend_failed": "No hemos podido enviar el correo de confirmación. Inténtalo de nuevo en un momento."
@@ -7633,10 +7640,11 @@ guides:
     "done": "Tu nueva contraseña está guardada y ya has iniciado sesión."
     "expired":
       "headline": "Este enlace de restablecimiento ha caducado"
-      "message": "Los enlaces de restablecimiento son válidos durante una hora. Solicita uno nuevo y úsalo enseguida."
+      "message": "Solicita uno nuevo y úsalo enseguida."
+      "note": "Los enlaces de restablecimiento funcionan durante una hora."
     "invalid":
       "headline": "Este enlace de restablecimiento no funciona"
-      "message": "Puede que ya se haya usado, o que un enlace de restablecimiento más nuevo lo haya sustituido. Solicita uno nuevo aquí abajo."
+      "message": "Puede que ya se haya usado o que un enlace más reciente lo haya sustituido."
     "just_get_in": "¿Solo quieres entrar?"
     "get_link_instead": "Pide un código de acceso"
     "submitting": "Guardando…"
@@ -7737,14 +7745,13 @@ newsletter:
         turned_on: "El correo mensual de novedades está activado. ¡Gracias!"
     check_inbox:
         headline: "Un paso más: revisa tu bandeja de entrada"
-        sent: "Acabamos de enviarte un correo de confirmación. Haz clic en el enlace y el newsletter es tuyo."
-        spam_hint: "¿No ha llegado nada? Dale un minuto y, por si acaso, echa también un vistazo a la carpeta de spam."
-        expires: "El enlace de confirmación es válido durante %hours% horas."
+        sent: "Haz clic en el enlace del correo que acabamos de enviarte y el newsletter es tuyo."
+        hint: "¿No ha llegado nada? Espera un minuto y mira también en la carpeta de spam. El enlace funciona durante %hours% horas."
         cta_homepage: "Explorar MySpeedPuzzling"
     confirm:
         headline: "¡Ya estás dentro! 🧩"
-        text: "Tu suscripción está confirmada. El próximo newsletter de MySpeedPuzzling llegará directo a tu bandeja de entrada."
-        register_pitch: "¿Quieres algo más que novedades? Crea una cuenta gratis para registrar tus tiempos de resolución, construir tu colección de puzzles y compararte con puzzleros de todo el mundo."
+        text: "El próximo newsletter de MySpeedPuzzling llegará directo a tu bandeja de entrada."
+        register_pitch: "Con una cuenta gratis también puedes registrar tus tiempos y tu colección de puzzles."
         cta_register: "Crear una cuenta gratis"
         cta_homepage: "Explorar MySpeedPuzzling"
     signup:
@@ -7761,25 +7768,24 @@ newsletter:
         error_check_unavailable: "La comprobación rápida no responde ahora mismo. Inténtalo de nuevo en unos minutos."
     confirm_page:
         headline: "Confirma tu suscripción"
-        text: "Un clic y el newsletter de MySpeedPuzzling empezará a llegar a <strong>%email%</strong>."
+        text: "Un clic y el newsletter de MySpeedPuzzling empezará a llegar a %email%."
         confirm_button: "Sí, suscribirme"
     unsubscribe:
         headline: "¿Darte de baja del newsletter?"
-        text: "Con esto dejará de llegar el newsletter de MySpeedPuzzling a <strong>%email%</strong>."
+        text: "El newsletter de MySpeedPuzzling dejará de llegar a %email%."
         confirm_button: "Sí, darme de baja"
-        manage_hint: "¿Prefieres menos correos en lugar de ninguno? Puedes ajustar lo que te enviamos en tu configuración de notificaciones."
-        manage_button: "Gestionar mi configuración de notificaciones"
+        manage_button: "Prefiero recibir menos correos"
     unsubscribed:
-        headline: "Te has dado de baja"
-        text: "Hecho: no recibirás más newsletters de nuestra parte. Tu bandeja de entrada, tus reglas. ❤️"
-        resubscribe_player: '¿Has cambiado de opinión? Puedes volver a suscribirte en cualquier momento desde tu <a href="%settingsUrl%">configuración de notificaciones</a>.'
-        resubscribe_guest: "¿Has cambiado de opinión? Puedes volver a suscribirte en cualquier momento con el formulario del pie de página."
-        cta_homepage: "Volver a MySpeedPuzzling"
+        headline: "No más newsletters"
+        text: "No recibirás ninguno más de nuestra parte."
+        text_player: "No recibirás ninguno más de nuestra parte. Tus otros correos, como los de inicio de sesión, siguen llegando."
+        resubscribe_player: "Quiero volver a recibirlos"
+        resubscribe_guest: "Puedes volver a suscribirte cuando quieras con el formulario al final de esta página."
     invalid:
         headline: "Este enlace ya no funciona"
-        invalid_text: "El enlace no es válido o ya ha caducado. Si querías suscribirte al newsletter, usa el formulario del pie de página."
-        expired_text: "El enlace de confirmación ha caducado. No pasa nada: suscríbete de nuevo con el formulario del pie de página y te enviaremos uno nuevo."
-        cta_homepage: "Volver a MySpeedPuzzling"
+        invalid_text: "Quizá es demasiado antiguo o le falta un trozo."
+        expired_text: "Era demasiado antiguo. No pasa nada, conseguir uno nuevo es rápido."
+        form_hint: "Para recibir el newsletter, usa el formulario al final de esta página."
 
 email_preferences:
     headline: "Tus preferencias de e-mail"
@@ -7853,28 +7859,27 @@ account_deletion:
         switch_stay: "No eliminar nada, seguir con la sesión de %current%"
         switch_notice: "Solo se eliminará la cuenta %target%. Seguirás con la sesión de %current%."
     dead_link:
-        nothing_deleted: "No se ha eliminado nada: tu cuenta está exactamente igual que antes."
         to_settings: "Solicitar un enlace nuevo"
     expired:
         headline: "Este enlace de eliminación ha caducado"
-        message: "Los enlaces de eliminación son válidos durante una hora. Si aún quieres eliminar tu cuenta, pide un enlace nuevo y úsalo enseguida."
+        message: "No se ha eliminado nada: tu cuenta está exactamente igual que antes."
+        note: "Los enlaces de eliminación funcionan durante una hora."
     invalid:
         headline: "Este enlace de eliminación no funciona"
-        message: "Puede que ya se haya usado o que un enlace más reciente lo haya sustituido. Si aún quieres eliminar tu cuenta, pide un enlace nuevo."
+        message: "Puede que ya se haya usado o que un enlace más reciente lo haya sustituido."
+        note: "Ahora mismo no se ha eliminado nada."
     failed:
         headline: "No hemos podido eliminar tu cuenta"
-        message: "Algo ha fallado por nuestra parte y no se ha eliminado nada. Inténtalo de nuevo en un momento y, si sigue fallando, contacta con nosotros."
+        message: "Algo ha fallado por nuestra parte. No se ha eliminado nada."
+        note: "Inténtalo de nuevo en un momento. Si sigue fallando, contacta con nosotros."
     deleted:
         title: "Cuenta eliminada"
         headline: "Tu cuenta ha sido eliminada"
         done: "Ya está: tu cuenta y todos tus datos han desaparecido para siempre."
-        farewell: "Nos da pena que te vayas, y gracias por el tiempo que has pasado en MySpeedPuzzling. Esperamos que lo hayas disfrutado."
-        come_back: "Si algún día vuelves a tener ganas de registrar tus tiempos, siempre serás bienvenido: solo tienes que crear una cuenta nueva. ¡Feliz puzle!"
-        to_homepage: "Volver a la página de inicio"
+        come_back: "Gracias por el tiempo que has pasado en MySpeedPuzzling. Siempre serás bienvenido de nuevo: solo tienes que crear una cuenta nueva."
         other_headline: "La cuenta se ha eliminado"
         other_done: "La cuenta %target% (%player%) y todos sus datos se han eliminado para siempre."
         other_still_signed_in: "Sigues con la sesión iniciada como %current%."
-        other_to_profile: "Volver a mi perfil"
 
 wjpf:
     connect:
@@ -8283,6 +8288,7 @@ blocklist:
     modal_text: "Dejarás de ver a este jugador en todo MySpeedPuzzling - clasificaciones, resultados, actividad, notificaciones - y no podrá enviarte mensajes. Nunca se le avisa y nada cambia para él."
     modal_undo: "Puedes deshacerlo cuando quieras en Ajustes → Privacidad, en Jugadores bloqueados."
     cancel: "Cancelar"
+    block: "Bloquear"
     unblock: "Desbloquear"
     unblock_confirm: "¿Desbloquear a este jugador? Volverás a verlo."
     blocked_on: "Bloqueado el"
@@ -9103,19 +9109,15 @@ review_results:
 
 result_emails:
     unsubscribe:
-        headline: "Correos sobre tus resultados"
-        text: "¿Ya no quieres recibir correos sobre resultados que aparecen dos veces? Tus demás correos (el resumen de mensajes, el boletín) siguen igual."
-        confirm_button: "Dejar de recibir estos correos"
-        done: "Listo: ya no te enviaremos correos sobre tus resultados."
-        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+        headline: "¿Dejar de recibir correos sobre tus resultados?"
+        text: "Son los correos sobre resultados que aparecen dos veces. Tus otros correos siguen igual."
+        done: "No más correos sobre tus resultados"
 
 digest_emails:
     unsubscribe:
-        headline: "Correos sobre tus mensajes"
-        text: "¿Ya no quieres recibir correos sobre mensajes nuevos y solicitudes de conversación? Tus demás correos (sobre tus resultados, el boletín) siguen igual."
-        confirm_button: "Dejar de recibir estos correos"
-        done: "Listo: ya no te enviaremos correos sobre mensajes nuevos. Tus mensajes siguen llegando a MySpeedPuzzling como siempre."
-        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+        headline: "¿Dejar de recibir correos sobre tus mensajes?"
+        text: "Los mensajes y las solicitudes de conversación siguen llegando a MySpeedPuzzling, y tus otros correos siguen igual."
+        done: "No más correos sobre tus mensajes"
 
 # "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
 live_event_pill:
@@ -11524,15 +11526,12 @@ activity_digest:
     preferences_title: "Tu actividad"
     preferences_description: "Lo que armaste, tu nivel, tus logros y tus puzzleros favoritos – los lunes, solo cuando has armado. Tras cuatro semanas tranquilas te saludamos una vez, nada más."
     unsubscribe:
-        meta_title: "Darse de baja del correo de actividad"
         confirm_title: "¿Dejar de recibir el correo de actividad?"
-        confirm_text: "Un clic aquí abajo y el correo de actividad deja de llegar. Puedes volver a activarlo cuando quieras en la configuración de correo."
+        confirm_text: "Puedes volver a activarlo cuando quieras en la configuración de correo."
         confirm_button: "Sí, ya no lo quiero"
-        fewer_hint: "¿Prefieres recibirlo con menos frecuencia?"
-        fewer_link: "Elige cada dos semanas o mensual"
-        done_title: "Te has dado de baja"
-        done_text: "El correo de actividad ya no te llegará. Si lo echas de menos, vuelve a activarlo en la configuración de correo."
-        back_home: "Volver a MySpeedPuzzling"
+        fewer_link: "Mejor cada dos semanas o una vez al mes"
+        done_title: "No más correos de actividad"
+        done_text: "Si los echas de menos, vuelve a activarlos en la configuración de correo."
 
 my_activity:
     title:
@@ -11555,11 +11554,6 @@ my_activity:
         two_weeks: "Dos semanas siguientes"
         month: "Mes siguiente"
     numbers_label: "En cifras"
-    stat:
-        puzzles: "{1}puzzle|]1,Inf[puzzles|{0}puzzles"
-        pieces: "{1}pieza|]1,Inf[piezas|{0}piezas"
-        time: "tiempo armando"
-        streak: "días de racha"
     empty: "Nada registrado en este periodo."
     empty_in_progress: "Aún no hay nada registrado – todavía hay tiempo."
     add_time: "Añadir un tiempo"
@@ -11672,6 +11666,9 @@ leaderboards:
         hidden_of_total: "⋯ %number% más de %total%"
     announce: "Mostrando puestos %from%–%to% de %total%"
     nothing_more: "No hay más filas"
+
+question:
+    failed: "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
 
 modal:
     load_failed: "No se ha podido cargar. Comprueba tu conexión e inténtalo de nuevo."
@@ -14138,11 +14135,9 @@ feature_request_emails:
     upvoted: "Solo las que propuse o voté"
     none: "Ninguno"
     unsubscribe:
-        headline: "Correos sobre propuestas de funciones"
-        text: "¿Ya no quieres correos sobre propuestas de funciones completadas o rechazadas? Tus otros correos (sobre mensajes, tus resultados, el boletín) siguen como están."
-        confirm_button: "Dejar de recibir estos correos"
-        done: "Listo: ya no recibirás correos sobre propuestas de funciones, tampoco sobre las tuyas."
-        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+        headline: "¿Dejar de recibir correos sobre propuestas de funciones?"
+        text: "Eso incluye tus propias propuestas. Tus otros correos siguen igual."
+        done: "No más correos sobre propuestas de funciones"
 puzzles_needing_improvement:
     title: "Puzzles por mejorar"
     footer_link: "Ayuda a mejorar los puzzles"
@@ -14371,11 +14366,9 @@ partner_finder:
         emails_label: "Correos del buscador de compañeros"
         emails_help: "Un correo cuando a alguien le gustaría armar contigo a través de tu anuncio en el buscador de compañeros. Siempre lo verás también en tus notificaciones."
         unsubscribe:
-            headline: "Correos del buscador de compañeros"
-            text: "¿Ya no quieres correos cuando a alguien le gustaría armar contigo? Seguirás viendo sus solicitudes en tus notificaciones, y tus demás correos siguen igual."
-            confirm_button: "Dejar de recibir estos correos"
-            done: "Listo: ya no recibirás correos del buscador de compañeros. Las solicitudes siguen llegando a tus notificaciones."
-            settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+            headline: "¿Dejar de recibir correos del buscador de compañeros?"
+            text: "Seguirás viendo las solicitudes en tus notificaciones, y tus otros correos siguen igual."
+            done: "No más correos del buscador de compañeros"
 
 
     # Part D: gate.*
@@ -14463,11 +14456,9 @@ borrow_request:
         emails_label: "Envíame un correo cuando alguien quiera que le preste mis puzzles"
         emails_help: "Siempre recibes una notificación en MySpeedPuzzling."
         unsubscribe:
-            headline: "Correos de solicitudes de préstamo"
-            text: "¿Dejar de recibir correos cuando alguien pide prestados puzzles de tu colección? Seguirás viendo las solicitudes en tus notificaciones."
-            confirm_button: "Dejar de recibir estos correos"
-            done: "Hecho. Ya no te enviaremos correos sobre solicitudes de préstamo."
-            settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+            headline: "¿Dejar de recibir correos sobre préstamos?"
+            text: "Seguirás viendo las solicitudes en tus notificaciones."
+            done: "No más correos sobre préstamos"
     notification:
         requested: "{1}%player% quiere pedirte prestado un puzzle.|[0,Inf[%player% quiere pedirte prestados %count% puzzles."
         requested_club: "{1}%player% quiere pedir prestado un puzzle a %organization%.|[0,Inf[%player% quiere pedir prestados %count% puzzles a %organization%."
@@ -14574,11 +14565,9 @@ listing_request:
         emails_label: "Envíame un e-mail cuando alguien pida puzzles de mi lista de venta/intercambio"
         emails_help: "Siempre recibes una notificación en MySpeedPuzzling."
         unsubscribe:
-            headline: "E-mails de solicitudes de venta/intercambio"
-            text: "¿Dejar de recibir e-mails cuando alguien pide puzzles de tu lista de venta/intercambio? Seguirás viendo las solicitudes en tus notificaciones."
-            confirm_button: "Dejar de recibir estos e-mails"
-            done: "Hecho. Ya no te enviaremos e-mails sobre solicitudes de venta/intercambio."
-            settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+            headline: "¿Dejar de recibir correos de venta/intercambio?"
+            text: "Seguirás viendo las solicitudes en tus notificaciones."
+            done: "No más correos de venta/intercambio"
     notification:
         requested: "{1}%player% pide un puzzle de tu lista de venta/intercambio.|[0,Inf[%player% pide %count% puzzles de tu lista de venta/intercambio."
         answered: "{0}%player% respondió a tu solicitud: esta vez no.|]0,Inf[%player% respondió a tu solicitud: sí a %count% de %total%."
@@ -16074,11 +16063,9 @@ data_import:
         emails_label: "Correos de importación"
         emails_help: "Un correo cuando las filas de tu importación de hoja de cálculo se añaden a tu perfil. Siempre lo ves en tus notificaciones."
     emails_unsubscribe:
-        headline: "Correos de importación"
-        text: "¿Ya no quieres un correo cuando termine la importación de tu hoja de cálculo? Lo seguirás viendo en tus notificaciones y tus otros correos quedan como están."
-        confirm_button: "Dejar de recibir estos correos"
-        done: "Hecho: ya no recibirás correos de importación. Lo seguirás viendo en tus notificaciones."
-        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
+        headline: "¿Dejar de recibir correos de importación?"
+        text: "Seguirás viendo en tus notificaciones cuándo termina una importación. Tus otros correos siguen igual."
+        done: "No más correos de importación"
     notification:
         done: "Tu importación de %file% ha terminado."
         added: "{0}No se añadió nada|{1}1 fila añadida|]1,Inf[%count% filas añadidas"
@@ -17053,6 +17040,8 @@ competition_toolkit:
             reload: "[0,1]Vuelve a cargar la página para revelar el puzzle al inicio.|]1,Inf[Vuelve a cargar la página para revelar los puzzles al inicio."
             help: "[0,1]Marcado, este es el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Para probar el inicio antes, usa «Inicio de prueba».|]1,Inf[Marcado, este es el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Para probar el inicio antes, usa «Inicio de prueba»."
             help_delayed: "[0,1]Marcado, este es el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto. Para probar el inicio antes, usa «Inicio de prueba».|]1,Inf[Marcado, este es el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos. Para probar el inicio antes, usa «Inicio de prueba»."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Sin marcar, este inicio es una prueba: el puzzle sigue en secreto. Márcalo para el inicio real.|]1,Inf[Sin marcar, este inicio es una prueba: los puzzles siguen en secreto. Márcalo para el inicio real."
         scope:
             everywhere: "en todo MySpeedPuzzling"
             name_everywhere: "su nombre en todas partes, su imagen en este evento"
@@ -18901,10 +18890,10 @@ participant_claim_invitation:
         none: "Añade las direcciones de correo de las personas en la hoja de participantes (columna Correo) o en tu archivo para enviarles sus enlaces de vinculación por correo."
         form_expired: "La página estuvo abierta demasiado tiempo; vuelve a intentarlo."
     refuse:
-        headline: "Invitaciones para este evento"
-        text: "¿No quieres recibir más correos que te invitan a vincular tu perfil a %event%?"
+        headline: "¿Dejar de recibir invitaciones para este evento?"
+        text: "Son los correos que te invitan a vincular tu perfil a %event%."
         confirm: "No enviarme más invitaciones"
-        done: "Listo: no te enviaremos más invitaciones para %event%."
+        done: "No más invitaciones para este evento"
 participant_claim_link:
     page:
         title: "Vincula tu perfil de MySpeedPuzzling"
@@ -24759,7 +24748,6 @@ online_venue:
         summary: "Otras opciones"
         other_event: "Otra competición"
     partner_step:
-        next: "Siguiente"
         later: "Se lo diré al organizador más tarde"
     match:
         title: "¿Eres tú?"
@@ -26555,3 +26543,10 @@ puzzle_toggles:
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:
     to_site: "Ir a MySpeedPuzzling"
+    to_home: "Ir al inicio"
+    to_my_profile: "Ir a mi perfil"
+
+# The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
+emails_stop:
+    confirm: "Dejar de recibir estos correos"
+    back_on: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."

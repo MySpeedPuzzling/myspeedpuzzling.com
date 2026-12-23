@@ -34,7 +34,7 @@
                 <span class="membership-plan-radio" aria-hidden="true"></span>
                 <span class="membership-plan-name">
                     {{ ('membership.plans.' ~ plan.key)|trans }}
-                    {% if plan.key == 'yearly' %}<span class="badge bg-faded-success text-success ms-1">{{ 'membership.plans.yearly_badge'|trans }}</span>{% endif %}
+                    {% if plan.key == 'yearly' %}{{ include('_label.html.twig', {label: 'membership.plans.yearly_badge'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
                     <span class="membership-plan-note">
                         {% if plan.key == 'yearly' %}
                             {{ 'membership.plans.yearly_note'|trans({'%price%': 'membership.price_per_month'|trans({'%price%': yearlyPerMonthPrice})}) }}

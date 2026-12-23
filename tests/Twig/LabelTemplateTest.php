@@ -79,6 +79,28 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertSame('Sold to Jana', $this->root($sold)->text());
     }
 
+    public function testEveryStatusOfAPuzzleHasItsWordsAndItsOwnIcon(): void
+    {
+        $icons = [];
+
+        foreach (['solved', 'unsolved', 'collection', 'wishlist', 'ordered', 'lent', 'borrowed', 'offer', 'reserved'] as $kind) {
+            $label = $this->label(['kind' => $kind]);
+            self::assertStringNotContainsString('.', $label->text(), $kind . ' prints its translation key');
+            self::assertNotSame('', $label->text(), $kind);
+            $icons[$kind] = $label->filter('i')->outerHtml();
+        }
+
+        self::assertCount(9, array_unique($icons), 'Two statuses share an icon');
+    }
+
+    public function testAListOfThePlayersOwnKeepsItsIconInItsColour(): void
+    {
+        $icon = $this->label(['icon' => 'bi bi-star', 'icon_color' => '#aa3377', 'label' => 'To swap'])->filter('i');
+
+        self::assertSame(['bi bi-star', 'color: #aa3377'], [$icon->attr('class'), $icon->attr('style')]);
+        self::assertNull($this->label(['icon' => 'bi-star', 'label' => 'Word'])->filter('i')->attr('style'));
+    }
+
     /**
      * @param array<string, mixed> $context
      */

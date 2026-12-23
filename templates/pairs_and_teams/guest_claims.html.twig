@@ -58,7 +58,7 @@
                     </div>
                 </div>
                 {% if candidate.pending %}
-                    <span class="badge bg-faded-info text-info">{{ 'pairs_and_teams.guest_claims.waiting'|trans({'%player%': candidate.partnerLabel}) }}</span>
+                    {{ include('_label.html.twig', {kind: 'waiting', label: 'pairs_and_teams.guest_claims.waiting'|trans({'%player%': candidate.partnerLabel})}, with_context = false) }}
                 {% else %}
                     <a class="btn btn-sm btn-primary" href="{{ path('guest_claim_preview', {partnerId: candidate.partnerId, guest: candidate.guestKey}) }}">{{ 'pairs_and_teams.guest_claims.see_results'|trans }}</a>
                 {% endif %}

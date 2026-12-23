@@ -545,6 +545,14 @@
   "ok": "OK"
   "required_field": "この項目は必須です！"
   "max_characters": "最大500文字"
+  "mark":
+    "optional": "任意"
+    "fill_in": "入力してください"
+    "all_optional": "どの欄も空のままでかまいません"
+  "end":
+    "missing": "未入力の項目が%count%つあります。"
+    "check": "見直しが必要な項目が%count%つあります。"
+    "go_to_first": "最初の項目へ"
   "saving": "保存中..."
   "compressing_images": "画像を圧縮中..."
   "photo_too_large": "この写真はアップロードするには大きすぎるため（%size% MB）、取り除きました。小さい写真を選ぶか、写真なしで保存してください。入力したほかの内容はそのまま残っています。"
@@ -4106,7 +4114,6 @@ badges:
   "remove_reservation":
     "button": "予約を解除"
   "reservation_removed.success": "パズルの予約が解除され、再び利用可能になりました。"
-  "reserved": "予約済み"
   "reserved.success": "リスティングが予約済みとしてマークされました。"
   "settings_alert":
     "cta": "設定を完了"
@@ -7592,17 +7599,17 @@ guides:
   "verify_email":
     "success":
       "headline": "メールアドレスを確認しました"
-      "message": "ありがとうございます — メールアドレスの確認が完了しました。"
+      "message": "ありがとうございます。手続きはこれで完了です。"
     "expired":
       "headline": "このリンクは期限切れです"
-      "message": "確認リンクの有効期限は24時間です。サインインして、設定から新しいリンクをご自身にお送りください。"
+      "message": "サインインして、設定から新しいリンクをご自身にお送りください。"
+      "note": "確認リンクの有効期限は24時間です。"
     "invalid":
       "headline": "このリンクは使用できません"
-      "message": "すでに使用済みか、送信後にアカウントのアドレスが変更された可能性があります。サインインして、設定から新しいリンクをご自身にお送りください。"
+      "message": "すでに使用済みか、アカウントのアドレスが変更された可能性があります。サインインして、設定から新しいリンクをご自身にお送りください。"
     "failed":
       "headline": "問題が発生しました"
       "message": "メールアドレスを確認できませんでした。しばらくしてからもう一度お試しください。"
-    "to_profile": "マイプロフィールへ"
     "resend_sent": "確認メールを送信しました。受信トレイと迷惑メールフォルダをご確認ください。"
     "resend_too_many": "たった今お送りしたばかりです。次のリクエストまで数分お待ちください。"
     "resend_failed": "確認メールを送信できませんでした。しばらくしてからもう一度お試しください。"
@@ -7622,10 +7629,11 @@ guides:
     "done": "新しいパスワードを保存し、サインインしました。"
     "expired":
       "headline": "このリセットリンクは期限切れです"
-      "message": "リセットリンクの有効期限は1時間です。新しいリンクをリクエストして、すぐにご利用ください。"
+      "message": "新しいリンクをリクエストして、すぐにご利用ください。"
+      "note": "リセットリンクの有効期限は1時間です。"
     "invalid":
       "headline": "このリセットリンクは使用できません"
-      "message": "すでに使用済みか、新しいリセットリンクに置き換えられた可能性があります。下記から新しいリンクをリクエストしてください。"
+      "message": "すでに使用済みか、新しいリンクに置き換えられた可能性があります。"
     "just_get_in": "とにかくサインインしたいですか？"
     "get_link_instead": "代わりにサインインコードを受け取る"
     "submitting": "保存中…"
@@ -7725,15 +7733,14 @@ newsletter:
         too_many_attempts: "試行回数が多すぎます。しばらくしてからもう一度お試しください。"
         turned_on: "月刊ニュースメールをオンにしました。ありがとうございます！"
     check_inbox:
-        headline: "あと一歩です — メールをご確認ください"
-        sent: "確認メールをお送りしました。メール内のリンクをクリックすると、ニュースレターの登録が完了します。"
-        spam_hint: "届いていませんか？もう少しお待ちください — 念のため迷惑メールフォルダもご確認ください。"
-        expires: "確認リンクの有効期限は%hours%時間です。"
+        headline: "あと一歩です。メールをご確認ください"
+        sent: "先ほどお送りしたメールのリンクをクリックすると、登録が完了します。"
+        hint: "届いていませんか？少し待って、迷惑メールフォルダもご確認ください。リンクは%hours%時間有効です。"
         cta_homepage: "MySpeedPuzzlingを見てみる"
     confirm:
         headline: "登録が完了しました！🧩"
-        text: "登録が確認されました。次回のMySpeedPuzzlingニュースレターは、受信トレイに直接お届けします。"
-        register_pitch: "ニュースだけでは物足りませんか？無料アカウントを作成すると、タイムの記録、パズルコレクションの管理、世界中のパズラーとの比較ができます。"
+        text: "次回のMySpeedPuzzlingニュースレターは、受信トレイに直接お届けします。"
+        register_pitch: "無料アカウントがあれば、タイムの記録やパズルコレクションの管理もできます。"
         cta_register: "無料アカウントを作成"
         cta_homepage: "MySpeedPuzzlingを見てみる"
     signup:
@@ -7750,25 +7757,24 @@ newsletter:
         error_check_unavailable: "簡単なチェックが現在応答していません。数分後にもう一度お試しください。"
     confirm_page:
         headline: "登録の確認"
-        text: "ワンクリックで、MySpeedPuzzlingニュースレターが <strong>%email%</strong> に届くようになります。"
+        text: "ワンクリックで、MySpeedPuzzlingニュースレターが %email% に届くようになります。"
         confirm_button: "はい、登録します"
     unsubscribe:
         headline: "ニュースレターの配信を停止しますか？"
-        text: "<strong>%email%</strong>宛てのMySpeedPuzzlingニュースレターの配信を停止します。"
+        text: "%email% 宛てのMySpeedPuzzlingニュースレターを停止します。"
         confirm_button: "はい、配信を停止する"
-        manage_hint: "すべて停止するのではなく、メールを減らすだけにしませんか？通知設定で、お送りする内容を細かく調整できます。"
-        manage_button: "通知設定を管理する"
+        manage_button: "メールの数を減らす"
     unsubscribed:
-        headline: "配信を停止しました"
-        text: "完了です — 今後、私たちからニュースレターが届くことはありません。あなたの受信トレイは、あなたのルールで。❤️"
-        resubscribe_player: '気が変わりましたか？<a href="%settingsUrl%">通知設定</a>からいつでも配信を再開できます。'
-        resubscribe_guest: "気が変わりましたか？ページ下部のフォームからいつでも再登録できます。"
-        cta_homepage: "MySpeedPuzzlingに戻る"
+        headline: "ニュースレターを停止しました"
+        text: "今後、ニュースレターが届くことはありません。"
+        text_player: "今後、ニュースレターが届くことはありません。ログイン用など、ほかのメールはこれまでどおり届きます。"
+        resubscribe_player: "もう一度受け取る"
+        resubscribe_guest: "このページ下部のフォームから、いつでも再登録できます。"
     invalid:
         headline: "このリンクはもう使用できません"
-        invalid_text: "このリンクは無効か、有効期限が切れています。ニュースレターの登録をご希望の場合は、ページ下部のフォームをご利用ください。"
-        expired_text: "確認リンクの有効期限が切れています。ご心配なく — ページ下部のフォームからもう一度登録していただければ、新しいリンクをお送りします。"
-        cta_homepage: "MySpeedPuzzlingに戻る"
+        invalid_text: "リンクが古いか、一部が欠けている可能性があります。"
+        expired_text: "有効期限が切れていました。新しいリンクはすぐに受け取れます。"
+        form_hint: "ニュースレターをご希望の場合は、このページ下部のフォームをご利用ください。"
 
 email_preferences:
     headline: "メール設定"
@@ -7842,28 +7848,27 @@ account_deletion:
         switch_stay: "何も削除せず、%current% のままにする"
         switch_notice: "削除されるのはアカウント %target% だけです。%current% のサインインはそのままです。"
     dead_link:
-        nothing_deleted: "何も削除されていません。アカウントは以前のままです。"
         to_settings: "新しいリンクをリクエストする"
     expired:
         headline: "この削除リンクは期限切れです"
-        message: "削除リンクの有効期限は1時間です。引き続きアカウントを削除したい場合は、新しいリンクをリクエストして、すぐにお使いください。"
+        message: "何も削除されていません。アカウントは以前のままです。"
+        note: "削除リンクの有効期限は1時間です。"
     invalid:
         headline: "この削除リンクは無効です"
-        message: "すでに使用されたか、新しいリンクに置き換えられた可能性があります。引き続きアカウントを削除したい場合は、新しいリンクをリクエストしてください。"
+        message: "すでに使用されたか、新しいリンクに置き換えられた可能性があります。"
+        note: "今回は何も削除されていません。"
     failed:
         headline: "アカウントを削除できませんでした"
-        message: "こちら側で問題が発生したため、何も削除されていません。しばらくしてからもう一度お試しください。それでもうまくいかない場合は、お問い合わせください。"
+        message: "こちら側で問題が発生しました。何も削除されていません。"
+        note: "しばらくしてからもう一度お試しください。それでもうまくいかない場合は、お問い合わせください。"
     deleted:
         title: "アカウントを削除しました"
         headline: "アカウントが削除されました"
         done: "完了です。アカウントとすべてのデータは完全に削除されました。"
-        farewell: "お別れは寂しいですが、MySpeedPuzzlingで過ごしていただいた時間に感謝します。楽しんでいただけていたら嬉しいです。"
-        come_back: "いつかまたタイムを記録したくなったら、いつでもお待ちしています。新しいアカウントを作成するだけです。楽しいパズルライフを！"
-        to_homepage: "ホームページに戻る"
+        come_back: "MySpeedPuzzlingで過ごしていただき、ありがとうございました。新しいアカウントを作成すれば、いつでもまたご利用いただけます。"
         other_headline: "アカウントを削除しました"
         other_done: "アカウント %target%（%player%）とそのすべてのデータは完全に削除されました。"
         other_still_signed_in: "引き続き %current% としてサインインしています。"
-        other_to_profile: "マイプロフィールに戻る"
 
 wjpf:
     connect:
@@ -8272,6 +8277,7 @@ blocklist:
     modal_text: "MySpeedPuzzling のあらゆる場所(ランキング、結果、アクティビティ、通知)でこのプレイヤーが表示されなくなり、相手はあなたにメッセージを送れなくなります。相手に通知されることはなく、相手側の表示は何も変わりません。"
     modal_undo: "設定 → プライバシーの「ブロック中のプレイヤー」からいつでも解除できます。"
     cancel: "キャンセル"
+    block: "ブロック"
     unblock: "ブロック解除"
     unblock_confirm: "このプレイヤーのブロックを解除しますか?再び表示されるようになります。"
     blocked_on: "ブロック日:"
@@ -9091,19 +9097,15 @@ review_results:
 
 result_emails:
     unsubscribe:
-        headline: "記録に関するメール"
-        text: "重複している記録についてのメールを今後受け取らないようにしますか？ほかのメール（メッセージのまとめ、ニュースレター）はこれまでどおり届きます。"
-        confirm_button: "このメールを受け取らない"
-        done: "設定しました。記録に関するメールは今後お送りしません。"
-        settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+        headline: "記録に関するメールを停止しますか？"
+        text: "重複している記録についてのメールです。ほかのメールはそのままです。"
+        done: "記録に関するメールを停止しました"
 
 digest_emails:
     unsubscribe:
-        headline: "メッセージに関するメール"
-        text: "新着メッセージや会話リクエストについてのメールを今後受け取らないようにしますか？ほかのメール（記録に関するメール、ニュースレター）はこれまでどおり届きます。"
-        confirm_button: "このメールを受け取らない"
-        done: "設定しました。新着メッセージに関するメールは今後お送りしません。メッセージはこれまでどおりMySpeedPuzzlingに届きます。"
-        settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+        headline: "メッセージに関するメールを停止しますか？"
+        text: "メッセージや会話リクエストはこれまでどおりMySpeedPuzzlingに届きます。ほかのメールはそのままです。"
+        done: "メッセージに関するメールを停止しました"
 
 # "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
 live_event_pill:
@@ -11515,15 +11517,12 @@ activity_digest:
     preferences_title: "あなたのアクティビティ"
     preferences_description: "完成したパズル、レベル、実績、お気に入りのパズラー – 月曜日に、パズルをした期間だけお送りします。4週間記録がないときは一度だけごあいさつし、それ以上は送りません。"
     unsubscribe:
-        meta_title: "アクティビティメールの配信停止"
         confirm_title: "アクティビティメールを停止しますか？"
-        confirm_text: "下のボタンを1回クリックすると、アクティビティメールが停止します。メール設定からいつでも再びオンにできます。"
+        confirm_text: "メール設定からいつでも再びオンにできます。"
         confirm_button: "はい、停止します"
-        fewer_hint: "頻度を減らしたいですか？"
-        fewer_link: "2週間ごと、または毎月を選ぶ"
-        done_title: "配信を停止しました"
-        done_text: "アクティビティメールは今後届きません。また受け取りたくなったら、メール設定からオンにしてください。"
-        back_home: "MySpeedPuzzlingに戻る"
+        fewer_link: "2週間ごと、または毎月にする"
+        done_title: "アクティビティメールを停止しました"
+        done_text: "また受け取りたくなったら、メール設定からオンにしてください。"
 
 my_activity:
     title:
@@ -11546,11 +11545,6 @@ my_activity:
         two_weeks: "次の2週間"
         month: "翌月"
     numbers_label: "数字で見る"
-    stat:
-        puzzles: "{1}パズル|]1,Inf[パズル|{0}パズル"
-        pieces: "{1}ピース|]1,Inf[ピース|{0}ピース"
-        time: "パズル時間"
-        streak: "日連続"
     empty: "この期間の記録はありません。"
     empty_in_progress: "まだ記録はありません – 時間はまだあります。"
     add_time: "タイムを追加"
@@ -11663,6 +11657,9 @@ leaderboards:
         hidden_of_total: "⋯ あと%number%件（全%total%）"
     announce: "%from%〜%to%位を表示中（全%total%）"
     nothing_more: "これ以上表示する行はありません"
+
+question:
+    failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
 
 modal:
     load_failed: "読み込めませんでした。接続を確認して、もう一度お試しください。"
@@ -14129,11 +14126,9 @@ feature_request_emails:
     upvoted: "自分が提案または投票したものだけ"
     none: "受け取らない"
     unsubscribe:
-        headline: "機能リクエストに関するメール"
-        text: "完了・却下された機能リクエストのメールを止めますか？ほかのメール（メッセージ、記録、ニュースレター）はそのままです。"
-        confirm_button: "このメールを停止する"
-        done: "完了しました。機能リクエストに関するメールは、ご自身の提案についても今後お送りしません。"
-        settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+        headline: "機能リクエストに関するメールを停止しますか？"
+        text: "ご自身の提案についてのメールも含まれます。ほかのメールはそのままです。"
+        done: "機能リクエストに関するメールを停止しました"
 puzzles_needing_improvement:
     title: "改善が必要なパズル"
     footer_link: "パズル情報の改善に協力"
@@ -14362,11 +14357,9 @@ partner_finder:
         emails_label: "パートナー探しのメール"
         emails_help: "パートナー探しの募集を見た人が、あなたと一緒にパズルをしたいと連絡してきたときにメールが届きます。通知にはいつでも表示されます。"
         unsubscribe:
-            headline: "パートナー探しのメール"
-            text: "誰かがあなたと一緒にパズルをしたいときのメールを止めますか？リクエストは引き続き通知に表示され、ほかのメールはそのままです。"
-            confirm_button: "このメールを停止する"
-            done: "完了しました。パートナー探しのメールは今後お送りしません。リクエストは引き続き通知に届きます。"
-            settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+            headline: "パートナー探しのメールを停止しますか？"
+            text: "リクエストは引き続き通知に表示され、ほかのメールはそのままです。"
+            done: "パートナー探しのメールを停止しました"
 
 
     # Part D: gate.*
@@ -14454,11 +14447,9 @@ borrow_request:
         emails_label: "誰かが私のパズルを借りたいときにメールで知らせる"
         emails_help: "MySpeedPuzzlingの通知は常に届きます。"
         unsubscribe:
-            headline: "貸し借りのお願いメール"
-            text: "コレクションのパズルを借りたいというお願いのメールを停止しますか？お願いは引き続き通知で確認できます。"
-            confirm_button: "このメールを停止"
-            done: "完了しました。貸し借りのお願いについてのメールはもう送りません。"
-            settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+            headline: "貸し借りのお願いメールを停止しますか？"
+            text: "お願いは引き続き通知で確認できます。"
+            done: "貸し借りのお願いメールを停止しました"
     notification:
         requested: "%player%さんがあなたのパズル%count%個を借りたいそうです。"
         requested_club: "{1}%player%さんが%organization%からパズルを借りたいそうです。|[0,Inf[%player%さんが%organization%からパズルを%count%個借りたいそうです。"
@@ -14565,11 +14556,9 @@ listing_request:
         emails_label: "販売/交換リストのパズルへのリクエストがあったらメールで知らせる"
         emails_help: "MySpeedPuzzlingの通知は常に届きます。"
         unsubscribe:
-            headline: "販売/交換リクエストのメール"
-            text: "販売/交換リストのパズルへのリクエストのメールを停止しますか？リクエストは引き続き通知で確認できます。"
-            confirm_button: "これらのメールを停止"
-            done: "完了しました。販売/交換リクエストのメールはもう送信しません。"
-            settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+            headline: "販売/交換リクエストのメールを停止しますか？"
+            text: "リクエストは引き続き通知で確認できます。"
+            done: "販売/交換リクエストのメールを停止しました"
     notification:
         requested: "%player%さんがあなたの販売/交換リストのパズル%count%個をリクエストしました。"
         answered: "{0}%player%さんがリクエストに回答しました：今回は見送り。|]0,Inf[%player%さんがリクエストに回答しました：%total%個中%count%個がOK。"
@@ -16065,11 +16054,9 @@ data_import:
         emails_label: "インポートのメール"
         emails_help: "スプレッドシートのインポートの行がプロフィールに追加されたときに届くメールです。通知にはいつでも表示されます。"
     emails_unsubscribe:
-        headline: "インポートのメール"
-        text: "スプレッドシートのインポートが完了したときのメールが不要ですか？ 通知には引き続き表示され、ほかのメールはそのままです。"
-        confirm_button: "このメールを停止する"
-        done: "完了しました。インポートのメールは届かなくなります。通知には引き続き表示されます。"
-        settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
+        headline: "インポートのメールを停止しますか？"
+        text: "インポートの完了は引き続き通知に表示されます。ほかのメールはそのままです。"
+        done: "インポートのメールを停止しました"
     notification:
         done: "%file% のインポートが完了しました。"
         added: "{0}追加なし|[1,Inf[%count% 行を追加"
@@ -17042,6 +17029,8 @@ competition_toolkit:
             reload: "開始時にパズルを公開するには、ページを再読み込みしてください。"
             help: "チェックが入っていれば本番の開始です。一度公開すると、二度と非公開に戻せません。先に開始を試すには「テスト開始」を使ってください。"
             help_delayed: "チェックが入っていれば本番の開始です。一度公開すると、二度と非公開に戻せません。それまでにストップウォッチを停止・一時停止・リセットすると、非公開のままです。先に開始を試すには「テスト開始」を使ってください。"
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "チェックがなければテスト実行です。パズルは非公開のままです。本番の開始にはチェックを入れてください。"
         scope:
             everywhere: "MySpeedPuzzlingのすべての場所で"
             name_everywhere: "名前はすべての場所で、画像はこのイベントで"
@@ -18890,10 +18879,10 @@ participant_claim_invitation:
         none: "参加者シート（「メール」列）またはお使いのファイルに参加者のメールアドレスを追加すると、連携リンクをメールで送れます。"
         form_expired: "ページが長時間開かれたままでした。もう一度お試しください。"
     refuse:
-        headline: "このイベントの招待"
-        text: "%event% へのプロフィール連携を案内するメールを、今後受け取らないようにしますか？"
+        headline: "このイベントの招待を停止しますか？"
+        text: "%event% へのプロフィール連携を案内するメールです。"
         confirm: "今後招待を送らないでください"
-        done: "完了しました。%event% の招待が今後送られることはありません。"
+        done: "このイベントの招待を停止しました"
 participant_claim_link:
     page:
         title: "MySpeedPuzzling プロフィールを連携"
@@ -24720,7 +24709,6 @@ online_venue:
         summary: "その他のオプション"
         other_event: "別の大会"
     partner_step:
-        next: "次へ"
         later: "あとで主催者に伝えます"
     match:
         title: "これはあなたですか？"
@@ -26516,3 +26504,10 @@ puzzle_toggles:
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:
     to_site: "MySpeedPuzzlingへ"
+    to_home: "ホームへ"
+    to_my_profile: "マイプロフィールへ"
+
+# The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
+emails_stop:
+    confirm: "このメールを停止する"
+    back_on: "設定 → 通知から、いつでも再びオンにできます。"

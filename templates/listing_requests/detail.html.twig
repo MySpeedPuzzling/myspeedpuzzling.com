@@ -57,7 +57,7 @@
                                     <span class="text-muted">{{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} · {{ item.manufacturerName }}{% endif %} ·</span>
                                     {{ include('listing_requests/_listing_terms.html.twig', {listing_type: item.listingType, price: item.price, currency: item.currency, condition: item.condition}) }}
                                     {% if item.status.isOpen and item.priceChanged and item.currentPrice is not null %}
-                                        <span class="badge bg-warning text-dark ms-1">{{ 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency}) }}</span>
+                                        {{ include('_label.html.twig', {label: 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency}), class: 'ms-1'}, with_context = false) }}
                                     {% endif %}
                                 </div>
 

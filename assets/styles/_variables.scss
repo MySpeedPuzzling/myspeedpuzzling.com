@@ -56,15 +56,17 @@ $success-on-dark:       #7fe3b8 !default;
 // The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
 $edge:                  #cfd7e2 !default;
 
-// The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
-$edge:                  #cfd7e2 !default;
-
 // The soft lift of a white card, always our dark blue (DESIGN.md "Elevation & Depth"): a card, a big moment, the chosen
 // plate of a one-of-a-few switch
 $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
 $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .08), 0 6px 14px rgba($gray-900, .08), 0 18px 32px -10px rgba($gray-900, .2) !default;
 $shadow-floating:       0 0 0 1px rgba(#fff, .16), 0 2px 6px rgba($gray-900, .2), 0 12px 28px rgba($gray-900, .3) !default; // the light edge parts it from the dark footer
 $shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
+
+// A window over the page (DESIGN.md "The Question Rule")
+$shadow-window:         0 12px 40px rgba($gray-900, .35) !default;
+$window-radius:         16px !default;
+$window-radius-phone:   20px !default;
 
 // Adding new color to default Bootstrap's $theme-colors map
 $theme-colors: (
@@ -373,24 +375,46 @@ $btn-video-hover-box-shadow:          0 .5rem 1.125rem -.5rem rgba(var(--#{$pref
 
 
 // Forms
+// The look of every field (DESIGN.md "Form fields", components/_field.scss): a white box with a clear edge, 48 px high, 16 px
+// text (below that iOS zooms in), a dark edge while you are in it, a red one when something is wrong
+
+$field-edge:                        #858fa3 !default; // 3.2:1 on white
+$field-ink:                         $gray-900 !default;
+$field-error:                       $primary-ink !default;
+$field-height:                      48px !default;
 
 $form-text-margin-top:              .375rem !default;
-$form-text-font-size:               $font-size-xs !default;
+$form-text-font-size:               $font-size-sm !default;
+$form-text-color:                   $text-soft !default;
 
 $form-label-margin-bottom:          .375rem !default;
-$form-label-font-size:              $font-size-sm !default;
+$form-label-font-size:              $font-size-md !default;
 $form-label-font-weight:            $font-weight-medium !default;
 $form-label-color:                  $headings-color !default;
 
-$input-border-color:                $gray-400 !default;
-$input-disabled-bg:                 $gray-100 !default;
-$input-focus-border-color:          rgba(var(--#{$prefix}primary-rgb), .35) !default;
-$input-focus-box-shadow:            0 .375rem .625rem -.3125rem rgba(var(--#{$prefix}primary-rgb), .15) !default;
+$input-padding-y:                   11px !default; // with one line of 16 px text: 48 px
+$input-padding-x:                   .875rem !default;
+$input-font-size:                   $font-size-base !default;
+$input-color:                       $field-ink !default;
+$input-placeholder-color:           $text-soft !default;
+$input-border-color:                $field-edge !default;
+$input-border-radius:               10px !default;
+$input-border-radius-sm:            8px !default;
+$input-disabled-color:              $text-soft !default;
+$input-disabled-bg:                 $gray-200 !default;
+$input-disabled-border-color:       $gray-300 !default;
+$input-focus-border-color:          var(--field-ink, #{$field-ink}) !default; // a dark page turns it light (compete)
+$input-focus-box-shadow:            inset 0 0 0 1px $input-focus-border-color !default;
+
+// Something is wrong: a red edge and, under the field, an icon with a sentence - no icon inside the box
+$enable-validation-icons:           false !default;
+$form-feedback-invalid-color:       $field-error !default;
 
 // Checkboxes and radios
 $form-check-input-active-filter:    none !default;
 $form-check-label-font-size:        $font-size-sm !default;
-$form-check-input-border:           1px solid darken($gray-400, 8%) !default;
+$form-check-input-focus-border:     $field-edge !default; // the ring of _field.scss says it
+$form-check-input-border:           1px solid $field-edge !default;
 $form-check-input-border-radius:    .3125em !default;
 $form-check-input-disabled-opacity: .6 !default;
 
@@ -404,7 +428,7 @@ $form-switch-width:                 2.1875rem !default;
 $form-switch-height:                1.25rem !default;
 $form-switch-padding-start:         $form-switch-width + .5rem !default;
 $form-switch-focus-color:           $form-switch-color !default;
-$form-switch-bg:                    darken($input-border-color, 3%) !default;
+$form-switch-bg:                    $field-edge !default;
 $form-switch-checked-bg:            var(--#{$prefix}primary) !default;
 $form-switch-checked-box-shadow:    0 .375rem .875rem -.3rem $form-switch-checked-bg !default;
 

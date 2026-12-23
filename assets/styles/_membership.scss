@@ -224,7 +224,7 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 // ---------- in-app paywall (membership/native_store.html.twig): the store's prices arrive after the page ----------
 // The web's offer card look (free trial box, divider, plan picker); on a phone without the outer card (Jan 2026-12-03)
 .store-paywall {
-  .membership-plan[hidden], .membership-plan-note[hidden], .badge[hidden] { display: none; }
+  .membership-plan[hidden], .membership-plan-note[hidden], .label-pill[hidden] { display: none; }
 
   .membership-plan-options { min-width: 0; }
 

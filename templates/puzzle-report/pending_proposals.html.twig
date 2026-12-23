@@ -17,9 +17,7 @@
                 {% for proposal in proposals %}
                     <div class="border rounded p-3 {% if not loop.last %}mb-2{% endif %}">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <span class="badge bg-{{ proposal.type == 'change_request' ? 'info' : 'warning' }} text-{{ proposal.type == 'change_request' ? 'white' : 'dark' }}">
-                                {{ ('pending_proposals.type.' ~ proposal.type)|trans }}
-                            </span>
+                            {{ include('_label.html.twig', {label: ('pending_proposals.type.' ~ proposal.type)|trans}, with_context = false) }}
                             <small class="text-muted">{{ proposal.submittedAt|date('M j, Y') }}</small>
                         </div>
                         <p class="mb-1"><strong>{{ proposal.summary }}</strong></p>

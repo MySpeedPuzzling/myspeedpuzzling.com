@@ -299,7 +299,7 @@
                     {{ own_icon('gift', 'line', 'bi me-1') }}
                     {{ 'referral.supporters.title'|trans }}
                     {% if affiliate_supporters.total_count > 0 %}
-                        <span class="badge bg-primary ms-1 align-middle fs-sm">{{ affiliate_supporters.total_count }}</span>
+                        {{ include('_label.html.twig', {kind: 'count', label: affiliate_supporters.total_count, class: 'ms-1'}, with_context = false) }}
                     {% endif %}
                 </h3>
 

@@ -1,0 +1,48 @@
+{#-
+    A few numbers that answer "how many, how fast" before a list (docs/design-system/numbers.md): one white card, thin
+    lines between, your own number first on pale coral. Two to four numbers; more than that is a table.
+
+      {{ include('_numbers.html.twig', {items: [
+          {icon: 'puzzle', label: 'Puzzles solved', value: '120', sub: '100 timed · 20 relax',
+           change: {by: -8, amount: '8', than: 'vs 2025'}},
+      ], big: true}, with_context = false) }}
+
+    items       label and value, then what the number has of: icon (of our set: puzzle | pieces | time |
+                cal | streak | best), sub (a line under it), change ({by: the difference, amount: how it is written, than: what
+                it is compared with}), testid (on the value), sub_testid
+                A value with markup of its own (the statistics' `duration` macro) goes in as it is, never through |raw
+    own         one more, yours: a line of its own above the others, its value on the right
+    big         where the numbers are the point of the page (statistics, your week), not a step before a list
+    class       of the page around it: a margin - never a colour or a size
+    attributes  {name: value}: data-testid, aria-label ...
+-#}
+{%- macro change(change) -%}
+    {%- set direction = change.by > 0 ? 'up' : (change.by < 0 ? 'down' : 'same') -%}
+    <span class="numbers-change is-{{ direction }}">
+        {%- if direction == 'same' -%}
+            <span aria-hidden="true">±</span>
+        {%- else -%}
+            <span class="numbers-change__arrow" aria-hidden="true">{{ direction == 'up' ? '▲' : '▼' }}</span>
+        {%- endif -%}
+        <span><span class="visually-hidden">{{ ('statistics.page.delta.' ~ direction)|trans }} </span>{{ change.amount }} {{ change.than }}</span></span>
+{%- endmacro -%}
+{%- macro cell(item, own) -%}
+    <div{% if own %} class="numbers__own"{% endif %}>
+        <dt>
+            {%- if item.icon|default(null) -%}
+                {{ own_icon({puzzle: 'puzzle', pieces: 'pieces', time: 'time', cal: 'cal', streak: 'streak', best: 'best'}[item.icon]) }}
+            {%- endif -%}
+            <span>{{ item.label }}</span></dt>
+        <dd class="numbers__value"{% if item.testid|default(null) %} data-testid="{{ item.testid }}"{% endif %}>{{ item.value }}</dd>
+        {%- if item.sub|default(null) %}<dd class="numbers__sub"{% if item.sub_testid|default(null) %} data-testid="{{ item.sub_testid }}"{% endif %}>{{ item.sub }}</dd>{% endif %}
+        {%- if item.change|default(null) %}<dd class="numbers__sub">{{ _self.change(item.change) }}</dd>{% endif -%}
+    </div>
+{%- endmacro -%}
+<div class="numbers{{ big|default(false) ? ' numbers--big' }}{{ class|default('') != '' ? ' ' ~ class }}"
+    {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
+>
+    <dl class="numbers__grid numbers__grid--{{ items|length }}">
+        {%- if own|default(null) %}{{ _self.cell(own, true) }}{% endif -%}
+        {%- for item in items %}{{ _self.cell(item, false) }}{% endfor -%}
+    </dl>
+</div>

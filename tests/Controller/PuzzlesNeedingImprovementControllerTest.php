@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
@@ -74,9 +75,9 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('input[name="collection"][checked]'));
         self::assertCount(1, $crawler->filter('#improvement-missing option[value="image"][selected]'));
-        self::assertCount(1, $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_2000 . '.bg-info'));
+        self::assertStringNotContainsString('waiting for review', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_2000)->text());
         // A new photo of PUZZLE_500_02 waits for review (CHANGE_REQUEST_WITH_IMAGE); the button stays
-        self::assertCount(1, $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_500_02 . '.bg-success'));
+        self::assertSame('Image suggested, waiting for review', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_500_02)->text());
         self::assertCount(1, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_500_02));
         self::assertCount(0, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_300), 'not in the collections');
         self::assertCount(0, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_9000), 'only images');
@@ -120,13 +121,14 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image');
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter($badge . '.bg-info'), 'guest: "Image needs improvement"');
-        self::assertCount(0, $crawler->filter('[id^="improvement-"].bg-success'), 'guest: nothing "suggested"');
+        self::assertCount(1, $crawler->filter($badge), 'guest: "Image needs improvement"');
+        self::assertStringNotContainsString('waiting for review', $crawler->filter($badge)->text());
+        self::assertCount(0, $crawler->filter('[id^="improvement-"]')->reduce(static fn (Crawler $label): bool => str_contains($label->text(), 'waiting for review')), 'guest: nothing "suggested"');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image');
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter($badge . '.bg-success'), 'player: "suggested, waiting for review"');
+        self::assertSame('Image suggested, waiting for review', $crawler->filter($badge)->text());
     }
 
     public function testTheProposalAnswerMarksTheBadgesItCovers(): void

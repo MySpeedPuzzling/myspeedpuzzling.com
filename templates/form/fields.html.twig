@@ -1,0 +1,89 @@
+{% extends 'bootstrap_5_layout.html.twig' %}
+
+{#
+    Our form fields (docs/design-system/forms.md), switched on for one form at a time:
+
+        {% form_theme form 'form/fields.html.twig' %}
+
+    Ids, names, classes and what the browser stops stay those of Symfony's Bootstrap theme; new are the name with its star or
+    "optional" (FieldMarkExtension), the switch and the tick as one line, and an error in the place of the help.
+#}
+
+{%- block form_row -%}
+    {# The field points only at what is on the page #}
+    {%- if errors|length > 0 and not (help_stays ?? false) -%}
+        {%- set help = null -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_row -%}
+
+{%- block form_row_render -%}
+    {%- if compound is defined and compound -%}
+        {%- set element = 'fieldset' -%}
+    {%- endif -%}
+    <{{ element|default('div') }}{% with {attr: row_attr|merge({class: row_class|default(row_attr.class|default('field')|trim)})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {%- if help -%}{{- form_help(form) -}}{%- endif -%}
+        {{- form_errors(form) -}}
+    </{{ element|default('div') }}>
+{%- endblock form_row_render -%}
+
+{%- block form_label -%}
+    {%- if label is not same as(false) -%}
+        {%- set words -%}{{- block('form_label_content') -}}{%- endset -%}
+        {{- include('form/_label.html.twig', {
+            words: words,
+            for: id,
+            tag: compound ? 'legend' : 'label',
+            mark: field_mark ?? 'none',
+            required: required,
+            class: label_attr.class|default(''),
+            attributes: label_attr|filter((value, name) => name != 'class'),
+        }, with_context: false) -}}
+    {%- endif -%}
+{%- endblock form_label -%}
+
+{# A tick of a group and one that is a button keep Bootstrap's markup #}
+{%- block checkbox_widget -%}
+    {%- if parent_label_class is defined or 'btn-check' in attr.class|default('') -%}
+        {{- parent() -}}
+    {%- else -%}
+        {%- set is_switch = 'checkbox-switch' in label_attr.class|default('') -%}
+        {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-check-input')|trim})|merge(is_switch ? {role: 'switch'} : {}) -%}
+        {%- set input -%}
+            <input type="checkbox" {{ block('widget_attributes') }}{% if value is defined %} value="{{ value }}"{% endif %}{% if checked %} checked="checked"{% endif %}>
+        {%- endset -%}
+        {%- set words -%}{{- block('form_label_content') -}}{%- endset -%}
+        {%- set help_words -%}{% if help and (errors|length == 0 or (help_stays ?? false)) %}{{- block('form_help_content') -}}{% endif %}{%- endset -%}
+        {{- include('form/_choice.html.twig', {
+            kind: is_switch ? 'switch' : 'tick',
+            id: id,
+            input: input,
+            words: words,
+            help: help_words,
+            mark: field_mark ?? 'none',
+            label_class: label_attr.class|default('')|replace({'checkbox-switch': ''})|trim,
+            label_attributes: label_attr|filter((value, name) => name != 'class'),
+        }, with_context: false) -}}
+    {%- endif -%}
+{%- endblock checkbox_widget -%}
+
+{%- block checkbox_row -%}
+    {# Help and words are inside the line already #}
+    {%- set describedby = [help and (errors|length == 0 or (help_stays ?? false)) ? id ~ '_help' : '']|merge(errors|map((_, index) => id ~ '_error' ~ (index + 1)))|filter(name => name)|join(' ') -%}
+    <div{% with {attr: row_attr|merge({class: row_attr.class|default('field')|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_widget(form, {attr: (describedby ? {'aria-describedby': describedby} : {})|merge(errors|length > 0 ? {'aria-invalid': 'true'} : {})|merge(attr)}) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{%- block form_errors -%}
+    {%- if form is rootform -%}
+        {{- parent() -}}
+    {%- else -%}
+        {%- for error in errors -%}
+            {{- include('form/_error.html.twig', {words: error.message, id: id ~ '_error' ~ loop.index}, with_context: false) -}}
+        {%- endfor -%}
+    {%- endif -%}
+{%- endblock form_errors -%}

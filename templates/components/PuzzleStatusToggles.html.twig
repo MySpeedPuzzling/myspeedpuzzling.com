@@ -1,0 +1,119 @@
+{#
+    The puzzle page's four round switches (PuzzleStatusToggles; docs/features/puzzle-page.md "The four switches"). Each is a
+    circle over its word. Wishlist and collection change at one tap, with Undo in the message: a form sent as it is, drawn on
+    at once by puzzle_toggles_controller.js. Whatever could lose something, or is a question, opens a menu or today's dialog.
+#}
+{% if visible %}
+    {%- set wished = statuses.isWished(puzzleId) -%}
+    {%- set wished_here = puzzleId in statuses.wishlist -%}
+    {%- set owned = puzzleId in statuses.collection -%}
+    {%- set borrowed = puzzleId in statuses.borrowed -%}
+    {%- set solved = solveCount > 0 or statuses.isSolved(puzzleId) -%}
+    {%- set for_sale = puzzleId in statuses.sellSwap -%}
+    {%- set native = is_native_app() -%}
+    <div class="puzzle-status-toggles puzzle-toggles-{{ puzzleId }}" data-nosnippet
+         data-controller="puzzle-toggles"
+         data-puzzle-toggles-failed-value="{{ 'puzzle_toggles.failed'|trans }}"
+         data-action="submit->puzzle-toggles#oneAtATime:capture">
+        <div class="puzzle-status-toggle-cell">
+            {% if solved %}
+                <a class="puzzle-status-toggle is-on" href="#my-times" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" data-jump-link-fallback-value="puzzle-times" data-testid="toggle-solved">
+                    <span class="puzzle-status-toggle-disc">{{ own_icon('solved', 'on') }}</span>
+                    <span class="puzzle-status-toggle-word">{{ solveCount > 0 ? 'puzzle_toggles.solved_times'|trans({'%count%': solveCount}) : 'puzzle_toggles.solved'|trans }}</span>
+                </a>
+            {% else %}
+                <a class="puzzle-status-toggle" href="{{ path('puzzle_add', {puzzleId: puzzleId}) }}" rel="nofollow" data-turbo-frame="_top" data-testid="toggle-solved">
+                    <span class="puzzle-status-toggle-disc">{{ own_icon('solved', 'off') }}</span>
+                    <span class="puzzle-status-toggle-word">{{ 'puzzle_toggles.not_solved'|trans }}</span>
+                </a>
+            {% endif %}
+        </div>
+
+        <div class="puzzle-status-toggle-cell">
+            {% set words = {'data-word-on': 'puzzle_toggles.on_wishlist'|trans, 'data-word-off': 'puzzle_toggles.wishlist'|trans} %}
+            {% if wished_here %}
+                <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzleId}) }}" method="post" data-turbo="true" data-puzzle-toggle="wish">
+                    <input type="hidden" name="context" value="detail">
+                    <input type="hidden" name="toggle" value="tap">
+                    {{ _self.switch('wish', 'wish', true, words, native ? 'light') }}
+                </form>
+            {% elseif wished %}
+                {# Wished for on a list of the player's own: which one it leaves is theirs to say #}
+                {{ _self.menu_button('wish', 'wish', true, words['data-word-on']) }}
+                <ul class="dropdown-menu">{{ include('collections/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}</ul>
+            {% elseif owned or borrowed %}
+                {# Nothing to wish for - it says so, as in the ⋯ menu it is not offered #}
+                <button type="button" class="puzzle-status-toggle" data-puzzle-toggles-target="switch" data-toggle="wish" aria-pressed="false"
+                        data-action="puzzle-toggles#say" data-puzzle-toggles-text-param="{{ (owned ? 'puzzle_toggles.owned_already' : 'puzzle_toggles.borrowed_already')|trans }}" data-testid="toggle-wish">
+                    <span class="puzzle-status-toggle-disc">{{ own_icon('wish', 'off') }}</span>
+                    <span class="puzzle-status-toggle-word">{{ words['data-word-off'] }}</span>
+                </button>
+            {% elseif isInSharedBox %}
+                {{ _self.dialog('wish', 'wish', path('wishlist_add', {puzzleId: puzzleId}), words['data-word-off']) }}
+            {% else %}
+                <form action="{{ path('wishlist_add', {puzzleId: puzzleId}) }}" method="post" data-turbo="true" data-puzzle-toggle="wish">
+                    <input type="hidden" name="context" value="detail">
+                    <input type="hidden" name="toggle" value="tap">
+                    {# The same default as the "Add to wish list" dialog #}
+                    <input type="hidden" name="removeOnCollectionAdd" value="1">
+                    {{ _self.switch('wish', 'wish', false, words, native ? 'success') }}
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="puzzle-status-toggle-cell">
+            {% set words = {'data-word-on': 'puzzle_toggles.in_collection'|trans, 'data-word-off': 'puzzle_toggles.collection'|trans} %}
+            {% if owned and goesAtOnce %}
+                <form action="{{ path('collection_remove_at_once', {puzzleId: puzzleId}) }}" method="post" data-turbo="true" data-puzzle-toggle="collection">
+                    {{ _self.switch('collection', 'list', true, words, native ? 'light') }}
+                </form>
+            {% elseif owned %}
+                {{ _self.menu_button('collection', 'list', true, words['data-word-on']) }}
+                <ul class="dropdown-menu dropdown-menu-end">{{ include('collections/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}</ul>
+            {% elseif isInSharedBox %}
+                {{ _self.dialog('collection', 'list', path('collection_add', {puzzleId: puzzleId, context: 'detail'}), words['data-word-off']) }}
+            {% else %}
+                <form action="{{ path('collection_add_at_once', {puzzleId: puzzleId}) }}" method="post" data-turbo="true" data-puzzle-toggle="collection">
+                    {{ _self.switch('collection', 'list', false, words, native ? 'success') }}
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="puzzle-status-toggle-cell">
+            {% set word = (for_sale ? 'puzzle_toggles.for_sale' : 'puzzle_toggles.sell_or_lend')|trans %}
+            {% if isMember or borrowed or statuses.isLent(puzzleId) %}
+                {{ _self.menu_button('offer', 'offer', for_sale, word) }}
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {{ include('sell-swap/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}
+                    {{ include('lend-borrow/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}
+                </ul>
+            {% else %}
+                <button type="button" class="puzzle-status-toggle{{ for_sale ? ' is-on' }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="toggle-offer">
+                    <span class="puzzle-status-toggle-disc">{{ own_icon('offer', for_sale ? 'on' : 'off') }}</span>
+                    <span class="puzzle-status-toggle-word">{{ word }}</span>
+                </button>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+{% macro switch(toggle, icon, on, words, haptic) %}
+    <button type="submit" class="puzzle-status-toggle{{ on ? ' is-on' }}" data-puzzle-toggles-target="switch" data-toggle="{{ toggle }}" aria-pressed="{{ on ? 'true' : 'false' }}"{% for name, word in words %} {{ name }}="{{ word }}"{% endfor %}{% if haptic %} data-native-haptic="{{ haptic }}"{% endif %} data-testid="toggle-{{ toggle }}">
+        <span class="puzzle-status-toggle-disc">{{ own_icon(icon, on ? 'on' : 'off') }}</span>
+        <span class="puzzle-status-toggle-word">{{ on ? words['data-word-on'] : words['data-word-off'] }}</span>
+    </button>
+{% endmacro %}
+
+{% macro menu_button(toggle, icon, on, word) %}
+    <button type="button" class="puzzle-status-toggle{{ on ? ' is-on' }}" data-puzzle-toggles-target="switch" data-toggle="{{ toggle }}" data-bs-toggle="dropdown" aria-expanded="false" data-testid="toggle-{{ toggle }}">
+        <span class="puzzle-status-toggle-disc">{{ own_icon(icon, on ? 'on' : 'off') }}</span>
+        <span class="puzzle-status-toggle-word">{{ word }}</span>
+    </button>
+{% endmacro %}
+
+{% macro dialog(toggle, icon, url, word) %}
+    <a class="puzzle-status-toggle" data-puzzle-toggles-target="switch" data-toggle="{{ toggle }}" href="{{ url }}" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="toggle-{{ toggle }}">
+        <span class="puzzle-status-toggle-disc">{{ own_icon(icon, 'off') }}</span>
+        <span class="puzzle-status-toggle-word">{{ word }}</span>
+    </a>
+{% endmacro %}

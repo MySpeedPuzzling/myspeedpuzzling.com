@@ -32,6 +32,10 @@ final class CopyPhotosCoverageTest extends TestCase
     private const array ALLOWED = [
         // The storage
         'Entity/CopyPhoto.php' => 'The entity: one photo of one copy, of one player.',
+        // The puzzle page's one-tap switch (docs/features/puzzle-page.md): only whether the player's own item has a photo - then it never goes at one tap
+        'Value/BareCollectionItem.php' => 'SELECT fragment: does the viewer\'s own item have any photo, yes or no - never which.',
+        'MessageHandler/RemoveCollectionItemAtOnceHandler.php' => 'Has the player\'s own item any photo: then it is not taken out at one tap.',
+        'MessageHandler/UndoPuzzleAddedToCollectionHandler.php' => 'Has the player\'s own item got a photo since: then the Undo leaves it.',
         'Repository/CopyPhotoRepository.php' => 'Write-side repository: get / getOnItemOf (somebody else\'s photo is "not found"), save, delete, the rows of given items for the writers - never for display.',
         'Value/CopyPhotoLimits.php' => 'The limits and the storage prefix themselves.',
         'Services/OrganizationCollections/OrganizationCollectionHolders.php' => 'Hand-over of an organization\'s collection (organization-collections.md O16): deletes the former holder\'s copy photos of its items through the repository and queues their objects for deletion - reads no path for display.',

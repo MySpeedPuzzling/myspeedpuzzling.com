@@ -1,0 +1,11 @@
+{#
+    The puzzle page's four switches and the pills beside them, after anything that changed the viewer's own things about the
+    puzzle. A list has neither: nothing to update there. Morphed, so the switch that was tapped keeps the focus.
+    Required variables: puzzle_id, puzzle_statuses (the viewer's)
+#}
+<turbo-stream action="replace" method="morph" targets=".puzzle-toggles-{{ puzzle_id }}">
+    <template><twig:PuzzleStatusToggles puzzleId="{{ puzzle_id }}" :statuses="puzzle_statuses" /></template>
+</turbo-stream>
+<turbo-stream action="update" targets=".puzzle-pills-{{ puzzle_id }}">
+    <template>{{ include('puzzle/_status_pills.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}</template>
+</turbo-stream>

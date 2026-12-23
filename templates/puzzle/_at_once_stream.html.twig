@@ -1,0 +1,16 @@
+{#
+    After one tap on the puzzle page's collection switch, or its Undo (PuzzleTogglesResponder).
+    Variables: puzzle_id, puzzle_statuses, message (null = none), message_type, undo (null|UndoOffer), details_url (null|string)
+#}
+{{ include('puzzle/_status_toggles_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}
+{{ include('puzzle/_dropdown_actions_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}) }}
+{% if message is not null %}
+    {{ include('_toast_stream.html.twig', {
+        message: message,
+        type: message_type,
+        undo: undo,
+        link_url: details_url,
+        link_label: 'your_copy.add_details'|trans,
+        link_frame: 'modal-frame',
+    }, with_context = false) }}
+{% endif %}

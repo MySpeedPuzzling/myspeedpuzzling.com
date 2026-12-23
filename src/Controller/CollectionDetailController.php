@@ -82,7 +82,7 @@ final class CollectionDetailController extends AbstractController
         try {
             $collection = $this->collectionRepository->get($collectionId);
         } catch (CollectionNotFound) {
-            $this->addFlash('primary', $this->translator->trans('flashes.collection_not_found'));
+            $this->addFlash('warning', $this->translator->trans('flashes.collection_not_found'));
             return $this->redirectToRoute('msp_rating_ladder');
         }
 
@@ -99,7 +99,7 @@ final class CollectionDetailController extends AbstractController
         if ($this->collectionAccess->canView($collection->player->id->toString(), $collectionId, $collection->visibility, $organizationId, $organization?->isPubliclyVisible() ?? true) === false) {
             // An organization's collection: the private page would name its holder - it is simply not there (O13)
             if ($organization !== null) {
-                $this->addFlash('primary', $this->translator->trans('flashes.collection_not_found'));
+                $this->addFlash('warning', $this->translator->trans('flashes.collection_not_found'));
 
                 return $this->redirectToRoute('msp_rating_ladder');
             }

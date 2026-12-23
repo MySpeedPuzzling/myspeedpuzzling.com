@@ -335,6 +335,8 @@ Never by itself and never by name:
 - A name picked from the list ("Is this you?", "This is me") that belongs to a guest is always a request to the organiser,
   whatever the event's claim policy: a stranger must not take over a place somebody confirmed.
 - Once connected the account manages it; the guest's link only says so. Disconnected again, the link works as before.
+- A player who registered at the event already keeps one registration: what they chose on their own row moves to the one they
+  connect ("What always holds"; the guests' steps are in `RoundRegistrationSequencesTest`).
 
 ### Deleting
 

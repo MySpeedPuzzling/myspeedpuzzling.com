@@ -68,6 +68,7 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
         null|DateTimeImmutable $closesAt = null,
         RegistrationDivisionQuestion $question = RegistrationDivisionQuestion::Off,
         bool $on = true,
+        bool $withoutAccount = false,
     ): void {
         $this->messageBus->dispatch(new ChangeCompetitionRegistrationSettings(
             competitionId: self::EVENT,
@@ -79,6 +80,7 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
             entryFeeText: null,
             paymentInstructions: 'Bank 123/0100',
             roundChoice: new RoundChoiceSettings($on, $question, $places),
+            withoutAccount: $withoutAccount,
         ));
     }
 

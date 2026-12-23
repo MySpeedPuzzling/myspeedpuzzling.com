@@ -135,10 +135,6 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * The ladder once more with the shared board snapshot on (production's path): the bystander reads the snapshot, the
-     * blocker the live board
-     */
-    /**
      * A tap on a name opens the player card (docs/features/players-page/README.md) - a blocked player's card has no
      * address on the page either
      */
@@ -161,6 +157,10 @@ final class BlocklistCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The ladder once more with the shared board snapshot on (production's path): the bystander reads the snapshot, the
+     * blocker the live board
+     */
     #[DataProvider('provideBoardPages')]
     public function testBlockedPlayerIsNowhereOnTheBoardWithTheSharedSnapshot(string $url): void
     {
@@ -2609,6 +2609,10 @@ final class BlocklistCanaryTest extends WebTestCase
         );
         LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009911', LeagueFixture::VENUE_A, 'Cleo Captain', '018d0060-0000-0000-0000-000000009901');
         LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009912', LeagueFixture::VENUE_A, 'Hidden Hal', '018d0060-0000-0000-0000-000000009901', playerId: PlayerFixture::PLAYER_PRIVATE);
+        // Somebody with a public profile, whose name opens the player card
+        LeagueFixture::addRosterPerson($database, '018d0060-0000-0000-0000-000000009913', LeagueFixture::VENUE_A, 'Bea Linked', '018d0060-0000-0000-0000-000000009901', playerId: self::BLOCKED);
+        $this->block();
+        $card = 'data-player-card="/en/puzzler-card/' . self::BLOCKED . '"';
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
             foreach ([null, PlayerFixture::PLAYER_ADMIN] as $other) {
@@ -2618,7 +2622,16 @@ final class BlocklistCanaryTest extends WebTestCase
                 }
                 $browser->request('GET', $url);
                 self::assertStringContainsString('Hidden Hal', (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+                self::assertStringContainsString($card, (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
             }
+
+            $browser->restart();
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('Cleo Captain', (string) $browser->getResponse()->getContent(), 'No canary: the team names nobody - ' . $url);
+            self::assertStringNotContainsString('Bea Linked', (string) $browser->getResponse()->getContent(), $url);
+            self::assertStringNotContainsString($card, (string) $browser->getResponse()->getContent(), 'A team opens the card of a player the viewer blocked: ' . $url);
 
             $browser->restart();
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

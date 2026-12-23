@@ -351,7 +351,7 @@ list (rights must be seen to be taken away).
   divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
   rule chips, a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
   weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and
-  "How scoring works" in plain words from the rules; phones: one line per team, its season as a list on a tap. The table part is one partial for the page, the live fragment and the no-JS embed.
+  "How scoring works" in plain words from the rules; phones: one line per team, its season as a list on a tap. The table part is one partial for the page, the live fragment and the no-JS embed. A linked name opens the player card (`docs/features/players-page/README.md`), in the embed the profile (`with_card: false`).
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
   entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).

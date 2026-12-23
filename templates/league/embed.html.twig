@@ -37,7 +37,7 @@
           data-topic="{{ live_topics }}"
           data-hub="{{ mercure_public_url }}">
         <div data-standing-embed-table>
-            {{- include('league/_tables.html.twig', {tables: tables, division_anchor_prefix: 'league-embed-division-', part_links: league.part ? {route: 'league_embed', params: {leagueId: league.leagueId, _locale: app.request.locale, theme: theme == 'dark' ? 'dark' : null}, table_url: null} : null}, with_context = false) -}}
+            {{- include('league/_tables.html.twig', {tables: tables, division_anchor_prefix: 'league-embed-division-', with_card: false, part_links: league.part ? {route: 'league_embed', params: {leagueId: league.leagueId, _locale: app.request.locale, theme: theme == 'dark' ? 'dark' : null}, table_url: null} : null}, with_context = false) -}}
         </div>
     </main>
 

@@ -11,7 +11,8 @@ A row about a result shows two kinds of things:
 
 - **Attributes** - what the result *is*: 1st try, Unboxed, Relax / relay, Solved N×, the pair/team, photos, needs
   verification. They are **pills** (`templates/_result_pill.html.twig`, styles `assets/styles/_result-pills.scss`), and
-  they come **first**, always in this order.
+  they come **first**, always in this order. One exception: on phones a row of a list of results
+  (`result-row.md`) starts with "needs verification", because its end may not fit.
 - **Facts** - what the result *achieved*: rank on the puzzle, personal best, puzzle record, milestones, brand count, a
   prediction. They are **icon + grey text** (`.result-fact`, regular weight) **after** the pills; a win (record,
   personal best, a top-3 rank) gets a small coral (`$primary`) icon - the only colour a fact has. Never a pill.

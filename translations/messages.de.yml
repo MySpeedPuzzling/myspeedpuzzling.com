@@ -26251,3 +26251,30 @@ two_factor:
         new_codes: "Neue Backup-Codes erstellen"
         turn_off: "Ausschalten"
         another_app: "Andere Authentifizierungs-App einrichten"
+members_only:
+    prediction:
+        title: "Deine Zeit für dieses Puzzle"
+        text: "Mitglieder sehen sie, bevor sie anfangen"
+    puzzle_times:
+        title: "So stehst du im Vergleich"
+        text: "Die Zeiten von allen in einem Diagramm, deine ist markiert."
+    own_tries:
+        title: "Dein Fortschritt bei diesem Puzzle"
+        text: "Mitglieder sehen alle ihre Versuche in einem Diagramm"
+    result_tries:
+        title: "Alle Versuche in einem Diagramm"
+        text: "Mitglieder sehen, wie sich die Zeiten verändert haben"
+    average_time:
+        title: "Durchschnittszeit, Monat für Monat"
+        text: "Sieh, ob die Zeiten besser werden."
+    event_times:
+        title: "So schneiden die Puzzler ab"
+        text: "Die Zeiten von allen in einem Diagramm."
+    comparison_charts:
+        title: "Nebeneinander, in Diagrammen"
+    puzzle_insights:
+        title: "So ist dieses Puzzle"
+        text: "Mitglieder sehen, wie schwer es ist und warum"
+    stopwatch_rank:
+        title: "Dein Platz, noch während du puzzelst"
+        text: "Mitglieder sehen, wessen Zeit als Nächstes kommt"

@@ -900,7 +900,9 @@ readonly class LeagueReader
                 $entries[$roundId][] = [
                     'ref' => $entry->ref->toString(),
                     'participantIds' => array_map(strtolower(...), $entry->participantIds),
-                    'result' => $entry->result,
+                    // A league keeps its own scoring (docs/features/online-competitions/extra-time.md): it ranks without
+                    // the extra time mark, as the entries above (read from the columns) do
+                    'result' => $entry->result->withExtraTime(false),
                     'puzzles' => $entry->puzzles,
                     'piecesCount' => LeaguePieces::ofEntry($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle'], $entry->puzzles),
                     'missingPieces' => $entry->missingPieces,

@@ -9,6 +9,10 @@
  *
  * A result is the wire format: null | {seconds} | {piecesPlaced} | {didNotStart: true}.
  *
+ * Extra time (docs/features/online-competitions/extra-time.md): an entry's `inExtraTime: true` - its own field next to the
+ * result, never in it - ranks a finished result after every finish within the limit and an unfinished one after every
+ * stop at the limit (1. finished, 2. finished in extra time, 3. not finished, 4. not finished after keeping going).
+ *
  * A round with divisions (its entries carry `division`: null | {id, …}) gets `divisionRank` too -
  * OfficialResultsRanking::rankWithin(): the same rules inside each division, no division = unranked.
  */
@@ -39,42 +43,43 @@ export function rankParts(entry) {
     };
 }
 
-function group(result) {
+function group(result, inExtraTime = false) {
     if (result && Number.isInteger(result.seconds)) {
-        return 0;
+        return inExtraTime === true ? 1 : 0;
     }
 
     if (result && Number.isInteger(result.piecesPlaced)) {
-        return 1;
+        return inExtraTime === true ? 3 : 2;
     }
 
     if (result && result.didNotStart === true) {
-        return 2;
+        return 4;
     }
 
-    return 3;
+    return 5;
 }
 
 export function isRankedResult(result) {
-    return group(result) < 2;
+    return group(result) < 4;
 }
 
 /**
- * OfficialResultsRanking::compare() - negative, 0 (the same place) or positive.
+ * OfficialResultsRanking::compare() - negative, 0 (the same place) or positive. `extraA` / `extraB`: the entries'
+ * `inExtraTime` mark.
  */
-export function compareResults(a, b) {
-    const groupA = group(a);
-    const groupB = group(b);
+export function compareResults(a, b, extraA = false, extraB = false) {
+    const groupA = group(a, extraA);
+    const groupB = group(b, extraB);
 
     if (groupA !== groupB) {
         return groupA - groupB;
     }
 
-    if (groupA === 0) {
+    if (groupA <= 1) {
         return Math.sign(a.seconds - b.seconds);
     }
 
-    if (groupA === 1) {
+    if (groupA <= 3) {
         return Math.sign(b.piecesPlaced - a.piecesPlaced);
     }
 
@@ -113,19 +118,22 @@ function compareTables(a, b) {
  * OfficialResultsRanking::rank() - the rank of every result (null = unranked), in the input order.
  *
  * @param {Array<object|null>} results
+ * @param {Array<boolean>} extraTimes the `inExtraTime` mark of every result (left out = none)
  * @returns {Array<number|null>}
  */
-export function rankResults(results) {
+export function rankResults(results, extraTimes = []) {
     const ranked = results
-        .map((result, index) => ({ result, index }))
+        .map((result, index) => ({ result, index, extra: extraTimes[index] === true }))
         .filter(({ result }) => isRankedResult(result))
-        .sort((a, b) => compareResults(a.result, b.result) || a.index - b.index);
+        .sort((a, b) => compareResults(a.result, b.result, a.extra, b.extra) || a.index - b.index);
 
     const ranks = results.map(() => null);
     let rank = 0;
 
-    ranked.forEach(({ result, index }, position) => {
-        if (position === 0 || compareResults(ranked[position - 1].result, result) !== 0) {
+    ranked.forEach(({ result, index, extra }, position) => {
+        const previous = ranked[position - 1];
+
+        if (position === 0 || compareResults(previous.result, result, previous.extra, extra) !== 0) {
             rank = position + 1;
         }
 
@@ -141,9 +149,10 @@ export function rankResults(results) {
  *
  * @param {Array<object|null>} results
  * @param {Array<string|null>} groups
+ * @param {Array<boolean>} extraTimes the `inExtraTime` mark of every result (left out = none)
  * @returns {Array<number|null>}
  */
-export function rankResultsWithin(results, groups) {
+export function rankResultsWithin(results, groups, extraTimes = []) {
     const ranks = results.map(() => null);
     const byGroup = new Map();
 
@@ -160,7 +169,7 @@ export function rankResultsWithin(results, groups) {
     });
 
     for (const indexes of byGroup.values()) {
-        const groupRanks = rankResults(indexes.map((index) => results[index]));
+        const groupRanks = rankResults(indexes.map((index) => results[index]), indexes.map((index) => extraTimes[index] === true));
         indexes.forEach((index, position) => { ranks[index] = groupRanks[position]; });
     }
 
@@ -171,20 +180,21 @@ export function rankResultsWithin(results, groups) {
  * The entries of a round ranked and ordered as GetRoundResultEntries::forRound() - new objects with `rank` set (and
  * `divisionRank` when the entries carry `division`).
  *
- * @param {Array<{id: string, displayName: string, tableNumber: number|null, result: object|null, division?: object|null}>} entries
+ * @param {Array<{id: string, displayName: string, tableNumber: number|null, result: object|null, inExtraTime?: boolean, division?: object|null}>} entries
  */
 export function rankEntries(entries) {
     const results = entries.map((entry) => entry.result);
-    const ranks = rankResults(results);
+    const extraTimes = entries.map((entry) => entry.inExtraTime === true);
+    const ranks = rankResults(results, extraTimes);
     const divisionRanks = entries.some((entry) => entry.division !== undefined)
-        ? rankResultsWithin(results, entries.map((entry) => entry.division?.id ?? null))
+        ? rankResultsWithin(results, entries.map((entry) => entry.division?.id ?? null), extraTimes)
         : null;
 
     return entries
         .map((entry, index) => (divisionRanks === null
             ? { ...entry, rank: ranks[index] }
             : { ...entry, rank: ranks[index], divisionRank: divisionRanks[index] }))
-        .sort((a, b) => compareResults(a.result, b.result)
+        .sort((a, b) => compareResults(a.result, b.result, a.inExtraTime === true, b.inExtraTime === true)
             || compareTables(a.tableNumber, b.tableNumber)
             || compareNames(a.displayName, b.displayName)
             || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)));

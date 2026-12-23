@@ -73,6 +73,16 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[name="release_paid"]');
 
+        // The card names it too, whatever else of theirs is still to be paid
+        $database->executeStatement("INSERT INTO competition_round (id, competition_id, name, category, starts_at, minutes_limit) SELECT gen_uuid_v7(), competition_id, 'Second', category, starts_at, minutes_limit FROM competition_round WHERE id = ?", [self::ROUND]);
+        $database->executeStatement("INSERT INTO competition_participant_round (id, participant_id, round_id) SELECT gen_uuid_v7(), ?, id FROM competition_round WHERE competition_id = ? AND name = 'Second'", [$participantId, self::NATIONALS]);
+        $browser->request('GET', '/en/events/czech-nationals-2024');
+        self::assertSelectorTextContains('#registration [data-my-round="reserved"]', 'Second');
+        self::assertSelectorTextContains('#registration [data-registration-leave="paid"]', 'also what you paid for');
+        self::assertSelectorCount(1, '#registration [data-registration-leave] input[name="paid[]"]');
+        $database->executeStatement("DELETE FROM competition_participant_round WHERE participant_id = ? AND round_id <> ?", [$participantId, self::ROUND]);
+        $database->executeStatement("DELETE FROM competition_round WHERE competition_id = ? AND name = 'Second'", [self::NATIONALS]);
+
         $this->send($browser, $crawler, ['had' => [self::ROUND], 'release_paid' => '1', 'paid' => [$crawler->filter('input[name="paid[]"]')->attr('value') ?? '']]);
         self::assertResponseRedirects();
         $browser->followRedirect();

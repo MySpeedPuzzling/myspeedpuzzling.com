@@ -355,6 +355,27 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     }
 
     /**
+     * Back from the partner step, the name corrected: a check-in step again - the server asks anew for whom it is now -
+     * with the typed partners filled in again, never taken as an answer
+     */
+    public function testBackFromThePartnerStepKeepsTheTypedPartnersForTheNewQuestion(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        OnlineVenueScene::enter($this->database, $pairs, [OnlineVenueScene::addParticipant($this->database, 'Paula Pair')]);
+        $formKey = $this->formKeyOf($this->firstStep('Paula Pir'));
+
+        $crawler = $this->firstStep('Paula Pair', [
+            'form_key' => $formKey,
+            'partners_back' => '1',
+            'teams' => [$pairs => ['members' => [['name' => 'Nora Notoken']], 'name' => '']],
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
+        self::assertSame('Nora Notoken', $crawler->filter('input[name="teams[' . $pairs . '][members][0][name]"]')->attr('value'));
+        self::assertSame(0, $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name IN ('Paula Pair', 'Paula Pir')"));
+    }
+
+    /**
      * A refusal about the check-in step's own fields after the partner step (here the passcode): that step first, the
      * typed partners along out of sight - its next POST is the whole check-in with them
      */
@@ -1411,7 +1432,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     /**
      * The check-in step as the page sends it: no partner field yet - the server answers with the partner step, or lets in
      *
-     * @param array<string, string> $extra
+     * @param array<string, mixed> $extra
      */
     private function firstStep(null|string $name, array $extra = []): Crawler
     {

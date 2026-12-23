@@ -374,15 +374,17 @@ final class OnlineVenueController extends AbstractController
             ];
             $event = self::chosenEvent($events['open'], $values['event']);
             // The partner step was shown and sends its answers (its own field) - or a page from before the server asked
-            // sends its partner fields anyway: then they are the answer, as they always were
-            $partnersAnswered = $request->request->has('partner_step') || $request->request->has('teams') || $request->request->getString('teams_later') === '1';
+            // sends its partner fields anyway: then they are the answer, as they always were. After Back (`partners_back`)
+            // they come along only to be filled in again when the server asks anew for whom it is now
+            $partnersAnswered = $request->request->has('partner_step') || $request->request->getString('teams_later') === '1'
+                || ($request->request->has('teams') && $request->request->has('partners_back') === false);
 
             // "I'll tell the organiser later" (the partner step's own button): no partner now, for every round it asked about
             if ($event !== null && $request->request->getString('teams_later') === '1') {
                 $typedTeams = self::laterInEveryRound($event, $typedTeams);
             }
 
-            $teams = $event !== null ? self::teamsOf($typedTeams, $event) : [];
+            $teams = $event !== null && $partnersAnswered ? self::teamsOf($typedTeams, $event) : [];
             $outcome = null;
             // Nothing waits for a request another site sent
             $lock = $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) ? $this->lockOfForm($profile, $formKey) : null;

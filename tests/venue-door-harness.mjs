@@ -129,6 +129,7 @@ async function venueForm({ partners = false, robotCheck = false, folded = false,
             </div>
             ${partners ? `<div data-online-venue-form-target="partnerStep" data-venue-partner-step${held ? ' data-venue-pass-held' : ''}${checkInFirst ? ' hidden' : ''}>
                 <input type="hidden" name="partner_step" value="1" data-venue-partner-field>
+                <input type="hidden" name="partners_back" value="1" disabled data-venue-partners-back>
                 <button type="button" data-action="online-venue-form#back" data-online-venue-form-target="back" hidden>Evening</button>
                 <section class="online-venue-team" data-venue-team="pairs" data-round-name="Pairs">
                     <div data-online-join-target="partner"><input type="text" name="teams[pairs][members][0][name]"></div>
@@ -222,7 +223,7 @@ const scenarios = {
         await settle();
         assert.equal(button.disabled, true, 'a second tap waits');
     },
-    async 'the partner step is the server\'s answer: alone, the event\'s name goes back and leaves its answers out'() {
+    async 'the partner step is the server\'s answer: alone, the event\'s name goes back, its answers only along'() {
         await venueForm({ partners: true });
         assert.deepEqual(shown(), { step: 'partners', checkIn: false, partners: true, back: true, more: false, signIn: false });
         assert.equal(document.querySelector('[data-venue-partner-submit]').disabled, false, 'no robot check on the page (a signed-in player)');
@@ -232,7 +233,7 @@ const scenarios = {
         assert.deepEqual(shown(), { step: 'check-in', checkIn: true, partners: false, back: false, more: true, signIn: true });
         assert.equal(document.querySelector('input[name="name"]').value, 'Arthur', 'nothing typed is lost');
         const form = document.querySelector('form');
-        assert.deepEqual([...new window.FormData(form).keys()].filter((key) => key.startsWith('teams') || key === 'partner_step'), [], 'a check-in step again: the server asks anew for whom it is now');
+        assert.deepEqual([...new window.FormData(form).entries()].filter(([key]) => key.startsWith('teams') || key.startsWith('partner')), [['partners_back', '1'], ['teams[pairs][members][0][name]', 'Bea']], 'a check-in step again (the server asks anew for whom it is now), the typed partner along to be filled in again');
         assert.equal(submitWith(document.querySelector('[data-venue-submit]')), true);
     },
     async '"I\'ll tell the organiser later" goes out with its own value, then every button waits'() {

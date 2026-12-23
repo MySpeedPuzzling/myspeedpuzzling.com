@@ -19,8 +19,8 @@ function partnersIn(team) {
  * **Two steps, one form**: the check-in step's button ("Check in", or "Puzzle as …") sends it; for somebody who plays in a
  * pair or team round the server answers with the partner step ("Who is your partner?" + Check in + "I'll tell the
  * organiser later", only for their rounds), the check-in step's fields kept out of sight. The event's name above the
- * partner step goes back: the check-in step again, and the partner step's fields stay out of the next POST, which is a
- * check-in step's own again. Without this script the server's page shows the partner step alone.
+ * partner step goes back: the check-in step again, its next POST a check-in step's own again - the typed partners go
+ * along only to be filled in again. Without this script the server's page shows the partner step alone.
  * A name typed for one round can be taken for a later one of the same size ("Same partner as in Pairs A").
  * Turnstile's own controller decides when the check-in step's button may be pressed at all; its token is used up once
  * sent, so a form that works again asks for a new one. Its widget stays with the form under the partner step: a partner
@@ -80,13 +80,16 @@ export default class extends Controller {
 
     /**
      * Back to the check-in step: what was typed there may change, so its button sends a check-in step again - the
-     * partner step's answers stay out of it (the server asks again for whom it is then)
+     * partner step's own fields stay out of it (the server asks again for whom it is then), the typed partners go along
+     * with `partners_back` only to be filled in again on the partner step it may answer with
      */
     back() {
-        this.partnerStepTarget.querySelectorAll('input, select, textarea, button[type="submit"]').forEach((field) => {
+        this.partnerStepTarget.querySelectorAll('[data-venue-partner-field], button[type="submit"]').forEach((field) => {
             field.disabled = true;
         });
-        this.partnerStepTarget.querySelectorAll('select').forEach((select) => select.tomselect?.disable());
+        this.partnerStepTarget.querySelectorAll('[data-venue-partners-back]').forEach((field) => {
+            field.disabled = false;
+        });
         this.show('check-in', true);
     }
 

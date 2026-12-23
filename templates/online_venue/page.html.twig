@@ -196,6 +196,8 @@
                     {# 3. Who is your partner? - the server's answer to the check-in step, for the rounds it asks about #}
                     <div class="online-venue-partner-step" data-online-venue-form-target="partnerStep" data-venue-partner-step{% if partner_error %} data-venue-partner-error{% endif %}{% if partner_pass_held %} data-venue-pass-held{% endif %}{% if not partner_step_shown %} hidden{% endif %}>
                         <input type="hidden" name="partner_step" value="1" data-venue-partner-field>
+                        {# Back to the check-in step: the typed partners go along, only to be filled in again (never an answer) #}
+                        <input type="hidden" name="partners_back" value="1" disabled data-venue-partners-back>
                         {% if errors.form is defined and partner_step_shown %}
                             <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
                         {% endif %}

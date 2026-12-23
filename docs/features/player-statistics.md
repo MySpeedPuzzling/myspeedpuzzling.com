@@ -38,7 +38,8 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   tooltip title says "so far".
 - While filters are on, every member card says so under its title ("Filtered: 1st tries, 500 pc"); the activity
   card's title carries the period.
-- **The members' teaser is made up** (`_member_preview.html.twig`): fixed bars and rows, blurred, `aria-hidden`.
+- **The members' teaser is made up**: the shape of the members-only locks (`members_only/_preview.html.twig`,
+  membership-page.md "How a lock looks") without text or numbers, `aria-hidden`, over the list of what members see.
   Never the viewer's real data behind a blur - the HTML of a free view holds none of it (pinned by
   `PlayerStatisticsTest`).
 - Members-only URL values (own dates, filters) are stripped on the server and the props reflected back, so the URL

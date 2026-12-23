@@ -1,23 +1,14 @@
-{# The recap's locked prediction teaser for players without membership - made-up numbers behind the blur, never real ones
-   (added_time_recap.html.twig, solo and pair/team). The only lock of the page: it
-   names everything members see here (docs/features/result-page.md) #}
+{# The only lock of the result page (added_time_recap.html.twig, solo and pair/team): it names everything members see here
+   (docs/features/result-page.md). Its look and words: members_only/_glass.html.twig - each case spelled out, because the lock takes
+   literals only #}
 <section class="rp-section">
-<h2 class="rp-section__title">{{ (viewer_took_part ?? false ? 'result_page.locked.title' : 'result_page.locked.title_other')|trans }}</h2>
-<div class="rp-box recap-prediction recap-prediction--locked" data-testid="recap-prediction-locked">
-    <div class="position-relative">
-        <div class="recap-prediction__blur" aria-hidden="true">
-            <div class="range-bar range-bar--plain range-bar--timed" style="--x: 60">
-                <span class="range-bar__zone range-bar__zone--wow" style="--from: 0; --share: 17"></span>
-                <span class="range-bar__zone range-bar__zone--great range-bar__zone--before" style="--from: 17; --share: 17"></span>
-                <span class="range-bar__zone range-bar__zone--within range-bar__zone--after" style="--from: 80; --share: 12"></span>
-                <span class="range-bar__zone range-bar__zone--long range-bar__zone--last" style="--from: 92; --share: 8"></span>
-                <span class="range-bar__box" style="--from: 34; --share: 46"><span class="range-bar__label">{{ 'recap_prediction.bar.prediction'|trans }}</span><span class="range-bar__range">31–36 min</span></span>
-                <span class="range-bar__stem"></span>
-                <span class="range-bar__flag">{{ 'recap_prediction.bar.your_time'|trans }} <b>35:22</b></span>
-            </div>
-        </div>
-    </div>
-    <p class="rp-locked"><i class="ci-locked" aria-hidden="true"></i><span>{{ (is_timed_solo ?? false ? 'result_page.locked.solo' : 'result_page.locked.group')|trans }}</span></p>
-    <button type="button" class="btn btn-outline-secondary w-100 mt-3 text-wrap" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'membership.members_exclusive_button'|trans }}</button>
-</div>
+{% if is_timed_solo ?? false and viewer_took_part ?? false %}
+    {{ include('members_only/_glass.html.twig', {feature: 'recap_solo', size: 'tall', testid: 'recap-prediction-locked'}, with_context = false) }}
+{% elseif is_timed_solo ?? false %}
+    {{ include('members_only/_glass.html.twig', {feature: 'recap_solo_other', size: 'tall', testid: 'recap-prediction-locked'}, with_context = false) }}
+{% elseif viewer_took_part ?? false %}
+    {{ include('members_only/_glass.html.twig', {feature: 'recap_group', size: 'tall', testid: 'recap-prediction-locked'}, with_context = false) }}
+{% else %}
+    {{ include('members_only/_glass.html.twig', {feature: 'recap_group_other', size: 'tall', testid: 'recap-prediction-locked'}, with_context = false) }}
+{% endif %}
 </section>

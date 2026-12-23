@@ -1,6 +1,6 @@
 {# The statistics page for a viewer without membership (components/PlayerStatistics.html.twig): the top three sizes and
    brands with their counts, one lock line per members' section with its real count, and "More with membership" - its
-   picture (_member_preview) is made up and the same for everybody: none of the player's data is behind the blur. #}
+   shape is the members-only locks' (members_only/_preview.html.twig): made up, no text, none of the player's data. #}
 <div class="pstats-columns">
     <section class="pstats-card" aria-labelledby="pstats-sizes-title">
         <div class="pstats-card__head">
@@ -42,11 +42,10 @@
 </div>
 
 <section class="pstats-card pstats-upsell" aria-labelledby="pstats-upsell-title" data-testid="statistics-upsell">
-    <div class="pstats-upsell__preview" aria-hidden="true">
-        {{ include('player_statistics/_member_preview.html.twig') }}
-        <span class="pstats-upsell__example">{{ 'statistics.page.upsell.example'|trans }}</span>
+    <div class="members-glass members-glass--tall members-glass--bare pstats-upsell__preview">
+        <span class="members-glass__shape" aria-hidden="true">{{ include('members_only/_preview.html.twig', {preview: 'histogram'}, with_context = false) }}</span>
     </div>
-    <h2 class="pstats-card__title" id="pstats-upsell-title"><i class="ci-locked" aria-hidden="true"></i> {{ 'statistics.page.upsell.title'|trans }}</h2>
+    <h2 class="pstats-card__title" id="pstats-upsell-title">{{ own_icon('lock') }} {{ 'statistics.page.upsell.title'|trans }}</h2>
     {% set buckets = report.activity|length %}
     <ul class="pstats-upsell__list" role="list">
         <li><strong>{{ 'statistics.page.upsell.activity'|trans }}</strong> · {{ ('statistics.page.upsell.activity_' ~ report.period.granularity)|trans({'%count%': buckets, '%number%': buckets|locale_number}) }}</li>
@@ -56,7 +55,5 @@
         <li><strong>{{ 'statistics.page.upsell.records'|trans }}</strong> · {{ 'statistics.page.upsell.records_sub'|trans }}</li>
         <li><strong>{{ 'statistics.page.upsell.filters'|trans }}</strong> · {{ 'statistics.page.upsell.filters_sub'|trans }}</li>
     </ul>
-    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-        {{ (sells_membership() ? 'statistics.page.upsell.button' : 'statistics.page.upsell.button_app')|trans }}
-    </button>
+    {{ include('members_only/_action.html.twig', {in_modal: false}, with_context = false) }}
 </section>

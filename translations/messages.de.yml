@@ -295,6 +295,8 @@
   "less_than": "Weniger als %count%"
   "more_than": "Mehr als %count%"
   "text_search_placeholder": "Puzzle-Name oder Code..."
+  "clear_search": "Suche löschen"
+  "nothing_found": "Kein Puzzle gefunden"
   "only_available": "Nur verfügbar zum Ausleihen"
   "only_with_time": "Nur mit eingegebener Zeit"
   "no_puzzle_matches_filters": "Keine Puzzles entsprechen den angegebenen Filtern"
@@ -26557,3 +26559,14 @@ one_thing:
 emails_stop:
     confirm: "Diese E-Mails abbestellen"
     back_on: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Bild"
+        puzzle: "Puzzle"
+        details: "Details"
+        place: "Platz"
+        date: "Datum"
+        time: "Zeit"
+        actions: "Aktionen"

@@ -1,0 +1,19 @@
+{#
+    The column names of a list of results on a computer (result/_row.html.twig has the cells, docs/features/result-row.md).
+    Below 992 px the rows are no table and the names are not shown.
+
+    Inputs:
+      - with_place (bool): the column Place - solo results only
+#}
+<thead>
+    <tr>
+        <th scope="col" class="result-col-picture"><span class="visually-hidden">{{ 'result_row.column.picture'|trans }}</span></th>
+        <th scope="col" class="result-col-puzzle">{{ 'result_row.column.puzzle'|trans }}</th>
+        <th scope="col" class="result-col-labels"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></th>
+        {% if with_place %}<th scope="col" class="result-col-place">{{ 'result_row.column.place'|trans }}</th>{% endif %}
+        <th scope="col" class="result-col-ppm">PPM</th>
+        <th scope="col" class="result-col-day">{{ 'result_row.column.date'|trans }}</th>
+        <th scope="col" class="result-col-time">{{ 'result_row.column.time'|trans }}</th>
+        <th scope="col" class="result-col-menu"><span class="visually-hidden">{{ 'result_row.column.actions'|trans }}</span></th>
+    </tr>
+</thead>

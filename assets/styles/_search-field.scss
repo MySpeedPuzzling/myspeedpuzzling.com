@@ -1,0 +1,86 @@
+// The search of a list (templates/filters/_search.html.twig): the glass in front, Clear at the end while something is typed
+
+.search-field {
+    position: relative;
+    flex: 1 1 100%;
+    min-width: 0;
+
+    @media (min-width: 768px) {
+        flex: 0 0 300px;
+    }
+}
+
+.search-field-icon {
+    position: absolute;
+    top: 0;
+    left: .875rem;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    color: $text-soft;
+    pointer-events: none;
+}
+
+// 16 px: a smaller text makes an iPhone zoom into the page
+.form-control.search-field-input {
+    height: 44px;
+    padding-right: 44px;
+    padding-left: 2.375rem;
+    border-radius: 12px;
+    background-color: $white;
+    font-size: 1rem;
+
+    // A paler line than a form's field; while somebody types it has the edge of every field
+    &:not(:focus) {
+        border-color: $border-color;
+    }
+
+    &::-webkit-search-cancel-button {
+        display: none;
+    }
+
+    &:placeholder-shown ~ .search-field-clear {
+        display: none;
+    }
+}
+
+.search-field-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: $border-radius;
+    background: none;
+    color: $gray-600;
+    font-size: .875rem;
+
+    &:hover {
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $gray-900;
+        outline-offset: -4px;
+    }
+}
+
+// The line above a list: search, Filters, at the end the order. On phones the search has a row of its own
+.list-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem .5rem;
+}
+
+.list-tools-busy {
+    width: 0;
+    margin-right: -.5rem;
+    white-space: nowrap;
+}
+
+.list-tools-sort {
+    margin-left: auto;
+}

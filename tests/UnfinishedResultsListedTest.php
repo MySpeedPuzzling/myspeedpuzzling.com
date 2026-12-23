@@ -46,7 +46,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
         self::assertSame(1, substr_count($html, self::BADGE));
-        self::assertStringContainsString('479 / 500 pcs', $html);
+        self::assertStringContainsString('479 / 500 pcs', strip_tags($html));
         self::assertStringContainsString('finished in 01:48:12', $html);
     }
 

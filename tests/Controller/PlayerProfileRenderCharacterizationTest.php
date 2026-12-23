@@ -149,20 +149,19 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
             ),
             'brands' => $results->filter('select[data-model="manufacturer"] option')->each(static fn (Crawler $option): string => self::text($option)),
             'teams' => $results->filter('select[data-model="team"] option')->each(static fn (Crawler $option): string => self::text($option)),
-            'rows' => $results->filter('.ps-table tbody tr')->each(static fn (Crawler $row): string => implode(' | ', array_filter([
-                // What the row says about the result (a time to verify); its own two names only carry the styles
-                implode(' ', array_diff(explode(' ', (string) $row->attr('class')), ['', 'result-row', 'result-row-own'])),
+            'rows' => $results->filter('.result-table tbody tr')->each(static fn (Crawler $row): string => implode(' | ', array_filter([
                 self::rowText($row),
                 $row->filter('.diff-corner')->count() > 0 ? 'corner' : '',
                 $row->filter('[data-bs-toggle="dropdown"]')->count() > 0 ? 'actions' : '',
                 implode(',', $row->filter('a[href*="/puzzle/"]')->each(static fn (Crawler $link): string => (string) $link->attr('href'))),
             ], static fn (string $part): bool => $part !== ''))),
+            'empty' => self::texts($results->filter('.result-rows-empty')),
             'shown' => self::texts($results->filter('[aria-live="polite"]')),
         ];
     }
 
     /**
-     * The table's row, without what only its phone look shows (ResultRowTest has that; its dates know this year)
+     * The computer's row, without what only its phone look shows (ResultRowTest has that)
      */
     private static function rowText(Crawler $row): string
     {

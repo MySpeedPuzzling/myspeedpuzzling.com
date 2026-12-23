@@ -49,6 +49,48 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         self::assertSame($expectedPuzzleIds, $puzzleIds);
     }
 
+    public function testTheSearchStandsOutsideTheFiltersAndIsNotCountedAmongThem(): void
+    {
+        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], self::createClient());
+        $component->setRouteLocale('en');
+        $component->set('searchQuery', 'no such puzzle');
+        $component->set('manufacturer', 'Ravensburger');
+        $crawler = $component->render()->crawler();
+
+        $field = $crawler->filter('input[type="search"][data-model="debounce(300)|searchQuery"]');
+        self::assertCount(1, $field);
+        self::assertSame('no such puzzle', $field->attr('value'));
+        self::assertCount(0, $crawler->filter('.dropdown-menu.filters [data-model$="searchQuery"]'));
+        self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text(), 'The brand alone');
+        self::assertCount(0, $crawler->filter('.result-table'));
+        self::assertSame($field->attr('id'), $crawler->filter('.result-rows-empty button[data-action="search-field#clear"]')->attr('data-search-field-for-value'), 'Nothing found: a way to clear the search');
+        self::assertStringContainsString('No puzzle found', $crawler->filter('.result-rows-empty')->text());
+
+        // Resetting the filters keeps what was typed
+        $component->call('resetFilters');
+        $crawler = $component->render()->crawler();
+        self::assertSame('no such puzzle', $crawler->filter('input[type="search"]')->attr('value'));
+        self::assertCount(0, $crawler->filter('#filtersDropdown sup'));
+
+        $component->set('searchQuery', '');
+        self::assertGreaterThan(0, $component->render()->crawler()->filter('.result-table tr.result-row')->count());
+    }
+
+    public function testFiltersThatLeaveNothingOfferTheirReset(): void
+    {
+        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], self::createClient());
+        $component->setRouteLocale('en');
+        $component->set('manufacturer', 'No such brand');
+        $empty = $component->render()->crawler()->filter('.result-rows-empty');
+
+        self::assertStringContainsString('No puzzle found', $empty->text());
+        self::assertSame('Reset filters', $empty->filter('button[data-live-action-param="resetFilters"]')->text());
+        self::assertCount(1, $empty->filter('button'));
+
+        $component->call('resetFilters');
+        self::assertCount(0, $component->render()->crawler()->filter('.result-rows-empty'));
+    }
+
     /**
      * @return iterable<string, array{string, list<string>}>
      */

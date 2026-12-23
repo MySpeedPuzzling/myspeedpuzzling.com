@@ -1,10 +1,10 @@
 {#
-    One result in a list ("Like the puzzle list", Jan 2026-12-23; docs/features/result-row.md). One markup, two looks
-    (_result-row.scss, `.result-rows` around the list):
-      - on phones (below 576 px) the row of the puzzle lists: picture · name and time, "500 pieces · Brand · 2 Sep", the
-        people of a pair or team, then the pills and facts - PPM and the estimated finish time are
-        shown only where the last line has room for them
-      - from 576 px the table's row as before: picture · puzzle with its tags · time, date, PPM
+    One result in a list (Jan 2026-12-23; docs/features/result-row.md): a row of the table result/_list_head.html.twig
+    opens. One markup, two looks (_result-row.scss, `.result-rows` around the list):
+      - on a computer (from 992 px) a row of a real table, every fact in its column
+      - below it the row of the puzzle lists: picture · name and time, "500 pieces · Brand · 2 Sep", the people of a pair
+        or team, then the pills and facts, applause and comments last - without those PPM and the estimated finish time
+        are shown only where the last line has room
     What only one of the two looks shows: `result-row-phone` / `result-row-wide`. A tap on the row opens the result
     (row_link_controller.js); a relay team's result opens the event's round.
 
@@ -14,7 +14,9 @@
       - puzzle_url (string), position (int: the first pictures load at once)
       - attempts (int): "Solved 5×" from 2 on
       - with_difficulty (bool), tier (null|DifficultyTier): members only - the disc on the picture
-      - rank (null|PlayerRanking): the place among everybody's times of the puzzle - solo only
+      - with_place (bool): the list has the column Place - solo results only, pairs and teams have no place
+      - rank (null|PlayerRanking): the place among everybody's times of the puzzle
+      - personal_best (bool): faster than every other counted time of theirs on the puzzle, one of them earlier
       - prediction_percent (null|int): the latest attempt against its prediction, under a prediction sort; on phones it
         stands in the place of the rank
       - rx, rc, return_url, surface: of result_social/_compact_social.html.twig
@@ -31,6 +33,7 @@
     photos: [result.finishedPuzzlePhoto]|merge(result.extraPhotos),
     time_id: result.timeId,
     alt: picture_alt,
+    variant: 'pill',
     open_result: not result.isRelay,
     can_report: viewer_id is not null and not editable,
     can_add: editable,
@@ -40,8 +43,8 @@
     ? {seconds: result.time, pieces: result.piecesCount}
     : (result.isUnfinished and result.timeLimitSeconds is not null ? {seconds: result.timeLimitSeconds, pieces: result.piecesPlaced} : null) -%}
 {%- set finish_estimate = result.isUnfinished and result.timeLimitSeconds is not null and result.finishedLaterSeconds is null -%}
-<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}{{ result.suspicious ? ' table-warning' }}" data-controller="row-link" data-action="click->row-link#open">
-    <td class="ps-image">
+<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}" data-controller="row-link" data-action="click->row-link#open">
+    <td class="result-row-picture">
         <div class="position-relative diff-corner-host">
             <a href="{{ puzzle_url }}">
                 {{ include('_puzzle_row_image.html.twig', {image: result.puzzleImage, alt: picture_alt, position: position, ratio: result.puzzleImageRatio}) }}
@@ -51,26 +54,9 @@
                 {{ include('_difficulty_corner.html.twig', {tier: tier}, with_context = false) }}
             {% endif %}
         </div>
-
-        {# Share / edit / delete - whoever tracked the time and every group member #}
-        {% if has_menu %}
-            {{ include('_time_actions_menu.html.twig', {
-                time_id: result.timeId,
-                puzzle_name: result.puzzleName,
-                can_delete: result.playerId is same as viewer_id,
-                edit_context: 'profile',
-                imported: result.importedFromEvent,
-                relay: result.isRelay,
-                quiet_on_phones: true,
-            }) }}
-        {% endif %}
-
-        {% if gallery is not null %}
-            {{ include('result_photos/_viewer.html.twig', gallery|merge({variant: 'row'})) }}
-        {% endif %}
     </td>
 
-    <td class="ps-info">
+    <td class="result-row-puzzle">
         <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
         <div class="ps-puzzle-meta">
             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: result.piecesCount, brand: result.manufacturerName}) }}</span>
@@ -91,10 +77,13 @@
             </div>
         {% endif %}
 
+    </td>
+
+    <td class="result-row-labels">
         <div class="ps-tags">
             {% set row_facts %}
                 {%- if rank|default(null) is not null -%}
-                    {{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, as_fact: true}) }}
+                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, as_fact: true}) }}</span>
                 {%- endif -%}
                 {%- if prediction_percent is not null -%}
                     <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
@@ -107,6 +96,7 @@
                         {%- endif -%}
                     </span>
                 {%- endif -%}
+                {%- if personal_best -%}<span class="result-row-best result-row-wide">{{ 'puzzle_result.personal_best'|trans }}</span>{%- endif -%}
                 {#- Applause + comments of the result the row opens; its other attempts' are on the result detail -#}
                 {{- include('result_social/_compact_social.html.twig', {
                     time_id: result.timeId,
@@ -125,10 +115,11 @@
                 facts: row_facts,
             }) }}
             {%- if gallery is not null -%}
-                {{ include('result_photos/_viewer.html.twig', gallery|merge({variant: 'pill'})) }}
+                {{ include('result_photos/_viewer.html.twig', gallery) }}
             {%- endif -%}
             {%- if pace is not null -%}
-                {#- The last things of the row, each only as a whole and only while the line has room (the results' own window has them) -#}
+                {#- The last facts, before applause and comments: each only as a whole, and without those only while the line has room
+                    (the results' own window has them) -#}
                 <span class="result-row-phone result-row-spare">
                     <span>{{ ppm(pace.seconds, pace.pieces) }} PPM{% if result.players is not null %} ({{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}){% endif %}</span>
                     {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}{%- endif -%}
@@ -137,7 +128,34 @@
         </div>
     </td>
 
-    <td class="ps-time">
+    {% if with_place %}
+        <td class="result-row-place result-row-wide">
+            {%- if rank|default(null) is not null -%}
+                {{ 'puzzle_times.stats.rank'|trans({'%rank%': '<b>' ~ rank.rank|plain_number ~ '</b>', '%total%': rank.totalPlayers|plain_number})|replace({'#<b>': '<b>#'})|raw }}
+            {%- else -%}
+                <span aria-hidden="true">–</span>
+            {%- endif -%}
+        </td>
+    {% endif %}
+
+    <td class="result-row-ppm result-row-wide"{% if result.isUnfinished and pace is not null %} data-testid="unfinished-result-ppm"{% endif %}>
+        {%- if pace is not null -%}
+            {{ ppm(pace.seconds, pace.pieces) }}
+            {%- if result.players is not null %}<small>{{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}</small>{% endif -%}
+        {%- else -%}
+            <span aria-hidden="true">–</span>
+        {%- endif -%}
+    </td>
+
+    <td class="result-row-day result-row-wide">
+        {%- if result.finishedAt is not null -%}
+            <time class="ps-date" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, 'compact') }}</time>
+        {%- else -%}
+            <span aria-hidden="true">–</span>
+        {%- endif -%}
+    </td>
+
+    <td class="result-row-time">
         {# The row's real link to the result detail - a tap anywhere else on the row clicks it. A relay team's
            result is no result of the puzzle (solo-and-relays.md §2): its row links the event's round #}
         {% if result.isRelay %}
@@ -161,27 +179,30 @@
             {%- if result.time is not null -%}
                 {{ result.time|puzzlingTime }}
             {%- elseif result.isUnfinished -%}
-                {{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, finished_later: result.finishedLaterSeconds, stacked: true}) }}
+                {{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, finished_later: result.finishedLaterSeconds, stacked: true, quiet_unit: true}) }}
             {%- else -%}
                 {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
             {%- endif -%}
         </a>
         {% endif %}
 
-        {% if result.finishedAt is not null %}
-            <time class="ps-date result-row-wide" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision) }}</time>
+        {% if finish_estimate %}
+            <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}</small>
         {% endif %}
+    </td>
 
-        {% if pace is not null %}
-            <span class="ps-ppm result-row-wide"{% if result.isUnfinished %} data-testid="unfinished-result-ppm"{% endif %}>
-                PPM <span class="tabular-nums">{{ ppm(pace.seconds, pace.pieces) }}</span>
-                {%- if result.players is not null %}
-                    <br>{{ people_count }}× <span class="tabular-nums">{{ ppm(pace.seconds, pace.pieces, people_count) }}</span>
-                {%- endif %}
-                {%- if finish_estimate %}
-                    <br>{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}
-                {%- endif %}
-            </span>
+    <td class="result-row-menu">
+        {# Share / edit / delete - whoever tracked the time and every group member #}
+        {% if has_menu %}
+            {{ include('_time_actions_menu.html.twig', {
+                time_id: result.timeId,
+                puzzle_name: result.puzzleName,
+                can_delete: result.playerId is same as viewer_id,
+                edit_context: 'profile',
+                imported: result.importedFromEvent,
+                relay: result.isRelay,
+                quiet: true,
+            }) }}
         {% endif %}
     </td>
 </tr>

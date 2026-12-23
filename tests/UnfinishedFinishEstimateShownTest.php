@@ -69,7 +69,7 @@ final class UnfinishedFinishEstimateShownTest extends WebTestCase
 
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
-        self::assertStringContainsString('473 / 500 pcs', $html);
+        self::assertStringContainsString('473 / 500 pcs', strip_tags($html));
         self::assertStringNotContainsString(self::ESTIMATE, $html);
     }
 

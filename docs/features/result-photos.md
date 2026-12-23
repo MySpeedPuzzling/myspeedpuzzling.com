@@ -21,7 +21,7 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
 | Older photos (~69k, uploaded owner-only) | stay private; Edit profile offers one opt-in button "Show all N older photos to others" |
 | Switch look | web: the site's Bootstrap switch (coral); **iOS app**: the iOS switch shape (51 x 31) right of its label, brand coral; **Android app**: Material 3 switch (52 x 32, check in the thumb), brand colour - `is_ios()` / `is_android()` |
 | Puzzle page | a small camera with the count on leaderboard rows (opens that result with its photos) **plus** a quiet "📷 N player photos" link under the puzzle's box to the "See all" grid, only when public photos exist. **Changed 2026-12-07 (Jan)**: the first build's row of miniatures at the top of the leaderboard column was "too disturbing - it should not be the first thing users see"; the puzzle comes first, the photos are one tap away |
-| Profile | a visitor sees the cover on each result row (+N count when more) and the row "Photos · N · See all" (Jan 2026-12-07: the profile keeps its row, only the puzzle page has a link) |
+| Profile | a visitor sees the camera with the number of photos on each result row (`result-row.md`) and the row "Photos · N · See all" (Jan 2026-12-07: the profile keeps its row, only the puzzle page has a link) |
 | Viewer | the site's lightGallery (zoom); iOS app: swipe down / round × closes; Android app: system Back closes it first (existing `overlay` bridge component); a "⋯" / "⋮" menu with **Open the result** and **Report photo** (no Share) |
 | Video | **YouTube only, one per result**; any YouTube address (watch, youtu.be, Shorts, start time) - we keep only the 11-character video id; an extra tile in the same row (not one of the 5 photos), play badge; collapsed behind "Add a YouTube video" |
 | Video playback | web: youtube-nocookie player in the viewer, loaded **only on tap**; **both apps: a tap opens YouTube outside our WebView** (no Google player inside the app - the store privacy answers stay as they are). Note: with today's binaries an off-site link opens Hotwire's in-app browser (iOS SFSafariViewController, Android Custom Tab), not necessarily the YouTube app itself - confirm what the shells do before building it and ask Jan if a true app hand-off needs a new binary |
@@ -104,7 +104,7 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
   by the link on 2026-12-07, Jan: the gallery must not be the first thing people see.)
 - In the apps the puzzle page and the profile are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`): the link is plain
   page markup, so the refresh's morph keeps its count current (no frame to reload). Never stale data (Jan's rule).
-- Profile: cover on each result row (+N), the photo row "Photos · N · See all", "See all" grid.
+- Profile: the camera with the number on each result row, the photo row "Photos · N · See all", "See all" grid.
 - Result detail: all photos + the video.
 - Time verification case card: photos + video for moderators.
 
@@ -181,7 +181,7 @@ JavaScript (or with the switch off) the form is the single photo field it was.
   own `photo_stash[finishedPuzzlesPhoto]`, so a browser without JavaScript still saves it; with the script the row's
   commit replaces it (`upload:<token>` on the edit form).
 - **Read side** (still owner-only): `ResultPhotoPaths::sqlColumn()` (photos 2-5 as JSON, only for a row with a cover)
-  in `GetPlayerSolvedPuzzles` (profile rows: "+N" on the cover, all photos in the lightGallery, under the same
+  in `GetPlayerSolvedPuzzles` (profile rows: the camera with their number, all photos in the lightGallery, under the same
   `is_owner` as the cover) and `GetPuzzleResultDetail` (gated in SQL to the viewer who may edit the result: tracker or
   team member); `extraPhotos` on `SolvedPuzzle`, `SolvedPuzzleDetail`, `PuzzleResultAttempt`. Only imgproxy renditions
   (`thumbnail` filter) are shown.
@@ -340,7 +340,7 @@ shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked 
   for the viewer (tracker and every registered member checked with `PrivateProfileAccess::sqlIsPrivate()`); blocked
   players are left out by the calling query (`HiddenPlayers`). `sqlVisibleToViewer()` = whoever may edit the result
   (`sqlEditableBy()`: tracker or team member, the signed-in player inlined as a checked uuid) OR shown to others - used
-  by `GetPlayerSolvedPuzzles` (profile rows: cover + "+N") and `GetPuzzleResultDetail` (every photo). A result that
+  by `GetPlayerSolvedPuzzles` (profile rows: the camera with their number) and `GetPuzzleResultDetail` (every photo). A result that
   needs verification keeps its photos there (it is shown on the profile and the result detail anyway). Only imgproxy
   renditions are put in the page, never the original.
 - **Viewer** (`templates/result_photos/_viewer.html.twig` + `photo_viewer_controller.js`): the site's lightGallery with

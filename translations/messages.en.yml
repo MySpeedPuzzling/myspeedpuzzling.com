@@ -324,6 +324,8 @@ filters:
     less_than: "Less than %count%"
     more_than: "More than %count%"
     text_search_placeholder: "Puzzle name or code..."
+    clear_search: "Clear the search"
+    nothing_found: "No puzzle found"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"
     no_puzzle_matches_filters: "No puzzles match the specified filters"
@@ -26822,3 +26824,14 @@ one_thing:
 emails_stop:
     confirm: "Stop these e-mails"
     back_on: "You can switch them on again any time in Settings → Notifications."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Picture"
+        puzzle: "Puzzle"
+        details: "Details"
+        place: "Place"
+        date: "Date"
+        time: "Time"
+        actions: "Actions"

@@ -282,6 +282,11 @@ stays open. No link or button in the title. On a computer a page of questions is
 one column of 720px in the middle (`.fold-page`), questions on a wide page are 720px under their title (`.fold-list--column`);
 beside a side column they fill their own.
 
+**The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one
+sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes:
+those say "still loading". The words invite ("Which puzzle would you love to have?"), they never say "empty". Somebody else's
+list says one sentence, no button. After a search only one row, so the button stays above the keyboard. `_nothing_here.html.twig`.
+
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
 Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).

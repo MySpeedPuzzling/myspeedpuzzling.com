@@ -1,0 +1,12 @@
+{# Nothing solved yet: the list of solved puzzles and the results on the profile. own: the viewer's own; rows: 'puzzles'|'results' #}
+{% if own %}
+    {{ include('_nothing_here.html.twig', {
+        rows: rows,
+        title: 'nothing_here.solved.title'|trans,
+        text: 'nothing_here.solved.text'|trans,
+        button: {url: path('puzzle_add'), label: 'nothing_here.solved.button'|trans, icon: 'time'},
+        quiet: {url: path('import_guide'), label: 'nothing_here.from_spreadsheet'|trans, test_id: 'empty-list-import'},
+    }, with_context = false) }}
+{% else %}
+    {{ include('_nothing_here.html.twig', {rows: rows, title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+{% endif %}

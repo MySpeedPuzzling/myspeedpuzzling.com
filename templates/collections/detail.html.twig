@@ -184,7 +184,7 @@
 
     <div id="collection-list-container">
     {% if items is empty %}
-        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
+        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
         {% set box_of = {} %}
         {% for box in full_boxes %}

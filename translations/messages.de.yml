@@ -3848,8 +3848,6 @@ badges:
   "remove": "Entfernen"
   "confirm_remove": "Sind Sie sicher, dass Sie dieses Puzzle aus der Sammlung entfernen möchten?"
   "items_count": "%count% Puzzles"
-  "no_puzzles": "Keine Puzzles in dieser Sammlung"
-  "no_puzzles_description": "Diese Sammlung ist leer. Fügen Sie einige Puzzles hinzu, um zu beginnen!"
   "added_on": "Hinzugefügt am %date%"
   "back_to_library": "Puzzle-Bibliothek"
   "select_collection_help": "Wählen Sie eine Sammlung oder lassen Sie das Feld leer, um es zu Ihrer Standard-Puzzle-Sammlung hinzuzufügen"
@@ -3967,11 +3965,6 @@ badges:
   "description": "Puzzles, die du bekommen möchtest"
   "description_other": "Puzzles, die %name% bekommen möchte"
   "items_count": "%count% Puzzles"
-  "empty":
-    "title": "Deine Wunschliste ist leer"
-    "message": "Füge Puzzles hinzu, die du bekommen möchtest!"
-    "title_other": "Leere Wunschliste"
-    "message_other": "Die Wunschliste von %name% ist leer."
   "edit":
     "title": "Sichtbarkeit der Wunschliste bearbeiten"
     "meta":
@@ -4256,11 +4249,6 @@ badges:
   "description": "Alle Puzzles, die du gelöst hast"
   "description_other": "Alle Puzzles, die %name% gelöst hat"
   "items_count": "%count% Puzzles"
-  "empty":
-    "title": "Keine gelösten Puzzles"
-    "message": "Löse Puzzles, um sie hier zu sehen!"
-    "title_other": "Keine gelösten Puzzles"
-    "message_other": "%name% hat noch keine Puzzles gelöst."
   "edit":
     "title": "Sichtbarkeit gelöster Puzzles bearbeiten"
     "meta":
@@ -16285,7 +16273,6 @@ import_guide:
         bring: "Bring sie mit"
         many_results: "Viele Ergebnisse in einer Tabelle?"
         import_them: "Importiere sie"
-        puzzles_question: "Du führst deine Puzzles in einer Tabelle?"
     newcomer:
         title: "Daten von woanders importieren"
         hint: "Eine Tabelle oder der Export einer anderen App - Ergebnisse, Sammlung, Wunschliste"
@@ -26547,6 +26534,23 @@ puzzle_toggles:
     failed: "Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal."
     owned_already: "Du hast es schon in deiner Sammlung."
     borrowed_already: "Du hast es dir ausgeliehen."
+
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "Hier stehen bald deine Puzzles"
+        text: "Mit Zeit oder ohne, ganz wie du magst."
+        button: "Erstes Puzzle hinzufügen"
+    collection:
+        title: "In dieser Sammlung ist noch nichts"
+        text: "Füge die Puzzles hinzu, die du zu Hause hast."
+    wishlist:
+        title: "Welches Puzzle hättest du gern?"
+        text: "Tippe bei einem Puzzle auf das Herz und es steht hier. Bietet es jemand an, siehst du das auch."
+    others:
+        puzzles: "Hier sind noch keine Puzzles."
+    look_for_puzzles: "Puzzles ansehen"
+    from_spreadsheet: "Aus einer Tabelle mitbringen"
 
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:

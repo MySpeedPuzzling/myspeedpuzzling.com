@@ -3836,8 +3836,6 @@ badges:
   "no_copy_target_message": "このパズルをコピーできる他のコレクションがありません。パズルを整理するためのカスタムコレクションを作成してください。"
   "no_move_target": "利用可能なコレクションがありません"
   "no_move_target_message": "このパズルを移動できる他のコレクションがありません。パズルを整理するためのカスタムコレクションを作成してください。"
-  "no_puzzles": "このコレクションにパズルはありません"
-  "no_puzzles_description": "このコレクションは空です。パズルを追加して始めましょう！"
   "private_page":
     "title": "このリストは非公開です"
     "message": "%name%さんはほかの人に公開していません。"
@@ -3963,11 +3961,6 @@ badges:
       "title": "ウィッシュリストの表示設定を編集"
     "submit": "変更を保存"
     "title": "ウィッシュリストの表示設定を編集"
-  "empty":
-    "message": "ウィッシュリストにパズルを追加してください！"
-    "message_other": "%name%のウィッシュリストは空です。"
-    "title": "ウィッシュリストは空です"
-    "title_other": "空のウィッシュリスト"
   "flash":
     "added": "パズルがウィッシュリストに追加されました。"
     "login_required": "ウィッシュリストを管理するにはログインが必要です。"
@@ -4245,11 +4238,6 @@ badges:
       "title": "完成パズルの公開設定を編集"
     "submit": "変更を保存"
     "title": "完成パズルの公開設定を編集"
-  "empty":
-    "message": "パズルを完成させるとここに表示されます！"
-    "message_other": "%name%はまだパズルを完成させていません。"
-    "title": "完成パズルなし"
-    "title_other": "完成パズルなし"
   "flash":
     "updated": "完成パズルの公開設定が正常に更新されました。"
   "form":
@@ -16276,7 +16264,6 @@ import_guide:
         bring: "インポートする"
         many_results: "スプレッドシートにたくさんの記録がありますか？"
         import_them: "まとめてインポート"
-        puzzles_question: "パズルをスプレッドシートで管理していますか？"
     newcomer:
         title: "ほかの場所からデータをインポート"
         hint: "スプレッドシートやほかのアプリのエクスポート - 記録・コレクション・ほしい物リスト"
@@ -26511,6 +26498,23 @@ puzzle_toggles:
     failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
     owned_already: "すでにコレクションにあります。"
     borrowed_already: "借りているパズルです。"
+
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "完成したパズルがここに並びます"
+        text: "タイムはあってもなくても大丈夫です。"
+        button: "最初のパズルを追加"
+    collection:
+        title: "このコレクションにはまだ何もありません"
+        text: "家にあるパズルを追加しましょう。"
+    wishlist:
+        title: "どのパズルが欲しいですか？"
+        text: "パズルのハートをタップすると、ここに表示されます。誰かが出品したときもわかります。"
+    others:
+        puzzles: "ここにはまだパズルがありません。"
+    look_for_puzzles: "パズルを探す"
+    from_spreadsheet: "スプレッドシートから取り込む"
 
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:

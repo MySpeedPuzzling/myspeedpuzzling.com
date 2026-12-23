@@ -293,6 +293,14 @@ final class PlayerSolvedPuzzles
         return $profile !== null && $this->playerId !== null && $profile->playerId === $this->playerId;
     }
 
+    /**
+     * Not one result, whatever the tab and the filters: a new player's profile
+     */
+    public function isNothingSolved(): bool
+    {
+        return $this->allSoloPuzzles === [] && $this->allDuoPuzzles === [] && $this->allTeamPuzzles === [];
+    }
+
     #[LiveAction]
     public function openOwnFields(): void
     {

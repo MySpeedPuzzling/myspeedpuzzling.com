@@ -1,0 +1,213 @@
+// A list with nothing in it (_nothing_here.html.twig): the list it will be, faint and fading out, the words over its end.
+// Dashed frames stand still on purpose - filled grey shapes mean "still loading"
+
+$nothing-here-frame: #c3ccd8;
+$nothing-here-bar: #e9edf2;
+
+.nothing-here-rows {
+    display: grid;
+    column-gap: 1.5rem;
+
+    // The third row is nearly gone where the words begin
+    mask-image: linear-gradient(#000 25%, rgba(#000, .3) 75%, transparent);
+
+    > div {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: .75rem 0;
+        border-bottom: 1px solid $gray-300;
+
+        // One column: three rows are enough
+        &:nth-child(n + 4) {
+            display: none;
+        }
+    }
+
+    i {
+        flex: none;
+        width: 56px;
+        height: 56px;
+        border: 1.5px dashed $nothing-here-frame;
+        border-radius: 10px;
+    }
+
+    span {
+        flex: 1;
+        min-width: 0;
+    }
+
+    b {
+        display: block;
+        width: 72%;
+        height: 10px;
+        margin: .45rem 0;
+        border-radius: 5px;
+        background: $nothing-here-bar;
+
+        + b {
+            width: 50%;
+        }
+    }
+
+    // The time of a result
+    em {
+        flex: none;
+        width: 62px;
+        height: 12px;
+        border-radius: 6px;
+        background: $nothing-here-bar;
+    }
+
+    > div:nth-child(even) b {
+        width: 54%;
+
+        + b {
+            width: 32%;
+        }
+    }
+}
+
+.nothing-here--people .nothing-here-rows i {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+}
+
+// The leaf of the day
+.nothing-here--events .nothing-here-rows i {
+    width: 48px;
+}
+
+.nothing-here-words {
+    position: relative;
+    max-width: 460px;
+    margin: -1.5rem auto 0;
+    padding-bottom: 1rem;
+    color: $gray-700;
+    line-height: 1.45;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.nothing-here-title {
+    margin-bottom: 0;
+    color: $gray-900;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+
+.nothing-here-text {
+    margin: .25rem 0 0;
+    text-wrap: pretty;
+}
+
+.nothing-here-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 44px;
+    margin-top: .875rem;
+    line-height: 1.2;
+    white-space: normal;
+}
+
+.nothing-here-quiet {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    margin-top: .125rem;
+    color: $gray-700;
+    font-size: .9375rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.platform-android {
+    .nothing-here-button,
+    .nothing-here-quiet {
+        min-height: 48px;
+    }
+}
+
+// Two rows, the second one behind the words
+.nothing-here--short .nothing-here-rows {
+    max-height: 100px;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.nothing-here--short .nothing-here-words {
+    margin-top: -.5rem;
+}
+
+@include media-breakpoint-up(sm) {
+    .nothing-here-button {
+        width: fit-content;
+        margin-inline: auto;
+        padding-inline: 1.5rem;
+    }
+}
+
+// The lists of puzzles and people stand in two columns on a computer, the offers are cards
+@include media-breakpoint-up(lg) {
+    .nothing-here--puzzles,
+    .nothing-here--people {
+        .nothing-here-rows {
+            grid-template-columns: 1fr 1fr;
+
+            > div {
+                display: flex;
+            }
+        }
+    }
+
+    .nothing-here--offers .nothing-here-rows {
+        grid-template-columns: repeat(4, 1fr);
+
+        > div {
+            display: block;
+            padding: .75rem;
+            border: 1px solid $gray-300;
+            border-radius: $border-radius-lg;
+
+            &:nth-child(n + 5) {
+                display: none;
+            }
+        }
+
+        i {
+            display: block;
+            width: 100%;
+            height: 150px;
+            margin-bottom: .75rem;
+        }
+    }
+}
+
+// A lower screen: two rows, so the button is seen without scrolling, also under a player's header
+@media (max-height: 800px) {
+    .nothing-here-rows > div:nth-child(n + 3) {
+        display: none;
+    }
+
+    @include media-breakpoint-up(lg) {
+        .nothing-here--puzzles,
+        .nothing-here--people {
+            .nothing-here-rows > div:nth-child(-n + 4) {
+                display: flex;
+            }
+
+            .nothing-here-rows > div:nth-child(n + 5) {
+                display: none;
+            }
+        }
+
+        .nothing-here--offers .nothing-here-rows > div:nth-child(-n + 4) {
+            display: block;
+        }
+    }
+}

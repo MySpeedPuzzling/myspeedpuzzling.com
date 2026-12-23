@@ -3905,8 +3905,6 @@ competition_referees:
   "no_copy_target_message": "Il n'y a pas d'autres collections vers lesquelles copier ce puzzle. Créez des collections personnalisées pour organiser vos puzzles."
   "no_move_target": "Aucune collection disponible"
   "no_move_target_message": "Il n'y a pas d'autres collections vers lesquelles déplacer ce puzzle. Créez des collections personnalisées pour organiser vos puzzles."
-  "no_puzzles": "Aucun puzzle dans cette collection"
-  "no_puzzles_description": "Cette collection est vide. Ajoutez des puzzles pour commencer !"
   "private_page":
     "title": "Cette liste est privée"
     "message": "%name% ne la montre pas aux autres."
@@ -4024,11 +4022,6 @@ competition_referees:
   "description": "Puzzles que vous souhaitez obtenir"
   "description_other": "Puzzles que %name% souhaite obtenir"
   "items_count": "%count% puzzles"
-  "empty":
-    "title": "Votre liste de souhaits est vide"
-    "message": "Ajoutez les puzzles que vous souhaitez obtenir à votre liste de souhaits !"
-    "title_other": "Liste de souhaits vide"
-    "message_other": "La liste de souhaits de %name% est vide."
   "edit":
     "title": "Modifier la visibilité de la liste de souhaits"
     "meta":
@@ -4322,11 +4315,6 @@ competition_referees:
   "description": "Tous les puzzles que vous avez complétés"
   "description_other": "Tous les puzzles que %name% a complétés"
   "items_count": "%count% puzzles"
-  "empty":
-    "title": "Aucun puzzle résolu"
-    "message": "Commencez à résoudre des puzzles pour les voir ici !"
-    "title_other": "Aucun puzzle résolu"
-    "message_other": "%name% n'a pas encore résolu de puzzle."
   "edit":
     "title": "Modifier la visibilité des puzzles résolus"
     "meta":
@@ -16280,7 +16268,6 @@ import_guide:
         bring: "Apportez-le ici"
         many_results: "Beaucoup de résultats dans un tableur ?"
         import_them: "Importez-les"
-        puzzles_question: "Vous tenez vos puzzles dans un tableur ?"
     newcomer:
         title: "Importez vos données d'ailleurs"
         hint: "Un tableur ou l'export d'une autre application - résultats, collection, liste de souhaits"
@@ -26543,6 +26530,23 @@ puzzle_toggles:
     failed: "Ça n'a pas marché. Vérifie ta connexion et réessaie."
     owned_already: "Il est déjà dans ta collection."
     borrowed_already: "Tu l’as emprunté."
+
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "Vos puzzles résolus seront ici"
+        text: "Avec un temps ou sans, comme vous voulez."
+        button: "Ajouter votre premier puzzle"
+    collection:
+        title: "Rien dans cette collection pour l'instant"
+        text: "Ajoutez les puzzles que vous avez chez vous."
+    wishlist:
+        title: "Quel puzzle aimeriez-vous avoir ?"
+        text: "Touchez le cœur d'un puzzle et il sera ici. Si quelqu'un le propose, vous le verrez aussi."
+    others:
+        puzzles: "Pas encore de puzzles ici."
+    look_for_puzzles: "Chercher des puzzles"
+    from_spreadsheet: "Les importer d'un tableur"
 
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:

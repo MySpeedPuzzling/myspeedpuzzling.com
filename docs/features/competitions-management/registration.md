@@ -342,7 +342,8 @@ asked or kept (no IP address either).
    the confirmation. The page says "You are not registered yet", and when everything asked for is full, that confirming means
    the waitlist. Rounds that started or left the offer meanwhile are left out; none left = "Choose again", which opens the form
    with what they gave (the address is asked once more; the old request dies by itself).
-4. The same link later shows, changes and cancels the registration. Rounds (`ChangeGuestRegistration`) and name + country
+4. The same link later shows, changes and cancels the registration. What can be changed are the site's folds (`_fold.html.twig`), what is said is its notice
+   (`_notice.html.twig`). Rounds (`ChangeGuestRegistration`) and name + country
    (`RenameGuestRegistration`) are two messages: a name the organiser wrote ("Robin @ Club") would not pass the form's
    rule and must never stand in the way of a round. The second one changes only what the person changed on the page (it is
    sent with the name and country the page showed), so a new country never brings back a name the organiser corrected. **The last round given back ends the registration** and with it the

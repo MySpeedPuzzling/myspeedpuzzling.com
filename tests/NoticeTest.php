@@ -71,7 +71,6 @@ final class NoticeTest extends WebTestCase
         'affiliate_dashboard.html.twig',
         'base.html.twig',
         'borrow_requests/ask_sheet_modal.html.twig',
-        'choose_registration_rounds.html.twig',
         'claim_voucher.html.twig',
         'collection_sharing/page.html.twig',
         'collections/add.html.twig',

@@ -13,12 +13,12 @@
 
 {% block content %}
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6 gr-status">
+        <div class="col-md-8 col-lg-6">
             <div class="card my-4" data-guest-registration-sent>
                 <div class="card-body p-4">
                     <p class="text-muted small mb-1">{{ competition.name }}</p>
                     <h1 class="h4 mb-3">{{ title }}</h1>
-                    {% if refusal %}<div class="alert alert-danger py-2" role="alert" tabindex="-1" autofocus data-guest-refusal>{{ refusal|trans }}</div>{% endif %}
+                    {% if refusal %}<div class="mb-3" role="alert" tabindex="-1" autofocus data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans, inside: true}, with_context = false) }}</div>{% endif %}
                     <p>{{ 'guest_registration.sent.text'|trans }} <strong class="text-break">{{ email }}</strong></p>
                     <p class="gr-next">{{ own_icon('wait', 'line', 'bi') }}<span>{{ 'guest_registration.sent.not_yet'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</span></p>
                     <p class="small text-muted mb-1">{{ 'guest_registration.sent.nothing_came'|trans }} {{ 'guest_registration.sent.limit'|trans }}</p>

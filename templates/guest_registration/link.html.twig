@@ -15,7 +15,7 @@
 
 {% block content %}
     <div class="row justify-content-center">
-        <div class="col-md-10 col-lg-8 my-4 gr-status" data-guest-registration-state="{{ state }}">
+        <div class="col-md-10 col-lg-8 my-4" data-guest-registration-state="{{ state }}">
             {% if view is null %}
                 {{ include('_one_thing.html.twig', {
                     icon: state == 'too_many' ? 'wait' : null,
@@ -35,7 +35,7 @@
                 {# A name that is none is said beside its field #}
                 {% set name_error = refused_action == 'person' and refusal == 'guest_registration.refusal.name_invalid' %}
                 {% if refusal and not name_error %}
-                    <div class="alert alert-danger py-2" role="alert" data-guest-refusal>{{ refusal|trans }}</div>
+                    <div role="alert" data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 <div class="card mb-3">
@@ -52,9 +52,9 @@
                             {% set can_confirm = takes_it and not nothing_left %}
                             {% set all_full = registration and (registration.isFull or (choice and asked|filter(round => not round.isFull) is empty)) %}
                             {% if can_confirm %}
-                                <p class="alert alert-warning py-2" data-guest-not-yet>{{ ('guest_registration.link.' ~ (all_full ? (choice ? 'pending_full' : 'pending_event_full') : 'pending'))|trans }}</p>
+                                <div class="mb-3" data-guest-not-yet>{{ include('_notice.html.twig', {kind: 'waiting', text: ('guest_registration.link.' ~ (all_full ? (choice ? 'pending_full' : 'pending_event_full') : 'pending'))|trans, inside: true}, with_context = false) }}</div>
                             {% elseif takes_it %}
-                                <p class="alert alert-warning py-2" data-guest-nothing-left>{{ (view.roundIds is empty ? 'guest_registration.link.rounds_missing' : 'guest_registration.link.rounds_gone')|trans }}</p>
+                                <div class="mb-3" data-guest-nothing-left>{{ include('_notice.html.twig', {kind: 'waiting', text: (view.roundIds is empty ? 'guest_registration.link.rounds_missing' : 'guest_registration.link.rounds_gone')|trans, inside: true}, with_context = false) }}</div>
                             {% endif %}
                             {% if choice %}
                                 <ul class="list-unstyled rr-card-list small mb-3">
@@ -85,10 +85,10 @@
                                     <button type="submit" name="action" value="again" class="btn btn-primary gr-submit" data-guest-again>{{ 'guest_registration.link.choose_again'|trans }}</button>
                                 </form>
                             {% elseif is_open %}
-                                <p class="alert alert-warning py-2" data-guest-not-offered>{{ 'guest_registration.refusal.not_offered'|trans }} {{ 'guest_registration.link.with_account'|trans }}</p>
+                                <div class="mb-3" data-guest-not-offered>{{ include('_notice.html.twig', {kind: 'waiting', text: 'guest_registration.refusal.not_offered'|trans ~ ' ' ~ 'guest_registration.link.with_account'|trans, inside: true}, with_context = false) }}</div>
                                 <p><a href="{{ path('join_competition', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
                             {% else %}
-                                <p class="alert alert-warning small py-2">{{ ('competition_registration.flash.not_open.' ~ (registration ? registration.availability.value : 'closed'))|trans }}</p>
+                                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', text: ('competition_registration.flash.not_open.' ~ (registration ? registration.availability.value : 'closed'))|trans, inside: true}, with_context = false) }}</div>
                             {% endif %}
                             <form method="post" action="{{ form_url }}" class="small text-muted">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
@@ -97,7 +97,7 @@
                             </form>
                         {% elseif state == 'expired' %}
                             <p>{{ 'guest_registration.link.expired'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</p>
-                                            {% if is_open and registration.withoutAccount %}
+                            {% if is_open and registration.withoutAccount %}
                                 <form method="post" action="{{ form_url }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                                     <button type="submit" name="action" value="again" class="btn btn-primary" data-guest-again>{{ 'guest_registration.link.again'|trans }}</button>
@@ -112,14 +112,14 @@
                                 {% set waiting = ahead|filter(mine => mine.isWaiting) %}
                                 {% if ahead is not empty %}
                                     {% set only_waits = waiting|length == ahead|length %}
-                                    <p class="alert alert-{{ only_waits ? 'warning' : 'success' }} py-2" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}">{% if only_waits %}{{ own_icon('wait', 'line', 'bi me-1') }}{% else %}<i class="bi bi-check-circle me-1" aria-hidden="true"></i>{% endif %}{{ ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans }}</p>
+                                    <div class="mb-3" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}">{{ include('_notice.html.twig', {kind: only_waits ? 'waiting' : 'done', icon: only_waits ? 'wait' : null, text: ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans, inside: true}, with_context = false) }}</div>
                                 {% endif %}
                                 {% if registration.entryFeeText and choice.owedRoundNames is not empty %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
                                 {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: paid_ahead}, with_context: false) }}
                             {% elseif waits %}
-                                <p class="alert alert-warning py-2">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}) }}</p>
+                                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}), inside: true}, with_context = false) }}</div>
                             {% else %}
-                                <p class="alert alert-success py-2"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ (view.isPaid ? 'competition_registration.card.you_are_paid' : 'guest_registration.link.status.registered')|trans }}</p>
+                                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'done', text: (view.isPaid ? 'competition_registration.card.you_are_paid' : 'guest_registration.link.status.registered')|trans, inside: true}, with_context = false) }}</div>
                             {% endif %}
 
                             {% if registration and not choice and not waits and not view.isPaid %}
@@ -146,12 +146,12 @@
 
                 {% if state == 'registered' and not view.isTheOrganisers %}
                     {% set event_full = registration and registration.isFull and view.isWaiting %}
+                    <div class="fold-list gr-folds">
                     {% if choice and choice.canChange(is_open) %}
                         {# Without a round nothing of the registration is left - unless one of theirs is over. Also asked of somebody
                            whose payment waits for a round: giving it up ends it too #}
                         {% set ends = (choice.mine is not empty or paid_ahead) and not choice.hasRoundsOver %}
-                        <details class="gr-fold gr-fold--rounds"{{ refused_action == 'rounds' or choice.mine is empty ? ' open' }} data-guest-change="rounds">
-                            <summary>{{ (choice.mine is empty ? 'round_registration.card.choose' : 'round_registration.card.change')|trans }}</summary>
+                        {% embed '_fold.html.twig' with {fold: {title: (choice.mine is empty ? 'round_registration.card.choose' : 'round_registration.card.change')|trans, open: refused_action == 'rounds' or choice.mine is empty, test_id: 'guest-change-rounds'}} %}{% block body %}
                             <form method="post" action="{{ form_url }}"
                                   data-controller="round-choice"
                                   data-action="change->round-choice#update"
@@ -161,7 +161,7 @@
                                   }, with_context: false) }}>
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                                 <input type="hidden" name="action" value="rounds">
-                                {% if not is_open %}<div class="alert alert-secondary py-2">{{ 'round_registration.page.only_give_back'|trans }}</div>{% elseif event_full %}<div class="alert alert-warning py-2">{{ 'round_registration.page.event_full'|trans }}</div>{% endif %}
+                                {% if not is_open or event_full %}<div class="mb-3">{{ include('_notice.html.twig', {kind: is_open ? 'waiting' : 'info', text: ('round_registration.page.' ~ (is_open ? 'event_full' : 'only_give_back'))|trans, inside: true}, with_context = false) }}</div>{% endif %}
                                 {{ include('_registration_rounds_choice.html.twig', {
                                     choice: choice,
                                     registration_open: is_open,
@@ -183,10 +183,9 @@
                                     <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ 'round_registration.page.save'|trans }}</button>
                                 </div>
                             </form>
-                        </details>
+                        {% endblock %}{% endembed %}
                     {% endif %}
-                    <details class="gr-fold"{{ refused_action == 'person' ? ' open' }} data-guest-change="person">
-                        <summary>{{ 'guest_registration.link.change_person'|trans }}</summary>
+                    {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.link.change_person'|trans, open: refused_action == 'person', test_id: 'guest-change-person'}} %}{% block body %}
                         <form method="post" action="{{ form_url }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                             <input type="hidden" name="action" value="person">
@@ -204,25 +203,24 @@
                             </div>
                             <button type="submit" class="btn btn-primary">{{ 'round_registration.page.save'|trans }}</button>
                         </form>
-                    </details>
+                    {% endblock %}{% endembed %}
                     {% if view.claimToken %}
-                        <details class="gr-fold" data-guest-change="connect">
-                            <summary>{{ 'guest_registration.connect.title'|trans }}</summary>
+                        {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.connect.title'|trans, open: false, test_id: 'guest-change-connect'}} %}{% block body %}
                             <p>{{ 'guest_registration.connect.text'|trans }}</p>
                             <a href="{{ path('participant_claim', {token: view.claimToken}) }}" class="btn btn-outline-primary" data-guest-connect>{{ 'guest_registration.connect.button'|trans }}</a>
-                        </details>
+                        {% endblock %}{% endembed %}
                     {% endif %}
                     {% set paid = choice ? choice.hasPaid : view.isPaid %}
                     {% set leave_kind = paid ? 'paid' : (view.isWaiting ? 'waitlisted' : 'reserved') %}
-                    <details class="gr-fold"{{ refused_action == 'cancel' ? ' open' }} data-guest-change="cancel">
-                        <summary class="text-danger">{{ (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans }}</summary>
+                    {% embed '_fold.html.twig' with {fold: {title: (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans, open: refused_action == 'cancel', test_id: 'guest-change-cancel'}} %}{% block body %}
                         <form method="post" action="{{ form_url }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                             <p>{{ ((choice ? 'round_registration.card.leave.' : 'competition_registration.card.leave_confirm.') ~ leave_kind)|trans }} {{ 'guest_registration.link.cancel_forgets'|trans }}</p>
                             {% for payment in choice ? choice.paymentIds : [] %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
                             <button type="submit" name="action" value="cancel" class="btn btn-danger">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
                         </form>
-                    </details>
+                    {% endblock %}{% endembed %}
+                    </div>
                 {% endif %}
             {% endif %}
         </div>

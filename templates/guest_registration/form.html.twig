@@ -27,20 +27,23 @@
         <p class="gr-account">{{ 'guest_registration.form.have_account'|trans }} <a href="{{ path('join_competition', {competitionId: competition.id}) }}">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
 
         {% if errors.form is defined %}
-            <div class="alert alert-danger py-2" role="alert" tabindex="-1" autofocus data-guest-error="form">{{ errors.form|trans }}</div>
+            <div role="alert" tabindex="-1" autofocus data-guest-error="form">{{ include('_notice.html.twig', {kind: 'problem', text: errors.form|trans}, with_context = false) }}</div>
         {% elseif errors is not empty %}
             {# data-turbo="false": Turbo would load the page anew for a link within it, and what was typed would be gone #}
-            <div class="alert alert-danger py-2 gr-mistakes" role="alert" tabindex="-1" autofocus data-guest-mistakes="{{ errors|length }}">
-                <strong>{{ 'guest_registration.form.mistakes'|trans }}</strong>
-                <ul>
-                    {% for field, id in {name: 'guest-name', email: 'guest-email', rounds: 'guest-rounds', division: 'round-division'} %}
-                        {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
-                    {% endfor %}
-                </ul>
+            <div class="gr-mistakes" role="alert" tabindex="-1" autofocus data-guest-mistakes="{{ errors|length }}">
+                {% embed '_notice.html.twig' with {kind: 'problem', title: 'guest_registration.form.mistakes'|trans, errors: errors, error_parameters: error_parameters} only %}
+                    {% block body %}
+                        <ul>
+                            {% for field, id in {name: 'guest-name', email: 'guest-email', rounds: 'guest-rounds', division: 'round-division'} %}
+                                {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
+                            {% endfor %}
+                        </ul>
+                    {% endblock %}
+                {% endembed %}
             </div>
         {% endif %}
         {% if registration.isFull %}
-            <div class="alert alert-warning py-2" role="status">{{ (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans }}</div>
+            <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', text: (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans}, with_context = false) }}</div>
         {% endif %}
         {% if registration.entryFeeText %}
             <p class="small mb-1"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>

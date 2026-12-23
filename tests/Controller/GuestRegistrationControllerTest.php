@@ -103,11 +103,11 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertInputValueSame('name', '');
 
         // A name that is none stays in its field, with why beside it
-        $person = $crawler->filter('[data-guest-change="person"] form');
+        $person = $crawler->filter('[data-testid="guest-change-person"] form');
         $browser->submit($person->form(['name' => 'robin@example.com']));
         self::assertResponseStatusCodeSame(422);
         self::assertInputValueSame('name', 'robin@example.com');
-        self::assertSelectorExists('[data-guest-change="person"][open] #guest-name-error');
+        self::assertSelectorExists('[data-testid="guest-change-person"][open] #guest-name-error');
 
         // Corrected by the organiser while the page is open: a new country does not bring the old name back
         $database = self::getContainer()->get(Connection::class);
@@ -118,7 +118,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-guest-name]', 'Robin R. Reed');
         self::assertSelectorExists('[data-guest-name] .fi-us');
 
-        $browser->submit($crawler->filter('[data-guest-change="person"] form')->form(['name' => 'Robin Reedman', 'country' => 'ca']));
+        $browser->submit($crawler->filter('[data-testid="guest-change-person"] form')->form(['name' => 'Robin Reedman', 'country' => 'ca']));
         self::assertResponseRedirects($link, 303);
         $crawler = $browser->followRedirect();
         self::assertSelectorTextContains('[data-guest-name]', 'Robin Reedman');
@@ -134,7 +134,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
 
         // A name the organiser wrote stands in the way of no round
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition_participant SET name = 'Robin @ Club' WHERE competition_id = ? AND deleted_at IS NULL", [self::EVENT]);
-        $rounds = ['_token' => $crawler->filter('[data-guest-change="rounds"] input[name="_token"]')->attr('value'), 'action' => 'rounds', 'had' => [self::ROUND]];
+        $rounds = ['_token' => $crawler->filter('[data-testid="guest-change-rounds"] input[name="_token"]')->attr('value'), 'action' => 'rounds', 'had' => [self::ROUND]];
         $browser->request('POST', $link, [...$rounds, 'rounds' => [self::ROUND]]);
         self::assertResponseRedirects($link, 303);
         self::assertSame('Robin @ Club', self::getContainer()->get(Connection::class)->fetchOne('SELECT name FROM competition_participant WHERE competition_id = ? AND deleted_at IS NULL', [self::EVENT]));
@@ -143,8 +143,8 @@ final class GuestRegistrationControllerTest extends WebTestCase
         $browser->request('POST', $link, $rounds);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-guest-refusal]');
-        self::assertSelectorExists('[data-guest-change="rounds"][open] [name="ends"]');
-        self::assertSelectorNotExists('[data-guest-change="rounds"] [name="rounds[]"][checked]');
+        self::assertSelectorExists('[data-testid="guest-change-rounds"][open] [name="ends"]');
+        self::assertSelectorNotExists('[data-testid="guest-change-rounds"] [name="rounds[]"][checked]');
         self::assertSame(1, $this->people());
         $browser->request('POST', $link, [...$rounds, 'ends' => '1']);
         self::assertResponseRedirects(self::EVENT_PAGE, 303);
@@ -418,7 +418,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertInputValueSame('name', $name);
         self::assertSelectorNotExists('img[src=x]');
 
-        $browser->submit($browser->request('GET', $link)->filter('[data-guest-change="cancel"] button[value="cancel"]')->form());
+        $browser->submit($browser->request('GET', $link)->filter('[data-testid="guest-change-cancel"] button[value="cancel"]')->form());
         self::assertResponseRedirects(self::EVENT_PAGE);
         self::assertSame(0, $this->people());
     }

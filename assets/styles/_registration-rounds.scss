@@ -533,23 +533,6 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
-// Readable greens and browns on Bootstrap's pale boxes: its own green and yellow texts are too light to read
-.gr-page,
-.gr-status {
-    .alert-success {
-        color: #17714a;
-    }
-
-    .alert-warning {
-        color: #875300;
-    }
-}
-
-// Their own registration without the account, on the event's card: Bootstrap's pale blue text is too light to read
-.gr-own {
-    color: inherit;
-}
-
 .gr-mistakes {
     ul {
         margin: .25rem 0 0;
@@ -615,47 +598,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
-.gr-fold {
-    @include white-card;
-
-    margin-bottom: .75rem;
-    padding: 0 1rem;
-
-    > summary {
-        @include rr-fold-mark;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        cursor: pointer;
-        font-weight: 600;
-        padding: .875rem 0;
-    }
-
-    &[open] {
-        padding-bottom: 1rem;
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
-    }
-
-    // The rounds sit in a card inside this one: on a phone the room goes to their names
-    @media (max-width: 575.98px) {
-        &--rounds {
-            padding-inline: .625rem;
-
-            > summary {
-                padding-inline: .375rem;
-            }
-        }
-
-        .rr-row {
-            gap: .5rem;
-            padding-inline: .5rem;
-        }
-
-        .rr-name {
-            overflow-wrap: break-word;
-        }
-    }
+// A form takes the whole width of its fold, also below the arrow
+.gr-folds .fold-body {
+    padding-right: 0;
 }

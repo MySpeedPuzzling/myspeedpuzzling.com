@@ -11907,6 +11907,7 @@ compete:
         title: "あなたの結果"
         close: "閉じる"
         to_lounge: "ラウンジへ"
+        join_talk: "会話に参加する"
         place_so_far: "現在%place%位"
         place: "%place%位"
         final: "確定"

@@ -11915,6 +11915,7 @@ compete:
         title: "Váš výsledek"
         close: "Zavřít"
         to_lounge: "Do salonku"
+        join_talk: "Přidat se k povídání"
         place_so_far: "Zatím %place%. místo"
         place: "%place%. místo"
         final: "Konečný"

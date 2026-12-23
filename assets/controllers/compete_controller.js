@@ -4464,6 +4464,9 @@ export default class extends Controller {
             // window after Done never covers it
             studio: () => this.videoPage?.studioOnScreen ?? null,
             undo: () => this.undoFinish(),
+            // Inside a tap that is about to bring sound ("Join the talk", result_panel.js): the host's and the lounge's
+            // voices may play from now on (voiceUnlock() - iOS plays nothing a tap did not start)
+            unlockSound: () => this.voiceUnlock(),
             // What this device is in a pairing (compete_flow.js deviceLook()), whether it has the sound, and its id (the
             // lounge's camera control is the camera device's only - the server checks it)
             device: () => ({ id: this.deviceId, look: this.look().look, sound: this.soundsHere() }),

@@ -14,7 +14,12 @@
  * 3. the time-lapse: the `timelapse_video` panel's own element ("Being made" → the video), lent to the window while it is
  *    open;
  * 4. live results, the full list: the `board` panel's own element, lent the same way - one reader, one drawing;
- * 5. "Join the talk" - part F, not built.
+ * 5. at the bottom the way on: "Go to the lounge" while the lounge lets this person in, and above it **"Join the talk"** while
+ *    one tap may open their microphone there - the lounge card's own word (`data-lounge-talk`, lounge_panel.js talkReady():
+ *    the Microphone button shown, enabled and off), never while a tap could still be the Finished one (the page's undo
+ *    guard, OPEN_GUARD_MS). The tap unlocks the page's sound (context.unlockSound() - iOS plays nothing without a tap),
+ *    asks the lounge for the microphone (TALK_EVENT on its card: the server's answer, then the browser's - refused = the
+ *    lounge's usual line) and goes to the lounge like "Go to the lounge".
  *
  * The lent elements go back where they stood when the window closes (a marker keeps their place); the host keeps showing
  * and hiding them as ever. Closed: "My result" under the screen opens it again (on the screen after Done and after the
@@ -49,6 +54,21 @@ export const TICK_MS = 250;
 // (compete_flow.js UNDO_GUARD_MS: the phone's click of the Finished tap itself)
 export const OPEN_GUARD_MS = UNDO_GUARD_MS;
 export const GUARD_ATTRIBUTE = 'data-compete-result-guard';
+// "Join the talk" (part F): the lounge card says whether one tap may open the microphone now, and the window asks for it
+// with this event on the card - the same two names as lounge_panel.js TALK_ATTRIBUTE / TALK_EVENT (not imported: that is a
+// chunk of its own; tests/online-round-screens-harness.mjs pins them equal)
+export const TALK_ATTRIBUTE = 'data-lounge-talk';
+export const TALK_EVENT = 'compete-lounge:talk';
+// The foot's buttons: "Go to the lounge" is the one way on while it stands alone, the second one under "Join the talk"
+const JOIN_CLASSES = 'btn btn-primary btn-lg w-100';
+const TO_LOUNGE_CLASSES = Object.freeze({ alone: 'btn btn-primary btn-lg w-100', second: 'btn btn-outline-primary btn-lg w-100' });
+
+/**
+ * Whether the lounge card offers "Join the talk" now (lounge_panel.js talkReady(): the Microphone button's own rule)
+ */
+export function talkOffered(card) {
+    return card?.getAttribute?.(TALK_ATTRIBUTE) === '1';
+}
 
 /**
  * What the status line says under the time: `final`, `waiting` (for the organiser - late, no pictures, or a round the
@@ -103,6 +123,9 @@ export function createResultPanel({
     let studioSeen = null;
     // "Go to the lounge": the lounge's card to bring into view once the window has closed
     let toLoungeAfterClose = null;
+    // When "Join the talk" last came into view: it takes the place "Go to the lounge" had, so a tap aimed at that one must
+    // not open a microphone - no tap for OPEN_GUARD_MS after it appeared
+    let talkShownAt = -Infinity;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -194,12 +217,20 @@ export function createResultPanel({
             return [name, slot];
         }));
 
-        // The way on after a result: the lounge, while there is one to go to (2026-12-21)
+        // The way on after a result: the lounge, while there is one to go to (2026-12-21) - and, while one tap may open the
+        // microphone there, "Join the talk" above it (part F, 2026-12-23)
         const foot = make('div', 'compete-window__foot');
         foot.hidden = true;
-        const toLounge = button('btn btn-primary btn-lg w-100 compete-window__to-lounge', () => goToLounge());
+        const joinTalk = button(`${JOIN_CLASSES} compete-window__join-talk`, () => joinTheTalk());
+        joinTalk.hidden = true;
+        const micIcon = make('i', 'bi bi-mic-fill me-2');
+        micIcon.setAttribute('aria-hidden', 'true');
+        const joinWords = make('span', '');
+        joinWords.textContent = context.t('result_join_talk');
+        joinTalk.append(micIcon, joinWords);
+        const toLounge = button(`${TO_LOUNGE_CLASSES.alone} compete-window__to-lounge`, () => goToLounge());
         toLounge.textContent = context.t('result_to_lounge');
-        foot.append(toLounge);
+        foot.append(joinTalk, toLounge);
 
         const top = make('div', 'compete-window__top');
         dialog.append(head, top, result, ...slots.values(), foot);
@@ -219,7 +250,7 @@ export function createResultPanel({
 
         element.replaceChildren(...nodes);
 
-        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard, foot };
+        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard, foot, joinTalk, toLounge };
     };
 
     // ---- lending the board's and the time-lapse's own elements
@@ -403,6 +434,17 @@ export function createResultPanel({
         const { status, detail } = resultStatus(result);
         const lounge = openLounge();
         parts.foot.hidden = lounge === null;
+        // "Join the talk": only while the lounge says one tap opens the microphone, never while a tap could still be the
+        // Finished one (the page's undo guard, the window's own just after it opened by itself)
+        const talk = lounge !== null && talkOffered(lounge) && !guarded && now() - openedAt >= OPEN_GUARD_MS;
+        if (talk && parts.joinTalk.hidden) {
+            talkShownAt = now();
+        }
+
+        parts.joinTalk.hidden = !talk;
+        // ... shown disabled meanwhile, never a tap that silently does nothing (as the undo)
+        parts.joinTalk.disabled = talk && now() - talkShownAt < OPEN_GUARD_MS;
+        parts.toLounge.className = `${talk ? TO_LOUNGE_CLASSES.second : TO_LOUNGE_CLASSES.alone} compete-window__to-lounge`;
         const key = JSON.stringify([result.seconds, result.limitMs ?? null, undoSeconds, guarded, status, detail, mine?.place ?? null, mine?.running ?? null]);
 
         if (key === drawn) {
@@ -447,6 +489,33 @@ export function createResultPanel({
     const goToLounge = () => {
         toLoungeAfterClose = openLounge();
         closeWindow();
+    };
+
+    // "Join the talk": the lounge and its microphone in one tap - inside this tap the page's sound is unlocked (iOS plays
+    // nothing without one) and the lounge asked to open the microphone by its own rule (lounge_panel.js joinTalk(): the
+    // server's answer, then the browser's microphone - refused there = the lounge's usual line). Asked again here: a tap
+    // between two ticks must not pass the guard nor a lounge that changed its mind
+    const joinTheTalk = () => {
+        const result = context?.result?.() ?? null;
+
+        if (!hasResult(result) || (result.undoGuardLeftMs ?? 0) > 0 || parts.joinTalk.hidden || now() - talkShownAt < OPEN_GUARD_MS) {
+            return;
+        }
+
+        const card = openLounge();
+
+        if (card !== null && talkOffered(card)) {
+            try {
+                context.unlockSound?.();
+            } catch (e) {
+                // The next tap tries again
+            }
+
+            const View = element.ownerDocument.defaultView;
+            card.dispatchEvent?.(new (View?.CustomEvent ?? CustomEvent)(TALK_EVENT));
+        }
+
+        goToLounge();
     };
 
     const scrollToLounge = () => {
@@ -562,6 +631,7 @@ export function createResultPanel({
             drawn = null;
             opener = null;
             openedAt = -Infinity;
+            talkShownAt = -Infinity;
             wantsOpen = false;
         },
     };

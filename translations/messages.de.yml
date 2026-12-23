@@ -11916,6 +11916,7 @@ compete:
         title: "Ihr Ergebnis"
         close: "Schließen"
         to_lounge: "Zur Lounge"
+        join_talk: "Am Gespräch teilnehmen"
         place_so_far: "Bisher Platz %place%"
         place: "Platz %place%"
         final: "Endgültig"

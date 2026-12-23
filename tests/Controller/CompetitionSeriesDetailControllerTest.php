@@ -233,6 +233,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
             self::assertGreaterThanOrEqual(1, $sections->count());
             self::assertNotNull($sections->eq(0)->attr('open'), 'the newest month is open');
             self::assertCount(1, $year->filter('details[data-series-past-month][open]'), 'only the newest month');
+            self::assertMatchesRegularExpression('/^\d+ dates?$/', $sections->eq(0)->filter('summary .fold-count')->text());
         });
         self::assertCount(0, $crawler->filter('[data-series-past] .ev-series-show-all'), 'months replace the five-line preview');
         self::assertSame('0', $crawler->filter('[data-series-past]')->attr('data-series-archive-preview-value'));

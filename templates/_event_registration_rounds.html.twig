@@ -38,10 +38,10 @@
         <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
     {% endif %}
     {% if over is not empty %}
-        <details class="rr-earlier mb-2" data-earlier-rounds="{{ over|length }}">
-            <summary class="small">{{ 'round_registration.card.earlier'|trans({'%count%': over|length}) }}</summary>
-            {{ _self.my_rounds(choice, over) }}
-        </details>
+        {% embed '_fold.html.twig' with {fold: {title: 'round_registration.card.earlier'|trans({'%count%': over|length}), more: true, attr: {'data-earlier-rounds': over|length}}} %}
+            {% from '_event_registration_rounds.html.twig' import my_rounds %}
+            {% block body %}{{ my_rounds(choice, over) }}{% endblock %}
+        {% endembed %}
     {% endif %}
 
     {% if choice.canChange(registration.isOpen) %}

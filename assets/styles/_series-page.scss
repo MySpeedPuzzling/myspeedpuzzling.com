@@ -357,65 +357,6 @@ a.ev-next-title {
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
-// One month of a past year: a native <details>, the newest month of each year open
-.ev-series-month {
-    border-bottom: 1px solid $ev-line;
-
-    > .ev-lines {
-        margin-bottom: .5rem;
-    }
-}
-
-.ev-series-month-summary {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 44px;
-    color: $ev-ink-2;
-    font-size: .875rem;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-
-    &::before {
-        content: "";
-        flex: none;
-        width: .5rem;
-        height: .5rem;
-        border-right: 2px solid currentColor;
-        border-bottom: 2px solid currentColor;
-        transform: rotate(-45deg);
-        transition: transform .15s ease;
-    }
-
-    .ev-series-month[open] > &::before {
-        transform: rotate(45deg);
-    }
-
-    .ev-month-n {
-        margin-left: auto;
-        color: $ev-muted;
-        font-weight: 400;
-        font-variant-numeric: tabular-nums;
-    }
-
-    &:focus-visible {
-        outline: 3px solid $ev-sky-ink;
-        outline-offset: 2px;
-        border-radius: 6px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        &::before {
-            transition: none;
-        }
-    }
-}
-
 // A row's or past line's rounds: category pills (two or more categories in the series) and revealed puzzle names
 .ev-row-rounds {
     display: flex;

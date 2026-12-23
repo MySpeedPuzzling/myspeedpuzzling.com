@@ -120,14 +120,11 @@
         <h2 class="h4 mt-4" id="wjpc-puzzles">{{ 'wjpc_hub.puzzles.heading'|trans }}</h2>
         <p>{{ 'wjpc_hub.puzzles.intro'|trans }}</p>
 
-        {% for edition in editions_with_puzzles %}
-            <details class="border-bottom py-2" data-wjpc-edition-puzzles="{{ edition.id }}">
-                <summary class="text-primary" style="cursor: pointer;">
-                    <h3 class="d-inline h6 mb-0 text-primary">{{ 'wjpc_hub.puzzles.edition_heading'|trans({'%edition%': edition.shortcut ?? edition.name}) }}</h3>
-                    <span class="small text-muted ms-1">({{ edition_puzzles[edition.id]|length }})</span>
-                </summary>
-
-                <div class="row g-2 mt-1">
+        <div class="fold-list">
+            {% for edition in editions_with_puzzles %}
+                {% embed '_fold.html.twig' with {fold: {title: 'wjpc_hub.puzzles.edition_heading'|trans({'%edition%': edition.shortcut ?? edition.name}), heading: 3, count: edition_puzzles[edition.id]|length, wide: true, attr: {'data-wjpc-edition-puzzles': edition.id}}} %}
+                {% block body %}
+                <div class="row g-2">
                     {% for puzzle in edition_puzzles[edition.id] %}
                         <div class="col-12 col-sm-6 col-lg-4">
                             <div class="card card-body shadow-sm p-2 h-100">
@@ -172,8 +169,10 @@
                 {% if edition.slug %}
                     <a class="small d-inline-block mt-2" href="{{ path('event_detail', {slug: edition.slug}) }}">{{ 'wjpc_hub.editions.event_link'|trans }}</a>
                 {% endif %}
-            </details>
-        {% endfor %}
+                {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        </div>
     {% endif %}
 
     <h2 class="h4 mt-4">{{ 'wjpc_hub.participate.heading'|trans }}</h2>

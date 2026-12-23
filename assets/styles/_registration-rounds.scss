@@ -54,32 +54,13 @@
     }
 }
 
-.rr-month {
-    @include white-card;
-
+.rr-months {
     margin-bottom: 1rem;
 
-    > summary {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        min-height: 3rem;
-        padding: .5rem 1rem;
-        cursor: pointer;
-        @include rr-fold-mark;
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
-    }
-}
-
-.rr-month-name {
-    font-weight: 600;
-    color: #1f2937;
-
-    &::first-letter {
-        text-transform: uppercase;
+    // The fold keeps the room at the sides
+    .rr-row {
+        padding-right: 0;
+        padding-left: 0;
     }
 }
 
@@ -442,21 +423,5 @@
 
     .mng-pill {
         flex: none;
-    }
-}
-
-.rr-earlier {
-    > summary {
-        display: inline-flex;
-        align-items: center;
-        gap: .5rem;
-        min-height: 2.75rem;
-        color: #4b566b;
-        cursor: pointer;
-        @include rr-fold-mark;
-    }
-
-    &[open] > summary::after {
-        transform: rotate(-135deg);
     }
 }

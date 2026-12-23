@@ -1278,15 +1278,16 @@ summary.lg-row-line {
 }
 
 // Folded under a table: who never played in this division, who has no place in a final one
-.lg-folded {
+.lg-folds {
     margin-bottom: 1rem;
-    color: $lg-muted;
-    font-size: .875rem;
 
-    summary {
-        // A whole finger high
-        padding: .75rem 0;
-        cursor: pointer;
+    .fold-more > .fold-line > .fold-title,
+    .fold-body {
+        font-size: .875rem;
+    }
+
+    .fold-body {
+        color: $lg-muted;
     }
 }
 
@@ -1535,6 +1536,7 @@ summary.lg-row-line {
 // ?theme=dark of the embed
 .standing-embed--dark {
     .fold-line,
+    .fold-count,
     .fold-arrow,
     .fold-body {
         color: inherit;
@@ -1700,7 +1702,6 @@ summary.lg-row-line {
     .lg-row-item-why,
     .lg-row-chevron,
     .lg-key,
-    .lg-folded,
     .lg-struck,
     .lg-winner-table {
         color: #aab1bf;

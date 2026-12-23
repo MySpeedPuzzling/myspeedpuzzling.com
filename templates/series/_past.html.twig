@@ -8,7 +8,7 @@
     shows its first PREVIEW lines and "Show all 2026 (14)".
 
     A series with many sessions (page.filter, docs/features/events-page/high-frequency-series.md "Series page for 200+
-    editions"): each year is split into month sections - native <details>, the newest month of each year open, no
+    editions"): each year is split into month sections - folds (_fold.html.twig), the newest month of each year open, no
     preview (`preview` 0) - and every line carries what the filter bar (series_filter_controller.js) reads.
     Variables: page (SeriesPage)
 #}
@@ -34,17 +34,17 @@
             <section class="ev-series-year" id="series-past-{{ year.year }}" data-year="{{ year.year }}" aria-labelledby="series-past-{{ year.year }}-title" data-series-archive-target="year">
                 <h3 class="ev-month-header" id="series-past-{{ year.year }}-title" data-series-archive-target="heading"><span>{{ year.year }}</span><span class="ev-month-n">{{ 'events_page.agenda.dates_count'|trans({'%count%': year.lines|length}) }}</span></h3>
                 {% if page.filter %}
+                    <div class="fold-list">
                     {% for month in page.monthsOf(year.year) %}
-                        <details class="ev-series-month" data-series-jump="past-{{ month.key }}" data-series-past-month {{ month.open ? 'open' }}>
-                            <summary class="ev-series-month-summary">
-                                <span class="ev-series-month-name">{{ month.firstDay|events_date('yMMMM') }}</span>
-                                <span class="ev-month-n">{{ 'events_page.agenda.dates_count'|trans({'%count%': month.lines|length}) }}</span>
-                            </summary>
+                        {% embed '_fold.html.twig' with {fold: {title: month.firstDay|events_date('yMMMM'), count: 'events_page.agenda.dates_count'|trans({'%count%': month.lines|length}), open: month.open, wide: true, attr: {'data-series-jump': 'past-' ~ month.key, 'data-series-past-month': ''}}} %}
+                        {% block body %}
                             <ol class="ev-lines">
                                 {% for line in month.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories, filterable: true, results_link: true}) }}{% endfor %}
                             </ol>
-                        </details>
+                        {% endblock %}
+                        {% endembed %}
                     {% endfor %}
+                    </div>
                 {% else %}
                     <ol class="ev-lines">
                         {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories, results_link: true}) }}{% endfor %}

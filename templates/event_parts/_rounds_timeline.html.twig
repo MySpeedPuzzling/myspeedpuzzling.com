@@ -5,8 +5,8 @@
     difficulty_data, puzzle_statuses.
 
     An ordered list of rounds in schedule order. With a next round and 2+ past ones before it, the past rounds except
-    the latest fold into a native <details> ("Show N earlier rounds" - works without JavaScript);
-    event_rounds_controller.js (lazy, only then) opens it when the URL's #round-<id> points inside.
+    the latest fold (_fold.html.twig, "Show N earlier rounds"); fold_controller.js (only then) opens it when the URL's
+    #round-<id> points inside.
     Rounds on separate dates (timeline.byDates - more than one session, a monthly championship) read by date instead:
     "Coming up" (live, next, later - soonest first), then "Past" newest first with the folded ones after the latest
     past round; with only one of the two groups there is no sub-heading. The order is the server's, never CSS or JS.
@@ -34,7 +34,7 @@
     {% endif %}
     {%- set heading_standings = results_first ? [] : timeline.standings -%}
     <section class="ev-detail-section ev-rounds-section" aria-labelledby="event-rounds-title" data-event-rounds
-        {%- if timeline.foldedCount > 0 %} data-controller="event-rounds"{% endif %}>
+        {%- if timeline.foldedCount > 0 %} data-controller="fold"{% endif %}>
         <h2 class="ev-detail-section-title" id="event-rounds-title">{{ 'event_rounds.title'|trans }} <span class="ev-month-n">{{ timeline.rounds|length }}</span></h2>{% if heading_standings is not empty or timeline.bracketUrl is not null or timeline.competitorsUrl is not null %}{{ include('event_parts/_standings_links.html.twig', {standings: heading_standings, bracket_url: timeline.bracketUrl, competitors_url: timeline.competitorsUrl, own_competitor_url: timeline.competitorsUrl is not null and (attendance.ownParticipantId ?? null) is not null ? path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) : null}) }}{% endif %}
         {% if timeline.byDates %}
             {%- set coming_up = timeline.comingUpRounds -%}
@@ -61,36 +61,36 @@
                     {% endfor %}
                 </ol>
                 {% if timeline.foldedCount > 0 %}
-                    <details class="ev-rounds-earlier ev-rounds-earlier-after" data-event-rounds-target="earlier">
-                        <summary>
-                            <span class="ev-rounds-earlier-show">{{ 'event_rounds.show_earlier'|trans({'%count%': timeline.foldedCount}) }}</span>
-                            <span class="ev-rounds-earlier-hide">{{ 'event_rounds.hide_earlier'|trans }}</span>
-                        </summary>
-                        <ol class="ev-rounds">
-                            {% set previous = null %}
-                            {% for item in timeline.pastFoldedRounds %}
-                                {{ include('event_parts/_round.html.twig', {item: item, event: event, online: online, previous: previous, round_heading: round_heading}) }}
-                                {% set previous = item %}
-                            {% endfor %}
-                        </ol>
-                    </details>
+                    <div class="fold-list mt-2">
+                        {% embed '_fold.html.twig' with {fold: {title: 'event_rounds.show_earlier'|trans({'%count%': timeline.foldedCount}), less: 'event_rounds.hide_earlier'|trans, wide: true, test_id: 'earlier-rounds'}} %}
+                            {% block body %}
+                            <ol class="ev-rounds">
+                                {% set previous = null %}
+                                {% for item in timeline.pastFoldedRounds %}
+                                    {{ include('event_parts/_round.html.twig', {item: item, event: event, online: online, previous: previous, round_heading: round_heading}) }}
+                                    {% set previous = item %}
+                                {% endfor %}
+                            </ol>
+                            {% endblock %}
+                        {% endembed %}
+                    </div>
                 {% endif %}
             {% endif %}
         {% else %}
         {% if timeline.foldedCount > 0 %}
-            <details class="ev-rounds-earlier" data-event-rounds-target="earlier">
-                <summary>
-                    <span class="ev-rounds-earlier-show">{{ 'event_rounds.show_earlier'|trans({'%count%': timeline.foldedCount}) }}</span>
-                    <span class="ev-rounds-earlier-hide">{{ 'event_rounds.hide_earlier'|trans }}</span>
-                </summary>
-                <ol class="ev-rounds">
-                    {% set previous = null %}
-                    {% for item in timeline.foldedRounds %}
-                        {{ include('event_parts/_round.html.twig', {item: item, event: event, online: online, previous: previous}) }}
-                        {% set previous = item %}
-                    {% endfor %}
-                </ol>
-            </details>
+            <div class="fold-list">
+                {% embed '_fold.html.twig' with {fold: {title: 'event_rounds.show_earlier'|trans({'%count%': timeline.foldedCount}), less: 'event_rounds.hide_earlier'|trans, wide: true, test_id: 'earlier-rounds'}} %}
+                    {% block body %}
+                    <ol class="ev-rounds">
+                        {% set previous = null %}
+                        {% for item in timeline.foldedRounds %}
+                            {{ include('event_parts/_round.html.twig', {item: item, event: event, online: online, previous: previous}) }}
+                            {% set previous = item %}
+                        {% endfor %}
+                    </ol>
+                    {% endblock %}
+                {% endembed %}
+            </div>
         {% endif %}
         <ol class="ev-rounds">
             {% set previous = null %}

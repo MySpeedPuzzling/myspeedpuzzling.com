@@ -10,11 +10,14 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class WjpcHubControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -112,6 +115,7 @@ final class WjpcHubControllerTest extends WebTestCase
         self::assertCount(1, $section);
         // Folded: over a hundred puzzles must not push how to take part and the FAQ out of reach
         self::assertSame('details', $section->nodeName());
+        self::assertFolds([''], $section);
         self::assertNull($section->attr('open'));
         self::assertStringContainsString('WJPC24 puzzles', $section->filter('h3')->text());
         self::assertCount(1, $section->filter('a[href="/en/events/wjpc-2024"]'));

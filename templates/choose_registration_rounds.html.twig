@@ -70,11 +70,18 @@
                 </div>
             {% endif %}
 
-            {% for month, rounds in months %}
-                {% set chosen = rounds|filter(round => round.id in ticked)|length %}
-                <details class="rr-month"{{ loop.index <= 2 or chosen > 0 or months|length <= 3 ? ' open' }} data-round-choice-target="month">
-                    <summary><span class="rr-month-name">{{ rounds[0].localStart|events_date('MMMMy') }}</span><span class="rr-month-count" data-round-choice-target="monthCount">{{ 'round_registration.page.rounds'|trans({'%count%': rounds|length}) }}</span></summary>
-                    <div class="rr-list">
+            <div class="fold-list rr-months">
+                {% for month, rounds in months %}
+                    {% set chosen = rounds|filter(round => round.id in ticked)|length %}
+                    {% embed '_fold.html.twig' with {fold: {
+                        title: rounds[0].localStart|events_date('MMMMy')|capitalize,
+                        count: 'round_registration.page.rounds'|trans({'%count%': rounds|length}),
+                        count_attr: {'data-round-choice-target': 'monthCount'},
+                        open: loop.index <= 2 or chosen > 0 or months|length <= 3,
+                        wide: true,
+                        attr: {'data-round-choice-target': 'month'},
+                    }} %}
+                        {% block body %}
                         {% for round in rounds %}
                             {{ include('_registration_round_row.html.twig', {
                                 round: round,
@@ -86,9 +93,10 @@
                                 show_place: true,
                             }, with_context: false) }}
                         {% endfor %}
-                    </div>
-                </details>
-            {% endfor %}
+                        {% endblock %}
+                    {% endembed %}
+                {% endfor %}
+            </div>
 
             {% if asks_division and registration.isOpen %}
                 <div class="rr-division">

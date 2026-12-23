@@ -2559,7 +2559,8 @@ final class BlocklistCanaryTest extends WebTestCase
             $block = $browser->request('GET', $url)->filter('[data-league-overall] [data-league-unplaced]');
             self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), $url);
             self::assertCount($shown - 1, $block->filter('[data-league-unplaced-row]'), $url);
-            self::assertStringContainsString('(' . ($shown - 1) . ' ', $block->filter('summary')->text(), $url);
+            self::assertSame(1, $shown - 1, $url);
+            self::assertStringEndsWith(' weeks played 1 pair', $block->filter('summary')->text(), $url);
         }
     }
 

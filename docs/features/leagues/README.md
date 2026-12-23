@@ -505,8 +505,8 @@ Missed weeks are one line ("Missed: 10 rounds"), with their values when the rule
 points behind first place") and "View profile". The list is a CSS table, so marks and values stand in columns.
 
 **Who has no place.** While the season runs: rows with "–" and the key line "Not ranked yet: fewer than 6 weeks played so
-far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played (3
-players)", with weeks played and totals (`data-league-unplaced`; "Jump to my row" opens it, the live swap keeps it open) - and
+far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played",
+"3 players", with weeks played and totals (`data-league-unplaced`; "Jump to my row" opens it, the live swap keeps it open) - and
 left out of the tab's count. Never when nobody is ranked: then they stay the table. The number said is the one the rows bear
 out (`LeaguePublicTablesBuilder::missedTheMinimum()`), else "not enough rounds played"; divisions from the event say "… played
 in this division". The organiser overview keeps the rows, with the same words under the table.

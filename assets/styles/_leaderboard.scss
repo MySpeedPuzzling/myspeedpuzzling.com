@@ -1001,11 +1001,6 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     margin: 4px 0 2px $lb-indent;
 }
 
-.round-player-times > summary {
-    padding: .5rem 0;
-    cursor: pointer;
-}
-
 // A pick round's chosen puzzles on the public round page (competition toolkit A5, round_results/_entry_puzzles.html.twig)
 .lb-table .official-entry-puzzles {
     margin: 4px 0 2px $lb-indent;

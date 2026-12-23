@@ -1,0 +1,347 @@
+// Members-only locks: "a look through the glass" (templates/members_only/, docs/features/membership-page.md "How a lock looks")
+
+$members-quiet: #5b6478;
+$members-strip: #6b7488;
+$members-coral: #fdb4b7;
+$members-histogram: 8 14 26 45 70 88 100 82 64 50 34 24 15 9 5;
+
+.members-glass {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    overflow: hidden;
+    // The blurred shape keeps to the round corners in Safari
+    isolation: isolate;
+    background: $white;
+    color: $gray-700;
+    text-align: left;
+    box-shadow: 0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1);
+}
+
+// Inside a card that is already there
+.members-glass--bare {
+    border-radius: .5rem;
+    background: none;
+    box-shadow: none;
+}
+
+.members-glass__shape {
+    display: block;
+    user-select: none;
+    pointer-events: none;
+}
+
+.members-glass__title {
+    color: $gray-900;
+    font-weight: 500;
+}
+
+.members-glass__lock {
+    flex: none;
+    color: $members-quiet;
+    line-height: 1;
+}
+
+// --- Tall: centred words and a button ------------------------------------------------------------------------------------
+
+.members-glass--tall {
+    .members-glass__shape {
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: .875rem .875rem 0;
+        filter: blur(5px);
+        -webkit-mask-image: linear-gradient(#000 45%, transparent);
+        mask-image: linear-gradient(#000 45%, transparent);
+    }
+
+    .members-glass__below {
+        position: relative;
+        margin-top: -.75rem;
+        padding: 0 1rem 1rem;
+        text-align: center;
+    }
+
+    .members-glass__title {
+        margin: 0;
+        font-size: 1.0625rem;
+        line-height: 1.4;
+    }
+
+    .members-glass__lock {
+        margin-right: .4rem;
+        font-size: 1rem;
+    }
+
+    .members-glass__text {
+        max-width: 28rem;
+        margin: .125rem auto .75rem;
+        font-size: .9375rem;
+        line-height: 1.4;
+        text-wrap: balance;
+    }
+}
+
+.members-glass__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 20rem;
+    min-height: 44px;
+    margin: 0 auto;
+    padding: .375rem 1.125rem;
+    border-color: #cfd7e2;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: 500;
+    // The French words are long
+    white-space: normal;
+}
+
+.members-glass__button--android {
+    min-height: 48px;
+}
+
+// --- Low: one line, the whole card is the button -------------------------------------------------------------------------
+
+.members-glass--low {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+
+    .members-glass__shape {
+        grid-column: 1 / -1;
+        padding: .625rem .75rem 0;
+        filter: blur(4px);
+    }
+
+    .members-glass__line {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: .625rem;
+        align-items: center;
+        padding: .5rem .875rem .625rem;
+    }
+
+    .members-glass__lock {
+        font-size: 17px;
+    }
+
+    .members-glass__title,
+    .members-glass__text {
+        display: block;
+        line-height: 1.35;
+    }
+
+    .members-glass__text {
+        color: $members-quiet;
+        font-size: .8125rem;
+    }
+
+    .members-glass__chevron {
+        margin-right: .875rem;
+        color: $members-quiet;
+        font-size: 14px;
+        line-height: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+}
+
+a.members-glass,
+button.members-glass {
+    cursor: pointer;
+    text-decoration: none;
+
+    &:hover .members-glass__title {
+        color: $primary;
+    }
+}
+
+// --- Small places: a tiny padlock and "Members" --------------------------------------------------------------------------
+
+.members-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    color: $members-quiet;
+    font-size: .8125rem;
+    font-weight: 400;
+    line-height: 1.35;
+    white-space: nowrap;
+
+    .own-icon {
+        font-size: 12px;
+        line-height: 1;
+    }
+}
+
+// --- The made-up shapes --------------------------------------------------------------------------------------------------
+
+.members-preview {
+    display: block;
+
+    span {
+        display: block;
+    }
+}
+
+// The coloured range of a prediction, a white box on it with two strips where words would be
+.members-preview--zones {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.2fr 1.4fr 3fr 2fr;
+    height: 44px;
+    border-radius: .5rem;
+    overflow: hidden;
+
+    span:nth-child(1) { background: #a9ecd0; }
+    span:nth-child(2) { background: #d2f5e6; }
+    span:nth-child(3) { background: #eef1f5; }
+    span:nth-child(4) { background: $gray-300; }
+
+    span:nth-child(5) {
+        position: absolute;
+        inset: 3px 26% 3px 36%;
+        border-radius: 6px;
+        background:
+            linear-gradient($members-strip, $members-strip) center 25% / 60% 6px no-repeat,
+            linear-gradient($members-strip, $members-strip) center 78% / 80% 9px no-repeat,
+            $white;
+    }
+
+    .members-glass--low & {
+        height: 32px;
+    }
+}
+
+.members-preview--histogram {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 92px;
+
+    span {
+        flex: 1 1 0;
+        border-radius: 3px 3px 0 0;
+        background: $members-coral;
+    }
+
+    @for $bar from 1 through length($members-histogram) {
+        span:nth-child(#{$bar}) {
+            height: nth($members-histogram, $bar) * 1%;
+        }
+    }
+
+    span:nth-child(5) {
+        background: $primary;
+    }
+}
+
+.members-preview--line {
+    height: 92px;
+
+    svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .members-preview__area {
+        fill: rgba($members-coral, .45);
+    }
+
+    .members-preview__curve {
+        fill: none;
+        stroke: $primary;
+        stroke-width: 5;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+    }
+
+    .members-glass--low & {
+        height: 48px;
+    }
+}
+
+// Three traits: a pill for the level, a bar under it
+.members-preview--traits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .875rem;
+
+    span {
+        height: 40px;
+        background:
+            linear-gradient(#a9ecd0, #a9ecd0) left top / 58% 16px no-repeat,
+            linear-gradient($members-coral, $members-coral) left bottom 6px / 78% 8px no-repeat,
+            linear-gradient($gray-300, $gray-300) left bottom 6px / 100% 8px no-repeat;
+    }
+
+    span:nth-child(2) {
+        background-size: 42% 16px, 46% 8px, 100% 8px;
+    }
+
+    span:nth-child(3) {
+        background-size: 66% 16px, 62% 8px, 100% 8px;
+    }
+}
+
+// A round picture, a name with a time, a bar that fills up
+.members-preview--rank {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 22%;
+    column-gap: .75rem;
+    row-gap: .5rem;
+    align-items: center;
+
+    span:nth-child(1) {
+        grid-row: 1 / span 2;
+        height: 40px;
+        border-radius: 50%;
+        background: $members-coral;
+    }
+
+    span:nth-child(2) {
+        width: 62%;
+        height: 10px;
+        border-radius: 5px;
+        background: $members-strip;
+    }
+
+    span:nth-child(3) {
+        height: 10px;
+        border-radius: 5px;
+        background: $members-strip;
+    }
+
+    span:nth-child(4) {
+        grid-column: 2 / span 2;
+        height: 10px;
+        border-radius: 5px;
+        background: linear-gradient($primary, $primary) left / 68% 100% no-repeat, $gray-300;
+    }
+}
+
+.members-preview--heat {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 4px;
+
+    span {
+        height: 19px;
+        border-radius: 3px;
+        background: $gray-300;
+    }
+
+    span:nth-child(3n + 1) { background: rgba($members-coral, .6); }
+    span:nth-child(5n + 2) { background: $members-coral; }
+    span:nth-child(11n + 4) { background: $primary; }
+}

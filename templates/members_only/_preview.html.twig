@@ -1,0 +1,15 @@
+{#
+    The made-up shape behind the glass of a members-only lock (_glass.html.twig) - the same for everybody. No text, no number, no
+    data: a blurred word is still in the page's source, where people and search engines read it. How each part looks is in
+    _members-only.scss. Spans only, it also stands inside a button.
+
+    Variable: preview (a MembersOnlyPreview value, written as a literal)
+#}
+{%- set shape = enum('SpeedPuzzling\\Web\\Value\\MembersOnlyPreview').from(preview) -%}
+<span class="members-preview members-preview--{{ shape.value }}">
+    {%- if shape.value == 'line' -%}
+        <svg viewBox="0 0 280 92" preserveAspectRatio="none" focusable="false"><path class="members-preview__area" d="M0 14L40 30L80 22L120 46L160 40L200 62L240 58L280 74V92H0Z"/><path class="members-preview__curve" d="M0 14L40 30L80 22L120 46L160 40L200 62L240 58L280 74"/></svg>
+    {%- else -%}
+        {%- for part in 1..shape.parts -%}<span></span>{%- endfor -%}
+    {%- endif -%}
+</span>

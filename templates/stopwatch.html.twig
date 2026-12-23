@@ -219,15 +219,8 @@
                 </div>
             {% endif %}
         {% else %}
-            <div class="stopwatch-timeline-placeholder card-body card mt-3 shadow-custom">
-                <button
-                    class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-2 shadow-custom"
-                    data-bs-toggle="modal"
-                    data-bs-target="#membersExclusiveModal"
-                >
-                    <i class="ci-locked me-1"></i>
-                    {{ 'membership.members_exclusive_button'|trans }}
-                </button>
+            <div class="stopwatch-rank-locked mx-auto mt-3">
+                {{ include('members_only/_glass.html.twig', {feature: 'stopwatch_rank', size: 'low', testid: 'stopwatch-rank-locked'}, with_context = false) }}
             </div>
         {% endif %}
 

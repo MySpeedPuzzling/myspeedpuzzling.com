@@ -26750,3 +26750,30 @@ two_factor:
         new_codes: "Make new backup codes"
         turn_off: "Turn off"
         another_app: "Set up another authenticator app"
+members_only:
+    prediction:
+        title: "Your time for this puzzle"
+        text: "Members see it before they start"
+    puzzle_times:
+        title: "How you compare"
+        text: "Everybody’s times in one chart, with yours marked."
+    own_tries:
+        title: "Your progress on this puzzle"
+        text: "Members see all their tries in one chart"
+    result_tries:
+        title: "Every try in one chart"
+        text: "Members see how the times changed"
+    average_time:
+        title: "Average time, month by month"
+        text: "See if the times are getting faster."
+    event_times:
+        title: "How the puzzlers compare"
+        text: "Everybody’s times in one chart."
+    comparison_charts:
+        title: "You side by side, in charts"
+    puzzle_insights:
+        title: "What this puzzle is like"
+        text: "Members see how hard it is, and why"
+    stopwatch_rank:
+        title: "Your place while you puzzle"
+        text: "Members see whose time comes next"

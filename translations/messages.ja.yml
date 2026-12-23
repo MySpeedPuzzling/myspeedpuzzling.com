@@ -26449,3 +26449,30 @@ two_factor:
         new_codes: "新しいバックアップコードを作成"
         turn_off: "オフにする"
         another_app: "別の認証アプリを設定"
+members_only:
+    prediction:
+        title: "このパズルでのあなたのタイム"
+        text: "メンバーは始める前に見られます"
+    puzzle_times:
+        title: "みんなと比べてみよう"
+        text: "全員のタイムを1つのグラフに。あなたのタイムには印が付きます。"
+    own_tries:
+        title: "このパズルでの上達"
+        text: "メンバーは自分のすべての挑戦を1つのグラフで見られます"
+    result_tries:
+        title: "すべての挑戦を1つのグラフに"
+        text: "メンバーはタイムの変化を見られます"
+    average_time:
+        title: "月ごとの平均タイム"
+        text: "タイムが速くなっているか見てみましょう。"
+    event_times:
+        title: "参加者のタイムを比べる"
+        text: "全員のタイムを1つのグラフに。"
+    comparison_charts:
+        title: "グラフで見比べる"
+    puzzle_insights:
+        title: "このパズルの特徴"
+        text: "メンバーは難しさとその理由を見られます"
+    stopwatch_rank:
+        title: "パズル中のあなたの順位"
+        text: "メンバーは次が誰のタイムかわかります"

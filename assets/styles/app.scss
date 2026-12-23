@@ -686,11 +686,6 @@ td.rank {
     color: $gray-800;
 }
 
-// Sell/swap card: clear of the owner's menu button, like the title above (templates/sell-swap/_item_card.html.twig)
-.puzzle-name-local.sell-swap-card-name {
-    padding-right: 45px;
-}
-
 // A flex child that may shrink below its content, so `text-truncate` inside it cuts instead of pushing the row out
 // (multiscan rows with a long name and its second line, and every other template using it - Bootstrap has none)
 .min-w-0 {

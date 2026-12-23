@@ -151,7 +151,7 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   (sold, bulk sold, removed, bulk removed, admin removal, a puzzle merge dropping a duplicate listing) deletes the rows
   and queues the public objects after the commit - `ListingPhotosGoingCoverageTest`. Account deletion removes them with
   the `players/<id>/` directory.
-- **Shown:** the seller's sell/swap list card - a "📷 N" badge (`_listing_photos_badge.html.twig`) and a small
+- **Shown:** the seller's sell/swap list card - a camera with the number (`marketplace/_offer_facts.html.twig`) and a small
   lightGallery strip of 56 px thumbnails (`_listing_photos.html.twig`, `|thumbnail('puzzle_small')`, full size
   `puzzle_large`) - from `GetSellSwapListItems` (`photo_paths` = one `json_agg` subquery per row of the same
   statement); the marketplace card shows the badge (`GetMarketplaceListings` `photo_count` subquery on the page's rows

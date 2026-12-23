@@ -30,7 +30,7 @@
                     <fieldset>
                         <legend class="mng-tool-part-title">{{ form.qrTagMode.vars.label|trans }}</legend>
                         {{ form_errors(form.qrTagMode) }}
-                        <div class="mng-options mng-options--list">
+                        <div class="mng-options mng-options--two">
                             {% for choice in form.qrTagMode %}
                                 {% set mode = choice.vars.value is same as('') ? 'none' : choice.vars.value %}
                                 {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competitor_page.settings.qr_mode.' ~ mode ~ '_help')|trans}, with_context: false) }}

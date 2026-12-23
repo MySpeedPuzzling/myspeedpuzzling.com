@@ -1327,6 +1327,9 @@ competition_referees:
     "pieces_each": "%count% pièces chacun"
     "progress": "%solved% sur %count% terminés"
     "add": "Ajouter la boîte à la collection"
+    "missing": "Nous connaissons %known% des %total% puzzles de cette boîte."
+    "add_missing": "Ajouter un puzzle manquant"
+    "picture": "Photo de la boîte %name%"
   "add_form":
     "in_box": "Il est dans la boîte %box%"
     "with_puzzle": "Il est dans la même boîte que %puzzle%"

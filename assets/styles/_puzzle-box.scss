@@ -109,6 +109,32 @@
   }
 }
 
+.puzzle-box-photo {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  overflow: hidden;
+  border-radius: .75rem;
+  background: $gray-200;
+
+  @include media-breakpoint-up(md) {
+    width: 11rem;
+    height: 11rem;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.puzzle-box-missing {
+  margin: 1.25rem 0 0;
+  color: $gray-700;
+}
+
 .puzzle-box-page .puzzle-box-numbers {
   max-width: 40rem;
   margin-top: 1.5rem;
@@ -302,6 +328,13 @@
   .is-open & .bi {
     transform: rotate(180deg);
   }
+}
+
+.collection-box-photo {
+  display: block;
+  height: 7rem;
+  border-radius: .5rem;
+  background: $gray-200 center / cover no-repeat;
 }
 
 .collection-box-facts {

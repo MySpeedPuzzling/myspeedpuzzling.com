@@ -1,0 +1,33 @@
+{# "Picture of the box" of the card and the box editor (Services\PuzzleBoxes\SubmittedBoxPicture): the photo it has, a photo of
+   a box one of its puzzles has, a new photo, or none. Needs `editor` (PuzzleBoxEditor) #}
+{% set chosen = app.request.request.get('picture', editor.suggestedPicture ?? (editor.image is null ? 'none' : '')) %}
+<fieldset class="mt-4" data-role="box-picture">
+    <legend class="form-label small mb-1">Picture of the box</legend>
+    <p class="small text-muted mb-2">A photo of the whole box. The puzzles keep their own pictures.</p>
+    <ul class="same-box-tiles box-pictures mb-2">
+        {% if editor.image is not null %}
+            {{ _self.option('', editor.image, 'The one it has', chosen == '') }}
+        {% endif %}
+        {% for puzzle_id in editor.boxPhotos|keys %}
+            {% if editor.puzzles[puzzle_id] is defined and editor.puzzles[puzzle_id].puzzleImage is not null %}
+                {{ _self.option(puzzle_id, editor.puzzles[puzzle_id].puzzleImage, 'From ' ~ editor.puzzles[puzzle_id].puzzleName, chosen == puzzle_id) }}
+            {% endif %}
+        {% endfor %}
+        {{ _self.option('none', null, 'No picture', chosen == 'none') }}
+    </ul>
+    <label class="form-label small mb-1" for="box-picture-photo">Or a new photo</label>
+    <input type="file" class="form-control" id="box-picture-photo" name="picture_photo" accept="image/*">
+</fieldset>
+
+{% macro option(value, image, label, checked) %}
+    <li class="same-box-tile">
+        <label>
+            <input type="radio" class="visually-hidden" name="picture" value="{{ value }}" {{ checked ? 'checked' }}>
+            <span class="same-box-picture"{% if image is not null %} style="background-image: url('{{ image|thumbnail('puzzle_small')|e('css') }}')"{% endif %}>
+                {% if image is null %}<i class="bi bi-slash-circle" aria-hidden="true"></i>{% endif %}
+                <i class="bi bi-check-lg same-box-tick" aria-hidden="true"></i>
+            </span>
+            <span class="same-box-name">{{ label }}</span>
+        </label>
+    </li>
+{% endmacro %}

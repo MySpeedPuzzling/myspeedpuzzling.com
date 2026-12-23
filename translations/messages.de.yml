@@ -1294,6 +1294,9 @@ competition_referees:
     "pieces_each": "je %count% Teile"
     "progress": "%solved% von %count% gelöst"
     "add": "Schachtel zur Sammlung hinzufügen"
+    "missing": "Wir kennen %known% der %total% Puzzles in dieser Schachtel."
+    "add_missing": "Fehlendes Puzzle hinzufügen"
+    "picture": "Foto der Schachtel %name%"
   "add_form":
     "in_box": "Es ist in der Schachtel %box%"
     "with_puzzle": "Es ist mit %puzzle% in einer Schachtel"

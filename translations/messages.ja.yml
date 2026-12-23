@@ -1680,6 +1680,9 @@ competition_referees:
     "pieces_each": "各%count%ピース"
     "progress": "%count%個中%solved%個完成"
     "add": "箱をコレクションに追加"
+    "missing": "この箱のパズル%total%個のうち、%known%個が登録されています。"
+    "add_missing": "足りないパズルを追加"
+    "picture": "箱「%name%」の写真"
   "add_form":
     "in_box": "箱「%box%」に入っています"
     "with_puzzle": "「%puzzle%」と同じ箱に入っています"

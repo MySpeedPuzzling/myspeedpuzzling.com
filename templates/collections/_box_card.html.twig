@@ -29,6 +29,8 @@
         </div>
         {% if box.showsPictures %}
             {{ include('puzzle/_box_tiles.html.twig', {box: box, puzzle_statuses: solved_statuses, current_id: null, replaces: false, back: {}}, with_context = false) }}
+        {% elseif box.image is not null %}
+            <a class="collection-box-photo" href="{{ path('puzzle_box', {boxId: box.boxId}) }}" style="background-image: url('{{ box.image|thumbnail('puzzle_medium')|e('css') }}')" tabindex="-1" aria-hidden="true"></a>
         {% elseif solved_statuses is not null %}
             <div class="puzzle-box-progress mt-1 mb-2" aria-hidden="true"><span style="width: {{ (100 * box.solvedCount(solved_statuses) / box.count)|round }}%"></span></div>
         {% endif %}

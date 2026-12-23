@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\PuzzleBoxEditor;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDrafter;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\PuzzleToBox;
 
@@ -36,9 +37,9 @@ readonly final class GetPuzzleBoxForEditing
      */
     public function box(string $boxId): PuzzleBoxEditor
     {
-        /** @var false|array{name: string, ean: null|string, puzzles_count: int} $box */
+        /** @var false|array{name: string, ean: null|string, puzzles_count: int, image: null|string} $box */
         $box = Uuid::isValid($boxId)
-            ? $this->database->fetchAssociative('SELECT name, ean, puzzles_count FROM puzzle_box WHERE id = :id', ['id' => $boxId])
+            ? $this->database->fetchAssociative('SELECT name, ean, puzzles_count, image FROM puzzle_box WHERE id = :id', ['id' => $boxId])
             : false;
 
         if ($box === false) {
@@ -53,7 +54,7 @@ readonly final class GetPuzzleBoxForEditing
         $this->assertNoneIsSecret(array_column($items, 'puzzle_id'));
         $places = array_map(static fn (array $item): PuzzleBoxPlace => new PuzzleBoxPlace($item['puzzle_id'], $item['label'], $item['whole_as_one']), $items);
 
-        return new PuzzleBoxEditor(strtolower($boxId), $box['name'], $box['puzzles_count'], $places, $this->puzzlesOf($places), $box['ean']);
+        return new PuzzleBoxEditor(strtolower($boxId), $box['name'], $box['puzzles_count'], $places, $this->puzzlesOf($places), $box['ean'], image: $box['image'], boxPhotos: $this->boxPhotosAmong(array_column($items, 'puzzle_id')));
     }
 
     /**
@@ -72,7 +73,7 @@ readonly final class GetPuzzleBoxForEditing
         )));
 
         if ($boxId === null) {
-            return new PuzzleBoxEditor(null, $draft->name, $draft->puzzlesCount, $draft->places, $puzzles);
+            return new PuzzleBoxEditor(null, $draft->name, $draft->puzzlesCount, $draft->places, $puzzles, boxPhotos: $this->boxPhotosAmong(array_keys($puzzles)));
         }
 
         $box = $this->box($boxId);
@@ -80,7 +81,7 @@ readonly final class GetPuzzleBoxForEditing
         // The same day twice stands side by side, so a puzzle the catalogue has twice is seen
         $places = PuzzleBoxPlace::inNumberOrder([...$box->places, ...array_values($new)]);
 
-        return new PuzzleBoxEditor($boxId, $box->name, max($box->puzzlesCount, PuzzleBoxPlace::countInside($places)), $places, [...$box->puzzles, ...$puzzles], $box->ean);
+        return new PuzzleBoxEditor($boxId, $box->name, max($box->puzzlesCount, PuzzleBoxPlace::countInside($places)), $places, [...$box->puzzles, ...$puzzles], $box->ean, image: $box->image, boxPhotos: [...$box->boxPhotos, ...$this->boxPhotosAmong(array_keys($puzzles))]);
     }
 
     /**
@@ -103,7 +104,34 @@ readonly final class GetPuzzleBoxForEditing
             $puzzles,
             $editor->ean,
             array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $left),
+            $editor->image,
+            $this->boxPhotosAmong(array_keys($puzzles)),
         );
+    }
+
+    /**
+     * Whose picture is a photo of a box, as the image pipeline saw the picture the puzzle has now.
+     *
+     * @param array<string> $puzzleIds
+     * @return array<string, bool> By puzzle id: whether the text on the box says that there are several inside
+     */
+    private function boxPhotosAmong(array $puzzleIds): array
+    {
+        $fingerprint = PuzzleImageFingerprint::sql('puzzle.image');
+
+        /** @var array<string, bool> $photos */
+        $photos = $this->database->fetchAllKeyValue(<<<SQL
+SELECT puzzle.id, COALESCE(jsonb_typeof(box_text.result -> 'multiPack') = 'object', false)
+FROM puzzle
+INNER JOIN puzzle_image_analysis artwork ON artwork.puzzle_id = puzzle.id AND artwork.analyzer = 'artwork'
+    AND artwork.image_fingerprint = {$fingerprint} AND artwork.result ->> 'kind' IN ('box_front', 'box_angled')
+LEFT JOIN puzzle_image_analysis box_text ON box_text.puzzle_id = puzzle.id AND box_text.analyzer = 'box_text'
+    AND box_text.image_fingerprint = {$fingerprint}
+WHERE puzzle.id IN (:puzzleIds)
+ORDER BY puzzle.id
+SQL, ['puzzleIds' => $puzzleIds], ['puzzleIds' => ArrayParameterType::STRING]);
+
+        return $photos;
     }
 
     /**

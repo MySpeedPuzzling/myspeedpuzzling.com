@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\SplitPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxForEditing;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\SubmittedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\SubmittedPuzzleBox;
@@ -34,6 +35,7 @@ final class EditPuzzleBoxController extends AbstractController
         private readonly GetPuzzleBoxForEditing $getPuzzleBoxForEditing,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
+        private readonly SubmittedBoxPicture $submittedBoxPicture,
     ) {
     }
 
@@ -92,7 +94,8 @@ final class EditPuzzleBoxController extends AbstractController
                             eans: preg_split('/[\s,;]+/', $eans, flags: PREG_SPLIT_NO_EMPTY) ?: [],
                             shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
                         ));
-                        $this->addFlash('success', 'The box is saved.');
+                        $problem = $this->submittedBoxPicture->save($request, $boxId, $moderatorId);
+                        $this->addFlash($problem === null ? 'success' : 'warning', $problem ?? 'The box is saved.');
 
                         return $this->redirect($request->getRequestUri(), Response::HTTP_SEE_OTHER);
                 }

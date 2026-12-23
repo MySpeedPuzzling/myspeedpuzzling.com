@@ -226,6 +226,12 @@
     }
 }
 
+// The sizes on the guides' index: a list, so a plain card and not a key fact
+.guide-sizes {
+    padding: 1.25rem 1.5rem;
+    @include white-card;
+}
+
 
 // FAQ blocks
 // --------------------------------------------------

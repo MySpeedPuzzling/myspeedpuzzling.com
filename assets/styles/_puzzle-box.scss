@@ -521,9 +521,7 @@
   align-items: center;
   gap: .625rem .75rem;
   padding: .875rem 1rem;
-  border-radius: $border-radius-xl;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba($gray-800, .08), 0 .25rem 1rem rgba($gray-900, .08);
+  @include white-card;
 
   > .bi {
     color: $gray-700;

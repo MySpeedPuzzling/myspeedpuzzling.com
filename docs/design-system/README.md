@@ -123,6 +123,8 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
   buttons beside them). `.btn-icon-until-sm` / `-until-lg`: a circle only below that width, where the word is hidden
 - **Joined to a field** (`.input-group`): the button keeps the field's corners. A `.btn-group` is round at its two ends only
 - **Android app**: buttons are 48 px high (`html.platform-android`, written by the server)
+- **The page of an online round and its stage** (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size,
+  padding, weight and place stay as walked, also in the Android app (`$btn-sizes-kept` in `components/_buttons.scss`)
 - No heavy shadows on buttons
 
 ### Badges & Pills

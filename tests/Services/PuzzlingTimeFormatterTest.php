@@ -42,4 +42,29 @@ final class PuzzlingTimeFormatterTest extends TestCase
         yield 'seconds only' => [7, '00:07'];
         yield 'hours' => [8095, '02:14:55'];
     }
+
+    #[DataProvider('provideRoundedTimes')]
+    public function testRoundedTime(int $seconds, string $expected): void
+    {
+        self::assertSame($expected, str_replace("\u{00A0}", ' ', (new PuzzlingTimeFormatter())->roundedTime($seconds)));
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function provideRoundedTimes(): iterable
+    {
+        yield 'never nothing' => [7, '1 min'];
+        yield 'minutes' => [3310, '55 min'];
+        yield 'rounded up to the hour' => [3580, '1 h'];
+        yield 'hours and minutes' => [4380, '1 h 13'];
+        yield 'one minute over' => [3660, '1 h 1'];
+        yield 'rounded up to a full hour' => [7180, '2 h'];
+        yield 'long' => [40000, '11 h 7'];
+    }
+
+    public function testRoundedTimeNeverBreaksOverTwoLines(): void
+    {
+        self::assertStringNotContainsString(' ', (new PuzzlingTimeFormatter())->roundedTime(4380));
+    }
 }

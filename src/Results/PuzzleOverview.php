@@ -40,6 +40,12 @@ readonly final class PuzzleOverview
         public bool $puzzleEanAbsent = false,
         /** The artists in order (only GetPuzzleOverview::byId loads them - the puzzle page), hidden with the codes */
         public PuzzleArtists $artists = new PuzzleArtists(),
+        /**
+         * How long the puzzle usually takes one person: the median of the counted solo times (times that need verification
+         * are left out, PuzzleStatistics). Null without solo times and while the median only repeats the fastest one
+         * (usually a single solver) - the puzzle page's rule, PuzzleSummary::hasSingleSoloTime()
+         */
+        public null|int $usualTimeSolo = null,
     ) {
     }
 
@@ -57,6 +63,7 @@ readonly final class PuzzleOverview
      *     pieces_count: int,
      *     average_time_solo: null|string,
      *     fastest_time_solo: null|int,
+     *     usual_time_solo?: null|int,
      *     average_time_duo: null|string,
      *     fastest_time_duo: null|int,
      *     average_time_team: null|string,
@@ -107,6 +114,7 @@ readonly final class PuzzleOverview
             puzzleEanAbsent: $codesHidden === false && ($row['puzzle_ean_absent'] ?? false),
             // A secret puzzle's artists would tell what its picture is - masked like its codes, never counted
             artists: $codesHidden ? new PuzzleArtists() : PuzzleArtists::fromJson($row['artists'] ?? null),
+            usualTimeSolo: $row['usual_time_solo'] ?? null,
         );
     }
 }

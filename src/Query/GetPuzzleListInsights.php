@@ -47,6 +47,7 @@ SELECT
     p.id AS puzzle_id,
     CASE WHEN {$hidden} THEN '[]'::json ELSE {$artists} END AS artists,
     COALESCE(ps.solved_times_count, 0) AS solved_times,
+    NULLIF(ps.median_time_solo, ps.fastest_time_solo) AS usual_time_solo,
     {$difficultyColumn} AS difficulty_tier,
     {$scoreColumn} AS difficulty_score
 FROM puzzle p
@@ -55,7 +56,7 @@ LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
 WHERE p.id = ANY(:puzzleIds)
 SQL;
 
-        /** @var list<array{puzzle_id: string, artists: string, solved_times: int|string, difficulty_tier: null|int|string, difficulty_score: null|float|string}> $rows */
+        /** @var list<array{puzzle_id: string, artists: string, solved_times: int|string, usual_time_solo: null|int, difficulty_tier: null|int|string, difficulty_score: null|float|string}> $rows */
         $rows = $this->database->executeQuery($query, [
             'puzzleIds' => '{' . implode(',', array_unique($puzzleIds)) . '}',
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -69,6 +70,7 @@ SQL;
                 difficultyTier: $row['difficulty_tier'] === null ? null : DifficultyTier::tryFrom((int) $row['difficulty_tier']),
                 difficultyScore: $row['difficulty_score'] === null ? null : (float) $row['difficulty_score'],
                 artists: PuzzleArtists::fromJson($row['artists']),
+                usualTimeSolo: $row['usual_time_solo'],
             );
         }
 

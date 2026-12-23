@@ -245,7 +245,8 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
 
 **The One Thing Page Rule.** A private list, a dead link, a used voucher: a big thin icon, what happened, one sentence what it means
 for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
-notice box, 460px wide on a computer. The words blame nobody and give nothing away. No way back: the apps have theirs.
+notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
+line. The words blame nobody and give nothing away. No way back: the apps have theirs.
 
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.

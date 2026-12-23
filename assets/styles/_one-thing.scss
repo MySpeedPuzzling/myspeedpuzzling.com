@@ -1,6 +1,9 @@
 // A page that says one thing (_one_thing.html.twig): one column in the middle, on a computer as wide as on a phone, so the
 // words are easy to read and the button is not a long bar
 
+$one-thing-ok: #16875a;
+$one-thing-warn: #aa4d0e;
+
 .one-thing {
     max-width: 460px;
     margin: 0 auto;
@@ -31,6 +34,14 @@
     }
 }
 
+.one-thing--ok .one-thing-icon {
+    color: $one-thing-ok;
+}
+
+.one-thing--warn .one-thing-icon {
+    color: $one-thing-warn;
+}
+
 .one-thing-title {
     margin-bottom: .375rem;
     color: $gray-900;
@@ -43,8 +54,14 @@
     margin-bottom: 0;
 }
 
+.one-thing-note {
+    margin: .5rem 0 0;
+    font-size: $font-size-sm;
+}
+
 .one-thing-button {
     display: flex;
+    width: 100%;
     align-items: center;
     justify-content: center;
     min-height: 48px;

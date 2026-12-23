@@ -4,18 +4,28 @@
     apps the bar on top has it. The words blame nobody. Plain values only, nothing here asks for the visitor or the database.
 
     icon: an icon of our own set (own_icon), or glyph: a Bootstrap Icons class where the set has none
+    tone: null|'ok'|'warn' - done, something is wrong
     title, text: plain text
-    button: {url, label}
+    note: null|string - a fact worth keeping (how long a link works, how to come back), small
+    button: {url, label}, or form: {url, label, token?, test_id?} - a POST: a mail scanner opens every link of an e-mail
     quiet: null|{url, label, test_id?}
     test_id: null|string
 #}
-<div class="one-thing"{% if test_id|default(null) %} data-testid="{{ test_id }}"{% endif %}>
+<div class="one-thing{{ tone|default(null) ? ' one-thing--' ~ tone }}"{% if test_id|default(null) %} data-testid="{{ test_id }}"{% endif %}>
     <div class="one-thing-icon">
         {%- if icon|default(null) %}{{ own_icon(icon) }}{% else %}<i class="{{ glyph }}" aria-hidden="true"></i>{% endif -%}
     </div>
     <h1 class="one-thing-title">{{ title }}</h1>
     <p class="one-thing-text">{{ text }}</p>
-    <a class="btn btn-primary one-thing-button" href="{{ button.url }}">{{ button.label }}</a>
+    {% if note|default(null) %}<p class="one-thing-note">{{ note }}</p>{% endif %}
+    {% if form|default(null) %}
+        <form action="{{ form.url }}" method="post"{% if form.test_id|default(null) %} data-testid="{{ form.test_id }}"{% endif %}>
+            {% if form.token|default(null) %}<input type="hidden" name="_token" value="{{ form.token }}">{% endif %}
+            <button type="submit" class="btn btn-primary one-thing-button">{{ form.label }}</button>
+        </form>
+    {% else %}
+        <a class="btn btn-primary one-thing-button" href="{{ button.url }}">{{ button.label }}</a>
+    {% endif %}
     {% if quiet|default(null) %}
         <a class="one-thing-quiet" href="{{ quiet.url }}"{% if quiet.test_id|default(null) %} data-testid="{{ quiet.test_id }}"{% endif %}>{{ quiet.label }}</a>
     {% endif %}

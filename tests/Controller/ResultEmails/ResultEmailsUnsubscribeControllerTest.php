@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultEmails;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\DuplicateResults\ResultEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ResultEmailsUnsubscribeControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string PLAYER = PlayerFixture::PLAYER_REGULAR;
 
     public function testOneClickPostSwitchesOffOnlyTheResultEmails(): void
@@ -37,7 +40,7 @@ final class ResultEmailsUnsubscribeControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="result-emails-unsubscribed"]'));
+        self::assertSaysOneThing($crawler, 'result-emails-unsubscribed', 'No more e-mails about your results', '/');
         self::assertCount(0, $crawler->filter('[data-testid="result-emails-unsubscribe-form"]'));
     }
 
@@ -54,6 +57,7 @@ final class ResultEmailsUnsubscribeControllerTest extends WebTestCase
         self::assertTrue($browser->getContainer()->get(PlayerRepository::class)->get(self::PLAYER)->resultEmailsEnabled);
 
         // The page's button posts to the very same signed link
+        self::assertSaysOneThing($crawler, null, 'Stop e-mails about your results?', $url);
         $form = $crawler->filter('[data-testid="result-emails-unsubscribe-form"]')->form();
         $browser->submit($form);
 

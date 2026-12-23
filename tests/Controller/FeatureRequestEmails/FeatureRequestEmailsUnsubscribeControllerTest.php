@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\FeatureRequestEmails;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\FeatureRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class FeatureRequestEmailsUnsubscribeControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string PLAYER = PlayerFixture::PLAYER_REGULAR;
 
     public function testOneClickPostSwitchesOffOnlyTheFeatureRequestEmails(): void
@@ -38,7 +41,7 @@ final class FeatureRequestEmailsUnsubscribeControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="feature-request-emails-unsubscribed"]'));
+        self::assertSaysOneThing($crawler, 'feature-request-emails-unsubscribed', 'No more e-mails about feature requests', '/');
         self::assertCount(0, $crawler->filter('[data-testid="feature-request-emails-unsubscribe-form"]'));
     }
 
@@ -56,6 +59,7 @@ final class FeatureRequestEmailsUnsubscribeControllerTest extends WebTestCase
             $browser->getContainer()->get(PlayerRepository::class)->get(self::PLAYER)->featureRequestEmails,
         );
 
+        self::assertSaysOneThing($crawler, null, 'Stop e-mails about feature requests?', $url);
         $form = $crawler->filter('[data-testid="feature-request-emails-unsubscribe-form"]')->form();
         $browser->submit($form);
 

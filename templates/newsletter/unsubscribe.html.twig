@@ -4,31 +4,16 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="row gy-3 pb-4">
-        <div class="col-lg-6 col-md-8">
-            <h1 class="h2">{{ 'newsletter.unsubscribe.headline'|trans }}</h1>
-
-            <p>{{ 'newsletter.unsubscribe.text'|trans({'%email%': email|e})|raw }}</p>
-
-            <form action="{{ path('newsletter_unsubscribe_confirm', {'token': token}) }}" method="post" class="mb-3">
-                <input type="hidden" name="_token" value="{{ csrf_token('newsletter-unsubscribe') }}">
-                <button type="submit" class="btn btn-primary">
-                    {{ 'newsletter.unsubscribe.confirm_button'|trans }}
-                </button>
-            </form>
-
-            {% if isPlayer and preferencesUrl %}
-                <p class="fs-sm text-muted mb-2">{{ 'newsletter.unsubscribe.manage_hint'|trans }}</p>
-                <p>
-                    <a class="btn btn-outline-primary btn-sm" href="{{ preferencesUrl }}">
-                        {{ 'newsletter.unsubscribe.manage_button'|trans }}
-                    </a>
-                </p>
-            {% endif %}
-        </div>
-
-        <div class="col-lg-5 offset-lg-1 col-md-4 text-center d-none d-md-block">
-            <img class="img-fluid" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
-        </div>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        icon: 'mail',
+        title: 'newsletter.unsubscribe.headline'|trans,
+        text: 'newsletter.unsubscribe.text'|trans({'%email%': email}),
+        form: {
+            url: path('newsletter_unsubscribe_confirm', {token: token}),
+            label: 'newsletter.unsubscribe.confirm_button'|trans,
+            token: csrf_token('newsletter-unsubscribe'),
+        },
+        quiet: preferencesUrl ? {url: preferencesUrl, label: 'newsletter.unsubscribe.manage_button'|trans} : null,
+        test_id: 'newsletter-unsubscribe',
+    }, with_context = false) }}
 {% endblock %}

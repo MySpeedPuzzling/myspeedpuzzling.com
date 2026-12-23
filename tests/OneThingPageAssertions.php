@@ -13,25 +13,36 @@ use Symfony\Component\DomCrawler\Crawler;
 trait OneThingPageAssertions
 {
     /**
+     * @param null|string $testId of the block; null where only its form has one
+     * @param string $buttonUrl where the main button leads: a link's address or its form's action
+     * @param null|string $quietUrl the quiet way out; an address ending in "/" (but not only "/") = with some token behind it
      * @return Crawler the block itself
      */
-    private static function assertSaysOneThing(Crawler $page, string $testId, string $title, string $buttonUrl, null|string $quietUrl = null): Crawler
+    private static function assertSaysOneThing(Crawler $page, null|string $testId, string $title, string $buttonUrl, null|string $quietUrl = null): Crawler
     {
         $block = $page->filter('.one-thing');
-        self::assertCount(1, $block, $testId);
-        self::assertSame($testId, $block->attr('data-testid'));
-        self::assertCount(1, $page->filter('h1'), $testId);
+        self::assertCount(1, $block, $title);
+        self::assertSame($testId, $block->attr('data-testid'), $title);
+        self::assertCount(1, $page->filter('h1'), $title);
         self::assertSame($title, trim($block->filter('h1')->text()));
-        self::assertCount(1, $block->filter('.one-thing-icon')->children(), $testId);
+        self::assertCount(1, $block->filter('.one-thing-icon')->children(), $title);
         self::assertNotSame('', trim($block->filter('.one-thing-text')->text()));
-        self::assertSame([$buttonUrl], $block->filter('.btn')->each(static fn (Crawler $button): string => (string) $button->attr('href')), $testId);
-        self::assertSame(
-            $quietUrl === null ? [] : [$quietUrl],
-            $block->filter('a:not(.btn)')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
-            $testId,
-        );
-        self::assertCount(0, $block->filter('.card, .alert, .web-back'), $testId);
-        self::assertNull($block->closest('.card'), $testId);
+
+        $button = $block->filter('.btn');
+        self::assertCount(1, $button, $title);
+        self::assertSame($buttonUrl, $button->nodeName() === 'button' ? $button->closest('form[method="post"]')?->attr('action') : $button->attr('href'), $title);
+
+        $quiet = $block->filter('a:not(.btn)');
+        self::assertCount($quietUrl === null ? 0 : 1, $quiet, $title);
+
+        if ($quietUrl !== null) {
+            $isPrefix = $quietUrl !== '/' && str_ends_with($quietUrl, '/');
+            $href = (string) $quiet->attr('href');
+            self::assertSame($quietUrl, $isPrefix ? substr($href, (int) strpos($href, '/en/'), strlen($quietUrl)) : $href, $title);
+        }
+
+        self::assertCount(0, $block->filter('.card, .alert, .web-back'), $title);
+        self::assertNull($block->closest('.card'), $title);
 
         return $block;
     }

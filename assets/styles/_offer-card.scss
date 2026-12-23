@@ -1,0 +1,399 @@
+// An offer on the marketplace: picture, name and price, facts in plain words, the seller's comment, the seller with a
+// "Message" button. Markup: templates/marketplace/_listing_card.html.twig and its _offer_* parts.
+
+$offer-ink:       $gray-900;
+$offer-text:      $gray-700;
+$offer-soft:      #5b6478;
+$offer-line:      $gray-300;
+$offer-reserved:  #c7393b;
+$offer-edge:      #cfd7e2;
+$offer-star:      #e8a400;
+$offer-picture:   84px;
+$offer-avatar:    28px; // _player_avatar in its default size
+$offer-narrow:    359.98px; // the smallest phones: the seller's name gets the room of the paddings
+
+.offer-grid {
+  --#{$prefix}gutter-x: .75rem;
+  --#{$prefix}gutter-y: .75rem;
+
+  @include media-breakpoint-up(md) {
+    --#{$prefix}gutter-x: 1.5rem;
+    --#{$prefix}gutter-y: 1.25rem;
+  }
+}
+
+// Stands next to .card. No overflow: hidden - the checkbox and the seller's menu reach over the edge
+.offer-card {
+  padding: .75rem;
+  border: 0;
+  border-radius: 14px;
+  background: $white;
+  box-shadow: 0 0 0 1px rgba(43, 52, 69, .05), 0 1px 2px rgba(43, 52, 69, .1), 0 5px 14px rgba(43, 52, 69, .1);
+  color: $offer-text;
+  font-size: .8125rem;
+}
+
+// ----- picture, name, price, facts
+
+// A phone draws the line under the puzzle, above what the seller says; in the rows of a computer it stands above the
+// seller, who is at the bottom of every card of the row
+.offer-head {
+  padding-bottom: .625rem;
+
+  @include media-breakpoint-down(md) {
+    border-bottom: 1px solid $offer-line;
+  }
+}
+
+.offer-puzzle {
+  display: grid;
+  grid-template-columns: $offer-picture minmax(0, 1fr);
+  gap: 0 .875rem;
+  align-items: start;
+  color: $offer-text;
+  text-decoration: none;
+
+  &:hover {
+    color: $offer-text;
+  }
+}
+
+.offer-picture {
+  display: flex;
+  justify-content: center;
+  margin-top: .15rem;
+
+  .lazy-img-wrapper {
+    border-radius: 8px;
+    box-shadow: 0 3px 6px rgba(43, 52, 69, .22);
+  }
+}
+
+.offer-heart {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: $white;
+  box-shadow: 0 1px 2px rgba(43, 52, 69, .2), 0 3px 8px rgba(43, 52, 69, .22);
+  font-size: 13px;
+  line-height: 1;
+}
+
+// A wide price ("CZK 1,200", a currency somebody typed) goes to a line of its own before it squeezes the name
+.offer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 .25rem;
+}
+
+.offer-name {
+  flex: 1 1 5.5rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: $offer-ink;
+  font-size: .9375rem;
+  font-weight: $font-weight-medium;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.offer-price {
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin-left: auto;
+  color: $offer-ink;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.offer-reserved {
+  display: block;
+  color: $offer-reserved;
+  font-size: .75rem;
+  font-weight: $font-weight-medium;
+}
+
+.offer-amount {
+  font-size: 1.0625rem;
+  font-weight: $font-weight-medium;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.offer-price-unknown {
+  display: block;
+  max-width: 6rem;
+  color: $offer-soft;
+  font-size: .75rem;
+}
+
+.offer-meta {
+  margin-top: .1rem;
+  color: $offer-soft;
+
+  b {
+    color: $offer-ink;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.offer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1rem .75rem;
+  margin-top: .3rem;
+}
+
+.offer-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  white-space: nowrap;
+
+  .own-icon {
+    display: inline-flex;
+    color: $offer-soft;
+    font-size: 16px;
+  }
+}
+
+.offer-event {
+  display: flex;
+  align-items: flex-start;
+  gap: .3rem;
+  margin-top: .2rem;
+
+  .own-icon {
+    display: inline-flex;
+    flex: none;
+    margin-top: .2em;
+    color: $offer-soft;
+    font-size: 14px;
+  }
+}
+
+.offer-badge {
+  display: flex;
+  grid-column: 1 / -1;
+  margin-top: .4rem;
+}
+
+// The person the seller keeps it for, under the facts
+.offer-reserved-for {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  width: fit-content;
+  max-width: calc(100% - #{$offer-picture} - .875rem);
+  margin: .3rem 0 0 calc(#{$offer-picture} + .875rem);
+  color: $offer-ink;
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0 -10px;
+  }
+
+  .own-icon {
+    display: inline-flex;
+    flex: none;
+    color: $offer-soft;
+    font-size: 15px;
+  }
+}
+
+// ----- what the seller says
+
+.offer-comment {
+  margin-top: .5rem;
+  color: $offer-soft;
+  overflow-wrap: anywhere;
+}
+
+.offer-card > .est-line {
+  margin-top: .5rem;
+}
+
+// On a computer the line is above the seller, not above these
+@include media-breakpoint-up(md) {
+  .offer-comment,
+  .offer-card > .est-line {
+    margin-bottom: .5rem;
+  }
+
+  .offer-card > .est-line {
+    margin-top: 0;
+  }
+
+  .est-line + .offer-comment {
+    margin-top: 0;
+  }
+}
+
+// ----- the seller
+
+// Two rows of the same card: the name leads to their list, the rating under it to their ratings. The seller's link takes
+// both rows, the rating lies on top of its lower one
+.offer-seller {
+  display: grid;
+  grid-template-columns: $offer-avatar minmax(0, 1fr) auto;
+  grid-template-rows: 22px 24px;
+  column-gap: var(--offer-gap);
+  margin-top: auto;
+  padding-top: .5rem;
+  --offer-gap: .75rem;
+
+  @media (max-width: $offer-narrow) {
+    --offer-gap: .5rem;
+  }
+
+  @include media-breakpoint-up(md) {
+    border-top: 1px solid $offer-line;
+  }
+}
+
+.offer-seller-link {
+  grid-area: 1 / 1 / 3 / 3;
+  display: grid;
+  grid-template-columns: $offer-avatar minmax(0, 1fr);
+  grid-template-rows: 22px 24px;
+  column-gap: var(--offer-gap);
+  color: $offer-ink;
+  text-decoration: none;
+
+  &:hover {
+    color: $offer-ink;
+  }
+
+  .lb-avatar {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+}
+
+.offer-seller-name {
+  align-self: end;
+  overflow: hidden;
+  font-size: .875rem;
+  font-weight: $font-weight-medium;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offer-rating {
+  grid-area: 2 / 2;
+  z-index: 1;
+  overflow: hidden;
+  color: $offer-text;
+  line-height: 1.3;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: $offer-text;
+  }
+
+  .bi {
+    margin-right: .2rem;
+    color: $offer-star;
+    font-size: 12px;
+  }
+
+  // Only text: a tap on it is a tap on the seller
+  &--none {
+    color: $offer-soft;
+    pointer-events: none;
+  }
+}
+
+.offer-rating-count {
+  color: $offer-soft;
+}
+
+.offer-actions {
+  grid-area: 1 / 3 / 3 / 4;
+  display: flex;
+  align-items: center;
+}
+
+// 44 x 44 px to touch, drawn narrower: the room comes from the gap on its left and from under Message on its right
+.offer-report {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -8px 0 calc(var(--offer-gap) * -1);
+  color: $gray-600;
+  font-size: .7rem;
+}
+
+.offer-message {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .35rem;
+  height: 36px;
+  padding: 0 .875rem;
+  border: 1px solid $offer-edge;
+  border-radius: 99px;
+  background: $white;
+  color: $offer-ink;
+  font-size: .875rem;
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .15s ease-in-out;
+
+  @media (max-width: $offer-narrow) {
+    padding: 0 .6rem;
+  }
+
+  // 48 px to touch
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
+
+  &:hover {
+    border-color: $offer-ink;
+    color: $offer-ink;
+  }
+
+  .own-icon {
+    display: inline-flex;
+    font-size: 15px;
+
+    // The word says it all, and "Neuer Verkäufer" fits next to it
+    @media (max-width: $offer-narrow) {
+      display: none;
+    }
+  }
+}
+
+.offer-menu .dropdown-toggle {
+  position: relative;
+
+  // The same room to touch; ::after is the button's arrow
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+}

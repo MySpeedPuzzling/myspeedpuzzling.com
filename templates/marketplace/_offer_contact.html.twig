@@ -1,0 +1,13 @@
+{#
+    Somebody else's offer, for a signed-in viewer: the small report flag (docs/features/content-reports.md) and "Message".
+    Message stays a link: while listings are being ticked, a tap on a link ticks the card, on a button it would open the
+    dialog (listing_selection_controller.js).
+
+    Variables: listing_id (string)
+#}
+<a href="{{ path('report_content', {type: 'listing', subjectId: listing_id}) }}" class="offer-report" title="{{ 'content_report.action.listing'|trans }}" aria-label="{{ 'content_report.action.listing'|trans }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-listing">
+    <i class="bi bi-flag" aria-hidden="true"></i>
+</a>
+<a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: listing_id}) }}" class="offer-message" title="{{ 'marketplace.contact_seller'|trans }}" data-turbo="true" data-turbo-frame="modal-frame" data-testid="listing-message">
+    {{- own_icon('chat') }}{{ 'player_header.message'|trans -}}
+</a>

@@ -111,17 +111,23 @@ Filtering by `ships_to` uses a JSON containment check on the seller's shipping c
 
 ### Listing Card Content
 
-Each card shows:
-- Puzzle image (thumbnail)
-- Puzzle name (truncated if long)
-- Piece count + manufacturer badge
-- Listing type badge (Sell / Swap / Both / Free) — use existing badge styles
-- Price (if selling) with seller's currency
-- Condition badge
-- Seller name + country flag
-- **"RESERVED"** badge overlay if marked as reserved (see [05-reserved-status.md](05-reserved-status.md))
-- "📷 N" when the seller shows photos of their own copy (see [13-sold-and-listing-photos.md](13-sold-and-listing-photos.md))
-- Click → goes to puzzle detail page (with offers section highlighted) or directly to the offer detail
+As built (`marketplace/_listing_card.html.twig`, styles `_offer-card.scss`), from top to bottom:
+
+- The puzzle, one link to its page: the picture in its own shape (84 px), the name (three lines at most) with the **price on the
+  right**, pieces and brand, the facts in plain words - condition, "Swap too" for sell or swap, a camera with the number of the
+  seller's photos ([13-sold-and-listing-photos.md](13-sold-and-listing-photos.md)) - and "Bringing to …"
+  ([11-events.md](11-events.md)).
+- On the picture only a heart (on the viewer's wishlist) and, for members, the difficulty.
+- No label says "Sell": a price does. Swap only and free show their badge in the price's place, a sale without a price "Price not
+  defined". "Reserved" stands above the price ([05-reserved-status.md](05-reserved-status.md)).
+- The price is written the way the page's language writes it, for the currencies of the list settings; a currency the seller typed is
+  text behind the number (`_offer_price.html.twig`).
+- The seller's comment in quotation marks (`<q>`, so each language has its own), cut after 80 characters with "Show more".
+- The seller: face, name (their list), the rating under it (their ratings) or "New seller". On the right a small report flag and
+  "Message"; on one's own offer the menu. A guest has neither.
+- The parts `_offer_picture`, `_offer_price`, `_offer_facts`, `_offer_comment` and `_offer_contact` take plain values, no result object.
+- The reserve / remove reservation streams hand over the listing alone, so the card must render without difficulty, estimates,
+  event and return address. What each state says: `MarketplaceListingCardTest`.
 
 ### Navigation Integration
 

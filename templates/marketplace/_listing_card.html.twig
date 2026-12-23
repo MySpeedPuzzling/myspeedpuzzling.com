@@ -19,242 +19,186 @@
 {# Ticked to ask several sellers at once (docs/features/marketplace/12-listing-requests.md) - never the viewer's own,
    never one reserved for somebody else #}
 {% set buyer_selectable = buyer_select|default(false) and viewer is not null and not is_own_listing and (not item.reserved or reserved_for_viewer) %}
-<div class="card h-100 shadow position-relative">
+<div class="card offer-card h-100 position-relative">
     {% if buyer_selectable %}
         {{ include('listing_requests/_select_check.html.twig', {listing_id: item.itemId, seller_id: item.sellerId, puzzle_name: item.puzzleName}) }}
     {% endif %}
-    {% if reserved_at_event is not null %}
-        {% set reserved_label = 'marketplace_events.label.reserved_for_you'|trans({'%event%': reserved_at_event.shortName, '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)}) %}
-        <div class="position-absolute start-0 top-0 mpe-reserved-for-you" data-testid="listing-reserved" style="z-index: 2;{{ buyer_selectable ? ' margin-left: 1.25rem;' }}">
-            <span class="badge bg-dark text-light px-2 py-1 mt-2 mpe-badge" style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem;" title="{{ reserved_label }}">
-                {{- 'marketplace_events.label.reserved_for_you'|trans({'%event%': '<span class="mpe-badge-event">' ~ reserved_at_event.shortName|e ~ '</span>', '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)|e})|raw -}}
-            </span>
-        </div>
-    {% elseif item.reserved %}
-        <div class="position-absolute start-0 top-0" data-testid="listing-reserved" style="z-index: 2;{{ buyer_selectable ? ' margin-left: 1.25rem;' }}">
-            {% if logged_user.profile is not null and logged_user.profile.playerId is same as item.sellerId and item.reservedForPlayerName is not null %}
-                <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}"
-                   class="badge bg-dark text-light px-2 py-1 mt-2 text-decoration-none"
-                   style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem; letter-spacing: 0.03em;"
-                   data-testid="listing-reserved-for"
-                   data-turbo="true"
-                   data-turbo-frame="modal-frame">{{ 'marketplace.reserved'|trans }}<br><i class="bi bi-envelope me-1"></i>{{ item.reservedForPlayerName|length > 10 ? item.reservedForPlayerName|slice(0, 10) ~ '…' : item.reservedForPlayerName }}</a>
-            {% else %}
-                <span class="badge bg-dark text-light px-2 py-1 mt-2" style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem; letter-spacing: 0.03em;">{{ 'marketplace.reserved'|trans }}</span>
+
+    <div class="offer-head">
+        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-puzzle">
+            {# Members only - the listing passes the tiers; the reserve/unreserve streams do not, the card
+               shows no difficulty until reload #}
+            {% set difficulty = null %}
+            {% if difficulty_tiers|default(null) is not null %}
+                {% set difficulty = difficulty_tiers[item.puzzleId] is defined or estimates|default(null) is null or estimates.of(item.puzzleId) is null or not estimates.of(item.puzzleId).tierEstimated ? {tier: difficulty_tiers[item.puzzleId] ?? null} : {tier: estimates.of(item.puzzleId).tier, estimated: true} %}
             {% endif %}
-        </div>
-    {% endif %}
+            {{ include('marketplace/_offer_picture.html.twig', {
+                image: item.puzzleImage,
+                ratio: item.puzzleImageRatio,
+                name: item.puzzleName,
+                reserved: item.reserved,
+                wished: item.onViewerWishlist,
+                difficulty: difficulty,
+            }, with_context = false) }}
 
-    {% if logged_user.profile is not null and logged_user.profile.playerId is same as item.sellerId %}
-        <div class="dropdown position-absolute" data-testid="listing-own-menu" style="top: 0.25rem; right: 0.25rem;">
-            <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                    type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
-                <i class="ci-menu" aria-hidden="true"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li>
-                    <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.itemId}) }}">
-                        <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
-                    </a>
-                </li>
-                {% if item.reserved %}
-                    <li>
-                        <form action="{{ path('sell_swap_remove_reservation', {itemId: item.itemId}) }}" method="post" data-turbo="true">
-                            <input type="hidden" name="context" value="marketplace">
-                            <button type="submit" class="dropdown-item">
-                                <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                {% if item.reservedForPlayerName is not null %}
-                                    <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                {% endif %}
-                            </button>
-                        </form>
-                    </li>
-                {% else %}
-                    <li>
-                        <a class="dropdown-item text-warning"
-                           href="{{ path('sell_swap_mark_reserved', {itemId: item.itemId}) }}?context=marketplace"
-                           data-turbo="true"
-                           data-turbo-frame="modal-frame">
-                            <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
-                        </a>
-                    </li>
+            <div class="offer-about">
+                <div class="offer-top">
+                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    {{ include('marketplace/_offer_price.html.twig', {
+                        listing_type: item.listingType,
+                        price: item.price,
+                        currency: item.sellerCurrency,
+                        custom_currency: item.sellerCustomCurrency,
+                        swap_label: 'marketplace.listing_type.swap'|trans,
+                        free_label: 'marketplace.listing_type.free'|trans,
+                        reserved: item.reserved and reserved_at_event is null,
+                    }, with_context = false) }}
+                </div>
+                <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>
+                {{ include('marketplace/_offer_facts.html.twig', {
+                    condition: ('marketplace.condition.' ~ item.condition)|trans,
+                    swap_too: item.listingType == 'both',
+                    photo_count: item.photoCount,
+                }, with_context = false) }}
+
+                {% if chosen_event is null and item.bringingTo is not null %}
+                    {% set bringing_to = item.bringingTo %}
+                    <div class="offer-event" data-testid="listing-bringing-to" title="{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.name, '%date%': event_dates(bringing_to.dateFrom, bringing_to.dateTo)}) }}">
+                        {{- own_icon('event') }}<span>{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.shortName, '%date%': event_dates(bringing_to.dateFrom, bringing_to.dateTo)}) }}</span>
+                    </div>
                 {% endif %}
-                <li>
-                    <a class="dropdown-item text-success"
-                       href="{{ path('sellswap_mark_sold', {itemId: item.itemId}) }}?context=marketplace"
-                       data-turbo="true"
-                       data-turbo-frame="modal-frame">
-                        <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
-                    </a>
-                </li>
-                <li>
-                    <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post">
-                        <button type="submit" class="dropdown-item text-danger">
-                            <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
-                        </button>
-                    </form>
-                </li>
-            </ul>
-        </div>
-    {% endif %}
+            </div>
 
-    <div class="card-body p-2 d-flex flex-column">
-        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="text-decoration-none">
-            {# Row 1: Image + Puzzle info #}
-            <div class="d-flex gap-2 mb-1">
-                <div class="flex-shrink-0 text-center" style="width: 90px;">
-                    <span class="diff-corner-host">
-                        {{ lazy_puzzle_image(
-                            item.puzzleImage,
-                            'puzzle_small',
-                            item.puzzleName,
-                            999,
-                            90,
-                            'rounded lazy-img-marketplace' ~ (item.reserved ? ' grayscale' : ''),
-                            60,
-                            item.puzzleImageRatio
-                        ) }}
-
-                        {# Members only - the listing passes the tiers; the reserve/unreserve streams do not, the card
-                           shows no difficulty until reload #}
-                        {% if difficulty_tiers|default(null) is not null %}
-                            {{ include('_difficulty_corner.html.twig', difficulty_tiers[item.puzzleId] is defined or estimates|default(null) is null or estimates.of(item.puzzleId) is null or not estimates.of(item.puzzleId).tierEstimated ? {tier: difficulty_tiers[item.puzzleId] ?? null} : {tier: estimates.of(item.puzzleId).tier, estimated: true}) }}
-                        {% endif %}
+            {# The badges that say something to this viewer or about the chosen event take the card's whole width: beside the
+               picture a phone has no room for the event's name #}
+            {% if reserved_at_event is not null %}
+                {% set reserved_label = 'marketplace_events.label.reserved_for_you'|trans({'%event%': reserved_at_event.shortName, '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)}) %}
+                <div class="offer-badge mpe-reserved-for-you" data-testid="listing-reserved">
+                    <span class="badge bg-dark text-light mpe-badge" title="{{ reserved_label }}">
+                        {{- 'marketplace_events.label.reserved_for_you'|trans({'%event%': '<span class="mpe-badge-event">' ~ reserved_at_event.shortName|e ~ '</span>', '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)|e})|raw -}}
                     </span>
                 </div>
-
-                <div class="flex-grow-1 min-width-0">
-                    <h6 class="card-title mb-0 text-dark" style="padding-right: 45px; font-size: 0.8rem; line-height: 125% !important;" title="{{ item.puzzleName }}">
-                        {{ item.puzzleName|length > 55 ? item.puzzleName|slice(0, 52) ~ '...' : item.puzzleName }}
-                    </h6>
-
-                    <div class="fs-xs text-muted">
-                        {{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}
-                    </div>
-
-                    {% if item.onViewerWishlist %}
-                        <div class="fs-xs text-primary fw-medium" data-testid="listing-wished"><i class="bi bi-heart-fill me-1"></i>{{ 'marketplace.on_your_wishlist'|trans }}</div>
-                    {% endif %}
-
-                    <div class="mt-1 d-flex align-items-center flex-wrap gap-1">
-                        {% if item.listingType != 'free' and item.listingType != 'swap' %}
-                            {% if item.price is not null and item.price > 0 %}
-                                <span class="fw-bold text-dark" style="font-size: 0.8rem;" data-testid="listing-price">{{ item.price }} {{ item.sellerCustomCurrency ?? item.sellerCurrency ?? '' }}</span>
-                            {% else %}
-                                <small class="text-muted" data-testid="listing-price"><i class="bi bi-exclamation-circle me-1"></i>{{ 'marketplace.price_not_disclosed'|trans }}</small>
-                            {% endif %}
-                        {% endif %}
-
-                        {% if item.listingType == 'sell' %}
-                            <span class="badge bg-success" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.sell'|trans }}</span>
-                        {% elseif item.listingType == 'swap' %}
-                            <span class="badge bg-info" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.swap'|trans }}</span>
-                        {% elseif item.listingType == 'both' %}
-                            <span class="badge bg-primary" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.both'|trans }}</span>
-                        {% elseif item.listingType == 'free' %}
-                            <span class="badge bg-danger" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.free'|trans }}</span>
-                        {% endif %}
-
-                        {{ include('sell-swap/_listing_photos_badge.html.twig', {count: item.photoCount|default(0)}, with_context = false) }}
-
-                        {% if item.condition == 'new' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.new'|trans }}</span>
-                        {% elseif item.condition == 'like_new' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.like_new'|trans }}</span>
-                        {% elseif item.condition == 'normal' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.normal'|trans }}</span>
-                        {% elseif item.condition == 'not_so_good' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.not_so_good'|trans }}</span>
-                        {% elseif item.condition == 'missing_pieces' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.missing_pieces'|trans }}</span>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </a>
-
-        {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName, class: 'mb-1'}, with_context = false) }}{% endif %}{# Marketplace at events - above it the viewer's own time on the puzzle (docs/features/insights/estimates.md) #}
-        {% if chosen_event is not null %}
-            {% if item.bringing %}
-                <div class="mb-1">
+            {% endif %}
+            {% if chosen_event is not null and item.bringing %}
+                <div class="offer-badge">
                     <span class="badge bg-dark mpe-badge" data-testid="listing-bringing"><i class="bi bi-bag-check me-1"></i>{{ 'marketplace_events.label.bringing'|trans }}</span>
                 </div>
-            {% endif %}
-        {% elseif item.bringingTo is not null or (item.sellerGoesTo is not null and viewer is not null) %}
-            <div class="mb-1 d-flex flex-column align-items-start gap-1 mw-100">
-                {% if item.bringingTo is not null %}
-                    {% set bringing_to = item.bringingTo %}
-                    <span class="badge bg-dark mpe-badge" data-testid="listing-bringing-to" title="{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.name, '%date%': event_dates(bringing_to.dateFrom, bringing_to.dateTo)}) }}">
-                        {{- 'marketplace_events.label.bringing_to'|trans({'%event%': '<span class="mpe-badge-event">' ~ bringing_to.shortName|e ~ '</span>', '%date%': event_dates(bringing_to.dateFrom, bringing_to.dateTo)|e})|raw -}}
-                    </span>
-                {% endif %}
-                {% if item.sellerGoesTo is not null and viewer is not null %}
-                    {% set seller_goes_to = item.sellerGoesTo %}
+            {% elseif chosen_event is null and item.sellerGoesTo is not null and viewer is not null %}
+                {% set seller_goes_to = item.sellerGoesTo %}
+                <div class="offer-badge">
                     <span class="badge mpe-badge mpe-badge-outline" data-testid="listing-seller-goes-to" title="{{ 'marketplace_events.label.seller_goes_to'|trans({'%event%': seller_goes_to.name, '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)}) }}">
                         {{- 'marketplace_events.label.seller_goes_to'|trans({'%event%': '<span class="mpe-badge-event">' ~ seller_goes_to.shortName|e ~ '</span>', '%date%': event_dates(seller_goes_to.dateFrom, seller_goes_to.dateTo)|e})|raw -}}
                     </span>
-                {% endif %}
-            </div>
-        {% endif %}
-
-        {# Row 2: Comment #}
-        {% if item.comment %}
-            {% if item.comment|length > 80 %}
-                <div class="fs-xs text-muted mb-1" data-testid="listing-comment">
-                    <span class="js-comment-short">{{ item.comment|slice(0, 77) ~ '...' }} <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-short').hidden=true; p.querySelector('.js-comment-full').hidden=false;">{{ 'show_more'|trans }}</a></span>
-                    <span class="js-comment-full" hidden>{{ item.comment }} <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-full').hidden=true; p.querySelector('.js-comment-short').hidden=false;">{{ 'show_less'|trans }}</a></span>
                 </div>
-            {% else %}
-                <div class="fs-xs text-muted mb-1" data-testid="listing-comment">{{ item.comment }}</div>
             {% endif %}
-        {% endif %}
+        </a>
 
-        {# Row 3: Seller + Rating #}
-        <div class="mt-auto d-flex align-items-center pt-1">
-            <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="d-flex align-items-center min-width-0 text-primary text-decoration-underline" data-testid="listing-seller">
-                {{ include('_player_avatar.html.twig', {
-                    player_id: item.sellerId,
-                    name: player_display_name(item.sellerName, item.sellerCode),
-                    avatar: item.sellerAvatar,
-                    country_code: item.sellerCountry,
-                    size: 'xs',
-                }) }}
-                <small class="text-truncate ms-2">{{ player_display_name(item.sellerName, item.sellerCode) }}</small>
+        {# The seller's own offer, reserved for somebody named: write to them. Outside the link to the puzzle #}
+        {% if is_own_listing and item.reserved and item.reservedForPlayerName is not null %}
+            <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}" class="offer-reserved-for" data-testid="listing-reserved-for" data-turbo="true" data-turbo-frame="modal-frame">
+                {{- own_icon('chat') }}<span class="text-truncate">{{ item.reservedForPlayerName }}</span>
             </a>
-            {% if item.sellerRatingCount is defined and item.sellerRatingCount > 0 %}
-                <a href="{{ path('player_ratings', {playerId: item.sellerId}) }}" class="btn btn-outline-warning btn-sm ms-1 flex-shrink-0 py-0 px-1" style="font-size: 0.7rem;" title="{{ item.sellerAverageRating|number_format(1) }} ({{ item.sellerRatingCount }})" data-testid="listing-rating" data-turbo="true" data-turbo-frame="modal-frame">
-                    <i class="bi bi-star-fill"></i> {{ item.sellerAverageRating|number_format(1) }}
-                </a>
-            {% endif %}
-            {# docs/features/content-reports.md - somebody else's listing only #}
-            {% if viewer is not null and not is_own_listing %}
-                <a href="{{ path('report_content', {type: 'listing', subjectId: item.itemId}) }}" class="btn btn-link btn-sm text-muted ms-auto flex-shrink-0 py-0 px-1" style="font-size: 0.7rem;" title="{{ 'content_report.action.listing'|trans }}" aria-label="{{ 'content_report.action.listing'|trans }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-listing">
-                    <i class="bi bi-flag" aria-hidden="true"></i>
-                </a>
-            {% endif %}
-        </div>
-
-        {# "Ask to bring it" - a contact message with the request filled in; guests sign in first, like for "Contact seller" #}
-        {% if ask_event is not null %}
-            {% if viewer is not null %}
-                <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId, event: ask_event.competitionId}) }}"
-                   class="btn btn-primary btn-xs w-100 mt-2"
-                   data-testid="listing-ask-to-bring"
-                   data-turbo="true"
-                   data-turbo-frame="modal-frame">
-                    <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
-                </a>
-            {% else %}
-                <a href="{{ path('login', {return: marketplaceReturnUrl|default(path('marketplace'))}) }}" rel="nofollow" class="btn btn-primary btn-xs w-100 mt-2" data-testid="listing-ask-to-bring">
-                    <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
-                </a>
-            {% endif %}
         {% endif %}
     </div>
 
-    {% if logged_user.profile is not null and logged_user.profile.playerId is not same as item.sellerId %}
-        <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}" class="btn btn-outline-primary shadow btn-xs position-absolute" style="top: 0.25rem; right: 0.25rem;" title="{{ 'marketplace.contact_seller'|trans }}" data-testid="listing-message" data-turbo="true" data-turbo-frame="modal-frame">
-            <i class="bi bi-envelope"></i>
+    {# The viewer's own time on the puzzle (docs/features/insights/estimates.md) #}
+    {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName}, with_context = false) }}{% endif %}
+
+    {% if item.comment %}
+        {{ include('marketplace/_offer_comment.html.twig', {comment: item.comment}, with_context = false) }}
+    {% endif %}
+
+    {# The seller; the rating is a link of its own on top of the lower half of theirs #}
+    <div class="offer-seller">
+        <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-seller-link" data-testid="listing-seller">
+            {{ include('_player_avatar.html.twig', {
+                player_id: item.sellerId,
+                name: player_display_name(item.sellerName, item.sellerCode),
+                avatar: item.sellerAvatar,
+                country_code: item.sellerCountry,
+                size: '',
+            }) }}
+            <span class="offer-seller-name">{{ player_display_name(item.sellerName, item.sellerCode) }}</span>
         </a>
+        {% if item.sellerRatingCount > 0 %}
+            <a href="{{ path('player_ratings', {playerId: item.sellerId}) }}" class="offer-rating" title="{{ item.sellerAverageRating|number_format(1) }} ({{ item.sellerRatingCount }})" data-testid="listing-rating" data-turbo="true" data-turbo-frame="modal-frame">
+                <i class="bi bi-star-fill" aria-hidden="true"></i>{{ item.sellerAverageRating|number_format(1) }} <span class="offer-rating-count">({{ item.sellerRatingCount }})</span>
+            </a>
+        {% else %}
+            <span class="offer-rating offer-rating--none" data-testid="listing-new-seller">{{ 'marketplace.new_seller'|trans }}</span>
+        {% endif %}
+        <div class="offer-actions">
+            {% if is_own_listing %}
+                <div class="dropdown offer-menu" data-testid="listing-own-menu">
+                    <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
+                            type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
+                        <i class="ci-menu" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.itemId}) }}">
+                                <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
+                            </a>
+                        </li>
+                        {% if item.reserved %}
+                            <li>
+                                <form action="{{ path('sell_swap_remove_reservation', {itemId: item.itemId}) }}" method="post" data-turbo="true">
+                                    <input type="hidden" name="context" value="marketplace">
+                                    <button type="submit" class="dropdown-item">
+                                        <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+                                        {% if item.reservedForPlayerName is not null %}
+                                            <small class="text-muted">({{ item.reservedForPlayerName }})</small>
+                                        {% endif %}
+                                    </button>
+                                </form>
+                            </li>
+                        {% else %}
+                            <li>
+                                <a class="dropdown-item text-warning"
+                                   href="{{ path('sell_swap_mark_reserved', {itemId: item.itemId}) }}?context=marketplace"
+                                   data-turbo="true"
+                                   data-turbo-frame="modal-frame">
+                                    <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                                </a>
+                            </li>
+                        {% endif %}
+                        <li>
+                            <a class="dropdown-item text-success"
+                               href="{{ path('sellswap_mark_sold', {itemId: item.itemId}) }}?context=marketplace"
+                               data-turbo="true"
+                               data-turbo-frame="modal-frame">
+                                <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
+                            </a>
+                        </li>
+                        <li>
+                            <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            {% elseif viewer is not null %}
+                {{ include('marketplace/_offer_contact.html.twig', {listing_id: item.itemId}, with_context = false) }}
+            {% endif %}
+        </div>
+    </div>
+
+    {# "Ask to bring it" - a contact message with the request filled in; guests sign in first, like for "Contact seller" #}
+    {% if ask_event is not null %}
+        {% if viewer is not null %}
+            <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId, event: ask_event.competitionId}) }}"
+               class="btn btn-primary btn-xs w-100 mt-2"
+               data-testid="listing-ask-to-bring"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
+            </a>
+        {% else %}
+            <a href="{{ path('login', {return: marketplaceReturnUrl|default(path('marketplace'))}) }}" rel="nofollow" class="btn btn-primary btn-xs w-100 mt-2" data-testid="listing-ask-to-bring">
+                <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
+            </a>
+        {% endif %}
     {% endif %}
 </div>

@@ -136,7 +136,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $lock = $page->filter('[data-testid="estimate-card-locked"]');
         self::assertCount(1, $lock);
-        self::assertStringContainsString('≈ ? for you', $lock->text());
+        self::assertStringContainsString('Your time for this puzzle', $lock->text());
         self::assertSame('#membersExclusiveModal', $lock->attr('data-bs-target'));
         self::assertCount(0, $page->filter('[data-testid="estimate-card-title"], [data-testid="estimate-sheet"]'), 'no members-only content');
 

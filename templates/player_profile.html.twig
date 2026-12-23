@@ -296,7 +296,7 @@
         {% if affiliate_supporters is not null and shows_referral_program() %}
             <div class="mt-4">
                 <h3>
-                    <i class="ci-heart me-1"></i>
+                    {{ own_icon('gift', 'line', 'bi me-1') }}
                     {{ 'referral.supporters.title'|trans }}
                     {% if affiliate_supporters.total_count > 0 %}
                         <span class="badge bg-primary ms-1 align-middle fs-sm">{{ affiliate_supporters.total_count }}</span>

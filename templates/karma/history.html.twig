@@ -37,7 +37,7 @@
 
     {% if items is empty %}
         <div class="xp-teaser">
-            <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>
+            {{ own_icon('thumb', 'line', 'bi') }}
             <span>{{ 'karma.history.empty'|trans }}</span>
         </div>
         <p class="mt-3">

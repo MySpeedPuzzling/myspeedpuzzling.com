@@ -287,14 +287,10 @@ $qa-avatar: 28px;
 
     &.is-on {
         color: $gray-900;
-
-        .bi {
-            color: $primary;
-        }
     }
 
-    &:hover .bi,
-    &:focus-visible .bi {
+    &:hover .bi:not(.own-icon--on),
+    &:focus-visible .bi:not(.own-icon--on) {
         color: $primary;
     }
 }

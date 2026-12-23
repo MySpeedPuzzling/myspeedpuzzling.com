@@ -265,7 +265,7 @@ Tips and questions                                         (h2.puzzle-section-ti
 │ Goes to a few puzzlers who solved it.                  │  muted; no eligibility check, no number
 └────────────────────────────────────────────────────────┘
 ```
-(`[👍︎]` stands for the Helpful icon `bi-hand-thumbs-up` - never an emoji, see below.)
+(`[👍︎]` stands for the Helpful icon `own_icon('thumb')` - never an emoji, see below.)
 
 - **What is listed**: up to **3 tips** (the viewer's language first, then most Helpful, then newest) and up to **3
   questions** (the viewer's language first, then the newest activity - asked or last answered); **unanswered questions
@@ -288,7 +288,7 @@ Tips and questions                                         (h2.puzzle-section-ti
   (`$gray-700`, result-badges.md: the theme greys fail as text), and its text element carries `lang="de"` (WCAG 3.1.2:
   the right screen-reader voice and hyphenation of long German words at 320 px).
 - **The Helpful toggle** ([D-helpful](#decisions)) follows the phase 3 post footer: a footer row under the text,
-  `bi-hand-thumbs-up` grey outline → `bi-hand-thumbs-up-fill` primary when on (a Bootstrap icon in the site's style,
+  our own `thumb`, a grey line → red with white lines when on (until 2026-12-23 a Bootstrap icon in the site's style,
   visibly different from the applause hands), the count 4 px after it only when > 0, a 44 px / 48 dp hit area from
   padding, `aria-pressed`, an accessible name ("Mark Anna's tip helpful" / "Mark Petr's answer helpful"), the stream
   morphs the toggle so focus stays (the `reactions_controller.js` precedent, POSTs chained per entry). ⋯ sits in the

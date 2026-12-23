@@ -102,7 +102,7 @@
                                                 <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.has_helpful_answer'|trans }}</span></span>
                                             {%- endif -%}
                                         {%- elseif entry.helpfulCount > 0 %}
-                                            <span class="qa-item-meta"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
+                                            <span class="qa-item-meta">{{ own_icon('thumb', 'line', 'bi') }}<span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
                                         {%- endif -%}
                                         {%- if entry.isEdited %} <span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
                                     </p>

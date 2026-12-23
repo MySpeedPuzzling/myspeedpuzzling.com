@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\SolveAllBlockSetup;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
@@ -974,6 +975,34 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is offered a guest of a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is offered a guest of a player they blocked.');
         $browser->request('GET', $preview);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The librarians of an organization's collection: the team named them itself and has to be able to take them off, so a
+     * blocked one stays on the list (BlocklistQueryCoverageTest) - but the card of theirs tells the blocker nothing.
+     */
+    public function testTheCardOfABlockedLibrarianTellsNothing(): void
+    {
+        $browser = self::createClient();
+        $librarian = PlayerFixture::PLAYER_REGULAR;
+        $database = self::getContainer()->get(Connection::class);
+        $database->update('collection', ['organization_id' => OrganizationFixture::ORGANIZATION_RIVERBEND], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        $database->insert('collection_librarian', ['id' => Uuid::uuid7()->toString(), 'collection_id' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'player_id' => $librarian, 'added_at' => TestClock::sqlParameter()]);
+        $openCard = static function () use ($browser): string {
+            $card = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL . '/organization')
+                ->filter('[data-testid="organization-collection-librarians"] a[data-player-card]')->attr('data-player-card');
+            $browser->request('GET', (string) $card, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $openCard(), 'The card names nobody - it is no canary.');
+        self::assertResponseIsSuccessful();
+
+        $database->insert('user_block', ['id' => Uuid::uuid7()->toString(), 'blocker_id' => self::BLOCKER, 'blocked_id' => $librarian, 'blocked_at' => TestClock::sqlParameter(), 'source' => 'self']);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $openCard(), 'The blocker is shown the card of a player they blocked.');
         self::assertResponseStatusCodeSame(404);
     }
 

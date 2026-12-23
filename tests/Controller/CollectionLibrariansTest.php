@@ -182,6 +182,7 @@ final class CollectionLibrariansTest extends WebTestCase
 
         $list = $page->filter('[data-testid="organization-collection-librarians"]');
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $list->text());
+        self::assertSame(['/en/puzzler-card/' . self::LIBRARIAN], $list->filter('a[data-player-card]')->extract(['data-player-card']), 'A name opens the player card.');
         // Private: a row to remove, never the name or a way to the profile
         self::assertStringNotContainsString('Jane Smith', $list->html());
         self::assertCount(0, $list->filter('a[href*="' . PlayerFixture::PLAYER_PRIVATE . '"]'));

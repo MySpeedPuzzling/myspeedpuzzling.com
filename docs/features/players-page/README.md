@@ -225,6 +225,8 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   going. A guest or a typed name is plain text. At an online event a name somebody only picked from the list keeps its profile link
   and opens no card: `ParticipantLinkProven::sql()`, the bar of `CompetitionParticipant::isProvenToBeThePlayers()`, read by the
   queries as `opensPlayerCard`. The participants import's preview links nobody, so it has no card either.
+  An organization's collection: the team's list of its librarians. A librarian blocked by the team member looking stays listed (the
+  team has to be able to take them off), their card answers "not available" like their profile.
 - **Apps, sheets**: a page the shells show as a sheet (`NativePathConfiguration::ALL_MODAL_ROUTES`, e.g. who applauded) has no
   card: `base.html.twig` leaves the controller out, a name closes the sheet and opens the profile.
 - **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,

@@ -12410,12 +12410,13 @@ online_rounds:
             enabled: "Ergebnisse am Ende von selbst veröffentlichen"
             help: "Nur mit automatischen Ergebnissen. Die Runde veröffentlicht ihre offiziellen Ergebnisse, sobald die Zeit um ist und kein Ergebnis auf Sie wartet - spätestens 30 Minuten nach dem Ende. Ein Ergebnis, das dann noch wartet, erscheint, sobald Sie es bestätigen. Nehmen Sie die Veröffentlichung zurück, veröffentlicht die Runde sie nie wieder von selbst."
         unofficial_days:
-            title: "Zeit nachträglich einsenden"
+            title: "Nachgereichte Zeiten"
             is_off: "Aus"
             is_on: "{0}Aus|{1}1 Tag nach der Runde|]1,Inf[%count% Tage nach der Runde"
-            label: "Tage zum Einsenden einer Zeit nach der Runde"
-            help: "Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit auf der Seite Ihres Ortes mit dem Passwort ein. Sie nehmen sie am Ergebnistisch an; sie stehen getrennt von den offiziellen Ergebnissen, nie in der Wertung. 0 = aus."
-            help_no_venue: "Für Organisationen mit einem Online-Treffpunkt: Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit dort ein. 0 = aus."
+            enabled: "Nachgereichte Zeiten erlauben"
+            label: "Wie viele Tage nach der Runde"
+            help: "Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit auf der Seite Ihres Ortes mit dem Passwort ein, auch wenn das Einchecken schon geschlossen ist. Sie nehmen sie am Ergebnistisch an; sie stehen getrennt von den offiziellen Ergebnissen, nie in der Wertung."
+            help_no_venue: "Für Organisationen mit einem Online-Treffpunkt: Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit dort ein."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:
@@ -24898,7 +24899,7 @@ online_venue:
         turn_on_note: "Er beginnt geschlossen. Niemand sieht etwas, bis Sie ihn öffnen."
         door_title: "Einchecken"
         door_open_help: "Offen: das Passwort lässt die Leute hinein."
-        door_closed_help: "Geschlossen: kein Passwort lässt jemanden hinein."
+        door_closed_help: "Geschlossen: niemand Neues kann einchecken. Nachgereichte Zeiten folgen der Einstellung jeder Runde."
         open_now: "Einchecken öffnen"
         close: "Einchecken schließen"
         address_title: "Adresse zum Teilen"
@@ -25425,7 +25426,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "Diese Runde nimmt gerade keine Zeiten an."
-        door: "Dieses Passwort öffnet gerade nichts."
+        door: "Das Passwort stimmt nicht. Bitte prüfen Sie es und versuchen Sie es noch einmal."
         has_result: "Für diese Person ist in dieser Runde schon ein Ergebnis eingetragen - es gibt nichts zu senden."
         official_result_since: "Jemand aus diesem Ergebnis hat nach dem Senden ein offizielles Ergebnis in dieser Runde bekommen - es kann nicht angenommen werden. Lehnen Sie es ab oder lassen Sie es warten."
         already_sent: "Für diese Person wurde in dieser Runde schon eine Zeit gesendet."

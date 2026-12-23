@@ -12656,12 +12656,13 @@ online_rounds:
             enabled: "Publish the results by itself at the end"
             help: "Only with automatic results. The round publishes its official results once its time is up and no result waits for you - at the latest 30 minutes after the end. A result still waiting then appears as soon as you confirm it. Once you unpublish them, the round never publishes them by itself again."
         unofficial_days:
-            title: "Sending in a time afterwards"
+            title: "Late times"
             is_off: "Off"
             is_on: "{0}Off|{1}For 1 day after the round|]1,Inf[For %count% days after the round"
-            label: "Days for sending in a time after the round"
-            help: "People who could not be at the live round send their time on your venue's page with the passcode. You accept them on the results desk; they are shown apart from the official results, never ranked. 0 = off."
-            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there. 0 = off."
+            enabled: "Allow late times"
+            label: "For how many days after the round"
+            help: "People who could not be at the live round send their time on your venue's page with the passcode, also once check-in is closed. You accept them on the results desk; they are shown apart from the official results, never ranked."
+            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:
@@ -25162,7 +25163,7 @@ online_venue:
         turn_on_note: "It starts closed. Nobody sees anything until you open it."
         door_title: "Check-in"
         door_open_help: "Open: the passcode lets people in."
-        door_closed_help: "Closed: no passcode lets anybody in."
+        door_closed_help: "Closed: nobody new can check in. Late times follow each round's setting."
         open_now: "Open check-in"
         close: "Close check-in"
         address_title: "Address to share"
@@ -25690,7 +25691,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "This round does not take times now."
-        door: "That passcode does not open anything right now."
+        door: "The passcode is wrong. Check it and try again."
         has_result: "A result of this round is already recorded for this person - there is nothing to send."
         official_result_since: "Somebody of this result got an official result in this round after sending it - it can't be accepted. Refuse it, or leave it waiting."
         already_sent: "A time for this person in this round has been sent already."

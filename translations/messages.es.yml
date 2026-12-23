@@ -12410,12 +12410,13 @@ online_rounds:
             enabled: "Publicar los resultados solos al final"
             help: "Solo con resultados automáticos. La ronda publica sus resultados oficiales en cuanto se acaba el tiempo y ningún resultado te espera, como muy tarde 30 minutos después del final. Un resultado que todavía espere aparece en cuanto lo confirmes. Si retiras la publicación, la ronda no vuelve a publicarlos sola."
         unofficial_days:
-            title: "Enviar un tiempo después"
+            title: "Tiempos tardíos"
             is_off: "Desactivado"
             is_on: "{0}Desactivado|{1}Durante 1 día después de la ronda|]1,Inf[Durante %count% días después de la ronda"
-            label: "Días para enviar un tiempo después de la ronda"
-            help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados. 0 = desactivado."
-            help_no_venue: "Para organizaciones con una sala en línea: quien no pudo estar en la ronda en directo envía allí su tiempo. 0 = desactivado."
+            enabled: "Permitir tiempos tardíos"
+            label: "Cuántos días después de la ronda"
+            help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña, también cuando la entrada ya está cerrada. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados."
+            help_no_venue: "Para organizaciones con una sala en línea: quien no pudo estar en la ronda en directo envía allí su tiempo."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -24901,7 +24902,7 @@ online_venue:
         turn_on_note: "Empieza cerrada. Nadie ve nada hasta que la abras."
         door_title: "Entrada"
         door_open_help: "Abierta: la contraseña deja entrar a la gente."
-        door_closed_help: "Cerrada: ninguna contraseña deja entrar a nadie."
+        door_closed_help: "Cerrada: nadie nuevo puede entrar. Los tiempos tardíos siguen el ajuste de cada ronda."
         open_now: "Abrir la entrada"
         close: "Cerrar la entrada"
         address_title: "Dirección para compartir"
@@ -25428,7 +25429,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "Esta ronda no acepta tiempos ahora."
-        door: "Esa contraseña no abre nada ahora mismo."
+        door: "La contraseña no es correcta. Compruébala e inténtalo de nuevo."
         has_result: "Esta persona ya tiene un resultado en esta ronda - no hay nada que enviar."
         official_result_since: "Alguien de este resultado obtuvo un resultado oficial en esta ronda después de enviarlo, así que no se puede aceptar. Recházalo o déjalo en espera."
         already_sent: "Ya se envió un tiempo de esta persona en esta ronda."

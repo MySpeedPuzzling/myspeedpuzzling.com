@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\UnofficialResultRefused;
 use SpeedPuzzling\Web\Message\AddUnofficialResult;
 use SpeedPuzzling\Web\Message\AnswerUnofficialResult;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\DeleteUnofficialResults;
 use SpeedPuzzling\Web\Message\PruneUnofficialResults;
 use SpeedPuzzling\Web\Message\RemoveUnofficialResult;
@@ -126,6 +127,32 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         // Guests welcome again: the same send is taken
         OnlineVenueScene::door($this->bus, VenueDoorPolicy::balanced());
         self::assertNull($this->send(['Zoe Zed']));
+    }
+
+    /**
+     * Closing check-in stops only new arrivals (venue-parts.md §5 "As built: late times"): a late time follows its round's
+     * "Allow late times" - the passcode and an accounts-only door still count
+     */
+    public function testAClosedCheckInStillTakesLateTimesAndTheRoundsSwitchDecides(): void
+    {
+        $this->bus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, false));
+
+        self::assertSame(UnofficialResultRefusal::Door, $this->send(['Zoe Zed'], passcode: 'wrong'));
+        self::assertNull($this->send(['Zoe Zed']));
+        self::assertSame('waiting', $this->onlyRow()['status']);
+
+        OnlineVenueScene::door($this->bus, VenueDoorPolicy::mostSecure());
+        self::assertSame(UnofficialResultRefusal::AccountRequired, $this->send(['Yan Yew'], key: 'key-yan'));
+        OnlineVenueScene::door($this->bus, VenueDoorPolicy::balanced());
+
+        // "Allow late times" No = 0 days: nothing is taken, check-in open or not
+        $this->bus->dispatch($this->settings(0));
+        $whileClosed = $this->send(['Yan Yew'], key: 'key-yan-closed');
+        $this->bus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, true));
+        $whileOpen = $this->send(['Yan Yew'], key: 'key-yan-open');
+        self::assertSame(UnofficialResultRefusal::Closed, $whileClosed);
+        self::assertSame(UnofficialResultRefusal::Closed, $whileOpen);
+        self::assertSame(1, $this->rowCount());
     }
 
     public function testSomebodyWithAResultInTheRoundSendsNone(): void

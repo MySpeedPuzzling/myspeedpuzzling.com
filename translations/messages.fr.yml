@@ -12405,12 +12405,13 @@ online_rounds:
             enabled: "Publier les résultats d'elle-même à la fin"
             help: "Seulement avec les résultats automatiques. La manche publie ses résultats officiels dès que le temps est écoulé et qu'aucun résultat ne vous attend - au plus tard 30 minutes après la fin. Un résultat qui attend encore apparaît dès que vous le confirmez. Si vous retirez la publication, la manche ne les publie plus jamais d'elle-même."
         unofficial_days:
-            title: "Envoyer un temps après coup"
+            title: "Temps après coup"
             is_off: "Désactivé"
             is_on: "{0}Désactivé|{1}Pendant 1 jour après la manche|]1,Inf[Pendant %count% jours après la manche"
-            label: "Jours pour envoyer un temps après la manche"
-            help: "Les personnes qui n'ont pas pu être à la manche en direct envoient leur temps sur la page de votre lieu avec le code d'accès. Vous les acceptez au bureau des résultats ; ils sont affichés à part des résultats officiels, jamais classés. 0 = désactivé."
-            help_no_venue: "Pour les organisations qui ont une salle en ligne : les personnes qui n'ont pas pu être à la manche en direct y envoient leur temps. 0 = désactivé."
+            enabled: "Autoriser les temps après coup"
+            label: "Pendant combien de jours après la manche"
+            help: "Les personnes qui n'ont pas pu être à la manche en direct envoient leur temps sur la page de votre lieu avec le code d'accès, même une fois l'entrée fermée. Vous les acceptez au bureau des résultats ; ils sont affichés à part des résultats officiels, jamais classés."
+            help_no_venue: "Pour les organisations qui ont une salle en ligne : les personnes qui n'ont pas pu être à la manche en direct y envoient leur temps."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:
@@ -24894,7 +24895,7 @@ online_venue:
         turn_on_note: "Elle commence fermée. Personne ne voit rien tant que vous ne l'ouvrez pas."
         door_title: "Entrée"
         door_open_help: "Ouverte : le mot de passe fait entrer les gens."
-        door_closed_help: "Fermée : aucun mot de passe ne fait entrer personne."
+        door_closed_help: "Fermée : plus personne de nouveau ne peut entrer. Les temps après coup suivent le réglage de chaque manche."
         open_now: "Ouvrir l'entrée"
         close: "Fermer l'entrée"
         address_title: "Adresse à partager"
@@ -25421,7 +25422,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "Cette manche n'accepte pas de temps en ce moment."
-        door: "Ce code d'accès n'ouvre rien pour le moment."
+        door: "Le code d'accès est faux. Vérifiez-le et réessayez."
         has_result: "Cette personne a déjà un résultat dans cette manche - il n'y a rien à envoyer."
         official_result_since: "Quelqu'un de ce résultat a obtenu un résultat officiel dans cette manche après l'envoi - il ne peut pas être accepté. Refusez-le ou laissez-le en attente."
         already_sent: "Un temps de cette personne a déjà été envoyé pour cette manche."

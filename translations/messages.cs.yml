@@ -12409,12 +12409,13 @@ online_rounds:
             enabled: "Zveřejnit výsledky na konci automaticky"
             help: "Jen s automatickými výsledky. Kolo zveřejní oficiální výsledky, jakmile skončí čas a žádný výsledek na vás nečeká - nejpozději 30 minut po konci. Výsledek, který tehdy ještě čeká, se objeví, jakmile ho potvrdíte. Když zveřejnění zrušíte, kolo už je samo znovu nezveřejní."
         unofficial_days:
-            title: "Poslání času dodatečně"
+            title: "Pozdní časy"
             is_off: "Vypnuto"
             is_on: "{0}Vypnuto|{1}1 den po kole|[2,4]%count% dny po kole|]4,Inf[%count% dní po kole"
-            label: "Dny na poslání času po kole"
-            help: "Kdo nemohl být u živého kola, pošle svůj čas na stránce vašeho místa s heslem. Přijímáš je ve správě výsledků; ukazují se odděleně od oficiálních výsledků, nikdy v pořadí. 0 = vypnuto."
-            help_no_venue: "Pro organizace s online místem: kdo nemohl být u živého kola, pošle svůj čas tam. 0 = vypnuto."
+            enabled: "Povolit pozdní časy"
+            label: "Kolik dní po kole"
+            help: "Kdo nemohl být u živého kola, pošle svůj čas na stránce tvého místa s heslem, i když je příchod už zavřený. Přijímáš je ve správě výsledků; ukazují se odděleně od oficiálních výsledků, nikdy v pořadí."
+            help_no_venue: "Pro organizace s online místem: kdo nemohl být u živého kola, pošle svůj čas tam."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:
@@ -24898,7 +24899,7 @@ online_venue:
         turn_on_note: "Začíná zavřené. Dokud ho neotevřete, nikdo nic neuvidí."
         door_title: "Příchod"
         door_open_help: "Otevřeno: heslo lidi pustí dovnitř."
-        door_closed_help: "Zavřeno: žádné heslo nikoho nepustí."
+        door_closed_help: "Zavřeno: nikdo nový už nepřijde. Pozdní časy se řídí nastavením každého kola."
         open_now: "Otevřít příchod"
         close: "Zavřít příchod"
         address_title: "Adresa ke sdílení"
@@ -25425,7 +25426,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "Toto kolo teď časy nepřijímá."
-        door: "Toto heslo teď nic neotevře."
+        door: "Heslo není správné. Zkontroluj ho a zkus to znovu."
         has_result: "Tento člověk už má v tomto kole výsledek - není co posílat."
         official_result_since: "Někdo z tohoto výsledku má po jeho poslání oficiální výsledek v tomto kole - nejde ho přijmout. Odmítni ho, nebo ho nech čekat."
         already_sent: "Čas tohoto člověka v tomto kole už byl poslán."

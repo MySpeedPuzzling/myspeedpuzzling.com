@@ -2352,7 +2352,8 @@ seen on the same page; a signed-in player also gets a notification.
 
 ### Rules
 
-- Open from the round's end for 14 days (a number in the Online timing settings, 0 = off). Before the end nothing is
+- Open from the round's end for 14 days ("Allow late times" + its days in the Online timing settings, No = 0 days -
+  whether check-in is open does not matter, "As built: late times"). Before the end nothing is
   offered and nothing is said about the round - the puzzle may still be secret to others.
 - One per person and round. Somebody with an official result or a finish in the round cannot send one. A name nobody has
   on the list may send (the passcode is the ticket), marked "not on the list" for the host. Limits as at check-in.
@@ -2459,6 +2460,36 @@ seen on the same page; a signed-in player also gets a notification.
 **Decided (Jan, 2026-12-18)**: "Send your time" on the personal link - yes, later with part B; unofficial results on the
 board's full list - later; hosts adding one for a round without online timing - no; a private signed-in sender reaches
 the hosts under their profile name - kept (docs/TODO.md "Online venue - unofficial results").
+
+### As built: late times (2026-12-23, branch `online-late-times-own-switch`)
+
+Design: "Time's up: extra time, and late times on their own switch", Part 1 + Jan's decisions (2026-12-23): late times
+stay per round, and **closing check-in stops only new arrivals**.
+
+- **The switch**: the round's Online timing settings line is "Late times" with **"Allow late times"** (a switch,
+  `OnlineRoundSettingsFormData::$allowsLateTimes`) and, while on, "For how many days after the round" (1-90). Stored in
+  `online_round.unofficial_days` as before - **No = 0**, one mapping `OnlineRoundSettingsFormData::lateTimeDays()` used
+  by the round's page and the season page (`series_online_timing`, the same two fields under "More"). No new column,
+  no migration, the same defaults: a venue's new round 14 days, otherwise off. While No the days field is hidden, never
+  disabled (`online_round_settings_controller.js`; it keeps a valid number, 14 by default, so Yes never starts at 0).
+  An unticked switch sends nothing, so the form also posts `lateTimesSwitchShown`: a page opened before the deploy
+  (days alone, 0 = off) is read as before by a `PRE_SUBMIT` listener of `OnlineRoundSettingsFormType`, never turning
+  late times off on its next save. Copies, the season, the online evening and the wizard carry `unofficial_days` as before. The internal API's
+  `PutRoundOnlineTimingController` carries no days and stays as it is.
+- **Check-in closed** (`online_venue.is_open` false) no longer refuses a late time: `OnlineVenueAttempts::attemptLateTime()`
+  (the send page) never asks whether check-in is open, and `RecordUnofficialResultHandler` checks the passcode alone.
+  A wrong passcode there always counts among the wrong ones (the same limits as an open door). The passcode is still the
+  ticket and an accounts-only door still wants a signed-in sender (`account_required`). Check-in itself is unchanged:
+  `attempt()` / `attemptDoor()` still refuse everybody while closed. The hosts' check-in card says "Closed: nobody new
+  can check in. Late times follow each round's setting."
+- **Off** (0 days, or no round in its window): no "Not there live? Send your time" link on the venue's pages (it already
+  asked `GetUnofficialResultRounds`, `unofficial_days > 0`), the send page says "No round takes times right now." A wrong
+  passcode on the send page reads `unofficial_results.refusal.door` ("The passcode is wrong. Check it and try again.") -
+  the check-in's `online_venue.error.door` keeps its "or check-in is not open yet".
+- Tests: `UnofficialResultsHandlersTest::testAClosedCheckInStillTakesLateTimesAndTheRoundsSwitchDecides`,
+  `UnofficialResultsPagesTest::testALateTimeComesWithCheckInClosedAndANewCheckInDoesNot`,
+  `OnlineVenueAttemptsTest::testALateTimeIgnoresAClosedCheckInAndAGuesserThereStillWaits`,
+  `OnlineRoundSettingsControllerTest::testTheLateTimesSwitchIsSavedAsItsDays`.
 
 ## 6. Part I - giveaways
 

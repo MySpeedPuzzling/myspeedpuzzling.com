@@ -105,7 +105,7 @@ final class SeriesOnlineTimingController extends AbstractController
             } elseif ($form->isValid()) {
                 $data = $form->getData();
                 assert($data->cameraMode !== null && $data->confirmation !== null && $data->detectionMode !== null);
-                assert($data->unfinishedMeasure !== null && $data->missingPieceRule !== null && $data->unofficialDays !== null);
+                assert($data->unfinishedMeasure !== null && $data->missingPieceRule !== null);
                 $profile = $this->retrieveLoggedUserProfile->getProfile();
                 assert($profile !== null);
 
@@ -122,7 +122,7 @@ final class SeriesOnlineTimingController extends AbstractController
                         videoEnabled: $videoAvailable && $data->videoEnabled,
                         participantsSeeEachOther: $videoAvailable && $data->participantsSeeEachOther,
                         publishesItself: $data->publishesItself,
-                        unofficialDays: $data->unofficialDays,
+                        unofficialDays: $data->lateTimeDays(),
                         asksReady: $data->asksReady,
                     ))->last(HandledStamp::class)?->getResult();
                     assert($result instanceof OnlineTimingSetUp);

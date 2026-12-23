@@ -141,8 +141,10 @@ someone" (the participants sheet). The participants spreadsheet's Tools menu lin
 ## Per round: "People choose their rounds"
 
 A season can be one event with 50 rounds in five cities. With the switch on (`competition.registration_by_round`, only
-while registration is managed, **off by default** - then no statement, page or e-mail differs from before), whoever
-registers ticks the rounds they want.
+while registration is managed, **off by default** - then no page or e-mail differs from before), whoever registers ticks the
+rounds they want. Of an event without the choice, six rare changes read `competition_round_registration` once more, because it
+may have had the choice before: taking back "paid", undoing a check-in, a paid registration that ends, registering again,
+deleting a round and deleting an account.
 
 ### Data model
 
@@ -152,22 +154,47 @@ registers ticks the rounds they want.
 | `competition.registration_division_question` | `off` (default) / `optional` / `required` - asked once per submission, only when a ticked round uses divisions |
 | `competition_round.registration_capacity` | the round's own number of places, null = no limit besides the event's |
 | `competition_round.registration_left_out` | the organiser fills this round themselves (a final) - never offered |
-| `competition_round_registration` (`CompetitionRoundRegistration`) | what a person asked for in one round: `status` (`reserved` / `paid` / `waitlisted`, NULL = cancelled), `division_id`, `registered_at` (NULL = the organiser put them there), `paid_at`, `checked_in_at`; unique participant + round, both foreign keys cascade |
+| `competition_round_registration` (`CompetitionRoundRegistration`) | what is noted of a person in one round, **each a fact of its own**: `registered_at` (they asked for it themselves; NULL = the organiser put them there), `waiting_since` (they wait for a place), `paid_at` (the organiser noted a payment), `checked_in_at`, `division_id` (the one they asked for). None overwrites another. Unique participant + round; `round_id` NULL = a payment that is of no round (the round was deleted, or it was paid before they had one) |
 
 **A place in a round is a `competition_participant_round` row, a wait for one never is.** About 150 classes read that table
 as "who plays the round" (results, referees, displays, standings, leagues, public lists), so the waitlist lives outside it
-and none of them needs to know it exists. The two are read together by one rule (`RoundRegistrationState`):
+and none of them needs to know it exists. The entry alone decides who has a place:
 
-- an entry = the person holds a place - paid when the registration says so, else reserved. An entry without a registration
-  row (the organiser's sheet, an import, a join link, somebody advanced) holds a place like any other and counts;
-- no entry and `waitlisted` = waiting, in the order of `registered_at`, then id;
-- no entry and anything else = not in the round (cancelled, or taken out by the organiser). `paid_at` stays as the record.
+- an entry = the person holds a place, whoever made it (the organiser's sheet, an import, a join link, somebody advanced);
+- no entry and `waiting_since` = waiting, in that order, then by id. An entry got another way than by "Give a place" - a tick in
+  the sheet, a recorded result - does not end the wait, it **rests**: taken out of the round again they wait where they waited;
+- no entry and no wait = not in the round.
 
-Because the entry decides, an organiser's change in the sheet can never leave the two disagreeing. **Every maker of an entry -
-the sheet and imports, the join link, a recorded result, advancing, a check-in or a substitute at the venue, an accepted
-pair/team request - tells `RoundRegistrations::entriesMade()`** (`RoundEntryMakersTest`): the wait for that round ends (also
-one on another row of the same player), the person is going, a solo entry gets the division they asked for, and a payment from
-before they had a round goes to it. Silently - "Give a place" on the registrations page is the one that sends the e-mail.
+**Every maker of an entry - the sheet and imports, the join link, a recorded result, advancing, a check-in or a substitute at the
+venue, an accepted pair/team request - tells `RoundRegistrations::entriesMade()`, and everybody who removes one
+`entriesRemoved()`** (`RoundEntryMakersTest`), all of one change at once: with a place the person is going, a solo entry gets the
+division they asked for and a wait on another row of the same player ends; with only waits left they are on the event's waitlist.
+Silently - "Give a place" on the registrations page is the one that sends the e-mail.
+
+### Payments
+
+1. **A payment is `paid_at` on the person's registration of the round it was noted for.** It is never moved because a place came
+   or went, and never turned into a payment for the event.
+2. **One payment pays for one place, and which one is worked out where it is read** (`RoundPayments`, one pure class): a payment
+   pays for its own round when they have a place there; the others - the round's place is gone, or the round - pay for the places
+   nothing pays for yet, the first payment for the place they got first. What is left over is **paid ahead**, for the next round
+   they get.
+3. **Everybody asks that one answer**: `GetRoundRegistrations` gives a person as `PersonsRounds` (places with what pays for them,
+   waits, paid ahead, `owes()`, `isPaid()`) to the sheet, the card, the check-in, the export, the settings and the e-mails. "Paid"
+   is never said of the event itself (`registration_status`) while people choose their rounds.
+4. **A payment goes only by a yes that names it.** The pages post the ids of the payments they show (`releasedPayments`); one
+   noted since is none of these and is asked about first. Giving back the last round of an own registration ends every payment,
+   so it names them all. The organiser takes back one round's payment, all of a person's, or only what is paid ahead
+   (`onlyPaidAhead`). The claim flows (join page, claim link) keep their one bare yes for "my own registration, and what I paid".
+5. **The switch moves nothing.** Off: whoever owes nothing is paid for the event; the payments stay on the rounds. On: they are
+   where they were. Only a "paid" the organiser noted for the event in between becomes payments - one for each place nothing pays
+   for, or one ahead - and one taken back in between is taken back in the rounds (`takeBackPaymentOf()`).
+
+Two rows of the same person (an invitation, the venue's host, "Not on the list?"): `moveOwnChoices()` takes what they paid along;
+paid for one round on both rows = two payments, the second without a round. A registration the person ended keeps its date as
+the organiser's record ("Paid on …, before the registration was cancelled"). Somebody the organiser removed has their payments
+when they come back; so has whoever left with an event-level "paid" before the choice was switched on, as the removed row still
+says it.
 
 ### What always holds
 
@@ -177,20 +204,14 @@ way into or out of a round must keep them (and joins the test's steps):
 1. **One person never has two places, nor a place and a wait, for one round** - on however many rows. Whoever goes on with
    another name (picks it, opens a claim link, answers an invitation, "Not on the list?") takes their own choices along
    (`moveOwnChoices()`) or gives them back (`releaseOwnChoices()`) in the same step.
-2. **A "paid" disappears only by the person's explicit yes, or by an organiser's action on exactly it.**
+2. **A payment disappears only by an explicit yes that names it, or by an organiser's action on exactly it**, one payment pays
+   for one round, the organiser sees every one and can take it back, and no e-mail asks for money somebody does not owe. The test
+   counts the payments of **each person** before and after every step.
 3. **A wait never disappears without the person or a named action** (a place given, the choice switched off, the round deleted,
-   the row removed).
+   the row removed or somebody else's).
 4. **Nobody new passes the people waiting**, nor takes a place that is not there. Only the organiser may give one above the
    limit.
 5. A refused step changes nothing.
-
-**One rule for payments: a payment belongs to a round. While the person has no round for it, it waits at the event**
-(participant `registration_status = paid`) **and goes to the next one they get** (`takePaymentAlong()`). From there follows:
-
-- paid at the event before having a round = every round they get first is paid, and its e-mail does not ask for money;
-- moved by the organiser from a paid round to another one = the payment moves with them, one for one;
-- taken out of their last, paid round = paid for the event again (`keepForTheEvent()`);
-- "paid for the event" can be taken back in the sheet ("Take back "paid""), like any other payment.
 
 "Their own paid registration" (`GetOwnPaidRegistration`) = paid for the event **or** for any round. Every page and message that
 could end one asks through it; the card's "Cancel registration" says that it is a paid one.
@@ -222,24 +243,24 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   record - and registering for that round again uses it.
 - **"Not on the list?"** on the join page registers the player themselves (`not_on_list`, `ChooseRegistrationRounds::
   $notOnTheList`): the name they were connected to is let go of and keeps the organiser's rounds. What the player had chosen
-  on it comes first: pre-ticked, except a paid round. Chosen again it keeps its place or its turn; not chosen it is given back.
-  A paid one always needs the yes, also when it is chosen again: the new registration is not marked paid by it.
+  on it comes pre-ticked. Chosen again it goes on with them: its place or turn, and what they paid for it; at a full event the
+  place becomes the turn they got it with. Not chosen it is given back, a paid one after the yes. Leaving the name on the card or
+  with "Not me" gives back their unpaid rounds; paid ones stay with the name, for the organiser to sort out - so does what is
+  noted on it when the organiser unlinks them in the sheet or an import, or their account is deleted.
 - **Paid and checked in are per round** (`ManageRoundRegistration`). "Mark paid" of a person in the sheet means every round
   they hold. Whatever acts on one round
   only (a place, a check-in, one payment) is refused at the event's level with `RoundRegistrationRefused` (409, its reason is
   the enum `RoundRegistrationRefusal`).
-- **A switch only ever adds; it takes nothing back and sends no e-mail.** On (`takeOverFromEvent()`): paid / here at the event
-  becomes paid / here in every round the person is in, also rounds still ahead. Somebody on the **event's waitlist** whom the
-  organiser had put into a round already waits for that round, in the event's order (a result or an online record there = they
-  are going). Off (`handBackToEvent()`): paid = every round of theirs is, here = checked in for any, or at the event already
-  (the online venue). The rounds keep their own record for the next time. A payment or a check-in taken back in between is
-  taken back in the rounds too (`takeBackPaymentOf()`, `undoCheckInsOf()`).
+- **A switch takes nothing back and sends no e-mail.** Payments: above. On (`takeOverFromEvent()`): here at the event becomes
+  here in every round the person is in. Somebody on the **event's waitlist** whom the organiser had put into a round already waits
+  for that round, in the event's order (a result or an online record there = they are going). Off (`handBackToEvent()`): here =
+  checked in for any, or at the event already (the online venue); the rounds keep their own record for the next time.
 - **Switching the choice off** ends the waits for rounds (nobody is in a round they did not get); whoever had no round at all
   stays on the event's waitlist. Switching registration off makes them going without a round - without the "a spot opened up"
   e-mail, which would be wrong. The settings page says each of these beside the switch, once it is turned.
 - **Deleting a round people chose** asks first (`confirm_delete_round_registrations`): how many have a place and wait, who
-  paid. Whoever waited only for it is taken off the event. A payment of somebody left without a place stays as "paid" for the
-  event and goes to the next round they get; of somebody with another place it is deleted with the round - the page names them.
+  paid. Whoever waited only for it, and paid nothing, is taken off the event. The payments stay (without a round) and count for
+  another round of theirs.
   The yes is for exactly what was shown (`RoundRemovalRegistrations::hash()`), compared again under the event's lock. The event wizard and the internal API refuse
   such a round (`CompetitionRoundHasRegistrations`, 409).
 - The online join link of a full round is refused (`OnlineJoinRefusal::RoundFull`), also when it is the event that is full.
@@ -265,15 +286,15 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Change rounds". Somebody without a
   round (registered before the switch) reads "You are in no round yet. Choose the ones you want to play."
 - **`registrations_by_round`** (organiser, linked from the settings, the sheet's Tools and Participants): places taken, paid and
-  waiting per round; one round = its waitlist in order with "Give a place" (asks first when the round is full or somebody else
-  is first in line) and its people with "Mark paid" (`ManageRoundRegistration`, POST `manage_round_registration`).
+  waiting per round; one round = its waitlist in order with "Give a place" (asks first when the round is full, when the event is
+  and they have no place at it yet, or when somebody else is first in line: `RoundPlacesToGive`) and its people with "Mark paid" (`ManageRoundRegistration`, POST `manage_round_registration`).
 - **Check-in** (`?round=`, kept on the way back): a round select, today's or the next round first; without any round it says to
-  add one. Searching for somebody who is not in the round says why: they wait for it (#2, with "Give a place") or which rounds
+  add one. Searching for somebody who is not in the round says why: they wait for it (#2, with "Give a place", which asks what the registrations page asks) or which rounds
   they are in (`NotInRound`).
 - **Participants sheet**: each person's `registration.rounds`; the round select has "Waiting for …"; with a round selected the
   registration column, its filters, its summary ("Opening night: 4 / 4 places · 3 waiting · 2 paid") and its actions are of that
-  round, and a person's number in its queue stands in the round's own cell. Without one only "Mark paid" for all rounds is
-  offered, and "Take back "paid"" of somebody paid for the event.
+  round, and a person's number in its queue stands in the round's own cell. Without one only "Mark paid" for all rounds and "Take
+  back "paid"" of all of them are offered; the person's editor says how many payments no round uses and takes back only those.
 - Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.
 
 ## Import / export
@@ -281,8 +302,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 The export of a **managed** event appends `registration_status`, `paid_at`, `checked_in_at` (event's zone) after
 `participant_id`; every other export is byte-for-byte as before. The import knows the three columns and reads nothing
 from them (no warning; "Not imported" on the preview) - statuses change on the site, never through a file, so an
-exported sheet imported back changes nothing and never wipes a payment or a check-in. Payments and check-ins of single rounds
-are not in the export. The statuses are columns of the
+exported sheet imported back changes nothing and never wipes a payment or a check-in. Where people choose their rounds
+`paid` = nothing is owed; payments and check-ins of single rounds are not in the export. The statuses are columns of the
 spreadsheet's People tab (participants-spreadsheet.md D10, Organiser tools above).
 
 ## Concurrency

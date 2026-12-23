@@ -359,6 +359,18 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $days());
+
+        // A page opened before the switch existed sends the days alone (0 = off): its save keeps what it shows
+        $values = $browser->request('GET', self::url(self::ROUND))->selectButton('Save settings')->form()->getPhpValues();
+        self::assertIsArray($values['online_round_settings_form']);
+        $old = $values['online_round_settings_form'];
+        unset($old['allowsLateTimes'], $old['lateTimesSwitchShown']);
+
+        foreach (['7' => 7, '0' => 0] as $sent => $stored) {
+            $browser->request('POST', self::url(self::ROUND), ['online_round_settings_form' => ['unofficialDays' => (string) $sent] + $old] + $values);
+            self::assertResponseRedirects(self::url(self::ROUND), 303);
+            self::assertSame($stored, $days());
+        }
     }
 
     /**

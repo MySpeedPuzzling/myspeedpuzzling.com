@@ -14,8 +14,11 @@ use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -31,6 +34,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class OnlineRoundSettingsFormType extends AbstractType
 {
+    public const string LATE_TIMES_SWITCH_SHOWN = 'lateTimesSwitchShown';
+
     /**
      * @param mixed[] $options
      */
@@ -112,6 +117,28 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'attr' => ['min' => 1, 'max' => OnlineRound::MAX_UNOFFICIAL_DAYS, 'inputmode' => 'numeric'],
             'row_attr' => ['data-online-round-settings-target' => 'lateTimesDays'],
         ]);
+
+        // Says the page had the switch: an unticked switch sends nothing, so without it a page opened before the switch
+        // existed (days only, 0 = off) would turn late times off on its next save
+        $builder->add(self::LATE_TIMES_SWITCH_SHOWN, HiddenType::class, ['mapped' => false, 'data' => '1']);
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+            $sent = $event->getData();
+
+            if (is_array($sent) === false || array_key_exists(self::LATE_TIMES_SWITCH_SHOWN, $sent) || array_key_exists('unofficialDays', $sent) === false) {
+                return;
+            }
+
+            $days = $sent['unofficialDays'];
+
+            if (is_numeric($days) && (int) $days > 0) {
+                $sent['allowsLateTimes'] = '1';
+            } elseif ($days === '0' || $days === 0) {
+                unset($sent['allowsLateTimes']);
+                $sent['unofficialDays'] = (string) OnlineRound::VENUE_UNOFFICIAL_DAYS;
+            }
+
+            $event->setData($sent);
+        });
 
         if ($options['video_available'] === true) {
             $builder->add('videoEnabled', CheckboxType::class, [

@@ -7,7 +7,7 @@
 {% set unofficial_days_options %}
     <fieldset>
         <legend class="visually-hidden">{{ (key ~ 'unofficial_days.title')|trans }}</legend>
-        {{ form_row(form.allowsLateTimes) }}
+        {{ form_row(form.allowsLateTimes) }}{{ form_widget(form.lateTimesSwitchShown) }}
         {# Hidden while No (online_round_settings_controller.js), never disabled: the closed lines are posted too #}
         {{ form_row(form.unofficialDays, {row_attr: {'data-online-round-settings-target': 'lateTimesDays', hidden: not allowed and form.unofficialDays.vars.valid}}) }}
     </fieldset>

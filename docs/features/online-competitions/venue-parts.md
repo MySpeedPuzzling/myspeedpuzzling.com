@@ -2466,7 +2466,9 @@ stay per round, and **closing check-in stops only new arrivals**.
   by the round's page and the season page (`series_online_timing`, the same two fields under "More"). No new column,
   no migration, the same defaults: a venue's new round 14 days, otherwise off. While No the days field is hidden, never
   disabled (`online_round_settings_controller.js`; it keeps a valid number, 14 by default, so Yes never starts at 0).
-  Copies, the season, the online evening and the wizard carry `unofficial_days` as before. The internal API's
+  An unticked switch sends nothing, so the form also posts `lateTimesSwitchShown`: a page opened before the deploy
+  (days alone, 0 = off) is read as before by a `PRE_SUBMIT` listener of `OnlineRoundSettingsFormType`, never turning
+  late times off on its next save. Copies, the season, the online evening and the wizard carry `unofficial_days` as before. The internal API's
   `PutRoundOnlineTimingController` carries no days and stays as it is.
 - **Check-in closed** (`online_venue.is_open` false) no longer refuses a late time: `OnlineVenueAttempts::attemptLateTime()`
   (the send page) never asks whether check-in is open, and `RecordUnofficialResultHandler` checks the passcode alone.

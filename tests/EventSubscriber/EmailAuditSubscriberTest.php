@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\EventSubscriber;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\EventSubscriber\EmailAuditSubscriber;
+use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
 use SpeedPuzzling\Web\Services\Mailer\SesMessageHeaders;
 use SpeedPuzzling\Web\Value\EmailAuditStatus;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -81,6 +82,7 @@ final class EmailAuditSubscriberTest extends KernelTestCase
         $subscriber = new EmailAuditSubscriber(
             $container->get(\Symfony\Component\Messenger\MessageBusInterface::class),
             $container->get(\Psr\Log\LoggerInterface::class),
+            $container->get(OnlineTokenRedactor::class),
             'mail.test.example.com',
         );
 
@@ -266,6 +268,30 @@ final class EmailAuditSubscriberTest extends KernelTestCase
         self::assertFalse($headers->has(SesMessageHeaders::STREAM_HEADER));
         self::assertFalse($headers->has('X-SES-CONFIGURATION-SET'));
         self::assertFalse($headers->has('X-SES-MESSAGE-TAGS'));
+    }
+
+    /**
+     * Whoever reads a copy of the database opens nobody's registration and claims nobody's place - the person gets the link
+     */
+    public function testWhatIsStoredHasNoPersonalLinksWhatIsSentHas(): void
+    {
+        $token = 'WaukGuestRegistration2';
+        $links = [
+            'https://myspeedpuzzling.com/en/registration/' . $token,
+            'https://myspeedpuzzling.com/registrace/' . $token,
+            'https://myspeedpuzzling.com/en/claim/' . $token,
+        ];
+        $html = implode('', array_map(static fn (string $link): string => '<a href="' . $link . '">Open</a>', $links));
+        $text = implode("\n", $links);
+        $email = $this->createTemplatedEmail('audit-link@example.com', 'Confirm', 'emails/guest_registration_confirm.html.twig')->html($html)->text($text);
+
+        $this->subscriber->onMessage($this->createMessageEvent($email));
+
+        $log = $this->findAuditLogByRecipient('audit-link@example.com');
+        self::assertSame(str_replace($token, OnlineTokenRedactor::REDACTED, $html), $log['body_html']);
+        self::assertSame(str_replace($token, OnlineTokenRedactor::REDACTED, $text), $log['body_text']);
+        self::assertSame($html, $email->getHtmlBody());
+        self::assertSame($text, $email->getTextBody());
     }
 
     private function createTemplatedEmail(string $to, string $subject, string $template): TemplatedEmail

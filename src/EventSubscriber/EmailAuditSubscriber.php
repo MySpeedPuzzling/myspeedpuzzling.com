@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\CreateEmailAuditLog;
 use SpeedPuzzling\Web\Message\RecordEmailSendFailure;
 use SpeedPuzzling\Web\Message\RecordEmailSendSuccess;
+use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
 use SpeedPuzzling\Web\Services\Mailer\SesMessageHeaders;
 use SpeedPuzzling\Web\Value\MailStream;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -43,6 +44,7 @@ final class EmailAuditSubscriber implements EventSubscriberInterface, ResetInter
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
+        private readonly OnlineTokenRedactor $tokenRedactor,
         private readonly string $bounceEmailDomain,
     ) {
     }
@@ -260,6 +262,9 @@ final class EmailAuditSubscriber implements EventSubscriberInterface, ResetInter
     }
 
     /**
+     * As it is stored, never as it is sent: without the tokens of personal links (a registration without an account, a
+     * claim invitation, a password reset…) - a copy of the database must not open them for the 90 days a body is kept.
+     *
      * @param resource|string|null $body
      */
     private function readBody(mixed $body): null|string
@@ -268,13 +273,9 @@ final class EmailAuditSubscriber implements EventSubscriberInterface, ResetInter
             return null;
         }
 
-        if (is_string($body)) {
-            return $body;
-        }
+        $contents = is_string($body) ? $body : stream_get_contents($body);
 
-        $contents = stream_get_contents($body);
-
-        return $contents === false ? null : $contents;
+        return $contents === false ? null : $this->tokenRedactor->redact($contents);
     }
 
     private function extractMessageIdHeader(\Symfony\Component\Mime\RawMessage $message): null|string

@@ -30,6 +30,7 @@ readonly final class ParticipantImportPreview
      * @param list<ParticipantImportRound> $rounds
      * @param list<TranslatableMessage> $mappingErrors
      * @param list<RoundDivision> $divisions the event's divisions - none = no Division field (shared-puzzles-and-divisions.md §3.5)
+     * @param array<string, string> $roundChoices RoundNameChoices::keyOf() => round id | RoundNameChoices::NONE
      */
     public function __construct(
         public StashedParticipantImport $stashed,
@@ -51,6 +52,8 @@ readonly final class ParticipantImportPreview
         public array $divisions = [],
         /** A ticketing roster's join (files recognised, notes) - null for any other upload */
         public null|RosterTable $roster = null,
+        /** The organiser's round for each unknown round name of the file, as the form sent it (RoundNameChoices::fromInput()) */
+        public array $roundChoices = [],
     ) {
     }
 
@@ -62,6 +65,27 @@ readonly final class ParticipantImportPreview
     public function divisionRounds(): array
     {
         return $this->divisions === [] ? [] : array_values(array_filter($this->rounds, static fn (ParticipantImportRound $round): bool => $round->usesDivisions()));
+    }
+
+    /**
+     * The round names of the file the event has no round of, as a column's "Team in …" option (`team_in_round:<key>`):
+     * the names the rows use, and the one a column's header gives ("Team: Pairs 1") - RoundNameChoices::keyOf() => name.
+     *
+     * @return array<string, string>
+     */
+    public function fileRoundTeamOptions(): array
+    {
+        $options = [];
+
+        foreach ($this->plan->unknownRounds ?? [] as $unknown) {
+            $options[$unknown->key] = $unknown->name;
+        }
+
+        if ($this->mapping !== null && $this->sheet !== null) {
+            $options += $this->mapping->fileRoundTeamColumns($this->sheet->headers);
+        }
+
+        return $options;
     }
 
     /**
@@ -127,6 +151,12 @@ readonly final class ParticipantImportPreview
             $ticketDivisions = $this->mapping->ticketDivisionQuery($this->sheet);
             if ($ticketDivisions !== []) {
                 $query['ticketDivisions'] = $ticketDivisions;
+            }
+
+            // The round each round name of the file the event has no round of stands for (chosen or guessed)
+            $roundNames = $this->plan !== null ? $this->plan->roundNamesQuery() : $this->roundChoices;
+            if ($roundNames !== []) {
+                $query['roundNames'] = $roundNames;
             }
         }
 

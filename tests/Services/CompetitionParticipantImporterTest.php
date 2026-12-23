@@ -432,12 +432,9 @@ final class CompetitionParticipantImporterTest extends KernelTestCase
             'Unknown column(s) ignored: "shirt_size". Columns the import reads: ' . implode(', ', CompetitionParticipantImporter::KNOWN_COLUMNS) . ', team_name: <round>.',
             $this->texts($result->warnings),
         );
+        // The console cannot ask which round a name means (the preview does): one warning per name, case aside
         self::assertContains(
-            'Round "Semifinal" does not exist in this event (row 2), not assigned. Rounds of this event: "Qualification Round", "Final Round".',
-            $this->texts($result->warnings),
-        );
-        self::assertContains(
-            'Round "semifinal" does not exist in this event (row 3), not assigned. Rounds of this event: "Qualification Round", "Final Round".',
+            'Round "Semifinal" does not exist in this event (rows 2, 3), not assigned. Rounds of this event: "Qualification Round", "Final Round".',
             $this->texts($result->warnings),
         );
         self::assertSame(
@@ -445,6 +442,24 @@ final class CompetitionParticipantImporterTest extends KernelTestCase
             $this->roundsOf(CompetitionFixture::COMPETITION_WJPC_2024, 'Known And Unknown'),
         );
         self::assertSame([], $this->roundsOf(CompetitionFixture::COMPETITION_WJPC_2024, 'Only Unknown'));
+    }
+
+    public function testARoundNameThatCanMeanOneRoundOnlyIsTakenAndSaid(): void
+    {
+        $file = $this->createXlsx([
+            ['name', 'round_names'],
+            ['Numbered Round', 'Final Round 1'],
+        ]);
+
+        $result = $this->importer->import(CompetitionFixture::COMPETITION_WJPC_2024, $file);
+        unlink($file);
+
+        self::assertSame(1, $result->added);
+        self::assertContains(
+            'Round "Final Round 1" is not a round of this event - imported into "Final Round", the one round it can mean.',
+            $this->texts($result->warnings),
+        );
+        self::assertSame([CompetitionRoundFixture::ROUND_WJPC_FINAL], $this->roundsOf(CompetitionFixture::COMPETITION_WJPC_2024, 'Numbered Round'));
     }
 
     public function testTeamNameGoesToTheTeamRoundsOfTheRowOnly(): void
@@ -508,6 +523,38 @@ final class CompetitionParticipantImporterTest extends KernelTestCase
             $this->texts($result->warnings),
         );
         self::assertSame('Night Owls', $this->teamOf('Late Teammate'));
+    }
+
+    public function testATeamColumnOfAGuessedRoundNameKeepsThePairs(): void
+    {
+        $pairs = $this->addRound(CompetitionSeriesFixture::EDITION_OFFLINE_1, 'Pairs', RoundCategory::Duo);
+        $file = $this->createXlsx([
+            ['Name', 'Country', 'Rounds', 'Team: Pairs 1'],
+            ['Avery Example', 'ca', 'Solo Round 1, Pairs 1', 'Maple Duo'],
+            ['Blake Sample', 'ca', 'Pairs 1', 'Maple Duo'],
+            ['Casey Demo', 'us', 'Individual qualifier', ''],
+        ]);
+
+        $result = $this->importer->import(CompetitionSeriesFixture::EDITION_OFFLINE_1, $file);
+        unlink($file);
+
+        self::assertSame(3, $result->added);
+        $warnings = $this->texts($result->warnings);
+        self::assertContains('Round "Pairs 1" is not a round of this event - imported into "Pairs", the one round it can mean.', $warnings);
+        self::assertSame([], array_values(array_filter($warnings, static fn (string $text): bool => str_contains($text, 'column'))), 'The team column is read, not skipped');
+        // A kind alone is never a guess: "Individual qualifier" enters nobody, said as before
+        self::assertContains('Round "Individual qualifier" does not exist in this event (row 4), not assigned. Rounds of this event: "Solo Round", "Team Round", "Pairs".', $warnings);
+        self::assertSame([], $this->roundsOf(CompetitionSeriesFixture::EDITION_OFFLINE_1, 'Casey Demo'));
+
+        /** @var list<string> $teams */
+        $teams = $this->database->executeQuery(
+            'SELECT ct.name FROM competition_participant_round cpr
+             INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
+             INNER JOIN competition_team ct ON ct.id = cpr.team_id
+             WHERE cpr.round_id = :round ORDER BY cp.name',
+            ['round' => $pairs],
+        )->fetchFirstColumn();
+        self::assertSame(['Maple Duo', 'Maple Duo'], $teams);
     }
 
     private function teamOf(string $participantName): null|string

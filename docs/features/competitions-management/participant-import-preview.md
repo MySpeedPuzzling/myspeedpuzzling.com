@@ -36,7 +36,7 @@ many other columns (member numbers, addresses…) on several sheets. What went w
 | D5 | **Header detection** (case-, space-, `_`/`-`-insensitive): everything the importer reads today plus a few aliases (full name, first/last name, surname, country code, rounds, division(s), team, `team: <round>`, `<round> team`, msp id). More aliases (localized headers) → `docs/TODO.md`. An event with divisions reads `division(s)` as the entries' Division instead (shared-puzzles-and-divisions.md "As built: D3 + D4"). |
 | D6 | **First + Last name** mapped → name = `first + ' ' + last`. Name **or** First+Last is required; without it the preview shows only "Choose the column with the participants' names". |
 | D7 | **Two modes, chosen explicitly on the preview (Jan, 2026-10-07):** **Update only** (default, today's behaviour: add new people, update existing ones, nothing is removed) and **Full sync – the file is the truth** (additionally removes what is on the site but not in the file: participants, their round entries, and pairs/teams the import empties). The preview always lists exactly what full sync would remove (people, round entries, team changes, pairs/teams per round): in *Update only* as "On the site but not in the file – kept", in *Full sync* as "Will be removed". Confirming a sync that removes anything needs a checkbox; when it removes more than 25 % of the active participants (and at least 10), the organiser types the number of people removed instead. |
-| D7b | **Full sync is refused (radio disabled with the reason, and refused again on confirm) when the plan cannot vouch for every row:** a row without a name, a row skipped as ambiguous, an unknown round name in a mapped rounds column, rounds of the event whose names differ only in case, more than 3 `participant_id`s of another event, or no row matching any existing participant while the event has active participants (a wrong Name column or the wrong file). |
+| D7b | **Full sync is refused (radio disabled with the reason, and refused again on confirm) when the plan cannot vouch for every row:** a row without a name, a row skipped as ambiguous, an unknown round name in a mapped rounds column (as built since 2026-12-23: one the organiser did not point at a round of the event - "As built: round names the event does not have"), rounds of the event whose names differ only in case, more than 3 `participant_id`s of another event, or no row matching any existing participant while the event has active participants (a wrong Name column or the wrong file). |
 | D8 | **Confirm re-checks.** Fingerprint = sha256 of (the mapped rows, the mode, the **event state version**). The state version is one query hashing, in id order, the event's participants (id, name, country, external id, player, deleted, source), round entries (id, participant, round, team), teams (id, round, name) and rounds (id, name, category). The handler computes it again inside its transaction and under a per-event lock; a different fingerprint → nothing is written, back to the preview with "Something changed on the site since the preview – please check it again." Results are not in the hash (they arrive all day on event day); the handler re-runs the results guard (D11) for every planned removal and treats a new result like a stale preview. One message, one handler, one transaction. A second click on Confirm after a successful import answers "Already imported" (the stash records `appliedAt`). |
 | D9 | **Temporary storage = object storage**, not local `/tmp`: blue-green deploys run two containers and FrankenPHP workers are long-lived, so the confirm may hit another container. Same pattern as `PhotoStash`: `ParticipantImportStash` keeps `tmp-imports/<competitionId>/<token>` (the file), `<token>.json` (original name, format, uploader player id, stored at, applied at) and the parsed sheet as JSON per sheet/encoding/separator, so mapping changes do not download and parse the xlsx again. The token is 32 random hex chars in the URL; every request checks `CompetitionEditVoter` and that the token belongs to this event (any maintainer of the event may use it). At most 3 stashed imports per event (oldest dropped). Max 5 MB. The file holds personal data (addresses…): kept at most 24 hours, removed after a successful confirm, by "Start over" and by the existing prune cron (`myspeedpuzzling:prune-photo-stash` prunes `tmp-imports/` too). The preview sends `Referrer-Policy: same-origin`. |
 | D10 | **Removal = the existing soft delete**, never a hard delete; a removed person can be restored in the participants sheet (People tab, "Removed" filter). A **self-joined** participant is first made the organiser's (`markAsImported()`), then soft-deleted: otherwise the row would be the player's own "I left" record, which the import never matches and "I'm going" silently restores. A round entry the file no longer lists is deleted (as the edit form does). A pair/team the import **empties** (at least one active member before, none after) is deleted the PR #244 way (members incl. hidden removed ones unassigned first, same transaction). Teams that were already empty (created in advance) are never removed. |
@@ -223,3 +223,46 @@ what changed in this import:
   rounds + a division select.
 - Tests: `RosterJoinTest`, `RosterStashTest`, `ColumnMappingRosterTest`, `RosterEventImportTest`,
   `RosterEventImportFlowTest`, `ParticipantImportRowsFingerprintTest`.
+
+## As built: round names the event does not have (2026-12-23)
+
+Why: a file whose Rounds column said "Solo 1" / "Pairs 1" for an event with the rounds "Solo" and "Pairs" was imported
+as 14 people **in no round** - the preview only had a grey warning ("does not exist in this event … not assigned") and
+the button still said "Add 14". Everything on the day (ready counts, pairs, substitutes) hangs on the rounds.
+
+- **A choice per name, like the ticket types.** Every distinct round name of the file the event has no round of (by
+  `PlanBuilder::roundKey()`: case and repeated spaces do not matter) is listed on the preview under "Rounds in your
+  file" with a select: the event's rounds, and "Don't enter anyone into a round for this" (`RoundNameChoices::NONE`).
+  The choices live only in the URL / confirm form (`roundNames[r<12 hex>]=<round id|none>`, `RoundNameChoices::keyOf()`),
+  are validated on every request (`RoundNameChoices::fromInput()`: a round of another event or anything else is dropped)
+  and again in `PlanBuilder::roundOfName()` (only `roundsById` of this event).
+- **Preselected only beyond doubt** (`RoundNameChoices::guess()`, shown with "Chosen because the names match"): the name
+  differs from exactly one round's name only by a trailing number on one side ("Solo 1" → "Solo", "Final Round 1" →
+  "Final Round", "Solo" → "Solo 1"; never "Heat 2" → "Heat 1"; case and spaces never matter). Counted over **all** the
+  event's rounds: two rounds of that base name = no guess ("Solo" for "Solo 1" + "Solo 2"), and the one candidate is
+  refused when the file also names it exactly (`PlanBuilder::guessUnknownRoundNames()` reads the whole file first:
+  "Solo" next to "Solo 1" rows is never "Solo 1"); a round two names would both land in is guessed for neither.
+  **Never by the kind of round alone** (review 2026-12-23: "Individual qualifier" is not "the event's only solo round",
+  "Solo Semifinal" is not "Solo Final"), and never the ticket types' "name contained in" rule.
+- **A team column of such a name** (`Team: Pairs 1` / `Team name: Pairs 1`, the colon forms only - "<x> team" is too
+  common a header) is detected as `team_in_round:<RoundNameChoices::keyOf()>` and is the team column of the round chosen
+  (or guessed) for that name (`PlanBuilder::$teamColumnRounds`; a round's own column wins; "nobody" = no team). The
+  column's select offers "Team in “Pairs 1” (your file's round)" for every such name (`fileRoundTeamOptions()`). So a
+  mapped "Pairs 1" brings its pairs along instead of people without their partner.
+- **No choice = an error of the plan** (`unknown_round_choose`, `ParticipantImportPlan::$errors`): Add is disabled, a
+  posted confirm is refused (`canBeApplied()`, also in `ApplyParticipantImportHandler`). The old `unknown_round` warning
+  is gone from the preview. Chosen round = the person is entered as if the file had named it (team cells apply);
+  `NONE` = no entry for it and **full sync stays blocked** (D7b - the person's rounds are not known).
+- **Fingerprint.** `ParticipantImportRows::$roundChoices` is not part of `hash()` (`ParticipantImportRowsFingerprintTest`
+  unchanged); the planner adds what every unknown name resolves to (chosen or guessed) to the fingerprint, only for a
+  file that has any - so the first preview (guess, no choice in the URL) and its confirm (the guess posted back by
+  `ParticipantImportPlan::roundNamesQuery()`) hash alike.
+- **The button counts per round** (`ParticipantImportPlan::$roundSummary`, `ParticipantImportRoundSummary`, from the
+  plan's new round entries): "Add 14 · Solo 14 · Pairs 5 pairs" (`+ 2 without a pair` when some have none); a file
+  with a rounds column that enters nobody into any round says "· nobody into a round".
+- **Console command** (`CompetitionParticipantImporter`, also the sandbox demo): it cannot ask, so a name without a
+  guess enters nobody as before and is reported with the old `unknown_round` warning (one per name); a guessed name is
+  taken and said (`unknown_round_guessed` warning) - new behaviour, before it entered nobody; its `Team: <name>` column
+  is read with it (before: "column skipped").
+- Tests: `tests/Value/RoundNameChoicesTest.php` (guesses, foreign ids), `ParticipantImportPlannerTest::testARoundNameTheEventHasNoRoundOfNeedsAChoice`,
+  `ParticipantImportFlowTest::testRoundNamesTheEventHasNoRoundOfAreChosenOnThePreview`, `CompetitionParticipantImporterTest::testUnknownRoundsAndColumnsAreReported`.

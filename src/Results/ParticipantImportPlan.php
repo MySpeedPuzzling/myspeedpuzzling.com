@@ -20,6 +20,8 @@ readonly final class ParticipantImportPlan
      * @param list<TranslatableMessage> $errors nothing can be imported while there are errors (e.g. no name column)
      * @param object $operations what ParticipantImportApplier writes - opaque to everybody else
      * @param list<TranslatableMessage> $syncBlockers why full sync cannot be chosen (design doc D7b) - empty = it can
+     * @param list<ParticipantImportUnknownRound> $unknownRounds round names of the file the event has no round of - the preview's choices
+     * @param list<ParticipantImportRoundSummary> $roundSummary what the import adds to each round - the confirm button's summary
      */
     public function __construct(
         public ParticipantImportMode $mode,
@@ -33,7 +35,30 @@ readonly final class ParticipantImportPlan
         public array $syncBlockers = [],
         /** Active participants of the event before the import - for the "large removal" confirmation (D7) */
         public int $activeParticipantsBefore = 0,
+        public array $unknownRounds = [],
+        public array $roundSummary = [],
     ) {
+    }
+
+    /**
+     * The `roundNames` parameter: the round each unknown round name stands for (chosen or guessed), so the confirm
+     * applies exactly what the preview showed.
+     *
+     * @return array<string, string>
+     */
+    public function roundNamesQuery(): array
+    {
+        $query = [];
+
+        foreach ($this->unknownRounds as $unknown) {
+            if ($unknown->choice !== null) {
+                $query[$unknown->key] = $unknown->choice;
+            }
+        }
+
+        ksort($query);
+
+        return $query;
     }
 
     public function count(ParticipantImportRowAction $action): int

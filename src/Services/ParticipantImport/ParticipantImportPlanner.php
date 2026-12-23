@@ -60,8 +60,17 @@ readonly final class ParticipantImportPlanner
         $existingPlayers = array_keys($site->existingPlayers);
         sort($existingPlayers);
 
+        $resolvedRoundNames = [];
+        foreach ($built->unknownRounds as $unknown) {
+            $resolvedRoundNames[$unknown->key] = $unknown->choice;
+        }
+        ksort($resolvedRoundNames);
+
         $fingerprint = hash('sha256', json_encode([
             $rows->hash(),
+            // What the file's unknown round names stand for (chosen or guessed) - only for a file that has any, so every
+            // other file's fingerprint stays as it was
+            ...($resolvedRoundNames !== [] ? [$resolvedRoundNames] : []),
             $mode->value,
             $site->stateVersion,
             // Results are not in the state version; what the plan keeps because of them is (D8, D11)
@@ -82,6 +91,8 @@ readonly final class ParticipantImportPlanner
             fingerprint: $fingerprint,
             syncBlockers: $built->syncBlockers,
             activeParticipantsBefore: $built->activeParticipantsBefore,
+            unknownRounds: $built->unknownRounds,
+            roundSummary: $built->roundSummary,
         );
     }
 

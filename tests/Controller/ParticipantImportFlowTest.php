@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ColumnMapping;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundNameChoices;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -535,6 +536,65 @@ final class ParticipantImportFlowTest extends WebTestCase
         self::assertIsNumeric($members);
         self::assertSame(2, (int) $members);
         self::assertSame(0, $this->participantsCalled('Casey Demo'));
+    }
+
+    /**
+     * participant-import-preview.md "As built: round names the event does not have": the preview asks which round each
+     * unknown round name means, Add is refused until every name has one (a round of another event is none), and the
+     * button counts what goes into each round.
+     */
+    public function testRoundNamesTheEventHasNoRoundOfAreChosenOnThePreview(): void
+    {
+        $csv = "Name,Country,Rounds\nAvery Example,ca,Semifinal\nBlake Sample,ca,Final Round 1\n";
+        $token = $this->stash(self::COMPETITION, $csv);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $this->browser->request('GET', $this->previewUrl($token));
+
+        $this->assertResponseIsSuccessful();
+        $semifinal = 'roundNames[' . RoundNameChoices::keyOf('Semifinal') . ']';
+        $finalRound = 'roundNames[' . RoundNameChoices::keyOf('Final Round 1') . ']';
+        self::assertStringNotContainsString('competition.participants.import.', $crawler->filter('main')->text(), 'Untranslated key');
+
+        // "Final Round 1" differs from "Final Round" only by its number: preselected. "Semifinal": the organiser chooses
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_FINAL, $this->selected($crawler, $finalRound));
+        self::assertCount(1, $crawler->filter('select[name="' . $semifinal . '"].is-invalid'));
+        self::assertStringContainsString('Choose which round "Semifinal" (row 2) means', $crawler->filter('#participant-import-plan .alert-danger')->text());
+        self::assertNotNull($crawler->filter('#participant-import-confirm button[type="submit"]')->attr('disabled'));
+
+        // Confirming anyway - or with a round of another event slipped in - writes nothing
+        $form = $this->confirmForm($crawler);
+        $this->browser->submit($form);
+        $this->assertResponseStatusCodeSame(303);
+        $values = $form->getPhpValues();
+        $values['roundNames'] = [RoundNameChoices::keyOf('Semifinal') => CompetitionRoundFixture::ROUND_CZECH_FINAL];
+        $this->browser->request('POST', $form->getUri(), $values);
+        $this->assertResponseStatusCodeSame(303);
+        self::assertStringContainsString($this->previewUrl($token), (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame(0, $this->participantsCalled('Avery Example'));
+        self::assertSame(0, $this->participantsCalled('Blake Sample'));
+
+        // Chosen on the preview: Add says what goes where, and the confirm carries the choices
+        $form = $crawler->filter('#participant-import-form')->form();
+        $form[$semifinal] = CompetitionRoundFixture::ROUND_WJPC_FINAL;
+        $crawler = $this->browser->submit($form);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#participant-import-plan .alert-danger'));
+        self::assertSame('Add 2 · Final Round 2', self::squash($crawler->filter('#participant-import-confirm button[type="submit"]')->text()));
+        $confirmValues = $this->confirmForm($crawler)->getPhpValues();
+        self::assertIsArray($confirmValues['roundNames']);
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_FINAL, $confirmValues['roundNames'][RoundNameChoices::keyOf('Semifinal')]);
+
+        $this->browser->submit($this->confirmForm($crawler));
+        $this->assertResponseRedirects(self::PARTICIPANTS_URL);
+
+        $entries = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT cp.name FROM competition_participant cp INNER JOIN competition_participant_round cpr ON cpr.participant_id = cp.id
+             WHERE cpr.round_id = :round AND cp.name IN (:avery, :blake) ORDER BY cp.name',
+            ['round' => CompetitionRoundFixture::ROUND_WJPC_FINAL, 'avery' => 'Avery Example', 'blake' => 'Blake Sample'],
+        );
+        self::assertSame(['Avery Example', 'Blake Sample'], $entries);
     }
 
     private static function squash(string $text): string

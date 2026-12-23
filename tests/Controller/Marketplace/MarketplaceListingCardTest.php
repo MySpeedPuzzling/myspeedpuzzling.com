@@ -73,8 +73,20 @@ final class MarketplaceListingCardTest extends WebTestCase
         self::assertSame(mb_substr(self::LONG_COMMENT, 0, 77) . '... Show more', $longComment->filter('.js-comment-short')->text());
         self::assertSame(self::LONG_COMMENT . ' Show less', $longComment->filter('.js-comment-full[hidden]')->text());
 
+        // A short one is whole; the browser adds "Show more" where it does not fit on one line
+        $shortComment = $sale->filter('[data-testid="listing-comment"]');
+        self::assertSame('offer-comment', $shortComment->attr('data-controller'));
+        self::assertSame('Show more', $shortComment->attr('data-offer-comment-more-value'));
+        self::assertSame('Show less', $shortComment->attr('data-offer-comment-less-value'));
+
+        // "Reserved" makes the price two lines high: only then it floats, and so comes before the name
+        self::assertSame(['offer-price', 'offer-name'], $both->filter('.offer-top--reserved')->children()->extract(['class']));
+        self::assertSame(['offer-name', 'offer-price'], $sale->filter('.offer-top:not(.offer-top--reserved)')->children()->extract(['class']));
+
         // Who sells it: the name leads to their list, the rating to their ratings; without one they are new
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $this->text($sale, 'listing-seller'));
+        // The name is one line, the whole of it in the title
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $sale->filter('[data-testid="listing-seller"]')->attr('title'));
         self::assertStringStartsWith(
             '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return=',
             (string) $sale->filter('[data-testid="listing-seller"]')->attr('href'),

@@ -83,6 +83,7 @@ final class SellSwapListCardTest extends WebTestCase
         $card = $this->streamedCard($browser);
         $this->assertTheSale($card);
         self::assertSame('Reserved', $this->text($card, 'listing-reserved'));
+        self::assertSame(['offer-price', 'offer-name'], $card->filter('.offer-top--reserved')->children()->extract(['class']));
         self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $this->text($card, 'listing-reserved-for'));
         self::assertCount(1, $card->filter('[data-testid="listing-own-menu"] form[action="' . self::OFFER . '/unreserve"]'));
 

@@ -28,9 +28,8 @@
             }, with_context = false) }}
 
             <div class="offer-about">
-                <div class="offer-top">
-                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
-                    {{ include('marketplace/_offer_price.html.twig', {
+                {% set offer_price %}
+                    {{- include('marketplace/_offer_price.html.twig', {
                         listing_type: item.listingType.value,
                         price: item.price,
                         currency: settings.currency ?? null,
@@ -38,7 +37,13 @@
                         swap_label: 'sell_swap_list.listing_type.swap'|trans,
                         free_label: 'sell_swap_list.listing_type.free'|trans,
                         reserved: item.reserved,
-                    }, with_context = false) }}
+                    }, with_context = false) -}}
+                {% endset %}
+                {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
+                <div class="offer-top{{ item.reserved ? ' offer-top--reserved' }}">
+                    {% if item.reserved %}{{ offer_price }}{% endif %}
+                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    {% if not item.reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
                 <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>

@@ -42,17 +42,23 @@
             }, with_context = false) }}
 
             <div class="offer-about">
-                <div class="offer-top">
-                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
-                    {{ include('marketplace/_offer_price.html.twig', {
+                {% set price_reserved = item.reserved and reserved_at_event is null %}
+                {% set offer_price %}
+                    {{- include('marketplace/_offer_price.html.twig', {
                         listing_type: item.listingType,
                         price: item.price,
                         currency: item.sellerCurrency,
                         custom_currency: item.sellerCustomCurrency,
                         swap_label: 'marketplace.listing_type.swap'|trans,
                         free_label: 'marketplace.listing_type.free'|trans,
-                        reserved: item.reserved and reserved_at_event is null,
-                    }, with_context = false) }}
+                        reserved: price_reserved,
+                    }, with_context = false) -}}
+                {% endset %}
+                {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
+                <div class="offer-top{{ price_reserved ? ' offer-top--reserved' }}">
+                    {% if price_reserved %}{{ offer_price }}{% endif %}
+                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
                 <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>
                 {{ include('marketplace/_offer_facts.html.twig', {
@@ -60,13 +66,6 @@
                     swap_too: item.listingType == 'both',
                     photo_count: item.photoCount,
                 }, with_context = false) }}
-
-                {% if chosen_event is null and item.bringingTo is not null %}
-                    {% set bringing_to = item.bringingTo %}
-                    <div class="offer-event" data-testid="listing-bringing-to" title="{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.name, '%date%': event_dates(bringing_to.dateFrom, bringing_to.dateTo)}) }}">
-                        {{- own_icon('event') }}<span>{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.shortName, '%date%': event_dates(bringing_to.dateFrom, bringing_to.dateTo)}) }}</span>
-                    </div>
-                {% endif %}
             </div>
 
             {# The badges that say something to this viewer or about the chosen event take the card's whole width: beside the
@@ -104,13 +103,24 @@
     {# The viewer's own time on the puzzle (docs/features/insights/estimates.md) #}
     {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName}, with_context = false) }}{% endif %}
 
+    {# Over the card's whole width, one line where cards stand side by side: the name gives way, the date stays #}
+    {% if chosen_event is null and item.bringingTo is not null %}
+        {% set bringing_to = item.bringingTo %}
+        {% set bringing_to_dates = event_dates(bringing_to.dateFrom, bringing_to.dateTo) %}
+        <div class="offer-event" data-testid="listing-bringing-to" title="{{ 'marketplace_events.label.bringing_to'|trans({'%event%': bringing_to.name, '%date%': bringing_to_dates}) }}">
+            {{- own_icon('event') }}<span class="offer-event-text">
+                {{- 'marketplace_events.label.bringing_to'|trans({'%event%': '<span class="offer-event-name">' ~ bringing_to.shortName|e ~ '</span>', '%date%': '<span class="offer-event-date">' ~ bringing_to_dates|e ~ '</span>'})|raw -}}
+            </span>
+        </div>
+    {% endif %}
+
     {% if item.comment %}
         {{ include('marketplace/_offer_comment.html.twig', {comment: item.comment}, with_context = false) }}
     {% endif %}
 
     {# The seller; the rating under the name is a link of its own #}
     <div class="offer-seller{{ item.sellerRatingCount > 0 ? ' offer-seller--rated' }}">
-        <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-seller-link" data-testid="listing-seller">
+        <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-seller-link" title="{{ player_display_name(item.sellerName, item.sellerCode) }}" data-testid="listing-seller">
             {{ include('_player_avatar.html.twig', {
                 player_id: item.sellerId,
                 name: player_display_name(item.sellerName, item.sellerCode),

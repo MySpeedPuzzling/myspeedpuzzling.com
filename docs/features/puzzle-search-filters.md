@@ -89,6 +89,10 @@ https://claude.ai/artifact/7MyHP6nAMnW2EcbMgq7XnB. Jan picked the recommended op
   the card (`PuzzleOverview` drops them, and the search does not match them). A "twin" exception (keep the codes when
   another puzzle has the same brand, name and pieces) was measured and dropped: the codes tell the twins apart in only
   131 of 666 such groups.
+- **The brand on the card** is marked when the typed text names it, alone or with other words ("ravensburger", "ravensburger
+  500", "summer time trefl"): `puzzle_matched_brand(brand, search)` (`Value\SearchMatchedBrand`), by the word rules of the
+  search (puzzle-names README "Word by word"). A code that is nothing but the brand's own name ("RAVENSBURGER" as the brand
+  code of a Ravensburger puzzle) is never printed beside it, a real code typed with the brand is; "RAVENSBURGER 2026" stays.
 - **Second name: one line.** The name in the viewer's language stays (puzzle-names decision 1) but is cut with an
   ellipsis (`text-truncate`) instead of wrapping, here and on the library cards (`_puzzle_library_item.html.twig`,
   whose column holds `min-w-0` so the cut works).
@@ -104,7 +108,7 @@ filter, the brand, piece count and artist pages, an event's "More puzzles", and 
 lent and borrowed puzzles (`_puzzle_library_item.html.twig`).
 
 - **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
-  from `lg` two columns of white cards. The picture and the name link the puzzle; in the apps the whole row does. The
+  from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
   name the second name and "Matched: …", behind the brand the code the search found it by, under the facts "Used at N
   competitions". The loading placeholder has the same boxes.

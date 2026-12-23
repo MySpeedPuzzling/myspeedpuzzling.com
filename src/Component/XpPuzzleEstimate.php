@@ -14,7 +14,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
- * Puzzle-detail XP estimate: one quiet line, "A solo solve earns N XP, plus bonuses". Uses the real calculator so the
+ * Puzzle-detail XP estimate: "N XP" in the head's line of facts, the sentence as its title. Uses the real calculator so the
  * estimate never drifts from actual awards. No "~" before the number - it read as a minus (Jan, 2026-10-11); "solo"
  * makes the number exact instead (a pair/team member earns 75 % of it, docs/features/xp-levels/README.md §Formula).
  *
@@ -39,7 +39,8 @@ final class XpPuzzleEstimate
     /** Discount of a repeat solve in percent (50, 25), null for a first solve */
     public null|int $repeatPercent = null;
 
-    public int $viewerSolveCount = 0;
+    /** The page has counted it already, else null and it is counted here */
+    public null|int $viewerSolveCount = null;
 
     public function __construct(
         readonly private XpCalculator $xpCalculator,
@@ -70,16 +71,17 @@ final class XpPuzzleEstimate
         $isMember = $viewer !== null && $viewer->activeMembership;
 
         if ($viewer !== null) {
-            $this->viewerSolveCount = $this->getSolveXpDisplayInfo->countPlayerSolvesOfPuzzle($viewer->playerId, $this->puzzleId);
+            $this->viewerSolveCount ??= $this->getSolveXpDisplayInfo->countPlayerSolvesOfPuzzle($viewer->playerId, $this->puzzleId);
         }
 
+        $solves = $this->viewerSolveCount ?? 0;
         $awards = $this->xpCalculator->calculate(new SolveXpContext(
             piecesCount: $this->piecesCount,
             difficultyTier: $isMember ? $this->difficultyTier : null,
             isTimed: true,
             isTeamOrDuo: false,
             unboxed: false,
-            occurrenceIndex: $this->viewerSolveCount + 1,
+            occurrenceIndex: $solves + 1,
             isBackfill: false,
         ));
 
@@ -90,8 +92,8 @@ final class XpPuzzleEstimate
         }
 
         $this->repeatPercent = match (true) {
-            $this->viewerSolveCount === 0 => null,
-            $this->viewerSolveCount === 1 => 50,
+            $solves === 0 => null,
+            $solves === 1 => 50,
             default => 25,
         };
 

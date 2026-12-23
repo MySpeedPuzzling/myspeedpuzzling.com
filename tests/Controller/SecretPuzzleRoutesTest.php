@@ -123,6 +123,35 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     }
 
     /**
+     * The puzzle page's one-tap collection switch and its Undo (puzzle-page.md "The four switches"): not there for anybody
+     * but the organisers, and for them neither has the page the switches nor does the puzzle take anything before its reveal
+     */
+    public function testTheCollectionSwitchTakesNoSecretPuzzle(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $puzzleId = $this->secretPuzzle();
+        $connection = self::getContainer()->get(Connection::class);
+        $forged = ['itemId' => Uuid::uuid7()->toString(), 'collectionId' => '', 'addedAt' => '2026-01-01 10:00:00', 'wishedAt' => '2026-01-01 10:00:00'];
+
+        foreach (['/en/collections/{id}/add-at-once', '/en/collections/{id}/add-at-once/undo', '/en/collections/{id}/remove-at-once/undo'] as $path) {
+            foreach ([PlayerFixture::PLAYER_PRIVATE => true, PlayerFixture::PLAYER_WITH_STRIPE => true, PlayerFixture::PLAYER_WITH_FAVORITES => false, PlayerFixture::PLAYER_ADMIN => false] as $playerId => $isUnknown) {
+                TestingLogin::asPlayer($browser, $playerId);
+                $browser->request('POST', str_replace('{id}', $puzzleId, $path), $forged, server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+                self::assertSame($isUnknown, $browser->getResponse()->getStatusCode() === 404, $path . ' ' . $playerId);
+            }
+        }
+
+        self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM collection_item WHERE puzzle_id = :id', ['id' => $puzzleId]));
+        self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM wish_list_item WHERE puzzle_id = :id', ['id' => $puzzleId]));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $browser->request('GET', '/en/puzzle/' . $puzzleId);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('.puzzle-status-toggles'));
+    }
+
+    /**
      * "When the stopwatch starts" with a countdown started with "Reveal the puzzles" ticked (toolkit/R-review-and-plan.md
      * §2.1.2): one second before the countdown ends the puzzle's page does not exist for anybody but its organisers, at
      * the start it is public

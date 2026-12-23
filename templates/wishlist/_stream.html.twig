@@ -4,7 +4,8 @@
     Parameters:
     - puzzle_id: The puzzle ID
     - puzzle_statuses: UserPuzzleStatuses object
-    - message: Toast message
+    - message: Toast message, null = none (the Undo of a tap on the puzzle page's heart)
+    - undo: UndoOffer after such a tap, else null
     - context: 'detail' (puzzle detail page), 'collection-detail' (collection page), 'unsolved-detail' (unsolved page),
       'solved-detail' (solved page) or 'wishlist-toggle' (a visitor's heart on somebody else's collection page)
 
@@ -79,10 +80,13 @@
     </turbo-stream>
 
     {{ include('puzzle/_row_mark_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}
+    {{ include('puzzle/_status_toggles_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}
     {{ include('puzzle/_dropdown_actions_stream.html.twig', {
         puzzle_id: puzzle_id,
         puzzle_statuses: puzzle_statuses,
     }) }}
 {% endif %}
 
-{{ include('_toast_stream.html.twig', {message: message}) }}
+{% if message is not null %}
+    {{ include('_toast_stream.html.twig', {message: message, undo: undo|default(null)}) }}
+{% endif %}

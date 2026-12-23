@@ -10,7 +10,8 @@ Code: `src/Component/Chart/PuzzleTimesChart.php`, `src/Services/LeaderboardHisto
 
 Jan's redesign of the puzzle page (mobile first, designs on a claude.ai canvas):
 
-- Right under the Solo / Pair / Team tabs a strip of numbers **for the selected tab**: Fastest · Median · Average · Your
+- Under the Solo / Pair / Team tabs (since 2026-12-23 with the prediction card between them - one switch for both,
+  `insights/estimates.md` "One switch") a strip of numbers **for the selected tab**: Fastest · Median · Average · Your
   best (with "#rank of total", a tap jumps to the viewer's row; with any pair or team in Pair/Team). The Average stays next
   to one's own best (2026-10-19, a player missed it once they had a time); four cells fold into 2 × 2 below 576 px. It
   lives in the Live component, so a tab switch re-renders it with the list and chart.

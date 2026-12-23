@@ -1,0 +1,69 @@
+# The puzzle page's top
+
+How `/puzzle/{id}` starts: the picture first, then what the puzzle is, what you can do and what there is to see. Jan chose
+"Picture first" on 2026-12-23. Below it stand one Solo · Pair · Team switch, the prediction (`insights/estimates.md` "One
+switch") and the rankings (`puzzle-leaderboard-chart.md`).
+
+## The head
+
+One centred column on every width, `templates/puzzle_detail.html.twig` + `assets/styles/_puzzle-page-head.scss`:
+
+1. **The box**, whole and in its own proportions, at most 250 x 148 px, from 992 px at most 340 px each way. With the ratio
+   known (`puzzle_image_ratio`) its place is kept before the picture comes. Behind it its own blurred copy, a CSS
+   background of the small preset (the compact bar loads it anyway): the box stays the page's one `<img>` for search
+   engines. No picture, no light.
+2. **Share** in the corner, beside the name from 992 px. Nothing for a secret puzzle (`sharing.md`).
+3. **The name**, whole however long it is: smaller letters over 32 and over 60 characters. Then "500 pieces · Brand" and
+   the artists.
+4. **One line of facts**: the difficulty (members only), what a solve earns ("3 XP", the whole sentence is the link's
+   title), the offers.
+5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent) and "Pending
+   Proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
+6. **The four switches**, see below.
+7. **The buttons in one row**: Add time, the stopwatch (its icon alone on a phone, always with its name for screen readers;
+   its word from 576 px, in the 340 px column only beside a short label), the menu. The plus goes for labels over 20
+   letters and below 360 px. 44 px high, 48 px in the Android app.
+8. **The chips**: Insights, "9 photos", the tips and questions, Details. A chip opens its panel right below or leads to a
+   page. One line that scrolls sideways on a phone, wrapping from 768 px. The words of the Q&A chip:
+   `home-feed/phase-5-puzzle-qa.md` "The chip".
+
+From 992 px the same column stands left of the rankings and the tips and questions are always open, last in it (`order`).
+
+## The four switches
+
+`PuzzleStatusToggles` (component + template): solved, wishlist, collection, sell or lend. A circle over its word, off grey, on
+white with a coral edge. Signed-in people only (a guest's page is shared), not on a secret puzzle (every tap would be
+refused).
+
+- **Solved** is a link: "Solved 3×" jumps to the own times (`#my-times`, else the times), "Not solved" opens the add form.
+  The number is the XP one (`countPlayerSolvesOfPuzzle()`), read once for both; a result that waits for its check says
+  "Solved" without a number.
+- **Wishlist** and **Collection** change at one tap, with "Undo" in the message for 5 seconds. A form each, sent as it is;
+  `puzzle_toggles_controller.js` draws the new state at once, ignores a second tap on the way and turns back with a message
+  when it failed.
+- **Sell or lend** opens a menu with the items of the ⋯ menu; without a membership the members' dialog.
+
+**What one tap may do** (the server decides again, the page can be an hour old):
+
+| | |
+|---|---|
+| Add | into the default collection, or the main one when the default holds puzzles that are not (surely) the player's (`OwnedCollectionItem`). The message names it |
+| Take out | only when nothing is lost: one open item, no comment, one copy, no own values, no photo, added by the player, neither for sale nor lent - `BareCollectionItem`, one rule for SQL and PHP. Anything else opens the menu; the server answers "There is more to it here" |
+| A puzzle from a box | adding opens today's dialog, "Just this / the whole box" stays a question |
+| Owned or borrowed, not wished for | the heart says so and adds nothing |
+| Wished for only on a list of one's own | the heart opens the collections' items |
+
+**Undo gives back what the change did on its own.** An add also removes the wish and finishes Ordered / To do lists that
+waited; both are read *before* the add and carried by the Undo form (`UndoPuzzleAddedToCollection`). A removed item comes back
+with its id and date and without the "added" event (`PutCollectionItemBack`), a removed wish with its date and its "remove when
+I add it". Every value of an Undo comes from the page: the handlers check that each id is the player's own and of this puzzle.
+
+The other ways to change something (⋯, dialogs) draw the switches and pills anew too: `puzzle/_status_toggles_stream` in the four
+`_stream` templates, aimed at the classes `.puzzle-toggles-<id>` / `.puzzle-pills-<id>` that only this page has.
+
+## Guards
+
+`PuzzleTogglesTest` (every tap, Undo and refusal), `SecretPuzzleRoutesTest`,
+`PuzzleDetailControllerTest`, `PuzzleDetailQueryBudgetTest` (the page's statements), `SharingButtonsTest`, `PuzzleQaTest`,
+`ResultPhotosGridTest`, `ProgressionPagesTest` (the XP). A guest's page is the same for every guest: the shared cache
+keeps it.

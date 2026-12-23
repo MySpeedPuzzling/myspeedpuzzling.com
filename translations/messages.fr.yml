@@ -2045,9 +2045,8 @@ competition_referees:
     "message": "Votre parcours puzzle continue de grimper. Magnifique !"
     "enter_ap_ladder": "Entrer dans le classement AP"
   "estimate":
-    "line_first": "Une résolution en solo rapporte %xp% XP,"
-    "line_repeat": "Une nouvelle résolution en solo rapporte %xp% XP (une répétition rapporte %percent% % d'une première fois),"
-    "bonuses_link": "plus les bonus"
+    "line_first": "Une résolution en solo rapporte %xp% XP"
+    "line_repeat": "Une nouvelle résolution en solo rapporte %xp% XP (une répétition rapporte %percent% % d'une première fois)"
   "leaderboard":
     "board":
       "xp":
@@ -4185,7 +4184,7 @@ competition_referees:
     "subtitle": "Si vous souhaitez publier des offres sur le Marketplace, veuillez d'abord compléter ces étapes."
     "title": "Presque terminé !"
 "puzzler_offers":
-  "badge": "%count% offres"
+  "badge": "{1}%count% offre|[0,Inf[%count% offres"
   "badge_from": "{1}%count% offre dès %price%|[0,Inf[%count% offres dès %price%"
   "title": "Offres de puzzlers"
   "meta":
@@ -13272,11 +13271,6 @@ insights:
             likely_easiest_2: "Sans doute le 2e puzzle de %pieces% pièces le plus facile de ta collection"
             likely_easiest_3: "Sans doute le 3e puzzle de %pieces% pièces le plus facile de ta collection"
     line_up:
-        switch_label: "Estimation pour"
-        tab:
-            solo: "Solo"
-            pair: "Duo"
-            team: "Équipe"
         with: "avec %names%"
         change: "Changer qui fait le puzzle"
         state:
@@ -26518,3 +26512,21 @@ members_only:
     stopwatch_rank:
         title: "Ta place pendant que tu puzzles"
         text: "Les membres voient à qui est le prochain temps"
+
+# The puzzle page's four round switches (docs/features/puzzle-page.md)
+puzzle_toggles:
+    kinds_label: "Solo, duo ou équipe"
+    undo: "Annuler"
+    solved: "Résolu"
+    solved_times: "Résolu %count%×"
+    not_solved: "Pas résolu"
+    wishlist: "Liste de souhaits"
+    on_wishlist: "Sur la liste de souhaits"
+    collection: "Collection"
+    in_collection: "Dans la collection"
+    sell_or_lend: "Vendre ou prêter"
+    for_sale: "À vendre"
+    kept: "Il y a plus ici : une note, des photos ou une offre. Pour le retirer, passe par le menu."
+    failed: "Ça n'a pas marché. Vérifie ta connexion et réessaie."
+    owned_already: "Il est déjà dans ta collection."
+    borrowed_already: "Tu l’as emprunté."

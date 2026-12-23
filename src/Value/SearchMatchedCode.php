@@ -26,7 +26,12 @@ readonly final class SearchMatchedCode
     ) {
     }
 
-    public static function find(null|string $storedEans, null|string $storedBrandCodes, null|string $search): null|self
+    /**
+     * @param null|string $brand the puzzle's brand: a code that is nothing but its name ("RAVENSBURGER" as the brand code of
+     *     a Ravensburger puzzle) says nothing the brand beside it does not, so it is never the one shown - the brand is
+     *     marked instead (SearchMatchedBrand)
+     */
+    public static function find(null|string $storedEans, null|string $storedBrandCodes, null|string $search, null|string $brand = null): null|self
     {
         $query = PuzzleSearchQuery::fromUserInput($search);
 
@@ -34,7 +39,7 @@ readonly final class SearchMatchedCode
             return null;
         }
 
-        $found = self::findText($storedEans, $storedBrandCodes, $query->folded);
+        $found = self::findText($storedEans, $storedBrandCodes, $query->folded, $brand);
 
         foreach ($query->words->words ?? [] as $word) {
             if ($found !== null) {
@@ -42,14 +47,14 @@ readonly final class SearchMatchedCode
             }
 
             if ($word->mayBeCode()) {
-                $found = self::findText($storedEans, $storedBrandCodes, $word->text);
+                $found = self::findText($storedEans, $storedBrandCodes, $word->text, $brand);
             }
         }
 
         return $found;
     }
 
-    private static function findText(null|string $storedEans, null|string $storedBrandCodes, string $folded): null|self
+    private static function findText(null|string $storedEans, null|string $storedBrandCodes, string $folded, null|string $brand): null|self
     {
         $alnum = preg_replace('/[^\p{L}\p{N}]+/u', '', $folded) ?? '';
         $isNumber = preg_match('/^[0-9 .\-]+$/', $folded) === 1;
@@ -75,6 +80,12 @@ readonly final class SearchMatchedCode
             }
 
             $candidates[] = [$ean, true, $lines];
+        }
+
+        $brandCode = SearchText::code($brand ?? '');
+
+        if ($brandCode !== '') {
+            $candidates = array_values(array_filter($candidates, static fn (array $candidate): bool => in_array($brandCode, $candidate[2], true) === false));
         }
 
         // A whole code: the typed number as a barcode, the typed letters and digits as any code

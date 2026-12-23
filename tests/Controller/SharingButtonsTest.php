@@ -36,9 +36,9 @@ final class SharingButtonsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
 
-        // Share at the end of the quiet line under the buttons, and in ⋯ - in the header and in the compact bar that
+        // Share in the corner of the head (an icon with its name), and in ⋯ - in the header and in the compact bar that
         // replaces it on scroll
-        $head = $crawler->filter('.puzzle-head-toggles > .puzzle-toggle-share');
+        $head = $crawler->filter('.puzzle-head > .puzzle-head-share');
         self::assertCount(1, $head);
         $this->assertSharesLink($head, self::PUZZLE_URL, $icon);
         self::assertStringContainsString('Piece Puzzle', (string) $head->attr('data-share-link-title-value'));
@@ -64,7 +64,7 @@ final class SharingButtonsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.puzzle-toggle-share'));
+        self::assertCount(0, $crawler->filter('.puzzle-head-share'));
         self::assertCount(0, $crawler->filter('[data-testid="puzzle-share-menu-item"]'));
         self::assertCount(2, $crawler->filter('.more-menu'), 'the ⋯ menus themselves stay');
     }

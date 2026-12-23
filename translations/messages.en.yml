@@ -2518,9 +2518,8 @@ xp:
         message: "Your puzzling journey keeps climbing. Beautifully done!"
         enter_ap_ladder: "Enter the AP ladder"
     estimate:
-        line_first: "A solo solve earns %xp% XP,"
-        line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve),"
-        bonuses_link: "plus bonuses"
+        line_first: "A solo solve earns %xp% XP"
+        line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve)"
     leaderboard:
         board:
             xp:
@@ -4776,7 +4775,7 @@ sell_swap_list:
         unknown_buyer: "Unknown"
 
 puzzler_offers:
-    badge: "%count% offers"
+    badge: "{1}%count% offer|[0,Inf[%count% offers"
     badge_from: "{1}%count% offer from %price%|[0,Inf[%count% offers from %price%"
     title: "Puzzler Offers"
     meta:
@@ -13524,11 +13523,6 @@ insights:
             likely_easiest_2: "Likely the 2nd-easiest %pieces%-piece puzzle in your collection"
             likely_easiest_3: "Likely the 3rd-easiest %pieces%-piece puzzle in your collection"
     line_up:
-        switch_label: "Whose estimate"
-        tab:
-            solo: "Solo"
-            pair: "Pair"
-            team: "Team"
         with: "with %names%"
         change: "Change who is puzzling"
         state:
@@ -26787,3 +26781,21 @@ members_only:
     stopwatch_rank:
         title: "Your place while you puzzle"
         text: "Members see whose time comes next"
+
+# The puzzle page's four round switches (docs/features/puzzle-page.md)
+puzzle_toggles:
+    kinds_label: "Solo, pair or team"
+    undo: "Undo"
+    solved: "Solved"
+    solved_times: "Solved %count%×"
+    not_solved: "Not solved"
+    wishlist: "Wishlist"
+    on_wishlist: "On wishlist"
+    collection: "Collection"
+    in_collection: "In collection"
+    sell_or_lend: "Sell or lend"
+    for_sale: "For sale"
+    kept: "There is more to it here: a note, photos or an offer. To take it out, use the menu."
+    failed: "That did not work. Please check your connection and try again."
+    owned_already: "It is in your collection already."
+    borrowed_already: "You have borrowed it."

@@ -14,6 +14,9 @@ use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PuzzleToggle;
+use SpeedPuzzling\Web\Value\UndoneAt;
+use SpeedPuzzling\Web\Value\UndoOffer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,6 +70,7 @@ final class AddPuzzleToWishListController extends AbstractController
         if ($request->isMethod('POST')) {
             $removeOnCollectionAdd = $request->request->getBoolean('removeOnCollectionAdd', false);
 
+            $toggle = PuzzleToggle::sentBy($request);
             $message = $this->translator->trans('wish_list.add.success');
             $boxId = $request->request->getString('box');
             $box = $boxId === '' ? null : WholeBox::chosen($this->wholeBox->offeredWith($puzzleId), $boxId);
@@ -76,6 +80,7 @@ final class AddPuzzleToWishListController extends AbstractController
                     playerId: $loggedPlayer->playerId,
                     puzzleId: $puzzleId,
                     removeOnCollectionAdd: $removeOnCollectionAdd,
+                    wishedAt: $toggle === PuzzleToggle::Undo ? UndoneAt::tryFrom($request->request->getString('wishedAt')) : null,
                 ));
             } else {
                 $added = $this->wholeBox->addToWishlist($loggedPlayer->playerId, $box, $removeOnCollectionAdd);
@@ -96,8 +101,14 @@ final class AddPuzzleToWishListController extends AbstractController
                     'puzzle_id' => $puzzleId,
                     'puzzle_statuses' => $puzzleStatuses,
                     'action' => 'added',
-                    'message' => $message,
+                    // The switch itself says that its Undo is done
+                    'message' => $toggle === PuzzleToggle::Undo ? null : $message,
                     'context' => $context,
+                    'undo' => $toggle !== PuzzleToggle::Tap ? null : new UndoOffer(
+                        'wish',
+                        $this->generateUrl('remove_puzzle_from_wish_list', ['puzzleId' => $puzzleId]),
+                        ['toggle' => PuzzleToggle::Undo->value],
+                    ),
                 ];
 
                 // For collection-detail context, fetch the collection item for full card replacement

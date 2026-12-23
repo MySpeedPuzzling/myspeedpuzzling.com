@@ -10,7 +10,8 @@
 {% set puzzle_href = path('puzzle_detail', {puzzleId: puzzle.puzzleId}) %}
 {% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
 {# A code only when the search found the puzzle by it (docs/features/puzzle-search-filters.md "Codes on the card") #}
-{% set matched_code = puzzle_matched_code(puzzle.puzzleEan, puzzle.puzzleIdentificationNumber, search|default(null)) %}
+{% set matched_code = puzzle_matched_code(puzzle.puzzleEan, puzzle.puzzleIdentificationNumber, search|default(null), puzzle.manufacturerName) %}
+{% set matched_brand = puzzle_matched_brand(puzzle.manufacturerName, search|default(null)) %}
 <div id="puzzle-list-item-{{ puzzle.puzzleId }}" class="col-12 col-lg-6">
     <div class="puzzle-row puzzle-list-item">
         {{ include('puzzle/_row_picture.html.twig', {
@@ -41,9 +42,9 @@
             <div class="puzzle-row-meta manufacturer-name">
                 <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span> ·
                 {% if puzzle.manufacturerSlug is not null and (link_brand ?? true) -%}
-                    <a data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
+                    <a data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ highlight(puzzle.manufacturerName, matched_brand) }}</a>
                 {%- else -%}
-                    {{ puzzle.manufacturerName }}
+                    {{ highlight(puzzle.manufacturerName, matched_brand) }}
                 {%- endif %}
                 {% if matched_code is not null and not matched_code.isEan %}
                     <small data-matched-code>{{ highlight(matched_code.code, matched_code.marked) }}</small>

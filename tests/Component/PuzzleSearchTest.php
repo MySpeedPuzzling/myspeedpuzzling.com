@@ -130,8 +130,8 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertArrayHasKey(PuzzleFixture::PUZZLE_500_01, $ranking, 'Premise: John solved Puzzle 1');
 
         $myTime = $crawler->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_500_01 . ' .puzzle-times-info');
-        self::assertCount(1, $myTime->filter('.ci-user'));
-        self::assertStringContainsString((new PuzzlingTimeFormatter())->formatTime($ranking[PuzzleFixture::PUZZLE_500_01]->time), $myTime->text());
+        self::assertCount(1, $myTime->filter('.puzzle-row-fact-mine'));
+        self::assertStringContainsString('You ' . (new PuzzlingTimeFormatter())->plainTime($ranking[PuzzleFixture::PUZZLE_500_01]->time), $myTime->text());
 
         self::assertSame([], array_values(array_filter(
             $this->executedSql($client),

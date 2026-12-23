@@ -1,126 +1,103 @@
-<div
-    id="puzzle-list-item-{{ puzzle.puzzleId }}"
-    class="position-relative col-12 col-lg-6"
->
-    <div class="card card-body shadow p-2 puzzle-list-item">
-        <div class="d-flex">
-            <div style="width: 90px;">
-                <a data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
-                    {# position defaults to 999 (lazy) - only the initial puzzle
-                       listing page passes real positions so the first 4 images
-                       load eagerly and the very first one is fetchpriority=high #}
-                    {{ lazy_puzzle_image(
-                        puzzle.puzzleImage,
-                        'puzzle_small',
-                        'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}),
-                        position|default(999),
-                        90,
-                        'rounded-2',
-                        60,
-                        puzzle.puzzleImageRatio,
-                        position|default(999) == 1
-                    ) }}
-                </a>
+{#
+    A puzzle in the results of a search or a filter, on the brand, piece count and artist pages and among an event's
+    puzzles (docs/features/puzzle-search-filters.md "A puzzle in a list"): puzzle/_row_picture + _row_facts in a
+    .puzzle-row, below lg a plain row with a line, from lg in a card of its own (.puzzle-rows around the list).
+
+    Inputs: puzzle (PuzzleOverview), search (null|string), puzzle_statuses, difficulty_data; my_times, tags, offer_counts (all
+    optional); position (optional: 1-4 load at once, 1 with fetchpriority=high - only a page's first render passes it);
+    link_brand (optional: false on the brand's own hub, where every card would link the page itself)
+#}
+{% set puzzle_href = path('puzzle_detail', {puzzleId: puzzle.puzzleId}) %}
+{% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
+{# A code only when the search found the puzzle by it (docs/features/puzzle-search-filters.md "Codes on the card") #}
+{% set matched_code = puzzle_matched_code(puzzle.puzzleEan, puzzle.puzzleIdentificationNumber, search|default(null)) %}
+<div id="puzzle-list-item-{{ puzzle.puzzleId }}" class="col-12 col-lg-6">
+    <div class="puzzle-row puzzle-list-item">
+        {{ include('puzzle/_row_picture.html.twig', {
+            puzzle_id: puzzle.puzzleId,
+            name: puzzle.puzzleName,
+            brand: puzzle.manufacturerName,
+            image: puzzle.puzzleImage,
+            ratio: puzzle.puzzleImageRatio,
+            statuses: puzzle_statuses,
+            with_difficulty: logged_user.profile is not null and logged_user.profile.activeMembership,
+            tier: difficulty_data[puzzle.puzzleId].difficultyTier ?? null,
+            href: puzzle_href,
+            position: position|default(999),
+            first: position|default(999) == 1,
+        }, with_context = false) }}
+
+        <div class="puzzle-row-body">
+            <div class="puzzle-row-head puzzle-name">
+                <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ puzzle_href }}" title="{{ puzzle.puzzleName }}">{{ highlight(puzzle.puzzleName, search) }}</a>
+                {{ include('puzzle/_name.html.twig', {
+                    name: puzzle.puzzleName,
+                    alternative_names: puzzle.puzzleAlternativeNames,
+                    query: search,
+                    class: 'text-truncate',
+                }, with_context = false) }}
             </div>
 
-            <div class="ps-2 flex-grow-1 min-w-0">
-                <div class="d-md-flex">
-                    <div class="puzzle-name">
-                        <a class="text-decoration-underline fs-sm low-line-height d-inline-block mb-1" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
-                            {{ highlight(puzzle.puzzleName, search) }}
+            <div class="puzzle-row-meta manufacturer-name">
+                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span> ·
+                {% if puzzle.manufacturerSlug is not null and (link_brand ?? true) -%}
+                    <a data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
+                {%- else -%}
+                    {{ puzzle.manufacturerName }}
+                {%- endif %}
+                {% if matched_code is not null and not matched_code.isEan %}
+                    <small data-matched-code>{{ highlight(matched_code.code, matched_code.marked) }}</small>
+                {% elseif matched_code is not null %}
+                    <small class="d-block" data-matched-code><i class="bi-upc-scan" aria-hidden="true"></i> {{ highlight(matched_code.code, matched_code.marked) }}</small>
+                {% endif %}
+            </div>
+
+            <div class="puzzle-row-facts puzzle-times-info">
+                {{- include('puzzle/_row_facts.html.twig', {
+                    my_time: my_times[puzzle.puzzleId] ?? null,
+                    usual_time: puzzle.usualTimeSolo,
+                    solved_times: puzzle.solvedTimes,
+                }, with_context = false) -}}
+            </div>
+
+            {# The competitions it was used at as one quiet line - their names are on the puzzle page (Details)
+               and in the Competition filter. The tags never hold one only of drafts (GetTags), so the count
+               cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. #}
+            {% if puzzle_tags is not empty %}
+                <small class="puzzle-row-used-at text-truncate" title="{{ puzzle_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ puzzle_tags|length }}">
+                    <i class="ci-diamond" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
+                </small>
+            {% endif %}
+
+            <div class="puzzle-row-badges" id="puzzle-badges-{{ puzzle.puzzleId }}">
+                {{- include('puzzle/_badges.html.twig', {puzzle_id: puzzle.puzzleId, puzzle_statuses: puzzle_statuses}, with_context = false) -}}
+            </div>
+
+            <div class="dropdown puzzle-row-menu puzzle-list-dropdown">
+                <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ puzzle.puzzleName }}" aria-expanded="false">
+                    <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
+                            <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
                         </a>
-                        <br>
-                        {{ include('puzzle/_name.html.twig', {
-                            name: puzzle.puzzleName,
-                            alternative_names: puzzle.puzzleAlternativeNames,
-                            query: search,
-                            class: 'mb-1 text-truncate',
-                        }, with_context = false) }}
-                        <span class="d-inline-flex align-items-center gap-1">
-                            {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-                                {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
-                                {{ difficulty_icon(difficulty_data[puzzle.puzzleId].difficultyTier ?? null) }}
-                            {% endif %}
-                            <small class="fw-bold">{{ 'pieces_count'|trans({ '%count%': puzzle.piecesCount })|raw }}</small>
-                        </span>
-                    </div>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}">
+                            <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
 
-                    <div class="fs-sm manufacturer-name ps-md-2">
-                        {# The brand hub - not on that very hub (link_brand: false), where every card would link the page itself #}
-                        {% if puzzle.manufacturerSlug is not null and (link_brand ?? true) %}
-                            <a data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
-                        {% else %}
-                            {{ puzzle.manufacturerName }}
-                        {% endif %}
-                        {# A code only when the search found the puzzle by it (docs/features/puzzle-search-filters.md "Codes on the card") #}
-                        {% set matched_code = puzzle_matched_code(puzzle.puzzleEan, puzzle.puzzleIdentificationNumber, search|default(null)) %}
-                        {% if matched_code is not null and not matched_code.isEan %}
-                            <br class="d-none d-md-block"><small class="text-muted" data-matched-code>{{ highlight(matched_code.code, matched_code.marked) }}</small>
-                        {% elseif matched_code is not null %}
-                            <small class="d-block text-muted" data-matched-code><i class="bi-upc-scan" aria-hidden="true"></i> {{ highlight(matched_code.code, matched_code.marked) }}</small>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="d-md-flex justify-content-between">
-                    <div class="flex-md-grow-1 min-w-0">
-                        <div class="d-flex justify-content-between text-nowrap puzzle-times-info">
-                            <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
-
-                            <br class="d-none d-md-block">
-                            {% if my_times[puzzle.puzzleId] is defined %}
-                                <small><i class="ci-user"></i> {{ my_times[puzzle.puzzleId]|puzzlingTime }}</small>
-                            {% endif %}
-                        </div>
-
-                        {# The competitions it was used at as one quiet line - their names are on the puzzle page (Details)
-                           and in the Competition filter. The tags never hold one only of drafts (GetTags), so the count
-                           cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. #}
-                        {% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
-                        {% if puzzle_tags is not empty %}
-                            <small class="d-block text-truncate text-muted mt-1" title="{{ puzzle_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ puzzle_tags|length }}">
-                                <i class="ci-diamond text-primary" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
-                            </small>
-                        {% endif %}
-                    </div>
-
-                    <div class="text-md-center">
-                        <span id="puzzle-badges-{{ puzzle.puzzleId }}">
-                            {{ include('puzzle/_badges.html.twig', {
-                                puzzle_id: puzzle.puzzleId,
-                                puzzle_statuses: puzzle_statuses
-                            }) }}
-                        </span>
-
-                    </div>
-                </div>
+                    {{ include('puzzle/_dropdown_actions.html.twig', {
+                        puzzle_id: puzzle.puzzleId,
+                        puzzle_statuses: puzzle_statuses,
+                        offer_counts: offer_counts|default({}),
+                    }) }}
+                </ul>
             </div>
-        </div>
-
-        <div class="dropdown position-absolute puzzle-list-dropdown">
-            <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" aria-expanded="false">
-                <i class="ci-menu" aria-hidden="true"></i>
-            </button>
-
-            <ul class="dropdown-menu">
-                <li>
-                    <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
-                        <i class="ci-add me-1"></i> {{  'add_solving'|trans }}
-                    </a>
-                </li>
-                <li>
-                    <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}">
-                        <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
-                    </a>
-                </li>
-                <li><hr class="dropdown-divider"></li>
-
-                {{ include('puzzle/_dropdown_actions.html.twig', {
-                    puzzle_id: puzzle.puzzleId,
-                    puzzle_statuses: puzzle_statuses,
-                    offer_counts: offer_counts|default({}),
-                }) }}
-            </ul>
         </div>
     </div>
 </div>

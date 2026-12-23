@@ -67,6 +67,8 @@ Tests: `tests/Component/PuzzleSearchTest.php` (chips, count, remove/clear, scann
 
 ## The card (2026-12-07)
 
+(Its look is "A puzzle in a list" below since 2026-12-23; the decisions here still hold.)
+
 The card of a puzzle in the database (`_puzzle_item.html.twig`, also the brand, pieces and artist pages and an event's
 "More puzzles") was made quieter. Proposal with production figures and the 360 px mock-ups:
 https://claude.ai/artifact/7MyHP6nAMnW2EcbMgq7XnB. Jan picked the recommended option in each of the three decisions.
@@ -96,7 +98,14 @@ Guarded by `PuzzleListCardTest` (the line, no badges, codes only on a match) and
 
 One look for a puzzle wherever it is a line of a list. Its parts are partials, each list keeps its own wrapper, links
 and menu: `puzzle/_row_picture`, `_row_mark`, `_row_facts`, styles `_puzzle-row.scss` (`.puzzle-row`). Used by the
-starting view's rows (`puzzle-overview/popular-puzzles.md`).
+starting view's rows (`puzzle-overview/popular-puzzles.md`) and by `_puzzle_item.html.twig`: the results of a search or a
+filter, the brand, piece count and artist pages, an event's "More puzzles".
+
+- **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
+  from `lg` two columns of white cards. The picture and the name link the puzzle; in the apps the whole row does. The
+  picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
+  name the second name and "Matched: …", behind the brand the code the search found it by, under the facts "Used at N
+  competitions". The loading placeholder has the same boxes.
 
 - **Picture**: at most 84 px wide and high, its own shape, centred in a box 84 px wide so all names start on one line.
   Small white discs hang over the corners of that box: top left the place in a chart, top right the viewer's own mark,

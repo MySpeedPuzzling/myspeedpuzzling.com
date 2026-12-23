@@ -2,8 +2,6 @@
 // (the place in a chart, the viewer's tick or heart, the difficulty), the name, "500 pieces · Brand" and one line of
 // facts. puzzle/_row_picture, _row_mark and _row_facts are its parts; a list's own template keeps its wrapper and menu.
 
-$puzzle-row-soft: #5b6478;
-$puzzle-row-coral-ink: #c7393b;
 $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900, .22);
 
 .puzzle-row {
@@ -34,10 +32,6 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     justify-content: center;
     width: 84px;
     min-height: 42px;
-
-    > a {
-        display: flex;
-    }
 
     // A shadow of the box, not a filter over the picture: a library holds over a thousand of them
     .puzzle-row-image-box {
@@ -110,7 +104,8 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
         min-width: 0;
     }
 
-    > .puzzle-row-name {
+    > .puzzle-row-name,
+    > .puzzle-row-head {
         grid-column: 1;
         grid-row: 1;
     }
@@ -150,10 +145,21 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
 
 .puzzle-row-meta {
     margin-top: .1rem;
-    color: $puzzle-row-soft;
+    color: $text-soft;
     font-size: .8125rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
+
+    // The brand's hub - quiet, like the text around it
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            color: $gray-900;
+            text-decoration: underline;
+        }
+    }
 }
 
 .puzzle-row-pieces {
@@ -177,6 +183,14 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     }
 }
 
+// "Used at 3 competitions": one line, cut rather than wrapped
+.puzzle-row-used-at {
+    display: block;
+    margin-top: .125rem;
+    color: $text-soft;
+    font-size: .75rem;
+}
+
 .puzzle-row-fact {
     display: inline-flex;
     align-items: center;
@@ -185,14 +199,14 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     white-space: nowrap;
 
     .own-icon {
-        color: $puzzle-row-soft;
+        color: $text-soft;
         font-size: 1rem;
         line-height: 1;
     }
 }
 
 .puzzle-row-fact-mine {
-    color: $puzzle-row-coral-ink;
+    color: $primary-ink;
     font-weight: $font-weight-medium;
 
     .own-icon {
@@ -268,5 +282,31 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
         width: 48px;
         height: 48px;
         margin: -.875rem -.875rem -.875rem 0;
+    }
+}
+
+// The results of a search, a brand, a piece count, an artist, an event's puzzles (_puzzle_item.html.twig): plain rows
+// with a line below lg, two columns of white cards from lg
+.puzzle-rows {
+    --#{$prefix}gutter-x: .5rem;
+    --#{$prefix}gutter-y: 0;
+
+    @include media-breakpoint-down(lg) {
+        > :last-child > .puzzle-row {
+            border-bottom: 0;
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        --#{$prefix}gutter-x: 1rem;
+        --#{$prefix}gutter-y: 1rem;
+
+        > * > .puzzle-row {
+            padding: .75rem;
+            border: $card-border-width solid $card-border-color;
+            border-radius: $card-border-radius;
+            background: $card-bg;
+            box-shadow: $box-shadow;
+        }
     }
 }

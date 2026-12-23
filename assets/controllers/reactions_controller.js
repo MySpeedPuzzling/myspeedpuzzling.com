@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
+import { say } from '../floating_message.js';
 import { haptic } from '../haptics.js';
 import { coalesced } from '../refresh_coalesce.js';
 
@@ -9,7 +10,7 @@ import { coalesced } from '../refresh_coalesce.js';
  * another in tap order (a chain per result): parallel requests could reach the server's workers in any order, so a fast
  * on → off could end ON there while the page shows OFF. Requests are numbered per result: only the newest answer is
  * rendered, so a fast on → off → on never flashes a state the player has left. The answer morphs every applause control
- * of the result in place (the pressed button keeps its focus); a failure reverts and toasts. The hands' label ("Applaud
+ * of the result in place (the pressed button keeps its focus); a failure reverts and says so. The hands' label ("Applaud
  * Anna's finish") goes with the POST, so the answer's morph keeps it.
  *
  * Fresh counts: the apps' held Home list is never morphed and a web Back restores an old page, so the rows on screen ask
@@ -29,7 +30,6 @@ export default class extends Controller {
         token: String,
         time: String,
         failed: String,
-        close: { type: String, default: 'Close' },
     };
 
     connect() {
@@ -68,7 +68,6 @@ export default class extends Controller {
 
         const url = this.urlValue;
         const failed = this.failedValue;
-        const closeLabel = this.closeValue;
         const row = this.element;
         const send = async () => {
             try {
@@ -96,7 +95,7 @@ export default class extends Controller {
                 }
 
                 restore(row, before);
-                showToast(failed, 'danger', closeLabel);
+                say(failed, 'danger');
             }
         };
 
@@ -165,41 +164,6 @@ function pop(button) {
     // Restart the animation on a repeated tap
     void button.offsetWidth;
     button.classList.add('rx-pop');
-}
-
-/**
- * The site-wide toast (#toast-container, the same as a Turbo Stream's) - for a request that never got an answer
- */
-export function showToast(message, type = 'success', closeLabel = 'Close') {
-    const container = document.getElementById('toast-container');
-
-    if (!container || !message) {
-        return;
-    }
-
-    const toast = document.createElement('div');
-    toast.className = `toast align-items-center text-bg-${type} border-0`;
-    toast.setAttribute('role', 'status');
-    toast.dataset.controller = 'turbo-stream-toast';
-    toast.dataset.turboStreamToastDelayValue = '4000';
-
-    const wrapper = document.createElement('div');
-    wrapper.className = 'd-flex';
-
-    const body = document.createElement('div');
-    body.className = 'toast-body';
-    body.textContent = message;
-
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'btn-close btn-close-white me-2 m-auto';
-    close.dataset.bsDismiss = 'toast';
-    // The translated label comes from the caller's Stimulus value (forms.close) - base.html.twig's container stays as it is
-    close.setAttribute('aria-label', closeLabel);
-
-    wrapper.append(body, close);
-    toast.append(wrapper);
-    container.append(toast);
 }
 
 /**

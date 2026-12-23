@@ -37,7 +37,6 @@
 @import 'bootstrap/scss/progress';
 @import 'bootstrap/scss/list-group';
 @import 'bootstrap/scss/close';
-@import 'bootstrap/scss/toasts';
 @import 'bootstrap/scss/modal';
 @import 'bootstrap/scss/spinners';
 @import 'bootstrap/scss/placeholders';
@@ -51,6 +50,8 @@
 
 // Our own icon set (docs/design-system/icons.md)
 @import 'own-icons';
+// The one floating message of the site
+@import 'floating-message';
 
 // User custom styles
 @import 'user';
@@ -2010,24 +2011,6 @@ $live-dot-red: #e0262d;
 @keyframes live-dot-ring {
     0% { opacity: 1; transform: scale(1); }
     70%, 100% { opacity: 0; transform: scale(2.5); }
-}
-
-.toast-body {
-    color: #fff !important;
-    font-weight: bold;
-}
-
-.toast-container {
-    top: calc(var(--header-height) + 3px);
-    right: 0;
-
-    @media (max-width: 767px) {
-        top: auto;
-        bottom: 15px;
-        left: 50%;
-        right: auto;
-        transform: translateX(-50%);
-    }
 }
 
 .shadow-primary {

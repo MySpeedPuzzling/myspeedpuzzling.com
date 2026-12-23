@@ -17,8 +17,8 @@ registerHooks({
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }
 
-        if (specifier === './reactions_controller.js') {
-            return stub('export const showToast = (message, type) => globalThis.messages.push(`${type}: ${message}`);');
+        if (specifier === '../floating_message.js') {
+            return stub('export const say = (message, type = "success") => globalThis.messages.push(`${type}: ${message}`);');
         }
 
         // The shell's bridge library: what is sent to it is kept, "save" is answered with `shellSays`, at once or when the test says so

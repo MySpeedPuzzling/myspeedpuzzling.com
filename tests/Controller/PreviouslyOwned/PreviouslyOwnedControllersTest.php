@@ -201,7 +201,7 @@ final class PreviouslyOwnedControllersTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringStartsWith('text/vnd.turbo-stream.html', (string) $this->browser->getResponse()->headers->get('Content-Type'));
         $stream = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('text-bg-warning', $stream);
+        self::assertStringContainsString('floating-message is-trouble', $stream);
         self::assertStringContainsString('target="toast-container"', $stream);
         self::assertStringNotContainsString('previously-owned-list', $stream);
         self::assertSame(1, $this->entries());

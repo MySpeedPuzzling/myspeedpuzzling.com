@@ -66,7 +66,7 @@ final class AddPuzzleToCollectionControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('text-bg-warning', $content);
+        self::assertStringContainsString('floating-message is-trouble', $content);
         self::assertStringNotContainsString('target="recap-collection-cta"', $content);
     }
 }

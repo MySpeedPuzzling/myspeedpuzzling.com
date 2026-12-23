@@ -38,7 +38,7 @@ refused).
 - **Solved** is a link: "Solved 3×" jumps to the own times (`#my-times`, else the times), "Not solved" opens the add form.
   The number is the XP one (`countPlayerSolvesOfPuzzle()`), read once for both; a result that waits for its check says
   "Solved" without a number.
-- **Wishlist** and **Collection** change at one tap, with "Undo" in the message for 5 seconds. A form each, sent as it is;
+- **Wishlist** and **Collection** change at one tap, with "Undo" in the message for 10 seconds. A form each, sent as it is;
   `puzzle_toggles_controller.js` draws the new state at once, ignores a second tap on the way and turns back with a message
   when it failed.
 - **Sell or lend** opens a menu with the items of the ⋯ menu; without a membership the members' dialog.

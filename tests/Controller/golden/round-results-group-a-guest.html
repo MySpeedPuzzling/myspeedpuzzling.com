@@ -1146,8 +1146,19 @@
     </div>
 </div>
 
-        <!-- Toast Container -->
-        <div id="toast-container" class="toast-container position-fixed p-3" data-toast-target="container" style="z-index: 1060;"></div>
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart"></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+    <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-info" data-kind="info" data-toast-target="message">
+    <i class="floating-message-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-trouble" data-kind="trouble" role="alert" data-toast-target="message">
+    <i class="floating-message-icon bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+</template>
 
         <!-- Dynamic Modal (Turbo-powered) -->
         <div id="dynamic-modal-container"

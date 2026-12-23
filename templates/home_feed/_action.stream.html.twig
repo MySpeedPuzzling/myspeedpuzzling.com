@@ -8,7 +8,7 @@
     </turbo-stream>
 {% endif %}
 {% if toast|default(null) is not null %}
-    <turbo-stream action="append" target="hf-toasts">
+    <turbo-stream action="append" target="toast-container">
         <template>{{ include('home_feed/_toast.html.twig') }}</template>
     </turbo-stream>
 {% endif %}

@@ -71,7 +71,7 @@ body:has(.collection-selecting) .live-event-pill {
     left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    z-index: 1035; // above the comparison launcher and sticky header, below modals (1050) and toasts (1060)
+    z-index: 1035; // above the comparison launcher and sticky header, below modals (1050) and the floating message
     width: max-content;
     max-width: calc(100% - 24px);
     padding: 0.5rem 0.75rem;

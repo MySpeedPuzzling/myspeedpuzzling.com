@@ -57,11 +57,7 @@
         {% if not can_add %}
             {# A lapsed member keeps their custom collections and can still remove people - adding is for members #}
             <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.members_only'|trans }}</p>
-            <div>
-                <button type="button" class="btn btn-outline-primary collection-sharing-target" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                    <i class="ci-locked me-1" aria-hidden="true"></i>{{ 'membership.members_exclusive_short'|trans }}
-                </button>
-            </div>
+            <div>{{ include('members_only/_tag.html.twig', {button: true, testid: 'collection-sharing-locked'}, with_context = false) }}</div>
         {% elseif limit_reached %}
             <p class="fs-sm mb-0" data-testid="collection-sharing-limit">{{ 'collection_sharing.limit_reached'|trans({'%limit%': limit}) }}</p>
         {% else %}

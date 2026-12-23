@@ -8230,7 +8230,7 @@ puzzle_picker:
         sign_in_to_solve: "Se connecter pour commencer"
         detail: "Détail du puzzle"
         prediction: "Votre prédiction :"
-        prediction_locked: "Votre prédiction de temps – réservée aux membres"
+        prediction_locked: "Votre prédiction de temps"
         prediction_unavailable: "Pas encore de prédiction – pas assez de données pour ce nombre de pièces."
         prediction_beats_record: "vous pourriez battre votre record de %delta%"
         prediction_slower_than_best: "%delta% plus lent que votre meilleur temps"
@@ -13472,7 +13472,6 @@ insights:
             locked: "{0}Les surprises se comptent dès que vous avez des résultats avec prédiction. Les membres voient lesquelles.|{1}1 surprise sur cette période. Les membres voient laquelle.|]1,Inf[%count% surprises sur cette période. Les membres voient lesquelles."
     tiles:
         not_enough: "Pas encore assez de résultats"
-        members: "Membres"
         speed:
             label: "Vitesse face à la médiane"
             faster: "[0,1]plus rapide · %count% résultat|]1,Inf[plus rapide · %count% résultats"
@@ -24284,7 +24283,6 @@ series_manage:
 settings:
     title: "Réglages"
     more_about: "En savoir plus : %setting%"
-    members: "Membres"
     save_failed: "Impossible d'enregistrer, tout est revenu comme avant. Veuillez réessayer."
     saved_flash: "Enregistré."
     moved_flash: "Ce réglage a une nouvelle place : ici. Rien n'a été modifié, veuillez le régler à nouveau."

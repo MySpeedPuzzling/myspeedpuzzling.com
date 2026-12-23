@@ -33,16 +33,7 @@
                         {{ 'comparison_similar.roll'|trans }}
                     </button>
                 {% else %}
-                    <button
-                        type="button"
-                        class="btn btn-outline-secondary cmp-similar-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#membersExclusiveModal"
-                        data-testid="comparison-similar-locked"
-                    >
-                        <i class="ci-locked" aria-hidden="true"></i>
-                        {{ 'membership.members_exclusive_button'|trans }}
-                    </button>
+                    {{ include('members_only/_tag.html.twig', {button: true, testid: 'comparison-similar-locked'}, with_context = false) }}
                 {% endif %}
             </div>
         {% else %}

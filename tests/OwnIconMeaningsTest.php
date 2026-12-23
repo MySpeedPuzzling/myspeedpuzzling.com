@@ -204,6 +204,14 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => "{{ hub_row(path('karma_explainer'), 'bi-heart', 'karma') }}",
         ];
 
+        yield 'The flame is the streak and is drawn by our own set' => [
+            'glyph' => '~\b(?:bi|ci)-(?:fire|flame)\b~',
+            'words' => null,
+            'allowed' => [],
+            'instead' => "own_icon('streak')",
+            'old' => '<i class="bi bi-fire text-danger"></i>',
+        ];
+
         yield 'Two bubbles are messages between players, one bubble a comment or a question - no bubble glyph' => [
             'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
             'words' => null,

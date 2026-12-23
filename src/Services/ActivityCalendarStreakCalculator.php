@@ -68,6 +68,7 @@ readonly final class ActivityCalendarStreakCalculator
                 longest: $longest,
                 currentStreakDates: $lastRun,
                 longestStreakDates: $longestStreakDates,
+                puzzledToday: $lastDay === $now->format('Y-m-d'),
             );
         }
 

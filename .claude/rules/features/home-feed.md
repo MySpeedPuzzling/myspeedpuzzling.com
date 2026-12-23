@@ -8,6 +8,7 @@ paths:
   - "src/Value/FeedC*"
   - "src/Value/FeedE*"
   - "src/Value/FeedF*"
+  - "src/Value/FeedM*"
   - "src/Value/FeedP*"
   - "src/Value/FeedQ*"
   - "src/Value/FeedW*"

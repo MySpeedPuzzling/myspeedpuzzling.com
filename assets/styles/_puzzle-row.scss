@@ -1,0 +1,253 @@
+// A puzzle in a list, "Facts with icons" (docs/features/puzzle-search-filters.md "A puzzle in a list"): the picture with small white discs
+// (the place in a chart, the viewer's tick or heart, the difficulty), the name, "500 pieces · Brand" and one line of
+// facts. puzzle/_row_picture, _row_mark and _row_facts are its parts; a list's own template keeps its wrapper and menu.
+
+$puzzle-row-soft: #5b6478;
+$puzzle-row-coral-ink: #c7393b;
+$puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900, .22);
+
+.puzzle-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    column-gap: .875rem;
+    align-items: center;
+    padding: .75rem 0;
+    border-bottom: 1px solid $gray-300;
+
+    // The filter's "average" yellow is too light for a thin icon on the white disc
+    --diff-average: #a88f00;
+
+    .diff-corner {
+        right: -6px;
+        bottom: -6px;
+        box-shadow: $puzzle-row-disc-shadow;
+    }
+}
+
+// One width whatever the picture's shape - the names start on one line; the discs sit on the corners of this box. Tall
+// enough for two discs above each other beside a panorama
+.puzzle-row-picture {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 84px;
+    min-height: 42px;
+
+    > a {
+        display: flex;
+    }
+
+    // A shadow of the box, not a filter over the picture: a library holds over a thousand of them
+    .puzzle-row-image-box {
+        border-radius: 8px;
+        box-shadow: 0 3px 6px rgba($gray-900, .22);
+    }
+}
+
+.puzzle-row-disc,
+.puzzle-row-place {
+    position: absolute;
+    top: -6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $white;
+}
+
+.puzzle-row-disc {
+    right: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    box-shadow: $puzzle-row-disc-shadow;
+    color: $primary;
+    font-size: .8125rem;
+}
+
+.puzzle-row-place {
+    left: -6px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 .3125rem;
+    border-radius: 50rem;
+    box-shadow: 0 1px 4px rgba($gray-900, .2);
+    color: $gray-900;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: $font-weight-medium;
+    line-height: 1;
+}
+
+// The ⋯ comes last in the page and stands on the name's line
+.puzzle-row-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+
+    > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    > .puzzle-row-name {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    > .puzzle-row-menu {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
+.puzzle-row-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: $gray-900;
+    font-size: 1rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+        color: $gray-900;
+        text-decoration: underline;
+    }
+}
+
+// The whole row opens the puzzle: the name's link lies over it, the row's other links and its menu stay above
+.popular-row .puzzle-row-name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.puzzle-row-meta {
+    margin-top: .1rem;
+    color: $puzzle-row-soft;
+    font-size: .8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.puzzle-row-pieces {
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+}
+
+// One line on the narrowest phone for the usual facts; more of them wrap, none is cut
+.puzzle-row-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .1rem .75rem;
+    margin-top: .3rem;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.5;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.puzzle-row-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    .own-icon {
+        color: $puzzle-row-soft;
+        font-size: 1rem;
+        line-height: 1;
+    }
+}
+
+.puzzle-row-fact-mine {
+    color: $puzzle-row-coral-ink;
+    font-weight: $font-weight-medium;
+
+    .own-icon {
+        color: $primary;
+    }
+}
+
+// The viewer's statuses (turbo streams replace them). Solved and Wishlist are the disc on the picture; a puzzle both
+// solved and wished for has the tick there, so its Wishlist pill stays. Nothing is drawn while no pill shows.
+.puzzle-row-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-top: .125rem;
+
+    .badge {
+        margin-top: 2px !important;
+        padding: .1875rem .4375rem;
+        font-size: .6875rem;
+        font-weight: $font-weight-medium;
+    }
+
+    .badge[data-status="solved"],
+    .badge[data-status="wishlist"] {
+        display: none;
+    }
+
+    .badge[data-status="solved"] ~ .badge[data-status="wishlist"] {
+        display: inline-block;
+    }
+
+    &:not(:has(.badge:not([data-status="solved"], [data-status="wishlist"]))):not(:has([data-status="solved"] ~ [data-status="wishlist"])) {
+        display: none;
+    }
+}
+
+.puzzle-row-menu {
+    position: relative;
+    z-index: 2;
+
+    // The open menu above every other row's button
+    &:has(> .dropdown-menu.show) {
+        z-index: $zindex-dropdown;
+    }
+}
+
+// A quiet ⋯ on the first line of the name in a 44 px target (48 in the Android app)
+.puzzle-row-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -.75rem -.75rem -.75rem 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $gray-600;
+    font-size: 1rem;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: inset 0 0 0 .2rem rgba($primary, .25);
+    }
+
+    &.puzzle-row-menu-button-android {
+        width: 48px;
+        height: 48px;
+        margin: -.875rem -.875rem -.875rem 0;
+    }
+}

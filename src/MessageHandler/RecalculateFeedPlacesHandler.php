@@ -15,17 +15,17 @@ use SpeedPuzzling\Web\Value\FeedWeight;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * `rank`, `of` and `puzzle_record` of one UTC day's finish rows, still "as of" each result's `tracked_at`, through the
+ * `rank`, `of`, `puzzle_record` and `record_previous` of one UTC day's finish rows, still "as of" each result's `tracked_at`, through the
  * writer's own FeedFactsCalculator - and the weight that follows from them. Every other fact stays as it was written.
  * Idempotent: an unchanged row is not written.
  *
  * A genuine bulk operation (the CLAUDE.md exception, like ReweighFeedEventsHandler): well over a thousand rows a day,
- * three keys of a JSON column each - not loaded as entities.
+ * four keys of a JSON column each - not loaded as entities.
  */
 #[AsMessageHandler]
 readonly final class RecalculateFeedPlacesHandler
 {
-    private const array PLACE_KEYS = ['rank' => true, 'of' => true, 'puzzle_record' => true];
+    private const array PLACE_KEYS = ['rank' => true, 'of' => true, 'puzzle_record' => true, 'record_previous' => true];
 
     public function __construct(
         private Connection $database,
@@ -74,7 +74,7 @@ readonly final class RecalculateFeedPlacesHandler
 
             $changed += (int) $this->database->executeStatement(
                 "UPDATE feed_event
-                SET facts = (facts - 'rank' - 'of' - 'puzzle_record') || CAST(:place AS JSONB), weight = :weight
+                SET facts = (facts - 'rank' - 'of' - 'puzzle_record' - 'record_previous') || CAST(:place AS JSONB), weight = :weight
                 WHERE id = :id",
                 ['place' => Json::encode((object) $place), 'weight' => $weight, 'id' => $row['id']],
             );

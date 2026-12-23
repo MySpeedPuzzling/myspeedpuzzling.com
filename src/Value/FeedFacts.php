@@ -17,6 +17,8 @@ readonly final class FeedFacts
         public null|int $rank = null,
         public null|int $of = null,
         public bool $puzzleRecord = false,
+        // The record it beat (the actor's own earlier one included) - only with $puzzleRecord, written since 2026-12-23
+        public null|int $recordPrevious = null,
         // Personal best on the piece count: the solo time it beat
         public null|int $pbPrevious = null,
         // Beat the actor's own earlier solo time on this puzzle
@@ -53,6 +55,7 @@ readonly final class FeedFacts
             rank: $int('rank'),
             of: $int('of'),
             puzzleRecord: $bool('puzzle_record'),
+            recordPrevious: $int('record_previous'),
             pbPrevious: $int('pb_previous'),
             ownBestPrevious: $int('own_best_previous'),
             prevBestSeconds: $int('prev_best_seconds'),
@@ -77,6 +80,7 @@ readonly final class FeedFacts
             'rank' => $this->rank,
             'of' => $this->of,
             'puzzle_record' => $this->puzzleRecord,
+            'record_previous' => $this->recordPrevious,
             'pb_previous' => $this->pbPrevious,
             'own_best_previous' => $this->ownBestPrevious,
             'prev_best_seconds' => $this->prevBestSeconds,

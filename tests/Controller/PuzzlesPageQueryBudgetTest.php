@@ -37,7 +37,7 @@ final class PuzzlesPageQueryBudgetTest extends WebTestCase
         // its first rows in every window), the picked window and the strips together
         yield 'this week' => ['/en/puzzle', 2];
         yield 'this month' => ['/en/puzzle?period=month', 2];
-        // The most-solved list itself is cached (initial_puzzles_v7) - guarded with the week and the strips
+        // The most-solved list itself is cached (initial_puzzles_v8) - guarded with the week and the strips
         yield 'all time' => ['/en/puzzle?period=all-time', 2];
     }
 

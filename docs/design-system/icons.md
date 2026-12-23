@@ -26,7 +26,7 @@ report, warning, the plain tick and arrows).
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as
   `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
 - A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is
-  `line` until the player has puzzled today, then `on`.
+  `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
 - An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
   then checks them without rendering the page.
 - "On" is only for the first group below; the others were drawn to be `off` or `line`, and some lose a detail in red.
@@ -145,7 +145,7 @@ an icon that has one.
 | `bell` | notifications |
 | `edit` | edit |
 | `plusc` | add |
-| `out` | sign out |
+| `out` | sign out (read from the drawing, the design has no label for it) |
 
 ## Draw a new one
 
@@ -165,13 +165,14 @@ Measured on 100 rows with 6 icons each (2026-12-23). One icon is 302 to 744 byte
 | **inline SVG** | 298 kB | 7.5 kB | 5.7 kB |
 | `<symbol>` sprite in the page, the 6 used | 109 kB | 6.4 kB | 5.4 kB |
 | `<symbol>` sprite in the page, all 75 | 133 kB | 10.7 kB | 9.4 kB |
+| sprite as its own file, all 75 | 124 kB + 26 kB file | 5.8 kB + 4.5 kB file | 4.7 kB + 4.5 kB file |
 
-So an icon costs about 5 bytes over the line. A sprite would save at most 1 kB, need ids, be missing in a Turbo Frame or stream that
-arrives alone, and as a file of its own appear a moment after the page. Chrome also lays the inline page out no slower
-(18 to 19 ms against 21 to 25 ms).
+Production sends HTML with Brotli, so an icon costs about 3 bytes over the line (5 with gzip). A sprite file would save 1 kB on a page
+once it is cached, but its icons appear a moment after the page; a sprite in the page is missing in a Turbo Frame or stream that arrives
+alone, and needs ids. Chrome also lays the inline page out no slower (18 to 19 ms against 21 to 25 ms).
 
 ## Where the drawings come from
 
 `puzzle` is Lucide's `puzzle` as it is (ISC). The others were drawn for us on Lucide's grid and in its manner, some after its idea of the
-same thing (the scales, for example). A comparison with every path of lucide-static 1.88.0 found no other copied drawing. The
-licence note is `assets/icons/lucide/LICENSE.txt`.
+same thing (the scales, for example). A comparison of the numbers with every path of lucide-static 1.88.0 found no other verbatim copy; it cannot
+recognise a redrawn one, so the licence note covers the whole set: `assets/icons/lucide/LICENSE.txt`.

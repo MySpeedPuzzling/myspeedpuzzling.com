@@ -99,10 +99,12 @@ final class OrganizationDetailController extends AbstractController
         );
 
         // Its collections the viewer may see (organization-collections.md O12): no statement for a guest or an
-        // organization without any; the team sees every one
+        // organization without any; the team and a collection's librarian see an empty one too - nobody else has anything to
+        // see there
+        $isCollectionTeam = $organization->collections !== [] && $this->collectionAccess->isTeam($organization->id);
         $collections = array_values(array_filter(
             $organization->collections,
-            fn (OrganizationCollectionLink $collection): bool => $this->collectionAccess->canView(
+            fn (OrganizationCollectionLink $collection): bool => ($collection->puzzleCount > 0 || $this->collectionAccess->looksAfter($collection->id, $organization->id)) && $this->collectionAccess->canView(
                 $collection->holderId,
                 $collection->id,
                 $collection->visibility,
@@ -114,7 +116,7 @@ final class OrganizationDetailController extends AbstractController
         return $this->render('organization_detail.html.twig', [
             'organization' => $organization,
             'collections' => $collections,
-            'is_collection_team' => $organization->collections !== [] && $this->collectionAccess->isTeam($organization->id),
+            'is_collection_team' => $isCollectionTeam,
             'page' => $page,
             'can_manage' => $canManage,
             'manage' => new ManageRef(ManageRef::KIND_ORGANIZATION, $organization->id, $organization->name),

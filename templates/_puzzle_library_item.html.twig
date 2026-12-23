@@ -31,8 +31,9 @@
     - puzzle_insights: map puzzle id => PuzzleListInsight (difficulty tier + solve count, see
       ResolvePuzzleListInsights). Absent on turbo-stream re-renders: the item then shows neither.
     - insights_with_difficulty: whether the viewer may see tiers (active membership)
-    - team_lends / asks_club: the Organization of an organization's collection, for its team (lend, return) / for anybody else
-      signed in (ask the club) - organization_collection/_card_actions.html.twig
+    - team_lends / asks_club: the Organization of an organization's collection, for its team and librarians (lend, return) / for
+      anybody else signed in (ask the club), with club_loans (puzzle id => ClubLoan, for whoever lends) / club_lent (puzzle ids
+      lent out) - the card's last row, organization_collection/_card_loan.html.twig
     - in_box: its box is complete in this collection and shown as one card in front of it (collections/_box_card.html.twig)
     - estimates: null|PersonalEstimates - the viewer's personal time estimates, one line per item (collections, wishlist,
       unsolved; docs/features/insights/estimates.md)
@@ -49,6 +50,11 @@
 
 {# Determine puzzle statuses from centralized UserPuzzleStatuses #}
 {% set isLent = item.puzzleId in puzzle_statuses.lent %}
+{# On an organization's collection: the club's loans, never the holder's own lists (organization-collections.md O13) #}
+{% set club_lends = team_lends|default(null) is not null %}
+{% set club_asks = asks_club|default(null) is not null %}
+{% set club_loan = club_lends ? (club_loans[item.puzzleId] ?? null) : null %}
+{% if club_loan is not null %}{% set isLent = true %}{% endif %}
 {% set isBorrowed = item.puzzleId in puzzle_statuses.borrowed %}
 {% set isForSaleSwap = item.puzzleId in puzzle_statuses.sellSwap %}
 {# On the own page also a wish of a Wishlist collection - whoever looks at somebody else's is not told of it #}
@@ -127,11 +133,11 @@
      data-manufacturer="{{ item.manufacturerName ?? '' }}"
      {# The collection page's own filters and sorts (collection_filter_controller.js, docs/features/collections/home-collection/README.md
         "Owner tools"): solved is the VIEWER's own (the owner's on their page, a signed-in visitor's on somebody else's,
-        none for a guest), lent only on the owner's page; name and brand folded for a plain comparison #}
+        none for a guest), lent on the owner's page and for everybody signed in on an organization's; name and brand folded for a plain comparison #}
      {% if page_context == 'collection' and item.collectionItemId is defined %}
      {% set solved_statuses = isOwnProfile ? puzzle_statuses : viewer_puzzle_statuses|default(null) %}
      {% if solved_statuses is not null %}data-solved="{{ solved_statuses.isSolved(item.puzzleId) ? 1 : 0 }}"{% endif %}
-     {% if isOwnProfile %}data-lent="{{ isLent ? 1 : 0 }}"{% endif %}
+     {% if isOwnProfile or club_lends %}data-lent="{{ isLent ? 1 : 0 }}"{% elseif club_asks %}data-lent="{{ item.puzzleId in club_lent ? 1 : 0 }}"{% endif %}
      {% if owner_solved|default(null) is not null %}data-owner-solved="{{ owner_solved[item.puzzleId] is defined ? 1 : 0 }}"{% endif %}
      data-added="{{ item.addedAt|date('Y-m-d\\TH:i:s') }}"
      data-name="{{ item.puzzleName|search_fold }}"
@@ -195,7 +201,7 @@
                         {% if show_insights %}
                             {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
                             <span class="d-inline-flex align-items-center gap-1">
-                                {{ difficulty_icon(insight.difficultyTier ?? null, not with_difficulty) }}
+                                {% if with_difficulty %}{{ difficulty_icon(insight.difficultyTier ?? null) }}{% endif %}
                                 <small class="fw-bold">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
                             </span>
                         {% else %}
@@ -491,9 +497,6 @@
                             {% if removes_here %}
                                 {{ include('shared_collection/_remove_button.html.twig', {collection_id: currentCollectionId, item: item, counts_copies: list_type is null or list_type.countsAsOwned}, with_context = false) }}
                             {% endif %}
-                            {% if team_lends|default(null) is not null or asks_club|default(null) is not null %}
-                                {{ include('organization_collection/_card_actions.html.twig', {item: item, puzzle_statuses: puzzle_statuses, collection_id: currentCollectionId, team_lends: team_lends|default(null), asks_club: asks_club|default(null), club_lent: club_lent|default([])}, with_context = false) }}
-                            {% endif %}
                         </div>
                     {% endif %}
                 </div>
@@ -513,7 +516,7 @@
 
                 {# Universal status badges - shown in all contexts except their native context #}
                 {# Lent badge: show everywhere except lend-borrow-lent page #}
-                {% if isLent and page_context != 'lend-borrow-lent' %}
+                {% if isLent and page_context != 'lend-borrow-lent' and not club_lends %}
                     <div class="mt-1">
                         <span class="badge bg-purple">
                             <i class="bi bi-box-arrow-up-right me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': puzzle_statuses.lentToNames[item.puzzleId] ?? ''}) }}
@@ -561,5 +564,8 @@
                 {% endif %}
             </div>
         </div>
+        {% if club_lends or club_asks %}
+            {{ include('organization_collection/_card_loan.html.twig', {puzzle_id: item.puzzleId, puzzle_name: item.puzzleName, collection_id: currentCollectionId, lends: club_lends, loan: club_loan, asks: club_asks, lent_out: club_asks and item.puzzleId in club_lent}, with_context = false) }}
+        {% endif %}
     </div>
 </div>

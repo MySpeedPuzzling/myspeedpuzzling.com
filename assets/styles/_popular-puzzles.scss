@@ -514,17 +514,27 @@ a.popular-event-link:hover .popular-event-name {
 
 // ---- the rows ---------------------------------------------------------------------------------------------------------
 
-// Chart rows (puzzle/_popular_row.html.twig): place + movement | cover | name, "Brand · N pieces", "N puzzlers" + chip
-// | ⋯. Two columns from lg (Bootstrap columns: rows appended by "Show more" keep their places). The cover column is one
-// width, the picture centred in it - the names start on one line whatever the picture's shape.
+// A puzzle in a list (_puzzle-row.scss) with its place in the chart on the picture. Two columns from lg (Bootstrap
+// columns: rows appended by "Show more" keep their places), one below.
 .popular-rows {
     --#{$prefix}gutter-x: 2.5rem;
     --#{$prefix}gutter-y: 0;
 }
 
+@include media-breakpoint-down(lg) {
+    .popular-rows > :last-child .popular-row {
+        border-bottom: 0;
+    }
+}
+
 // Desktop web: the two columns of rows sit in one white card with the soft lift of the event cards (Jan 2026-12-08);
 // the last line of rows needs no hairline under it (the last row, and the one beside it when it opens the line)
 @include media-breakpoint-up(lg) {
+    // Two rows side by side end on one line, whatever the length of their names
+    .popular-row {
+        height: 100%;
+    }
+
     .popular-rows-web {
         margin-right: 0;
         margin-left: 0;
@@ -540,85 +550,7 @@ a.popular-event-link:hover .popular-event-name {
     }
 }
 
-.popular-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1.625rem 80px minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto auto auto auto 1fr;
-    grid-template-areas:
-        "rank cover . menu"
-        "rank cover name menu"
-        "rank cover meta menu"
-        "rank cover figures menu"
-        "rank cover badges menu"
-        "rank cover . menu";
-    column-gap: .75rem;
-    padding: .625rem 0;
-    border-bottom: 1px solid $popular-hairline;
-
-    @media (max-width: 379.98px) {
-        grid-template-columns: 1.5rem 72px minmax(0, 1fr) auto;
-        column-gap: .625rem;
-    }
-}
-
-.popular-row-rank {
-    display: flex;
-    flex-direction: column;
-    grid-area: rank;
-    align-items: center;
-    align-self: center;
-    gap: 2px;
-
-    .lb-move {
-        margin: 0;
-        font-size: .625rem;
-        line-height: 1;
-    }
-}
-
-.popular-row-place {
-    color: $popular-muted;
-    font-size: .8125rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: $font-weight-semibold;
-    line-height: 1;
-}
-
-.popular-row-cover {
-    display: flex;
-    grid-area: cover;
-    align-self: center;
-    justify-self: center;
-}
-
-// The name's link covers the whole row (::after); the chip's link and the menu stay above it
-.popular-row-name {
-    display: -webkit-box;
-    grid-area: name;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    color: $gray-900;
-    font-size: .9375rem;
-    font-weight: $font-weight-medium;
-    line-height: 1.1875rem;
-    text-decoration: none;
-
-    &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-    }
-
-    &:hover,
-    &:focus {
-        color: $gray-900;
-        text-decoration: underline;
-    }
-}
-
+// The brand's link stays above the stretched name link
 .popular-row-brand {
     position: relative;
     z-index: 2;
@@ -631,231 +563,49 @@ a.popular-event-link:hover .popular-event-name {
     }
 }
 
-.popular-row-meta {
-    grid-area: meta;
-    margin-top: 2px;
-    overflow: hidden;
-    color: $popular-muted;
-    font-size: .75rem;
-    line-height: 1rem;
+// Week and month count people: "122 puzzlers" in words, the movement right behind it
+.popular-row-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .375rem;
     white-space: nowrap;
-    text-overflow: ellipsis;
-}
 
-// "N puzzlers", the chip and the viewer's own time wrap onto the next line rather than cut the chip: with a time beside
-// it the event's shortcut was "C…" (tester report 2026-12-09, phones and the web)
-.popular-row-figures {
-    display: flex;
-    flex-wrap: wrap;
-    grid-area: figures;
-    align-items: center;
-    gap: .25rem .5rem;
-    min-width: 0;
-    margin-top: .25rem;
-    font-size: .8125rem;
-    line-height: 1.125rem;
-    white-space: nowrap;
+    .lb-move {
+        margin: 0;
+        font-size: .6875rem;
+    }
 }
 
 .popular-row-players {
-    flex: none;
     color: $gray-900;
     font-weight: $font-weight-semibold;
 }
 
-.popular-row-extra {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .5rem;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
+.popular-row .popular-chip {
+    position: relative;
+    z-index: 2;
 
-    .popular-chip {
-        position: relative;
-        z-index: 2;
-        flex: 0 1 auto;
-
-        // The chip's words only - the icon took a third of a short event name
-        i {
-            display: none;
-        }
+    // The chip's words only - the icon took a third of a short event name
+    i {
+        display: none;
     }
 }
 
-.popular-row-used-at,
-.popular-row-mine {
+// Only where there is room (desktop)
+.popular-row-used-at {
     min-width: 0;
     overflow: hidden;
     color: $popular-muted;
     font-size: .75rem;
+    white-space: nowrap;
     text-overflow: ellipsis;
-}
 
-.popular-row-mine {
-    flex: none;
-}
-
-// A phone's third line is "N puzzlers" + the one chip; "Used at N competitions" only where there is room (desktop)
-.popular-row-used-at {
     @include media-breakpoint-down(lg) {
         display: none;
     }
 }
 
-// The viewer's statuses (turbo streams replace them) - nothing drawn while there are none
-.popular-row-badges {
-    display: flex;
-    flex-wrap: wrap;
-    grid-area: badges;
-    gap: .25rem;
-
-    &:not(:has(.badge)) {
-        display: none;
-    }
-
-    // Quieter and smaller than on the cards - a row stays compact for a signed-in player too
-    .badge {
-        margin-top: 2px !important;
-        padding: .1875rem .4375rem;
-        font-size: .6875rem;
-        font-weight: $font-weight-medium;
-    }
-}
-
-.popular-row-menu {
-    position: relative;
-    z-index: 2;
-    grid-area: menu;
-    align-self: center;
-
-    // The open menu above every other row's button
-    &:has(> .dropdown-menu.show) {
-        z-index: $zindex-dropdown;
-    }
-}
-
-// The ⋯ as a small outlined button, like the actions menu of the puzzle cards (Jan 2026-12-08); a 44 px target around it
-.popular-row-menu-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: $primary;
-    font-size: 1.125rem;
-
-    > .bi {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 28px;
-        border: 1px solid $primary;
-        border-radius: 6px;
-        @include transition(background-color .15s ease, color .15s ease);
-    }
-
-    &:hover > .bi,
-    &[aria-expanded="true"] > .bi {
-        background: $primary;
-        color: $white;
-    }
-
-    &:focus-visible {
-        outline: 0;
-
-        > .bi {
-            box-shadow: 0 0 0 .2rem rgba($primary, .25);
-        }
-    }
-}
-
-// Desktop: the name on one line, "N puzzlers" in its own right column, the chip under the text
-@include media-breakpoint-up(lg) {
-    .popular-row {
-        grid-template-columns: 1.75rem 80px minmax(0, 1fr) auto auto;
-        grid-template-areas:
-            "rank cover . players menu"
-            "rank cover name players menu"
-            "rank cover meta players menu"
-            "rank cover figures players menu"
-            "rank cover badges players menu"
-            "rank cover . players menu";
-        padding: .75rem 0;
-    }
-
-    .popular-row-name {
-        -webkit-line-clamp: 1;
-        font-size: 1rem;
-    }
-
-    .popular-row-meta {
-        font-size: .8125rem;
-    }
-
-    .popular-row-figures {
-        display: contents;
-    }
-
-    .popular-row-players {
-        grid-area: players;
-        align-self: center;
-        font-size: .875rem;
-        text-align: right;
-    }
-
-    .popular-row-extra {
-        grid-area: figures;
-        margin-top: .25rem;
-
-        &:empty {
-            display: none;
-        }
-    }
-
-    .popular-row-place {
-        font-size: .875rem;
-    }
-}
-
-// iOS: App Store chart rows - an inset hairline under the text column only, no line under the place and the cover
-.popular-rows-ios .popular-row {
-    border-bottom: 0;
-
-    &::before {
-        content: '';
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        left: calc(1.625rem + 80px + 1.5rem);
-        border-bottom: .5px solid #c6c6c8;
-
-        @media (max-width: 379.98px) {
-            left: calc(1.5rem + 72px + 1.25rem);
-        }
-    }
-}
-
-// Android: a ⋮ IconButton (48 dp, round), chips with 6 dp corners
-.popular-rows-android {
-    // Material 3 outlined icon button: a round 40 dp outline in a 48 dp target
-    .popular-row-menu-button {
-        width: 48px;
-        height: 48px;
-
-        > .bi {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-        }
-    }
-
-    .popular-chip {
-        border-radius: 6px;
-    }
+// Android: chips with 6 dp corners
+.popular-rows-android .popular-chip {
+    border-radius: 6px;
 }

@@ -34,7 +34,7 @@ Search, filters and their results behave exactly as today. Only the starting vie
 ### Fix round decisions (2026-12-07, after the code review, the secret audit and the browser check)
 
 - **All time on the starting view follows the hard rule too** (the audit proved it listed secret puzzles): its first
-  page (`initial_puzzles_v7`, built by `PopularPuzzles` with `SearchPuzzle` `startingView: true` =
+  page (`initial_puzzles_v8`, built by `PopularPuzzles` with `SearchPuzzle` `startingView: true` =
   `PopularPuzzleVisibility::sqlVisible()`), its "Show more" pages (`puzzle_search_items` with default criteria) and the
   thin-window fallback; the cached ids are re-checked on every render with the same guard as the popular lists. A
   search or a filter keeps the site-wide search rule (`hide_until` only) - out of scope.
@@ -99,13 +99,13 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Trending tiles** (the extra 2): picture bottom-aligned in a row as tall as the tile is wide (names line up), name (2
   lines), brand, the green reason - "N puzzlers · new" (nobody in the 4 weeks before) or "N · usually M a week", M =
   the 4 weeks before / 4 rounded, "usually under 1 a week" below 4 in those weeks (`PopularStripPuzzle::usualWeek()`,
-  `before` in `popular_strips_v3`). Tile width: web 124, iOS 128, Android 132 (M3 carousel corners 28 dp; widened 2026-12-08). Advent days
+  `before` in `popular_strips_v4`). Tile width: web 124, iOS 128, Android 132 (M3 carousel corners 28 dp; widened 2026-12-08). Advent days
   stay separate tiles.
 - **Event cards** (the extra 3): the logo (`logo|thumbnail('puzzle_small')`, 40 px rounded square) or the name's
   initials on a soft coral square (`PopularEvent::initials()`), the name (2 lines), one meta line - Online / Online
   series / Series / "City · 5 Dec" of a one-time event (`events_date('MMMd')`) - up to 3 covers at their own shape
   (64 px, 72 on a desktop), "N puzzlers this week ›"; the whole card opens the event. Logo, location, first day and
-  online ride in `popular_strips_v3` (the secret and draft rules unchanged). iOS: filled cards (#f2f2f7, 16 px corners);
+  online ride in `popular_strips_v4` (the secret and draft rules unchanged). iOS: filled cards (#f2f2f7, 16 px corners);
   Android: outlined, 12 dp corners, round logo.
 - **Heights at 375 px** (preview data, guest): "Popular" at 787 px (was 717 - the strips grew by the reason line and
   the event card's meta + covers), the 10th row ends at 1,723 px (was 2,185); 360 px: 787 / 1,742. Signed in with a
@@ -125,8 +125,23 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Event cards and, on a desktop web page, the Popular list sit on cards with the homepage's soft shadow**; the events
   scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
   outline).
-- **The row's ⋯ is a small outlined button** (coral, like the puzzle cards' actions menu; Android: a round M3 outlined
+- **The row's ⋯ is a small outlined button** (until 2026-12-23, "Facts with icons"; coral, like the puzzle cards' actions menu; Android: a round M3 outlined
   icon button in its 48 dp target). **"Show more" is `btn-outline-primary`**, as in recent activity.
+
+### Facts with icons (Jan 2026-12-23)
+
+The rows took the look every puzzle in a list gets (`docs/features/puzzle-search-filters.md` "A puzzle in a list"). It replaces the row
+described under "Visual direction A" and the outlined ⋯ above; ranking, movement, chips and the ids stay.
+
+- **The place is a small white disc on the picture's top left corner** - no column of its own, the names start further
+  left. Top right the viewer's tick or heart, bottom right the difficulty (members only).
+- **Under the name**: "500 pieces · Brand", then one line of facts. Week and month: the viewer's best solo time or the
+  usual one, "N puzzlers" **in words** (they count people, not solves) with the movement right behind it, the chip.
+  All time: the time and the completed count, "2,127×".
+- **The ⋯ has no border** and stands on the name's line (44 px target; Android ⋮ 48).
+- Lines go from edge to edge of the list on every platform (iOS had them inset to the name). On a computer the rows
+  stay in their one white card, two columns, two rows side by side end on one line.
+- "Used at N competitions" stays on a computer only.
 
 ## Ranking rules (one definition, `PopularPuzzles`)
 
@@ -138,7 +153,7 @@ only compares as a date). About 16 % of a week's results are late entries; they 
   without a player counts as one).
 - Minimum 3 players. Ties: results desc, then puzzle id (stable pages). Keep the top 100 per window.
 - Windows: `week` = 7 days, `month` = 30 days. `all-time` is the most-solved list as before, but on the starting view
-  under the hard rule below (`initial_puzzles_v7`, see "Fix round decisions").
+  under the hard rule below (`initial_puzzles_v8`, see "Fix round decisions").
 - **Thin window fallback:** the default view opens on `week`; if the week has fewer than 10 ranked puzzles (sandbox,
   local DB, tests, a quiet week) it opens on `month`, and below 10 there on `all-time`. The switch shows the window
   actually shown. An explicitly chosen window shows what it has (an empty week says so in one line and offers This month).
@@ -234,10 +249,11 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
 
 ## Caching and performance
 
-- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v3_week`,
-  `popular_puzzles_v3_month` (v3: the previous window's places), `popular_strips_v3` (v3: Trending's baseline, the
-  events' logo, place, day, online), All time's first page `initial_puzzles_v7`, the starting view's count
-  `puzzle_starting_count_v1`), **fully hydrated** (rows, tags, offer
+- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v4_week`,
+  `popular_puzzles_v4_month` (v3: the previous window's places), `popular_strips_v4` (v3: Trending's baseline, the
+  events' logo, place, day, online), All time's first page `initial_puzzles_v8`, the starting view's count
+  `puzzle_starting_count_v1`; the last bump: each puzzle's usual solo time, `PuzzleOverview::$usualTimeSolo`), **fully
+  hydrated** (rows, tags, offer
   counts, difficulty data, chip data) so the warm page costs the same statements as today plus the read-time visibility
   guard (1-2 PK statements). **2 h lifetime, refreshed every 10 min by cron (lily.srv `5-59/10`), a request never
   computes unless the cache is empty** (Jan 2026-12-07: was 30 minutes - a skipped cron run must never make a visitor
@@ -290,7 +306,7 @@ Plan first, then what the build did where it differs. The look of the rows, the 
   defers the component only for query keys other than `period`. **Thin fallback**: the switch marks the window shown
   (`PopularPuzzlesView::$window`), not the one asked for; an explicitly chosen empty window shows one line
   (`popular_puzzles.empty.*`) and a link to the next window. All time = the most-solved rows, the "Total found" line
-  and its own "Show more", under the hard rule (`initial_puzzles_v7`).
+  and its own "Show more", under the hard rule (`initial_puzzles_v8`).
 - 10 rows first; "Show more" appends 20 at a time from the cached top 100 (the existing client-side append through
   `puzzle_search_items`, extended with the period), then a "Browse all puzzles" link (switches to All time).
   **As built:** `puzzle_search_items?period=week|month&offset=N` answers rows from `PopularPuzzles::list()` only while

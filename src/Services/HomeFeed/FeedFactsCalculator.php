@@ -103,6 +103,8 @@ SELECT
     (SELECT COUNT(*) FROM others WHERE others.solver <> me.solver) + 1 AS solvers,
     -- A tie is no record: somebody else at or under this time
     (SELECT COUNT(*) FROM others WHERE others.solver <> me.solver AND others.best <= me.seconds_to_solve) AS at_or_under,
+    -- The best time before this one, the solver's own earlier ones included: the record it beat
+    (SELECT MIN(others.best) FROM others) AS record_before,
     -- The actor's own earlier solo time on this puzzle (opted out or not - it is their own)
     (
         SELECT MIN(p.seconds_to_solve)
@@ -132,7 +134,7 @@ SELECT
 FROM me
 SQL;
 
-        /** @var false|array{seconds_to_solve: null|int|string, puzzling_type: string, first_attempt: bool, unboxed: bool, pieces_count: int|string, at_event: bool, actor_opted_out: bool, rank: int|string, solvers: int|string, at_or_under: int|string, own_previous_best: null|int|string, pieces_previous_best: null|int|string} $row */
+        /** @var false|array{seconds_to_solve: null|int|string, puzzling_type: string, first_attempt: bool, unboxed: bool, pieces_count: int|string, at_event: bool, actor_opted_out: bool, rank: int|string, solvers: int|string, at_or_under: int|string, record_before: null|int|string, own_previous_best: null|int|string, pieces_previous_best: null|int|string} $row */
         $row = $this->database->executeQuery($sql, ['timeId' => $solvingTimeId, 'actorId' => $actorId])->fetchAssociative();
 
         if ($row === false) {
@@ -191,6 +193,20 @@ SQL;
         $ownPrevious = $row['own_previous_best'] !== null ? (int) $row['own_previous_best'] : null;
         $piecesPrevious = $row['pieces_previous_best'] !== null ? (int) $row['pieces_previous_best'] : null;
 
+        // The record this time had to beat. A private player's own earlier time is not in the pool, but still their own
+        $recordBefore = $row['record_before'] !== null ? (int) $row['record_before'] : null;
+
+        if ($solo && $ownPrevious !== null) {
+            $recordBefore = min($recordBefore ?? $ownPrevious, $ownPrevious);
+        }
+
+        // Strictly faster than everybody before, the solver's own earlier time too: equalling the record gives rank 1 but
+        // no record, and neither does the record holder solving it again slower
+        $puzzleRecord = $rank === 1
+            && $of >= FeedWeight::MIN_SOLVERS_RECORD
+            && (int) $row['at_or_under'] === 0
+            && ($recordBefore === null || $seconds < $recordBefore);
+
         $nthResult = null;
         $piecesMilestone = null;
         $nthOfBrand = null;
@@ -231,8 +247,8 @@ SQL;
         $facts = new FeedFacts(
             rank: $rank,
             of: $of,
-            // Strictly faster than everybody else - equalling the record gives rank 1 but no record
-            puzzleRecord: $rank === 1 && $of >= FeedWeight::MIN_SOLVERS_RECORD && (int) $row['at_or_under'] === 0,
+            puzzleRecord: $puzzleRecord,
+            recordPrevious: $puzzleRecord ? $recordBefore : null,
             pbPrevious: $solo && $seconds !== null && $piecesPrevious !== null && $seconds < $piecesPrevious ? $piecesPrevious : null,
             ownBestPrevious: $solo && $seconds !== null && $ownPrevious !== null && $seconds < $ownPrevious ? $ownPrevious : null,
             prevBestSeconds: $solo ? $ownPrevious : null,

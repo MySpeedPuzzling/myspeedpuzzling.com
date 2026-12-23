@@ -22,7 +22,7 @@
             {{ form_start(form, {action: form_action, attr: {'data-turbo-frame': 'modal-frame', novalidate: 'novalidate'}}) }}
                 <div class="modal-header{{ fullscreen ? ' gap-2' }}">
                     {% if fullscreen %}
-                        <button type="button" class="btn-close ms-0 me-1" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
                     {% endif %}
                     <h5 class="modal-title me-auto">{{ editing ? 'gallery.form.edit_title'|trans : 'gallery.form.new_title'|trans }}</h5>
                     {% if fullscreen %}

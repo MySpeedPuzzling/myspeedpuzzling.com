@@ -54,6 +54,12 @@ Jan does not type design commands: pick the step by the size of the change and j
   at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
   nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
 
+## Windows (`assets/styles/_window.scss`, DESIGN.md "The Window Rule")
+- One frame for every Bootstrap window, the shared `modal-frame` included: corners, shadow, title, × and "from the bottom" on
+  phones, for the web and the apps. Values: `$window-*`, `$shadow-window`, `$shadow-sheet`. It is imported before the pages' own
+  styles; only the iPhone app's keyboard rules live elsewhere (`_native-app.scss`). A page adds no corners, shadow or place.
+- `modal-dialog-scrollable` = only the body scrolls; without it the `.modal` scrolls and nothing inside is clipped (pickers' lists).
+
 ## Asking first (`assets/question.js`, `templates/_question.html.twig`)
 - "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`
   (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.

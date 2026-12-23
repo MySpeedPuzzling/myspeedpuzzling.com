@@ -25,7 +25,7 @@ because it is not gated on a component:
 
 | What | Effect on 1.0.0 | Walked on 1.0.0 |
 |---|---|---|
-| `html.native-app` from the server + `_native-app.scss` | tap feedback, no selection on chrome, bottom-sheet modals | no (on the new build only) |
+| `html.native-app` from the server + `_native-app.scss` | tap feedback, no selection on chrome (bottom-sheet modals: `_window.scss`) | no (on the new build only) |
 | the 15-minute reload (`pwa_lifecycle_controller.js`) | a page hidden 15+ min reloads - never with a touched form or a running clock | no |
 | the Mercure reconnect (`mercure_hub_controller.js`) | a closed stream reopens when the page is shown | no |
 | `turbo-cache-control: no-cache` on the live entry layout | no snapshot of that page | no |

@@ -25,6 +25,10 @@ let current = null;
 // The form being sent again by us - its question is answered
 let sure = null;
 
+// The last thing touched was no key. Safari does not focus a clicked button and then takes every focus() of a script for the
+// keyboard's: Cancel would look chosen after a tap (_question.scss)
+let tapped = false;
+
 const isApp = () => window.isNativeApp === true;
 
 /** The question is the title, what comes after it the text. The last "?" - a name in the question
@@ -109,6 +113,7 @@ class Question {
         window.addEventListener('pageshow', (event) => event.persisted && this.end(), { signal });
 
         this.openedAt = Date.now();
+        box.toggleAttribute('data-tapped', tapped);
         box.showModal();
         // Enter answers a harmless question, never one after which something is gone
         this.part(danger ? 'no' : 'yes').focus({ preventScroll: true });
@@ -198,6 +203,8 @@ class Question {
 
         this.wait(false);
         this.part('failed').hidden = false;
+        // Shows that this one is next, after a tap too
+        this.box.removeAttribute('data-tapped');
         this.part('yes').focus({ preventScroll: true });
     }
 
@@ -327,5 +334,10 @@ export function installQuestion(Turbo) {
 
     if (!isApp()) {
         Turbo.config.forms.confirm = confirmForTurbo;
+        window.addEventListener('pointerdown', () => { tapped = true; }, true);
+        window.addEventListener('keydown', () => {
+            tapped = false;
+            document.getElementById('question')?.removeAttribute('data-tapped');
+        }, true);
     }
 }

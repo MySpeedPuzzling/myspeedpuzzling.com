@@ -400,19 +400,16 @@
 // _dynamic-modal.scss) - the field at the top, so the first results fit above the keyboard
 @media (max-width: 575.98px) {
     .stopwatch-puzzle-picker .modal-dialog.stopwatch-sheet-sm-down {
-        width: 100%;
-        max-width: none;
         height: calc(100% - 12px);
         height: calc(100dvh - 12px);
         min-height: 0;
         margin: 12px 0 0;
+        padding-top: 0;
         align-items: stretch;
 
         .modal-content {
             height: 100%;
             max-height: 100%;
-            border: 0;
-            border-radius: 16px 16px 0 0;
         }
 
         .modal-body {

@@ -47,6 +47,7 @@
 // Layout & components
 @import 'reboot';
 @import 'components';
+@import 'window'; // before every page's own, so a window can still say otherwise
 
 // Our own icon set (docs/design-system/icons.md)
 @import 'own-icons';

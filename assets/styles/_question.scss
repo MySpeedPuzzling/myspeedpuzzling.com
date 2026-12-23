@@ -22,7 +22,7 @@
     }
 
     &::backdrop {
-        background: rgba($gray-900, .45);
+        background: rgba($gray-900, $window-dim);
     }
 
     @include media-breakpoint-up(sm) {
@@ -99,6 +99,14 @@
         --#{$prefix}btn-disabled-border-color: transparent;
         --#{$prefix}btn-color: #{$text-soft};
     }
+}
+
+// Opened by a tap: the button with the focus looks as always until a key is pressed (question.js)
+.question[data-tapped] .btn:focus-visible:not(:hover, :active) {
+    color: var(--#{$prefix}btn-color);
+    background-color: var(--#{$prefix}btn-bg);
+    border-color: var(--#{$prefix}btn-border-color);
+    box-shadow: none;
 }
 
 // Nothing jumps or fades while the answer is awaited

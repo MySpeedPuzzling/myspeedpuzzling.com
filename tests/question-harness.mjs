@@ -227,6 +227,19 @@ const scenarios = {
         press(part('no'));
         assert.equal(document.activeElement.id, 'dots');
     },
+    async 'after a tap the button with the focus looks as always, a key brings its focus look back'() {
+        await open();
+        window.dispatchEvent(new window.Event('pointerdown'));
+        await send('delete');
+        assert.equal($('#question').hasAttribute('data-tapped'), true);
+        document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        assert.equal($('#question').hasAttribute('data-tapped'), false);
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        await send('delete');
+        assert.equal($('#question').hasAttribute('data-tapped'), false);
+        press(part('no'));
+    },
     async 'a lost connection is said, and the verb sends once more without asking again'() {
         await open();
         server.down = true;

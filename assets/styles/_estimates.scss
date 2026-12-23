@@ -275,19 +275,6 @@ $est-mint-text: #116b48;
             display: none;
         }
     }
-
-    // A bottom sheet on phones
-    @media (max-width: 575.98px) {
-        .est-sheet__dialog {
-            align-items: flex-end;
-            min-height: 100%;
-            margin: 0;
-        }
-
-        .modal-content {
-            border-radius: 1rem 1rem 0 0;
-        }
-    }
 }
 
 // --- Pair / team estimates (docs/features/pair-team-predictions/README.md) ---------------------------------------------
@@ -696,8 +683,11 @@ $est-mint-text: #116b48;
     &__header {
         position: relative;
         padding: .5rem .75rem 0;
-        border-bottom: 0;
         justify-content: flex-end;
+
+        .btn-close {
+            margin-right: -.75rem;
+        }
     }
 
     &__grabber {

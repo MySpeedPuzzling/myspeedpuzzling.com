@@ -30,8 +30,9 @@
     }
 }
 
-// The outline button under the mouse is filled: the red would be lost there
+// The outline button is filled under the mouse and with the keyboard's focus: the red would be lost there
 .btn-outline-primary:hover .own-icon--on,
+.btn-outline-primary:focus-visible .own-icon--on,
 .btn-outline-primary:active .own-icon--on {
     > svg {
         color: inherit;

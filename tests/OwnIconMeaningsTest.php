@@ -205,9 +205,10 @@ final class OwnIconMeaningsTest extends TestCase
         ];
 
         yield 'The heart is the wishlist and is drawn by our own set' => [
-            'glyph' => '~\b(?:bi|ci)-(?:[a-z]+-)?hearts?\b~',
+            'glyph' => '~\b(?:bi|ci)-[\w-]*heart~',
             'words' => null,
             'allowed' => [
+                'templates/_puzzle_library_item.html.twig' => 'the box with a heart on "It arrived" waits for a decision',
                 'templates/_account_menu_items.html.twig' => self::MENU,
                 'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/native/more.html.twig' => self::MENU,

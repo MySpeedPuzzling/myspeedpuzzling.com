@@ -524,6 +524,11 @@ a.popular-event-link:hover .popular-event-name {
 }
 
 @include media-breakpoint-down(lg) {
+    // One column needs no gap; the two columns' gap is wider than the page's margin, so the page scrolled 4 px sideways
+    .popular-rows {
+        --#{$prefix}gutter-x: 0;
+    }
+
     .popular-rows > :last-child .popular-row {
         border-bottom: 0;
     }

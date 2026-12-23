@@ -70,7 +70,7 @@
                     {#- The artist pages the player looks after (docs/features/artists/README.md "P6") - never on a profile hidden from the viewer #}
                     {%- if not this.isHidden and player.artistPages is not empty %}
                         {% set first_artist_page = player.artistPages|first %}
-                        <span aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages><i class="bi bi-palette me-1" aria-hidden="true"></i>
+                        <span aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') }}
                         {%- if player.artistPages|length == 1 -%}
                             <a class="text-reset" href="{{ path('artist_detail', {slug: first_artist_page.slug}) }}" title="{{ 'artists.header_link_title'|trans({'%name%': first_artist_page.name}) }}">{{ 'artists.header_link'|trans }}</a>
                         {%- else -%}

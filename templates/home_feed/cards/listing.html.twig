@@ -29,7 +29,7 @@
     {{ include('home_feed/_meta.html.twig', {
         pieces: row.piecesCount,
         brand: row.brandName,
-        items: [{icon: 'bi-shop', text: ('home_feed.card.listing.' ~ row.listingType)|trans}, {icon: 'bi-box-seam', text: ('sell_swap_list.condition.' ~ row.condition)|trans}],
+        items: [{icon: 'offer', text: ('home_feed.card.listing.' ~ row.listingType)|trans}, {icon: 'condition', text: ('sell_swap_list.condition.' ~ row.condition)|trans}],
     }) }}
     {% if row.onWishlist %}
         <p class="hf-facts"><span class="result-fact result-fact-win">{{ own_icon('wish', 'on', 'bi') }}<span>{{ 'home_feed.card.listing.on_wishlist'|trans }}</span></span></p>

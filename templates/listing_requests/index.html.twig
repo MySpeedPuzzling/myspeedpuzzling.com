@@ -24,7 +24,7 @@
 
         {% if requests is empty %}
             <div class="text-center text-muted py-5">
-                <i class="bi bi-shop fs-1"></i>
+                {{ own_icon('offer', 'line', 'bi fs-1') }}
                 <p class="mt-2 mb-3">{{ (tab == 'received' ? 'listing_request.list.empty_received' : 'listing_request.list.empty_sent')|trans }}</p>
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('marketplace') }}">{{ 'listing_request.list.go_to_marketplace'|trans }}</a>
             </div>

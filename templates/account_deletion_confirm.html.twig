@@ -54,13 +54,13 @@
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="card card-body py-2 px-3 text-center h-100">
-                            <div class="h4 mb-0"><i class="bi bi-collection me-1"></i>{{ summary.collectionPuzzlesCount|plain_number }}</div>
+                            <div class="h4 mb-0">{{ own_icon('list', 'line', 'bi me-1') }}{{ summary.collectionPuzzlesCount|plain_number }}</div>
                             <div class="fs-sm text-muted">{{ 'account_deletion.confirm.summary_collections'|trans }}</div>
                         </div>
                     </div>
                 </div>
                 {% if summary.hiddenResultsCount > 0 %}
-                    <p class="fs-sm text-muted mt-n2 mb-4"><i class="bi bi-eye-slash me-1"></i>{{ 'hidden_results.account_deletion'|trans({'%count%': summary.hiddenResultsCount}) }}</p>
+                    <p class="fs-sm text-muted mt-n2 mb-4">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'hidden_results.account_deletion'|trans({'%count%': summary.hiddenResultsCount}) }}</p>
                 {% endif %}
             {% endif %}
 

@@ -25,7 +25,7 @@
     {% if active_tab == 'ignored' %}
         {% if ignored_conversations is empty %}
             <div class="text-center py-5 text-muted">
-                <i class="bi bi-eye-slash fs-1 d-block mb-3"></i>
+                {{ own_icon('hidden', 'line', 'bi fs-1 d-block mb-3') }}
                 <p>{{ 'messaging.no_ignored_conversations'|trans }}</p>
             </div>
         {% else %}

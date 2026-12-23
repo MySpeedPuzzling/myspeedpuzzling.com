@@ -30,7 +30,7 @@
     {%- set icon = pair|default(false) ? 'pair' : 'team' -%}{%- set words = label|default('') -%}
 {%- elseif kind == 'photos' -%}
     {#- The camera and its number; screen readers get the sentence -#}
-    {%- set icon = 'bi-camera' -%}{%- set words = count -%}
+    {%- set icon = 'photo' -%}{%- set words = count -%}
     {%- set hidden_words = 'result_photos.leaderboard.photos'|trans({'%count%': count}) -%}
 {%- elseif kind == 'verification' -%}
     {#- "Needs verification" - a check waiting, never an accusation (docs/features/suspicious-times.md) -#}

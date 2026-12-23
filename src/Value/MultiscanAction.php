@@ -56,7 +56,7 @@ enum MultiscanAction: string
     public function icon(): string
     {
         return match ($this) {
-            self::AddToLibrary => 'bi-collection',
+            self::AddToLibrary => 'list',
             self::MoveToCollection => 'bi-arrow-left-right',
             self::RemoveFromCollection => 'bi-folder-minus',
             self::AddToWishlist => 'wish',

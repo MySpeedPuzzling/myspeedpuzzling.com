@@ -13,7 +13,7 @@
                 {% set list_url = collection.collectionId|default(null) is not null ? path('collection_detail', {collectionId: collection.collectionId}) : path('wish_list_detail', {playerId: collection.playerId}) %}
                 <a href="{{ path('marketplace_puzzle', {puzzleId: item.puzzleId, return: list_url, return_title: collection.name}) }}"
                    class="badge rounded-pill bg-danger text-white text-decoration-none">
-                    <i class="bi bi-shop me-1"></i>{{ 'wishlist_availability.offers'|trans({'%count%': offers.offers}) }}
+                    {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'wishlist_availability.offers'|trans({'%count%': offers.offers}) }}
                 </a>
                 {% if offers.shipsToViewer is not null %}
                     {% if offers.shipsToViewer > 0 %}

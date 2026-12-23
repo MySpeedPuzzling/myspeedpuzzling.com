@@ -64,7 +64,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', icon: 'bi bi-collection', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', icon: 'list', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add') }}?mode=collection">{{ 'onboarding.guide.library.button_add'|trans }}</a>
@@ -148,7 +148,7 @@
                 {% for tile in progress_tiles|merge([
                     {key: 'picker', title: 'puzzle_picker.title'|trans, icon: 'bi bi-shuffle', url: path('puzzle_picker')},
                     {key: 'events', title: 'menu.events'|trans, icon: 'event', url: path('events')},
-                    {key: 'marketplace', title: 'Marketplace', icon: 'bi bi-shop', url: path('marketplace')},
+                    {key: 'marketplace', title: 'Marketplace', icon: 'offer', url: path('marketplace')},
                     {key: 'membership', title: 'menu.membership'|trans, icon: 'gem', url: path('membership')},
                     {key: 'faq', title: 'menu.faq'|trans, icon: 'bi bi-patch-question', url: path('faq')},
                 ])|filter(tile => tile.key != 'membership' or sells_membership()) %}

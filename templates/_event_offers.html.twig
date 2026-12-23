@@ -61,7 +61,7 @@
 
         <section class="event-offers-card{{ just_joined ? ' event-offers-card-highlighted' }}" aria-labelledby="event-offers-title" data-testid="event-offers">
             <div class="event-offers-card-main">
-                <span class="event-offers-card-icon" aria-hidden="true"><i class="bi bi-bag"></i></span>
+                <span class="event-offers-card-icon" aria-hidden="true">{{ own_icon('offer', 'line', 'bi') }}</span>
                 <div class="event-offers-card-content">
                     <h2 class="event-offers-card-title" id="event-offers-title">
                         {%- if just_joined -%}
@@ -110,7 +110,7 @@
     {% elseif seller %}
         <section class="event-offers-card event-offers-card-empty" aria-labelledby="event-offers-title" data-testid="event-offers">
             <div class="event-offers-card-main">
-                <span class="event-offers-card-icon" aria-hidden="true"><i class="bi bi-bag"></i></span>
+                <span class="event-offers-card-icon" aria-hidden="true">{{ own_icon('offer', 'line', 'bi') }}</span>
                 <div class="event-offers-card-content">
                     <h2 class="event-offers-card-title" id="event-offers-title">{{ 'marketplace_events.card.title_seller_empty'|trans }}</h2>
                     <p class="event-offers-card-text">{{ 'marketplace_events.card.body_seller_empty'|trans }}</p>

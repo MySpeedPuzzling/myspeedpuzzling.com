@@ -27,7 +27,7 @@
         <h2 class="h6 mb-2">{{ 'unlisted_puzzles.remove.what'|trans }}</h2>
         <ul class="list-unstyled mb-2">
             <li class="d-flex justify-content-between gap-2 py-1"><span>{{ own_icon('time', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.remove.results'|trans }}</span><strong>{{ results|format_number }}</strong></li>
-            <li class="d-flex justify-content-between gap-2 py-1"><span><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.remove.marks'|trans }}</span><strong>{{ marks|format_number }}</strong></li>
+            <li class="d-flex justify-content-between gap-2 py-1"><span>{{ own_icon('box', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.remove.marks'|trans }}</span><strong>{{ marks|format_number }}</strong></li>
         </ul>
         <p class="fs-sm text-muted mb-0">{{ 'unlisted_puzzles.remove.hint'|trans }}</p>
         {% if real > 0 %}

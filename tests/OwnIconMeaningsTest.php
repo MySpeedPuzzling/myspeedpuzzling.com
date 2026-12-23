@@ -307,6 +307,127 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',
         ];
 
+        yield 'A collection is the pile of our own set - no bookmark (reserved)' => [
+            'glyph' => '~\bbi-(?:collection\b|bookmark-(?:plus|dash|check-fill))~',
+            'words' => null,
+            'allowed' => [
+                'templates/puzzle_add.html.twig' => self::ADD_FORM,
+                'templates/collections/_form_fields.html.twig' => 'the picture a player picks for a collection',
+                'templates/site_search/_results.html.twig' => 'a series: choices to be drawn',
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+            ],
+            'instead' => "own_icon('list')",
+            'old' => '<i class="bi bi-bookmark-plus me-1"></i>',
+        ];
+
+        yield 'The shop is an offer, the marketplace' => [
+            'glyph' => '~\b(?:bi|ci)-(?:shop|tag|bag)\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'templates/marketplace/_offer_facts.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/seating/' => self::ORGANISER,
+                'assets/participants_sheet/' => self::ORGANISER,
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/admin/' => 'administration',
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/marketplace/event_offers_picker.html.twig' => 'bringing a puzzle to an event: choices to be drawn',
+                'templates/messaging/_conversation_bring_to_event.html.twig' => 'bringing a puzzle to an event: choices to be drawn',
+                'templates/result_picture/editor.html.twig' => 'the label under a picture',
+                'templates/online_venue/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('offer'), own_icon('brand')",
+            'old' => '<i class="bi bi-shop me-2"></i>',
+        ];
+
+        yield 'The bookmark is a reserved offer' => [
+            'glyph' => '~\bbi-bookmark~',
+            'words' => '~reserv~i',
+            'allowed' => [
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+            ],
+            'instead' => "own_icon('saved')",
+            'old' => '<i class="bi bi-bookmark-check"></i> {{ \'sell_swap_list.mark_reserved.button\'|trans }}',
+        ];
+
+        yield 'The box is your copy' => [
+            'glyph' => '~\bbi-box-seam\b~',
+            'words' => '~your_copy|owned|my_box~i',
+            'allowed' => [],
+            'instead' => "own_icon('box')",
+            'old' => '<i class="bi bi-box-seam"></i> {{ \'your_copy.title\'|trans }}',
+        ];
+
+        yield 'A photo is the camera of our own set' => [
+            'glyph' => '~\bbi-camera(?:-fill)?(?![-\w])~',
+            'words' => null,
+            'allowed' => [
+                'templates/result_photos/_form_row.html.twig' => 'the photo field changes with the form',
+                'templates/sell-swap/_listing_photos_badge.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/compete/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('photo')",
+            'old' => '<i class="bi bi-camera"></i>',
+        ];
+
+        yield 'An artist is the palette of our own set' => [
+            'glyph' => '~\bbi-palette\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/gift_membership.html.twig' => 'the colours of a voucher, no artist',
+                'templates/modals/announcements/_gift_voucher.html.twig' => 'the colours of a voucher, no artist',
+                'templates/_admin_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('artist')",
+            'old' => '<i class="bi bi-palette"></i>',
+        ];
+
+        yield 'A brand is the tag' => [
+            'glyph' => '~\bci-view-grid\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/oauth2/consent.html.twig' => 'the rights an outside app asks for, one list of glyphs',
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('brand')",
+            'old' => '<i class="ci-view-grid"></i>',
+        ];
+
+        yield 'Hidden is the crossed eye of our own set' => [
+            'glyph' => '~\bbi-eye-slash\b~',
+            'words' => null,
+            'allowed' => [
+                'assets/displays/' => self::ORGANISER,
+                'assets/controllers/password_toggle_controller.js' => 'shows and hides a password, a control',
+                'assets/controllers/results_desk_controller.js' => self::ORGANISER,
+                'templates/data_import/sheet.html.twig' => 'a column that is not imported',
+                'templates/unlisted_puzzles/' => 'a puzzle kept for its owner alone: choices to be drawn',
+                'templates/admin/' => 'administration',
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/competitor_page/' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/event_parts/' => self::ORGANISER,
+                'templates/league/' => self::ORGANISER,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/league_ranking/' => self::ORGANISER,
+                'templates/manage_competition_registration.html.twig' => self::ORGANISER,
+                'templates/manage_page_sections.html.twig' => self::ORGANISER,
+                'templates/manage_round_puzzles.html.twig' => self::ORGANISER,
+                'templates/manage_round_stopwatch.html.twig' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/organizer/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('hidden')",
+            'old' => '<i class="bi bi-eye-slash"></i>',
+        ];
+
         yield 'Two bubbles are messages between players, one bubble a comment or a question - no bubble glyph' => [
             'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
             'words' => null,

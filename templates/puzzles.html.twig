@@ -26,10 +26,10 @@
                 <i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'puzzle_picker.menu_label'|trans }}
             </a>
             <a href="{{ path('puzzle_brands') }}" class="btn btn-xs btn-outline-secondary">
-                <i class="ci-view-grid me-1" aria-hidden="true"></i>{{ 'puzzle_search.links.brands'|trans }}
+                {{ own_icon('brand', 'line', 'bi me-1') }}{{ 'puzzle_search.links.brands'|trans }}
             </a>
             <a href="{{ path('artists') }}" class="btn btn-xs btn-outline-secondary">
-                <i class="bi bi-palette me-1" aria-hidden="true"></i>{{ 'puzzle_search.links.artists'|trans }}
+                {{ own_icon('artist', 'line', 'bi me-1') }}{{ 'puzzle_search.links.artists'|trans }}
             </a>
         </div>
     </div>

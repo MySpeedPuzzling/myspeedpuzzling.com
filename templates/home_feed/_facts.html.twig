@@ -45,7 +45,7 @@
     {%- set parts = parts|merge([{icon: 'bi-flag', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|format_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.nthOfBrand is not null and row.brandName is not null -%}
-    {%- set parts = parts|merge([{icon: 'bi-collection', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
+    {%- set parts = parts|merge([{icon: 'brand', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
 {%- endif -%}
 {#- A new puzzler's first result is the "New" tag after the name (cards/finish.html.twig), not a fact -#}
 {%- if viewer_seconds|default(null) is not null -%}

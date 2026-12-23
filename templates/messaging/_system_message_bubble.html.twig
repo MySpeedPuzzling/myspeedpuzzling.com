@@ -8,7 +8,7 @@
            class="btn btn-outline-primary btn-sm mt-2"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            <i class="bi bi-bookmark-plus me-1"></i> {{ 'collections.add_to_collection'|trans }}
+            {{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.add_to_collection'|trans }}
         </a>
     {% endif %}
     {% if rating_info is defined and rating_info is not null and message.systemTranslationKey in ['messaging.system.listing_sold_to_you', 'messaging.system.listing_sold_to_this_puzzler'] %}

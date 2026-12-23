@@ -4,7 +4,7 @@
 #}
 {% if photos is not null and photos.hasAnything %}
     <div class="card card-body shadow-sm p-3 mb-3" id="photos" data-testid="import-photos" data-to-bring="{{ photos.toBring }}" data-added="{{ photos.added }}" data-failed="{{ photos.failed }}" data-working="{{ photos.isWorking ? 'true' : 'false' }}">
-        <p class="fw-semibold mb-1"><i class="bi bi-camera me-2" aria-hidden="true"></i>{{ 'data_import.photos.title'|trans }}</p>
+        <p class="fw-semibold mb-1">{{ own_icon('photo', 'line', 'bi me-2') }}{{ 'data_import.photos.title'|trans }}</p>
         {% if photos.added > 0 %}
             <p class="mb-1" data-testid="import-photos-added"><i class="bi bi-check-lg text-success me-1" aria-hidden="true"></i>{{ 'data_import.photos.added'|trans({'%count%': photos.added, '%number%': photos.added|format_number}) }}</p>
         {% endif %}

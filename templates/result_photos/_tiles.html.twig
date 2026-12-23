@@ -75,7 +75,7 @@
                             </span>
                         {%- endif -%}
                         {%- if result.hiddenFromProfile -%}
-                            <span class="rp-tile-hidden" data-testid="result-photos-hidden"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'result_photos.profile_hide.hidden_badge'|trans }}</span>
+                            <span class="rp-tile-hidden" data-testid="result-photos-hidden">{{ own_icon('hidden', 'line', 'bi') }} {{ 'result_photos.profile_hide.hidden_badge'|trans }}</span>
                         {%- endif -%}
                         {#- The last square a wide screen's line holds says how many more and opens "See all" (a phone scrolls on) -#}
                         {%- if more_at -%}
@@ -88,7 +88,7 @@
                             <form class="rp-tile-hide-form" method="post" action="{{ path(result.hiddenFromProfile ? 'profile_result_photos_show' : 'profile_result_photos_hide', {resultId: result.timeId}) }}" data-turbo-action="replace">
                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResultPhotos\\AbstractProfileHiddenResultPhotosController::CSRF_TOKEN_ID')) }}">
                                 <input type="hidden" name="return" value="{{ return_url }}">
-                                <button type="submit" class="rp-tile-hide" title="{{ hide_label }}" aria-label="{{ hide_label }}" data-testid="{{ result.hiddenFromProfile ? 'result-photos-show-on-profile' : 'result-photos-hide-from-profile' }}"><i class="bi {{ result.hiddenFromProfile ? 'bi-eye' : 'bi-eye-slash' }}" aria-hidden="true"></i></button>
+                                <button type="submit" class="rp-tile-hide" title="{{ hide_label }}" aria-label="{{ hide_label }}" data-testid="{{ result.hiddenFromProfile ? 'result-photos-show-on-profile' : 'result-photos-hide-from-profile' }}">{{ include('_icon_named.html.twig', {name: result.hiddenFromProfile ? 'bi-eye' : 'hidden'}, with_context = false) }}</button>
                             </form>
                         {%- endif -%}
                     </div>

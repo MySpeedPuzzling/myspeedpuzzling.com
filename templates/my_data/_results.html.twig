@@ -113,7 +113,7 @@
                             {% elseif column == 'comment' %}
                                 <td data-column="comment" class="my-data-text"{% if row.editableInPlace %}{{ _self.edit('text', row.editValue('comment')) }}{% endif %}>{{ row.comment }}</td>
                             {% elseif column == 'photo' %}
-                                <td data-column="photo" class="text-center">{% if row.hasPhoto %}<i class="bi bi-image" aria-hidden="true"></i><span class="visually-hidden">{{ 'my_data.cell.ticked'|trans }}</span>{% endif %}</td>
+                                <td data-column="photo" class="text-center">{% if row.hasPhoto %}{{ own_icon('photo', 'line', 'bi') }}<span class="visually-hidden">{{ 'my_data.cell.ticked'|trans }}</span>{% endif %}</td>
                             {% elseif column == 'source' %}
                                 <td data-column="source">{% if row.source is not null %}<span class="badge bg-secondary text-dark fw-normal">{{ ('my_data.source.' ~ row.source.value)|trans }}</span>{% endif %}</td>
                             {% elseif column == 'ppm' %}

@@ -10,7 +10,7 @@
             {% set shipped = wishlist_availability.puzzlesShippedToViewer %}
             <div class="alert alert-light border shadow d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2">
                 <span class="fs-sm">
-                    <i class="bi bi-shop me-1 text-primary"></i>
+                    {{ own_icon('offer', 'line', 'bi me-1 text-primary') }}
                     {{ marketplace_text|default('wishlist_availability.banner.marketplace')|trans({'%count%': wishlist_availability.puzzlesOnMarketplace, '%total%': items|length})|raw }}
                     {% if wishlist_availability.viewerHasCountry %}
                         {{ 'wishlist_availability.banner.shipped'|trans({'%count%': shipped}) }}

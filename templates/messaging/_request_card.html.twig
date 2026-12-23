@@ -23,7 +23,7 @@
 
                     {% if conversation.puzzleName %}
                         <div class="d-flex align-items-center mb-2 p-2 bg-light rounded">
-                            <i class="bi bi-shop text-primary me-2" style="font-size: 0.8rem;" title="{{ 'marketplace.title'|trans }}"></i>
+                            <span class="text-primary me-2" style="font-size: 0.8rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
                             {% if conversation.puzzleImage %}
                                 <img src="{{ conversation.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2" {{ puzzle_image_dimensions(conversation.puzzleImageRatio, 50) }} style="max-width: 50px; max-height: 50px; object-fit: contain;">
                             {% endif %}
@@ -57,7 +57,7 @@
                         </form>
                         <form action="{{ path('ignore_conversation', {conversationId: conversation.conversationId}) }}" method="post">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-eye-slash me-1"></i> {{ 'messaging.ignore'|trans }}
+                                {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
                             </button>
                         </form>
                         <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="btn btn-sm btn-outline-secondary">

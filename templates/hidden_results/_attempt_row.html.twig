@@ -10,7 +10,7 @@
 <div class="{{ separated ? 'border-top pt-2 mt-2' }}" data-testid="my-hidden-attempt" data-hidden-result-id="{{ row.id }}">
     <div class="d-flex flex-wrap align-items-center gap-2">
         <span>
-            <i class="bi bi-eye-slash text-muted me-1" aria-hidden="true"></i>
+            {{ own_icon('hidden', 'line', 'bi text-muted me-1') }}
             {%- if row.kind.value == 'relax' -%}
                 <span>{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
             {%- elseif row.kind.value == 'unfinished' -%}

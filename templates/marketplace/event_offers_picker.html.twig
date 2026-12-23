@@ -41,7 +41,7 @@
             <div class="event-offers-picker-empty">
                 <p class="mb-2">{{ 'marketplace_events.picker.no_listings'|trans }}</p>
                 <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-outline-primary btn-sm">
-                    <i class="bi bi-shop me-1" aria-hidden="true"></i>{{ 'sell_swap_list.title'|trans }}
+                    {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.title'|trans }}
                 </a>
             </div>
 

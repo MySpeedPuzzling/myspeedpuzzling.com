@@ -96,7 +96,7 @@
                 {% endif %}
                 {% if adds_photos %}
                     {# Adds it right here (result_photo_controller.js); without the script the link opens the edit form #}
-                    <a class="btn btn-outline-secondary rp-share__photo" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}" rel="nofollow" data-result-photo-target="button" data-action="result-photo#choose" data-testid="result-photo-add"><i class="bi bi-camera" aria-hidden="true"></i><span data-result-photo-target="label" aria-live="polite">{{ (photo_count > 0 ? 'result_page.photo.more' : 'result_page.add_photo')|trans }}</span></a>
+                    <a class="btn btn-outline-secondary rp-share__photo" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}" rel="nofollow" data-result-photo-target="button" data-action="result-photo#choose" data-testid="result-photo-add">{{ own_icon('photo', 'line', 'bi') }}<span data-result-photo-target="label" aria-live="polite">{{ (photo_count > 0 ? 'result_page.photo.more' : 'result_page.add_photo')|trans }}</span></a>
                     {# The same inputs as the picture editor's (result_picture/editor.html.twig) #}
                     {% if is_web() or (is_android() and native_bridge_component('photo-camera')) %}
                         <button type="button" class="btn btn-outline-secondary rp-share__take" hidden data-result-photo-target="take" data-action="result-photo#take">{{ 'result_photos.take_photo'|trans }}</button>

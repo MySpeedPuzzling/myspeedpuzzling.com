@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
+use SpeedPuzzling\Web\Value\ModerationBrandFilter;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -201,7 +202,7 @@ final class DecidePictureProposalController extends AbstractController
     /**
      * Where the card was - the grid's filter and page, posted along by the card's forms.
      *
-     * @return array{tag: string, source?: string, page?: int}
+     * @return array{tag: string, source?: string, brand?: string, page?: int}
      */
     private static function gridState(Request $request): array
     {
@@ -211,6 +212,12 @@ final class DecidePictureProposalController extends AbstractController
 
         if ($source !== '' && preg_match('/^[a-z_]{1,30}$/', $source) === 1) {
             $state['source'] = $source;
+        }
+
+        $brandId = ModerationBrandFilter::fromValue($request->request->getString('brand'))->brandId;
+
+        if ($brandId !== null) {
+            $state['brand'] = $brandId;
         }
 
         $page = $request->request->getInt('page');

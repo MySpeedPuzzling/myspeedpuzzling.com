@@ -398,7 +398,7 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
 
         $browser->request('GET', '/admin/puzzle-change-requests?tab=outdated');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[href="/admin/puzzle-change-requests/' . $request->id->toString() . '"]');
+        self::assertSelectorExists('a[href^="/admin/puzzle-change-requests/' . $request->id->toString() . '"]');
 
         $browser->request('GET', '/admin/puzzle-change-requests/' . $request->id->toString());
         self::assertResponseIsSuccessful();

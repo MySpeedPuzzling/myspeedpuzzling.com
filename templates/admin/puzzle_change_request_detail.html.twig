@@ -135,6 +135,7 @@
                     <form method="post" action="{{ path('admin_use_proposed_photo_for_box', {id: request.id}) }}" class="alert alert-info small d-flex flex-wrap align-items-center gap-2" data-role="photo-for-box">
                         <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-picture') }}">
                         <input type="hidden" name="box" value="{{ box.boxId }}">
+                        {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
                         <span class="flex-grow-1 text-break"><i class="bi bi-box-seam me-1" aria-hidden="true"></i>This puzzle comes in the box <a href="{{ path('puzzle_box', {boxId: box.boxId}) }}">{{ box.name }}</a>. Does the proposed photo show the whole box?</span>
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Use it for the box</button>
                     </form>
@@ -198,7 +199,7 @@
     </div>
 
 {% if can_escalate %}
-    {{ escalation_ui.modal('notSureModal', path('admin_escalate_change_request', {subjectId: request.id}), request.id, null) }}
+    {{ escalation_ui.modal('notSureModal', path('admin_escalate_change_request', {subjectId: request.id}), request.id, app.request.query.get('return') ? app.request.requestUri : null) }}
 {% endif %}
 
 {# Reject Modal #}
@@ -207,6 +208,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="{{ path('admin_reject_puzzle_change_request', {id: request.id}) }}" method="post">
+                {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
                 <div class="modal-header">
                     <h5 class="modal-title">Reject Change Request</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

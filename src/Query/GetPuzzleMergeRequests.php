@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\ModerationBrandOption;
 use SpeedPuzzling\Web\Results\PuzzleMergeRequestOverview;
+use SpeedPuzzling\Web\Value\ModerationBrandFilter;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
@@ -25,9 +27,11 @@ readonly final class GetPuzzleMergeRequests
     /**
      * @return array{pending: int, approved: int, rejected: int, outdated: int}
      */
-    public function countByStatus(): array
+    public function countByStatus(null|ModerationBrandFilter $filter = null): array
     {
         $noSecretPuzzle = self::sqlNoSecretPuzzle();
+        $parameters = ['now' => $this->clock->now()->format('Y-m-d H:i:s')];
+        $brandCondition = self::brandCondition($filter, $parameters);
         $query = <<<SQL
 SELECT
     COUNT(*) FILTER (WHERE pmr.status = 'pending') as pending,
@@ -36,9 +40,10 @@ SELECT
     COUNT(*) FILTER (WHERE pmr.status = 'outdated') as outdated
 FROM puzzle_merge_request pmr
 WHERE {$noSecretPuzzle}
+    {$brandCondition}
 SQL;
 
-        $row = $this->database->fetchAssociative($query, ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
+        $row = $this->database->fetchAssociative($query, $parameters);
 
         if ($row === false) {
             return ['pending' => 0, 'approved' => 0, 'rejected' => 0, 'outdated' => 0];
@@ -64,9 +69,9 @@ SQL;
     /**
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allPending(null|int $page = null): array
+    public function allPending(null|int $page = null, null|ModerationBrandFilter $filter = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Pending], 'pmr.submitted_at DESC', $page);
+        return $this->byStatus([PuzzleReportStatus::Pending], 'pmr.submitted_at DESC', $page, $filter);
     }
 
     /**
@@ -74,17 +79,17 @@ SQL;
      *
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allApproved(null|int $page = null): array
+    public function allApproved(null|int $page = null, null|ModerationBrandFilter $filter = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Approved, PuzzleReportStatus::Reverted], 'pmr.reviewed_at DESC', $page);
+        return $this->byStatus([PuzzleReportStatus::Approved, PuzzleReportStatus::Reverted], 'pmr.reviewed_at DESC', $page, $filter);
     }
 
     /**
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allRejected(null|int $page = null): array
+    public function allRejected(null|int $page = null, null|ModerationBrandFilter $filter = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Rejected], 'pmr.reviewed_at DESC', $page);
+        return $this->byStatus([PuzzleReportStatus::Rejected], 'pmr.reviewed_at DESC', $page, $filter);
     }
 
     /**
@@ -92,9 +97,86 @@ SQL;
      *
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allOutdated(null|int $page = null): array
+    public function allOutdated(null|int $page = null, null|ModerationBrandFilter $filter = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Outdated], 'pmr.reviewed_at DESC', $page);
+        return $this->byStatus([PuzzleReportStatus::Outdated], 'pmr.reviewed_at DESC', $page, $filter);
+    }
+
+    /**
+     * The brand filter's choices: the brands of the puzzles in the tab's requests, the most requests first, and the
+     * selected one even with none left. A request over two brands counts for both.
+     *
+     * @param non-empty-list<PuzzleReportStatus> $statuses
+     *
+     * @return list<ModerationBrandOption>
+     */
+    public function brands(array $statuses, ModerationBrandFilter $filter): array
+    {
+        $noSecretPuzzle = self::sqlNoSecretPuzzle();
+        $puzzleIds = self::sqlPuzzleIds();
+
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+WITH listed AS (
+    SELECT p.manufacturer_id, COUNT(DISTINCT pmr.id) AS items_count
+    FROM puzzle_merge_request pmr
+    CROSS JOIN LATERAL ({$puzzleIds}) AS request_puzzle (id)
+    JOIN puzzle p ON p.id = request_puzzle.id
+    WHERE pmr.status IN (:statuses)
+        AND {$noSecretPuzzle}
+    GROUP BY p.manufacturer_id
+)
+SELECT m.id AS manufacturer_id, m.name AS manufacturer_name, m.logo AS manufacturer_logo, COALESCE(listed.items_count, 0) AS items_count
+FROM manufacturer m
+LEFT JOIN listed ON listed.manufacturer_id = m.id
+WHERE listed.manufacturer_id IS NOT NULL OR m.id = CAST(:selectedBrandId AS uuid)
+ORDER BY items_count DESC, m.name, m.id
+SQL,
+            [
+                'statuses' => array_map(static fn (PuzzleReportStatus $status): string => $status->value, $statuses),
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+                'selectedBrandId' => $filter->brandId,
+            ],
+            ['statuses' => ArrayParameterType::STRING],
+        );
+
+        return array_map(ModerationBrandOption::fromDatabaseRow(...), $rows);
+    }
+
+    /**
+     * Any puzzle of the request is of the brand: a pending one has no survivor yet, and a merged puzzle is gone.
+     *
+     * @param array<string, mixed> $parameters
+     */
+    private static function brandCondition(null|ModerationBrandFilter $filter, array &$parameters): string
+    {
+        if ($filter === null || $filter->brandId === null) {
+            return '';
+        }
+
+        $parameters['filterBrandId'] = $filter->brandId;
+        $puzzleIds = self::sqlPuzzleIds();
+
+        return <<<SQL
+AND EXISTS (
+        SELECT 1
+        FROM ({$puzzleIds}) AS request_puzzle (id)
+        JOIN puzzle brand_p ON brand_p.id = request_puzzle.id
+        WHERE brand_p.manufacturer_id = :filterBrandId
+    )
+SQL;
+    }
+
+    /**
+     * The ids of every puzzle of the request `pmr`: the reported ones and the one it was merged into.
+     */
+    private static function sqlPuzzleIds(): string
+    {
+        return <<<SQL
+SELECT pmr.source_puzzle_id
+UNION SELECT pmr.survivor_puzzle_id
+UNION SELECT CAST(jsonb_array_elements_text(pmr.reported_duplicate_puzzle_ids::jsonb) AS uuid)
+SQL;
     }
 
     /**
@@ -190,13 +272,14 @@ SQL;
      * @param non-empty-list<PuzzleReportStatus> $statuses
      * @return array<PuzzleMergeRequestOverview>
      */
-    private function byStatus(array $statuses, string $orderBy, null|int $page = null): array
+    private function byStatus(array $statuses, string $orderBy, null|int $page = null, null|ModerationBrandFilter $filter = null): array
     {
         $noSecretPuzzle = self::sqlNoSecretPuzzle();
         $parameters = [
             'statuses' => array_map(static fn (PuzzleReportStatus $status): string => $status->value, $statuses),
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
+        $brandCondition = self::brandCondition($filter, $parameters);
         $limit = '';
 
         if ($page !== null) {
@@ -243,6 +326,7 @@ LEFT JOIN player reporter ON reporter.id = pmr.reporter_id
 LEFT JOIN player reviewer ON reviewer.id = pmr.reviewed_by_id
 WHERE pmr.status IN (:statuses)
     AND {$noSecretPuzzle}
+    {$brandCondition}
 ORDER BY {$orderBy}, pmr.id
 {$limit}
 SQL;

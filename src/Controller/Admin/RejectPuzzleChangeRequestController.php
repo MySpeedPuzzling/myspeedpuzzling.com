@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,7 +54,7 @@ final class RejectPuzzleChangeRequestController extends AbstractController
 
         if ($rejectionReason === '') {
             $this->addFlash('danger', $this->translator->trans('admin.puzzle_change_request.rejection_reason_required'));
-            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id]);
+            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery());
         }
 
         $puzzleId = $this->getPuzzleChangeRequests->puzzleIdOf($id) ?? throw new PuzzleChangeRequestNotFound();
@@ -72,16 +73,16 @@ final class RejectPuzzleChangeRequestController extends AbstractController
             $sentence = $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
             $this->addFlash('warning', $sentence . ' Your rejection was not saved.');
 
-            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         } catch (ModerationItemWithTheTeam $exception) {
             // A moderator passed it to the team ("Not sure") - only an admin decides it now
             $this->addFlash('warning', $exception->getMessage());
 
-            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         }
 
         $this->addFlash('success', $this->translator->trans('admin.puzzle_change_request.rejected'));
 
-        return $this->redirectToRoute('admin_puzzle_change_requests');
+        return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_change_requests'));
     }
 }

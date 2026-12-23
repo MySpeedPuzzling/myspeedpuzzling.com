@@ -11,13 +11,13 @@ moderators.
 
 | Route | What |
 |-------|------|
-| `GET /admin/puzzle-approvals` (`admin_puzzle_approvals`) | Queue of pending puzzles (all unapproved, newest first), 50 per page (`?page=`; a page past the end shows the last). No "approved" tab by design - who approved what lives in `puzzle_moderation_decision` |
+| `GET /admin/puzzle-approvals` (`admin_puzzle_approvals`) | Queue of pending puzzles (all unapproved, newest first), filtered by brand (`?brand=`), 50 per page (`?page=`; a page past the end shows the last). No "approved" tab by design - who approved what lives in `puzzle_moderation_decision` |
 | `GET/POST /admin/puzzle-approvals/{puzzleId}` (`admin_puzzle_approval_detail`) | One puzzle: its data, similar puzzles in the catalogue, the approve form (posts back here - a refused form comes back with what was typed and the dropped photo, 422) |
 | `POST …/{puzzleId}/merge` (`admin_merge_unapproved_puzzle`) | Files a merge request and opens the merge review (CSRF `merge-puzzle-{id}`) |
 | `GET/POST /admin/puzzles/add` (`admin_add_puzzle`) | "Add puzzle": a puzzle for the catalogue and nothing else (below) |
 | `GET/POST /admin/puzzles/{puzzleId}/edit` (`admin_edit_puzzle`) | A moderator's direct edit of any puzzle (below) |
 | `GET /admin/puzzles/{puzzleId}/history` (`admin_puzzle_history`) | The puzzle's history: every decision about it, read only (below) |
-| `GET /admin/puzzle-change-requests?tab=&source=&tag=&page=` (`admin_puzzle_change_requests`) | The change request queue, filtered by who filed it and by tag (below), 50 per page of each tab; the merge request list `admin_puzzle_merge_requests?tab=&page=` likewise. Every moderation list pages with the shared `admin/_pagination.html.twig` (Previous / type a page + Go / Next) |
+| `GET /admin/puzzle-change-requests?tab=&brand=&source=&tag=&page=` (`admin_puzzle_change_requests`) | The change request queue, filtered by brand, who filed it and tag (below), 50 per page of each tab; the merge request list `admin_puzzle_merge_requests?tab=&brand=&page=` likewise. Every moderation list pages with the shared `admin/_pagination.html.twig` (Previous / type a page + Go / Next) |
 | `GET /admin/puzzle-change-requests/pictures` (`admin_puzzle_change_request_pictures`) | The picture review: proposed pictures side by side, one decision per card (below) |
 | `POST /admin/puzzle-change-requests/{id}/picture-decision` (`admin_puzzle_change_request_picture_decision`) | Approve / reject one card of the picture review (CSRF `picture_proposal_decision`) |
 | `POST /admin/puzzles/{puzzleId}/history/{decisionId}/restore-image` (`admin_restore_puzzle_image`) | "Restore this picture" on the history (CSRF `restore_puzzle_image`, below) |
@@ -199,13 +199,24 @@ name stays a name until approved, so a rejected or outdated proposal creates not
 review: <names>"), its own card in the review, applied by the internal API when selected; outdated once the puzzle has
 the proposed artists in that order. Artist merges repoint the stored ids (`ArtistMerger`).
 
-### Filters - who filed it, and tags
+### Filters - brand, who filed it, and tags
 
 The queue filters by `?source=player|internal_api|image_pipeline` (`puzzle_change_request.source`, a row from before the
 column counts as a player's) and by `?tag=` (one of `puzzle_change_request.tags`, e.g. `artwork_crop` - the select offers
 every tag stored), server-side in `GetPuzzleChangeRequests` (`PuzzleChangeRequestFilter`); the status tabs and their
 counts keep the filter, an unknown value switches it off. Rows filed by the image pipeline or the internal API carry a
 badge, the pipeline's confidence and its tags (`admin/_change_request_source_badge.html.twig`, the model version on hover).
+
+**Brand** (`?brand=<manufacturer id>`, `ModerationBrandFilter`, field `admin/_brand_filter.html.twig`) is on all four
+lists: change requests, the picture review, merge requests and new puzzles - moderators work one brand at a time, with
+the brand's website open. The choices are the brands of the open tab with their counts, most first, under the same rules
+as the list (no brand only a secret competition puzzle has); the selected one stays with 0 left. A change request
+counts for the brand its puzzle has now, a merge request for the brand of **any** of its puzzles, new puzzles include
+brands not approved yet.
+
+**A decision comes back to the list as it was filtered**: a row links its review with `?return=` (the list's address with
+filters, tab and page), and approve, reject, "Not sure", a refused decision and the merge started from a new puzzle keep it
+(`ModerationReturn`, checked by `ReturnUrl`; without it the bare list).
 
 ### Picture proposals - the picture review
 
@@ -525,7 +536,7 @@ change request is deleted outright with its reporter (`ON DELETE CASCADE`).
 `ApprovePuzzleMergeRequestHandlerTest`, `tests/Query/GetPuzzleApprovalsTest.php`, and the approve + merge flows as a
 moderator in `tests/Controller/Admin/ModeratorAccessTest.php`. Direct edit + history: `EditPuzzleHandlerTest`,
 `tests/Query/GetPuzzleHistoryTest.php`, `tests/Controller/Admin/EditPuzzleControllerTest.php`; filters + picture review:
-`tests/Controller/Admin/PictureProposalReviewControllerTest.php`; restore: `RestorePuzzleImageHandlerTest`,
+`tests/Controller/Admin/PictureProposalReviewControllerTest.php`; brand filter: `ModerationBrandFilterTest`; restore: `RestorePuzzleImageHandlerTest`,
 `tests/Controller/Admin/RestorePuzzleImageControllerTest.php`; merge review page:
 `PuzzleMergeRequestControllerTest`, its people on more than one puzzle `tests/Services/PuzzleMergeOverlapTest.php`. Outdated requests: `tests/Services/OutdatedPuzzleRequestsTest.php`,
 `tests/Entity/PuzzleChangeRequestTest.php`, `tests/Value/MergeRequestPuzzlesTest.php`,

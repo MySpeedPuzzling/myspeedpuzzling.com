@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\ModerationBrandFilter;
 use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
@@ -36,11 +37,12 @@ final class PuzzleApprovalsController extends AbstractController
     #[IsGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)]
     public function __invoke(Request $request): Response
     {
-        $pendingCount = $this->getPuzzleApprovals->countPending();
+        $filter = ModerationBrandFilter::fromRequest($request);
+        $pendingCount = $this->getPuzzleApprovals->countPending($filter);
         $pages = max(1, (int) ceil($pendingCount / GetPuzzleApprovals::PAGE_SIZE));
         // A page past the end (typed, or the queue got shorter) shows the last one
         $page = min($pages, max(1, $request->query->getInt('page', 1)));
-        $pending = $this->getPuzzleApprovals->pending($page);
+        $pending = $this->getPuzzleApprovals->pending($page, $filter);
         // Passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
         $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::PuzzleApproval, array_map(static fn ($puzzle): string => $puzzle->puzzleId, $pending));
         $pending = WithTheTeamLast::sort($pending, $escalations, static fn ($puzzle): string => $puzzle->puzzleId);
@@ -54,6 +56,8 @@ final class PuzzleApprovalsController extends AbstractController
         return $this->render('admin/puzzle_approvals.html.twig', [
             'page' => $page,
             'pages' => $pages,
+            'filter' => $filter,
+            'brands' => $this->getPuzzleApprovals->brands($filter),
             'pending_count' => $pendingCount,
             'pending' => $pending,
             'escalations' => $escalations,

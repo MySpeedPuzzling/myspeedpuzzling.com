@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -99,7 +100,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
                 $viewer = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
                 $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $viewer->playerId, $isAdmin) . ' Your review was not saved.');
 
-                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
             }
 
             $decision = $changeRequest->status === PuzzleReportStatus::Approved
@@ -129,7 +130,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         if ($locked && $request->isMethod('POST')) {
             $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
 
-            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         }
 
         $restoredPhotos = $this->formPhotoStash->restore($request, $form, $player->playerId);
@@ -152,19 +153,19 @@ final class PuzzleChangeRequestDetailController extends AbstractController
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->addFlash('success', $this->translator->trans('admin.puzzle_change_request.approved'));
 
-                return $this->redirectToRoute('admin_puzzle_change_requests');
+                return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_change_requests'));
             } catch (PuzzleChangeRequestAlreadyReviewed) {
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 // Somebody decided it while this page was open - who, what and when (docs/features/moderation-presence.md)
                 $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::ChangeRequest, $id, $player->playerId, $isAdmin) . ' Your review was not saved.');
 
-                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
             } catch (ModerationItemWithTheTeam $exception) {
                 // Another moderator passed it to the team while this page was open
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->addFlash('warning', $exception->getMessage());
 
-                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
             } catch (PuzzleIsStillSecret) {
                 // A secret competition puzzle is approved, merged and edited only once revealed
                 $form->addError(new FormError($this->translator->trans('competition.reveal.puzzle_still_secret')));

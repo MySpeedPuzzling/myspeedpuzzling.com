@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
+use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -72,6 +73,7 @@ final class PuzzleChangeRequestPicturesController extends AbstractController
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
+            'brands' => $this->getPuzzleChangeRequests->brands(PuzzleReportStatus::Pending, $filter, $isAdmin, onlyWithProposedImage: true),
             'known_tags' => $this->getPuzzleChangeRequests->knownTags(),
         ]);
     }
@@ -85,11 +87,11 @@ final class PuzzleChangeRequestPicturesController extends AbstractController
         $tag = $request->query->get('tag');
 
         if ($tag === self::ANY_TAG) {
-            return new PuzzleChangeRequestFilter($filter->source, null);
+            return new PuzzleChangeRequestFilter($filter->source, null, $filter->brandId);
         }
 
         if ($tag === null || $tag === '') {
-            return new PuzzleChangeRequestFilter($filter->source, self::DEFAULT_TAG);
+            return new PuzzleChangeRequestFilter($filter->source, self::DEFAULT_TAG, $filter->brandId);
         }
 
         return $filter;

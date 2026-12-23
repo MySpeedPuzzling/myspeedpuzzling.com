@@ -521,12 +521,10 @@ $xpl-indigo: #4e54c8;
 .xpl-next-tier {
   max-width: 20rem;
   margin: .75rem auto 0;
+}
 
-  // a <span> like on the shelf, where the cell's flex layout makes it a block - here it has to say so
-  .achievement-progress {
-    display: block;
-    margin: .375rem 0 .125rem;
-  }
+.xpl-next-progress {
+  margin: .375rem 0 .125rem;
 }
 
 .xpl-next-goal {

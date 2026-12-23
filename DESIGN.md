@@ -330,6 +330,8 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
   with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have
   (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
+- **Progress** is one 10px bar with its number beside it in words (`_progress.html.twig`, `docs/design-system/progress.md`):
+  coral when it is about you, grey when it is not. No green or red: "Full" and "done" are words.
 - **Tables:** a small grey head, dividers, no stripes.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.
 - **Motion:** 150-250 ms, only to show a change. The celebration belongs to the moment after a finished puzzle.

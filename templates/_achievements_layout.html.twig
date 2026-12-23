@@ -91,7 +91,7 @@
                         {{ _self.single_cells(shown_singles, player_id, unrevealed_singles|default([])) }}
                         {%- set singles_shown = true -%}
                     {% endif %}
-                    {{ include('_achievement_cell.html.twig', {row: row, personal: personal, player_id: player_id}) }}
+                    {{ include('_achievement_cell.html.twig', {row: row, personal: personal, player_id: player_id, own: own|default(false)}) }}
                 {% endfor %}
                 {% if not singles_shown %}
                     {{ _self.single_cells(shown_singles, player_id, unrevealed_singles|default([])) }}

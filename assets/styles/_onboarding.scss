@@ -78,20 +78,7 @@
 }
 
 .getting-started-bar {
-    display: flex;
     flex-basis: 100%;
-    gap: 3px;
-}
-
-.getting-started-bar-segment {
-    flex: 1;
-    height: 4px;
-    border-radius: 2px;
-    background: $gray-300;
-
-    &.is-done {
-        background: $success;
-    }
 }
 
 .getting-started-steps {

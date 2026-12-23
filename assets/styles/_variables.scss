@@ -61,6 +61,10 @@ $warning-tint:          #fff1e6 !default;
 $success-ink:           #16875a !default;
 $success-tint:          #e7f7f0 !default;
 
+// The one progress bar (docs/design-system/progress.md): its empty part, and the filled part where it is not about you
+$progress-track:        #e3e8ef !default;
+$progress-fill:         #6b768c !default;
+
 // The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
 $edge:                  #cfd7e2 !default;
 

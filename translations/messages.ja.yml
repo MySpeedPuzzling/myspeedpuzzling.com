@@ -2756,7 +2756,6 @@ badges:
             earned: "まだ実績はありません。最初の実績は思っているより近くにあります。"
             all: "まだ実績はありません。"
             rarest: "まだ実績はありません。"
-        progress_label: "%achievement%の%tier%までの進捗"
         rarity: "パズラーの%percent%"
         ap_leaderboard_link: "実績ポイントのリーダーボード"
     shelf:
@@ -11551,7 +11550,7 @@ my_activity:
     pick_puzzle: "次のパズルを選ぶ"
     level: "レベル%level%"
     level_up: "レベル%from% → %to%"
-    level_progress: "次のレベルまでの進捗"
+    level_xp: "%current% / %needed% XP"
     xp_history_link: "XPの内訳をすべて見る"
     achievements_title: "{1}新しい実績1個|[0,Inf[新しい実績%count%個"
     achievements_teaser: "{1}この期間に実績を1個獲得しました。どの実績かは、メンバーになると確認できます。|[0,Inf[この期間に実績を%count%個獲得しました。どの実績かは、メンバーになると確認できます。"

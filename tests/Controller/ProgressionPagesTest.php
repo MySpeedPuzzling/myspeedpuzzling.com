@@ -98,7 +98,7 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.achievement-refs [title]'));
         self::assertSelectorExists('a.btn[href="/en/membership"]');
         self::assertSelectorNotExists('.achievements-summary');
-        self::assertSelectorNotExists('.achievement-progress');
+        self::assertSelectorNotExists('.progress-line');
     }
 
     public function testCatalogueNeverTellsAFreePlayerWhichAchievementsTheyHold(): void
@@ -112,7 +112,7 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.achievements-summary');
         self::assertSelectorNotExists('.badge-art-locked');
-        self::assertSelectorNotExists('.achievement-progress');
+        self::assertSelectorNotExists('.progress-line');
         self::assertStringNotContainsString('Highest tier earned', $crawler->filter('.achievement-refs')->text());
     }
 

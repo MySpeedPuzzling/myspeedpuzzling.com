@@ -78,11 +78,7 @@
             {% if progress %}
                 <div class="xpl-next-tier">
                     <p class="xpl-next-goal">{{ 'badges.shelf.next_goal'|trans({'%tier%': next_tier_name, '%requirement%': (badge.nextRequirementTranslationKey)|trans}) }}</p>
-                    <span class="achievement-progress" role="progressbar"
-                          aria-label="{{ 'badges.catalogue.progress_label'|trans({'%achievement%': name, '%tier%': next_tier_name}) }}"
-                          aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                        <span style="width: {{ progress.percent }}%"></span>
-                    </span>
+                    {{ include('_progress.html.twig', {percent: progress.percent, you: true, class: 'xpl-next-progress'}, with_context = false) }}
                     <span class="xpl-next-numbers">{{ include('_achievement_progress_numbers.html.twig', {progress: progress}) }}</span>
                 </div>
             {% elseif badge.isTopTier %}

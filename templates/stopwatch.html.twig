@@ -215,9 +215,7 @@
                         <span class="stopwatch-milestone-avatar d-none" data-stopwatch-target="milestoneAvatar"></span>
                         <span class="fw-medium" data-stopwatch-target="milestoneLabel"></span>
                     </div>
-                    <div class="progress" style="height: 10px;">
-                        <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" role="progressbar" data-stopwatch-target="milestoneProgress" style="width: 0%;"></div>
-                    </div>
+                    {{ include('_progress.html.twig', {percent: 0, you: true, fill: {'data-stopwatch-target': 'milestoneProgress'}}, with_context = false) }}
                 </div>
             {% endif %}
         {% else %}

@@ -32,7 +32,7 @@
                 {{ include('added_time_recap/_level_icon.html.twig') }}
                 <span class="recap-row-body">
                     <span class="recap-row-title"><span>{{ 'recap_progress.level.title'|trans({'%level%': profile.level}) }}</span></span>
-                    <span class="recap-bar xp-level-band-{{ xp_level_band(profile.level) }}" aria-hidden="true"><span class="recap-bar-fill" style="--from: 0; --to: {{ profile.progressToNext ?? 1 }};"></span></span>
+                    <span class="recap-bar" aria-hidden="true"><span class="recap-bar-fill" style="--from: 0; --to: {{ profile.progressToNext ?? 1 }};"></span></span>
                     <span class="recap-row-sub">{{ 'xp.receipt.counting'|trans }}</span>
                 </span>
             </div>

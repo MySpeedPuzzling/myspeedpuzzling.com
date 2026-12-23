@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\AchievementDrop;
 use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
-use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DigestPeriod;
 use SpeedPuzzling\Web\Value\DigestPeriodLength;
+use SpeedPuzzling\Web\Value\LevelTable;
 
 /**
  * Everything one player did in one digest period - what the activity digest e-mail and the "Your week" page show
@@ -185,6 +186,18 @@ readonly final class PlayerPeriodActivity
     {
         // Pieces without a puzzle: unfinished results only (CountsAsSolve) - still a period with puzzling in it
         return $this->puzzlesCount > 0 || $this->piecesCount > 0;
+    }
+
+    /** XP earned since the level was reached, at the period's end - "120 of 500 XP" (0 at Level 50, nothing follows) */
+    public function xpIntoLevel(): int
+    {
+        return $this->xpToNextLevel === null ? 0 : $this->xpOfLevel() - $this->xpToNextLevel;
+    }
+
+    /** XP the level takes from its start to the next one */
+    public function xpOfLevel(): int
+    {
+        return $this->xpToNextLevel === null ? 0 : LevelTable::xpForLevel($this->levelAfter + 1) - LevelTable::xpForLevel($this->levelAfter);
     }
 
     public function levelledUp(): bool

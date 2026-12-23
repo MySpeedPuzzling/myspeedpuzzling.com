@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The achievements catalogue is public since the launch (no feature flag) - guests, free players and members alike.
@@ -98,8 +99,8 @@ final class BadgesOverviewControllerTest extends WebTestCase
         // 3. the rest by progress, highest first (cells without anything to measure last)
         $progress = [];
         for ($i = 4; $i < AchievementCounts::earnable(); $i++) {
-            $bar = $cells->eq($i)->filter('[role="progressbar"]');
-            $progress[] = $bar->count() > 0 ? (int) $bar->attr('aria-valuenow') : -1;
+            $bar = $cells->eq($i)->filter('.progress-line--you .progress-line__fill');
+            $progress[] = $bar->count() > 0 ? self::percent($bar) : -1;
         }
         $sorted = $progress;
         rsort($sorted);
@@ -125,12 +126,12 @@ final class BadgesOverviewControllerTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $steps->count());
         self::assertLessThanOrEqual(3, $steps->count());
 
-        $percents = $steps->filter('[role="progressbar"]')->each(static fn ($bar): int => (int) $bar->attr('aria-valuenow'));
+        $percents = $steps->filter('.progress-line--you .progress-line__fill')->each(self::percent(...));
         $sorted = $percents;
         rsort($sorted);
         self::assertSame($sorted, $percents);
         // The highest step is the highest progress of the whole shelf
-        $shelf = $crawler->filter('.achievement-shelf [role="progressbar"]')->each(static fn ($bar): int => (int) $bar->attr('aria-valuenow'));
+        $shelf = $crawler->filter('.achievement-shelf .progress-line__fill')->each(self::percent(...));
         self::assertNotSame([], $shelf);
         self::assertSame(max($shelf), $percents[0]);
         // Requirement as text, the AP it brings, the sheet opens on the next tier - the viewer's own
@@ -325,5 +326,10 @@ final class BadgesOverviewControllerTest extends WebTestCase
             'INSERT INTO badge (id, player_id, type, earned_at, tier, revealed_at) VALUES (:id, :playerId, :type, ' . TestClock::SQL_NOW . ', :tier, :revealedAt)',
             ['id' => Uuid::uuid7()->toString(), 'playerId' => $playerId, 'type' => $type, 'tier' => $tier, 'revealedAt' => $revealed ? '2026-10-01 10:00:00' : null],
         );
+    }
+
+    private static function percent(Crawler $bar): int
+    {
+        return (int) preg_replace('/\D.*$/', '', substr((string) $bar->attr('style'), strlen('width: ')));
     }
 }

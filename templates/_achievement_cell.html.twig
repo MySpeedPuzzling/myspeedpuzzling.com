@@ -10,7 +10,8 @@
     on the catalogue it is left out and the sheet shows the viewer's own. The link's accessible name says everything
     the cell shows ("Puzzle Explorer, Gold, tier 3 of 5, 640 of 1,000 toward Platinum", §8.6).
 
-    Inputs: row (AchievementCatalogueRow), personal (bool: the row carries a member's tiers), player_id (null|string)
+    Inputs: row (AchievementCatalogueRow), personal (bool: the row carries a member's tiers), player_id (null|string),
+    own (bool: the page is the viewer's own - the bar is coral, on another member's page grey)
 #}
 {%- set name = row.type.translationKey()|trans -%}
 {%- set progress = row.progress -%}
@@ -109,10 +110,7 @@
                 <span class="achievement-cell-goal" aria-hidden="true">{{ goal }}</span>
                 {% if progress is not null %}
                     {# Static on the shelf: only the closest next steps fill (design-spec §8.6) #}
-                    <span class="achievement-progress" role="progressbar" aria-hidden="true"
-                          aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                        <span style="width: {{ progress.percent }}%"></span>
-                    </span>
+                    {{ include('_progress.html.twig', {percent: progress.percent, you: own, small: true, class: 'achievement-cell-progress'}, with_context = false) }}
                     <span class="achievement-cell-meta achievement-cell-numbers" aria-hidden="true">{{ numbers }}</span>
                 {% endif %}
             {% endif %}

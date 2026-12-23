@@ -2273,7 +2273,6 @@ competition_referees:
       "earned": "Aucun succès pour l'instant. Votre premier est plus proche que vous ne le pensez."
       "all": "Aucun succès pour l'instant."
       "rarest": "Aucun succès pour l'instant."
-    "progress_label": "Progression de %achievement% vers %tier%"
     "rarity": "%percent% des puzzleurs"
     "ap_leaderboard_link": "Classement des points de succès"
   "shelf":
@@ -11555,7 +11554,7 @@ my_activity:
     pick_puzzle: "Choisir mon prochain puzzle"
     level: "Niveau %level%"
     level_up: "Niveau %from% → %to%"
-    level_progress: "Progression vers le niveau suivant"
+    level_xp: "%current% sur %needed% XP"
     xp_history_link: "D'où vient chaque XP"
     achievements_title: "{1}1 nouveau succès|[0,Inf[%count% nouveaux succès"
     achievements_teaser: "{1}Vous avez obtenu un succès sur cette période. Devenez membre pour découvrir lequel.|[0,Inf[Vous avez obtenu %count% succès sur cette période. Devenez membre pour découvrir lesquels."

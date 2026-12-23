@@ -19,7 +19,7 @@
                     {% set first_needed = constant(rating_class ~ '::MINIMUM_FIRST_ATTEMPTS') %}{% set solves_needed = constant(rating_class ~ '::MINIMUM_TOTAL_SOLVES') %}
                     {% set first = rating_progress.first_attempts ?? 0 %}{% set solves = rating_progress.total_solves ?? 0 %}
                     <b>{{ 'result_page.stand.soon'|trans }}</b>
-                    <span class="rp-scale rp-scale--progress" aria-hidden="true"><i style="width: {{ (min(1, first / first_needed) * 50 + min(1, solves / solves_needed) * 50)|round(1) }}%"></i></span>
+                    {{ include('_progress.html.twig', {percent: min(1, first / first_needed) * 50 + min(1, solves / solves_needed) * 50, you: viewer_is_owner, class: 'rp-stand__progress'}, with_context = false) }}
                     <span>{{ 'result_page.stand.rating_progress'|trans({'%first%': first, '%first_needed%': first_needed, '%solves%': solves, '%solves_needed%': solves_needed}) }}</span>
                 {% endif %}
             </span>

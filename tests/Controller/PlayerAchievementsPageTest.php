@@ -149,7 +149,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $streak = $crawler->filter('.achievement-cell a[href^="/en/achievements/streak/info"]');
         self::assertCount(1, $streak);
         self::assertStringContainsString('Bronze', $streak->text());
-        self::assertCount(0, $streak->filter('[role="progressbar"], .achievement-cell-numbers'));
+        self::assertCount(0, $streak->filter('.progress-line, .achievement-cell-numbers'));
         self::assertSame('On Fire, Bronze, tier 1 of 5, Solve puzzles 7 days in a row', $streak->attr('aria-label'));
     }
 
@@ -166,7 +166,8 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $label = (string) $crawler->filter('.achievement-cell a[href^="/en/achievements/puzzles_solved/info"]')->attr('aria-label');
         self::assertStringStartsWith('Puzzle Explorer, Silver, tier 2 of 5, Gold: Solve 500 distinct puzzles', $label);
         self::assertStringContainsString(' toward Gold', $label);
-        self::assertGreaterThan(0, $crawler->filter('.achievement-shelf [role="progressbar"]')->count());
+        self::assertGreaterThan(0, $crawler->filter('.achievement-shelf .progress-line')->count());
+        self::assertCount(0, $crawler->filter('.progress-line--you'), 'Not about the visitor: grey');
         self::assertSelectorNotExists('.achievements-filter');
 
         // The owner: the same, with their filter chips
@@ -174,6 +175,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::MEMBER_PAGE);
         $label = (string) $crawler->filter('.achievement-cell a[href^="/en/achievements/puzzles_solved/info"]')->attr('aria-label');
         self::assertStringStartsWith('Puzzle Explorer, Silver, tier 2 of 5, ', $label);
+        self::assertGreaterThan(0, $crawler->filter('.achievement-shelf .progress-line--you')->count());
         self::assertStringContainsString(' toward Gold', $label);
     }
 

@@ -159,46 +159,6 @@ $msp-teal: #1d6f6b;
     padding: 0 .875rem .875rem;
 }
 
-.msp-qualify-row {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    margin-bottom: .5rem;
-    font-size: .875rem;
-}
-
-.msp-qualify-label {
-    flex: 0 0 9rem;
-    color: #4b566b;
-}
-
-.msp-qualify-bar {
-    flex: 1 1 auto;
-    height: 6px;
-    border-radius: 3px;
-    background: #eef0f4;
-    overflow: hidden;
-
-    > span {
-        display: block;
-        height: 100%;
-        border-radius: 3px;
-        background: $primary;
-
-        &.is-done {
-            background: $success;
-        }
-    }
-}
-
-.msp-qualify-value {
-    flex: 0 0 auto;
-    min-width: 3.25rem;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: #373f50;
-}
-
 // "This week on the ladder"
 .msp-this-week {
     margin-bottom: 1rem;

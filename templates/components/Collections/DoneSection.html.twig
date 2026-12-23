@@ -22,7 +22,7 @@
                     </span>
                     <i class="bi bi-chevron-down collection-done-chevron" aria-hidden="true"></i>
                 </button>
-                <div class="collection-done-bar" aria-hidden="true"><span style="width: {{ (100 * done / all)|round(1) }}%"></span></div>
+                {{ include('_progress.html.twig', {percent: 100 * done / all, you: true, class: 'mt-3'}, with_context = false) }}
 
                 <div class="collapse{{ unfolded ? ' show' }}" id="collection-done-list">
                     <ul class="list-unstyled mb-0 pt-2">

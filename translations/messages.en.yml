@@ -2747,7 +2747,6 @@ badges:
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
             rarest: "No achievements yet."
-        progress_label: "Progress of %achievement% toward %tier%"
         rarity: "%percent% of puzzlers"
         ap_leaderboard_link: "Achievement Points leaderboard"
     shelf:
@@ -11806,7 +11805,7 @@ my_activity:
     pick_puzzle: "Pick my next puzzle"
     level: "Level %level%"
     level_up: "Level %from% → %to%"
-    level_progress: "Progress to the next level"
+    level_xp: "%current% of %needed% XP"
     xp_history_link: "Where every XP came from"
     achievements_title: "{1}1 new achievement|[0,Inf[%count% new achievements"
     achievements_teaser: "{1}You earned an achievement in this period. Become a member to find out which.|[0,Inf[You earned %count% achievements in this period. Become a member to find out which."

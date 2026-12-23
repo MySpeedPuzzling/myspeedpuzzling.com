@@ -66,7 +66,7 @@ const { createSettingsPanel, showsSettings } = await import('../assets/online/se
 const { createLobbyPanel, readyCount, readyUnit, SELF_SETTLE_MS, saysBeeps, shownCount } = await import('../assets/online/lobby_panel.js');
 const { createOptionsPanel, GUARD_ATTRIBUTE: OPTIONS_GUARD, SWIPE_CLOSE_PX } = await import('../assets/online/options_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
-const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus, TOP_LINE } = await import('../assets/online/result_panel.js');
+const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus, TALK_ATTRIBUTE, TALK_EVENT, TOP_LINE } = await import('../assets/online/result_panel.js');
 const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
 const { createMessagesPanel } = await import('../assets/online/messages_panel.js');
 const { openMicLevel, MIC_TEST_MS } = await import('../assets/online/mic_level.js');
@@ -1274,6 +1274,116 @@ const scenarios = {
         cleanup();
     },
 
+    'result: "Join the talk" only once done, past the guards and while the lounge offers the microphone; else "Go to the lounge" alone as before': async () => {
+        const { panel, dialog, setResult, timers, cleanup } = resultWindow();
+        const card = loungeCard();
+        // Just tapped: the page's undo guard (the Finished tap's own click) still runs
+        const tapped = (guardMs) => ({ seconds: 90, limitMs: null, undoLeftMs: 9_000, undoGuardLeftMs: guardMs, caption: 'undo', forPictures: false, pictures: false, decided: false });
+        setResult(tapped(1_200));
+        panel.update({}, { screen: 'finished' });
+        assert.equal(dialog().open, true);
+        const foot = dialog().querySelector('.compete-window__foot');
+        const join = foot.querySelector('.compete-window__join-talk');
+        const go = foot.querySelector('.compete-window__to-lounge');
+        assert.deepEqual([...foot.children], [join, go], '"Join the talk" above "Go to the lounge"');
+        assert.equal(text(join), 'Join the talk');
+        assert.equal(join.querySelector('.bi-mic-fill').getAttribute('aria-hidden'), 'true');
+
+        // The lounge lets them in, the microphone not (yet): the foot exactly as before part F
+        await timers.advance(250);
+        assert.deepEqual([foot.hidden, join.hidden, go.className], [false, true, 'btn btn-primary btn-lg w-100 compete-window__to-lounge']);
+
+        // The lounge offers it - but a tap now could still be the Finished one: the undo guard and the window's own
+        card.setAttribute(TALK_ATTRIBUTE, '1');
+        await timers.advance(250);
+        assert.equal(join.hidden, true, 'never under the undo guard');
+        setResult(tapped(0));
+        await timers.advance(250);
+        assert.equal(timers.now() < OPEN_GUARD_MS, true);
+        assert.equal(join.hidden, true, 'never in the window\'s first moment after it opened by itself');
+        await timers.advance(OPEN_GUARD_MS);
+        assert.equal(join.hidden, false, 'past both guards: shown, while the undo still runs');
+        assert.equal(go.className, 'btn btn-outline-primary btn-lg w-100 compete-window__to-lounge', 'one solid button: "Go to the lounge" second');
+        assert.equal(text(dialog().querySelector('.compete-window__undo')), 'I tapped by mistake (9)', 'the undo untouched');
+
+        // The lounge says no more (Hands only, a table, video down, speaking already): "Go to the lounge" alone again
+        card.setAttribute(TALK_ATTRIBUTE, '');
+        await timers.advance(250);
+        assert.deepEqual([join.hidden, go.className], [true, 'btn btn-primary btn-lg w-100 compete-window__to-lounge']);
+
+        // Not let in (solving again by a partner, taken out): neither, whatever the microphone said last
+        card.setAttribute(TALK_ATTRIBUTE, '1');
+        card.setAttribute('data-lounge-out', 'still_solving');
+        await timers.advance(250);
+        assert.deepEqual([foot.hidden, join.hidden], [true, true]);
+        cleanup();
+
+        // Opened again by "My result" while the page's undo guard runs (a reload right after Done): still not
+        const again = resultWindow();
+        const offered = loungeCard();
+        offered.setAttribute(TALK_ATTRIBUTE, '1');
+        again.setResult({ seconds: 90, limitMs: null, undoLeftMs: 9_500, undoGuardLeftMs: 900, caption: 'undo', forPictures: false, pictures: false, decided: false });
+        again.panel.update({}, { screen: 'after' });
+        again.element.querySelector('.compete-result-entry__open').click();
+        assert.equal(again.dialog().open, true);
+        assert.equal(again.dialog().querySelector('.compete-window__join-talk').hidden, true);
+        again.cleanup();
+
+        // Still solving: no result, no window, nothing to tap
+        const solving = resultWindow();
+        loungeCard().setAttribute(TALK_ATTRIBUTE, '1');
+        solving.panel.update({}, { screen: 'finished' });
+        await solving.timers.advance(OPEN_GUARD_MS + 250);
+        assert.equal(solving.dialog().open, false);
+        solving.cleanup();
+    },
+
+    'result: "Join the talk" asks the lounge for the microphone inside the tap, unlocks the sound and goes to the lounge; "Go to the lounge" asks nothing': async () => {
+        const { panel, dialog, setResult, timers, calls, cleanup } = resultWindow();
+        const card = loungeCard();
+        card.setAttribute(TALK_ATTRIBUTE, '1');
+        const asked = [];
+        card.addEventListener(TALK_EVENT, (event) => asked.push(event.type));
+        let scrolled = 0;
+        card.scrollIntoView = () => scrolled++;
+        const done = (guardMs) => ({ seconds: 90, limitMs: null, undoLeftMs: 0, undoGuardLeftMs: guardMs, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        setResult(done(0));
+        panel.update({}, { screen: 'finished' });
+        const join = () => dialog().querySelector('.compete-window__join-talk');
+
+        // The finger of the Finished tap: its click lands on nothing
+        join().click();
+        assert.deepEqual([asked.length, calls.unlockSound, dialog().open], [0, 0, true]);
+        await timers.advance(OPEN_GUARD_MS);
+        assert.equal(join().hidden, false);
+
+        // The page's guard came back between two ticks (a second Done of a partner's device): the tap does nothing
+        setResult(done(800));
+        join().click();
+        assert.deepEqual([asked.length, dialog().open], [0, true], 'never a microphone for a tap the guard holds');
+        setResult(done(0));
+        await timers.advance(250);
+
+        join().click();
+        assert.deepEqual(asked, [TALK_EVENT], 'the lounge asked once, inside the tap');
+        assert.equal(calls.unlockSound, 1, 'the sound unlocked in the same tap (iOS)');
+        assert.equal(dialog().open, false, 'the window closes');
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+        assert.equal(scrolled, 1, 'and the lounge comes into view');
+
+        // "Go to the lounge" beside it: the lounge, no microphone
+        document.querySelector('.compete-result-entry__open').click();
+        await timers.advance(250);
+        dialog().querySelector('.compete-window__to-lounge').click();
+        assert.deepEqual([asked.length, calls.unlockSound, dialog().open], [1, 1, false]);
+        cleanup();
+
+        // The two names are the lounge's own (lounge_panel.js, a chunk the window does not import)
+        const lounge = readFileSync(new URL('../assets/online/lounge_panel.js', import.meta.url), 'utf8');
+        assert.match(lounge, new RegExp(`export const TALK_ATTRIBUTE = '${escape(TALK_ATTRIBUTE)}';`));
+        assert.match(lounge, new RegExp(`export const TALK_EVENT = '${escape(TALK_EVENT)}';`));
+    },
+
     'result: the window never covers the studio - closed when it comes, not opened by itself, "My result" back after it': async () => {
         const { element, panel, dialog, setResult, setStudio, timers, cleanup } = resultWindow();
         const entry = element.querySelector('.compete-result-entry');
@@ -1776,6 +1886,18 @@ function escape(value) {
 }
 
 // The result window with the board's and the time-lapse's elements beside it, as on the page
+// The lounge panel's card as the window reads it (lounge_panel.js draw()): shown, this person let in
+function loungeCard() {
+    const lounge = mountElement('lounge');
+    const card = document.createElement('section');
+    card.className = 'compete-lounge';
+    card.setAttribute('data-lounge-out', '');
+    card.setAttribute(TALK_ATTRIBUTE, '');
+    lounge.append(card);
+
+    return card;
+}
+
 function resultWindow(attributes = {}, locale = 'en') {
     const timers = fakeTimers();
     const share = createBoardShare();
@@ -1794,12 +1916,13 @@ function resultWindow(attributes = {}, locale = 'en') {
 
     let result = null;
     let studio = null;
-    const calls = { undo: 0 };
+    const calls = { undo: 0, unlockSound: 0 };
     const panel = createResultPanel({ timers, now: timers.now, share });
     const { context } = contextFor(locale, 'result', {
         context: {
             result: () => result,
             undo: () => calls.undo++,
+            unlockSound: () => calls.unlockSound++,
             studio: () => studio,
         },
     });

@@ -270,7 +270,7 @@ changing behaviour; update both when behaviour changes.
   `device()` = `deviceLook()`), `lobby` (board answer's count, 20 s, +1 right after this page's "I'm ready"; lends line, card, stage), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
-  `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
+  `leave-guard` while open; "Join the talk" only by the lounge card's `data-lounge-talk`, never under the undo guard). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
 - **The result to the profile + player cards**: read venue-parts.md §1 "As built: B" first (`AddOnlineResultToProfileHandler`
   decides alone; never answered = on; follows only while `OnlineProfileFingerprint` matches; card = `OnlinePeople::cardFor()`).
 - **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.

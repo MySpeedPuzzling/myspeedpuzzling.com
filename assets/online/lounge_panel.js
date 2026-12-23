@@ -16,6 +16,9 @@
  *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (round_settings.js
  *   `hearTalk`, the one key of the device: in the lounge on unless the device said off - its toggle writes the same key;
  *   while solving lounge_talk_panel.js plays them by the switch, off by default). A host's Mute takes the voice off the list: the microphone closes at the next read.
+ * - **"Join the talk"** in the window after Done (result_panel.js): the card says `data-lounge-talk="1"` while one tap may
+ *   open the microphone (talkReady() - the Microphone button shown, enabled and off), and the window's tap sends
+ *   TALK_EVENT on the card: joinTalk() asks by the same rule again and opens it as the button does - never a `stop`.
  * - **Video down** (video_reach.js: the page's video says it cannot reach the server, or there is no video): the
  *   microphone and the talk say "Video can't be reached" with Try again; the chat works on.
  * - **The chat** is a non-modal `<dialog>` (Android's Back closes `dialog[open]` first): lines as textContent only, at
@@ -85,6 +88,10 @@ export const ANSWER_AGE_MAX_MS = 1000;
 export const CONFIRM_AFTER_MS = ANSWER_AGE_MAX_MS + 500;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
+// "Join the talk" in the window after Done (result_panel.js, which has the same two names - it does not import this chunk):
+// the card says whether one tap may open the microphone now ('1' or ''), and the window asks for it with the event on the card
+export const TALK_ATTRIBUTE = 'data-lounge-talk';
+export const TALK_EVENT = 'compete-lounge:talk';
 
 /**
  * Beside "Get ready" the lounge stands only between two rounds: somebody at the photo consent or the checks of their next
@@ -400,6 +407,8 @@ export function createLoungePanel({
     let hidden = new Set();
     let said = '';
     let busy = false;
+    // "Join the talk" came while a request was on its way (busy): asked again the moment it is over (joinTalk())
+    let talkWanted = false;
     // F2: the view of the cameras, its page, the spotlight (a typed source reference), the tiles' elements by key, the
     // tiles handed to the video, "camera as it was" asked once per mount, the page's state (the puzzle picture)
     let tab = 'everyone';
@@ -507,6 +516,8 @@ export function createLoungePanel({
         };
 
         const card = make('section', 'compete-lounge');
+        // "Join the talk" in the window after Done: inside that tap (the gesture a phone wants for sound and microphone)
+        card.addEventListener(TALK_EVENT, () => joinTalk());
         const title = make('h2', 'compete-lounge__title', context.t('lounge_title'));
         const line = make('p', 'compete-lounge__line');
         line.setAttribute('role', 'status');
@@ -820,11 +831,61 @@ export function createLoungePanel({
 
         askVenue();
         draw();
+        talkAfterBusy();
     };
 
     // The microphone stopped while the page was away a long while (compete_video_runtime.js pageAway()), the voice still
     // open on the server: shown off, and the one tap opens it again - nothing is asked of the server
     const micHeld = () => context.video?.()?.loungeStatus?.()?.micHeld === true;
+
+    // One tap may open this person's microphone now - the Microphone button's own rule: shown (an open lounge they may be
+    // in, with video of theirs today; not Hands only, not in line, not at a table), enabled (the video reachable) and off
+    // (or held: shown off). A request on its way (`busy`) does not count - it is over in a moment and joinTalk() waits
+    const talkReady = () => {
+        const lounge = answer?.lounge ?? null;
+        const view = voiceView(answer);
+        const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
+
+        return inside
+            && (view.state === 'free' || (view.state === 'speaking' && micHeld()))
+            && videoState() === 'ok'
+            && tableOfVideo() === null;
+    };
+
+    // "Join the talk" (the window after Done, TALK_EVENT): the microphone on, never off - asked again by the rule above at
+    // the moment of the tap, nothing when it no longer holds (the person lands in the lounge and sees why)
+    const joinTalk = () => {
+        if (parts === null) {
+            return;
+        }
+
+        if (busy) {
+            talkWanted = true;
+
+            return;
+        }
+
+        talkWanted = false;
+
+        if (!talkReady()) {
+            return;
+        }
+
+        if (voiceView(answer).state === 'speaking') {
+            context.video?.()?.resumeLoungeMicrophone?.();
+            draw();
+
+            return;
+        }
+
+        voice('open');
+    };
+
+    const talkAfterBusy = () => {
+        if (talkWanted && !busy) {
+            joinTalk();
+        }
+    };
     const micPressed = () => {
         if (voiceView(answer).state === 'speaking' && micHeld()) {
             context.video?.()?.resumeLoungeMicrophone?.();
@@ -873,6 +934,7 @@ export function createLoungePanel({
 
         askVenue();
         draw();
+        talkAfterBusy();
     };
 
     const cameraPressed = () => {
@@ -1074,6 +1136,8 @@ export function createLoungePanel({
                 askVenue();
             }
         }
+
+        talkAfterBusy();
     };
 
     // "Block" asks first, in the line itself (the id of the line asking, null = none)
@@ -1332,6 +1396,8 @@ export function createLoungePanel({
         }
 
         const atTable = inside && tableOfVideo() !== null;
+        // "Join the talk" in the result window (result_panel.js) is offered only while the Microphone button would open it
+        parts.card.setAttribute(TALK_ATTRIBUTE, talkReady() ? '1' : '');
         parts.mic.hidden = parts.mic.hidden || atTable;
         parts.hand.hidden = parts.hand.hidden || atTable;
         parts.tabs.hidden = atTable;
@@ -1623,6 +1689,7 @@ export function createLoungePanel({
             last = null;
             said = '';
             busy = false;
+            talkWanted = false;
             tab = 'everyone';
             page = 0;
             spotlight = null;

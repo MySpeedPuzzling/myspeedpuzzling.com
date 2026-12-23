@@ -416,8 +416,8 @@ Full screen on a phone, a wide panel on a computer, as soon as Done was tapped. 
 2. The photo with its controls and the profile switch (part B).
 3. The time-lapse: "Being made, about 4 minutes" → Watch, Download, "Let others watch" (part G).
 4. Live results, the full list.
-5. "Join the talk": opens the lounge and asks for the microphone there. "Go to the lounge" without it. Until part F is in,
-   this row is missing.
+5. "Join the talk": opens the lounge and asks for the microphone there. "Go to the lounge" without it. Built 2026-12-23
+   (§2 "As built: screens", "Window after Done").
 
 It can be closed and opened again ("My result") from the lounge and from the screen after the round. "Keep puzzling" and
 the pieces question at time-up stay as they are.
@@ -663,8 +663,7 @@ controller, listed below.
   caption (late, pictures, verifying). The status comes only from context `result()`, which `paintFinish()` fills
   (`finishCaption()`, `waitsForHost`, `personDecision()`); the window has no rule of its own. Then the time-lapse and
   the live results: the `timelapse_video` and `board` mount elements are **lent** into the window while it is open and
-  go back to their place on close (a comment marker keeps it). One video and one board, never copies. Photo row (B) and
-  "Join the talk" (F) are not built. One guard, `UNDO_GUARD_MS` (1.5 s, compete_flow.js): a control of the window that
+  go back to their place on close (a comment marker keeps it). One video and one board, never copies. One guard, `UNDO_GUARD_MS` (1.5 s, compete_flow.js): a control of the window that
   opened by itself takes no tap for it, and the undo (window, finished screen, practice) is **disabled with its
   seconds** until `undoGuardLeftMs()` is 0 - never a tap that silently does nothing. Close,
   Escape (on the document while it is the topmost open dialog; a late `close` of an earlier window is ignored), the
@@ -678,6 +677,21 @@ controller, listed below.
   closed, never for somebody taken out or banned (or still solving): the lounge card's `data-lounge-out` (the venue
   read's refusal, '' when none) is the one signal. It closes the window and, once the window has closed (the lent parts
   back), brings the lounge into view (same tap guard).
+  **"Join the talk"** (part F, 2026-12-23, an online club's wish of 17 Dec): above "Go to the lounge", solid with a
+  microphone icon ("Go to the lounge" turns outlined under it), only while the lounge card says one tap may open the
+  microphone - `data-lounge-talk="1"`, written by `lounge_panel.js` `talkReady()`, the Microphone button's own rule:
+  inside an open lounge with video of theirs today, not Hands only, not in line, not at a table, the video reachable,
+  the microphone off (or held). A request on its way (`busy`) does not count. Never while a tap could still be the Finished one: hidden while
+  the page's `undoGuardLeftMs()` runs and in the window's first `OPEN_GUARD_MS` after it opened by itself, and the tap
+  checks the guard once more. It shows while the 10 s undo still runs: an undo afterwards takes the voice away on the
+  server (`LoungeSolvingAgain` → `StopSpeaking`, and `countingAmong()` never lists who solves) and on the page (the
+  lounge panel is not on `running`: unmounted, the microphone closes) - it never comes back without a new tap. The tap
+  calls context `unlockSound()` (`voiceUnlock()`: iOS plays nothing a tap did not start), sends `compete-lounge:talk`
+  on the lounge card - the lounge asks again by `talkReady()` and opens the microphone as its button does
+  (`loungeVoice open`, then the venue read, then the browser's microphone; never a `stop`; a tap while a request is on
+  its way is kept and asked right after) - and then goes to the lounge like "Go to the lounge". A browser that refuses
+  the microphone lands in the lounge's usual "microphone refused" line with Try again. Otherwise the foot is exactly
+  what it was. The apps grant the microphone already (iOS `UIController`, Android `RECORD_AUDIO`).
 - **A host's message while the window is open** moves to the bottom of the screen (`compete.scss`,
   `:has(.compete-window[open])`) and the window keeps room under its content - Close and the time at the window's top
   stay free, the notice stays above the window.

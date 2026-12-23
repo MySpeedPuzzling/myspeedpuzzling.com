@@ -213,7 +213,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
 - [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
-- [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
+- [x] The window after Done: "Join the talk" / "Go to the lounge" row (part F, 2026-12-23)
+- [ ] "Join the talk" on real phones: iPhone (Safari + app: the tap unlocks the sound, the microphone prompt in the lounge), Android app
 - [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
 - [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
   Back on Android and the back swipe in the iOS app, 390 px and desktop in light and dark mode

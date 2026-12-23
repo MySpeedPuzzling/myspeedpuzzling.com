@@ -11911,6 +11911,7 @@ compete:
         title: "Votre résultat"
         close: "Fermer"
         to_lounge: "Aller au salon"
+        join_talk: "Rejoindre la discussion"
         place_so_far: "%place%e place pour l'instant"
         place: "%place%e place"
         final: "Définitif"

@@ -167,7 +167,7 @@
                     <section class="compete-screen compete-screen--running" data-advance-step="running" aria-labelledby="advance-clock" hidden>
                         <div class="compete-clock compete-clock--running" id="advance-clock" role="timer" tabindex="-1" data-advance-heading data-advance-field="elapsed">00:00:00</div>
                         <p class="compete-clock-caption" data-advance-field="remaining"></p>
-                        <button type="button" class="compete-finish" data-action="pointerdown->advance-run#finish click->advance-run#finish">
+                        <button type="button" class="compete-finish" data-action="pointerdown->advance-run#pressDone pointercancel->advance-run#cancelDone click->advance-run#finish">
                             <span class="compete-finish-label">{{ 'online_advance.page.done'|trans }}</span>
                             <span class="compete-finish-hint">{{ 'compete.finish.button_hint'|trans }}</span>
                         </button>

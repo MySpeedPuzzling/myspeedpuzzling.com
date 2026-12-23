@@ -8,11 +8,14 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\BookStoreReferralPayout;
 use SpeedPuzzling\Web\Message\RecordExchangeRates;
 use SpeedPuzzling\Web\Message\RecordRevenuePayments;
 use SpeedPuzzling\Web\Message\RecordStripeSubscriptions;
 use SpeedPuzzling\Web\Message\SyncRevenue;
+use SpeedPuzzling\Web\Message\TakeBackStoreReferralPayout;
 use SpeedPuzzling\Web\Query\Revenue\GetRevenueSyncState;
+use SpeedPuzzling\Web\Query\Revenue\GetStoreReferralPayoutWork;
 use SpeedPuzzling\Web\Services\Revenue\CnbExchangeRates;
 use SpeedPuzzling\Web\Services\Revenue\StorePayments;
 use SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader;
@@ -42,6 +45,7 @@ readonly final class SyncRevenueHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private GetStoreReferralPayoutWork $getStoreReferralPayoutWork,
     ) {
     }
 
@@ -52,6 +56,7 @@ readonly final class SyncRevenueHandler
     {
         // Rates found in this run, and whether the bank already failed in it: asked once at most, never per row
         $rates = new \ArrayObject();
+        $startedAt = $this->clock->now();
 
         if ($message->stripe) {
             $this->part('Stripe subscriptions', fn () => $this->syncStripeSubscriptions($message));
@@ -61,6 +66,7 @@ readonly final class SyncRevenueHandler
         if ($message->store) {
             $this->part('exchange rates', fn () => $this->ensureRate($this->today(), 'EUR', $rates));
             $this->part('store payments', fn () => $this->syncStorePayments($rates));
+            $this->part('store referral payouts', fn () => $this->syncStoreReferralPayouts($startedAt));
         }
     }
 
@@ -172,6 +178,21 @@ readonly final class SyncRevenueHandler
 
         foreach (array_chunk($payments, self::BATCH) as $batch) {
             $this->messageBus->dispatch(new RecordRevenuePayments($batch));
+        }
+    }
+
+    /**
+     * The affiliates' share of store payments (docs/features/referral-program.md "Store payments") - each in its own
+     * message, so one that fails holds back neither the ledger nor the others
+     */
+    private function syncStoreReferralPayouts(DateTimeImmutable $startedAt): void
+    {
+        foreach ($this->getStoreReferralPayoutWork->paymentsToShare($startedAt) as $externalId) {
+            $this->messageBus->dispatch(new BookStoreReferralPayout($externalId));
+        }
+
+        foreach ($this->getStoreReferralPayoutWork->paymentsReturned($startedAt) as $externalId) {
+            $this->messageBus->dispatch(new TakeBackStoreReferralPayout($externalId));
         }
     }
 

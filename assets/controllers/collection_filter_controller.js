@@ -47,7 +47,9 @@ export default class extends Controller {
         "priceMin",          // Price min input (sell-swap)
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
-        "noResults"          // No results message
+        "noResults",         // No results message
+        "box"                // A box with every puzzle in the collection, one card in front of its puzzles' own cards, which it
+                             // hides - data-box-puzzles holds their ids, data-name (docs/features/multi-box/README.md)
     ];
 
     static classes = ["hidden"];
@@ -78,6 +80,95 @@ export default class extends Controller {
                 this.sort();
             }
         }
+    }
+
+    itemTargetConnected() {
+        this.boxesMayHaveChanged();
+    }
+
+    itemTargetDisconnected() {
+        this.boxesMayHaveChanged();
+    }
+
+    boxTargetConnected() {
+        this.boxesMayHaveChanged();
+    }
+
+    // Once per batch of changes, before the next paint: a card a stream replaced comes without its place in the box, one it
+    // removed takes the box apart
+    boxesMayHaveChanged() {
+        if (this.boxesQueued) return;
+
+        this.boxesQueued = true;
+        queueMicrotask(() => {
+            this.boxesQueued = false;
+            this.syncBoxes();
+        });
+    }
+
+    syncBoxes() {
+        const boxes = this.boxTargets;
+        if (boxes.length === 0) return;
+
+        const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
+
+        boxes.forEach((box) => {
+            const ids = this.puzzlesOf(box);
+            const members = ids.map((id) => items.get(id)).filter((item) => item !== undefined);
+            const complete = members.length === ids.length;
+            const open = box.classList.contains('is-open');
+
+            members.forEach((item) => {
+                item.classList.toggle('collection-in-box', complete);
+                item.classList.toggle('is-open', complete && open);
+            });
+
+            if (!complete) {
+                box.remove();
+                return;
+            }
+
+            // Lent or returned from a puzzle's own menu: only that card is drawn again
+            const lent = box.querySelector('[data-box-lent]');
+
+            if (lent !== null && members.some((item) => item.dataset.lent !== undefined)) {
+                const count = members.filter((item) => item.dataset.lent === '1').length;
+                lent.hidden = count === 0;
+                lent.querySelector('[data-box-lent-count]').textContent = String(count);
+            }
+        });
+
+        this.element.classList.toggle('collection-boxes-apart', this.boxesApart());
+    }
+
+    puzzlesOf(box) {
+        try {
+            const ids = JSON.parse(box.dataset.boxPuzzles);
+
+            return Array.isArray(ids) ? ids : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    // "Show one by one" / "Show as one box"
+    toggleBox(event) {
+        const box = event.currentTarget.closest('[data-collection-filter-target~="box"]');
+        const open = box.classList.toggle('is-open');
+
+        event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+        this.syncBoxes();
+
+        // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on this button, and the
+        // rest of a sort waits for it to leave the list
+        const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
+        box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
+        this.sort();
+    }
+
+    // A filter answers about single puzzles, and a box has no difficulty of its own
+    boxesApart() {
+        return this.filtersActive === true || (this.hasSortSelectTarget && ['easiest', 'hardest'].includes(this.sortSelectTarget.value));
     }
 
     // A shared link's chips (`?owner_solved=1`): checks the chip of that value in the group marked with the parameter's
@@ -338,6 +429,15 @@ export default class extends Controller {
 
         this.updateVisibleCount(visibleCount);
         this.updateNoResultsMessage(visibleCount === 0);
+
+        this.filtersActive = [this.hasSearchTarget ? this.searchTarget.value.trim() : '', manufacturer, this.artist, this.solved, this.ownerSolved, this.lent].some((value) => value !== '')
+            || [piecesRange.min, piecesRange.max, priceRange.min, priceRange.max].some((bound) => bound !== null)
+            || difficultyTiers.size > 0 || this.availability.length > 0 || !['', 'all'].includes(listingType);
+
+        // The boxes come apart or together: their puzzles go to their own places or back behind the box
+        if (this.hasBoxTarget && this.element.classList.contains('collection-boxes-apart') !== this.boxesApart()) {
+            this.sort();
+        }
     }
 
     itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange) {
@@ -482,8 +582,14 @@ export default class extends Controller {
         const items = this.itemTargets;
         if (items.length < 2) return;
 
+        const boxes = this.boxTargets;
+        const apart = this.boxesApart();
+        this.element.classList.toggle('collection-boxes-apart', apart);
+
         const descending = direction === 'pieces_desc' || direction === 'hardest';
-        const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean'].includes(direction);
+        // Equal values by name - also a difficulty's: within one score, and the puzzles not rated yet at the end, the page's
+        // own order (most recently added) looked random to a player sorting by difficulty
+        const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'].includes(direction);
         const reversed = direction === 'oldest';
 
         const rows = items.map((item) => {
@@ -512,7 +618,7 @@ export default class extends Controller {
             };
         });
 
-        rows.sort((a, b) => {
+        const compare = (a, b) => {
             if (a.primary !== b.primary) {
                 if (a.primary === null) return 1;
                 if (b.primary === null) return -1;
@@ -521,26 +627,31 @@ export default class extends Controller {
             }
 
             if (tieByName && a.name !== b.name) {
+                // A card without its name (re-rendered by a stream) after the named ones, like a missing value
+                if (a.name === '') return 1;
+                if (b.name === '') return -1;
                 return a.name < b.name ? -1 : 1;
             }
 
             return reversed ? b.position - a.position : a.position - b.position;
-        });
+        };
+
+        rows.sort(compare);
 
         this.cancelReconcile();
 
-        const sorted = rows.map(row => row.item);
+        const sorted = boxes.length === 0 ? rows.map(row => row.item) : this.withBoxes(rows, boxes, apart, direction, compare);
+        const container = items[0].parentElement;
+        const current = boxes.length === 0 ? items : [...container.children].filter((child) => boxes.includes(child) || child.matches('[data-collection-filter-target~="item"]'));
 
-        if (sorted.every((item, index) => item === items[index])) {
+        if (sorted.every((item, index) => item === current[index])) {
             sorted.forEach((item) => { if (item.style.order !== '') item.style.order = ''; });
             return;
         }
 
-        const container = items[0].parentElement;
-
         // A list that is not a flex / grid row (`order` would do nothing there): the cards move in one go
         if (!/flex|grid/.test(window.getComputedStyle(container).display)) {
-            const anchor = items[items.length - 1].nextSibling;
+            const anchor = current[current.length - 1].nextSibling;
             const fragment = document.createDocumentFragment();
             sorted.forEach((item) => {
                 if (item.style.order !== '') item.style.order = '';
@@ -584,7 +695,7 @@ export default class extends Controller {
 
                 if (item.parentElement !== container) continue;
 
-                const reference = index === 0 ? this.firstItemIn(container) : sorted[index - 1].nextSibling;
+                const reference = index === 0 ? this.firstOf(container, sorted) : sorted[index - 1].nextSibling;
                 if (reference !== item) container.insertBefore(item, reference);
             }
 
@@ -599,10 +710,56 @@ export default class extends Controller {
         this.scheduleReconcile(step);
     }
 
-    firstItemIn(container) {
-        const first = this.itemTargets.find(item => item.parentElement === container);
+    firstOf(container, sorted) {
+        const moved = new Set(sorted);
 
-        return first ?? null;
+        return [...container.children].find((child) => moved.has(child)) ?? null;
+    }
+
+    // The sorted cards with the boxes among them. Together, a box stands where its first puzzle would (by name: where its own
+    // name belongs) with its puzzles behind it; apart, every puzzle keeps its own place and the hidden box waits at the first one.
+    withBoxes(rows, boxes, apart, direction, compare) {
+        const boxOf = new Map(boxes.flatMap((box) => this.puzzlesOf(box).map((id) => [id, box])));
+        const heads = new Map();
+        const arranged = [];
+
+        rows.forEach((row) => {
+            const box = boxOf.get(row.item.dataset.puzzleId);
+
+            if (box === undefined) {
+                arranged.push({ ...row, cards: [row.item] });
+                return;
+            }
+
+            const head = heads.get(box);
+
+            if (head !== undefined) {
+                if (apart) {
+                    arranged.push({ ...row, cards: [row.item] });
+                } else {
+                    head.cards.push(row.item);
+                }
+
+                return;
+            }
+
+            const name = box.dataset.name ?? row.name;
+            const first = { ...row, ...(apart ? {} : { name, primary: direction === 'name' ? name : row.primary }), cards: [box, row.item] };
+            heads.set(box, first);
+            arranged.push(first);
+        });
+
+        if (apart) {
+            return arranged.flatMap((row) => row.cards);
+        }
+
+        // Behind the box in the order of the box: 1 of 4, 2 of 4
+        heads.forEach((head, box) => {
+            const place = new Map(this.puzzlesOf(box).map((id, index) => [id, index]));
+            head.cards = [box, ...head.cards.slice(1).sort((a, b) => place.get(a.dataset.puzzleId) - place.get(b.dataset.puzzleId))];
+        });
+
+        return arranged.sort(compare).flatMap((row) => row.cards);
     }
 
     scheduleReconcile(step) {

@@ -705,3 +705,23 @@ competition_join_invite:
     button: "承認または辞退する"
     why: "承認すると、この枠があなたのプロフィールに連携され、結果はあなたのものになります。回答するまで何も起こりません。"
     opt_out: "メール通知がオンになっているため、このメールをお送りしています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">このメールを停止する</a>"
+
+two_factor_on:
+    subject: "2段階認証がオンになりました"
+    preheader: "新しい端末ではアプリのコードが必要になります。心当たりがない場合の対処法もご案内します。"
+    title: "2段階認証がオンになりました"
+    content: |
+        <p>MySpeedPuzzlingアカウント <strong>%email%</strong> の2段階認証がオンになりました（%changedAt%）。新しい端末では認証アプリのコードも必要になります。Google、Microsoft、Apple、Facebookでサインインする場合は不要です。</p>
+        <p>ご自身で操作された場合、または当方にご依頼いただいた場合は、これ以上の対応は必要ありません。</p>
+    not_you_title: "心当たりがない場合"
+    not_you: |
+        <p>第三者があなたのアカウントにサインインできる状態になっている可能性があります。<a href="%resetPasswordUrl%">パスワードを変更</a>し、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までご連絡ください。</p>
+    button: "サインインとセキュリティを開く"
+
+two_factor_off:
+    subject: "2段階認証がオフになりました"
+    preheader: "サインイン時にコードは不要になりました。心当たりがない場合の対処法もご案内します。"
+    title: "2段階認証がオフになりました"
+    content: |
+        <p>MySpeedPuzzlingアカウント <strong>%email%</strong> の2段階認証がオフになりました（%changedAt%）。サインイン時にコードは不要になります。</p>
+        <p>ご自身で操作された場合、または当方にご依頼いただいた場合は、これ以上の対応は必要ありません。</p>

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetLiveResultsEntrant;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
+use SpeedPuzzling\Web\Security\RoundResultsEntryVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\LiveEntryDeviceCookie;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -62,7 +63,7 @@ final class LiveResultsController extends AbstractController
         $competition = $round->competition;
         $competitionId = $competition->id->toString();
 
-        $this->denyAccessUnlessGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competitionId);
+        $this->denyAccessUnlessGranted(RoundResultsEntryVoter::ROUND_RESULTS_ENTRY, $round);
 
         $entrantId = $request->query->getString('entrant');
         $entrant = $entrantId !== '' ? $this->getLiveResultsEntrant->ofCompetition($competitionId, $entrantId) : null;
@@ -75,6 +76,8 @@ final class LiveResultsController extends AbstractController
             'round_id' => $round->id->toString(),
             // Where the organiser came from (a league's pages) - null = the event's rounds
             'back' => $back === null ? null : ['url' => $back->path, 'title' => $request->query->getString('return_title')],
+            // A league's manager goes back to their league - an organiser's link the page shows itself, a referee has none
+            'back_shown' => $back !== null && $this->isGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competitionId) === false,
             // Only ids and numbers - whose entry it is, the page finds in the round's state
             'entrant_id' => $entrant?->participantId,
             'table' => preg_match('/^[1-9]\d{0,3}$/', $table) === 1 ? (int) $table : null,

@@ -68,7 +68,7 @@
                 {% if family_form.perDivision is defined %}
                     <div class="mng-division-scoring" data-division-scoring-switch>{{ form_row(family_form.perDivision, {row_attr: {class: 'mb-3'}}) }}</div>
                 {% endif %}
-                <div class="mng-options">
+                <div class="mng-options mng-options--list">
                     {% for choice in family_form.key %}
                         {% set key = choice.vars.value %}
                         {% set params = family_form.params[key] %}
@@ -125,7 +125,7 @@
                 <legend class="visually-hidden">{{ title }}</legend>
                 <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form) }}
-                <div class="mng-options">
+                <div class="mng-options mng-options--list">
                     {% for item in family_form %}
                         <div class="mng-option" data-rule-item="{{ item.vars.name }}">
                             <label class="mng-option-label">
@@ -178,6 +178,25 @@
                         <legend class="visually-hidden">{{ title }}</legend>
                         <p class="form-text mt-0">{{ 'league_manage.rules.season_word.help'|trans }}</p>
                         {{ form_row(rules.seasonWord, {label: false, row_attr: {class: 'mb-0'}}) }}
+                    </fieldset>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
+        {# Two sides and more: ranked together, or each on its own (side-tables.md) - before what it changes #}
+        {% if rules.sideTables is defined %}
+            {% embed 'organizer/_edit_row.html.twig' with {
+                id: 'rule-sideTables',
+                title: 'league_manage.rules.side_tables.label'|trans,
+                value: ('league_manage.rules.side_tables.' ~ (rules.sideTables.vars.data ? rules.sideTables.vars.data.value : 'together'))|trans,
+                open: rules.vars.submitted and not rules.sideTables.vars.valid,
+                attr: 'data-league-side-tables',
+                rules: rules,
+            } only %}
+                {% block panel %}
+                    <fieldset>
+                        <legend class="visually-hidden">{{ title }}</legend>
+                        <p class="form-text mt-0">{{ 'league_manage.rules.side_tables.help'|trans }}</p>
+                        {{ form_row(rules.sideTables, {label: false, row_attr: {class: 'mb-0'}}) }}
                     </fieldset>
                 {% endblock %}
             {% endembed %}

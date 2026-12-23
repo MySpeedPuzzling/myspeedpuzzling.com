@@ -32,7 +32,7 @@ Loaded when you read or edit online timing code (the round's Online timing page,
 compete page, the join link, review, control room, venue check-in). The design of record is
 `docs/features/online-competitions/` (README = design + §13 Jan's decisions, `implementation-plan.md`, **`STATUS.md` =
 the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join link + simple timer contract and its
-"As built" sections). Read the doc before changing behaviour; update both when behaviour changes.
+"As built" sections). Read the doc first; update both when behaviour changes.
 
 - **Online timing per round** (`online_round`; voter `ONLINE_ROUNDS_MANAGE` = `COMPETITION_EDIT` - **for every organiser
   since 2026-12-09, no flag**; the old `ONLINE_ROUNDS_FOR_ORGANISERS` is retired, `feature_flags.md`). Characterisation
@@ -84,6 +84,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   without knowing the case. The one rule: `OnlineReviewAssessment::automaticResultTakenBack()`, only while the result is
   still exactly what the automatic confirmation wrote and nobody touched it. Its other half, `decidedByPerson()` (confirmed, typed, qualified, published), also feeds the state's `entry.decidedByPerson`: the page shows that result as final, no "Keep puzzling" (`personDecision()`) - never a JS copy of the rule; no push carries it, the page asks every 60 s for 2 h after a finish (`DECISION_POLL_MS`). A typed same value over an automatic result is sent and becomes the organiser's - desk and participants sheet (`PendingChanges.set(…, adopt)`, `enteredAutomatically` in both states). Publishing takes the participants lock (venue.md §4). Never add "confirmed, but…"
   conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
+- **Finished / Done counts a completed tap, at its touch** (`FinishTap`, compete_flow.js; round, practice and advance pages):
+  pointerdown only keeps its moment, the click records the finish at it (within `FINISH_TAP_MS`), pointercancel (a scroll
+  begun on the button) drops it; a click alone (keyboard) = now. Never a finish on pointerdown (a tester's scroll did, 2026-12-22).
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends keeps that round until they answer the pieces, get a result, a Reset
   happens, 15 min pass, or a round of theirs goes live (always wins, `firstEntered()`). State `round.heldForEnd`,
@@ -168,18 +171,17 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `AnswerVenueCheckInRequest` (`VenueSubstitution`) / `TakeBackVenueCheckIn`; cookies `msp_venue` / `msp_venue_wait`
   (redacted); a double tap = same `form_key` → same outcome; nothing moves under a host's finger (`HeldList`,
   `FreshControls`). In the Draft and HtmlEscaping canaries.
-- **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
-  `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
-  and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
-- **Starting the round** = `manage_round_stopwatch`, reached by **"Start timer"** (`online_round_tools()`: the event page,
-  Online timing, the compete page's waiting screen - join-link.md "As built: Start timer where…").
+- **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` (`OnlineRoundPuzzleWire`: state, watch read
+  `online_watch_puzzle`, hosts' card `host_puzzle.js`) via `OnlineRoundPuzzle` over `RoundPuzzlesVisibleNow` - held
+  back = only its pieces; the hash folds in what is held back + the shown puzzle, `online.puzzle` push.
+- **Starting the round** = `manage_round_stopwatch` by **"Start timer"** (`online_round_tools()`, join-link.md "As
+  built: Start timer where…").
 - **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
 - **Set-up with a venue** (venue.md §3): wizard = season page = `OnlineRoundSettingsFormData::proposed()` (camera, live video); `VenueAddressItem`
   (passcode only with `ORGANIZATION_EDIT`); waiting count `GetVenueCheckInsWaiting`, live by `online_venue_waiting`, no poll.
 - **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`.
 - Online page styles are their own Encore entries (`compete`, `online_rounds`, `online_join`, `online_watch`) through
-  `{% block page_stylesheets %}` - never `app.scss`; a new entry needs `docker compose restart js-watch`. Every plural
-  text under `compete` / `online_rounds` / `online_join` renders for every count in every locale
-  (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
+  `{% block page_stylesheets %}` - never `app.scss`; a new entry needs `docker compose restart js-watch`. Plurals of
+  `compete` / `online_rounds` / `online_join`: every count, every locale (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
   `HiddenAttributeDisplayUtilityTest`.

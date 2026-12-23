@@ -32,7 +32,7 @@
         [data-division-new]:has(input[data-division-new-name]:placeholder-shown) ~ [data-division-new] { display: none; }
     </style>
     <div data-competition-divisions>
-        <form method="post" action="{{ path('competition_divisions', {competitionId: competition.id}) }}" data-divisions-form data-controller="organizer-edit-form"
+        <form method="post" action="{{ path('competition_divisions', {competitionId: competition.id}|merge(app.request.query.get('return') ? {return: app.request.query.get('return'), return_title: app.request.query.get('return_title')} : {})) }}" data-divisions-form data-controller="organizer-edit-form"
               data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.divisions.now_position'|trans({'%n%': '%n%'}) }}"
               data-organizer-edit-form-order-value="{{ 'league_manage.divisions.new_order'|trans }}"{% if error is not null or in_use is not null %} data-organizer-edit-form-refused-value="true"{% endif %}>
             <input type="hidden" name="_token" value="{{ csrf_token('competition-divisions-' ~ competition.id) }}">

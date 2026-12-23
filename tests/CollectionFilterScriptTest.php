@@ -53,7 +53,7 @@ final class CollectionFilterScriptTest extends TestCase
 
     public function testEverySortPutsCardsWithoutTheValueLast(): void
     {
-        ['sorts' => $facts] = $this->scenarios(['sorts']);
+        ['sorts' => $facts, 'difficultyTies' => $ties] = $this->scenarios(['sorts', 'difficultyTies']);
 
         self::assertSame([
             'oldest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
@@ -61,14 +61,20 @@ final class CollectionFilterScriptTest extends TestCase
             // Equal piece counts by name
             'pieces_asc' => ['p4', 'p2', 'p5', 'p3', 'p1'],
             'pieces_desc' => ['p3', 'p1', 'p5', 'p2', 'p4'],
-            // No brand last; one brand by name
-            'brand' => ['p4', 'p1', 'p2', 'p5', 'p3'],
+            // No brand last; one brand by name - a card without its name (p5, re-rendered by a stream) after the named ones
+            'brand' => ['p4', 'p1', 'p2', 'p3', 'p5'],
             // A short code is a small number
-            'ean' => ['p4', 'p1', 'p3', 'p5', 'p2'],
+            'ean' => ['p4', 'p1', 'p3', 'p2', 'p5'],
             'easiest' => ['p4', 'p1', 'p3', 'p2', 'p5'],
             'hardest' => ['p3', 'p1', 'p4', 'p2', 'p5'],
             'recent' => ['p1', 'p2', 'p3', 'p4', 'p5'],
         ], $facts);
+
+        // Easiest / Hardest: equal scores and the puzzles not rated yet (last either way) by name, not by when added
+        self::assertSame([
+            'easiest' => ['t5', 't2', 't1', 't4', 't3'],
+            'hardest' => ['t2', 't1', 't5', 't4', 't3'],
+        ], $ties);
     }
 
     public function testTheSortIsRememberedPerCollectionAndFailsQuietly(): void
@@ -110,6 +116,66 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(150, $facts['visibleSolved']);
         // A Turbo Stream removing the selected card: one recount - the selection is empty, "Total found" one less
         self::assertSame(['recounts' => 1, 'selected' => 0, 'barHidden' => true, 'visibleCount' => '299'], $facts['afterRemoval']);
+    }
+
+    /**
+     * docs/features/multi-box/README.md "As built: part 4"
+     */
+    public function testAFullBoxIsOneCardUntilSomebodyAsksForItsPuzzles(): void
+    {
+        ['box' => $facts] = $this->scenarios(['box']);
+
+        self::assertSame(['p1', 'happy days', 'p3', 'p5'], $facts['page']);
+        // The puzzles are counted, not the cards
+        self::assertSame('5', $facts['count']);
+
+        // One by one: right behind the box in its order, also in the DOM
+        self::assertSame(['p1', 'happy days', 'p4', 'p2', 'p3', 'p5'], $facts['opened']);
+        self::assertSame('true', $facts['expanded']);
+        self::assertSame($facts['opened'], $facts['openedInTheDom']);
+        self::assertSame($facts['page'], $facts['closed']);
+
+        self::assertSame([
+            // Where its last added puzzle is
+            'oldest' => ['p5', 'happy days', 'p3', 'p1'],
+            // By the name of the box
+            'name' => ['happy days', 'p3', 'p1', 'p5'],
+            'pieces_asc' => ['happy days', 'p5', 'p3', 'p1'],
+            'pieces_desc' => ['p3', 'p1', 'p5', 'happy days'],
+            // A box has no difficulty: its puzzles one by one
+            'hardest' => ['p3', 'p1', 'p4', 'p2', 'p5'],
+            'recent' => ['p1', 'happy days', 'p3', 'p5'],
+        ], $facts['sorts']);
+
+        // A filter asks about single puzzles
+        self::assertSame(['p1', 'p4', 'p5'], $facts['filtered']);
+        self::assertSame($facts['page'], $facts['unfiltered']);
+        self::assertSame('5', $facts['countAfter']);
+
+        self::assertSame(['p2', 'p4'], $facts['ticked']);
+        self::assertSame(['picked' => ['p2'], 'checked' => false, 'indeterminate' => true], $facts['oneLeftOut']);
+        self::assertSame(['p2', 'p4'], $facts['tapped']);
+        self::assertSame([], $facts['cleared']);
+
+        self::assertSame([false, '2'], $facts['lent']);
+        self::assertSame([true, '0'], $facts['returned']);
+
+        self::assertSame($facts['page'], $facts['redrawn']);
+        self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
+    }
+
+    public function testARangeAndAllTakeTheBoxesOneSeesAndTheDialogFollowsTheCollection(): void
+    {
+        ['boxRange' => $range, 'boxChoice' => $choice] = $this->scenarios(['boxRange', 'boxChoice']);
+
+        self::assertSame(['p3', 'p5'], $range['besideTheBox']);
+        self::assertSame(['p1', 'p2', 'p3', 'p4'], $range['overTheBox']);
+        self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
+
+        // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
+        self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
+        self::assertSame('box-1', $choice['chosen']);
+        self::assertSame('box-1', $choice['sentBack']);
     }
 
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void

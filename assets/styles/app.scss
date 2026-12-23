@@ -74,6 +74,8 @@
 @import 'dynamic-modal';
 @import 'footer';
 @import 'comparison-entry';
+// "Your event is live" - the comparison launcher's twin on the bottom left (docs/features/live-event-shortcut.md)
+@import 'live-event-pill';
 @import 'site-search';
 // The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
 @import 'puzzle-search';
@@ -112,6 +114,8 @@
 @import "names-editor";
 @import "optional-rows";
 @import "shared-code";
+@import "barcode-entry";
+@import "puzzle-box";
 
 // Official results: the organiser's results desk (docs/features/competitions-management/results-desk.md)
 @import "results-desk";

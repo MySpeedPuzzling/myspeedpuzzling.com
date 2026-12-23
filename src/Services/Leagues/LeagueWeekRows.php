@@ -84,6 +84,28 @@ final class LeagueWeekRows
     }
 
     /**
+     * How many saved rows each night has on the page - two divisions of one night in different weeks, or at two places
+     *
+     * @param list<PageWeek> $weeks
+     *
+     * @return array<string, int> by round id
+     */
+    public static function rowsOfNights(array $weeks): array
+    {
+        $rows = [];
+
+        foreach ($weeks as $week) {
+            foreach ($week['nights'] as $night) {
+                if ($night['saved']) {
+                    $rows[$night['roundId']] = ($rows[$night['roundId']] ?? 0) + 1;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
      * Nights in the order they are played; at the same time by division, whatever order they came into the week.
      *
      * @param list<PageWeek> $weeks

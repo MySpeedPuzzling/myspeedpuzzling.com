@@ -322,6 +322,45 @@ const scenarios = {
         await page.close();
     },
 
+    async 'Done counts a completed tap, at its touch: a touch alone or a scroll begun on it records nothing, a keyboard counts now'() {
+        const page = await open([running()]);
+        const done = window.document.querySelector(DONE);
+        assert.match(done.dataset.action, /pointerdown->advance-run#pressDone pointercancel->advance-run#cancelDone click->advance-run#finish/);
+        const fire = (type, init = {}) => {
+            const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+            Object.defineProperty(event, 'timeStamp', { value: performance.now() });
+            done.dispatchEvent(event);
+        };
+        const taps = () => page.controller.progress.taps.map((tap) => tap.ms);
+
+        fire('pointerdown', { button: 0 });
+        await clock.advance(3000);
+        fire('pointerdown', { button: 0 });
+        await clock.advance(120);
+        fire('pointercancel');
+        await clock.advance(3000);
+        assert.equal(page.step(), 'running', 'a touch or a scroll is no Done');
+        assert.deepEqual(taps(), []);
+
+        const touchedAt = performance.now();
+        fire('pointerdown', { button: 0 });
+        await clock.advance(180);
+        fire('click', { detail: 1 });
+        fire('click', { detail: 1 });
+        assert.equal(page.step(), 'undo');
+        assert.deepEqual(taps(), [Math.round(page.controller.clock.toServerMs(touchedAt))], 'the touch\'s moment, not the lift - and one Done');
+        await page.close();
+
+        // A keyboard (a click without a pointer): now
+        window.localStorage.clear();
+        const keyboard = await open([running()]);
+        const keyAt = performance.now();
+        window.document.querySelector(DONE).click();
+        assert.equal(keyboard.step(), 'undo');
+        assert.deepEqual(keyboard.controller.progress.taps.map((tap) => tap.ms), [Math.round(keyboard.controller.clock.toServerMs(keyAt))]);
+        await keyboard.close();
+    },
+
     async 'offline over the other try, Done tapped first: it is sent, and said that the organiser decides'() {
         const page = await open([running()]);
         assert.equal(page.step(), 'running');

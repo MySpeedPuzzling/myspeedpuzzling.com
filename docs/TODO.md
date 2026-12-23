@@ -4,14 +4,38 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
+- [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
+- [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it
+- [ ] Visits the shells start (tab bar, push taps) cannot be asked about: a shell signal, or stay with the 25 s + "Go back on air"
+- [ ] Once in the walk a camera taken again after the "Go back on air" tap reached nobody (live track, no frames, also after the phone's reload) - not seen in 3 repeats of the same order (the host's frames always went out); watch the sender's statistics when it happens again
+- [ ] After a host comes back from a fall-back, the phones see them only with their next stage read (once 8+ s in the walk) - a read at once on that signal?
+- [ ] The control room's call microphone is muted, never stopped, while unlatched (the orange dot stays); "Lounge sound" is not kept across a reload
+- [x] PR 2: device pickers, the microphone meter, "You're muted", mirror (§3 "As built: choose camera and microphone")
+- [ ] The co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
+- [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
+
+## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
+- [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
+  the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
+- [ ] Real iPhone, silent switch on: the 3 beeps, GO and time's up heard (`audioSession` `playback` from 2 s before the
+  first beep / for the alarm only), the host's voice silent; the puzzler's own music keeps playing outside those seconds;
+  no tone cut by the category switch
+- [ ] Android Chrome: the microphone silent or live in the background; the Android app's tab switch (no
+  visibilitychange - a hidden signal from the shell, native-chrome.md)
+
+## "Your event is live" pill (`docs/features/live-event-shortcut.md`, 2026-12-21, #1135)
+- [ ] Walk it on devices: the real list tap, Esc on the web, system Back closing the list in the Android app, the iOS sheet, above both tab bars
+- [ ] An event edited (moved, published, rejected, rounds, a stopwatch started early or late, a new maintainer or team member) reaches the pill only after its 3 minutes - participant changes are forgotten after the commit; forget the event's people on those edits too if it matters
+
 ## Password guessing
 
 `docs/features/auth-hardening/README.md` "Password guessing"
 
 - [ ] Walk the login form's Turnstile check in both apps on a real device (it shows after 20 wrong passwords in an hour) -
       Turnstile inside the WebViews is not proven yet; the e-mailed sign-in code is the way in if it does not load
-- [ ] Two-factor sign-in for admins: must gate `ADMIN_ACCESS`, not the password form (remember-me, the e-mailed code and
-      social sign-in go around the form)
+- [ ] Two-factor (`two-factor.md`): walk turning it on inside both apps on a real device (copy the key, switch to the
+      authenticator and back)
 - [ ] Play Console: the pre-launch report's credentials = `play-review@` (`releasing.md`), or the report turned off
 
 ## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
@@ -103,6 +127,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult()); one taken back again is seen within 20 s (`deskPollMs()`)
 - [ ] The stage's hosts' page has the brand colours' contrast gap too: coral `btn-primary` 2.82:1, Off air (`btn-danger`) 3.53:1, active breadcrumb 3.61:1 (walk of #1069) - part of the decision in "Hosts' page contrast" below
 - [ ] Browser walk: two hosts (computer + phone) and one puzzler, iPhone Safari 27 screen sharing, both apps
+- [ ] Stage and Public broadcast are two tabs of one place but look like two pages (walk of #1146): tabs above the h1 vs below it, h1 "Public broadcast" vs the event's name, crumbs "Rounds > Control room > Public broadcast" vs "Lounge moderation > Stage", and different words without live video - give both one head, one crumb trail and one no-video line
 
 ## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
 - [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)
@@ -111,7 +136,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
 - [ ] Rolling names on the stage when a host draws (part E) - built last by §6
 - [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
-- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [x] Choosing on the round results page - a signed-in winner with a proven row (venue-parts.md §6 "As built: choosing on the results page"); guests still choose on the personal link
+- [ ] Results page choice: walk it in both apps (iOS Apple sentence under the buttons, Android) - the web was walked 2026-12-23
 - [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
@@ -179,8 +205,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
 - [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
-- [ ] Accepted rows kept like official ones (Jan, 2026-12-20): on the merge day set `PrivacyPolicyController::UPDATED_ON` to
-      that day (the pull request says 24 December 2026), the privacy table changes then
+- [x] Accepted rows kept like official ones (Jan, 2026-12-20): `PrivacyPolicyController::UPDATED_ON` is 2026-12-22, the
+      merge day (#1116)
 - [ ] The first prune after that merge trims the accepted rows older than 90 days (photo, note, browser key) - check its
       answer (`kept`) once on production
 
@@ -1175,6 +1201,12 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The live entry's question and "Enter into … instead" were walked in desktop Chrome and its phone emulation only - look at
       them once in the iOS and Android apps
 
+## League managers (`docs/features/leagues/managers.md`, 2026-12-23, #1178)
+
+- [ ] A new league manager gets no message - the organiser tells them where the league is ("Your leagues and rankings"); a notification would do it
+- [ ] The event's Referees page (`GetCompetitionReferees`) names a player with a private profile once they are added - mask it like "Who manages this league"
+- [ ] The APIs (internal, v1) neither list nor change a league's managers
+
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] Who played (`README.md` "Who played", 2026-12-18): who exactly was missing is not stored, so a marked pair/team
       result offers "Add to my profile" to nobody - store the person if players ask for it
@@ -1889,9 +1921,15 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Decide the two separate concepts (they can meet in one box): multipack (one box, several puzzles sharing name/EAN/brand code) and Wasgij (the image is
-      not the puzzle, solution picture = spoiler) - open questions in the doc
-- [ ] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
+- [x] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - all
+      five done (boxes exist, linking + moderators, scanning + adding, collections, the picture of the box)
+- [ ] Maybe: cut the puzzles' pictures out of one photo of the box - only after a read-only trial on real photos
+- [ ] "More from this box?" comes only after a saved time or tracking - adding a new puzzle straight to a collection has no such page
+- [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
+- [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
+- [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
+- [x] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
+- [x] Production cron for `myspeedpuzzling:detect-puzzle-boxes` (daily 07:48, `lily.srv`, since 2026-12-23)
 - [ ] **"Revert merge"** on an approved merge request - **admins only, never moderators** (own access rule above the
       moderators' `^/admin/puzzle(s/|-((change|merge)-requests…` rule): recreate the deleted puzzles with their ids,
       restore the survivor's fields, move back every migrated row still on the survivor (report the rest), delete the
@@ -2541,6 +2579,13 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Insights → Pairs and teams: the latest line-ups first, 5 pairs and 5 teams and the rest under "Show 10 more", find
       someone / set up a team, the comparison with the solo paces behind a switch that is off. Tell Allison once it is
       live (MSP #753, follow-up F393).
+- [x] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
+      scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
+      F397).
+- [ ] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
+      leaving white space under 4 rows (the iPhone shows 5 sharing the height), a larger widget builds on what the
+      smaller one shows, and a stopwatch shortcut that starts with scanning the puzzle. Promised to an Android beta
+      tester (MSP #764, follow-up F398).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -45,8 +45,8 @@ round-down helper and the two partials are platform-neutral; the apps' look come
 - `today()` - 10 minutes: `GetCommunityPulse::lastDay()`, the widget's rules for who is named (public players
   nobody blocked, solo results with a tracker, not imported, not suspicious, no secret puzzle). The solves carry the
   puzzle id and its image (`hide_image_until` respected) since 2026-12-07; the widget's JSON does not. A puzzle not
-  approved yet shows no image (the placeholder cover - a player's upload nobody moderated never reaches a first screen,
-  2026-12-08); its solve and the counts stay. The widget's JSON is untouched by this: it carries no image.
+  approved yet shows its image like its own public page (Jan, 2026-12-22; it was the placeholder cover since
+  2026-12-08). The widget's JSON is untouched by this: it carries no image.
 - `wall(rows)` - 10 minutes (a cover held back or a puzzle made secret leaves the wall soon): `GetShowcaseCovers::mostSolved(30)` = the most solved approved puzzles with a landscape
   cover (`image_ratio` 1.15-1.9; held-back covers and secret puzzles never), cached as the cover list
   (`community_showcase_wall_v2`) and cut into rows of six on every read: 4 rows here, 5 on the homepage

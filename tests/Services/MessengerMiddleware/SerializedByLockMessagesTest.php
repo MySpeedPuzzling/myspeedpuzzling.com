@@ -73,6 +73,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\AddLeagueManager;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
@@ -188,6 +189,7 @@ use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
+use SpeedPuzzling\Web\Message\RemoveLeagueManager;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
 use SpeedPuzzling\Web\Message\RemoveRankingImport;
 use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
@@ -269,6 +271,8 @@ use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+use SpeedPuzzling\Web\Tests\MessageHandler\SetUpOnlineEveningHandlerTest;
 use SpeedPuzzling\Web\Value\StandingRules;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -499,6 +503,22 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * "An online evening" (SetUpOnlineEvening, creation-wizard.md "An online evening"): the whole evening under the new
+     * event's key - the key its online timing (SaveEventWizardExtras) and every nested lock-taking message take - plus
+     * whatever more keys that part needs.
+     */
+    public function testAnOnlineEveningHoldsTheEventsKeyAndItsOnlineTimingsKeys(): void
+    {
+        $competitionId = '018D0004-0000-0000-0000-000000000004';
+        $startsAt = new \DateTimeImmutable('2027-03-04 18:00:00');
+        $evening = SetUpOnlineEveningHandlerTest::evening(strtolower($competitionId), $startsAt, RoundPuzzleReveal::automaticRevealAt($startsAt, RoundPuzzleReveal::DEFAULT_DELAY_MINUTES));
+
+        self::assertSame(CompetitionParticipantsLock::key($competitionId), $evening->lockKey());
+        self::assertSame($evening->onlineTiming->lockKey(), $evening->lockKey());
+        self::assertSame($evening->onlineTiming->moreLockKeys(), $evening->moreLockKeys());
+    }
+
+    /**
      * The divisions (shared-puzzles-and-divisions.md D1): the list + round subsets and entries' divisions are written
      * under the event's participants lock - entries are participant data, and a round deleted or moved meanwhile never
      * gets a subset.
@@ -611,7 +631,7 @@ final class SerializedByLockMessagesTest extends TestCase
             new PublishLeague($leagueId),
             new UnpublishLeague($leagueId),
             new DeleteLeague($leagueId),
-            new SetLeagueDivisions($leagueId, []),
+            new SetLeagueDivisions($leagueId, [], actingPlayerId: null),
             new SetLeagueDivisionSettings($leagueId, LeagueDivisionsFrom::Event),
             new SetLeagueEventDivisions($leagueId, []),
             new SetLeagueGroups($leagueId, []),
@@ -625,6 +645,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new AddLeagueEntrant(Uuid::uuid7(), $leagueId, 'Team'),
             new EditLeagueEntrant('entrant', $leagueId, 'Team'),
             new RemoveLeagueEntrant('entrant', $leagueId),
+            new AddLeagueManager($leagueId, 'player', 'acting'),
+            new RemoveLeagueManager($leagueId, 'player', 'acting'),
             new UpsertLeagueEntrants($leagueId, []),
             new LinkLeagueParticipant($leagueId, 'participant', 'entrant'),
             new LinkLeaguePartners($leagueId),
@@ -917,6 +939,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PlanLeaguePuzzles::class => 'a league\'s puzzle plan: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result (docs/features/leagues/puzzle-plan.md)',
         SetLeaguePlannedPuzzles::class => 'places of a league\'s puzzle plan picked by hand: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result',
         AddLeaguePlanPuzzlesToNights::class => 'the puzzle plan adds its puzzles to a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound / ArrangeRoundPuzzles',
+        SetLeagueDivisions::class => 'a league\'s divisions: reads the nights to see whose events they are, writes only the league\'s own tables under the league\'s lock - never an entry, team or result',
         SetLeagueWeeks::class => 'a league\'s weeks: reads rounds to check them (category, home, rights) and writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
         AddRoundsToLeague::class => 'adds rounds to a league\'s weeks: reads rounds to check and date them, writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
         LinkLeagueParticipant::class => 'links a participant to a league team: reads the participant, writes only league_entrant_link under the league\'s lock - never a participant, entry or result',

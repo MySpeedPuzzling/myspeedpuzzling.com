@@ -16,6 +16,8 @@ vendor is called "the ticketing export", never by name.
 Words people read: team, player, week, night, league, division, side - never "rival", "edition", "leg", "entrant" or
 "standing" in league UI. In code: `LeagueEntrant` = team, `LeagueGroup` = side, `LeagueWeek` = week.
 
+**Sides ranked on their own and a table of everybody:** [side-tables.md](side-tables.md).
+
 ## Decisions (binding)
 
 - **J1** A league is its own object with exactly one home: a series **or** an organization. Existing events, series,
@@ -101,7 +103,7 @@ params as they are, and gives a missing family its default - a new setting needs
 | `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60, `substituteNights` counts/not_counted - "Who played") |
 | `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
 | `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week`, `countback`, `median_time`, `fewest_weeks` (equal totals: fewer weeks played goes first) |
-| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
+| `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum`, `none` (sides are not compared) |
 | `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | `vs_expected`, `most_improved`, `best_single_week`, `perfect_attendance` |
 | (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
 
@@ -185,7 +187,7 @@ penalty × missing pieces. The league never re-implements it.
    final totals of each side's best K ranked teams, K = the smaller side's ranked team count (capped by `k`); only sides
    with a team in the division take part, and when one of them has no ranked team yet there is no side score (K = 0).
    Each side's top 3 is the calculator's (`LeagueCalculator::topBySide()`, ranked rows in table order, hidden teams
-   skipped). Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set. Side scores are computed
+   skipped). Other rules (CORE): `avg_top_k`, `weeks_won`, `points_sum` with K = 3 unless set; `none` = no side table. Side scores are computed
    before hidden rows drop (they name nobody).
 8. **Awards**: time against expected (the puzzle's median for the category from `puzzle_statistics`, ≥ 10 times -
    read only when the award is on), most improved (pieces per minute, last vs first finished week, ≥ 2 such weeks),
@@ -280,11 +282,19 @@ A round new to the league must be of its category and - with an acting player - 
 (`COMPETITION_EDIT`); an event outside the home is fine (labelled `round_outside_home`). A round the league holds
 already keeps its place.
 
-**Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id): admins, `COMPETITION_SERIES_EDIT` on a series
+**Permissions** (a league's own managers, `LEAGUE_MANAGE`: [managers.md](managers.md)): `LeagueEditVoter::LEAGUE_EDIT` (subject = league id): admins, `COMPETITION_SERIES_EDIT` on a series
 home, `ORGANIZATION_EDIT` on an organization home. Deleting the league is narrower: `LeagueEditVoter::LEAGUE_DELETE` =
 admins and the home's owner only - the same people who may delete the home itself (`COMPETITION_SERIES_DELETE` /
 `ORGANIZATION_DELETE`); the home's co-editors manage the league but see "Only the owner of … can delete this league"
 instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}` stays admin-level by its token.
+
+**Who manages it is said on the league's own pages** (2026-12-22, organiser pages only - a team is not public): the
+overview ends with "Managed by …" (five names, then how many more) and the settings have "Who manages this league" - one
+row per team that may edit it (`GetLeagueHomeTeams`: the series' team, and its organization's; or the organization's), the
+creator first, with "Change organisers" for who may (`COMPETITION_SERIES_EDIT` / `ORGANIZATION_EDIT`) and the way back. In a league
+"team" is who plays: the people of the home are its **organisers** in every text. Admins are not listed. A person
+with a private profile is named to whom they allowed and to themselves, else shown as `#CODE`; a blocked one stays in the
+list (rights must be seen to be taken away).
 
 ## Contract (what the lanes build on)
 
@@ -307,7 +317,7 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
   `LeagueSideRule::valueFormat(modeFormat, params)`, `LeagueAward::valueFormat(params)`.
 - `LeagueReader::organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView` and `publicView(string
   $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView`. In the organiser view, rounds of events
-  the viewer may not `COMPETITION_EDIT` read as public (published results only); `LeagueViewRound::$readAsOrganiser`
+  the viewer may neither `COMPETITION_EDIT` nor enter results of as the league's manager read as public (published results only); `LeagueViewRound::$readAsOrganiser`
   says which (null viewer = internal API, and admins: every round). `LeagueView`: id, name, slug, category, description, rules,
   published, `home` (`LeagueHome`: series/organization, id, name, slug, organization name), `weeks`
   (`LeagueViewWeek` → `LeagueViewRound`: event, round, start, published, make-up, division, `outsideHome`), divisions,
@@ -383,7 +393,11 @@ An organiser gets to her league from where she already looks for her things (202
 - an **organization's page and the player's own profile** are one click apart: the organization in the own profile's
   header, "Your profile" on the organization's page (web only - in the apps the Me tab is one tap away);
 - **"Enter times"** opens the live entry with `?return=` back to the league page it came from; switching to another night
-  there keeps the way back.
+  there keeps the way back;
+- an **event's divisions** are one click from its More page ("Divisions", with how many it has) and from the league's
+  Divisions page ("Divisions at your events": every event of the league's nights that the viewer edits - another
+  organiser's event is not named), both with the way back (2026-12-22). The league's page says they are optional - or
+  needed, when it takes its divisions from the events (`divisionsFrom`).
 Tests: `LeagueWayBackLinksTest`, `LiveEntryShellScriptsTest`.
 
 ## A night whose day is not known yet (2026-12)

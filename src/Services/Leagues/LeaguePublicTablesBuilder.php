@@ -74,6 +74,21 @@ readonly final class LeaguePublicTablesBuilder
     }
 
     /**
+     * Several nights make the week, or results of one are out already and it still does not count (a night the viewer is
+     * not told about, of an event that is not public yet, holds it): "the results of the night" would be wrong.
+     *
+     * @param list<LeagueViewRound> $nights
+     * @param list<LeagueViewRound> $started
+     */
+    private static function waitsForOtherNights(array $nights, array $started): bool
+    {
+        $regular = array_filter($nights, static fn (LeagueViewRound $round): bool => $round->makeUp === false);
+        $different = array_unique(array_map(static fn (LeagueViewRound $round): string => $round->sideId . '|' . self::localDay($round)->format('Y-m-d'), $regular));
+
+        return count($different) > 1 || array_any($started, static fn (LeagueViewRound $round): bool => $round->published);
+    }
+
+    /**
      * @param bool $overall the table across the divisions: its values come from each division's own scoring, so its
      *     chips and "How scoring works" say each division's when they differ
      * @param null|LeaguePointsTable $pointsTable the points by place per division, shown in "How scoring works": the
@@ -114,6 +129,7 @@ readonly final class LeaguePublicTablesBuilder
                 $isCounted,
                 $isCounted === false && $started !== [] ? self::localDay($started[0]) : null,
                 $started === [] || $started[0]->dayKnown,
+                self::waitsForOtherNights($nights, $started),
             );
             $weeks[] = $publicWeek;
 

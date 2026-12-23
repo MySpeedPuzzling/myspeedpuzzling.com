@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The venue's own frame (docs/features/online-competitions/venue.md §3 "As built: A1, the venue door"): every page a
+    puzzler sees at /play/<slug> - the check-in and its steps, waiting, welcome back, nothing now, the event over, send your
+    time, the host's card, no results yet - stands without the site's header and footer, like the compete page. A door,
+    not a website page: one quiet way out (the logo, to the home page) and the language, on the web only - in the apps
+    the native bar is the frame and Back is native. The organisers' pages (attendance, settings, the event's door) keep
+    the site's layout. A page sets its blocks title / content; noindex and the online_join styles come from here.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block full_content %}
+    <div class="online-venue-frame" data-venue-frame>
+        {% if is_web() %}
+            {% set language_names = {en: 'English', de: 'Deutsch', cs: 'Čeština', fr: 'Français', es: 'Español', ja: '日本語'} %}
+            <div class="online-venue-frame-bar">
+                <a class="online-venue-frame-home" href="{{ path('homepage') }}" data-venue-frame-home>
+                    <img width="32" height="28" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="" aria-hidden="true">
+                    <span>MySpeedPuzzling</span>
+                </a>
+                <div class="dropdown" data-venue-frame-language>
+                    <button class="online-venue-frame-language dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'footer.language'|trans }}: {{ language_names[app.request.locale] ?? 'English' }}">
+                        <i class="bi-globe" aria-hidden="true"></i>
+                        {{ language_names[app.request.locale] ?? 'English' }}
+                    </button>
+                    {{ include('_language_menu.html.twig') }}
+                </div>
+            </div>
+        {% endif %}
+        <section class="container px-3 pt-2 pt-md-3 mb-4">
+            {% block content %}{% endblock %}
+        </section>
+    </div>
+{% endblock %}

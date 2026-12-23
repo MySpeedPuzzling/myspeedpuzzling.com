@@ -10,7 +10,10 @@ use SpeedPuzzling\Web\Results\League\LeagueAwardEntry;
 use SpeedPuzzling\Web\Results\League\LeagueAwardLine;
 use SpeedPuzzling\Web\Results\League\LeagueGroupRow;
 use SpeedPuzzling\Web\Results\League\LeagueGroupTable;
+use SpeedPuzzling\Web\Results\League\LeaguePart;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
+use SpeedPuzzling\Web\Results\League\LeagueWeekRankingRow;
+use SpeedPuzzling\Web\Value\League\LeagueSideTables;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Results\League\LeagueViewPerson;
@@ -21,6 +24,7 @@ use SpeedPuzzling\Web\Security\ApiUser;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 
 /**
@@ -47,7 +51,16 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
         /** @var string $leagueId */
         $leagueId = $uriVariables['id'];
         $user = $this->security->getUser();
-        $view = $this->leagueReader->publicView(strtolower($leagueId), $user instanceof ApiUser ? $user->getPlayer()->id->toString() : null);
+        $request = $context['request'] ?? null;
+        $query = $request instanceof Request ? $request->query->all() : [];
+        $part = $query['table'] ?? null;
+        $round = $query['round'] ?? null;
+        $view = $this->leagueReader->publicView(
+            strtolower($leagueId),
+            $user instanceof ApiUser ? $user->getPlayer()->id->toString() : null,
+            part: is_string($part) ? $part : null,
+            week: is_string($round) && preg_match('/^[1-9]\d{0,2}$/D', $round) === 1 ? (int) $round : null,
+        );
 
         $divisionNames = [];
 
@@ -105,6 +118,8 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 order: $rules->order->value,
                 divisionScoring: self::divisionScoring($rules, $divisionNames),
                 overall: $rules->overall->key !== LeagueRules::DEFAULT_OVERALL ? self::choice($rules->overall) : null,
+                sideTables: $rules->sideTables !== LeagueSideTables::Together ? $rules->sideTables->value : null,
+                everybody: $rules->everybody->key !== LeagueRules::DEFAULT_EVERYBODY ? self::choice($rules->everybody) : null,
             ),
             weeks: array_map(static fn (LeagueViewWeek $week): LeagueWeekResponse => new LeagueWeekResponse(
                 position: $week->position,
@@ -151,6 +166,41 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 ),
             ), $view->result->awards),
             overall: $overall,
+            part: $view->part?->key,
+            parts: $view->part !== null ? array_map(static fn (LeaguePart $part): LeaguePartResponse => new LeaguePartResponse($part->key, $part->kind->value, $part->name), $view->parts) : null,
+            roundRanking: self::roundRanking($view, $sideNames),
+        );
+    }
+
+    /**
+     * @param array<string, string> $sideNames
+     */
+    private static function roundRanking(LeagueView $view, array $sideNames): null|LeagueRoundRankingResponse
+    {
+        $table = $view->result->tables[0] ?? null;
+
+        if ($view->weekRanking === null || $table === null) {
+            return null;
+        }
+
+        return new LeagueRoundRankingResponse(
+            week: $view->weekRanking->position,
+            format: $table->format->value,
+            rows: array_map(static function (LeagueWeekRankingRow $row) use ($view, $sideNames, $table): LeagueRoundRankingRowResponse {
+                $team = $view->teams[$row->entrantId] ?? null;
+
+                return new LeagueRoundRankingRowResponse(
+                    rank: $row->rank,
+                    name: $team->name ?? '',
+                    side: $team?->groupId !== null ? $sideNames[$team->groupId] ?? null : null,
+                    seconds: $row->result?->seconds,
+                    piecesPlaced: $row->result?->piecesPlaced,
+                    didNotStart: $row->result->didNotStart ?? false,
+                    value: $row->value,
+                    valueText: LeagueValueText::of($row->value, $table->format),
+                );
+            }, $view->weekRanking->rows),
+            rankedByPuzzle: $view->weekRanking->placedByPuzzle,
         );
     }
 

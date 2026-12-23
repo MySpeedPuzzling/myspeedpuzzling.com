@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
@@ -70,6 +71,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'puzzle page' => ['/en/puzzle/{id}', true];
         yield 'marketplace puzzle page' => ['/en/marketplace/puzzle/{id}', true];
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
+        yield 'same box' => ['/en/puzzle/{id}/same-box', true];
         yield 'pending proposals' => ['/en/puzzle/{id}/pending-proposals', true];
         yield 'QR code' => ['/en/puzzle/{id}/qr-code', true];
         yield 'photos from players' => ['/en/puzzle/{id}/photos', true];
@@ -343,6 +345,57 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :puzzle', ['puzzle' => $puzzleId]);
         self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
         $assertSecret(true, 'after the reveal');
+    }
+
+    /**
+     * A league with a table for every side (side-tables.md): North has solved the puzzle South still waits for - North's
+     * table keeps it back until South's reveal as well.
+     */
+    public function testASidesTableNeverCarriesThePuzzleAnotherSideStillKeepsSecret(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgs_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-secret')));
+        $puzzleId = $this->secretPuzzle();
+        $connection = self::getContainer()->get(Connection::class);
+        // Only South's night keeps it, not the puzzle's own site-wide hide
+        $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :puzzle', ['puzzle' => $puzzleId]);
+        LeagueReaderPartsTest::puzzleOfVenue($connection, LeagueFixture::VENUE_A, $puzzleId);
+        $connection->executeStatement(
+            'INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES (:id, :week, :round, :division, false)',
+            ['id' => Uuid::uuid7()->toString(), 'week' => LeagueFixture::week(1), 'round' => CompetitionApiFixture::ROUND_FUTURE, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        LeagueReaderPartsTest::sidesByVenue($connection);
+
+        foreach ([false, true] as $revealed) {
+            if ($revealed) {
+                $connection->executeStatement("UPDATE competition_round_puzzle SET reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE puzzle_id = :puzzle AND round_id = :round", ['puzzle' => $puzzleId, 'round' => CompetitionApiFixture::ROUND_FUTURE]);
+            }
+
+            self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+
+            foreach ([null, PlayerFixture::PLAYER_WITH_STRIPE] as $playerId) {
+                $browser->restart();
+                if ($playerId !== null) {
+                    TestingLogin::asPlayer($browser, $playerId);
+                }
+
+                foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                    foreach (['north', 'south', 'everybody'] as $part) {
+                        $browser->request('GET', $url . '?table=' . $part);
+                        self::assertResponseIsSuccessful();
+                        $content = html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+
+                        if ($revealed === false) {
+                            self::assertStringNotContainsString(self::SECRET_NAME, $content, $url . ' ' . $part);
+                            self::assertStringNotContainsString($puzzleId, $content, $url . ' ' . $part);
+                        } elseif ($part === 'north') {
+                            self::assertStringContainsString(self::SECRET_NAME, $content, 'No canary: ' . $url);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -627,7 +680,9 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     }
 
     /**
-     * An online participant's state (`/api/compete/{token}/state`) and page (its state inline) - the puzzle at GO,
+     * An online participant's state (`/api/compete/{token}/state`) and page (its state inline), and the public watch
+     * page with its puzzle card's read (`online_watch_puzzle`, also the control room's), and the hosts' stage tab's card
+     * (`online_stage_state` `puzzle`) - the puzzle at GO,
      * docs/features/online-competitions/join-link.md §3.5: before the stopwatch start with "Reveal the puzzles" ends its
      * countdown neither carries the secret's name (hidden entirely), its EAN, catalogue id or picture; at the start
      * they do. The full reveal matrix (scheduled, manual, the hash, the push) is OnlinePuzzleAtGoTest.
@@ -654,16 +709,34 @@ final class SecretPuzzleRoutesTest extends WebTestCase
             $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::roundHashKey(OnlineRoundsFixture::ROUND_ONLINE_SOLO));
         };
         $forget();
+        // The public watch page and its puzzle card's read (join-link.md "As built: the puzzle card on the watch page")
+        // are anybody's once the event is published
+        $connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $watch = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch';
 
-        $read = function () use ($browser): string {
+        $read = function () use ($browser, $watch): string {
             $content = '';
 
             // The live board (venue-parts.md §2) carries no puzzle at all - here so it never starts to
-            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board'] as $url) {
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board', $watch, $watch . '/puzzle'] as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
                 $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));
             }
+
+            // The hosts' pages show the card by the public rule too (join-link.md "As built: the puzzle card on the hosts'
+            // pages"): the control room reads `…/watch/puzzle` as above, the stage tab gets it with its state. The rest of
+            // those pages may name the puzzle to a host (the reveal list) - only the card's answer is checked here
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+            $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage/state');
+            self::assertResponseIsSuccessful('stage state');
+            $state = json_decode((string) $browser->getResponse()->getContent(), true);
+            self::assertIsArray($state);
+            self::assertIsArray($state['puzzle'] ?? null, 'stage state: the card');
+            $content .= json_encode($state['puzzle'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $browser->request('GET', $watch . '/puzzle');
+            $content .= stripslashes((string) $browser->getResponse()->getContent());
+            $browser->getCookieJar()->clear();
 
             return $content;
         };
@@ -699,6 +772,17 @@ final class SecretPuzzleRoutesTest extends WebTestCase
 
         $revealed = $read();
         self::assertStringContainsString(self::SECRET_NAME, $revealed, 'at the start');
+        // The watch page's own read shows it too, and the stage tab's card (the day's round now = the one running)
+        $browser->request('GET', $watch . '/puzzle');
+        self::assertStringContainsString(self::SECRET_NAME, stripslashes((string) $browser->getResponse()->getContent()), 'the watch page at the start');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage/state');
+        $state = json_decode((string) $browser->getResponse()->getContent(), true);
+        self::assertIsArray($state);
+        $card = $state['puzzle'] ?? null;
+        self::assertIsArray($card);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $card['roundId'] ?? null);
+        self::assertStringContainsString(self::SECRET_NAME, (string) json_encode($card, JSON_UNESCAPED_UNICODE), 'the stage tab at the start');
         self::assertStringContainsString($image, $revealed, 'at the start');
         self::assertStringNotContainsString(self::SECRET_EAN, $revealed, 'the page never needs the EAN');
     }

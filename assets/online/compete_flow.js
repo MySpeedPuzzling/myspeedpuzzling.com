@@ -24,11 +24,14 @@ export const SCREENS = [
 export const GO_SHOWN_MS = 1500;
 // "I tapped by mistake" is offered this long after a Finished tap
 export const UNDO_WINDOW_MS = 10000;
-// A phone turns the Finished tap into a click too, after the finger lifts - delivered to whatever is under the finger
-// then. The tap has already switched to the "Finish recorded" screen, and on a short screen "I tapped by mistake" lies
-// right there (the rehearsal of 2026-10-14: 375 × 667 and 360 × 740 undid every tap within 0.1 s). An undo this soon
-// after the tap is that click, never the participant's
+// The Finished tap switches to the "Finish recorded" screen, and on a short screen "I tapped by mistake" lies right
+// under the finger (the rehearsal of 2026-10-14, when the finish was the touch: 375 × 667 and 360 × 740 undid every tap
+// within 0.1 s by the click the phone made of it after the lift). An undo this soon after the tap is the same tap or the
+// second one of a double tap, never the participant's
 export const UNDO_GUARD_MS = 1500;
+// A click this soon after its pointerdown is that tap and counts from the touch (FinishTap) - shorter than
+// UNDO_GUARD_MS, so the undo still waits a moment after the lift
+export const FINISH_TAP_MS = 1000;
 // Periodic photos (README §5.6): every 30 s, every 10 s in the last 3 minutes before GO (the unwrapping on camera)
 export const PERIODIC_EVERY_MS = 30000;
 export const PERIODIC_UNWRAP_EVERY_MS = 10000;
@@ -379,8 +382,8 @@ export function undoLeftMs(finish, serverNowMs) {
 }
 
 /**
- * Whether "I tapped by mistake" undoes the tap now: within the undo window, and not the click the phone made of the
- * Finished tap itself (UNDO_GUARD_MS).
+ * Whether "I tapped by mistake" undoes the tap now: within the undo window, and not the Finished tap itself or the
+ * second tap of a double tap (UNDO_GUARD_MS).
  */
 export function undoAccepted(finish, serverNowMs) {
     return undoLeftMs(finish, serverNowMs) > 0 && serverNowMs - finish.momentMs >= UNDO_GUARD_MS;
@@ -808,6 +811,48 @@ export class TapHold {
 
     held(now) {
         return this.#until !== null && now < this.#until;
+    }
+}
+
+/**
+ * A tap's moment on performance.now()'s clock: the event's own timestamp (taken when the finger touched, before any
+ * handler ran) - unless an old engine gives an epoch value or a stale one.
+ */
+export function tapMoment(event, now = performance.now()) {
+    const stamp = event?.timeStamp;
+
+    return Number.isFinite(stamp) && stamp > 0 && stamp <= now + 1 && now - stamp < 1000 ? stamp : now;
+}
+
+/**
+ * The Finished button's tap: the finish is its click - a tap completed on the button - never the touch alone, so a
+ * scroll that starts on the button (the browser cancels the pointer, no click comes) or an accidental touch records
+ * nothing. Its moment stays the touch's: press() keeps the pointerdown's, used when the click follows it within
+ * FINISH_TAP_MS; a click without one (a keyboard, a screen reader) or after a long press counts from itself.
+ */
+export class FinishTap {
+    #pressedAt = null;
+
+    press(event, now = performance.now()) {
+        this.#pressedAt = (event?.button ?? 0) === 0 ? tapMoment(event, now) : null;
+    }
+
+    cancel() {
+        this.#pressedAt = null;
+    }
+
+    /**
+     * The click's finish moment (performance.now()'s clock); the press is used once
+     */
+    click(event, now = performance.now()) {
+        const pressedAt = this.#pressedAt;
+        this.#pressedAt = null;
+
+        if ((event?.detail ?? 0) > 0 && pressedAt !== null && now - pressedAt >= 0 && now - pressedAt < FINISH_TAP_MS) {
+            return pressedAt;
+        }
+
+        return tapMoment(event, now);
     }
 }
 
@@ -1871,8 +1916,8 @@ export function practiceUndoLeftMs(practice, serverNowMs) {
 }
 
 /**
- * The practice after "I tapped by mistake": its Done taken back while the undo window is open - never the click the
- * phone makes of the Finished tap itself (UNDO_GUARD_MS). The same object when nothing changes. Pure: the practice lives
+ * The practice after "I tapped by mistake": its Done taken back while the undo window is open - never the Finished tap
+ * itself or the second tap of a double tap (UNDO_GUARD_MS). The same object when nothing changes. Pure: the practice lives
  * in the page only, nothing of it is sent or kept.
  */
 export function practiceUndone(practice, serverNowMs) {
@@ -2000,6 +2045,7 @@ export function lobbyCountdownText(ms) {
 /**
  * The lobby's small "Planned start: 18:25" while no start is scheduled: the round's planned moment in the viewer's own
  * zone (the browser's), its day too when that is not today there ("Sun 18:25"); '' for no or an unreadable moment.
+ * Two-digit hours, English in 24 hours (en-GB) - as every time of the site ("06:28", round_puzzle.js revealClock()).
  * `timeZone` only for tests - the page leaves it to the browser.
  */
 export function plannedStartText(atMs, nowMs, locale = undefined, timeZone = undefined) {
@@ -2011,10 +2057,10 @@ export function plannedStartText(atMs, nowMs, locale = undefined, timeZone = und
         const day = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
         const sameDay = Number.isFinite(nowMs) && day(atMs) === day(nowMs);
         const options = sameDay
-            ? { timeZone, hour: 'numeric', minute: '2-digit' }
-            : { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+            ? { timeZone, hour: '2-digit', minute: '2-digit' }
+            : { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
 
-        return new Intl.DateTimeFormat(locale, options).format(new Date(atMs));
+        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options).format(new Date(atMs));
     } catch (e) {
         return '';
     }

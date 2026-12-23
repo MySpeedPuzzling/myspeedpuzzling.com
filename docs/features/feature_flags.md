@@ -108,6 +108,14 @@ announces the story. The switch was never on outside tests; production has no `p
 `puzzled2026Announcement` parameter and binding, the `puzzled.announcement.*` texts in all six locales and the modal's
 cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harmless - nothing reads it.
 
+## Two-factor sign-in (`TWO_FACTOR_ENABLED`)
+
+Not a rollout flag: an emergency switch, kept for good. 1 in `.env` (production and the sandbox need no configuration), 0
+in `.env.dev` and `.env.test`. Set to 0 in a server's compose file, nobody is asked for a code (everything
+under `/admin` opens with the sign-in alone) and Settings do not offer it; what is set up stays stored. Read by
+`TwoFactorPending`. Until 2026-12-22 it was `ADMIN_TWO_FACTOR_ENABLED`. One locked-out admin does not need it:
+`myspeedpuzzling:two-factor:reset <email>` (`docs/features/auth-hardening/two-factor.md`).
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -539,6 +547,16 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   `CreateSolvingTimeProcessor::createHidden()`.
 - **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.
 
+## Boxes in the add form (`BOXES_IN_ADD_FORM`)
+
+- **Feature:** a scanned barcode of a box with several puzzles asks "Which puzzle from the box is it?", a new puzzle can be
+  marked as part of a box, and the result page offers the next one (`docs/features/multi-box/README.md` "As built: part 3").
+- **Flag:** env var `BOXES_IN_ADD_FORM` → parameter `boxesInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `ScannedBoxesForForm` and `AddFormSameBox`.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `BOXES_IN_ADD_FORM=0` (Infisical, then
+  a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
+- **Remove when:** it has been live a few weeks without trouble.
+
 ## Photos of the player's own copy (`COPY_PHOTOS`)
 
 - **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a
@@ -662,6 +680,19 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   so switching it off changes no stored data and no save.
 - **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null), `src/Twig/EventDayHintTwigExtension.php` +
   `templates/_solving_time_form.html.twig` (no URL)
+- **Remove when:** never - it is the off switch of a new part of the app's most important form.
+
+## Typing a barcode in the add form (`TYPED_BARCODE`)
+
+- **Feature:** "Type it" beside the add form's scan button, "Type the number instead" in its barcode reader, and a code no
+  puzzle has proposed for the existing puzzle picked by name (`docs/features/barcode-scanner/typed-barcode.md`)
+- **Flag:** env var `TYPED_BARCODE` → parameter `typedBarcode` (`config/services.php`, default `1` as the parameter
+  `env(TYPED_BARCODE)` - no `.env` line needed) → Twig `typed_barcode_enabled()`
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the scan button alone, and a missed scan is forgotten once an
+  existing puzzle is picked, as before. A page opened before the flip keeps working (the link endpoint is not gated: it
+  only files a change request).
+- **Gated files:** `src/Twig/TypedBarcodeTwigExtension.php`, `templates/_solving_time_form.html.twig` (the field, the
+  reader's button, the `missed-code-texts` value, the "not found" text)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
 
 ## Pairs & teams picker rollout (`PAIRS_TEAMS_PICKER_PUBLIC`)

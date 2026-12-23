@@ -3,7 +3,8 @@
     things still missing, the first of them as the page's main button.
     Variables: name, is_public, status_key, things (list<WizardNextThing>), manage_url, manage_key, page_url (null = none),
     venue (GetReadyRow of the check-in address - an online event of an organisation with a venue, else null or not given),
-    online_timing_url (an online series' "Online timing for all dates", else not given)
+    online_timing_url (an online series' "Online timing for all dates", an event's "Online timing" - online_timing_key -
+    while a round uses it, else not given or null)
 #}
 {% extends 'event_wizard/_page.html.twig' %}
 
@@ -45,7 +46,7 @@
 
     <div class="wz-actions">
         <a class="btn {{ things is empty and not with_venue ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ manage_url }}" data-wizard-done-manage>{{ manage_key|trans }}</a>
-        {% if online_timing_url|default %}<a class="btn btn-outline-secondary" href="{{ online_timing_url }}" data-wizard-done-online-timing>{{ 'online_rounds.season.title'|trans }}</a>{% endif %}
+        {% if online_timing_url|default %}<a class="btn btn-outline-secondary" href="{{ online_timing_url }}" data-wizard-done-online-timing>{{ (online_timing_key|default('online_rounds.season.title'))|trans }}</a>{% endif %}
         {% if page_url is not null %}<a class="btn btn-outline-secondary" href="{{ page_url }}" data-wizard-done-open>{{ 'event_wizard.done.open_page'|trans }}</a>{% endif %}
     </div>
 {% endblock %}

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRounds;
 use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItems;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -33,6 +34,7 @@ readonly final class SetLeagueDivisionsHandler
         private LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private LeagueEntrantLinkRepository $leagueEntrantLinkRepository,
         private LeagueEventDivisionMapping $leagueEventDivisionMapping,
+        private LeagueRounds $leagueRounds,
     ) {
     }
 
@@ -76,6 +78,20 @@ readonly final class SetLeagueDivisionsHandler
                     $reason = LeagueDivisionsInUse::UNMAPPED_ROUNDS;
                 }
             }
+        }
+
+        if ($removedWeekRounds !== []) {
+            // Before the question: a yes would not help a manager
+            $all = $this->leagueWeekRoundRepository->ofLeague($league);
+            $kept = [];
+
+            foreach ($all as $weekRound) {
+                if (in_array($weekRound, $removedWeekRounds, true) === false) {
+                    $kept[$weekRound->round->id->toString()] = true;
+                }
+            }
+
+            $this->leagueRounds->assertMayLeave($league, $all, $kept, $message->actingPlayerId);
         }
 
         if (($clearedEntrants !== [] || $removedWeekRounds !== []) && $message->confirmClearing === false) {

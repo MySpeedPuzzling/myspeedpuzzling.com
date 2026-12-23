@@ -209,6 +209,13 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
+            // Codes of the second factor, per account (whoever tries is signed in as them already): 240 guesses
+            // a day at most against three valid codes out of a million. A right one gives the tries back
+            'two_factor' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '1 hour',
+            ],
             // The apps' social sign-in (docs/features/mobile-apps/social-sign-in.md): begin (app WebView) and start
             // (system browser) mint a verifier / an OAuth state each. A sign-in is a tap or two; generous for venue NATs
             'native_auth_ip' => [
@@ -708,6 +715,19 @@ return App::config([
             'arguments' => [
                 '$redis' => service('online_rate_limiter.redis'),
                 '$id' => 'online_watch_people_ip',
+                '$limit' => 2_000,
+                '$intervalSeconds' => 60,
+                '$keyPrefix' => 'online_rate_limit:',
+            ],
+        ],
+        // The round's puzzle, for the same page (OnlineWatchPuzzleController): read at load, on a reveal's push and at its
+        // moment - a few reads per page around a reveal; the same room for a club behind one address as the people
+        'online_rate_limiter.online_watch_puzzle_ip' => [
+            'class' => \SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory::class,
+            'autowire' => true,
+            'arguments' => [
+                '$redis' => service('online_rate_limiter.redis'),
+                '$id' => 'online_watch_puzzle_ip',
                 '$limit' => 2_000,
                 '$intervalSeconds' => 60,
                 '$keyPrefix' => 'online_rate_limit:',

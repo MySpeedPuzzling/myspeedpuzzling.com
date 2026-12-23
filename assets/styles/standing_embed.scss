@@ -34,6 +34,14 @@ $embed-dark-text: #e9ecf2;
 $embed-dark-muted: #aab1bf;
 $embed-dark-line: rgba(255, 255, 255, .14);
 
+// Not one scrolling line in an iframe: narrow on a desktop too, where nothing says that there is more beside it
+.standing-embed .lg-parts-list--dates {
+    flex-wrap: wrap;
+    margin-right: 0;
+    padding-right: 0;
+    overflow-x: visible;
+}
+
 html.standing-embed-root,
 .standing-embed {
     background: transparent;

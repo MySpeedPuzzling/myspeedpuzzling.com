@@ -10,6 +10,10 @@ use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\LeagueScoringEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\NoEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\OwnPointsEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueEverybodyRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
@@ -44,6 +48,7 @@ readonly final class LeagueRulesResolver
         private LeagueAwards $awards,
         // A default for a hand-made instance (a test with made-up strategies of other families) - the container injects it
         private LeagueOverallRules $overallRules = new LeagueOverallRules([new NoOverall(), new AllResultsOverall()]),
+        private LeagueEverybodyRules $everybodyRules = new LeagueEverybodyRules([new NoEverybody(), new OwnPointsEverybody(), new LeagueScoringEverybody()]),
     ) {
     }
 
@@ -106,6 +111,8 @@ readonly final class LeagueRulesResolver
         $overall = self::resolveOrDefault($this->overallRules, $rules->overall, LeagueRules::DEFAULT_OVERALL, $unknown, $dropped, LeagueRules::OVERALL);
         $overallCount = $overall->rule->makesTable($overall->params) ? $overall->rule->count($count, $overall->params) : null;
 
+        $everybody = self::resolveOrDefault($this->everybodyRules, $rules->everybody, LeagueRules::DEFAULT_EVERYBODY, $unknown, $dropped, LeagueRules::EVERYBODY);
+
         return new LeagueResolvedRules(
             scoring: $scoring,
             count: $count,
@@ -122,6 +129,7 @@ readonly final class LeagueRulesResolver
             divisionScoring: $divisionScoring,
             overall: $overall,
             overallCount: $overallCount,
+            everybody: $everybody,
         );
     }
 

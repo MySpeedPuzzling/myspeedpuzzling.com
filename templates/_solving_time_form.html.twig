@@ -13,6 +13,7 @@
        (docs/features/add-form-change-puzzle.md) #}
     {% set puzzle_replace = active_puzzle is not null and not puzzle_change and can_replace_puzzle|default(false) %}
     {% set any_puzzle = active_puzzle is null or puzzle_replace %}
+    {% set typed_barcode = any_puzzle and typed_barcode_enabled() %}
     {% set puzzle_picker_open = puzzle_change and solving_time_form.puzzle.vars.errors|length > 0 %}
     {# A puzzle that can still change is read from the puzzle field by first-try-check #}
     {# first-try-check judges a typed time against the player's own times (pace) - not one a stopwatch measured #}
@@ -134,7 +135,13 @@
              {# A refused save's picked puzzle, shown by name until its brand's list has come (add form) #}
              {% if chosen_puzzle_option|default(null) is not null %}data-time-form-autocomplete-chosen-puzzle-value="{{ chosen_puzzle_option|json_encode }}"{% endif %}
              data-time-form-autocomplete-ean-search-url-value="{{ path('puzzle_by_ean_search', {ean: '__EAN__', surface: 'time_form'}) }}"
-             data-time-form-autocomplete-not-found-message-value="{{ 'scan.puzzle_form.not_found'|trans }}"
+             {# Typing a barcode + an unknown code kept for the puzzle picked by name (docs/features/barcode-scanner/typed-barcode.md) #}
+             data-time-form-autocomplete-not-found-message-value="{{ (typed_barcode ? 'scan.typed.not_found' : 'scan.puzzle_form.not_found')|trans }}"
+             {% if typed_barcode %}data-time-form-autocomplete-missed-code-texts-value="{{ {
+                 proposed: 'scan.typed.proposed'|trans,
+                 decline: 'scan.typed.decline'|trans,
+                 changeNumber: 'scan.typed.change_number'|trans,
+             }|json_encode }}"{% endif %}
              data-time-form-autocomplete-multiple-brands-message-value="{{ 'scan.puzzle_form.multiple_brands'|trans }}"
              data-time-form-autocomplete-multiple-puzzles-message-value="{{ 'scan.puzzle_form.multiple_puzzles'|trans }}"
              data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
@@ -173,6 +180,12 @@
                  chooseBrand: 'scan.shared_code.choose_brand'|trans,
                  backTo: 'scan.shared_code.back_to'|trans,
                  proposed: 'scan.shared_code.proposed'|trans,
+                 whichOfBox: 'scan.shared_code.which_of_box'|trans,
+                 solved: 'puzzle_box.solved'|trans,
+                 wholeAsOne: 'puzzle_box.whole_as_one'|trans,
+                 inBox: 'puzzle_box.add_form.in_box'|trans,
+                 withPuzzle: 'puzzle_box.add_form.with_puzzle'|trans,
+                 withOthers: 'puzzle_box.add_form.with_others'|trans,
              }|json_encode }}"
              {% endif %}
              {% endif %}>
@@ -228,7 +241,49 @@
                         <div data-time-form-autocomplete-target="scannerMessage" class="alert alert-warning d-none small mb-3"></div>
                         {% if any_puzzle %}<div data-time-form-autocomplete-target="sharedStatus" class="visually-hidden" role="status"></div>{% endif %}
 
-                        {% if any_puzzle %}
+                        {% if typed_barcode %}
+                            {# The number field belongs to no form (form=""): never sent, and Enter in it never saves #}
+                            <div class="barcode-entry mb-3" tabindex="-1"
+                                 data-controller="typed-barcode"
+                                 data-typed-barcode-texts-value="{{ {
+                                     start: 'scan.typed.hint'|trans,
+                                     wrong: 'scan.typed.wrong'|trans,
+                                     length: 'scan.typed.length'|trans,
+                                     complete: 'scan.typed.complete'|trans,
+                                 }|json_encode }}"
+                                 data-action="typed-barcode:open@document->typed-barcode#open typed-barcode:found->time-form-autocomplete#lookUpTyped">
+                                <div class="barcode-entry__buttons" data-typed-barcode-target="buttons">
+                                    <button type="button" class="btn btn-outline-primary btn-sm shadow barcode-entry__scan"
+                                            data-action="click->time-form-autocomplete#openScanner">
+                                        <i class="bi-upc-scan me-2" aria-hidden="true"></i>{{ 'scan.puzzle_ean_barcode'|trans }}
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm shadow barcode-entry__type" data-testid="type-barcode"
+                                            data-action="click->typed-barcode#open">
+                                        <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_it'|trans }}
+                                    </button>
+                                </div>
+                                <div class="d-none" data-typed-barcode-target="typing">
+                                    <div class="input-group">
+                                        <input type="text" form="" class="form-control barcode-entry__number"
+                                               inputmode="numeric" enterkeyhint="search" autocomplete="off"
+                                               aria-label="{{ 'scan.typed.label'|trans }}"
+                                               aria-describedby="typed-barcode-hint"
+                                               data-typed-barcode-target="input"
+                                               data-action="input->typed-barcode#type change->typed-barcode#keepInside keydown->typed-barcode#key">
+                                        <button type="button" class="btn btn-primary barcode-entry__find" data-testid="find-barcode"
+                                                aria-label="{{ 'scan.typed.find'|trans }}"
+                                                data-action="click->typed-barcode#find"><i class="bi-search" aria-hidden="true"></i><span>{{ 'scan.typed.find'|trans }}</span></button>
+                                        <button type="button" class="btn btn-outline-secondary"
+                                                aria-label="{{ 'scan.puzzle_ean_barcode'|trans }}"
+                                                title="{{ 'scan.puzzle_ean_barcode'|trans }}"
+                                                data-action="click->typed-barcode#close click->time-form-autocomplete#openScanner">
+                                            <i class="bi-upc-scan" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text barcode-entry__hint" id="typed-barcode-hint" role="status" data-typed-barcode-target="hint"></div>
+                                </div>
+                            </div>
+                        {% elseif any_puzzle %}
                             <button type="button" class="btn btn-outline-primary btn-sm shadow w-100 mb-3"
                                     data-action="click->time-form-autocomplete#openScanner">
                                 <i class="bi-upc-scan me-2"></i>{{ 'scan.puzzle_ean_barcode'|trans }}
@@ -311,7 +366,7 @@
                                 </div>
                                 <div class="input-group">
                                     {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
-                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'placeholder': ' '})}) }}
+                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox', 'placeholder': ' '})}) }}
                                     {% if any_puzzle %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"
@@ -339,6 +394,20 @@
                                 {% endfor %}
                                 {{ form_errors(solving_time_form.puzzleEans) }}
                             </div>
+                            {# "It comes in one box with …" (docs/features/multi-box/README.md "The add form"): plain values beside
+                               the Symfony form, saved after the result by AddFormSameBox. Shown by the script only when
+                               something points to a box; null = switched off (BOXES_IN_ADD_FORM) #}
+                            {% if add_form_same_box is defined and add_form_same_box is not null %}
+                                {% set same_box_shown = add_form_same_box.with is not null or add_form_same_box.checked %}
+                                <div class="form-check mb-3 {{ same_box_shown ? '' : 'd-none' }}" data-time-form-autocomplete-target="sameBox"
+                                     {% if same_box_shown %}data-given="1"{% endif %}>
+                                    <input type="checkbox" class="form-check-input" id="same_box" name="same_box" value="1" {{ same_box_shown ? '' : 'disabled' }} {{ add_form_same_box.checked ? 'checked' }}>
+                                    <label class="form-check-label" for="same_box" data-time-form-autocomplete-target="sameBoxLabel">
+                                        {%- if add_form_same_box.with is not null %}{{ 'puzzle_box.add_form.with_puzzle'|trans({'%puzzle%': add_form_same_box.with.puzzleName}) }}{% elseif same_box_shown %}{{ 'puzzle_box.add_form.with_others'|trans }}{% endif -%}
+                                    </label>
+                                    {% if add_form_same_box.with is not null %}<input type="hidden" name="box_with" value="{{ add_form_same_box.with.puzzleId }}">{% endif %}
+                                </div>
+                            {% endif %}
                             {% set first_brand_code = solving_time_form.puzzleBrandCodes.children|first %}
                             <div class="mb-3">
                                 <div class="label-row">
@@ -655,6 +724,14 @@
                             </div>
                             <div class="modal-body p-0">
                                 {{ include('_barcode_scanner_viewfinder.html.twig', {hidden: false}) }}
+                                {% if typed_barcode %}
+                                    <div class="barcode-type-instead">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="type-instead"
+                                                data-action="click->time-form-autocomplete#typeInstead">
+                                            <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_instead'|trans }}
+                                        </button>
+                                    </div>
+                                {% endif %}
                             </div>
                             <div class="modal-footer justify-content-center d-none">
                                 <button type="button"

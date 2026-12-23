@@ -24,7 +24,7 @@ readonly final class LeagueTeamRefusals
         private TranslatorInterface $translator,
         private GetLeagueParticipantNames $getLeagueParticipantNames,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
         private LeagueWords $leagueWords,
         private GetLeaguePublicHead $getLeaguePublicHead,
     ) {
@@ -38,7 +38,7 @@ readonly final class LeagueTeamRefusals
         return match (true) {
             $refused instanceof LeagueExternalIdTaken => $this->translator->trans('league_link.errors.ticket_taken', ['%ticket%' => $refused->externalId]),
             $refused instanceof LeagueLinkRefused => $this->leagueWords->trans('league_link.errors.' . $refused->reason, $this->getLeaguePublicHead->byId($leagueId)->seasonWord, [
-                '%names%' => $this->names($refused->participantIds),
+                '%names%' => $this->names($refused->participantIds, $leagueId),
             ]),
             $refused instanceof LeagueEntrantNotFound => $this->translator->trans('league_link.errors.team_not_found'),
             default => $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => League::MAX_ENTRANTS]),
@@ -46,19 +46,19 @@ readonly final class LeagueTeamRefusals
     }
 
     /**
-     * The people a league write reported back, named only from events the viewer may COMPETITION_EDIT (like the teams
+     * The people a league write reported back, named only from events whose people the viewer may see (like the teams
      * page's maskLinks()) - a person of another organiser's night is counted, never named.
      *
      * @param list<string> $participantIds
      */
-    public function names(array $participantIds): string
+    public function names(array $participantIds, string $leagueId): string
     {
         $viewerPlayerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         $names = [];
         $others = 0;
 
         foreach ($this->getLeagueParticipantNames->withEvents($participantIds) as $row) {
-            if ($this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $row['competition_id'])) {
+            if ($this->leagueRoundRights->mayNamePeopleOf($viewerPlayerId, $leagueId, $row['competition_id'])) {
                 $names[] = $row['name'];
             } else {
                 $others++;

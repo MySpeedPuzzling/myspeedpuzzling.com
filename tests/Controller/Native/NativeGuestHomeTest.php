@@ -128,7 +128,7 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertStringNotContainsString(self::SECRET_IMAGE, $wall->html(), 'A secret puzzle is on the wall before its reveal.');
     }
 
-    public function testTodaysCommunityHidesASecretPuzzleAHeldBackImageAndAnUnapprovedUpload(): void
+    public function testTodaysCommunityHidesASecretPuzzleAndAHeldBackImageAndShowsAnUnapprovedPuzzlesCover(): void
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
@@ -139,7 +139,7 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertResponseIsSuccessful();
         CommunityShowcaseScenario::assertTodayShowsOnlyPublicCovers($crawler->filter('[data-testid="community-today"]'));
 
-        // The home-screen widget reads the same rows: the unapproved puzzle's solve stays there too, and its JSON (a
+        // The home-screen widget reads the same rows: the unapproved puzzle's solve is there too, and its JSON (a
         // pinned native contract) carries no image at all - nothing to change in it
         $browser->request('GET', '/native/widget/community_v1.json');
         self::assertResponseIsSuccessful();

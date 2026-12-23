@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDrafter;
+
 readonly final class PuzzleDuplicateCandidate
 {
     public function __construct(
@@ -23,6 +25,10 @@ readonly final class PuzzleDuplicateCandidate
         public bool $suggestedBrand = false,
         // Trigram similarity of the names, 0..1
         public float $nameSimilarity = 0.0,
+        // Known as another puzzle of the same box, or of a separate box (GetPuzzleBoxAnswers) - or the names say so ("Day 7", "Day 8")
+        public bool $toldApart = false,
+        // "1 of 4" and "4 of 4" - two puzzles, probably of one box
+        public bool $numberedApart = false,
     ) {
     }
 
@@ -34,6 +40,14 @@ readonly final class PuzzleDuplicateCandidate
      */
     public function likelihood(): string
     {
+        if ($this->toldApart) {
+            return 'unlikely';
+        }
+
+        if ($this->numberedApart && $this->sameEan) {
+            return 'possible';
+        }
+
         if ($this->sameEan) {
             return $this->sameEanOtherName() ? 'possible' : 'likely';
         }
@@ -48,6 +62,14 @@ readonly final class PuzzleDuplicateCandidate
     public function sameEanOtherName(): bool
     {
         return $this->sameEan && $this->nameSimilarity < 0.3;
+    }
+
+    /**
+     * "Same box, different puzzles" is worth a button - nobody answered it yet.
+     */
+    public function mayBeOneBox(): bool
+    {
+        return $this->toldApart === false && ($this->sameEan || ($this->numberedApart && $this->sameBrand));
     }
 
     public function sameName(): bool
@@ -72,7 +94,9 @@ readonly final class PuzzleDuplicateCandidate
          *     approved: bool,
          *     solved_times: int|string,
          *     same_ean: null|bool,
-         *     same_brand?: null|bool,
+         *     told_apart?: null|bool,
+     *     compared_name?: null|string,
+     *     same_brand?: null|bool,
          *     suggested_brand?: null|bool,
          *     name_similarity?: null|float|string,
          * } $row
@@ -91,6 +115,8 @@ readonly final class PuzzleDuplicateCandidate
             sameBrand: ($row['same_brand'] ?? null) === true,
             suggestedBrand: ($row['suggested_brand'] ?? null) === true,
             nameSimilarity: (float) ($row['name_similarity'] ?? 0),
+            toldApart: ($row['told_apart'] ?? null) === true,
+            numberedApart: is_string($row['compared_name'] ?? null) && PuzzleBoxDrafter::numberedApart($row['compared_name'], $row['puzzle_name']),
         );
     }
 }

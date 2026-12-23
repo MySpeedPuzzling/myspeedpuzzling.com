@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
     A check-in waiting for a host (OnlineVenueController): the same words whatever the reason - a guest never learns why
@@ -10,13 +10,7 @@
     partners (list<{round, names}> as they typed them).
 #}
 
-{% set hide_comparison_launcher = true %}
-
 {% block title %}{{ 'online_venue.waiting.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     <div class="online-join" data-venue-state="waiting"

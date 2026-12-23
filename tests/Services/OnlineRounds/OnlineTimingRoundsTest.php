@@ -160,6 +160,110 @@ final class OnlineTimingRoundsTest extends KernelTestCase
     }
 
     /**
+     * B4 "no silent gaps": who finished an earlier round of the day and has no entry in the next one - matched by person,
+     * a pair's Finished counting for every member through its captain's row, said of the next round before its start only
+     */
+    public function testWhoFinishedAnEarlierRoundOfTheDayAndIsNotInTheNextOne(): void
+    {
+        // The fixture's clock is 14:00 in Prague: the solo round ran at noon, the pairs round starts at 16:00
+        $this->starts(self::FIRST, '-2 hours');
+        $this->clockStartedAt(TestClock::SQL_NOW . " - INTERVAL '2 hours'");
+        $this->starts(self::SECOND, '2 hours');
+        $this->sql("UPDATE competition_round SET category = 'duo' WHERE id = :id", ['id' => self::SECOND]);
+        $this->useOnlineTiming(self::SECOND);
+        $both = [self::FIRST, self::SECOND];
+        $gapOf = fn (): null|array => ($gap = $this->rounds($both)[1]->gap) === null ? null : [$gap->count, $gap->fromRound];
+
+        // Nobody finished yet
+        self::assertNull($gapOf());
+
+        // A tap of an earlier run (a test before the Reset) is no finish of this one
+        $this->tap('018d0050-0000-7000-8000-0000000006e0', 'finish.button', "INTERVAL '3 hours'");
+        self::assertNull($gapOf());
+
+        // Olivia tapped Finished in the run, Arthur has an official time
+        $this->tap('018d0050-0000-7000-8000-0000000006e1', 'finish.button', "INTERVAL '90 minutes'");
+        $this->sql('UPDATE competition_participant_round SET result_seconds = 3000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        self::assertSame([2, 'Online Round'], $gapOf());
+        // Said of the next round only
+        self::assertNull($this->rounds($both)[0]->gap);
+
+        // Matched by person: Olivia is in the pairs round with Nora, so only Arthur is missing
+        $this->sql("INSERT INTO competition_team (id, round_id) VALUES ('018d0050-0000-0000-0000-0000000006f1', :round)", ['round' => self::SECOND]);
+        foreach (['018d0050-0000-0000-0000-0000000006f2' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, '018d0050-0000-0000-0000-0000000006f3' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN] as $id => $participant) {
+            $this->sql(
+                "INSERT INTO competition_participant_round (id, participant_id, round_id, team_id, result_did_not_start) VALUES (:id, :participant, :round, '018d0050-0000-0000-0000-0000000006f1', false)",
+                ['id' => $id, 'participant' => $participant, 'round' => self::SECOND],
+            );
+        }
+        self::assertSame([1, 'Online Round'], $gapOf());
+        // "Not entered" counts the same one person: the page shows the gap line alone (OnlineLinksControllerTest)
+        self::assertSame(1, $this->rounds($both)[1]->notEntered);
+
+        // Did not start is no finish
+        $this->sql('UPDATE competition_participant_round SET result_seconds = NULL, result_did_not_start = true WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        self::assertNull($gapOf());
+
+        // The earlier round a pair's: Olivia's phone holds the pair's entry, and her Finished counts for Arthur too
+        $this->sql('DELETE FROM competition_participant_round WHERE round_id = :id', ['id' => self::SECOND]);
+        $this->sql("UPDATE competition_round SET category = 'duo' WHERE id = :id", ['id' => self::FIRST]);
+        $this->sql("UPDATE competition_round SET category = 'solo' WHERE id = :id", ['id' => self::SECOND]);
+        $this->sql("INSERT INTO competition_team (id, round_id, online_captain_round_id) VALUES ('018d0050-0000-0000-0000-0000000006f4', :round, :captain)", ['round' => self::FIRST, 'captain' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->sql("UPDATE competition_participant_round SET team_id = '018d0050-0000-0000-0000-0000000006f4', result_did_not_start = false WHERE round_id = :id", ['id' => self::FIRST]);
+        self::assertSame([2, 'Online Round'], $gapOf());
+
+        // Taken back, the tap is no finish; the pair's official time on its team is one again
+        $this->tap('018d0050-0000-7000-8000-0000000006e2', 'finish.button.undone', "INTERVAL '89 minutes'", ['eventId' => '018d0050-0000-7000-8000-0000000006e1']);
+        self::assertNull($gapOf());
+        $this->sql("UPDATE competition_team SET result_seconds = 3100 WHERE id = '018d0050-0000-0000-0000-0000000006f4'");
+        self::assertSame([2, 'Online Round'], $gapOf());
+
+        // One statement for it - and none for a next round on another day
+        $sameDay = $this->statementsOf(fn (): array => $this->rounds($both));
+        $this->starts(self::SECOND, '1 day');
+        self::assertNull($gapOf());
+        self::assertSame($sameDay - 1, $this->statementsOf(fn (): array => $this->rounds($both)));
+
+        // Once the next round has started, the line is gone
+        $this->starts(self::SECOND, '2 hours');
+        $this->sql("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => self::SECOND]);
+        self::assertNull($gapOf());
+    }
+
+    /**
+     * Two earlier rounds of the day: whoever finished both is one person, and the line names no single round
+     */
+    public function testFinishersOfSeveralEarlierRoundsAreCountedOnce(): void
+    {
+        $third = '018d0050-0000-0000-0000-0000000006f8';
+        $this->starts(self::FIRST, '-3 hours');
+        $this->clockStartedAt(TestClock::SQL_NOW . " - INTERVAL '3 hours'");
+        $this->starts(self::SECOND, '-1 hour');
+        $this->useOnlineTiming(self::SECOND);
+        $this->sql("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '1 hour' WHERE id = :id", ['id' => self::SECOND]);
+        $this->sql(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, timezone)
+             SELECT :id, competition_id, 'Third', 60, :at, 'third', timezone FROM competition_round WHERE id = :first",
+            ['id' => $third, 'first' => self::FIRST, 'at' => TestClock::now()->modify('2 hours')->format('Y-m-d H:i:s')],
+        );
+        $this->sql(
+            'INSERT INTO online_round SELECT (jsonb_populate_record(o, jsonb_build_object(\'id\', CAST(:new AS text), \'round_id\', CAST(:round AS text)))).* FROM online_round o WHERE o.round_id = :first',
+            ['new' => '018d0050-0000-0000-0000-0000000006f9', 'round' => $third, 'first' => self::FIRST],
+        );
+
+        // Olivia and Arthur finished the first round, Olivia the second one too
+        $this->sql('UPDATE competition_participant_round SET result_seconds = 3000 WHERE round_id = :id', ['id' => self::FIRST]);
+        $this->sql(
+            "INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds, result_did_not_start) VALUES ('018d0050-0000-0000-0000-0000000006f7', :participant, :round, 2900, false)",
+            ['participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => self::SECOND],
+        );
+
+        $gap = $this->rounds([self::FIRST, self::SECOND, $third])[2]->gap;
+        self::assertNotNull($gap);
+        self::assertSame([2, null], [$gap->count, $gap->fromRound]);
+    }
+
+    /**
      * What waits in the rounds is one statement for the whole event, and a round more costs none
      */
     public function testARoundMoreCostsNoStatement(): void

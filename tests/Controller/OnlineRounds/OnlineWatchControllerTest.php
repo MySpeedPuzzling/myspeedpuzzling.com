@@ -11,10 +11,12 @@ use SpeedPuzzling\Web\Controller\OnlineRounds\OnlineWatchController;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * `GET /en/online-rounds/{roundId}/watch` (contract phase-1b.md §5 `online_watch`): the public watch page of a round's
@@ -73,6 +75,7 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertSame('/en/online-rounds/' . self::ROUND . '/watch/token', $urls['token']);
         self::assertSame('/-/time', $urls['time']);
         self::assertSame('/round-stopwatch-state/' . self::ROUND, $urls['state']);
+        self::assertSame('/en/online-rounds/' . self::ROUND . '/watch/puzzle', $urls['puzzle']);
         self::assertSame('/round-stopwatch/' . self::ROUND, $page->attr('data-online-watch-topic-value'));
         self::assertSame('false', $page->attr('data-online-watch-obs-value'));
 
@@ -83,6 +86,16 @@ final class OnlineWatchControllerTest extends WebTestCase
         $texts = self::jsonAttribute($page->attr('data-online-watch-texts-value'));
         self::assertSame('Not live yet', $texts['not_live']);
         self::assertIsArray($texts['watching']);
+        self::assertSame('Secret puzzle', $texts['puzzle_secret']);
+        self::assertArrayHasKey('puzzle_reveal_at', $texts);
+        self::assertArrayHasKey('puzzle_pieces', $texts);
+
+        // The compete page's puzzle card inside the page's controller, empty and hidden until its read answers
+        $card = $page->filter('.online-watch-puzzle > .compete-puzzle--card[data-puzzle-card="card"]');
+        self::assertCount(1, $card);
+        self::assertNotNull($card->attr('hidden'));
+        self::assertSame('', trim($card->filter('[data-puzzle-card="name"]')->text()));
+        self::assertNull($card->filter('[data-puzzle-card="image"]')->attr('src'));
 
         // The planned start in the round's own zone, named
         self::assertStringContainsString('Planned start:', $crawler->filter('.online-watch-planned')->text());
@@ -178,6 +191,147 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * `GET …/watch/puzzle` (OnlineWatchPuzzleController): the round's puzzle as a puzzler's state carries it - the
+     * same `puzzle` / `puzzleReveal` (OnlineRoundPuzzleWire), never more of a secret one than its piece count, never the
+     * pieces question's total. JSON errors like the people read; a draft's: SecretPuzzleRoutesTest / DraftCanaryTest.
+     */
+    /**
+     * A site-wide embargo of the puzzle (`puzzle.hide_until` / `hide_image_until` in the future, not the round's own
+     * secret) holds it back on the watch page as on a phone: entirely - nothing of it, not even the piece count; the
+     * picture - name and brand, never the picture.
+     */
+    public function testThePuzzleCardsReadKeepsASiteWideEmbargo(): void
+    {
+        $browser = self::createClient();
+        $connection = $this->connection($browser);
+        self::publish($connection);
+        $url = self::URL . '/puzzle';
+        $later = TestClock::now()->modify('+2 days')->format('Y-m-d H:i:s');
+        $read = static function () use ($browser, $url): array {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            $round = self::jsonAttribute($content)['round'] ?? null;
+            self::assertIsArray($round);
+
+            return [$round, $content];
+        };
+
+        $connection->executeStatement('UPDATE puzzle SET hide_until = :later WHERE id = :id', ['later' => $later, 'id' => PuzzleFixture::PUZZLE_3000]);
+        [$round, $content] = $read();
+        self::assertNull($round['puzzle']);
+        $reveal = $round['puzzleReveal'];
+        self::assertIsArray($reveal);
+        self::assertSame('name', $reveal['held'] ?? null);
+        self::assertArrayHasKey('pieces', $reveal);
+        self::assertNull($reveal['pieces'], 'an embargo gives no piece count');
+        foreach (['Puzzle 15', PuzzleFixture::EAN_PUZZLE_3000, PuzzleFixture::PUZZLE_3000, '3000', 'piecesTotal'] as $secret) {
+            self::assertStringNotContainsString($secret, $content);
+        }
+
+        $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = :later WHERE id = :id', ['later' => $later, 'id' => PuzzleFixture::PUZZLE_3000]);
+        [$round, $content] = $read();
+        $puzzle = $round['puzzle'];
+        self::assertIsArray($puzzle);
+        self::assertSame('Puzzle 15', $puzzle['name'] ?? null);
+        self::assertArrayHasKey('imageUrl', $puzzle);
+        self::assertNull($puzzle['imageUrl'], 'never the picture');
+        $reveal = $round['puzzleReveal'];
+        self::assertIsArray($reveal);
+        self::assertSame('image', $reveal['held'] ?? null);
+        self::assertStringNotContainsString('preset:', $content);
+    }
+
+    /**
+     * The read has a limit of its own per client IP (`online_watch_puzzle_ip`) - the people read's being used up
+     * does not stop it, its own does: 429 + Retry-After
+     */
+    public function testThePuzzleCardsReadHasALimitOfItsOwn(): void
+    {
+        $browser = self::createClient();
+        self::publish($this->connection($browser));
+        $ip = '198.51.100.' . random_int(1, 254);
+        $read = static function () use ($browser, $ip): int {
+            $browser->request('GET', self::URL . '/puzzle', server: ['REMOTE_ADDR' => $ip]);
+
+            return $browser->getResponse()->getStatusCode();
+        };
+        $limiters = [];
+
+        try {
+            foreach (['online_watch_people_ip' => 200, 'online_watch_puzzle_ip' => 429] as $name => $expected) {
+                $factory = $browser->getContainer()->get('online_rate_limiter.' . $name);
+                self::assertInstanceOf(RateLimiterFactoryInterface::class, $factory);
+                $limiter = $factory->create($ip);
+                $limiters[] = $limiter;
+                $limiter->consume($limiter->consume(0)->getRemainingTokens());
+                self::assertSame($expected, $read(), $name);
+            }
+
+            self::assertSame('rate_limited', self::jsonAttribute((string) $browser->getResponse()->getContent())['error'] ?? null);
+            self::assertGreaterThanOrEqual(1, (int) $browser->getResponse()->headers->get('Retry-After'));
+        } finally {
+            foreach ($limiters as $limiter) {
+                $limiter->reset();
+            }
+        }
+    }
+
+    public function testThePuzzleCardsReadIsWhatAPuzzlerSees(): void
+    {
+        $browser = self::createClient();
+        $url = self::URL . '/puzzle';
+
+        $browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404, 'a draft');
+        self::assertSame('not_found', self::jsonAttribute((string) $browser->getResponse()->getContent())['error'] ?? null);
+
+        // The control room's card reads it too: its organisers see a draft's (the same answer - the public rule)
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful('an organiser of the draft');
+        $round = self::jsonAttribute((string) $browser->getResponse()->getContent())['round'] ?? null;
+        self::assertIsArray($round);
+        self::assertSame(['puzzle', 'puzzleReveal', 'startedAtMs'], array_keys($round));
+        $browser->getCookieJar()->clear();
+
+        self::publish($this->connection($browser));
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        $answer = self::jsonAttribute((string) $browser->getResponse()->getContent());
+        $round = $answer['round'] ?? null;
+        self::assertIsArray($round);
+        self::assertSame(['puzzle', 'puzzleReveal', 'startedAtMs'], array_keys($round));
+        self::assertIsInt($answer['serverNowMs'] ?? null);
+        $puzzle = $round['puzzle'];
+        self::assertIsArray($puzzle);
+        self::assertSame('Puzzle 15', $puzzle['name'] ?? null);
+        self::assertSame(3000, $puzzle['pieces'] ?? null);
+        self::assertNull($round['puzzleReveal']);
+
+        // Hidden entirely, revealed by hand: the piece count, nothing else of it
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'manual', reveal_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        $round = self::jsonAttribute($content)['round'] ?? null;
+        self::assertIsArray($round);
+        self::assertNull($round['puzzle']);
+        self::assertSame(['held' => 'name', 'atMs' => null, 'atGo' => false, 'pieces' => 3000], $round['puzzleReveal']);
+        foreach (['Puzzle 15', PuzzleFixture::EAN_PUZZLE_3000, PuzzleFixture::PUZZLE_3000, 'piecesTotal'] as $secret) {
+            self::assertStringNotContainsString($secret, $content);
+        }
+
+        $browser->request('GET', '/en/online-rounds/' . OfficialResultsFixture::ROUND_GROUP_A . '/watch/puzzle');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('round_not_online', self::jsonAttribute((string) $browser->getResponse()->getContent())['error'] ?? null);
+    }
+
     public function testTheObsViewIsTheVideoAlone(): void
     {
         $browser = self::createClient();
@@ -194,7 +348,7 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.online-watch-stage'));
 
         // Nothing over or around the video: no bar, no curtain, no buttons, no clock, no site header or footer
-        foreach (['.online-watch-bar', '.online-watch-curtain', '.online-watch-sound', '.online-watch-mute', '.online-watch-clock', 'header.sticky-top', 'footer.site-footer'] as $selector) {
+        foreach (['.online-watch-bar', '.online-watch-curtain', '.online-watch-sound', '.online-watch-mute', '.online-watch-clock', '.compete-puzzle', 'header.sticky-top', 'footer.site-footer'] as $selector) {
             self::assertCount(0, $crawler->filter($selector), $selector);
         }
 

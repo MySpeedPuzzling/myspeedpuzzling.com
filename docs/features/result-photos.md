@@ -563,6 +563,22 @@ visible to the member, clearly marked as hidden for everybody else.
 - **Default**: shown, as before - the photos stay on the result and the tracker's profile anyway, so hiding them by
   default would only make profiles emptier without making the photos private (proposed to Jan 2026-12-17, open; the
   reporting player is asked what she would expect).
+- **The setting for all of them at once** (2026-12-22): Settings → Privacy → Photos of your results, "Show my partners'
+  photos on my profile" (`#partners-photos`), **on by default** = everything above as it was. Off = every pair/team result
+  somebody else added counts as hidden with the eye: same places (profile row, its grid, the counts, the photo link), same
+  people who still see it, marked (the player and the others in that result), new results included.
+  `player.show_partners_photos_on_profile`, `ChangePartnersPhotosOnProfile`, route `profile_partners_photos`.
+- **One condition, `ProfileHiddenResultPhotosRule::sqlHidden()`** (the eye or the setting), asked by every list of a
+  profile that draws a result's photo: `sqlPlayerResults()` (photo row, grid, counts, photo link + its card) and - missing
+  until 2026-12-22 - the pairs and teams of **Solved puzzles** (`GetPlayerSolvedPuzzles::groupsByPlayerId()` through
+  `ResultPhotosVisibility::sqlVisibleOnProfile()`; no pill there, the people of the result just keep the photo). A new list
+  of a player's pair/team results that draws photos goes through it. Not asked: the result itself (also opened from the
+  profile), the profile of the one who added it, puzzle and event grids, the feed (they show the result, not this
+  profile), albums (hand-picked, also one shown on the profile - the switch's text says so), the owner's own month recap. API v0 / v1 carry no photo of a result.
+- **The setting and the eye**: the switch wins while it is off. It writes no `profile_hidden_result_photos` rows and deletes none -
+  a result hidden with the eye is hidden again once the switch is back on. While it is off the tiles have no eye button
+  (it would change nothing: there is no "show just this one") and the note under them says why, with a link to the
+  switch; while it is on, the note's link offers it ("Hide all of them in Settings").
 - Guard: `tests/Controller/ResultPhotos/ProfileHiddenResultPhotosTest.php` (who sees it where, counts + photo link,
-  refusals, idempotent hide, unsafe return).
+  refusals, idempotent hide, unsafe return, the setting with and without a result hidden by the eye).
 

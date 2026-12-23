@@ -705,3 +705,23 @@ competition_join_invite:
     button: "Aceptar o rechazar"
     why: "Si aceptas, la plaza se vincula a tu perfil y el resultado será tuyo. No pasa nada hasta que respondas."
     opt_out: "Recibes este correo porque tienes activadas las notificaciones por correo. <a href=\"%settingsUrl%\">Ajustes de correo</a> · <a href=\"%unsubscribeUrl%\">Dejar de recibir estos correos</a>"
+
+two_factor_on:
+    subject: "La verificación en dos pasos está activada"
+    preheader: "Los dispositivos nuevos pedirán un código de tu app. ¿No has sido tú? Te explicamos qué hacer."
+    title: "La verificación en dos pasos está activada"
+    content: |
+        <p>Se acaba de activar la verificación en dos pasos en tu cuenta de MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Los dispositivos nuevos pedirán también un código de tu app de autenticación. No hace falta si entras con Google, Microsoft, Apple o Facebook.</p>
+        <p>Si has sido tú, o nos lo has pedido, no tienes que hacer nada más.</p>
+    not_you_title: "¿No has sido tú?"
+    not_you: |
+        <p>Entonces otra persona podría iniciar sesión en tu cuenta. <a href="%resetPasswordUrl%">Cambia tu contraseña</a> y escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    button: "Abrir inicio de sesión y seguridad"
+
+two_factor_off:
+    subject: "La verificación en dos pasos está desactivada"
+    preheader: "Tu cuenta ya no pide un código. ¿No has sido tú? Te explicamos qué hacer."
+    title: "La verificación en dos pasos está desactivada"
+    content: |
+        <p>Se acaba de desactivar la verificación en dos pasos en tu cuenta de MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Al iniciar sesión ya no se pide un código.</p>
+        <p>Si has sido tú, o nos lo has pedido, no tienes que hacer nada más.</p>

@@ -24,6 +24,8 @@ readonly final class LeaguePublicHead
      * @param list<string> $publicMemberCompetitionIds of them the publicly visible ones, lower case, sorted
      * @param array<string, string> $draftMemberNames id => name of the draft ones, which stay hidden until they are published
      *        themselves - shown only to who may COMPETITION_EDIT that event, never on a public page
+     * @param array<mixed> $rules the season's stored rules - only for LeaguePublicRenderer::parts()
+     * @param list<array{id: string, name: string}> $sides in their order
      */
     public function __construct(
         public string $id,
@@ -44,6 +46,8 @@ readonly final class LeaguePublicHead
         public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
         // A ranking over time instead of a season (`hasCountedWeek` = it has a public line of points) - null for a season
         public null|RankingHead $ranking = null,
+        public array $rules = [],
+        public array $sides = [],
     ) {
     }
 

@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
+
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\PuzzleBox;
+use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
+use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
+use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+
+/**
+ * Writes box decisions into the decision log with the whole box in `details`, so a deleted or changed one can be put
+ * together again by hand.
+ */
+readonly final class PuzzleBoxDecisionLog
+{
+    public function __construct(
+        private PuzzleModerationDecisionRecorder $recorder,
+    ) {
+    }
+
+    /**
+     * @param list<string> $puzzleIds Every puzzle the decision is about
+     * @param array<string, mixed> $details
+     */
+    public function record(PuzzleModerationAction $action, Player $moderator, array $puzzleIds, array $details): void
+    {
+        $this->recorder->record(
+            action: $action,
+            decidedBy: $moderator,
+            details: ['puzzleIds' => $puzzleIds, ...$details],
+        );
+    }
+
+    /**
+     * @param list<PuzzleBoxItem> $items
+     * @return array<string, mixed>
+     */
+    public static function snapshot(PuzzleBox $box, array $items): array
+    {
+        return [
+            'boxId' => $box->id->toString(),
+            'name' => $box->name,
+            'ean' => $box->ean,
+            'puzzlesCount' => $box->puzzlesCount,
+            'image' => $box->image,
+            'places' => array_map(static fn (PuzzleBoxItem $item): array => [
+                'puzzleId' => $item->puzzle->id->toString(),
+                'puzzleName' => $item->puzzle->name,
+                'label' => $item->label,
+                'wholeAsOne' => $item->wholeAsOne,
+            ], $items),
+        ];
+    }
+
+    /**
+     * @param array<Puzzle> $puzzles
+     * @return list<string>
+     */
+    public static function idsOf(array $puzzles): array
+    {
+        return array_values(array_unique(array_map(static fn (Puzzle $puzzle): string => $puzzle->id->toString(), $puzzles)));
+    }
+}

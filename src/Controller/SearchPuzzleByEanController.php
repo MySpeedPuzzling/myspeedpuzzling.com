@@ -8,8 +8,11 @@ use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByScannedEan;
 use SpeedPuzzling\Web\Services\Barcode\EanScanMissRecorder;
+use SpeedPuzzling\Web\Value\ScanInput;
 use SpeedPuzzling\Web\Value\ScanSurface;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
+use SpeedPuzzling\Web\Results\ScannedBoxes;
+use SpeedPuzzling\Web\Services\ScannedBoxesForForm;
 use SpeedPuzzling\Web\Services\ScanSuggestionRows;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -25,6 +28,7 @@ final class SearchPuzzleByEanController extends AbstractController
         readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
         readonly private ScanSuggestionRows $scanSuggestionRows,
         readonly private EanScanMissRecorder $eanScanMissRecorder,
+        readonly private ScannedBoxesForForm $scannedBoxesForForm,
     ) {
     }
 
@@ -36,11 +40,20 @@ final class SearchPuzzleByEanController extends AbstractController
     {
         // A misread scan finds the puzzle of the code it was misread from (README §3.3)
         $lookup = $this->findPuzzlesByScannedEan->byEan($ean);
-        $puzzleResults = $lookup->puzzles;
+        $surface = ScanSurface::fromInput($request->query->getString('surface'));
+        // The boxes the code is printed on (docs/features/multi-box/README.md) - only the add form asks which puzzle it is
+        $scanned = $surface === ScanSurface::TimeForm
+            ? $this->scannedBoxesForForm->of($lookup->correctedEan ?? $ean, $lookup->puzzles)
+            : new ScannedBoxes($lookup->puzzles);
+        $puzzleResults = $scanned->puzzles;
 
         if ($puzzleResults === []) {
-            // A missed scan (docs/features/barcode-scanner/scan-misses.md) - `?surface=` names the screen
-            $this->eanScanMissRecorder->record($ean, ScanSurface::fromInput($request->query->getString('surface')));
+            // A missed scan (docs/features/barcode-scanner/scan-misses.md) - `?surface=` names the screen, `?input=typed` a number typed by hand
+            $this->eanScanMissRecorder->record(
+                $ean,
+                $surface,
+                ScanInput::fromInput($request->query->getString('input')),
+            );
 
             // No puzzles found - try to find manufacturers by EAN prefix
             $manufacturerResults = $this->getManufacturers->allByEanPrefix($ean);
@@ -102,6 +115,9 @@ final class SearchPuzzleByEanController extends AbstractController
             'brands' => $brands,
             'ean' => $ean,
             'correctedEan' => $lookup->correctedEan,
+            ...($scanned->boxes === [] ? [] : ['boxes' => $scanned->boxes]),
+            // Separate boxes, a moderator said: a new puzzle with the code is not asked whether it comes with them
+            ...($scanned->toldApart ? ['separateBoxes' => true] : []),
         ]);
     }
 }

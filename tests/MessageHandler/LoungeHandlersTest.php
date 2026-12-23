@@ -8,6 +8,8 @@ use Symfony\Component\Mercure\Update;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -90,6 +92,11 @@ final class LoungeHandlersTest extends KernelTestCase
             ['id' => self::ROUND],
         );
         $this->entityManager->clear();
+        // Written past the application, and cache.app (a file pool per worker) outlives the test before: its board or people
+        // of this event - say Olivia's Done there, rolled back since - would still be found for a second or two (the frozen
+        // clock never makes them old), and a countdown would let her in
+        self::getContainer()->get(OnlineBoard::class)->forget(self::ROUND);
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::COMPETITION);
 
         $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->hallScope());
         self::assertNotNull($day, 'the fixture round makes a lounge day');

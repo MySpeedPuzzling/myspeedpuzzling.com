@@ -7,6 +7,10 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\LeagueScoringEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\NoEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\OwnPointsEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueEverybodyRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
@@ -28,12 +32,24 @@ readonly final class LeagueRuleFamilies
      * The families with one chosen strategy, in the form's order. `overall` (moving-divisions.md Part 3) is in the
      * settings form only from 2 divisions (FROM_TWO_DIVISIONS) - a form without it keeps the stored choice.
      */
-    public const array SINGLE = [LeagueRules::SCORING, LeagueRules::COUNT, LeagueRules::MISSED_WEEK, LeagueRules::SIDES, LeagueRules::OVERALL];
+    public const array SINGLE = [LeagueRules::SCORING, LeagueRules::COUNT, LeagueRules::MISSED_WEEK, LeagueRules::SIDES, LeagueRules::OVERALL, LeagueRules::EVERYBODY];
 
     /**
      * The single families the settings form offers only to a league with 2 divisions or more.
      */
     public const array FROM_TWO_DIVISIONS = [LeagueRules::OVERALL];
+
+    /**
+     * Whether the settings form offers the family to a league with so many divisions and sides: the overall adds up
+     * divisions; the table of everybody (side-tables.md) needs something it reaches across.
+     */
+    public static function isOffered(string $family, int $divisions, int $sides): bool
+    {
+        return match ($family) {
+            LeagueRules::EVERYBODY => $divisions >= 2 || $sides >= 2,
+            default => $divisions >= 2 || !in_array($family, self::FROM_TWO_DIVISIONS, true),
+        };
+    }
 
     /**
      * The families with a list of strategies switched on (tie-breaks in their order, award lines).
@@ -49,6 +65,7 @@ readonly final class LeagueRuleFamilies
         private LeagueAwards $awards,
         // A default for a hand-made instance (a test with made-up strategies of other families) - the container injects it
         private LeagueOverallRules $overallRules = new LeagueOverallRules([new NoOverall(), new AllResultsOverall()]),
+        private LeagueEverybodyRules $everybodyRules = new LeagueEverybodyRules([new NoEverybody(), new OwnPointsEverybody(), new LeagueScoringEverybody()]),
     ) {
     }
 
@@ -65,6 +82,7 @@ readonly final class LeagueRuleFamilies
             LeagueRules::SIDES => $this->sideRules,
             LeagueRules::AWARDS => $this->awards,
             LeagueRules::OVERALL => $this->overallRules,
+            LeagueRules::EVERYBODY => $this->everybodyRules,
             default => throw new \InvalidArgumentException(sprintf('No league rule family "%s".', $family)),
         };
     }
@@ -94,6 +112,7 @@ readonly final class LeagueRuleFamilies
             LeagueRules::MISSED_WEEK => $rules->missedWeek->key,
             LeagueRules::SIDES => $rules->sides->key,
             LeagueRules::OVERALL => $rules->overall->key,
+            LeagueRules::EVERYBODY => $rules->everybody->key,
             default => throw new \InvalidArgumentException(sprintf('No single league rule family "%s".', $family)),
         };
 
@@ -106,6 +125,7 @@ readonly final class LeagueRuleFamilies
             LeagueRules::COUNT => LeagueRules::DEFAULT_COUNT,
             LeagueRules::MISSED_WEEK => LeagueRules::DEFAULT_MISSED_WEEK,
             LeagueRules::OVERALL => LeagueRules::DEFAULT_OVERALL,
+            LeagueRules::EVERYBODY => LeagueRules::DEFAULT_EVERYBODY,
             default => LeagueRules::DEFAULT_SIDES,
         };
     }

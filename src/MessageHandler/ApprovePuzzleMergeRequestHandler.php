@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
@@ -54,6 +57,8 @@ use SpeedPuzzling\Web\Repository\DataImportPuzzleRepository;
 use SpeedPuzzling\Web\Repository\ImportPuzzleDecisionRepository;
 use SpeedPuzzling\Web\Repository\ManufacturerRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxSeparationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
@@ -103,6 +108,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private ImportPuzzleDecisionRepository $importPuzzleDecisionRepository,
         private CollectionItemRows $collectionItemRows,
         private ArtistResolver $artistResolver,
+        private PuzzleBoxRepository $puzzleBoxRepository,
+        private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
     ) {
     }
 
@@ -469,6 +476,10 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'hiddenResults' => [],
             'leaguePlannedPuzzles' => [],
             'leaguePuzzleSetItems' => ['moved' => [], 'droppedAsDuplicate' => []],
+            // A place given up because the survivor is in the same box is written down whole: two puzzles of one box
+            // merged by mistake is what boxes are for, and the revert gives the place back
+            'puzzleBoxItems' => ['moved' => [], 'givenUp' => []],
+            'puzzleBoxSeparationItems' => ['moved' => [], 'givenUp' => []],
             'eventCollectionEntries' => ['moved' => [], 'droppedAsDuplicate' => []],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
@@ -703,6 +714,45 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 $onSurvivor[$key] = true;
             }
 
+            // Its place in a box with several puzzles (docs/features/multi-box/README.md): one per box and puzzle
+            foreach ($this->puzzleBoxRepository->itemsOfPuzzles([$puzzleToMerge]) as $boxItem) {
+                $key = 'puzzle_box|' . $boxItem->puzzleBox->id->toString();
+
+                if ($onSurvivor[$key] ?? $this->puzzleBoxRepository->findItem($boxItem->puzzleBox, $survivorPuzzle) !== null) {
+                    $this->oneLessInBox($boxItem, array_column($inventory['puzzleBoxItems']['givenUp'], 'id'));
+                    $this->puzzleBoxRepository->deleteItem($boxItem);
+                    $inventory['puzzleBoxItems']['givenUp'][] = [
+                        'id' => $boxItem->id->toString(),
+                        'boxId' => $boxItem->puzzleBox->id->toString(),
+                        'position' => $boxItem->position,
+                        'label' => $boxItem->label,
+                        'wholeAsOne' => $boxItem->wholeAsOne,
+                    ];
+                } else {
+                    $boxItem->puzzleMergedInto($survivorPuzzle);
+                    $inventory['puzzleBoxItems']['moved'][] = $boxItem->id->toString();
+                }
+
+                $onSurvivor[$key] = true;
+            }
+
+            foreach ($this->puzzleBoxSeparationRepository->itemsOfPuzzles([$puzzleToMerge]) as $separationItem) {
+                $key = 'puzzle_box_separation|' . $separationItem->separation->id->toString();
+
+                if ($onSurvivor[$key] ?? $this->puzzleBoxSeparationRepository->findItem($separationItem->separation, $survivorPuzzle) !== null) {
+                    $this->puzzleBoxSeparationRepository->deleteItem($separationItem);
+                    $inventory['puzzleBoxSeparationItems']['givenUp'][] = [
+                        'id' => $separationItem->id->toString(),
+                        'separationId' => $separationItem->separation->id->toString(),
+                    ];
+                } else {
+                    $separationItem->puzzleMergedInto($survivorPuzzle);
+                    $inventory['puzzleBoxSeparationItems']['moved'][] = $separationItem->id->toString();
+                }
+
+                $onSurvivor[$key] = true;
+            }
+
             // Who brings the puzzle to an event (docs/features/collections/event-collections.md): one entry per person there
             foreach ($this->entityManager->getRepository(EventCollectionEntry::class)->findBy(['puzzle' => $puzzleToMerge]) as $eventEntry) {
                 $key = 'event_collection|' . $eventEntry->collection->id->toString() . '|' . $eventEntry->player->id->toString();
@@ -853,5 +903,31 @@ readonly final class ApprovePuzzleMergeRequestHandler
         }
 
         return $inventory;
+    }
+
+    /**
+     * A complete box that had one puzzle twice is complete without it too, not "one is missing". The revert raises the
+     * number again (RevertPuzzleMergeRequestHandler::returnToBoxes())
+     *
+     * @param array<string> $givenUpIds Places this merge gave up already, still in the database
+     */
+    private function oneLessInBox(PuzzleBoxItem $givenUp, array $givenUpIds): void
+    {
+        $box = $givenUp->puzzleBox;
+        $places = [];
+
+        foreach ($this->puzzleBoxRepository->itemsOf($box) as $item) {
+            if (in_array($item->id->toString(), $givenUpIds, true) === false) {
+                $places[$item->id->toString()] = $item->place();
+            }
+        }
+
+        $before = PuzzleBoxPlace::countInside(array_values($places));
+        unset($places[$givenUp->id->toString()]);
+        $after = PuzzleBoxPlace::countInside(array_values($places));
+
+        if ($after < $before && $before >= $box->puzzlesCount) {
+            $box->change($box->name, EanList::fromStored($box->ean), max(2, $after));
+        }
     }
 }

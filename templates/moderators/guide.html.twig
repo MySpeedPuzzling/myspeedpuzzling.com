@@ -104,6 +104,7 @@
                 <a href="#change-requests"><i class="bi bi-pencil-square" aria-hidden="true"></i>Change requests</a>
                 <a href="#pictures"><i class="bi bi-images" aria-hidden="true"></i>Picture review</a>
                 <a href="#merge-requests"><i class="bi bi-intersect" aria-hidden="true"></i>Merge requests</a>
+                <a href="#boxes"><i class="bi bi-box-seam" aria-hidden="true"></i>Boxes</a>
                 <a href="#approvals"><i class="bi bi-patch-check" aria-hidden="true"></i>New puzzles and brands</a>
                 <a href="#direct-edits"><i class="bi bi-clock-history" aria-hidden="true"></i>Edit and history</a>
                 <a href="#artists"><i class="bi bi-palette" aria-hidden="true"></i>Artists</a>
@@ -176,6 +177,7 @@
                             <tbody>
                                 <tr><td><a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></td><td>Corrections players suggest - <a href="#change-requests">more</a>. Pictures alone go faster in the <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></td><td>Two or more entries reported as the same puzzle - <a href="#merge-requests">more</a>.</td></tr>
+                                <tr><td><a href="{{ path('admin_puzzle_boxes') }}">Boxes</a></td><td>Puzzles that may come together in one box - <a href="#boxes">more</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></td><td>New puzzles and brands that are not public yet - <a href="#approvals">more</a>.</td></tr>
                                 <tr><td><a href="{{ path('admin_add_puzzle') }}">Add puzzle</a></td><td>Adds a puzzle to the catalogue only, without a time or a collection. Public at once, or hidden until a day you pick.</td></tr>
                                 <tr><td><a href="{{ path('admin_artists') }}">Artists</a></td><td>Rename, merge and delete artists - <a href="#artists">more</a>.</td></tr>
@@ -318,13 +320,31 @@
                         </div></details>
                         {{ _self.situation_start(situations, 's-multipack') }}
                             <p>Probably <strong>one box with several puzzles</strong>: a 2×500 set, an advent calendar, or a Wasgij box with the box-image puzzle and the Wasgij puzzle inside. Each puzzle is solved on its own, so each keeps its own entry - even with the same name, EAN and brand code.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Reject</span> the merge. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Press <span class="mg-btn">Same box, different puzzles</span>, check the box and answer <span class="mg-btn">One box, different puzzles</span> - the merge request closes by itself. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
                         </div></details>
                         {{ _self.situation_start(situations, 's-nothing-left') }}
                             <p>The puzzles were merged or deleted since the report.</p>
                             <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Reject</span> now, or leave it - it closes by itself with the next daily check.</p>
                         </div></details>
                     </div>
+                </section>
+
+                {# ---------- Boxes ---------- #}
+                <section id="boxes" class="mg-section">
+                    <h2><span class="mg-section-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span>Boxes with several puzzles</h2>
+                    <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_puzzle_boxes') }}">Boxes</a></div>
+                    <p>Some boxes hold more than one puzzle, all with the barcode of the box. We find most of them from the names and the photos, players suggest others. You see the pictures side by side, with the name and the order prepared. A picture that does not belong there is one tap away from being left out.</p>
+                    <dl class="mg-actions">
+                        <dt><span class="mg-btn is-approve">One box, different puzzles</span></dt>
+                        <dd>Links them: each puzzle page shows the others. Every puzzle keeps its own entry and results.</dd>
+                        <dt><span class="mg-btn">Separate boxes, same barcode</span></dt>
+                        <dd>Different puzzles, each sold in its own box. Nobody is asked about them again.</dd>
+                        <dt><span class="mg-btn">The same puzzle twice</span></dt>
+                        <dd>Opens the merge review. With more than two puzzles, leave only the two that are the same ticked first.</dd>
+                        <dt><span class="mg-btn is-unsure">Not sure</span></dt>
+                        <dd>Passes it to the team.</dd>
+                    </dl>
+                    <p>A box made by mistake can be changed, split or undone: open a puzzle of it, <em>Same box</em>, then <em>Edit box</em>.</p>
                 </section>
 
                 {# ---------- Approvals ---------- #}

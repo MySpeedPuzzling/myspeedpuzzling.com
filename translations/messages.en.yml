@@ -337,6 +337,10 @@ filters:
     all_manufacturers: "All manufacturers"
     all_pairs_and_teams: "All pairs and teams"
     all_pieces: "All pieces"
+    collection:
+      label: "Collection"
+      any: "Any collection"
+      none: "Not in any collection"
     placing:
       label: "Placing"
       top3: "Top 3"
@@ -1756,6 +1760,61 @@ puzzle_name_display:
     matched: "Matched: %name%"
     language_not_set: "language not set"
 
+puzzle_box:
+    title: "{1}%count% puzzle in this box|[0,Inf[%count% puzzles in this box"
+    position: "%number% of %count%"
+    count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
+    whole_as_one: "All of them as one picture"
+    solved: "Solved"
+    choice:
+        have: "What do you have?"
+        want: "What do you want?"
+        just_this: "Just this puzzle"
+        whole: "The whole box"
+    in_collection:
+        one_by_one: "Show one by one"
+        as_one: "Show as one box"
+        lent: "Lent out: %count%"
+        select: "Select the whole box %name%"
+    page:
+        native_title: "Box"
+        meta_title: "%name%: puzzles in the box"
+        meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
+        pieces_each: "%count% pieces each"
+        progress: "%solved% of %count% solved"
+        add: "Add the box to my collection"
+        missing: "We know %known% of the %total% puzzles in this box."
+        add_missing: "Add a missing puzzle"
+        picture: "Photo of the box %name%"
+    add_form:
+        in_box: "It comes in the box %box%"
+        with_puzzle: "It comes in one box with %puzzle%"
+        with_others: "It comes in one box with other puzzles"
+    next:
+        title: "More from this box?"
+        text: "Brand, pieces and barcode are filled in. You add the name, the photo and your time."
+        button: "Add the next puzzle"
+    same_box:
+        tab: "Same box"
+        question: "What else is in the box?"
+        missing: "Is another puzzle in this box?"
+        same_barcode: "These have the same barcode. Tap the ones that were in your box."
+        find: "Search for the other puzzles by name, or scan their barcode."
+        search: "Another puzzle or barcode"
+        submit: "Send"
+        sent: "Thank you! A moderator will link the puzzles."
+        pick_one: "Tap at least one other puzzle from the box."
+        not_available: "One of these puzzles is not available. Please pick again."
+        known_box: "These puzzles are already linked as the box %name%."
+        known_separate: "A moderator has already checked these puzzles."
+        nothing_found: "No puzzle found"
+        comes_with_others: "It comes in one box with other puzzles"
+    same_picture:
+        question: "Is it the same picture?"
+        known_box: "Both are in the box %name%, as different puzzles."
+        yes: "Yes, the same puzzle twice"
+        no: "No, different puzzles"
+
 puzzle_detail:
     details: "Details"
     no_barcode_on_box: "No barcode on the box"
@@ -2953,7 +3012,7 @@ scan:
     title: "Barcode reader"
     beta_info: "This is fresh new feature, we are still testing it and working on improvements. We will be very grateful for any feedback!"
     not_found: "Unfortunately puzzle with EAN %code% are not in our database. Feel free to track time and add them, we will be grateful for that."
-    puzzle_ean_barcode: "Scan puzzle EAN barcode"
+    puzzle_ean_barcode: "Scan barcode"
     hint: "Hold the barcode about 20 cm away. Tap the picture to refocus."
     torch: "Light"
     zoom_level: "Zoom %zoom%×"
@@ -2987,6 +3046,19 @@ scan:
         add_it: "Add it"
         credit: "Product data: Icecat"
         pieces: "%count% pieces"
+    typed:
+        type_it: "Type it"
+        type_instead: "Type the number instead"
+        find: "Find"
+        label: "Number under the barcode"
+        hint: "The number under the barcode: 13 digits, sometimes 12 or 8, with the small ones at both ends."
+        wrong: "This number doesn't add up. Compare it with the box, one digit is probably wrong."
+        length: "A barcode has 13, 12 or 8 digits, this one has %count%. Check the small ones at both ends."
+        complete: "That's a complete barcode. Tap Find."
+        not_found: "No puzzle has the barcode %ean% yet. Look for yours by name, or add it as new. We'll keep the barcode either way."
+        change_number: "Change the number"
+        proposed: "We'll suggest the barcode %ean% for this puzzle. A moderator will check it."
+        decline: "Don't suggest it"
     shared_code:
         not_this: "Not this one?"
         several: "%count% puzzles share this barcode. Which one do you have?"
@@ -3000,6 +3072,7 @@ scan:
         choose_brand: "Choose the brand on your box first."
         back_to: "Go back to %puzzle%"
         proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
+        which_of_box: "Which puzzle from the box is it?"
 
 wjpc2024:
     meta:
@@ -3259,7 +3332,7 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose, who can add puzzles too if you let them."
+                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose, who can add puzzles too if you let them. Your solved puzzles filter by them, too."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"
@@ -3671,7 +3744,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
         </ul>
         <p>You can delete or block cookies in your browser settings at any time; blocking the necessary ones will stop signing in from working.</p>
@@ -3753,6 +3826,7 @@ privacy_policy:
             <li>The security of our users is our priority – servers and databases are protected against unauthorized access, data leaks, and other cyber threats.</li>
             <li>All communication with the website is encrypted (HTTPS), and only the people who run the platform have access to the database.</li>
             <li>We uphold all standard security measures and continually work to improve our security.</li>
+            <li><strong>Two-factor sign-in</strong> is optional: if you turn it on, we store the key shared with your authenticator app (encrypted), your backup codes (only as a hash), when you turned it on and the time window of the last code used. It is deleted when you turn it off or delete your account. The authenticator app is your choice; we send it nothing.</li>
         </ul>
         <h2>8. Signing in with Google, Microsoft, Apple and Facebook (Meta)</h2>
         <p>Instead of a password, you can sign in with your Google, Microsoft, Apple or Facebook account. If you use Instagram, you can sign in through the Facebook account connected to it in Meta Accounts Center. These sign-in methods are entirely optional – you can always sign in with your e-mail address and password, or with a sign-in link sent by e-mail, instead.</p>
@@ -3795,7 +3869,7 @@ privacy_policy:
             <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
         </ul>
         <h2>9. Sign-in security log</h2>
-        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account.</p>
+        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account. The log also records when two-factor sign-in is turned on or off and whether an entered code was right – never the code itself.</p>
         <ul>
             <li>Each record contains the type of event, when it happened, the sign-in method used, the e-mail address concerned, the IP address and the identification of your browser and device (the so-called user agent).</li>
             <li>We use it to detect and investigate unauthorised access to accounts, and to show you your own history – you can review it at any time on the <strong>Recent account activity</strong> page in your settings.</li>
@@ -3842,7 +3916,8 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
-            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member.</li>
+            <li><strong>Two-factor sign-in cookie</strong> (<code>msp_2fa_…</code>): if you use two-factor sign-in, your browser remembers for 30 days that you entered the code on this device (it is deleted after 31 days); it also remembers that you signed in with Google, Microsoft, Apple or Facebook, so that we do not ask for a code (at most 400 days).</li>
+            <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
             <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>
@@ -4316,6 +4391,8 @@ collections:
     flash:
         default_changed: "Default collection changed."
         puzzle_added_to: "Puzzle added to %collection%."
+        puzzle_already_in: "It is already in %collection%."
+        box_added_to: "{0}The whole box is already in %collection%.|{1}1 puzzle from the box added to %collection%.|[2,Inf[%count% puzzles from the box added to %collection%."
         created: "Collection was successfully created."
         updated: "Collection was successfully updated."
         deleted: "Collection was successfully deleted."
@@ -4549,6 +4626,7 @@ wish_list:
         title: "Add to Wish List"
         button: "Add to Wish List"
         success: "Puzzle was added to your wish list."
+        box_success: "{0}You already have or want all puzzles of this box.|{1}1 puzzle from the box is now on your wish list.|[2,Inf[%count% puzzles from the box are now on your wish list."
     remove:
         button: "Remove from Wish List"
         success: "Puzzle was removed from your wish list."
@@ -7572,7 +7650,7 @@ referral:
         how_it_works_title: "How it works"
         how_it_works_step1: "Share your referral link or code with your community"
         how_it_works_step2: "When someone subscribes using your link or code, they become your supporter"
-        how_it_works_step3: "You earn 10% of their subscription payment for as long as they stay subscribed"
+        how_it_works_step3: "You earn 10% of every subscription payment they make, wherever they subscribed, for as long as they stay subscribed"
         clicks:
             title: "Link clicks"
             total: "%count% in total"
@@ -8075,6 +8153,10 @@ account_activity:
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
+        admin_two_factor_enabled: "Two-factor sign-in turned on"
+        admin_two_factor_passed: "Two-factor code accepted"
+        admin_two_factor_failed: "Wrong two-factor code entered"
+        admin_two_factor_reset: "Two-factor sign-in turned off"
 
 account_deletion:
     store_notice:
@@ -8973,9 +9055,14 @@ multiscan:
         none_of_these: "None of these - find the right puzzle"
         remove: "Remove"
         ambiguous: "%count% puzzles share the code %ean% - which one is it?"
+        which_one: "Which one do you have?"
+        all_in_my_box: "They are all in my box"
         unknown: "Unknown puzzle"
         resolve: "Resolve"
         pick_source: "In several collections - which one does it leave?"
+    box:
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[All %count% puzzles"
+        some: "%ticked% of %count% puzzles"
     action:
         label: "What to do with the scanned puzzles"
         add_to_library: "Add to library"
@@ -9364,6 +9451,26 @@ digest_emails:
         done: "Done – you won't get e-mails about new messages any more. Your messages still arrive on MySpeedPuzzling as usual."
         settings_hint: "You can switch them on again any time in Settings → Notifications."
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "1 event today|%count% events today"
+    many_short: "1 event|%count% events"
+    many_label: "Your events today: %count% - show them"
+    one_label: "%event% is on today"
+    starts_at: "starts at %time%"
+    when:
+        starting: "starting"
+        in_minutes: "in %minutes% min"
+        in_hours_minutes: "in %hours% h %minutes% min"
+        in_hours: "in %hours% h"
+        live: "Live"
+        next_in_minutes: "next in %minutes% min"
+        next_in_hours_minutes: "next in %hours% h %minutes% min"
+        next_in_hours: "next in %hours% h"
+        today: "Today"
+    role:
+        manage: "Manage"
+        compete: "Compete"
 comparison_entry:
     add: "Add to comparison"
     remove: "Remove from comparison"
@@ -11149,6 +11256,7 @@ organization_page:
         title: "%name% - puzzle events"
         description: "%name%: upcoming speed puzzling events, the series it runs and its past events on MySpeedPuzzling."
     header:
+        online_check_in: "Online check-in"
         own_profile: "Your profile"
         social_links: "%name% elsewhere"
         website: "Website"
@@ -11710,6 +11818,7 @@ compete:
         hide: "Hide this person"
         loading: "Opening the lounge…"
         speaking: "You can speak now - everybody in the lounge hears you."
+        mic_held: "Your microphone turned off while you were in another app. Tap Microphone to talk again."
         hands_only: "The hosts let people speak one by one - raise your hand."
         mic: "Microphone"
         mic_stop: "Turn microphone off"
@@ -11833,6 +11942,7 @@ compete:
         break: "We'll be right back"
         on_air: "The hosts are speaking."
         video_down: "Video can't be reached. Slides and messages still work."
+        host_away: "Back in a moment"
         live_puzzles: "Still puzzling"
         invited: "The hosts ask you to the stage - everybody will see and hear you."
         invited_notice: "The hosts ask you to the stage. Close the window with your result to answer."
@@ -11843,7 +11953,6 @@ compete:
         answer_failed: "That did not work - the invitation may have run out."
     settings:
         title: "While I puzzle"
-        intro: "You can change this any time."
         change: "Change my settings"
         live_results: "Live results"
         live_results_help: "The latest finishers and your place while you puzzle."
@@ -11858,6 +11967,8 @@ compete:
         mic_silent: "We heard nothing. Check that the microphone is not muted, then try again."
         mic_denied: "The microphone is not allowed. Allow it in your browser or phone settings, then try again."
         mic_failed: "The microphone could not be opened on this device."
+    options:
+        more: "More options"
     lobby:
         ready: "{1}%ready% of 1 person is ready|[0,Inf[%ready% of %count% people are ready"
         ready_pairs: "{1}Ready: %ready% of 1 pair|[0,Inf[Ready: %ready% of %count% pairs"
@@ -11866,6 +11977,8 @@ compete:
         joined_pairs: "{1}Joined: %ready% of 1 pair|[0,Inf[Joined: %ready% of %count% pairs"
         joined_teams: "{1}Joined: %ready% of 1 team|[0,Inf[Joined: %ready% of %count% teams"
         setup_title: "Worth a look before the start"
+        keep_open: "Keep this page open."
+        beeps: "You'll hear 3 beeps, then GO."
     practice:
         starts_in: "{1}%round% starts in 1 minute.|[0,Inf[%round% starts in %count% minutes."
         steps_label: "Step %step% of %count%"
@@ -11971,24 +12084,14 @@ compete:
         camera_seen: "With live video on, everybody taking part in the event that day can see your puzzle camera - our page shows it to others only if the organiser allows it. It is not recorded."
         others_watch: "People who have finished can watch your camera."
         title: "Get ready"
-        intro: "Put your phone on a stand, pointed at your puzzle area. Every row should turn green."
-        timer_intro: "Keep your phone next to your puzzle, where you can reach the Finished button. Every row should turn green."
         row_camera: "Camera"
         row_clock: "Clock"
-        row_wake: "Screen stays on"
         row_connection: "Connection"
-        row_uploads: "Photo uploads"
-        row_empty_mat: "Photo of the empty mat"
-        row_charger: "Charger"
-        charger_text: "Connect the charger - the camera runs for the whole round."
-        timer_charger_text: "Connect the charger if the battery is low - the screen stays on for the whole round."
         camera_switch: "Switch camera"
         camera_try_again: "Try again"
         empty_mat_button: "Take the photo"
         empty_mat_hint: "Before you unwrap the puzzle: point the camera at your empty mat."
         ready: "I'm ready"
-        ready_hint: "The camera must be on and the clock synced."
-        timer_ready_hint: "The clock must be synced."
         setup_title: "How to set up"
         setup_stand: "Phone on a stand, sideways, at least 30 cm (12 in) above the table and 1-1.2 m (3-4 ft) away."
         setup_view: "The whole puzzle area, all the pieces and your hands in view the whole time - raised hands too."
@@ -12027,6 +12130,15 @@ compete:
         uploads_refused: "1 photo was refused|%count% photos were refused"
         empty_mat_taken: "Taken"
         empty_mat_take: "Not taken yet"
+        camera_title: "Set up your camera"
+        todo_frame: "Whole puzzle area in the frame"
+        todo_mat: "Photo of your empty mat"
+        works: "Camera, clock and connection work"
+        works_timer: "Clock and connection work"
+        checking: "Checking the camera, clock and connection…"
+        checking_timer: "Checking the clock and connection…"
+        tip_charger: "Tip: plug in your charger."
+        row_photos: "Photos"
     screen:
         waiting: "Waiting for the organiser"
         waiting_host: "Waiting for the host to start"
@@ -12044,6 +12156,7 @@ compete:
         status_problem: "Connection problem - retrying"
         status_pending: "1 photo to send|%count% photos to send"
         camera_alert: "The camera is off - tap here to turn it back on"
+        camera_back: "Tap to turn your camera back on"
         clock_alert: "Your clock is not synced with ours yet. Keep this page open - Finished works as always."
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
@@ -12053,11 +12166,14 @@ compete:
         secret: "Secret puzzle"
         reveal_go: "Revealed at GO"
         reveal_at: "Revealed at %time%"
-        reveal_later: "Revealed by the organiser"
+        reveal_later: "Revealed by the host"
         picture_go: "Picture at GO"
         picture_at: "Picture at %time%"
-        picture_later: "Picture revealed by the organiser"
+        picture_later: "Picture revealed by the host"
         pieces: "%count% pieces"
+        time_in_zone: "%time% (%zone%)"
+        time_in_zone_next_day: "%time% next day (%zone%)"
+        time_in_zone_previous_day: "%time% previous day (%zone%)"
     finish:
         button: "Finished"
         button_hint: "Tap the moment your puzzle is complete."
@@ -12154,7 +12270,6 @@ compete:
         second_ended: "The round is over."
     detection:
         row: "Finish detection"
-        row_hint: "When your puzzle is complete, raise both hands above your shoulders for a second - the camera records the moment. The Finished button always works too."
         check_loading: "Preparing the camera check…"
         check_loading_slow: "Still preparing the camera check - on a slow connection this takes a while. You can skip it and use the Finished button."
         check_testing: "Raise both hands for a second (%seconds% s)"
@@ -12417,6 +12532,11 @@ online_rounds:
             without: "Without our timer"
             to_confirm: "{1}1 to confirm|[0,Inf[%count% to confirm"
             not_entered: "{1}1 person going is not entered in this round yet|[0,Inf[%count% people going are not entered in this round yet"
+            gap: "{1}1 person who finished %earlier% is not in %round%|[0,Inf[%count% people who finished %earlier% are not in %round%"
+            gap_several: "{1}1 person who finished an earlier round today is not in %round%|[0,Inf[%count% people who finished earlier rounds today are not in %round%"
+            gap_of_them: "{1}1 of them finished %earlier%|[0,Inf[%count% of them finished %earlier%"
+            gap_of_them_several: "{1}1 of them finished an earlier round today|[0,Inf[%count% of them finished earlier rounds today"
+            gap_add: "Add them"
             nobody:
                 solo: "Nobody is in this round yet"
                 duo: "No pair is in this round yet"
@@ -12981,18 +13101,18 @@ online_rounds:
                 offline: "No connection - try again once you are online."
                 failed: "That did not work - try again."
     studio:
-        title: "Studio"
-        intro: "Talk with the finishers on air - everybody watching the round live sees and hears the studio. Invite finishers from the control room: they appear here once they join."
+        title: "Public broadcast"
+        intro: "Talk with the finishers on air - everybody watching the round live sees and hears this broadcast. Invite finishers to the studio from the control room: they appear here once they join."
         control_room: "Control room"
         live: "Live"
         not_live: "Not live"
         audience: "{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching"
         missing:
-            unavailable: "Live video is not available on this server yet, so the studio cannot open."
-            "off": "Live video is off for this round. Turn it on in the round's online timing, then open the studio again."
+            unavailable: "Live video is not available on this server yet, so the public broadcast cannot open."
+            "off": "Live video is off for this round. Turn it on in the round's online timing, then open the public broadcast again."
         stage:
             name_loading: "Name loading…"
-            title: "On stage"
+            title: "In the broadcast"
             you: "You"
             on_air: "On air"
             off_air: "Off air"
@@ -19092,6 +19212,25 @@ event_wizard_more:
         last: "Last %weekday% of the month"
         at_time: "%when% at %time%"
         picked_at_time: "At %time% on each date"
+event_wizard_evening:
+    title: "An online evening"
+    intro: "For %organization%. Only the rounds and their puzzles - the rest is set up for you."
+    name: "Name of the evening"
+    rounds: "Rounds"
+    as_last_time: "The same rounds as at %event% - change what is different."
+    add_round: "Add a round"
+    secret: "Each puzzle stays secret until you start its round's stopwatch."
+    defaults: "Every round gets online timing with automatic results and the join link. You can change all of it later on the \"%online_timing%\" page."
+    more: "More options"
+    more_later: "The logo, links and everything else are on the event's edit page."
+    day_past: "Choose today or a later day."
+    start_past: "This start has already passed - choose a later time."
+    next_day: "next day"
+    later_days: "%days% days later"
+    entry:
+        title: "Your online events"
+        card: "An online evening"
+        card_help: "rounds, puzzles and online timing on one page"
 shared_round:
     link_to_round: "This is my time - link it to %round%"
     not_identified: "Round: not identified - choose the round you solved it in"
@@ -19590,6 +19729,50 @@ native_chrome:
 league:
     title: "League"
     rules:
+        everybody:
+            default_name: "Everybody"
+            none:
+                name: "No table of everybody"
+                help: "Only the league's own tables."
+                explain: "No table of everybody"
+            own_points:
+                name: "With points of its own"
+                help: "On every date everybody is ranked together and gets points by rank from the list below. Points in the other tables stay as they are."
+                explain: "%name%: one more table, everybody ranked together, with points of its own"
+                params:
+                    table: "Points for 1st, 2nd, 3rd … place"
+                    participationPoints: "Points for every week played"
+                    afterTable: "Places after the table get"
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed to be ranked"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
+                    position:
+                        first: "First"
+                        last: "Last"
+            league_scoring:
+                name: "Scored like the league"
+                help: "On every date everybody is ranked together and scored the way the league scores."
+                explain: "%name%: one more table, everybody ranked together, scored like the league"
+                params:
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed to be ranked"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    position:
+                        first: "First"
+                        last: "Last"
         scoring:
             total_time:
                 name: "Total time"
@@ -19677,6 +19860,7 @@ league:
                 params:
                     seconds: "Time for a missed week (seconds)"
         together:
+            sides_own: "Each side is ranked on its own"
             set_aside: "Missed weeks are dropped before played ones"
             no_place:
                 solo: "Anyone who misses a week is not ranked"
@@ -19713,6 +19897,10 @@ league:
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Sides are not compared"
+                help: "Each side has its own teams, and there is no table of side against side."
+                explain: "Sides are not compared with each other"
             sum_top_equal:
                 name: "Best teams of each side"
                 help: "Each side adds up the totals of its best teams, as many as the smaller side has ranked teams. The lower sum wins in time leagues, the higher in points leagues."
@@ -19837,6 +20025,7 @@ league_manage:
         empty: "You have no league or ranking yet."
         weeks: "1 week|%count% weeks"
         admin_all: "As an admin you see every league and ranking here."
+        managed: "You manage this league"
     new:
         title: "New league or ranking"
         intro: "Give it a name and say where it belongs. How results add up is set next."
@@ -19880,6 +20069,7 @@ league_manage:
     errors:
         empty: "Fill in a name."
         too_long: "This is too long."
+        nights_not_yours: "This would take nights out of the league. Only the organisers of %home% can do that."
         duplicate: "Two items have the same name."
         duplicate_divisions: "Two divisions have the same name."
         duplicate_sides: "Two sides have the same name."
@@ -19944,7 +20134,7 @@ league_manage:
         view_public: "View the public page"
         publish_question: "Publish “%name%”?"
         unpublish_question: "Hide “%name%”?"
-        unpublish_explainer: "Only you and your team will see the league. Nothing is deleted, and you can publish it again at any time."
+        unpublish_explainer: "Only the people who manage this league will see it. Nothing is deleted, and you can publish it again at any time."
     settings:
         title: "Settings"
         basics: "The league"
@@ -19963,8 +20153,53 @@ league_manage:
         logo_of: "Logo of %name%"
         logo_remove_help: "Saving removes the logo of %name%. A new file you choose wins."
         logo_none: "No logo"
+    managers:
+        title: "Who manages this league"
+        help: "The organisers of %home%, and anybody you add for this league only."
+        line: "{0}Managed by %names%|[1,Inf[Managed by %names% and %count% more"
+        team_of: "Organisers of %home%"
+        change_team: "Change organisers"
+        line_change: "Add or remove people"
+        line_see: "See who does what"
+        nobody: "Nobody yet"
+        help_manager: "You manage this league: its rules, its teams and the results of its nights. The events, where the league belongs and who manages it are up to the organisers of %home%."
+        set_by: "Set by the organisers of %home%."
+        this_league: "Manages this league only"
+        add_label: "Add managers of this league"
+        add_one: "Add a manager"
+        add_help: "Name or #code. They need a MySpeedPuzzling account."
+        they_can: "They can: change the rules, weeks, divisions and teams, enter and publish results of its nights, and publish or hide the league."
+        they_cannot: "They cannot: change your events, add nights, delete the league or add managers."
+        add: "Add"
+        nothing_added: "Choose somebody to add first."
+        outcome:
+            added: "Added as a manager. We do not send them a message - tell them to open %events% → %list%.|Added %count% managers. We do not send them a message - tell them to open %events% → %list%."
+            already_manager: "Already a manager - nothing changed.|%count% players are managers already - nothing changed."
+            home_team: "Already one of its organisers and can manage the league anyway - not added.|%count% players are organisers already and can manage the league anyway - not added."
+            unknown_player: "This player does not exist any more.|%count% players do not exist any more."
+            limit_reached: "A league can have at most %limit% managers."
+        remove: "Remove"
+        remove_question: "Remove %name% as a manager of “%league%”?"
+        remove_text: "They can no longer open the league's pages or enter results of its nights. What they did stays."
+        removed: "Manager removed. What they did stays."
+        nights_need_event: "You can add weeks. Their nights are added by the organisers of %home% - ask them when one is missing."
+        nights_stay:
+            first: "The first division takes the nights out of the league, so only the organisers of %home% can add it."
+            night: "Only the organisers of %home% can take this night out of the league."
+            week: "Only the organisers of %home% can remove this week, because its nights would leave the league."
+            division: "Only the organisers of %home% can remove this division, because its nights would leave the league."
+        online_night_waits: "This night is timed online and not everything is decided yet. You can publish it once it is over and every result is decided. The event's organisers can publish it now."
+        stay_on_move: "The league's own managers stay. They can enter and publish results of its nights at the new home's events."
+        remove_night_help: "Its results no longer count in the table. The night and its results stay on the event. Only somebody who manages the event can add it again."
+        remove_line_help: "The results of this line no longer count in the table. The night stays in the league with its other line."
     rules:
+        side_tables:
+            label: "Sides in the tables"
+            together: "All sides together"
+            own: "Each side has its own tables"
+            help: "For a league that plays in several towns: with tables of its own, the first place in one town never depends on the results of another."
         family:
+            everybody: "A table of everybody"
             overall: "Overall table"
             scoring: "How a week is scored"
             count: "Which weeks count"
@@ -19975,7 +20210,8 @@ league_manage:
             divisionsFrom: "Moving between divisions"
             divisionTables: "Division tables"
         family_help:
-            overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
+            everybody: "Ranks everybody again on every date, by their times, in one table across all divisions and sides. (The overall table above only adds up the results from the divisions.)"
+            overall: "One more table that adds up what each player earned in the divisions - for leagues where players move between divisions. To rank everybody against each other, use \"A table of everybody\" below."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
             missedWeek: "What a week a team did not play is worth."
@@ -20029,6 +20265,7 @@ league_manage:
                 zero: "0"
                 last: "Last again"
     warnings:
+        night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Weeks”."
         overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -20053,7 +20290,7 @@ league_manage:
         divisions_name: "Division name"
         divisions_placeholder: "e.g. Competitive"
         sides_title: "Sides"
-        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings."
+        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings. With two sides or more, each side can have its own tables - choose it in the settings."
         sides_name: "Side name"
         sides_placeholder: "e.g. North"
         saved_divisions: "Divisions saved."
@@ -20083,6 +20320,12 @@ league_manage:
             renamed: "Now called %name%."
         short_name: "Short mark"
         short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
+        at_events:
+            title: "Divisions at your events"
+            help: "Optional, and separate from the league's divisions above. Only for an event that should rank its own divisions."
+            help_from_event: "The league takes every player's division from here, so each event needs its divisions."
+            none: "None - not needed for the league"
+            none_yet: "None yet - the league needs them"
         moving:
             title: "Moving between divisions"
             help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
@@ -20427,6 +20670,7 @@ league_manage:
         more: "More actions"
         rename: "Name and description"
     night:
+        event_not_public: "An event that is not public"
         entered: "%done% of %total% entered"
         state:
             upcoming: "To come"
@@ -20435,6 +20679,20 @@ league_manage:
             entered: "Not published yet"
         publish_in_desk: "Check and publish"
         published_missing: "Published, 1 time missing|Published, %count% times missing"
+        publish_count:
+            solo: "1 of %total% players has a result.|%count% of %total% players have a result."
+            duo: "1 of %total% pairs has a result.|%count% of %total% pairs have a result."
+            team: "1 of %total% teams has a result.|%count% of %total% teams have a result."
+        publish_missing: "The others appear on the list as soon as their time is entered."
+        publish_draft: "The event is a draft - its results pages stay hidden. The players are told about published results once the event's organisers publish it."
+        publish_no_puzzle:
+            solo: "1 person has no puzzle chosen.|%count% people have no puzzle chosen."
+            duo: "1 pair has no puzzle chosen.|%count% pairs have no puzzle chosen."
+            team: "1 team has no puzzle chosen.|%count% teams have no puzzle chosen."
+        published_done: "Published: %night%."
+        unpublished_done: "Not public any more: %night%."
+        online_waits: "Timed online - the event's organisers publish it. You can once it is over and decided."
+        results_elsewhere: "Results are entered by this event's organisers."
     now:
         next: "Next: %night%"
         today: "Today: %night%"
@@ -20446,6 +20704,19 @@ league_manage:
         plays_in_now_help_now: "Their division now - they show in this division's table only."
 
 league_public:
+    parts:
+        label: "Tables of the league"
+        everybody: "Everybody"
+        divisions: "By division"
+        league: "League table"
+        season: "Season"
+        dates: "One week of the season"
+    week_ranking:
+        placed_by_puzzle: "Not everybody solved the same puzzle on this date: a place is among those who solved the same one."
+        result: "Time"
+        points: "Points"
+        placed: "{1}%count% piece placed|[0,Inf[%count% pieces placed"
+        did_not_start: "Did not start"
     manage: "Manage this league"
     your_puzzle: "Your puzzle|Your puzzles"
     title: "League table"
@@ -20479,6 +20750,7 @@ league_public:
         played_in_week: "%week% was played in the week of %date%."
         played: "%week% has been played."
         appears: "Its times appear here once the results of the night are published."
+        appears_everybody: "%week% is not in this table yet. It is added once all its nights are played and their results are published."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Substitute nights don't count"
@@ -20527,7 +20799,7 @@ league_public:
     updated: "Updated at %time%"
     links: "[0,1]League:|]1,Inf[Leagues:"
     preview:
-        banner: "Preview - this league is not published yet. Only you and the other organisers can see it."
+        banner: "Preview - this league is not published yet. Only the people who manage it can see it."
         publish: "Publish"
         back_to_manage: "Back to managing the league"
     sides:
@@ -20681,7 +20953,7 @@ league_link:
         other_event: "%count% is of another organiser's event - only they can confirm it.|%count% are of another organiser's event - only they can confirm them."
     unlinked:
         title: "Not in the league yet"
-        help: "Results of your nights that no team takes yet. Only you see them."
+        help: "Results of your nights that no team takes yet. Only the people who manage this league see them."
         suggestions: "Maybe:"
         add_as_teams: "Add the ticked ones as new teams"
         add_all: "{1}Add it as a new team|[0,Inf[Add all %count% as new teams"
@@ -20733,7 +21005,7 @@ league_link:
         not_an_earlier_week: "A make-up counts only for an earlier week than its own night."
     needs_look:
         title: "Needs a look"
-        help: "Results that do not count the way they should yet. Only you see them."
+        help: "Results that do not count the way they should yet. Only the people who manage this league see them."
         make_up: "%names% played the make-up night %round% for %team% - it counts for %week% now, next to another result or not at all. Which earlier week does it make up for?"
     by_hand:
         title: "Set by hand"
@@ -21323,7 +21595,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Fixed once the nights are set up."
         home: "Where does it belong?"
-        home_help: "Your club or organisation page shows the league. Nothing there yet? We start a page just for this league."
+        home_help: "Your club or organisation page shows the league. Its organisers can manage the league too. You can add people for this league only later, in Settings. Nothing there yet? We start a page just for this league."
         home_new: "A page of its own (new)"
         home_not_managed: "You cannot add a league there - pick another place or a page of its own."
         home_is: "Belongs to %name%"
@@ -21335,6 +21607,8 @@ league_wizard:
             duo: "Two players solve together."
             team: "Three or more, the same team every night."
         home_new_help: "We start a page just for this league."
+        home_new_managed: "Only you manage it at first."
+        home_new_managed_under: "The organisers of %name% can manage it too."
         home_kind_series: "Regular events"
         home_kind_organization: "Organisation"
         home_rest: "All other pages (%count%)"
@@ -21349,6 +21623,15 @@ league_wizard:
         logo_goes_on_series: "It becomes the logo of %name% - every event in it without its own logo shows it."
         logo_replaces: "A file you choose replaces it."
     places:
+        ranked_apart: "Each place has its own ranking"
+        ranked_apart_help: "For places in different towns: everyone is ranked only against people at the same place. You can add a table of everybody later, in the league's settings."
+        share_round: "All groups share one results list"
+        share_round_help: "One list a night instead of one for each group. Every result says which group it is in, and players can move to another group during the season."
+        preview_rounds_shared: "{1}One results list for all groups (%groups%).|[0,Inf[One results list a night for all groups (%groups%) - %count% in all."
+        preview_rounds_each: "{1}Groups: %groups%. %count% results list.|[0,Inf[Groups: %groups%. %count% results lists in all: each night one for every group."
+        preview_ranked_apart: "Ranked separately: %places% - each with its own table."
+        preview_ranked_apart_groups: "Ranked separately: %places% - each with its own table for every group."
+        preview_ranked_together: "All places are ranked together."
         title: "Where and when do you play?"
         where: "Places"
         where_help: "Playing at one place on two days? Add it twice, once for each day."
@@ -21846,6 +22129,9 @@ result_photos:
         hidden_title: "Hidden from this profile. Only the people in this result see it here."
         note: "Photos of results you did with others show here when the one who added the result shares them. Tap the eye on a photo to hide it from your profile."
         note_hidden: "Hidden photos are seen here only by you and the others in that result. They still show on the result itself and on the profile of the one who added it, because they shared them."
+        note_all_off: "Your partners' photos are hidden from everybody else on your profile. Only you and the others in each result see them here."
+        all_off_link: "Change in Settings"
+        all_link: "Hide all of them in Settings"
     label: "Photos of the finished puzzle"
     drop: "Drop photos here or"
     choose: "choose them"
@@ -23963,6 +24249,8 @@ event_manage:
         day: "On the day"
         referees: "1 referee|%count% referees"
         referees_none: "Nobody yet - they enter times from their phones"
+        divisions: "1 division|%count% divisions"
+        divisions_none: "None - everybody in one ranking"
         names:
             full: "Full names"
             after_event: "Shortened after the event"
@@ -24135,6 +24423,12 @@ settings:
             'on': "Puzzlers can send you a message request"
             'off': "Only people you already chat with, buyers asking about your listings, and answers to requests you sent"
         photos_help: "The starting choice. You still decide on every result"
+        partners_photos:
+            label: "Show my partners' photos on my profile"
+            'on': "Everybody sees the pair and team photos your partners added and share"
+            'off': "Only you and the others in each result see them on your profile"
+            more: "Off hides them from everybody outside the result, on your profile and in your photo link, new ones too. They still show on the result itself, on the profile of the one who added it and in an album you put them in. To hide just one, leave this on and tap the eye on its photo."
+            on_private: "Whoever may see your profile sees the pair and team photos your partners added and share"
         older_photos: "1 older photo|%count% older photos"
         older_photos_help: "Now only you and the others in each result see them"
         older_photos_button: "Show to others"
@@ -24533,8 +24827,21 @@ online_venue:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
         account_now: "This event now needs a MySpeedPuzzling account. Sign in to check in."
         request_ended: "Your request ended before an organiser answered. Ask again below."
+    choose:
+        title: "Which one are you here for?"
+    more:
+        summary: "Other options"
+        other_event: "Another competition"
+    partner_step:
+        next: "Next"
+        later: "I'll tell the organiser later"
+    match:
+        title: "Is this you?"
+        help: "The host has this name on the list."
+        help_several: "The host has these names on the list."
+        yes: "Yes, I'm %name%"
+        new: "None of these, I'm new"
     form:
-        event: "Which competition?"
         finished: "finished"
         earlier: "Your competition page: %event%"
         passcode: "Passcode"
@@ -24549,9 +24856,8 @@ online_venue:
         teams:
             question_pair: "Who is your partner?"
             question_team: "Who is on your team?"
-            later: "I don't know yet"
-            help_pair: "Your partner can check in on their own device too. A pair the organiser made stays as it is. If somebody else has named you, the organiser decides."
-            help_team: "Your teammates can check in on their own devices too. A team the organiser made stays as it is. If somebody else has named you, the organiser decides."
+            help_pair: "Your partner can also check in on their own phone."
+            help_team: "Your teammates can also check in on their own phones."
             same_pair: "Same partner as in %round%"
             same_team: "Same team as in %round%"
         submit: "Check in"
@@ -24564,7 +24870,7 @@ online_venue:
         expired: "The page was open for too long. Please try again."
         name_missing: "Type your name."
         name_too_long: "That name is too long."
-        partner_missing: "Type your partner's name, or tick \"I don't know yet\"."
+        partner_missing: "Type your partner's name, or tap \"I'll tell the organiser later\"."
         partner_is_you: "That is your own name. Type your partner's name."
         partner_twice: "You typed this name twice."
         partner_name_too_long: "That name is too long."
@@ -24582,6 +24888,7 @@ online_venue:
         account_required: "This competition is for MySpeedPuzzling accounts. Sign in to check in."
         sign_in_button: "Sign in with MySpeedPuzzling"
         or_guest: "Or check in as a guest"
+        guest_button: "Check in as a guest"
         by_qr: "You came by the organiser's QR code, so no passcode is needed."
         welcome_back: "Welcome back, %name%"
         not_you: "Not %name%?"
@@ -24603,7 +24910,7 @@ online_venue:
                 help: "Only people on your list, with a MySpeedPuzzling account. Everybody types the passcode."
             balanced:
                 title: "Balanced"
-                help: "Your list, and others once you let them in. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
+                help: "Your list, and others once you let them in - signed-in players pick their name or join at once. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
             convenient:
                 title: "Most convenient"
                 help: "Anyone with the address, by the join link's rules. Nobody types a passcode. Guests welcome."
@@ -24617,6 +24924,11 @@ online_venue:
             list_and_asked: "My list, and people I let in"
             anyone: "Anyone with the address"
             help: "Somebody new joins at once only through the competition's join link and a solo round open for joining. Otherwise they wait for you."
+        signed_in:
+            label: "Signed-in people not on my list"
+            pick: "They pick their name or join at once"
+            wait: "They wait for me"
+            help: "They pick a free name on your list that matches their profile name, or join as someone new. A competition with registration (a paid one, for example) always waits for you, and so does one whose join link takes nobody now."
         passcode:
             label: "Who types the passcode"
             everyone: "Everyone"
@@ -24715,6 +25027,12 @@ online_venue:
         door_none: "Nobody is at the door."
         arrived: "Arrived (%count%)"
         newcomers: "Not on your list (%count%)"
+        # An open link and nobody on the organiser's list: no list words (venue.md §3 "As built: an event without a list")
+        new_name: "New name"
+        waiting_help_open: "Check these names before they play: somebody here has the same or a similar name, or the link takes nobody new right now."
+        account_name_open: "This name belongs to somebody with a MySpeedPuzzling account. If it is them, ask them to sign in: the passcode then lets them in. 'Let in as a new person' adds a second person of that name."
+        alike_open: "%count% people called %name% are here, and nothing tells them apart. Ask for something only they know."
+        instead_no_list: "Nobody can take over: your event has no list, and nobody here has that name. You can let them in as a new person, or not let them in."
         missing: "Missing (%count%)"
         replaced: "Replaced (%count%)"
         replaced_by: "Replaced by %name%"
@@ -24731,6 +25049,7 @@ online_venue:
         round_with: "%round% with %names%"
         round_with_by: "%round% with %names% (named by %by%)"
         no_facts: "Nothing more on your list"
+        no_facts_open: "Nothing more is known"
         alike: "Your list has %count% people called %name%, and nothing on it tells them apart. Ask for something only they know."
         instead_of: "Playing instead of: %name%"
         instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
@@ -24817,6 +25136,7 @@ online_venue:
             passcode: "passcode"
             open: "open door"
             personal_link: "personal link"
+            picked_name: "picked their name"
     links_card:
         title: "Online venue"
         line: "People check in at %address%."
@@ -25226,6 +25546,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Points for every round played"
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed to be ranked"
+                league_scoring:
+                    params:
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed to be ranked"
             scoring:
                 total_time:
                     help: "Each round counts the team's time on its best puzzle that round; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
@@ -25396,6 +25726,7 @@ league_round:
                 missedWeek: "What a round a team did not play is worth."
             penalty_seconds_per_piece_help: "When rounds are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
         warnings:
+            night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Rounds”."
             different_puzzles: "Teams solved different puzzles in %week% - points are compared over the whole round."
             conflict: "In %week% the people of one result play for different teams - the result is left out."
             played_twice: "%team% played more than once in %week% - the best result counts."
@@ -25454,7 +25785,14 @@ league_round:
                 second_night: "{1}1 team is entered in two nights of one round. The plan gives it one puzzle a round, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one are: %nights%. Take each team out of the night it does not play."
                 second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
         put_nights_back: "Put the nights back"
+        managers:
+            they_can: "They can: change the rules, rounds, divisions and teams, enter and publish results of its nights, and publish or hide the league."
+            nights_need_event: "You can add rounds. Their nights are added by the organisers of %home% - ask them when one is missing."
+            nights_stay:
+                week: "Only the organisers of %home% can remove this round, because its nights would leave the league."
     league_public:
+        parts:
+            dates: "One round of the season"
         week: "Round %number%"
         progress:
             counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."
@@ -25637,6 +25975,7 @@ online_stage:
     preview: "What everybody sees"
     preview_empty: "Nothing on the stage right now - the pages show no stage."
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
+    preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
     counts:
         before: "Ready: %ready% of %total%"
@@ -25645,10 +25984,10 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until the day's first round has started."
-    on_air_badge: "On air"
-    off_air_badge: "Off air"
+    on_air_badge: "Hosts on air"
+    off_air_badge: "Hosts off air"
     tabs:
-        label: "Studio"
+        label: "Stage and public broadcast"
         stage: "Stage"
         broadcast: "Public broadcast"
     scenes:
@@ -25664,12 +26003,17 @@ online_stage:
         results: "Show the results"
     controls:
         label: "Stage controls"
-        go_live: "Go live"
-        off_air: "Off air"
+        go_live: "Put hosts on air"
+        off_air: "Take hosts off air"
         back: "Back"
         next: "Next"
     me:
         start: "Start camera and microphone"
+        join_co_host: "Join as co-host"
+        join_hosts: "Join the hosts"
+        co_host_line: "Another host is on the stage - you join them there, side by side."
+        echo_hint: "Use headphones to avoid echo."
+        echo_hint_dismiss: "Got it"
         join: "Join the stage"
         leave: "Leave the stage"
         mute: "Mute"
@@ -25682,6 +26026,65 @@ online_stage:
         share_needs_computer: "Sharing a screen needs a computer. Use slides, or ask another host to share."
         screen_taken: "Another host is sharing a screen."
         share_instead: "Share mine instead"
+        back_on_air: "Go back on air"
+        back_on_air_muted: "Your microphone comes back muted - unmute it when you are ready."
+        back_on_air_as_it_was: "Your camera and microphone come back as you had them."
+        camera_is_off: "Your camera is off - everybody sees your initials."
+        left_stage: "You left the stage. The competition goes on."
+        rejoin: "Rejoin"
+    bar:
+        label: "Your camera and microphone"
+        hide: "Hide me"
+        show: "Show me"
+        leave: "Leave"
+        tip_mute: "Mute - nobody hears you"
+        tip_unmute: "Unmute - everybody hears you"
+        tip_camera_off: "Turn the camera off - everybody sees your camera off"
+        tip_camera_on: "Turn the camera on - everybody sees you"
+        tip_share: "Share your screen - everybody sees it"
+        tip_stop_share: "Stop sharing your screen"
+        tip_hide: "Hide just you - everybody stops seeing and hearing you, the competition keeps running"
+        tip_show: "Back on the stage with the same camera and microphone"
+        tip_join: "Join the stage - everybody sees and hears you"
+        tip_leave: "Leave the stage - your video ends now, the competition keeps running"
+        tip_hang_up: "Hang up - your call ends now, the competition keeps running"
+        quality_good: "Good connection"
+        quality_poor: "Weak connection - you may freeze for others. Close other tabs or move closer to the Wi-Fi."
+        quality_lost: "Reconnecting…"
+    devices:
+        choose_camera: "Choose a camera"
+        choose_microphone: "Choose a microphone and speaker"
+        choose_microphone_only: "Choose a microphone"
+        camera: "Camera"
+        microphone: "Microphone"
+        speaker: "Speaker"
+        front: "Front camera"
+        back: "Back camera"
+        numbered_camera: "Camera %number%"
+        numbered_microphone: "Microphone %number%"
+        numbered_speaker: "Speaker %number%"
+        system_default: "System default (%device%)"
+        system_default_plain: "System default"
+        none: "None found"
+        unplugged_camera: "Camera unplugged - using %device%"
+        unplugged_microphone: "Microphone unplugged - using %device%"
+        unplugged_speaker: "Speaker unplugged - using %device%"
+        switch_failed: "That device could not start - you're still on the one before."
+        muted_key: "You're muted - press %key% to talk"
+        muted_tap: "You're muted - tap the microphone to talk"
+        camera_lost: "No camera - tap the camera to try again"
+        microphone_lost: "No microphone - choose one with the arrow next to the microphone"
+        one_moment: "One moment…"
+        hold_space: "Hold Space to talk"
+    guard:
+        title: "You're on air."
+        body: "Leaving this page takes you off air."
+        stay: "Stay"
+        leave: "Leave"
+        leave_title: "Leave?"
+        leave_body: "You'll go off air."
+        call_title: "Your call is open."
+        call_body: "Leaving this page closes your call."
     lounge:
         title: "Lounge sound"
         tap: "Tap to hear"
@@ -26071,3 +26474,45 @@ online_advance:
             other_account: "This person has an account, and whoever asks is not signed in with it. Ask them to sign in first."
             not_in_round: "They are not in this round. Pairs and teams are put together on the participants sheet."
             name_taken: "Somebody with this name is already at the event. Choose them, or ask for a longer name."
+
+two_factor:
+    title: "Two-factor sign-in"
+    row_help: "A code from your phone on every new device"
+    social: "Signing in with Google, Microsoft, Apple or Facebook does not ask for it."
+    on: "On"
+    off: "Off"
+    turned_off: "Two-factor sign-in is off."
+    error:
+        empty: "Enter the code."
+        wrong: "This code does not work. Enter the newest one your app shows."
+        too_many: "Too many tries. Wait an hour and try again."
+    challenge:
+        title: "Enter your code"
+        lead: "You have two-factor sign-in on. Open your authenticator app and enter the 6-digit code. This device will not ask again for 30 days."
+        submit: "Continue"
+        backup_code: "Backup code"
+        use_backup: "Use a backup code"
+        use_app: "Use the code from the app"
+        no_phone: "No phone and no backup codes? Write to us from the e-mail address of your account."
+        contact: "Contact us"
+        log_out: "Log out"
+    set_up:
+        lead: "After signing in on a new device, you also enter a code from an app on your phone. Nobody gets in with your password alone."
+        lead_admin: "Your account can open the admin pages, so it needs a second factor: a code from an app on your phone."
+        scan: "Scan this with an authenticator app (Google Authenticator, 1Password, Apple Passwords…):"
+        key: "On this phone? Copy the key into the app:"
+        copy: "Copy key"
+        copied: "Copied"
+        password: "Your current password"
+        code: "6-digit code from the app"
+        submit: "Turn on"
+    manage:
+        save_codes: "Save these backup codes now"
+        codes_help: "Each one works once if you lose your phone. They are not shown again."
+        saved: "I saved them, continue"
+        on_since: "On since %date%."
+        codes_left: "Backup codes left: %count%."
+        code: "Enter a code to change anything"
+        new_codes: "Make new backup codes"
+        turn_off: "Turn off"
+        another_app: "Set up another authenticator app"

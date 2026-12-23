@@ -329,6 +329,10 @@ live_refresh:
   "all_manufacturers": "Všichni výrobci"
   "all_pairs_and_teams": "Všechny dvojice a týmy"
   "all_pieces": "Všechny dílky"
+  "collection":
+    label: "Sbírka"
+    any: "Jakákoli sbírka"
+    none: "V žádné sbírce"
   "placing":
     label: "Umístění"
     top3: "Top 3"
@@ -1311,6 +1315,61 @@ competition_referees:
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
+"puzzle_box":
+  "title": "{1}%count% puzzle v této krabici|{2,3,4}%count% puzzle v této krabici|[0,Inf[%count% puzzlí v této krabici"
+  "position": "%number% z %count%"
+  "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
+  "whole_as_one": "Všechny jako jeden obrázek"
+  "solved": "Složeno"
+  "choice":
+    "have": "Co máš?"
+    "want": "Co si přeješ?"
+    "just_this": "Jen tohle puzzle"
+    "whole": "Celou krabici"
+  "in_collection":
+    "one_by_one": "Zobrazit jednotlivě"
+    "as_one": "Zobrazit jako krabici"
+    "lent": "Půjčeno: %count%"
+    "select": "Vybrat celou krabici %name%"
+  "page":
+    "native_title": "Krabice"
+    "meta_title": "%name%: puzzle v krabici"
+    "meta_description": "%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
+    "pieces_each": "každé má %count% dílků"
+    "progress": "%solved% z %count% složeno"
+    "add": "Přidat krabici do sbírky"
+    "missing": "Ze %total% puzzle v téhle krabici jich známe %known%."
+    "add_missing": "Přidat chybějící puzzle"
+    "picture": "Fotka krabice %name%"
+  "add_form":
+    "in_box": "Je v krabici %box%"
+    "with_puzzle": "Je v jedné krabici s puzzle %puzzle%"
+    "with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "next":
+    "title": "Je v krabici něco dalšího?"
+    "text": "Značka, počet dílků i čárový kód už jsou vyplněné. Doplníš název, fotku a svůj čas."
+    "button": "Přidat další puzzle"
+  "same_box":
+    "tab": "Stejná krabice"
+    "question": "Co dalšího je v krabici?"
+    "missing": "Je v téhle krabici ještě jiné puzzle?"
+    "same_barcode": "Tyhle mají stejný čárový kód. Klepni na ty, které byly ve tvé krabici."
+    "find": "Najdi ostatní puzzle podle názvu, nebo naskenuj jejich čárový kód."
+    "search": "Jiné puzzle nebo čárový kód"
+    "submit": "Odeslat"
+    "sent": "Díky! Moderátor puzzle propojí."
+    "pick_one": "Klepni aspoň na jedno další puzzle z krabice."
+    "not_available": "Některé z těchto puzzlí není dostupné. Vyber prosím znovu."
+    "known_box": "Tyhle puzzle už jsou propojené jako krabice %name%."
+    "known_separate": "Tyhle puzzle už moderátor zkontroloval."
+    "nothing_found": "Žádné puzzle nenalezeno"
+    "comes_with_others": "Je v jedné krabici s dalšími puzzlemi"
+  "same_picture":
+    "question": "Je to stejný obrázek?"
+    "known_box": "Obě jsou v krabici %name% jako různá puzzle."
+    "yes": "Ano, stejné puzzle dvakrát"
+    "no": "Ne, různá puzzle"
+
 "puzzle_detail":
   "details": "Podrobnosti"
   "no_barcode_on_box": "Krabice nemá čárový kód"
@@ -2484,7 +2543,7 @@ badges:
   "beta_info": "Toto je úplně nová funkce, kterou stále ještě ladíme. Budeme velmi vděční za váš feedback."
   "instructions": "Namiřte vaší kameru na EAN (čárový kód) na krabic a zkuste své štěstí - pokud jsou puzzle v naší databázi, najdeme je ;-)."
   "not_found": "Bohužel puzzle s EAN %code% u nás nejsou. Budeme velmi vděční, pokud k nám přidáte svůj čas s těmito puzzlemi."
-  "puzzle_ean_barcode": "Naskenovat EAN kód puzzle"
+  "puzzle_ean_barcode": "Naskenovat kód"
   "hint": "Drž kód asi 20 cm od telefonu. Klepnutím na obraz zaostříš."
   "torch": "Světlo"
   "zoom_level": "Přiblížení %zoom%×"
@@ -2518,9 +2577,23 @@ badges:
     "add_it": "Přidat"
     "credit": "Údaje o výrobku: Icecat"
     "pieces": "%count% dílků"
+  "typed":
+    "type_it": "Napsat"
+    "type_instead": "Raději napsat číslo"
+    "find": "Najít"
+    "label": "Číslo pod čárovým kódem"
+    "hint": "Číslo pod čárovým kódem: 13 číslic, někdy 12 nebo 8, i s těmi malými na krajích."
+    "wrong": "Tohle číslo nesedí. Porovnej ho s krabicí, nejspíš je jedna číslice špatně."
+    "length": "Čárový kód má 13, 12 nebo 8 číslic, tenhle jich má %count%. Zkontroluj ty malé na obou koncích."
+    "complete": "Kód je kompletní. Klepni na Najít."
+    "not_found": "Čárový kód %ean% zatím nemá žádné puzzle. Najdi to své podle názvu, nebo ho přidej jako nové. Kód si v obou případech necháme."
+    "change_number": "Změnit číslo"
+    "proposed": "Navrhneme k tomuto puzzle čárový kód %ean%. Moderátor ho zkontroluje."
+    "decline": "Nenavrhovat"
   "shared_code":
     "not_this": "Není to ono?"
     "several": "Tento čárový kód má více puzzlí (%count%). Které máte?"
+    "which_of_box": "Které puzzle z krabice to je?"
     "none": "Žádné z nich, hledat podle názvu"
     "show_all": "Zobrazit všechna (%count%)"
     "also_on": "Tento čárový kód už má jiné puzzle. Je to to vaše?"
@@ -2785,7 +2858,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat. Podle nich si vyfiltruješ i složená puzzle."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -3145,7 +3218,7 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
     </ul>
     <p>Cookies můžete kdykoli smazat nebo zablokovat v nastavení prohlížeče; zablokováním nezbytných cookies ale přestane fungovat přihlášení.</p>
@@ -3227,6 +3300,7 @@ recap_progress:
         <li>Bezpečí našich uživatelů je pro nás prioritou – servery a databáze jsou chráněny proti neoprávněným přístupům, únikům dat a jiným kybernetickým hrozbám.</li>
         <li>Veškerá komunikace s webem je šifrovaná (HTTPS) a k databázi mají přístup jen lidé, kteří platformu provozují.</li>
         <li>Zachováváme všechny běžné bezpečnostní standardy a na zabezpečení neustále pracujeme.</li>
+        <li><strong>Dvoufázové přihlášení</strong> je dobrovolné: pokud si ho zapnete, ukládáme klíč sdílený s vaší ověřovací aplikací (šifrovaně), záložní kódy (pouze jako hash), datum zapnutí a časové okno naposledy použitého kódu. Údaje smažeme, když ho vypnete nebo smažete účet. Ověřovací aplikaci si volíte sami; nic jí neposíláme.</li>
     </ul>
     <h2>8. Přihlášení přes Google, Microsoft, Apple a Facebook (Meta)</h2>
     <p>Místo hesla se můžete přihlásit svým účtem Google, Microsoft, Apple nebo Facebook. Pokud používáte Instagram, můžete se přihlásit přes facebookový účet, který je s ním propojený v Centru účtů Meta. Tyto způsoby přihlášení jsou zcela dobrovolné – vždy se můžete přihlásit i e-mailem a heslem, případně odkazem, který vám pošleme e-mailem.</p>
@@ -3269,7 +3343,7 @@ recap_progress:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/cz/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Bezpečnostní záznam přihlášení</h2>
-    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu.</p>
+    <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu. Do záznamu se ukládá také zapnutí a vypnutí dvoufázového přihlášení a to, zda byl zadaný kód správný – nikdy samotný kód.</p>
     <ul>
         <li>Každý záznam obsahuje druh události, kdy nastala, použitý způsob přihlášení, dotčenou e-mailovou adresu, IP adresu a identifikaci vašeho prohlížeče a zařízení (tzv. user agent).</li>
         <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení.</li>
@@ -3316,7 +3390,8 @@ recap_progress:
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
         <li><strong>Nezbytné cookies</strong> vás drží přihlášené (až 30 dní od poslední návštěvy), chrání formuláře před zneužitím a pomáhají nám rozlišit skutečné návštěvníky od robotů. Bez nich web fungovat nemůže.</li>
-        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem.</li>
+        <li><strong>Cookie dvoufázového přihlášení</strong> (<code>msp_2fa_…</code>): pokud používáte dvoufázové přihlášení, prohlížeč si 30 dní pamatuje, že jste na tomto zařízení zadali kód (smaže se po 31 dnech); pamatuje si také, že jste se přihlásili přes Google, Microsoft, Apple nebo Facebook, abychom se na kód neptali (nejvýše 400 dní).</li>
+        <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookie online soutěže:</strong> když se do online soutěže přihlásíte přes její odkaz bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz, aby vám ho stránka mohla znovu ukázat.</li>
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
         <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>
@@ -3770,6 +3845,8 @@ recap_progress:
   "flash":
     "default_changed": "Výchozí sbírka byla změněna."
     "puzzle_added_to": "Puzzle bylo přidáno do sbírky %collection%."
+    "puzzle_already_in": "Puzzle už ve sbírce %collection% je."
+    "box_added_to": "{0}Celá krabice už ve sbírce %collection% je.|{1}1 puzzle z krabice přidáno do sbírky %collection%.|{2,3,4}%count% puzzle z krabice přidána do sbírky %collection%.|[5,Inf[%count% puzzlí z krabice přidáno do sbírky %collection%."
     "created": "Sbírka byla úspěšně vytvořena."
     "updated": "Sbírka byla úspěšně upravena."
     "deleted": "Sbírka byla úspěšně smazána."
@@ -4062,6 +4139,7 @@ recap_progress:
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
     "success": "Puzzle bylo přidáno na váš seznam přání."
+    "box_success": "{0}Všechny puzzle z krabice už máš, nebo si je přeješ.|{1}1 puzzle z krabice přidáno na seznam přání.|{2,3,4}%count% puzzle z krabice přidána na seznam přání.|[5,Inf[%count% puzzlí z krabice přidáno na seznam přání."
   "remove":
     "button": "Odebrat ze seznamu přání"
     "success": "Puzzle bylo odebráno z vašeho seznamu přání."
@@ -7159,7 +7237,7 @@ official_results:
     "how_it_works_title": "Jak to funguje"
     "how_it_works_step1": "Sdílejte svůj doporučovací odkaz nebo kód se svou komunitou"
     "how_it_works_step2": "Když se někdo přihlásí k odběru pomocí vašeho odkazu nebo kódu, stane se vaším podporovatelem"
-    "how_it_works_step3": "Vyděláte 10 % z jeho platby za předplatné po celou dobu, co zůstane předplatitelem"
+    "how_it_works_step3": "Vyděláte 10 % z každé jeho platby za předplatné, ať si ho pořídí kdekoli, po celou dobu, co zůstane předplatitelem"
     "clicks":
       "title": "Kliknutí na odkaz"
       "total": "Celkem %count%"
@@ -7641,6 +7719,10 @@ account_activity:
         account_deletion_requested: "Žádost o smazání účtu"
         sign_in_code_used: "Přihlášení kódem z e-mailu"
         sign_in_code_failed: "Zadán špatný přihlašovací kód"
+        admin_two_factor_enabled: "Zapnuto dvoufázové přihlášení"
+        admin_two_factor_passed: "Přijat kód dvoufázového přihlášení"
+        admin_two_factor_failed: "Zadán špatný kód dvoufázového přihlášení"
+        admin_two_factor_reset: "Vypnuto dvoufázové přihlášení"
 
 account_deletion:
     store_notice:
@@ -8538,9 +8620,14 @@ multiscan:
         none_of_these: "Žádné z nich – najít správné puzzle"
         remove: "Odebrat"
         ambiguous: "Kód %ean% má %count% puzzlí - které to je?"
+        which_one: "Které máš?"
+        all_in_my_box: "Mám je v krabici všechny"
         unknown: "Neznámé puzzle"
         resolve: "Vyřešit"
         pick_source: "Je ve více sbírkách – ze které odchází?"
+    box:
+        all: "{0}%count% puzzlí|{1}%count% puzzle|{2,3,4}Všechna %count% puzzle|]4,Inf[Všech %count% puzzlí"
+        some: "%ticked% z %count% puzzlí"
     action:
         label: "Co udělat s naskenovanými puzzlemi"
         add_to_library: "Přidat do knihovny"
@@ -8929,6 +9016,26 @@ digest_emails:
         done: "Hotovo – e-maily o nových zprávách už ti posílat nebudeme. Zprávy ti na MySpeedPuzzling budou chodit dál jako obvykle."
         settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "1 akce dnes|%count% akce dnes|%count% akcí dnes"
+    many_short: "1 akce|%count% akce|%count% akcí"
+    many_label: "Tvoje dnešní akce: %count% – zobrazit"
+    one_label: "%event% je dnes"
+    starts_at: "začíná v %time%"
+    when:
+        starting: "právě začíná"
+        in_minutes: "za %minutes% min"
+        in_hours_minutes: "za %hours% h %minutes% min"
+        in_hours: "za %hours% h"
+        live: "Živě"
+        next_in_minutes: "další za %minutes% min"
+        next_in_hours_minutes: "další za %hours% h %minutes% min"
+        next_in_hours: "další za %hours% h"
+        today: "Dnes"
+    role:
+        manage: "Spravovat"
+        compete: "Soutěžit"
 comparison_entry:
     add: "Přidat do porovnání"
     remove: "Odebrat z porovnání"
@@ -10900,6 +11007,7 @@ organization_page:
         title: "%name% – puzzle události"
         description: "%name%: nadcházející speed puzzling události, série, které pořádá, a její proběhlé události na MySpeedPuzzling."
     header:
+        online_check_in: "Online příchod"
         own_profile: "Tvůj profil"
         social_links: "%name% na dalších webech"
         website: "Web"
@@ -11463,6 +11571,7 @@ compete:
         hide: "Skrýt tohoto člověka"
         loading: "Otevírám salonek…"
         speaking: "Teď můžeš mluvit - slyší tě všichni v salonku."
+        mic_held: "Mikrofon se vypnul, když byla stránka na pozadí. Klepni na Mikrofon a mluv dál."
         hands_only: "Pořadatelé pouštějí ke slovu jednoho po druhém - přihlas se zvednutím ruky."
         mic: "Mikrofon"
         mic_stop: "Vypnout mikrofon"
@@ -11586,6 +11695,7 @@ compete:
         break: "Hned jsme zpátky"
         on_air: "Mluví pořadatelé."
         video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
+        host_away: "Za chvíli zpět"
         live_puzzles: "Ještě skládají"
         invited: "Pořadatelé tě zvou na scénu - všichni tě uvidí a uslyší."
         invited_notice: "Pořadatelé tě zvou na scénu. Zavři okno s výsledkem a odpověz."
@@ -11596,7 +11706,6 @@ compete:
         answer_failed: "To se nepovedlo - pozvání možná vypršelo."
     settings:
         title: "Během skládání"
-        intro: "Můžete to kdykoli změnit."
         change: "Změnit moje nastavení"
         live_results: "Výsledky živě"
         live_results_help: "Poslední, kdo dokončili, a vaše místo během skládání."
@@ -11611,6 +11720,8 @@ compete:
         mic_silent: "Nic jsme neslyšeli. Zkontrolujte, že mikrofon není ztlumený, a zkuste to znovu."
         mic_denied: "Mikrofon není povolený. Povolte ho v nastavení prohlížeče nebo telefonu a zkuste to znovu."
         mic_failed: "Mikrofon se na tomto zařízení nepodařilo zapnout."
+    options:
+        more: "Další možnosti"
     lobby:
         ready: "{1}%ready% z 1 člověka je připraven|[2,4]%ready% z %count% lidí je připraveno|[0,Inf[%ready% z %count% lidí je připraveno"
         ready_pairs: "{1}Připraveno: %ready% z 1 dvojice|[2,4]Připraveno: %ready% z %count% dvojic|[0,Inf[Připraveno: %ready% z %count% dvojic"
@@ -11619,6 +11730,8 @@ compete:
         joined_pairs: "{1}Připojeno: %ready% z 1 dvojice|[2,4]Připojeno: %ready% z %count% dvojic|[0,Inf[Připojeno: %ready% z %count% dvojic"
         joined_teams: "{1}Připojeno: %ready% z 1 týmu|[2,4]Připojeno: %ready% z %count% týmů|[0,Inf[Připojeno: %ready% z %count% týmů"
         setup_title: "Před startem se na to podívej"
+        keep_open: "Nech tuhle stránku otevřenou."
+        beeps: "Uslyšíš 3 pípnutí a pak to začne."
     practice:
         starts_in: "{1}%round% začíná za 1 minutu.|[2,4]%round% začíná za %count% minuty.|[0,Inf[%round% začíná za %count% minut."
         steps_label: "Krok %step% z %count%"
@@ -11724,24 +11837,14 @@ compete:
         camera_seen: "Když běží živé video, kameru nad vaším puzzle mohou vidět všichni, kdo se akce ten den účastní - naše stránka ji ostatním ukáže, jen pokud to organizátor povolí. Nenahrává se."
         others_watch: "Kdo už má hotovo, může sledovat vaši kameru."
         title: "Připravte se"
-        intro: "Postavte telefon do stojanu a namiřte ho na místo, kde skládáte. Všechny řádky by měly zezelenat."
-        timer_intro: "Mějte telefon vedle puzzle, abyste dosáhli na tlačítko Hotovo. Všechny řádky by měly zezelenat."
         row_camera: "Kamera"
         row_clock: "Hodiny"
-        row_wake: "Obrazovka zůstává zapnutá"
         row_connection: "Připojení"
-        row_uploads: "Nahrávání fotek"
-        row_empty_mat: "Fotka prázdné podložky"
-        row_charger: "Nabíječka"
-        charger_text: "Připojte nabíječku - kamera běží po celé kolo."
-        timer_charger_text: "Pokud máte slabou baterii, připojte nabíječku - obrazovka zůstane zapnutá po celé kolo."
         camera_switch: "Přepnout kameru"
         camera_try_again: "Zkusit znovu"
         empty_mat_button: "Vyfotit"
         empty_mat_hint: "Než puzzle rozbalíte, namiřte kameru na prázdnou podložku."
         ready: "Jsem připraven(a)"
-        ready_hint: "Kamera musí být zapnutá a hodiny synchronizované."
-        timer_ready_hint: "Hodiny musí být synchronizované."
         setup_title: "Jak se připravit"
         setup_stand: "Telefon na stojanu, na šířku, alespoň 30 cm nad stolem a 1–1,2 m od něj."
         setup_view: "Celé místo na skládání, všechny dílky a vaše ruce po celou dobu v záběru - i zvednuté ruce."
@@ -11780,6 +11883,15 @@ compete:
         uploads_refused: "{1}1 fotka byla odmítnuta|[2,4]%count% fotky byly odmítnuty|[0,Inf[%count% fotek bylo odmítnuto"
         empty_mat_taken: "Vyfoceno"
         empty_mat_take: "Zatím nevyfoceno"
+        camera_title: "Nastav si kameru"
+        todo_frame: "Celé místo na skládání v rámečku"
+        todo_mat: "Fotka prázdné podložky"
+        works: "Kamera, hodiny i připojení fungují"
+        works_timer: "Hodiny i připojení fungují"
+        checking: "Kontrolujeme kameru, hodiny a připojení…"
+        checking_timer: "Kontrolujeme hodiny a připojení…"
+        tip_charger: "Tip: připoj nabíječku."
+        row_photos: "Fotky"
     screen:
         waiting: "Čeká se na organizátora"
         waiting_host: "Čeká se, až pořadatel odstartuje"
@@ -11797,6 +11909,7 @@ compete:
         status_problem: "Problém s připojením - zkoušíme znovu"
         status_pending: "{1}1 fotka k odeslání|[2,4]%count% fotky k odeslání|[0,Inf[%count% fotek k odeslání"
         camera_alert: "Kamera je vypnutá - klepnutím sem ji znovu zapnete"
+        camera_back: "Klepnutím sem kameru znovu zapnete"
         clock_alert: "Tvoje hodiny ještě nejsou sladěné s našimi. Nech tuhle stránku otevřenou - Hotovo funguje jako vždy."
         wake_tap: "Klepněte sem jednou - uslyšíte start a obrazovka zůstane zapnutá"
         wake_tap_running: "Klepněte sem jednou - uslyšíte konec času a obrazovka zůstane zapnutá"
@@ -11806,11 +11919,14 @@ compete:
         secret: "Tajné puzzle"
         reveal_go: "Odhalí se při startu"
         reveal_at: "Odhalí se v %time%"
-        reveal_later: "Odhalí ho organizátor"
+        reveal_later: "Odhalí ho pořadatel"
         picture_go: "Obrázek se odhalí při startu"
         picture_at: "Obrázek se odhalí v %time%"
-        picture_later: "Obrázek odhalí organizátor"
+        picture_later: "Obrázek odhalí pořadatel"
         pieces: "%count% dílků"
+        time_in_zone: "%time% (%zone%)"
+        time_in_zone_next_day: "%time% následující den (%zone%)"
+        time_in_zone_previous_day: "%time% předchozí den (%zone%)"
     finish:
         button: "Hotovo"
         button_hint: "Klepněte ve chvíli, kdy je puzzle složené."
@@ -11907,7 +12023,6 @@ compete:
         second_ended: "Kolo skončilo."
     detection:
         row: "Rozpoznávání dokončení"
-        row_hint: "Až budete mít puzzle složené, zvedněte na vteřinu obě ruce nad ramena - kamera ten okamžik zaznamená. Tlačítko Hotovo funguje vždy také."
         check_loading: "Připravuje se test kamery…"
         check_loading_slow: "Test kamery se stále připravuje - na pomalém připojení to chvíli trvá. Můžete ho přeskočit a použít tlačítko Hotovo."
         check_testing: "Zvedněte na vteřinu obě ruce (%seconds% s)"
@@ -12170,6 +12285,11 @@ online_rounds:
             without: "Bez naší časomíry"
             to_confirm: "{1}1 k potvrzení|[0,Inf[%count% k potvrzení"
             not_entered: "{1}1 člověk, který jde, zatím není v tomto kole|[2,4]%count% lidé, kteří jdou, zatím nejsou v tomto kole|[0,Inf[%count% lidí, kteří jdou, zatím není v tomto kole"
+            gap: "{1}1 člověk, který dokončil kolo %earlier%, není v kole %round%|[2,4]%count% lidé, kteří dokončili kolo %earlier%, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dokončili kolo %earlier%, není v kole %round%"
+            gap_several: "{1}1 člověk, který dnes dokončil dřívější kolo, není v kole %round%|[2,4]%count% lidé, kteří dnes dokončili dřívější kola, nejsou v kole %round%|[0,Inf[%count% lidí, kteří dnes dokončili dřívější kola, není v kole %round%"
+            gap_of_them: "{1}1 z nich dokončil kolo %earlier%|[2,4]%count% z nich dokončili kolo %earlier%|[0,Inf[%count% z nich dokončilo kolo %earlier%"
+            gap_of_them_several: "{1}1 z nich dnes dokončil dřívější kolo|[2,4]%count% z nich dnes dokončili dřívější kola|[0,Inf[%count% z nich dnes dokončilo dřívější kola"
+            gap_add: "Přidej je"
             nobody:
                 solo: "V tomto kole zatím nikdo není"
                 duo: "V tomto kole zatím není žádná dvojice"
@@ -12734,18 +12854,18 @@ online_rounds:
                 offline: "Žádné připojení - zkuste to znovu, až budete online."
                 failed: "To se nepovedlo - zkuste to znovu."
     studio:
-        title: "Studio"
-        intro: "Povídejte si ve vysílání s těmi, kdo dokončili - studio vidí a slyší každý, kdo kolo sleduje živě. Do studia je zvete z velínu: objeví se tady, jakmile se připojí."
+        title: "Veřejné vysílání"
+        intro: "Rozhovor ve vysílání s těmi, kdo dokončili - toto vysílání vidí a slyší každý, kdo kolo sleduje živě. Do studia se zvou z velínu a objeví se tady, jakmile se připojí."
         control_room: "Velín"
         live: "Živě"
         not_live: "Nevysílá se"
         audience: "{0}Zatím nikdo nesleduje|{1}Sleduje 1 člověk|[2,4]Sledují %count% lidé|[5,Inf[Sleduje %count% lidí"
         missing:
-            unavailable: "Živé video na tomto serveru zatím není k dispozici, proto studio nelze otevřít."
-            "off": "Živé video je pro toto kolo vypnuté. Zapněte ho v online časomíře kola a pak studio otevřete znovu."
+            unavailable: "Živé video na tomto serveru zatím není k dispozici, proto veřejné vysílání nelze otevřít."
+            "off": "Živé video je pro toto kolo vypnuté. Po zapnutí v online časomíře kola půjde veřejné vysílání otevřít."
         stage:
             name_loading: "Jméno se načítá…"
-            title: "Na scéně"
+            title: "Ve vysílání"
             you: "Vy"
             on_air: "Ve vysílání"
             off_air: "Mimo vysílání"
@@ -18834,6 +18954,25 @@ event_wizard_more:
         last: "Poslední %weekday% v měsíci"
         at_time: "%when% v %time%"
         picked_at_time: "V %time% v každém termínu"
+event_wizard_evening:
+    title: "Online večer"
+    intro: "Pro %organization%. Jen kola a jejich puzzle - zbytek se nastaví sám."
+    name: "Název večera"
+    rounds: "Kola"
+    as_last_time: "Stejná kola jako na akci %event% - uprav, co je jinak."
+    add_round: "Přidat kolo"
+    secret: "Každé puzzle zůstane tajné, dokud nespustíš stopky jeho kola."
+    defaults: "Každé kolo dostane online časomíru s automatickými výsledky a odkaz pro připojení. Vše můžeš později změnit na stránce „%online_timing%“."
+    more: "Další možnosti"
+    more_later: "Logo, odkazy a vše ostatní najdeš na stránce úprav akce."
+    day_past: "Vyber dnešek nebo pozdější den."
+    start_past: "Tento začátek už uplynul - vyber pozdější čas."
+    next_day: "další den"
+    later_days: "den +%days%"
+    entry:
+        title: "Tvoje online akce"
+        card: "Online večer"
+        card_help: "kola, puzzle a online časomíra na jedné stránce"
 shared_round:
     link_to_round: "Tohle je můj čas - přiřadit ho ke kolu %round%"
     not_identified: "Kolo: neurčeno - vyberte kolo, ve kterém jste skládali"
@@ -19332,6 +19471,50 @@ native_chrome:
 league:
     title: "Liga"
     rules:
+        everybody:
+            default_name: "Všichni"
+            none:
+                name: "Bez tabulky všech"
+                help: "Jen vlastní tabulky ligy."
+                explain: "Bez tabulky všech"
+            own_points:
+                name: "S vlastními body"
+                help: "V každém termínu se všichni seřadí společně a dostanou body podle pořadí ze seznamu níže. Body v ostatních tabulkách zůstávají, jak jsou."
+                explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, s vlastními body"
+                params:
+                    table: "Body za 1., 2., 3. … místo"
+                    participationPoints: "Body za každý odehraný týden"
+                    afterTable: "Místa za koncem tabulky dostanou"
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v lize)"
+                    minWeeks: "Týdny potřebné pro umístění"
+                    position: "Kde je"
+                params_help:
+                    name: "Prázdné = „Všichni“ v jazyce čtenáře."
+                    minWeeks: "Prázdné = jako v lize."
+                choices:
+                    afterTable:
+                        zero: "0 bodů"
+                        last: "znovu poslední číslo"
+                    position:
+                        first: "První"
+                        last: "Poslední"
+            league_scoring:
+                name: "Hodnocená jako liga"
+                help: "V každém termínu se seřadí všichni dohromady a hodnotí se stejně jako v lize."
+                explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, hodnocená jako liga"
+                params:
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v lize)"
+                    minWeeks: "Týdny potřebné pro umístění"
+                    position: "Kde je"
+                params_help:
+                    name: "Prázdné = „Všichni“ v jazyce čtenáře."
+                    minWeeks: "Prázdné = jako v lize."
+                choices:
+                    position:
+                        first: "První"
+                        last: "Poslední"
         scoring:
             total_time:
                 name: "Celkový čas"
@@ -19419,6 +19602,7 @@ league:
                 params:
                     seconds: "Čas za vynechaný týden (sekundy)"
         together:
+            sides_own: "Každá strana má vlastní pořadí"
             set_aside: "Vynechané týdny se škrtají dřív než odehrané"
             no_place:
                 solo: "Kdo vynechá týden, není v pořadí"
@@ -19455,6 +19639,10 @@ league:
                     team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Strany se neporovnávají"
+                help: "Každá strana má své týmy a žádná tabulka strany proti straně není."
+                explain: "Strany se mezi sebou neporovnávají"
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
                 help: "Každá strana sečte součty svých nejlepších týmů - tolika, kolik umístěných týmů má menší strana. V časových ligách vyhrává nižší součet, v bodových vyšší."
@@ -19579,6 +19767,7 @@ league_manage:
         empty: "Zatím nemáš žádnou ligu ani žebříček."
         weeks: "%count% týden|%count% týdny|%count% týdnů"
         admin_all: "Jako admin tu vidíš všechny ligy a žebříčky."
+        managed: "Tuto ligu spravuješ"
     new:
         title: "Nová liga nebo žebříček"
         intro: "Dej tomu název a urči, kam to patří. Jak se výsledky sčítají, nastavíš potom."
@@ -19622,6 +19811,7 @@ league_manage:
     errors:
         empty: "Vyplň název."
         too_long: "Toto je příliš dlouhé."
+        nights_not_yours: "Tím by se z ligy odebraly večery. To mohou udělat jen pořadatelé „%home%“."
         duplicate: "Dvě položky mají stejný název."
         duplicate_divisions: "Dvě divize mají stejný název."
         duplicate_sides: "Dvě strany mají stejný název."
@@ -19686,7 +19876,7 @@ league_manage:
         view_public: "Zobrazit veřejnou stránku"
         publish_question: "Zveřejnit „%name%“?"
         unpublish_question: "Skrýt „%name%“?"
-        unpublish_explainer: "Ligu uvidíš jen ty a tvůj tým. Nic se nesmaže a kdykoli ji můžeš znovu zveřejnit."
+        unpublish_explainer: "Ligu uvidí jen ti, kdo ji spravují. Nic se nesmaže a kdykoli ji můžeš znovu zveřejnit."
     settings:
         title: "Nastavení"
         basics: "Liga"
@@ -19705,8 +19895,53 @@ league_manage:
         logo_of: "Logo %name%"
         logo_remove_help: "Uložením odebereš logo %name%. Nový soubor, který vybereš, má přednost."
         logo_none: "Bez loga"
+    managers:
+        title: "Kdo spravuje tuto ligu"
+        help: "Pořadatelé „%home%“ a každý, koho přidáš jen pro tuto ligu."
+        line: "{0}Spravuje %names%|[1,Inf[Spravuje %names% a další (%count%)"
+        team_of: "Pořadatelé „%home%“"
+        change_team: "Změnit pořadatele"
+        line_change: "Přidat nebo odebrat správce"
+        line_see: "Kdo má co na starosti"
+        nobody: "Zatím nikdo"
+        help_manager: "Spravuješ tuto ligu: její pravidla, týmy a výsledky jejích večerů. Akce, zařazení ligy a její správce mají na starosti pořadatelé „%home%“."
+        set_by: "Nastavují pořadatelé „%home%“."
+        this_league: "Spravuje jen tuto ligu"
+        add_label: "Přidat správce této ligy"
+        add_one: "Přidat správce"
+        add_help: "Jméno nebo #kód. Musí mít účet na MySpeedPuzzling."
+        they_can: "Mohou: měnit pravidla, týdny, divize a týmy, zadávat a zveřejňovat výsledky jejích večerů a zveřejnit nebo skrýt ligu."
+        they_cannot: "Nemohou: měnit tvoje akce, přidávat večery, smazat ligu ani přidávat správce."
+        add: "Přidat"
+        nothing_added: "Nejdřív vyber, koho chceš přidat."
+        outcome:
+            added: "Správce přidán. Zprávu mu neposíláme - řekni mu, ať otevře %events% → %list%.|Přidáni %count% správci. Zprávu jim neposíláme - řekni jim, ať otevřou %events% → %list%.|Přidáno %count% správců. Zprávu jim neposíláme - řekni jim, ať otevřou %events% → %list%."
+            already_manager: "Už je správcem - nic se nezměnilo.|%count% hráči už jsou správci - nic se nezměnilo.|%count% hráčů už je správci - nic se nezměnilo."
+            home_team: "Už patří k pořadatelům a ligu může spravovat i tak - správce se nepřidal.|%count% hráči už patří k pořadatelům a ligu mohou spravovat i tak - správci se nepřidali.|%count% hráčů už patří k pořadatelům a ligu mohou spravovat i tak - správci se nepřidali."
+            unknown_player: "Tento hráč už neexistuje.|%count% hráči už neexistují.|%count% hráčů už neexistuje."
+            limit_reached: "Liga může mít nejvýše %limit% správců."
+        remove: "Odebrat"
+        remove_question: "Odebrat správce %name% z ligy „%league%“?"
+        remove_text: "Stránky ligy už neotevře a výsledky jejích večerů už nezadá. Co udělal(a), zůstane."
+        removed: "Správce odebrán. Co udělal(a), zůstává."
+        nights_need_event: "Můžeš přidávat týdny. Večery do nich přidávají pořadatelé „%home%“ - když nějaký chybí, napiš jim."
+        nights_stay:
+            first: "První divize odebere večery z ligy, proto ji mohou přidat jen pořadatelé „%home%“."
+            night: "Odebrat tento večer z ligy mohou jen pořadatelé „%home%“."
+            week: "Tento týden mohou odebrat jen pořadatelé „%home%“, protože by jeho večery zmizely z ligy."
+            division: "Tuto divizi mohou odebrat jen pořadatelé „%home%“, protože by její večery zmizely z ligy."
+        online_night_waits: "Tenhle večer se měří online a ještě není o všem rozhodnuto. Zveřejnit ho můžeš, až skončí a o všech výsledcích bude rozhodnuto. Pořadatelé akce ho můžou zveřejnit už teď."
+        stay_on_move: "Správci samotné ligy zůstanou. Budou moct zadávat a zveřejňovat výsledky jejích večerů na akcích, které patří tam, kam ligu přesuneš."
+        remove_night_help: "Jeho výsledky se přestanou počítat do tabulky. Večer i výsledky zůstanou u akce. Znovu ho může přidat jen ten, kdo akci spravuje."
+        remove_line_help: "Výsledky tohohle řádku se přestanou počítat do tabulky. Večer zůstane v lize se svým druhým řádkem."
     rules:
+        side_tables:
+            label: "Strany v tabulkách"
+            together: "Všechny strany dohromady"
+            own: "Každá strana má vlastní tabulky"
+            help: "Pro ligu, která se hraje ve více městech: s vlastními tabulkami první místo v jednom městě nikdy nezávisí na výsledcích jiného."
         family:
+            everybody: "Tabulka všech"
             overall: "Celková tabulka"
             scoring: "Jak se hodnotí týden"
             count: "Které týdny se počítají"
@@ -19717,7 +19952,8 @@ league_manage:
             divisionsFrom: "Přestupy mezi divizemi"
             divisionTables: "Tabulky divizí"
         family_help:
-            overall: "Ještě jedna tabulka, která sčítá výsledky všech divizí - pro ligy, kde se hráči mezi divizemi přesouvají, nebo pro pořadí všech dohromady."
+            everybody: "V každém termínu znovu seřadí všechny podle časů v jedné tabulce, napříč divizemi a stranami. (Celková tabulka výše jen sčítá výsledky z divizí.)"
+            overall: "Ještě jedna tabulka, která sčítá, co kdo získal v divizích - pro ligy, kde se hráči mezi divizemi přesouvají. Chceš-li seřadit všechny proti sobě, použij „Tabulku všech“ níže."
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."
             missedWeek: "Kolik má hodnotu týden, který tým nehrál."
@@ -19771,6 +20007,7 @@ league_manage:
                 zero: "0"
                 last: "Znovu poslední"
     warnings:
+        night_without_side: "%round% nemá stranu, takže ho žádná tabulka stran nepočítá. Vyber mu stranu na stránce „Týdny“."
         overall_needs_divisions: "Celková tabulka potřebuje aspoň 2 divize - neukáže se, dokud je liga nemá."
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -19795,7 +20032,7 @@ league_manage:
         divisions_name: "Název divize"
         divisions_placeholder: "např. Soutěžní"
         sides_title: "Strany"
-        sides_help: "Týmy mohou hrát i za stranu - například dvě města proti sobě. Za kterou stranu tým hraje, nastavíš na stránce Týmy, jak strany získávají body, v nastavení."
+        sides_help: "Týmy mohou hrát i za stranu - například dvě města proti sobě. Za kterou stranu tým hraje, nastavíš na stránce Týmy, jak strany získávají body, v nastavení. Když jsou strany aspoň dvě, může mít každá vlastní tabulky - zvolíš to v nastavení."
         sides_name: "Název strany"
         sides_placeholder: "např. Sever"
         saved_divisions: "Divize uloženy."
@@ -19825,6 +20062,12 @@ league_manage:
             renamed: "Nový název je %name%."
         short_name: "Krátká značka"
         short_name_help: "Nejvýš 12 znaků. Tabulky ji ukážou u týdne odehraného v této divizi."
+        at_events:
+            title: "Divize na tvých akcích"
+            help: "Nepovinné a oddělené od divizí ligy výše. Jen pro akci, která má mít pořadí ve vlastních divizích."
+            help_from_event: "Liga bere divizi každého hráče odsud, takže každá akce potřebuje své divize."
+            none: "Žádné – pro ligu nejsou potřeba"
+            none_yet: "Zatím žádné – liga je potřebuje"
         moving:
             title: "Přestupy mezi divizemi"
             help: "Jestli hráč zůstává celou sezónu v jedné divizi, nebo hraje v divizi, do které je ten večer přihlášený."
@@ -20169,6 +20412,7 @@ league_manage:
         more: "Další možnosti"
         rename: "Název a popis"
     night:
+        event_not_public: "Neveřejná akce"
         entered: "Zadáno %done% z %total%"
         state:
             upcoming: "Teprve bude"
@@ -20177,6 +20421,20 @@ league_manage:
             entered: "Zatím nezveřejněno"
         publish_in_desk: "Zkontrolovat a zveřejnit"
         published_missing: "Zveřejněno, chybí 1 čas|Zveřejněno, chybí %count% časy|Zveřejněno, chybí %count% časů"
+        publish_count:
+            solo: "Výsledek má 1 z %total% hráčů.|Výsledek mají %count% z %total% hráčů.|Výsledek má %count% z %total% hráčů."
+            duo: "Výsledek má 1 z %total% dvojic.|Výsledek mají %count% z %total% dvojic.|Výsledek má %count% z %total% dvojic."
+            team: "Výsledek má 1 z %total% týmů.|Výsledek mají %count% z %total% týmů.|Výsledek má %count% z %total% týmů."
+        publish_missing: "Ostatní se na seznamu objeví, jakmile se jejich čas zadá."
+        publish_draft: "Akce je zatím koncept - stránky s výsledky zůstanou skryté. Hráči se o zveřejněných výsledcích dozvědí, až ji její pořadatelé zveřejní."
+        publish_no_puzzle:
+            solo: "%count% účastník nemá vybrané puzzle.|%count% účastníci nemají vybrané puzzle.|%count% účastníků nemá vybrané puzzle."
+            duo: "%count% dvojice nemá vybrané puzzle.|%count% dvojice nemají vybrané puzzle.|%count% dvojic nemá vybrané puzzle."
+            team: "%count% tým nemá vybrané puzzle.|%count% týmy nemají vybrané puzzle.|%count% týmů nemá vybrané puzzle."
+        published_done: "Zveřejněno: %night%."
+        unpublished_done: "Už není veřejné: %night%."
+        online_waits: "Měří se online - zveřejňují ho pořadatelé akce. Ty můžeš, až skončí a bude rozhodnuto."
+        results_elsewhere: "Výsledky zadávají pořadatelé této akce."
     now:
         next: "Příště: %night%"
         today: "Dnes: %night%"
@@ -20188,6 +20446,19 @@ league_manage:
         plays_in_now_help_now: "Jejich divize teď - v tabulkách jsou jen v této divizi."
 
 league_public:
+    parts:
+        label: "Tabulky ligy"
+        everybody: "Všichni"
+        divisions: "Podle divizí"
+        league: "Tabulka ligy"
+        season: "Sezóna"
+        dates: "Jeden týden sezóny"
+    week_ranking:
+        placed_by_puzzle: "V tomto termínu neskládali všichni stejné puzzle: umístění je mezi těmi, kdo skládali totéž."
+        result: "Čas"
+        points: "Body"
+        placed: "{1}%count% položený dílek|[2,4]%count% položené dílky|[0,Inf[%count% položených dílků"
+        did_not_start: "Bez startu"
     manage: "Spravovat ligu"
     your_puzzle: "Tvoje puzzle|Tvoje puzzle|Tvoje puzzle"
     title: "Tabulka ligy"
@@ -20221,6 +20492,7 @@ league_public:
         played_in_week: "%week% se hrál v týdnu od %date%."
         played: "%week% už se odehrál."
         appears: "Jeho časy se tu objeví, jakmile budou zveřejněné výsledky večera."
+        appears_everybody: "%week% v této tabulce ještě není. Přidá se, až se odehrají všechny jeho večery a zveřejní se jejich výsledky."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
@@ -20269,7 +20541,7 @@ league_public:
     updated: "Aktualizováno v %time%"
     links: "[0,1]Liga:|]1,Inf[Ligy:"
     preview:
-        banner: "Náhled - tato liga zatím není zveřejněná. Vidíte ji jen vy a ostatní organizátoři."
+        banner: "Náhled - tato liga ještě není zveřejněná. Vidí ji jen ti, kdo ji spravují."
         publish: "Zveřejnit"
         back_to_manage: "Zpět na správu ligy"
     sides:
@@ -20423,7 +20695,7 @@ league_link:
         other_event: "%count% je z akce jiného organizátora - potvrdit ho může jen on.|%count% jsou z akce jiného organizátora - potvrdit je může jen on.|%count% je z akce jiného organizátora - potvrdit je může jen on."
     unlinked:
         title: "Zatím mimo ligu"
-        help: "Výsledky tvých večerů, které zatím nepatří žádnému týmu. Vidíš je jen ty."
+        help: "Výsledky tvých večerů, které zatím nepatří žádnému týmu. Vidí je jen ti, kdo tuto ligu spravují."
         suggestions: "Možná:"
         add_as_teams: "Přidat zaškrtnuté jako nové týmy"
         add_all: "{1}Přidat jako nový tým|[2,4]Přidat všechny %count% jako nové týmy|[0,Inf[Přidat všech %count% jako nové týmy"
@@ -20475,7 +20747,7 @@ league_link:
         not_an_earlier_week: "Náhradní večer se může počítat jen za dřívější týden, než do kterého patří."
     needs_look:
         title: "Ke kontrole"
-        help: "Výsledky, které se zatím nepočítají tak, jak by měly. Vidíš je jen ty."
+        help: "Výsledky, které se zatím nepočítají tak, jak by měly. Vidí je jen ti, kdo tuto ligu spravují."
         make_up: "%names% hráli náhradní večer %round% za tým %team% - teď se počítá do týdne %week%, vedle jiného výsledku nebo vůbec. Který dřívější týden nahrazuje?"
     by_hand:
         title: "Nastaveno ručně"
@@ -21065,7 +21337,7 @@ league_wizard:
             team: "Týmy"
         category_locked: "Po vytvoření večerů už nejde změnit."
         home: "Kam liga patří?"
-        home_help: "Ligu ukáže stránka tvého klubu nebo organizace. Zatím žádnou nemáš? Založíme stránku jen pro tuhle ligu."
+        home_help: "Ligu ukáže stránka tvého klubu nebo organizace. Spravovat ji mohou i její pořadatelé. Další lidi jen pro tuto ligu přidáš později v Nastavení. Zatím žádnou nemáš? Založíme stránku jen pro tuhle ligu."
         home_new: "Vlastní stránka (nová)"
         home_not_managed: "Sem ligu přidat nemůžeš - vyber jiné místo nebo vlastní stránku."
         home_is: "Patří pod %name%"
@@ -21077,6 +21349,8 @@ league_wizard:
             duo: "Dva hráči skládají spolu."
             team: "Tři a víc, každý večer stejný tým."
         home_new_help: "Založíme stránku jen pro tuhle ligu."
+        home_new_managed: "Zpočátku ji spravuješ jen ty."
+        home_new_managed_under: "Spravovat ji mohou i pořadatelé „%name%“."
         home_kind_series: "Pravidelné akce"
         home_kind_organization: "Organizace"
         home_rest: "Všechny ostatní stránky (%count%)"
@@ -21091,6 +21365,15 @@ league_wizard:
         logo_goes_on_series: "Stane se logem %name% – ukáže se u každé tamní události bez vlastního loga."
         logo_replaces: "Soubor, který vybereš, ho nahradí."
     places:
+        ranked_apart: "Každé místo má vlastní pořadí"
+        ranked_apart_help: "Pro místa v různých městech: každý se řadí jen mezi lidi ze stejného místa. Tabulku všech můžeš přidat později v nastavení ligy."
+        share_round: "Všechny skupiny mají jednu listinu výsledků"
+        share_round_help: "Jedna listina za večer místo jedné pro každou skupinu. U každého výsledku je, do které skupiny patří, a hráči mohou během sezóny přejít do jiné."
+        preview_rounds_shared: "{1}Jedna listina výsledků pro všechny skupiny (%groups%).|[2,4]Jedna listina výsledků za večer pro všechny skupiny (%groups%) - celkem %count% listiny.|[0,Inf[Jedna listina výsledků za večer pro všechny skupiny (%groups%) - celkem %count% listin."
+        preview_rounds_each: "{1}Skupiny: %groups%. %count% listina výsledků.|[2,4]Skupiny: %groups%. Celkem %count% listiny výsledků: každý večer jedna pro každou skupinu.|[0,Inf[Skupiny: %groups%. Celkem %count% listin výsledků: každý večer jedna pro každou skupinu."
+        preview_ranked_apart: "Pořadí zvlášť: %places% - každé místo má vlastní tabulku."
+        preview_ranked_apart_groups: "Pořadí zvlášť: %places% - každé místo má vlastní tabulku pro každou skupinu."
+        preview_ranked_together: "Všechna místa mají společné pořadí."
         title: "Kde a kdy se hraje?"
         where: "Místa"
         where_help: "Hraje se na jednom místě ve dva dny? Přidej ho dvakrát, pro každý den zvlášť."
@@ -21588,6 +21871,9 @@ result_photos:
         hidden_title: "Skryto z tohoto profilu. Tady to vidí jen lidé z tohoto výsledku."
         note: "Fotky výsledků ve dvojici nebo v týmu se tu ukážou, když je sdílí ten, kdo výsledek přidal. Klepnutím na oko fotku z profilu skryješ."
         note_hidden: "Skryté fotky tu vidíš jen ty a ostatní z daného výsledku. Dál se ukazují u samotného výsledku a na profilu toho, kdo výsledek přidal, protože je sdílí."
+        note_all_off: "Fotky od tvých parťáků na tvém profilu ostatní nevidí. Tady je vidíš jen ty a ostatní z daného výsledku."
+        all_off_link: "Změnit v nastavení"
+        all_link: "Skrýt všechny v nastavení"
     label: "Fotky složeného puzzle"
     drop: "Přetáhni sem fotky, nebo"
     choose: "je vyber"
@@ -23699,6 +23985,8 @@ event_manage:
         day: "V den události"
         referees: "1 rozhodčí|%count% rozhodčí|%count% rozhodčích"
         referees_none: "Zatím nikdo. Zadávají časy z telefonu."
+        divisions: "1 divize|%count% divize|%count% divizí"
+        divisions_none: "Žádné – všichni v jednom pořadí"
         names:
             full: "Celá jména"
             after_event: "Po události zkrácená"
@@ -23871,6 +24159,12 @@ settings:
             'on': "Skládači ti mohou poslat žádost o zprávu"
             'off': "Jen lidé, se kterými už si píšeš, zájemci o tvé nabídky a odpovědi na žádosti, které pošleš"
         photos_help: "Výchozí volba. U každého výsledku to můžeš změnit"
+        partners_photos:
+            label: "Ukazovat fotky od parťáků na mém profilu"
+            'on': "Fotky z dvojic a týmů, které tví parťáci přidali a sdílejí, vidí všichni"
+            'off': "Na tvém profilu je vidíš jen ty a ostatní z daného výsledku"
+            more: "Po vypnutí je na tvém profilu ani přes tvůj odkaz na fotky neuvidí nikdo mimo daný výsledek, a to ani nové. Dál se ukazují u samotného výsledku, na profilu toho, kdo ho přidal, a v albu, do kterého je dáš. Když chceš skrýt jen jednu, nech tohle zapnuté a klepni na oko na její fotce."
+            on_private: "Fotky z dvojic a týmů, které tví parťáci přidali a sdílejí, vidí ti, kdo můžou vidět tvůj profil"
         older_photos: "1 starší fotka|%count% starší fotky|%count% starších fotek"
         older_photos_help: "Teď je vidíš jen ty a ostatní z daného výsledku"
         older_photos_button: "Ukázat ostatním"
@@ -24269,8 +24563,21 @@ online_venue:
         not_let_in: "Pořadatel tě takhle pustit nemohl. Promluv si s ním, nebo se přihlas a zkus to znovu."
         account_now: "Tahle akce teď chce účet MySpeedPuzzling. Přihlas se a pustíme tě dál."
         request_ended: "Tvoje žádost skončila dřív, než ti organizátor odpověděl. Požádej znovu níže."
+    choose:
+        title: "Kterou soutěž jdeš hrát?"
+    more:
+        summary: "Další možnosti"
+        other_event: "Jiná soutěž"
+    partner_step:
+        next: "Dál"
+        later: "Řeknu to pořadateli později"
+    match:
+        title: "Jsi to ty?"
+        help: "Pořadatel má toto jméno na seznamu."
+        help_several: "Pořadatel má tato jména na seznamu."
+        yes: "Ano, jsem %name%"
+        new: "Nic z toho, jsem tu poprvé"
     form:
-        event: "Která soutěž?"
         finished: "skončila"
         earlier: "Tvoje soutěžní stránka: %event%"
         passcode: "Heslo"
@@ -24285,9 +24592,8 @@ online_venue:
         teams:
             question_pair: "Kdo hraje s tebou ve dvojici?"
             question_team: "Kdo je v tvém týmu?"
-            later: "Ještě nevím"
-            help_pair: "Druhý z dvojice se může přihlásit i na svém zařízení. Dvojice od pořadatele zůstane, jak je. Pokud si tě napsal někdo jiný, rozhodne pořadatel."
-            help_team: "Ostatní z týmu se mohou přihlásit i na svých zařízeních. Tým od pořadatele zůstane, jak je. Pokud si tě napsal někdo jiný, rozhodne pořadatel."
+            help_pair: "Druhý z dvojice se může přihlásit i na svém telefonu."
+            help_team: "Ostatní z týmu se mohou přihlásit i na svých telefonech."
             same_pair: "Stejná dvojice jako v kole %round%"
             same_team: "Stejný tým jako v kole %round%"
         submit: "Vstoupit"
@@ -24300,7 +24606,7 @@ online_venue:
         expired: "Stránka byla otevřená příliš dlouho - zkus to prosím znovu."
         name_missing: "Napiš své jméno."
         name_too_long: "To jméno je příliš dlouhé."
-        partner_missing: "Napiš, kdo hraje s tebou, nebo zaškrtni „Ještě nevím“."
+        partner_missing: "Napiš, kdo hraje s tebou, nebo klepni na „Řeknu to pořadateli později“."
         partner_is_you: "To je tvoje vlastní jméno. Napiš, kdo hraje s tebou."
         partner_twice: "Toto jméno je tu dvakrát."
         partner_name_too_long: "To jméno je příliš dlouhé."
@@ -24318,6 +24624,7 @@ online_venue:
         account_required: "Tahle soutěž je jen pro účty MySpeedPuzzling. Přihlas se a pustíme tě dál."
         sign_in_button: "Přihlásit se přes MySpeedPuzzling"
         or_guest: "Nebo přijď jako host"
+        guest_button: "Přijít jako host"
         by_qr: "Přišel(a) jsi přes QR kód pořadatele, takže heslo nepotřebuješ."
         welcome_back: "Vítej zpátky, %name%"
         not_you: "Nejsi %name%?"
@@ -24339,7 +24646,7 @@ online_venue:
                 help: "Jen lidé z tvého seznamu, s účtem na MySpeedPuzzling. Heslo píše každý."
             balanced:
                 title: "Vyvážený"
-                help: "Tvůj seznam a další, až je pustíš. Heslo píše jen ten, koho nepoznáme: přihlášení hráči z tvého seznamu, QR kód místa a zařízení zapamatovaná na %days% dní ho přeskočí."
+                help: "Tvůj seznam a další, až je pustíš - přihlášení hráči si vyberou své jméno, nebo se hned připojí. Heslo píše jen ten, koho nepoznáme: přihlášení hráči z tvého seznamu, QR kód místa a zařízení zapamatovaná na %days% dní ho přeskočí."
             convenient:
                 title: "Nejpohodlnější"
                 help: "Kdokoli s adresou, podle pravidel odkazu pro připojení. Heslo nepíše nikdo. Hosté vítáni."
@@ -24353,6 +24660,11 @@ online_venue:
             list_and_asked: "Můj seznam a lidé, které pustím"
             anyone: "Kdokoli s adresou"
             help: "Někdo nový se připojí hned jen přes odkaz pro připojení k soutěži a sólo kolo otevřené pro připojení. Jinak čeká na tebe."
+        signed_in:
+            label: "Přihlášení, kteří nejsou na mém seznamu"
+            pick: "Vyberou své jméno, nebo se hned připojí"
+            wait: "Počkají na mě"
+            help: "Vyberou si volné jméno z tvého seznamu, které odpovídá jménu v jejich profilu, nebo se připojí jako noví. Soutěž s registrací (třeba placená) vždy čeká na tebe, stejně jako soutěž, jejíž odkaz pro připojení teď nikoho nebere."
         passcode:
             label: "Kdo píše heslo"
             everyone: "Všichni"
@@ -24451,6 +24763,11 @@ online_venue:
         door_none: "U dveří nikdo není."
         arrived: "Přišli (%count%)"
         newcomers: "Nejsou na vašem seznamu (%count%)"
+        new_name: "Nové jméno"
+        waiting_help_open: "Zkontroluj tato jména, než budou soutěžit: někdo tady má stejné nebo podobné jméno, nebo odkaz teď nové lidi nebere."
+        account_name_open: "Tohle jméno patří někomu, kdo má účet na MySpeedPuzzling. Pokud je to on, ať se přihlásí: pak mu stačí heslo. 'Pustit jako nového' přidá druhého člověka s tímhle jménem."
+        alike_open: "Lidí se jménem %name% je tady víc (%count%) a nic je od sebe neodlišuje. Zeptej se na něco, co ví jen ten pravý."
+        instead_no_list: "Převzít nemůže nikdo: tvoje akce nemá seznam a nikdo tady se tak nejmenuje. Můžeš ho pustit jako nového, nebo ho nepouštět."
         missing: "Chybí (%count%)"
         replaced: "Nahrazeni (%count%)"
         replaced_by: "Místo nich hraje: %name%"
@@ -24467,6 +24784,7 @@ online_venue:
         round_with: "%round%, spolu s: %names%"
         round_with_by: "%round%, spolu s: %names% (napsal(a) %by%)"
         no_facts: "Na vašem seznamu o nich nic dalšího není"
+        no_facts_open: "Nic dalšího o nich nevíme"
         alike: "Na vašem seznamu jsou lidé se jménem %name% vícekrát (%count%) a nic je od sebe neodlišuje. Zeptejte se na něco, co ví jen ten pravý."
         instead_of: "Hraje místo: %name%"
         instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."
@@ -24553,6 +24871,7 @@ online_venue:
             passcode: "heslo"
             open: "otevřený vstup"
             personal_link: "osobní odkaz"
+            picked_name: "vybral/a si své jméno"
     links_card:
         title: "Online místo"
         line: "Lidé vstupují na %address%."
@@ -24962,6 +25281,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Body za každé odehrané kolo"
+                        n: "Počítaná kola (prázdné = jako v lize)"
+                        minWeeks: "Kola potřebná pro umístění"
+                league_scoring:
+                    params:
+                        n: "Počítaná kola (prázdné = jako v lize)"
+                        minWeeks: "Kola potřebná pro umístění"
             scoring:
                 total_time:
                     help: "V každém kole se počítá čas týmu na jeho nejlepším puzzle toho kola; nedokončené puzzle se počítá jako časový limit plus penalizace za každý nepoložený dílek. Vyhrává nejnižší součet."
@@ -25132,6 +25461,7 @@ league_round:
                 missedWeek: "Kolik má hodnotu kolo, které tým nehrál."
             penalty_seconds_per_piece_help: "Když se kola počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
         warnings:
+            night_without_side: "%round% nemá stranu, takže ho žádná tabulka stran nepočítá. Vyber mu stranu na stránce „Kola“."
             different_puzzles: "Týmy v kole %week% skládaly různá puzzle - body se porovnávají za celé kolo."
             conflict: "%week%: lidé jednoho výsledku hrají za různé týmy - výsledek je vynechán."
             played_twice: "%week%: %team% hrál víckrát - počítá se nejlepší výsledek."
@@ -25190,7 +25520,14 @@ league_round:
                 second_night: "%count% tým je zapsaný na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
                 second_night_one: "%team%: zapsáno na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
         put_nights_back: "Vrátit večery do kol"
+        managers:
+            they_can: "Mohou: měnit pravidla, kola, divize a týmy, zadávat a zveřejňovat výsledky jejích večerů a zveřejnit nebo skrýt ligu."
+            nights_need_event: "Můžeš přidávat kola. Večery do nich přidávají pořadatelé „%home%“ - když nějaký chybí, napiš jim."
+            nights_stay:
+                week: "Toto kolo mohou odebrat jen pořadatelé „%home%“, protože by jeho večery zmizely z ligy."
     league_public:
+        parts:
+            dates: "Jedno kolo sezóny"
         week: "%number%. kolo"
         progress:
             counted: "{1}Započítáno <strong>%counted% z %count% kola</strong>.|[0,Inf[Započítáno <strong>%counted% z %count% kol</strong>."
@@ -25373,6 +25710,7 @@ online_stage:
     preview: "Co vidí všichni"
     preview_empty: "Na scéně teď nic není - stránky scénu neukazují."
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
+    preview_muted: "Ztlumený mikrofon"
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
     counts:
         before: "Připraveno: %ready% z %total%"
@@ -25381,10 +25719,10 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
     held: "Schované, dokud nezačne první kolo dne."
-    on_air_badge: "Vysíláme"
-    off_air_badge: "Mimo vysílání"
+    on_air_badge: "Pořadatelé ve vysílání"
+    off_air_badge: "Pořadatelé mimo vysílání"
     tabs:
-        label: "Studio"
+        label: "Scéna a veřejné vysílání"
         stage: "Scéna"
         broadcast: "Veřejné vysílání"
     scenes:
@@ -25400,12 +25738,17 @@ online_stage:
         results: "Ukázat výsledky"
     controls:
         label: "Ovládání scény"
-        go_live: "Vysílat"
-        off_air: "Ukončit vysílání"
+        go_live: "Pustit pořadatele do vysílání"
+        off_air: "Stáhnout pořadatele z vysílání"
         back: "Zpět"
         next: "Další"
     me:
         start: "Zapnout kameru a mikrofon"
+        join_co_host: "Přidat se jako druhý pořadatel"
+        join_hosts: "Přidat se k pořadatelům"
+        co_host_line: "Na scéně už je jiný pořadatel - přidáš se k němu a budete vedle sebe."
+        echo_hint: "Vezmi si sluchátka, ať není slyšet ozvěna."
+        echo_hint_dismiss: "Rozumím"
         join: "Jít na scénu"
         leave: "Odejít ze scény"
         mute: "Ztlumit"
@@ -25418,6 +25761,65 @@ online_stage:
         share_needs_computer: "Sdílení obrazovky potřebuje počítač. Použij snímky, nebo požádej jiného pořadatele."
         screen_taken: "Obrazovku už sdílí jiný pořadatel."
         share_instead: "Sdílet místo toho moji"
+        back_on_air: "Zpět do vysílání"
+        back_on_air_muted: "Mikrofon se vrátí ztlumený - zapni ho, až budeš chtít."
+        back_on_air_as_it_was: "Kamera i mikrofon se vrátí tak, jak byly."
+        camera_is_off: "Kameru máš vypnutou - všichni vidí tvoje iniciály."
+        left_stage: "Už nejsi na pódiu. Soutěž běží dál."
+        rejoin: "Vrátit se"
+    bar:
+        label: "Tvoje kamera a mikrofon"
+        hide: "Skrýt mě"
+        show: "Ukázat mě"
+        leave: "Odejít"
+        tip_mute: "Ztlumit - nikdo tě neslyší"
+        tip_unmute: "Zapnout zvuk - všichni tě slyší"
+        tip_camera_off: "Vypnout kameru - všichni uvidí tvoji kameru vypnutou"
+        tip_camera_on: "Zapnout kameru - všichni tě uvidí"
+        tip_share: "Sdílet obrazovku - všichni ji uvidí"
+        tip_stop_share: "Přestat sdílet obrazovku"
+        tip_hide: "Skrýt jen sebe - nikdo tě neuvidí ani neuslyší, soutěž běží dál"
+        tip_show: "Zpět na pódium se stejnou kamerou a mikrofonem"
+        tip_join: "Na pódium - všichni tě uvidí a uslyší"
+        tip_leave: "Opustit pódium - tvoje video hned skončí, soutěž běží dál"
+        tip_hang_up: "Zavěsit - hovor hned skončí, soutěž běží dál"
+        quality_good: "Dobré připojení"
+        quality_poor: "Slabé připojení - ostatním se můžeš zasekávat. Zavři jiné karty nebo se přesuň blíž k Wi-Fi."
+        quality_lost: "Znovu se připojuji…"
+    devices:
+        choose_camera: "Vybrat kameru"
+        choose_microphone: "Vybrat mikrofon a reproduktor"
+        choose_microphone_only: "Vybrat mikrofon"
+        camera: "Kamera"
+        microphone: "Mikrofon"
+        speaker: "Reproduktor"
+        front: "Přední kamera"
+        back: "Zadní kamera"
+        numbered_camera: "Kamera %number%"
+        numbered_microphone: "Mikrofon %number%"
+        numbered_speaker: "Reproduktor %number%"
+        system_default: "Výchozí v systému (%device%)"
+        system_default_plain: "Výchozí v systému"
+        none: "Nic nenalezeno"
+        unplugged_camera: "Kamera odpojena - teď %device%"
+        unplugged_microphone: "Mikrofon odpojen - teď %device%"
+        unplugged_speaker: "Reproduktor odpojen - teď %device%"
+        switch_failed: "Toto zařízení se nepodařilo spustit - zůstáváš u předchozího."
+        muted_key: "Máš vypnutý mikrofon - zapneš ho %key%"
+        muted_tap: "Máš vypnutý mikrofon - klepni na mikrofon a mluv"
+        camera_lost: "Žádná kamera - klepni na kameru a zkus to znovu"
+        microphone_lost: "Žádný mikrofon - vyber si ho šipkou vedle mikrofonu"
+        one_moment: "Moment…"
+        hold_space: "Drž mezerník a mluv"
+    guard:
+        title: "Jsi ve vysílání."
+        body: "Když odejdeš z této stránky, nebudeš už ve vysílání."
+        stay: "Zůstat"
+        leave: "Odejít"
+        leave_title: "Odejít?"
+        leave_body: "Nebudeš už ve vysílání."
+        call_title: "Máš otevřený hovor."
+        call_body: "Když odejdeš z této stránky, hovor se zavře."
     lounge:
         title: "Zvuk salonku"
         tap: "Klepni a uslyšíš"
@@ -25807,3 +26209,45 @@ online_advance:
             other_account: "Tenhle člověk má účet a ten, kdo žádá, do něj není přihlášený. Požádej ho, ať se nejdřív přihlásí."
             not_in_round: "V tomhle kole nejsou. Dvojice a týmy se skládají v tabulce účastníků."
             name_taken: "Někdo s tímhle jménem už na akci je. Vyber ho, nebo požádej o delší jméno."
+
+two_factor:
+    title: "Dvoufázové přihlášení"
+    row_help: "Kód z telefonu na každém novém zařízení"
+    social: "Při přihlášení přes Google, Microsoft, Apple nebo Facebook se na něj neptáme."
+    on: "Zapnuto"
+    off: "Vypnuto"
+    turned_off: "Dvoufázové přihlášení je vypnuté."
+    error:
+        empty: "Zadej kód."
+        wrong: "Tenhle kód nefunguje. Zadej ten nejnovější, který aplikace ukazuje."
+        too_many: "Příliš mnoho pokusů. Počkej hodinu a zkus to znovu."
+    challenge:
+        title: "Zadej svůj kód"
+        lead: "Máš zapnuté dvoufázové přihlášení. Otevři ověřovací aplikaci a zadej šestimístný kód. Na tomhle zařízení se pak 30 dní nebudeme ptát."
+        submit: "Pokračovat"
+        backup_code: "Záložní kód"
+        use_backup: "Použít záložní kód"
+        use_app: "Použít kód z aplikace"
+        no_phone: "Nemáš telefon ani záložní kódy? Napiš nám z e-mailové adresy svého účtu."
+        contact: "Napiš nám"
+        log_out: "Odhlásit se"
+    set_up:
+        lead: "Po přihlášení na novém zařízení zadáš ještě kód z aplikace v telefonu. Se samotným heslem se k tobě nikdo nedostane."
+        lead_admin: "Tvůj účet má přístup do administrace, takže potřebuje druhé ověření: kód z aplikace v telefonu."
+        scan: "Naskenuj v ověřovací aplikaci (Google Authenticator, 1Password, Hesla od Applu…):"
+        key: "Jsi na tomhle telefonu? Zkopíruj klíč do aplikace:"
+        copy: "Zkopírovat klíč"
+        copied: "Zkopírováno"
+        password: "Současné heslo"
+        code: "Šestimístný kód z aplikace"
+        submit: "Zapnout"
+    manage:
+        save_codes: "Teď si ulož tyhle záložní kódy"
+        codes_help: "Každý funguje jednou, kdyby se ti ztratil telefon. Znovu je neukážeme."
+        saved: "Mám je uložené, pokračovat"
+        on_since: "Zapnuto od %date%."
+        codes_left: "Zbývá záložních kódů: %count%."
+        code: "Pro jakoukoli změnu zadej kód"
+        new_codes: "Vytvořit nové záložní kódy"
+        turn_off: "Vypnout"
+        another_app: "Nastavit jinou ověřovací aplikaci"

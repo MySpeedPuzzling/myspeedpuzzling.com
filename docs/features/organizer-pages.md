@@ -201,7 +201,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
-  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`). An online
+  page content, photos, the toolkit, divisions - each line with what is set now (`event_manage/_link_row.html.twig`). An online
   event's More starts with "On the day" (Online timing, Check-ins, Giveaways, Lounge moderation, Stage, the toolkit) and
   has no Referees row while it has no referee (2026-12-21).
 - **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
@@ -221,6 +221,13 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
   than five; a round in a row leads to its form and back.
 - **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
+- **Online check-in on the organisation page** (2026-12-23): once the organisation's online venue is turned on
+  (`online_venue` exists, open or closed alike - the public page never tells which), its header has one more action
+  button "Online check-in" (`organization_page.header.online_check_in`, `bi-door-open`, `data-org-online-check-in`) after
+  Share, to the lasting address `/play/{slug}` (`online_venue_link`, `rel="nofollow"`, no `target` - the apps open it in
+  the app). The slug rides on `GetOrganization::bySlug()`'s statement (`OrganizationDetail::$onlineVenueSlug`, no extra
+  statement); the passcode is never read for the page, for its team neither. The "Your event is live" pill stays the
+  way in for people going on the day. Test: `OrganizationOnlineCheckInLinkTest`.
 - **Manage events** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
   (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
@@ -307,7 +314,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 Online timing, Online timing settings, the control room, the review and Timing accuracy (`templates/online_rounds/`, styles
 `online_rounds.scss`) stand in the event's frame with the tab More: the event is the h1, the page's name its second line, the
 crumbs lead up to the event's Online timing, "Back to …" shows only with `?return`. The studio keeps its own head (h1
-"Studio") - the venue design (`docs/features/online-competitions/venue.md`) will build that page again.
+"Public broadcast", its tab's name since 2026-12-22 - "Studio" before) - the venue design (`docs/features/online-competitions/venue.md`) will build that page again.
 
 - **Online timing** (`links.html.twig`): the rounds first (`_timing_round.html.twig`), each with the one thing to do now by
   its phase (`OnlineRoundPhase`): Set up, Start timer, Control room, Review, Results. `OnlineTimingRounds` gives the solid
@@ -408,5 +415,5 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 ## Left for the next package
 
-- The studio still has its own head (h1 "Studio") until the venue design builds it again.
+- The studio ("Public broadcast") still has its own head until the venue design builds it again.
 - The control room's counts as filters with a search (P2) - the filter row is still the four buttons.

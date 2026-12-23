@@ -121,6 +121,10 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         ], $results['talk']);
         self::assertSame(['solid' => false, 'outline' => true, 'screen' => 'ended'], $results['ended']);
 
+        // The puzzle card (live video) reads on the stream's first open too: a reveal pushed between the render and the
+        // first stream is never lost
+        self::assertSame(['card' => true, 'stream' => true, 'before' => 0, 'afterFirstOpen' => 1], $results['firstOpen']);
+
         // "Reveal … at GO" starts ticked on a page drawn in `waiting` (B3 of the February plan): the solid button is the
         // real start and names the puzzle in its question, "Test start" a quiet button of its own that sends no reveal
         // and asks first; a manual untick makes both start buttons say "(test run)"; a cancel, a failed start and a

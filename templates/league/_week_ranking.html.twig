@@ -1,0 +1,47 @@
+{#
+    One date of the table of everybody by place (side-tables.md, `?round=`): place, who, where from, the time and what it
+    was worth. One markup for every width: on a phone the points stand under the time. Variables: league (LeagueView with a
+    weekRanking), week_day (null = not known), side_names, noun, solo, season_word.
+#}
+{%- set ranking = league.weekRanking -%}
+{%- set format = (league.result.tables|first).format -%}
+{%- set week = league.weeks|filter(w => w.id == ranking.weekId)|first -%}
+{%- set label = week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -%}
+<section data-league-week-ranking="{{ week.position }}">
+    <h2 class="h6 mb-2">{{ label }}{% if week_day %} <span class="text-muted fw-normal">· {{ week_day|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}</h2>
+    <div class="lg-jump-bar"><button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button></div>
+    {% if ranking.placedByPuzzle %}<p class="small text-muted mb-2" data-league-placed-by-puzzle>{{ 'league_public.week_ranking.placed_by_puzzle'|trans }}</p>{% endif %}
+    <div class="custom-table-wrapper mb-2">
+    <table class="table custom-table lg-week-ranking mb-0">
+        <caption class="visually-hidden">{{ label }}</caption>
+        <thead>
+        <tr>
+            <th scope="col" class="lg-col-rank"><abbr title="{{ 'league_public.rank'|trans }}">#</abbr></th>
+            <th scope="col">{{ ('league_public.column.' ~ noun)|trans }}</th>
+            <th scope="col" class="lg-week-ranking-result">{{ 'league_public.week_ranking.result'|trans }}</th>
+            {% if format.value == 'points' %}<th scope="col" class="lg-week-ranking-value">{{ 'league_public.week_ranking.points'|trans }}</th>{% endif %}
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in ranking.rows %}
+            {% set team = league.teams[row.entrantId] ?? null %}
+            {% set players = team is not null ? team.people|filter(p => p.linkProfile and p.playerId is not null)|map(p => p.playerId)|join(' ') : '' %}
+            <tr{{ row.rank <= 3 ? ' class="lg-podium"' }} data-league-week-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
+                <td class="lg-col-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</td>
+                <td>{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo}, with_context = false) }}</td>
+                <td class="lg-week-ranking-result" data-league-week-result>
+                    {%- if row.result and row.result.seconds is not null -%}
+                        {{ include('league_manage/_value.html.twig', {value: row.result.seconds, format: constant('SpeedPuzzling\\Web\\Value\\League\\LeagueValueFormat::Seconds')}, with_context = false) }}
+                    {%- elseif row.result and row.result.piecesPlaced is not null -%}
+                        <span class="text-muted">{{ 'league_public.week_ranking.placed'|trans({'%count%': row.result.piecesPlaced}) }}</span>
+                    {%- else -%}
+                        <span class="text-muted" title="{{ 'league_public.week_ranking.did_not_start'|trans }}">–</span>
+                    {%- endif -%}
+                </td>
+                {% if format.value == 'points' %}<td class="lg-week-ranking-value" data-league-week-value>{{ include('league_manage/_value.html.twig', {value: row.value, format: format}, with_context = false) }}</td>{% endif %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>

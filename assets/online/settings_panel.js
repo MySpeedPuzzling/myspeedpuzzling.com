@@ -8,9 +8,10 @@
  *   result to my profile" comes with part B.
  * - **Test my microphone** (mic_level.js): opens it, a level bar for 10 s, closes it - nothing is sent. The tap also asks
  *   the system for the permission now, so the question does not come in the lounge.
- * - **Where**: Get ready (`checklist`) and the lobby (`waiting`) fold it behind "Change my settings" (Get ready since
- *   2026-12-21: the defaults are right for nearly everyone) - in the lobby the device stays ready (a puzzler who went back to the checklist would drop out of "96 of 150 are ready" and could miss
- *   the start).
+ * - **Where**: Get ready (`checklist`) and the lobby (`waiting`), inside the sheet behind "More options" / "Change my
+ *   settings" (options_panel.js lends this element there - the sheet is the fold, 2026-12-21: the defaults are right for
+ *   nearly everyone); in the lobby the device stays ready (a puzzler who went back to the checklist would drop out of
+ *   "96 of 150 are ready" and could miss the start).
  * - **Which device** (compete_flow.js deviceLook(), never a rule of its own): a device that only films sees no switches
  *   (`look` camera); the Done button of a pairing and the simple timer see them.
  * - No DOM at import; the storage, getUserMedia and the timers are injected (tests/online-round-screens-harness.mjs).
@@ -40,7 +41,6 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
     let context = null;
     let parts = null;
     let screen = null;
-    let open = false;
     let test = null;
     let heard = 0;
     // A level came in: the bar is shown only then - a browser without an AudioContext opens the microphone without one
@@ -94,23 +94,12 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
         const card = make('section', 'compete-settings');
         card.setAttribute('aria-labelledby', 'compete-settings-title');
 
-        const toggle = make('button', 'btn btn-outline-primary compete-settings__toggle');
-        toggle.type = 'button';
-        toggle.textContent = context.t('settings_change');
-        toggle.setAttribute('aria-controls', 'compete-settings-body');
-        toggle.addEventListener('click', () => {
-            open = !open;
-            draw();
-        });
-
         const body = make('div', 'compete-settings__body');
         body.id = 'compete-settings-body';
         const title = make('h2', 'compete-settings__title');
         title.id = 'compete-settings-title';
         title.textContent = context.t('settings_title');
-        const intro = make('p', 'compete-settings__intro');
-        intro.textContent = context.t('settings_intro');
-        body.append(title, intro, ...SWITCHES.map(switchRow));
+        body.append(title, ...SWITCHES.map(switchRow));
 
         const micBox = make('div', 'compete-settings__mic');
         const micButton = make('button', 'btn btn-outline-primary btn-sm compete-settings__mic-button');
@@ -125,10 +114,10 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
         micBox.append(micButton, level, note);
         body.append(micBox);
 
-        card.append(toggle, body);
+        card.append(body);
         element.replaceChildren(card);
 
-        return { card, toggle, body, micButton, level, bar, note };
+        return { card, body, micButton, level, bar, note };
     };
 
     const showLevel = (value) => {
@@ -214,13 +203,6 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
             return;
         }
 
-        // Folded on Get ready too (2026-12-21): the defaults are right for nearly everyone, and four controls more on the
-        // most stressful screen only hid "I'm ready"
-        const folded = SCREENS.includes(screen);
-        parts.toggle.hidden = !folded;
-        parts.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        parts.body.hidden = folded && !open;
-        parts.card.classList.toggle('is-folded', folded);
         parts.micButton.textContent = test === null ? context.t('settings_mic_test') : context.t('settings_mic_stop');
         parts.level.hidden = test === null || !measured;
         parts.note.textContent = micNote;
@@ -240,7 +222,6 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
         mount(mountElement, panelContext) {
             element = mountElement;
             context = panelContext;
-            open = false;
             micNote = '';
             listenToPage();
         },
@@ -264,9 +245,8 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
                 parts = build();
             }
 
-            // Each screen starts folded every time it comes - a test still listening closes with it
+            // A test still listening closes with the screen it was started on
             if (changedScreen) {
-                open = false;
                 stopTest();
             }
 
@@ -279,7 +259,6 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
             element = null;
             context = null;
             screen = null;
-            open = false;
         },
     };
 }

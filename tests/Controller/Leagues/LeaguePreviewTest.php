@@ -57,7 +57,7 @@ final class LeaguePreviewTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::PREVIEW);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-league-preview-banner]', 'Preview - this league is not published yet. Only you and the other organisers can see it.');
+        self::assertSelectorTextContains('[data-league-preview-banner]', 'Preview - this league is not published yet. Only the people who manage it can see it.');
         self::assertSelectorTextContains('[data-league-title]', 'Riverbend');
         self::assertCount(1, $crawler->filter('meta[name="robots"][content="noindex, nofollow"]'));
         self::assertSame('/en/manage-league/' . LeagueFixture::LEAGUE_RIVERBEND, $crawler->filter('[data-league-preview-manage]')->attr('href'));

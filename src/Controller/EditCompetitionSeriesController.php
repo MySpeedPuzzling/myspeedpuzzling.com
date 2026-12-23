@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -167,6 +168,13 @@ final class EditCompetitionSeriesController extends AbstractController
                     }
 
                     $this->addFlash('success', $this->translator->trans('competition.flash.updated'));
+
+                    // Back where the edit was opened from - a league's "Change organisers"
+                    $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
+
+                    if ($returnUrl !== null) {
+                        return $this->redirect($returnUrl->path);
+                    }
 
                     return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
                 } catch (CompetitionSlugTaken) {

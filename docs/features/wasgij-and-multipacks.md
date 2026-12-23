@@ -1,6 +1,7 @@
 # Wasgij and multipacks - two concepts the catalogue does not know yet
 
-Status: **problem statement, nothing decided** (2026-10-22). Written after an accidental merge (below).
+Status: **the box half is decided and being built** - `docs/features/multi-box/README.md` (Jan, 2026-12-22). Wasgij is
+still only a problem statement (2026-10-22). Written after an accidental merge (below).
 
 These are **two separate concepts**, each with its own problem, and they can **combine in one box**:
 

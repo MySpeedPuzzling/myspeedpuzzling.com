@@ -454,6 +454,17 @@
                 {{ include('puzzle/_detail_actions_menu.html.twig') }}
             </div>
 
+            {# The other puzzles of its box, one tap away (docs/features/multi-box/README.md) #}
+            {% for box in puzzle_boxes %}
+                {{ include('puzzle/_box_strip.html.twig', {
+                    box: box,
+                    puzzle_id: puzzle.puzzleId,
+                    puzzle_statuses: puzzle_statuses,
+                    return: app.request.query.get('return'),
+                    return_title: app.request.query.get('return_title'),
+                }, with_context = false) }}
+            {% endfor %}
+
             {# Signed-in players: what this puzzle misses in the database (docs/features/puzzles-needing-improvement.md) #}
             {% if improvement_hint|default(null) is not null and not improvement_hint.isEmpty() %}
                 {% set improvement_parts = [] %}
@@ -479,6 +490,9 @@
                     </a>
                     <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
                         <i class="bi bi-clock-history me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.history'|trans }}
+                    </a>
+                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" data-turbo-frame="modal-frame">
+                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'puzzle_box.same_box.tab'|trans }}
                     </a>
                 </div>
             {% endif %}

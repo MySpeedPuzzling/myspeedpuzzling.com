@@ -19,7 +19,7 @@ import { forgetRun, forgetSentRun, scopeOf } from '../online/advance_store.js';
 import { Beeps } from '../online/beeps.js';
 import { Camera } from '../online/camera.js';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
-import { buildEvent, clockText, countdownText, deviceIdFrom, fill, memoryStorage, readPieces, shortClock } from '../online/compete_flow.js';
+import { buildEvent, clockText, countdownText, deviceIdFrom, fill, FinishTap, memoryStorage, readPieces, shortClock } from '../online/compete_flow.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
@@ -75,6 +75,8 @@ export default class extends Controller {
         this.filmHere = false;
         this.busy = false;
         this.step = null;
+        // Done's touch, until its click makes it the finish (a scroll never does)
+        this.doneTap = new FinishTap();
         // The run whose clock this page has been at, "Start again instead", and a finished solve that counts no more
         this.at = null;
         this.again = false;
@@ -268,16 +270,31 @@ export default class extends Controller {
     }
 
     /**
-     * Done: the moment of the touch, kept on the device first - the network may be away
+     * Done's touch: only its moment is kept (FinishTap) - the finish is the click
+     */
+    pressDone(event) {
+        this.doneTap.press(event);
+    }
+
+    /**
+     * The browser took the touch for a scroll: no click comes, nothing is a finish
+     */
+    cancelDone() {
+        this.doneTap.cancel();
+    }
+
+    /**
+     * Done, on its click: the moment of the touch (FinishTap), kept on the device first - the network may be away
      */
     finish(event) {
         event.preventDefault();
+        const perf = this.doneTap.click(event);
 
         if (this.step !== 'running') {
             return;
         }
 
-        const tap = this.record('finish.button', {});
+        const tap = this.record('finish.button', {}, perf);
 
         if (tap === null) {
             return;
@@ -583,12 +600,15 @@ export default class extends Controller {
         media.flush();
     }
 
-    record(type, data) {
+    /**
+     * @param {number|null} [perf] the moment on performance.now()'s clock (default: now)
+     */
+    record(type, data, perf = null) {
         if (this.runId === null) {
             return null;
         }
 
-        const stamp = this.clock.stamp();
+        const stamp = this.clock.stamp(perf);
         const event = buildEvent(type, stamp, { id: uuidv7(stamp.clientMs), roundId: this.state.round.id, data });
         const runId = this.runId;
         // A tap before the device's store is open waits for it - its moment is taken already

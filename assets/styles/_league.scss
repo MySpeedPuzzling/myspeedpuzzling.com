@@ -256,6 +256,11 @@ $lg-tabs-max: 13;
     display: flex;
 }
 
+// A league shown in parts: a table of its own heading follows
+.lg-parts ~ * .lg-jump-bar > .lg-jump {
+    margin-bottom: .5rem;
+}
+
 // Under 992 px the tabs need the whole row: the button gets a line of its own
 @media (max-width: 991.98px) {
     .lg-tabs .lg-jump {
@@ -269,13 +274,163 @@ $lg-tabs-max: 13;
     .lg-tabs + .lg-jump-bar .lg-jump {
         margin-bottom: .75rem;
     }
-
 }
 
 @media (min-width: 992px) {
     .lg-tabs + .lg-jump-bar {
         display: none;
     }
+}
+
+// A league shown in parts (side-tables.md): everybody / each side, and under it the dates - pills, one level above the
+// division tabs. They wrap: a side behind the edge of a phone would never be found
+.lg-parts {
+    margin-bottom: 1rem;
+}
+
+.lg-parts-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+
+    & + & {
+        margin-top: .625rem;
+    }
+}
+
+.lg-part {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: .25rem .9375rem;
+    border: 1px solid $lg-line;
+    border-radius: 1.25rem;
+    background: #fff;
+    color: $lg-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        border-color: $lg-coral-ink;
+        color: $lg-coral-ink;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $lg-coral-ink;
+        outline-offset: 2px;
+    }
+
+    &[aria-current] {
+        border-color: $lg-ink;
+        background: $lg-ink;
+        color: #fff;
+    }
+}
+
+.lg-part--date {
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.2;
+    min-width: 2.75rem;
+    min-height: 2.25rem;
+    padding: .125rem .625rem;
+    border-color: transparent;
+    background: #eef0f4;
+    color: #4b5160;
+    font-size: .8125rem;
+
+    &[aria-current] {
+        border-color: transparent;
+        background: $lg-coral-soft;
+        color: $lg-coral-ink;
+    }
+}
+
+.lg-part-day {
+    font-size: .6875rem;
+    font-weight: 400;
+}
+
+// A season of dates would fill a phone: one line that scrolls, opened at the chosen date (league_table_controller.js)
+@media (max-width: 767.98px) {
+    .lg-parts-list--dates {
+        position: relative;
+        flex-wrap: nowrap;
+        margin-right: calc(var(--cz-gutter-x, 1.5rem) * -.5);
+        padding-right: calc(var(--cz-gutter-x, 1.5rem) * .5);
+        padding-block: 3px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+}
+
+@media (pointer: coarse) {
+    .lg-part,
+    .lg-part--date {
+        min-height: 2.75rem;
+    }
+}
+
+// One date of the table of everybody: the season table's look, one row a team at every width
+.lg-week-ranking {
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+
+    // As specific as it takes to win over the site's own paddings of a wrapped table
+    .custom-table-wrapper > &.custom-table > :not(caption) > * > * {
+        padding: .375rem .75rem;
+        vertical-align: middle;
+    }
+
+    > thead > tr > th {
+        background: $lg-coral-ink !important;
+        color: #fff !important;
+        font-size: .8125rem;
+        font-weight: 600;
+
+        abbr {
+            text-decoration: none;
+        }
+    }
+
+    > tbody > tr:nth-of-type(even) > * {
+        background-color: $lg-stripe;
+    }
+
+    .custom-table-wrapper > &.custom-table > :not(caption) > tr > .lg-col-rank {
+        width: 3rem;
+        padding-right: 0;
+        padding-left: 0;
+        text-align: center;
+    }
+
+    .lg-name {
+        color: $gray-900;
+    }
+
+    // A linked player: the light coral is too faint on the viewer's own tinted row
+    .custom-table-wrapper > &.table a:not(.lg-name) {
+        color: $lg-coral-ink;
+    }
+}
+
+.lg-week-ranking > :not(caption) > tr > .lg-week-ranking-result,
+.lg-week-ranking > :not(caption) > tr > .lg-week-ranking-value {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.lg-week-ranking > tbody > tr > .lg-week-ranking-value {
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 // Division tabs: hidden radios first, then the labels, then the panels - the checked radio shows its panel
@@ -1395,6 +1550,47 @@ summary.lg-row-line {
     .lg-how {
         background: transparent;
         border-color: rgba(255, 255, 255, .14);
+    }
+
+    .lg-part {
+        border-color: rgba(255, 255, 255, .24);
+        background: transparent;
+        color: #e9ecf2;
+
+        &[aria-current] {
+            border-color: #e9ecf2;
+            background: #e9ecf2;
+            color: #1d2128;
+        }
+    }
+
+    .lg-part--date {
+        border-color: transparent;
+        background: #2c313a;
+
+        &[aria-current] {
+            background: #4a2529;
+            color: #ffb3b4;
+        }
+    }
+
+    .lg-week-ranking {
+        > tbody > tr > *,
+        > tbody > tr:nth-of-type(even) > * {
+            border-color: rgba(255, 255, 255, .14);
+            background: transparent;
+            color: #e9ecf2;
+        }
+
+        .lg-name {
+            color: #e9ecf2;
+        }
+
+    }
+
+    // As strong as the light theme's own rule for these links
+    .custom-table-wrapper > .lg-week-ranking.table a:not(.lg-name) {
+        color: #ff8a8b;
     }
 
     .lg-tabs {

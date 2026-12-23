@@ -148,6 +148,15 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set('icecat.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\IcecatHttpMock::class, 'client']);
     $services->set('icecat.test_cache', \Symfony\Component\Cache\Adapter\ArrayAdapter::class);
+
+    // "Your event is live" (docs/features/live-event-shortcut.md): its per-player answer kept for the kernel's life, not
+    // reset between requests (autoconfigure would tag it kernel.reset) - a warm request costs what production's Redis
+    // hit costs (no statement), which the *QueryBudgetTest classes count. Every test boots a fresh kernel: no answer
+    // outlives its test; a test that changes events by SQL between requests forgets the player's answer itself
+    $services->set('live_event_shortcuts.test_cache', \Symfony\Component\Cache\Adapter\ArrayAdapter::class)
+        ->autoconfigure(false);
+    $services->set(\SpeedPuzzling\Web\Services\LiveEventShortcuts::class)
+        ->arg('$cache', service('live_event_shortcuts.test_cache'));
     $services->set(\SpeedPuzzling\Web\Services\Icecat\IcecatLookup::class)
         ->arg('$httpClient', service('icecat.test_http_client'))
         ->arg('$icecatLookupCache', service('icecat.test_cache'))

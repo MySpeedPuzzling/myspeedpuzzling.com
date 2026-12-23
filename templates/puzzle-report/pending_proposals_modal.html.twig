@@ -76,5 +76,6 @@
                 </div>
             {% endfor %}
         {% endif %}
+        {{ include('puzzle-report/_same_box_link.html.twig', {puzzle: puzzle, in_modal: true}, with_context = false) }}
     </div>
 </turbo-frame>

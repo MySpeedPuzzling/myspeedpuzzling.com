@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\InAppBrowser;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -124,6 +125,8 @@ final class CompetePageController extends AbstractController
             'state' => $state,
             'participant' => $context->participant,
             'competition' => $context->competition,
+            // The lobby's calm top while no stage is on air (venue-parts.md §2 "As built: the lobby")
+            'event_logo' => EventLogo::ofCompetition($context->competition)?->path,
             'round' => $context->round,
             'online_round' => $context->onlineRound,
             'initial_screen' => match (true) {

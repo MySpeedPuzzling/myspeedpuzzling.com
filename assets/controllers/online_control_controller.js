@@ -2,7 +2,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
-import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
+import { PUZZLE_MESSAGE, adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
+import { createHostPuzzle } from '../online/host_puzzle.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
@@ -46,6 +47,8 @@ const HOLD_ORDER_MS = 3000;
  *   becomes the moderators' console - the puzzle cameras, a spotlight, paging, push-to-talk, the studio's invitations
  *   (../online/console_video.js, its own chunk, loaded only then): it orders and pages the tiles (arrange()), decorates
  *   and updates each tile (updateTile()) and follows every drawing (afterGrid()). Without it nothing here changes.
+ * - With live video the console also shows the round's puzzle as its puzzlers see it (../online/host_puzzle.js over the
+ *   public read `online_watch_puzzle`): read again on the `online.puzzle` push, a clock change and a reopened stream.
  * - Without live video the people are rows (../online/control_rows.js): a name, one word of state and a time, the rest
  *   on a tap; whoever needs help first, the finished folded at the end, the order held while a row is open or touched.
  *   Drawing only - what is read and sent is the same with rows and with cards.
@@ -128,13 +131,23 @@ export default class extends Controller {
             subscription: this.state.mercure ?? null,
             refresh: () => this.poll(),
             onMessage: (data) => this.received(data),
+            // A reveal pushed while the stream was down never comes again - nor one pushed between the page's render
+            // and its first stream (the watch page reads on every open too): every open, the first one included, reads
+            // the puzzle and the state once more
+            refreshOnFirstOpen: true,
+            onOpenAgain: () => this.puzzle?.signal(),
         });
         this.events.start();
+
+        // With live video: the round's puzzle as its puzzlers see it (../online/host_puzzle.js, the public read)
+        this.puzzle = createHostPuzzle(this.element, { streamLive: () => this.events.isLive() });
+        this.puzzle?.start();
 
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
                 this.clock.check();
                 this.poll();
+                this.puzzle?.resume();
             }
         };
         document.addEventListener('visibilitychange', this.onVisibility);
@@ -173,6 +186,7 @@ export default class extends Controller {
         window.clearInterval(this.renderTimer);
         window.clearTimeout(this.pollTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
+        this.puzzle?.stop();
         this.events.close();
         this.clock.close();
         this.modal()?.hide();
@@ -328,6 +342,12 @@ export default class extends Controller {
         if (next !== this.state) {
             this.state = next;
             this.renderClock();
+            // A start reveals at GO: the puzzle card reads again (spread)
+            this.puzzle?.signal();
+        }
+
+        if (data.type === PUZZLE_MESSAGE) {
+            this.puzzle?.signal();
         }
 
         // The phones react to the clock - their screens and taps follow on the next answers

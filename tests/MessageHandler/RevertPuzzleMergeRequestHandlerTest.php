@@ -16,6 +16,9 @@ use SpeedPuzzling\Web\Entity\SoldSwappedItem;
 use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\ConfirmSeparatePuzzleBoxes;
+use SpeedPuzzling\Web\Message\DeletePuzzleBox;
+use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
@@ -26,6 +29,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -263,6 +268,83 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         self::assertArrayNotHasKey(PlayerFixture::PLAYER_WITH_STRIPE . PuzzleFixture::PUZZLE_500_04, $restored);
     }
 
+    /**
+     * Two puzzles of one box merged by mistake (docs/features/multi-box/README.md "Merges"): the merged one gives up its
+     * place and the revert brings it back with its label and position. In a box the survivor is not in, the place moves
+     */
+    public function testMergeAndRevertKeepThePlacesInBoxes(): void
+    {
+        $both = PuzzleBoxSeeding::box($this->messageBus, [
+            new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_04, 'Box image'),
+            new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_05, 'What they see'),
+            PuzzleFixture::PUZZLE_500_01,
+        ]);
+        $onlyMerged = PuzzleBoxSeeding::box($this->messageBus, [PuzzleFixture::PUZZLE_500_02, new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_05, 'Second')]);
+
+        foreach ([[PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_500_05], [PuzzleFixture::PUZZLE_1000_02, PuzzleFixture::PUZZLE_1000_03]] as $puzzleIds) {
+            $this->messageBus->dispatch(new ConfirmSeparatePuzzleBoxes(Uuid::uuid7(), PlayerFixture::PLAYER_ADMIN, $puzzleIds));
+        }
+
+        $connection = $this->entityManager->getConnection();
+        $places = static fn (string $boxId): array => $connection->fetchAllAssociative('SELECT puzzle_id, position, label FROM puzzle_box_item WHERE puzzle_box_id = :box ORDER BY position', ['box' => $boxId]);
+        $separated = static fn (): array => $connection->fetchFirstColumn('SELECT puzzle_id FROM puzzle_box_separation_item ORDER BY puzzle_id');
+        $before = [$places($both), $places($onlyMerged), $separated()];
+        $this->entityManager->clear();
+
+        $inside = static fn (): mixed => $connection->fetchOne('SELECT puzzles_count FROM puzzle_box WHERE id = :box', ['box' => $both]);
+        $mergeRequestId = $this->merge('Merged Name');
+
+        self::assertSame(2, $inside(), 'a complete box is complete without the one it had twice');
+        self::assertSame([PuzzleFixture::PUZZLE_500_04, PuzzleFixture::PUZZLE_500_01], array_column($places($both), 'puzzle_id'));
+        self::assertSame(['puzzle_id' => PuzzleFixture::PUZZLE_500_04, 'position' => 2, 'label' => 'Second'], $places($onlyMerged)[1] ?? null);
+        self::assertContains(PuzzleFixture::PUZZLE_500_04, $separated());
+
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            adminId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+        ));
+
+        self::assertSame($before, [$places($both), $places($onlyMerged), $separated()]);
+        self::assertSame(3, $inside());
+    }
+
+    /**
+     * 05 merged into 04 takes its place along, then 04 into another puzzle of the same box gives that place up. Both
+     * reverted, newest first: the place is with 05 again. The number a moderator lowered meanwhile makes room for it
+     */
+    public function testTwoMergesInARowGiveThePlaceBackToItsFirstPuzzle(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [PuzzleFixture::PUZZLE_500_01, new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_05, 'Second'), PuzzleFixture::PUZZLE_500_02]);
+        $first = $this->merge('First');
+        $this->entityManager->clear();
+        $second = $this->merge('Second', PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_04);
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new EditPuzzleBox($boxId, PlayerFixture::PLAYER_ADMIN, 'Box', [new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_01), new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_02)], 2, []));
+
+        foreach ([[$second, PuzzleFixture::PUZZLE_500_01], [$first, PuzzleFixture::PUZZLE_500_04]] as [$mergeRequestId, $survivorId]) {
+            $this->entityManager->clear();
+            $this->messageBus->dispatch(new RevertPuzzleMergeRequest(mergeRequestId: $mergeRequestId, adminId: PlayerFixture::PLAYER_ADMIN, survivorPuzzleId: $survivorId));
+        }
+
+        $connection = $this->entityManager->getConnection();
+        self::assertSame([PuzzleFixture::PUZZLE_500_05 => 'Second'], $connection->fetchAllKeyValue('SELECT puzzle_id, label FROM puzzle_box_item WHERE puzzle_box_id = :box AND label IS NOT NULL', ['box' => $boxId]));
+        self::assertSame(3, $connection->fetchOne('SELECT puzzles_count FROM puzzle_box WHERE id = :box', ['box' => $boxId]));
+    }
+
+    public function testAPlaceWhoseBoxIsGoneIsReportedAsNotRestored(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [PuzzleFixture::PUZZLE_500_04, PuzzleFixture::PUZZLE_500_05, PuzzleFixture::PUZZLE_500_02]);
+        $mergeRequestId = $this->merge('Merged');
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new DeletePuzzleBox($boxId, PlayerFixture::PLAYER_ADMIN));
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(mergeRequestId: $mergeRequestId, adminId: PlayerFixture::PLAYER_ADMIN, survivorPuzzleId: PuzzleFixture::PUZZLE_500_04));
+
+        self::assertSame('1', $this->entityManager->getConnection()->fetchOne("SELECT details::jsonb -> 'notRestored' ->> 'puzzleBoxItems' FROM puzzle_moderation_decision WHERE merge_request_id = :id AND action = 'merge_request_reverted'", ['id' => $mergeRequestId]));
+    }
+
     public function testRevertingTwiceIsRefused(): void
     {
         $mergeRequestId = $this->merge('Merged Name');
@@ -301,21 +383,21 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         ));
     }
 
-    private function merge(string $mergedName): string
+    private function merge(string $mergedName, string $survivorId = PuzzleFixture::PUZZLE_500_04, string $duplicateId = PuzzleFixture::PUZZLE_500_05): string
     {
         $mergeRequestId = Uuid::uuid7()->toString();
 
         $this->messageBus->dispatch(new SubmitPuzzleMergeRequest(
             mergeRequestId: $mergeRequestId,
-            sourcePuzzleId: PuzzleFixture::PUZZLE_500_04,
+            sourcePuzzleId: $survivorId,
             reporterId: PlayerFixture::PLAYER_REGULAR,
-            duplicatePuzzleIds: [PuzzleFixture::PUZZLE_500_05],
+            duplicatePuzzleIds: [$duplicateId],
         ));
 
         $this->messageBus->dispatch(new ApprovePuzzleMergeRequest(
             mergeRequestId: $mergeRequestId,
             reviewerId: PlayerFixture::PLAYER_ADMIN,
-            survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+            survivorPuzzleId: $survivorId,
             mergedName: $mergedName,
             mergedEans: null,
             mergedBrandCodes: null,

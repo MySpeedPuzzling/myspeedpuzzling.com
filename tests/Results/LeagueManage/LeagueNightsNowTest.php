@@ -88,6 +88,7 @@ final class LeagueNightsNowTest extends TestCase
             today: $offset === 0,
             toCome: $offset > 0,
             mayEdit: $state !== null,
+            mayEnterResults: $state !== null,
             state: $state,
             entries: null,
             withResult: null,

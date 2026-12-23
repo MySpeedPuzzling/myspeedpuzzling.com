@@ -37,6 +37,7 @@ final class EscalateModerationItemController extends AbstractController
     #[Route(path: '/admin/puzzle-change-requests/{subjectId}/not-sure', name: 'admin_escalate_change_request', methods: ['POST'], defaults: ['subject' => 'change_request'])]
     #[Route(path: '/admin/puzzle-merge-requests/{subjectId}/not-sure', name: 'admin_escalate_merge_request', methods: ['POST'], defaults: ['subject' => 'merge_request'])]
     #[Route(path: '/admin/puzzle-approvals/{subjectId}/not-sure', name: 'admin_escalate_puzzle_approval', methods: ['POST'], defaults: ['subject' => 'puzzle_approval'])]
+    #[Route(path: '/admin/puzzle-boxes/{subjectId}/not-sure', name: 'admin_escalate_puzzle_box', methods: ['POST'], defaults: ['subject' => 'puzzle_box'])]
     #[Route(path: '/admin/time-verification/{subjectId}/not-sure', name: 'admin_escalate_time_case', methods: ['POST'], defaults: ['subject' => 'time_case'])]
     public function __invoke(Request $request, string $subject, string $subjectId): Response
     {
@@ -95,6 +96,7 @@ final class EscalateModerationItemController extends AbstractController
             EscalationSubject::ChangeRequest => $this->generateUrl('admin_puzzle_change_request_detail', ['id' => $subjectId]),
             EscalationSubject::MergeRequest => $this->generateUrl('admin_puzzle_merge_request_detail', ['id' => $subjectId]),
             EscalationSubject::PuzzleApproval => $this->generateUrl('admin_puzzle_approval_detail', ['puzzleId' => $subjectId]),
+            EscalationSubject::PuzzleBox => $this->generateUrl('admin_puzzle_boxes'),
             EscalationSubject::TimeCase => $this->generateUrl('admin_time_verification'),
         };
     }

@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Query\GetFinishersMissingFromRounds;
 use SpeedPuzzling\Web\Query\GetOnlineRoundsWaiting;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\EventRound;
+use SpeedPuzzling\Web\Results\OnlineRoundGap;
 use SpeedPuzzling\Web\Results\OnlineTimingRound;
 use SpeedPuzzling\Web\Services\EventRounds;
 use SpeedPuzzling\Web\Value\OnlineRoundPhase;
@@ -21,7 +23,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * something to confirm (Review), and in an event without online timing the next round that could still use it, today's
  * included (Set up). Rounds starting at the same moment share it.
  *
- * The statements do not grow with the rounds: what the Rounds page reads, the rounds themselves and what waits in them.
+ * The statements do not grow with the rounds: what the Rounds page reads, the rounds themselves and what waits in them -
+ * and, once a round of the next one's day has started, who finished it and is not in the next one (one more).
  */
 readonly final class OnlineTimingRounds
 {
@@ -29,6 +32,7 @@ readonly final class OnlineTimingRounds
         private EventRounds $eventRounds,
         private CompetitionRoundRepository $competitionRoundRepository,
         private GetOnlineRoundsWaiting $getOnlineRoundsWaiting,
+        private GetFinishersMissingFromRounds $getFinishersMissingFromRounds,
         private ClockInterface $clock,
     ) {
     }
@@ -59,8 +63,9 @@ readonly final class OnlineTimingRounds
 
         $mains = self::mains($rounds, $phases, $availabilities, $onlineRoundIds !== []);
         $next = self::startingFirst(array_filter($rounds, static fn (EventRound $round): bool => $phases[$round->round->id]->isBeforeTheStart()));
+        $gaps = $this->gapsOf($rounds, $next);
 
-        return array_map(static function (EventRound $round) use ($phases, $availabilities, $waiting, $next, $mains): OnlineTimingRound {
+        return array_map(static function (EventRound $round) use ($phases, $availabilities, $waiting, $next, $mains, $gaps): OnlineTimingRound {
             $id = $round->round->id;
             $phase = $phases[$id];
             $isEmpty = $round->entries === 0 && ($phase === OnlineRoundPhase::Due || $phase->isLive());
@@ -73,8 +78,53 @@ readonly final class OnlineTimingRounds
                 notEntered: $isEmpty || in_array($id, $next, true) ? $waiting[$id]['notEntered'] ?? 0 : 0,
                 isEmpty: $isEmpty,
                 isMain: in_array($id, $mains, true),
+                gap: $gaps[$id] ?? null,
             );
         }, $rounds);
+    }
+
+    /**
+     * Who finished an earlier round of its day and is not in the next one (B4 "no silent gaps"): asked only for the next
+     * rounds, and only when a round of the same day before them has started or has results - else no statement
+     *
+     * @param list<EventRound> $rounds
+     * @param list<string> $next
+     *
+     * @return array<string, OnlineRoundGap>
+     */
+    private function gapsOf(array $rounds, array $next): array
+    {
+        $names = [];
+        $earlierOf = [];
+
+        foreach ($rounds as $round) {
+            $names[$round->round->id] = $round->round->name;
+
+            if (in_array($round->round->id, $next, true) === false) {
+                continue;
+            }
+
+            foreach ($rounds as $earlier) {
+                if (
+                    $earlier->day == $round->day
+                    && $earlier->round->startsAt < $round->round->startsAt
+                    && ($earlier->results->stopwatchStartedAt !== null || $earlier->withResult > 0)
+                ) {
+                    $earlierOf[$round->round->id][] = $earlier->round->id;
+                }
+            }
+        }
+
+        $gaps = [];
+
+        foreach ($earlierOf === [] ? [] : $this->getFinishersMissingFromRounds->ofRounds($earlierOf) as $roundId => $missing) {
+            $gaps[$roundId] = new OnlineRoundGap(
+                count: $missing['count'],
+                fromRound: count($missing['from']) === 1 ? ($names[$missing['from'][0]] ?? null) : null,
+            );
+        }
+
+        return $gaps;
     }
 
     private function phaseOf(EventRound $round, int $toConfirm): OnlineRoundPhase

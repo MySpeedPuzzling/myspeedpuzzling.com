@@ -47,11 +47,12 @@ export default class extends Controller {
     }
 
     async fetchTable() {
+        const url = this.urlValue;
         const controller = typeof AbortController === 'undefined' ? null : new AbortController();
         const timer = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
 
         try {
-            const response = await fetch(this.urlValue, {
+            const response = await fetch(url, {
                 headers: { Accept: 'text/html' },
                 credentials: 'same-origin',
                 cache: 'no-store',
@@ -66,7 +67,10 @@ export default class extends Controller {
                 return { status: 'error' };
             }
 
-            return { status: 'ok', html: await response.text() };
+            const html = await response.text();
+
+            // Another part of the league was opened meanwhile: never the old one over it
+            return url === this.urlValue ? { status: 'ok', html } : this.fetchTable();
         } catch (e) {
             return { status: 'error' };
         } finally {

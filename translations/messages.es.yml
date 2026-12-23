@@ -310,6 +310,10 @@
   "all_manufacturers": "Todos los fabricantes"
   "all_pairs_and_teams": "Todas las parejas y equipos"
   "all_pieces": "Todas las piezas"
+  "collection":
+    label: "Colección"
+    any: "Cualquier colección"
+    none: "En ninguna colección"
   "placing":
     label: "Puesto"
     top3: "Top 3"
@@ -982,6 +986,61 @@
 "puzzle_name_display":
   "matched": "Coincidencia: %name%"
   "language_not_set": "idioma no indicado"
+"puzzle_box":
+  "title": "{1}%count% puzzle en esta caja|[0,Inf[%count% puzzles en esta caja"
+  "position": "%number% de %count%"
+  "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
+  "whole_as_one": "Todos como una sola imagen"
+  "solved": "Resuelto"
+  "choice":
+    "have": "¿Qué tienes?"
+    "want": "¿Qué quieres?"
+    "just_this": "Solo este puzzle"
+    "whole": "La caja entera"
+  "in_collection":
+    "one_by_one": "Mostrar uno por uno"
+    "as_one": "Mostrar como caja"
+    "lent": "Prestados: %count%"
+    "select": "Seleccionar la caja entera %name%"
+  "page":
+    "native_title": "Caja"
+    "meta_title": "%name%: puzzles de la caja"
+    "meta_description": "%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
+    "pieces_each": "%count% piezas cada uno"
+    "progress": "%solved% de %count% resueltos"
+    "add": "Añadir la caja a la colección"
+    "missing": "Conocemos %known% de los %total% puzzles de esta caja."
+    "add_missing": "Añadir un puzzle que falta"
+    "picture": "Foto de la caja %name%"
+  "add_form":
+    "in_box": "Viene en la caja %box%"
+    "with_puzzle": "Viene en la misma caja que %puzzle%"
+    "with_others": "Viene en una caja con otros puzzles"
+  "next":
+    "title": "¿Hay más en esta caja?"
+    "text": "La marca, las piezas y el código de barras ya están puestos. Solo faltan el nombre, la foto y tu tiempo."
+    "button": "Añadir el siguiente puzzle"
+  "same_box":
+    "tab": "Misma caja"
+    "question": "¿Qué más hay en la caja?"
+    "missing": "¿Hay otro puzzle en esta caja?"
+    "same_barcode": "Estos tienen el mismo código de barras. Toca los que venían en tu caja."
+    "find": "Busca los otros puzzles por nombre o escanea su código de barras."
+    "search": "Otro puzzle o código de barras"
+    "submit": "Enviar"
+    "sent": "¡Gracias! Un moderador vinculará los puzzles."
+    "pick_one": "Toca al menos otro puzzle de la caja."
+    "not_available": "Uno de estos puzzles no está disponible. Elige de nuevo."
+    "known_box": "Estos puzzles ya están vinculados como la caja %name%."
+    "known_separate": "Un moderador ya ha revisado estos puzles."
+    "nothing_found": "No se encontró ningún puzzle"
+    "comes_with_others": "Viene en una caja con otros puzzles"
+  "same_picture":
+    "question": "¿Es la misma imagen?"
+    "known_box": "Los dos están en la caja %name%, como puzzles distintos."
+    "yes": "Sí, el mismo puzzle dos veces"
+    "no": "No, son puzzles distintos"
+
 "puzzle_detail":
   "details": "Detalles"
   "no_barcode_on_box": "La caja no tiene código de barras"
@@ -2450,7 +2509,7 @@ badges:
   "beta_info": "Esta es una característica completamente nueva, todavía la estamos probando y trabajando en mejoras. ¡Estaremos muy agradecidos por cualquier comentario!"
   "instructions": "Apunta tu cámara al EAN (código de barras) en la caja e intenta tu suerte - si el rompecabezas está en la base de datos, lo encontraremos ;-)."
   "not_found": "Desafortunadamente el rompecabezas con EAN %code% no está en nuestra base de datos. Siéntete libre de rastrear el tiempo y añadirlos, estaremos agradecidos por eso."
-  "puzzle_ean_barcode": "Escanear código EAN del puzzle"
+  "puzzle_ean_barcode": "Escanear código"
   "hint": "Mantén el código de barras a unos 20 cm. Toca la imagen para volver a enfocar."
   "torch": "Luz"
   "zoom_level": "Zoom %zoom%×"
@@ -2484,9 +2543,23 @@ badges:
     "add_it": "Añadirlo"
     "credit": "Datos del producto: Icecat"
     "pieces": "%count% piezas"
+  "typed":
+    "type_it": "Escribirlo"
+    "type_instead": "Escribir el número"
+    "find": "Buscar"
+    "label": "Número bajo el código de barras"
+    "hint": "El número bajo el código de barras: 13 cifras, a veces 12 u 8, con las pequeñas de los extremos."
+    "wrong": "Este número no cuadra. Compáralo con la caja, probablemente haya una cifra mal."
+    "length": "Un código de barras tiene 13, 12 u 8 cifras, este tiene %count%. Revisa las pequeñas de los dos extremos."
+    "complete": "El código está completo. Toca Buscar."
+    "not_found": "Ningún puzzle tiene todavía el código de barras %ean%. Busca el tuyo por nombre o añádelo como nuevo. Guardaremos el código en ambos casos."
+    "change_number": "Cambiar el número"
+    "proposed": "Propondremos el código de barras %ean% para este puzzle. Un moderador lo revisará."
+    "decline": "No proponerlo"
   "shared_code":
     "not_this": "¿No es este?"
     "several": "%count% puzzles tienen este código de barras. ¿Cuál tienes?"
+    "which_of_box": "¿Qué puzzle de la caja es?"
     "none": "Ninguno de estos, buscar por nombre"
     "show_all": "Mostrar los %count%"
     "also_on": "Este código de barras ya está en otro puzzle. ¿Es el tuyo?"
@@ -2721,7 +2794,7 @@ badges:
         "text": "Mira qué tal te va con las personas con las que resuelves."
       "collections":
         "title": "Tus propias colecciones"
-        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, una parte de tu lista de deseos, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas, que también pueden añadir puzzles si se lo permites."
+        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, una parte de tu lista de deseos, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas, que también pueden añadir puzzles si se lo permites. También filtras tus puzzles resueltos por ellas."
         "short": "Todas las que quieras"
       "multiscan":
         "title": "Escaneo múltiple"
@@ -3081,7 +3154,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
     </ul>
     <p>Puedes eliminar o bloquear las cookies en cualquier momento en la configuración de tu navegador; si bloqueas las necesarias, dejará de funcionar el inicio de sesión.</p>
@@ -3163,6 +3236,7 @@ badges:
         <li>La seguridad de nuestros usuarios es nuestra prioridad – los servidores y bases de datos están protegidos contra acceso no autorizado, filtraciones de datos y otras amenazas cibernéticas.</li>
         <li>Toda la comunicación con el sitio web está cifrada (HTTPS) y solo las personas que gestionan la plataforma tienen acceso a la base de datos.</li>
         <li>Mantenemos todas las medidas de seguridad estándar y trabajamos continuamente para mejorar nuestra seguridad.</li>
+        <li>La <strong>verificación en dos pasos</strong> es opcional: si la activas, guardamos la clave compartida con tu app de autenticación (cifrada), tus códigos de respaldo (solo como hash), cuándo la activaste y la franja de tiempo del último código usado. Se eliminan cuando la desactivas o eliminas tu cuenta. La app la eliges tú; no le enviamos nada.</li>
     </ul>
     <h2>8. Inicio de sesión con Google, Microsoft, Apple y Facebook (Meta)</h2>
     <p>En lugar de usar una contraseña, puedes iniciar sesión con tu cuenta de Google, Microsoft, Apple o Facebook. Si usas Instagram, puedes iniciar sesión a través de la cuenta de Facebook vinculada a ella en el Centro de cuentas de Meta. Estos métodos de inicio de sesión son totalmente opcionales: siempre puedes entrar con tu correo electrónico y contraseña, o con un enlace de inicio de sesión que te enviamos por correo.</p>
@@ -3205,7 +3279,7 @@ badges:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/es/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Registro de seguridad de inicios de sesión</h2>
-    <p>Para proteger tu cuenta, registramos los eventos relacionados con la seguridad: inicios de sesión correctos y fallidos, cierres de sesión, solicitudes de enlaces de inicio de sesión o de restablecimiento de contraseña, cambios de contraseña y de dirección de correo, el registro, la vinculación y desvinculación de Google, Microsoft, Apple o Facebook, y las solicitudes de eliminación de la cuenta.</p>
+    <p>Para proteger tu cuenta, registramos los eventos relacionados con la seguridad: inicios de sesión correctos y fallidos, cierres de sesión, solicitudes de enlaces de inicio de sesión o de restablecimiento de contraseña, cambios de contraseña y de dirección de correo, el registro, la vinculación y desvinculación de Google, Microsoft, Apple o Facebook, y las solicitudes de eliminación de la cuenta. El registro también recoge cuándo se activa o desactiva la verificación en dos pasos y si un código introducido era correcto, nunca el código en sí.</p>
     <ul>
         <li>Cada registro contiene el tipo de evento, cuándo ocurrió, el método de inicio de sesión utilizado, la dirección de correo afectada, la dirección IP y la identificación de tu navegador y dispositivo (el llamado user agent).</li>
         <li>Lo usamos para detectar e investigar accesos no autorizados a las cuentas y para mostrarte tu propio historial: puedes consultarlo en cualquier momento en la página <strong>Actividad reciente de la cuenta</strong>, en los ajustes.</li>
@@ -3252,7 +3326,8 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
-        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro.</li>
+        <li><strong>Cookie de la verificación en dos pasos</strong> (<code>msp_2fa_…</code>): si usas la verificación en dos pasos, tu navegador recuerda durante 30 días que introdujiste el código en este dispositivo (se elimina a los 31 días); también recuerda que iniciaste sesión con Google, Microsoft, Apple o Facebook, para no pedirte un código (400 días como máximo).</li>
+        <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
         <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>
@@ -3711,6 +3786,8 @@ badges:
   "flash":
     "default_changed": "Colección predeterminada cambiada."
     "puzzle_added_to": "Puzzle añadido a %collection%."
+    "puzzle_already_in": "El puzzle ya está en %collection%."
+    "box_added_to": "{0}La caja entera ya está en %collection%.|{1}1 puzzle de la caja añadido a %collection%.|[2,Inf[%count% puzzles de la caja añadidos a %collection%."
     "collection_unavailable": "Esa colección ya no está disponible — puede que haya sido eliminada."
     "comment_updated": "El comentario se ha actualizado correctamente."
     "created": "La colección se ha creado correctamente."
@@ -3905,6 +3982,7 @@ badges:
     "title": "Añadir a Lista de Deseos"
     "button": "Añadir a Lista de Deseos"
     "success": "El puzzle fue añadido a tu lista de deseos."
+    "box_success": "{0}Ya tienes o deseas todos los puzzles de la caja.|{1}1 puzzle de la caja añadido a tu lista de deseos.|[2,Inf[%count% puzzles de la caja añadidos a tu lista de deseos."
   "remove":
     "button": "Eliminar de Lista de Deseos"
     "success": "El puzzle fue eliminado de tu lista de deseos."
@@ -7094,7 +7172,7 @@ official_results:
     "how_it_works_title": "Cómo funciona"
     "how_it_works_step1": "Comparte tu enlace o código de referido con tu comunidad"
     "how_it_works_step2": "Cuando alguien se suscribe usando tu enlace o código, se convierte en tu seguidor"
-    "how_it_works_step3": "Ganas el 10 % de su pago de suscripción mientras siga suscrito"
+    "how_it_works_step3": "Ganas el 10 % de cada pago de su suscripción, sin importar dónde se haya suscrito, mientras siga suscrito"
     "clicks":
       "title": "Clics en el enlace"
       "total": "%count% en total"
@@ -7576,6 +7654,10 @@ account_activity:
         account_deletion_requested: "Eliminación de cuenta solicitada"
         sign_in_code_used: "Inicio de sesión con un código enviado por correo"
         sign_in_code_failed: "Código de acceso incorrecto"
+        admin_two_factor_enabled: "Verificación en dos pasos activada"
+        admin_two_factor_passed: "Código de dos pasos aceptado"
+        admin_two_factor_failed: "Código de dos pasos incorrecto"
+        admin_two_factor_reset: "Verificación en dos pasos desactivada"
 
 account_deletion:
     store_notice:
@@ -8473,9 +8555,14 @@ multiscan:
         none_of_these: "Ninguno de estos: buscar el puzzle correcto"
         remove: "Quitar"
         ambiguous: "%count% puzzles comparten el código %ean% - ¿cuál es?"
+        which_one: "¿Cuál tienes?"
+        all_in_my_box: "Están todos en mi caja"
         unknown: "Puzzle desconocido"
         resolve: "Resolver"
         pick_source: "Está en varias colecciones: ¿de cuál sale?"
+    box:
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[Los %count% puzzles"
+        some: "%ticked% de %count% puzzles"
     action:
         label: "Qué hacer con los puzzles escaneados"
         add_to_library: "Añadir a la biblioteca"
@@ -8866,6 +8953,26 @@ digest_emails:
         done: "Listo: ya no te enviaremos correos sobre mensajes nuevos. Tus mensajes siguen llegando a MySpeedPuzzling como siempre."
         settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
 
+# "Your event is live" - the pill on the bottom left on an event day (docs/features/live-event-shortcut.md)
+live_event_pill:
+    many: "1 evento hoy|%count% eventos hoy"
+    many_short: "1 evento|%count% eventos"
+    many_label: "Tus eventos de hoy: %count% – mostrarlos"
+    one_label: "%event% es hoy"
+    starts_at: "empieza a las %time%"
+    when:
+        starting: "empieza ya"
+        in_minutes: "en %minutes% min"
+        in_hours_minutes: "en %hours% h %minutes% min"
+        in_hours: "en %hours% h"
+        live: "En directo"
+        next_in_minutes: "siguiente en %minutes% min"
+        next_in_hours_minutes: "siguiente en %hours% h %minutes% min"
+        next_in_hours: "siguiente en %hours% h"
+        today: "Hoy"
+    role:
+        manage: "Gestionar"
+        compete: "Competir"
 comparison_entry:
     add: "Añadir a la comparación"
     remove: "Quitar de la comparación"
@@ -10823,6 +10930,7 @@ organization_page:
         title: "%name%: eventos de puzzles"
         description: "%name%: próximos eventos de speed puzzling, las series que organiza y sus eventos pasados en MySpeedPuzzling."
     header:
+        online_check_in: "Entrada online"
         own_profile: "Tu perfil"
         social_links: "%name% en otros sitios"
         website: "Sitio web"
@@ -11464,6 +11572,7 @@ compete:
         hide: "Ocultar a esta persona"
         loading: "Abriendo la sala…"
         speaking: "Ya puedes hablar - todos en la sala te oyen."
+        mic_held: "Tu micrófono se apagó mientras estabas en otra app. Toca Micrófono para volver a hablar."
         hands_only: "Los organizadores dan la palabra de uno en uno - levanta la mano."
         mic: "Micrófono"
         mic_stop: "Apagar el micrófono"
@@ -11587,6 +11696,7 @@ compete:
         break: "Volvemos enseguida"
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
+        host_away: "Vuelvo enseguida"
         live_puzzles: "Siguen montando"
         invited: "Los anfitriones te invitan al escenario - todos te verán y te oirán."
         invited_notice: "Los anfitriones te invitan al escenario. Cierra la ventana con tu resultado para responder."
@@ -11597,7 +11707,6 @@ compete:
         answer_failed: "No ha funcionado - puede que la invitación haya caducado."
     settings:
         title: "Mientras monto"
-        intro: "Puedes cambiarlo cuando quieras."
         change: "Cambiar mis ajustes"
         live_results: "Resultados en directo"
         live_results_help: "Quién ha terminado hace poco y tu puesto mientras montas."
@@ -11612,6 +11721,8 @@ compete:
         mic_silent: "No hemos oído nada. Comprueba que el micrófono no esté silenciado y vuelve a intentarlo."
         mic_denied: "El micrófono no está permitido. Permítelo en los ajustes del navegador o del teléfono y vuelve a intentarlo."
         mic_failed: "No se ha podido abrir el micrófono en este dispositivo."
+    options:
+        more: "Más opciones"
     lobby:
         ready: "{1}%ready% de 1 persona está lista|[0,Inf[%ready% de %count% personas están listas"
         ready_pairs: "{1}Parejas listas: %ready% de 1|[0,Inf[Parejas listas: %ready% de %count%"
@@ -11620,6 +11731,8 @@ compete:
         joined_pairs: "{1}Parejas que se han unido: %ready% de 1|[0,Inf[Parejas que se han unido: %ready% de %count%"
         joined_teams: "{1}Equipos que se han unido: %ready% de 1|[0,Inf[Equipos que se han unido: %ready% de %count%"
         setup_title: "Échale un vistazo antes del inicio"
+        keep_open: "Mantén esta página abierta."
+        beeps: "Oirás 3 pitidos y luego ¡YA!"
     practice:
         starts_in: "{1}%round% empieza en 1 minuto.|[0,Inf[%round% empieza en %count% minutos."
         steps_label: "Paso %step% de %count%"
@@ -11725,24 +11838,14 @@ compete:
         camera_seen: "Con el vídeo en directo activado, todos los que participan ese día en el evento pueden ver la cámara de tu puzzle: nuestra página solo se la muestra a otros si el organizador lo permite. No se graba."
         others_watch: "Quienes ya han terminado pueden ver tu cámara."
         title: "Prepárate"
-        intro: "Pon el móvil en un soporte, apuntando a tu zona de puzzle. Todas las filas deberían ponerse en verde."
-        timer_intro: "Deja el móvil junto a tu puzzle, donde llegues al botón «Terminado». Todas las filas deberían ponerse en verde."
         row_camera: "Cámara"
         row_clock: "Reloj"
-        row_wake: "Pantalla siempre encendida"
         row_connection: "Conexión"
-        row_uploads: "Subida de fotos"
-        row_empty_mat: "Foto del tapete vacío"
-        row_charger: "Cargador"
-        charger_text: "Conecta el cargador: la cámara funciona durante toda la ronda."
-        timer_charger_text: "Conecta el cargador si tienes poca batería: la pantalla se queda encendida durante toda la ronda."
         camera_switch: "Cambiar de cámara"
         camera_try_again: "Reintentar"
         empty_mat_button: "Hacer la foto"
         empty_mat_hint: "Antes de desembalar el puzzle, apunta la cámara a tu tapete vacío."
         ready: "Todo listo"
-        ready_hint: "La cámara tiene que estar encendida y el reloj, sincronizado."
-        timer_ready_hint: "El reloj tiene que estar sincronizado."
         setup_title: "Cómo prepararlo todo"
         setup_stand: "El móvil en un soporte, en horizontal, al menos 30 cm (12 in) por encima de la mesa y a 1-1,2 m (3-4 ft) de distancia."
         setup_view: "Toda la zona del puzzle, todas las piezas y tus manos a la vista en todo momento, también cuando levantes las manos."
@@ -11781,6 +11884,15 @@ compete:
         uploads_refused: "Se rechazó 1 foto|Se rechazaron %count% fotos"
         empty_mat_taken: "Hecha"
         empty_mat_take: "Aún sin hacer"
+        camera_title: "Prepara tu cámara"
+        todo_frame: "Toda la zona de puzzle dentro del marco"
+        todo_mat: "Foto de tu tapete vacío"
+        works: "La cámara, el reloj y la conexión funcionan"
+        works_timer: "El reloj y la conexión funcionan"
+        checking: "Comprobando la cámara, el reloj y la conexión…"
+        checking_timer: "Comprobando el reloj y la conexión…"
+        tip_charger: "Consejo: conecta el cargador."
+        row_photos: "Fotos"
     screen:
         waiting: "Esperando al organizador"
         waiting_host: "Esperando a que el organizador dé la salida"
@@ -11798,6 +11910,7 @@ compete:
         status_problem: "Problema de conexión: reintentando"
         status_pending: "1 foto por enviar|%count% fotos por enviar"
         camera_alert: "La cámara está apagada: toca aquí para volver a encenderla"
+        camera_back: "Toca para volver a encender tu cámara"
         clock_alert: "Tu reloj aún no está sincronizado con el nuestro. Deja esta página abierta: Terminado funciona como siempre."
         wake_tap: "Toca aquí una vez: así oirás la salida y la pantalla no se apagará"
         wake_tap_running: "Toca aquí una vez: así oirás el final del tiempo y la pantalla no se apagará"
@@ -11812,6 +11925,9 @@ compete:
         picture_at: "La imagen se revela a las %time%"
         picture_later: "El organizador revela la imagen"
         pieces: "%count% piezas"
+        time_in_zone: "%time% (%zone%)"
+        time_in_zone_next_day: "%time% del día siguiente (%zone%)"
+        time_in_zone_previous_day: "%time% del día anterior (%zone%)"
     finish:
         button: "Terminado"
         button_hint: "Tócalo en cuanto tu puzzle esté completo."
@@ -11908,7 +12024,6 @@ compete:
         second_ended: "La ronda ha terminado."
     detection:
         row: "Detección del final"
-        row_hint: "Cuando tu puzzle esté completo, levanta las dos manos por encima de los hombros durante un segundo: la cámara registra el momento. El botón «Terminado» también funciona siempre."
         check_loading: "Preparando la prueba de la cámara…"
         check_loading_slow: "Aún preparando la prueba de la cámara: con una conexión lenta tarda un rato. Puedes saltártela y usar el botón «Terminado»."
         check_testing: "Levanta las dos manos durante un segundo (%seconds% s)"
@@ -12171,6 +12286,11 @@ online_rounds:
             without: "Sin nuestro cronómetro"
             to_confirm: "{1}1 por confirmar|[0,Inf[%count% por confirmar"
             not_entered: "{1}1 persona que va aún no está en esta ronda|[0,Inf[%count% personas que van aún no están en esta ronda"
+            gap: "{1}1 persona que terminó %earlier% no está en %round%|[0,Inf[%count% personas que terminaron %earlier% no están en %round%"
+            gap_several: "{1}1 persona que terminó hoy una ronda anterior no está en %round%|[0,Inf[%count% personas que terminaron hoy rondas anteriores no están en %round%"
+            gap_of_them: "{1}1 de ellas terminó %earlier%|[0,Inf[%count% de ellas terminaron %earlier%"
+            gap_of_them_several: "{1}1 de ellas terminó hoy una ronda anterior|[0,Inf[%count% de ellas terminaron hoy rondas anteriores"
+            gap_add: "Añadirlas"
             nobody:
                 solo: "Aún no hay nadie en esta ronda"
                 duo: "Aún no hay ninguna pareja en esta ronda"
@@ -12735,18 +12855,18 @@ online_rounds:
                 offline: "Sin conexión: inténtalo de nuevo cuando vuelvas a estar en línea."
                 failed: "No ha funcionado: inténtalo de nuevo."
     studio:
-        title: "Estudio"
-        intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen el estudio. Invita a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
+        title: "Emisión pública"
+        intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen esta emisión. Invita al estudio a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
         control_room: "Sala de control"
         live: "En directo"
         not_live: "No está en directo"
         audience: "{0}Aún no hay espectadores|{1}1 espectador|]1,Inf[%count% espectadores"
         missing:
-            unavailable: "El vídeo en directo aún no está disponible en este servidor, así que el estudio no se puede abrir."
-            "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir el estudio."
+            unavailable: "El vídeo en directo aún no está disponible en este servidor, así que la emisión pública no se puede abrir."
+            "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir la emisión pública."
         stage:
             name_loading: "Cargando el nombre…"
-            title: "En el escenario"
+            title: "En la emisión"
             you: "Tú"
             on_air: "En antena"
             off_air: "Fuera de antena"
@@ -18838,6 +18958,25 @@ event_wizard_more:
         last: "Último %weekday% del mes"
         at_time: "%when% a las %time%"
         picked_at_time: "A las %time% en cada fecha"
+event_wizard_evening:
+    title: "Una noche en línea"
+    intro: "Para %organization%. Solo las rondas y sus puzzles: el resto se configura solo."
+    name: "Nombre de la noche"
+    rounds: "Rondas"
+    as_last_time: "Las mismas rondas que en %event%: cambia lo que sea distinto."
+    add_round: "Añadir una ronda"
+    secret: "Cada puzzle sigue en secreto hasta que inicies el cronómetro de su ronda."
+    defaults: "Cada ronda tiene cronometraje en línea con resultados automáticos y el enlace para unirse. Puedes cambiarlo todo después en la página «%online_timing%»."
+    more: "Más opciones"
+    more_later: "El logo, los enlaces y todo lo demás están en la página de edición del evento."
+    day_past: "Elige hoy o un día posterior."
+    start_past: "Este inicio ya ha pasado: elige una hora posterior."
+    next_day: "al día siguiente"
+    later_days: "%days% días después"
+    entry:
+        title: "Tus eventos en línea"
+        card: "Una noche en línea"
+        card_help: "rondas, puzzles y cronometraje en línea en una sola página"
 shared_round:
     link_to_round: "Este es mi tiempo: vincularlo a %round%"
     not_identified: "Ronda: sin identificar; elige la ronda en la que lo resolviste"
@@ -19336,6 +19475,50 @@ native_chrome:
 league:
     title: "Liga"
     rules:
+        everybody:
+            default_name: "Todos"
+            none:
+                name: "Sin tabla de todos"
+                help: "Solo las tablas propias de la liga."
+                explain: "Sin tabla de todos"
+            own_points:
+                name: "Con puntos propios"
+                help: "En cada fecha se clasifica a todos juntos y cada uno recibe puntos según su puesto en la lista de abajo. Los puntos de las otras tablas no cambian."
+                explain: "%name%: una tabla más, todos clasificados juntos, con puntos propios"
+                params:
+                    table: "Puntos para el 1.º, 2.º, 3.º … puesto"
+                    participationPoints: "Puntos por cada semana jugada"
+                    afterTable: "Los puestos después de la tabla reciben"
+                    name: "Nombre de la tabla"
+                    n: "Semanas que cuentan en ella (vacío = como en la liga)"
+                    minWeeks: "Semanas necesarias para clasificar"
+                    position: "Dónde aparece"
+                params_help:
+                    name: "Vacío = «Todos» en el idioma de quien lee."
+                    minWeeks: "Vacío = como en la liga."
+                choices:
+                    afterTable:
+                        zero: "0 puntos"
+                        last: "otra vez el último número"
+                    position:
+                        first: "Primera"
+                        last: "Última"
+            league_scoring:
+                name: "Puntuada como la liga"
+                help: "En cada fecha se clasifica a todos juntos y se puntúa como en la liga."
+                explain: "%name%: una tabla más, todos clasificados juntos, puntuada como la liga"
+                params:
+                    name: "Nombre de la tabla"
+                    n: "Semanas que cuentan en ella (vacío = como en la liga)"
+                    minWeeks: "Semanas necesarias para clasificar"
+                    position: "Dónde aparece"
+                params_help:
+                    name: "Vacío = «Todos» en el idioma de quien lee."
+                    minWeeks: "Vacío = como en la liga."
+                choices:
+                    position:
+                        first: "Primera"
+                        last: "Última"
         scoring:
             total_time:
                 name: "Tiempo total"
@@ -19423,6 +19606,7 @@ league:
                 params:
                     seconds: "Tiempo por una semana perdida (segundos)"
         together:
+            sides_own: "Cada bando se clasifica por separado"
             set_aside: "Las semanas perdidas se descartan antes que las jugadas"
             no_place:
                 solo: "Quien se pierde una semana no entra en la clasificación"
@@ -19459,6 +19643,10 @@ league:
                     team: "La tabla de una división muestra a los equipos que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Los bandos no se comparan"
+                help: "Cada bando tiene sus propios equipos y no hay tabla de bando contra bando."
+                explain: "Los bandos no se comparan entre sí"
             sum_top_equal:
                 name: "Mejores equipos de cada lado"
                 help: "Cada lado suma los totales de sus mejores equipos, tantos como equipos clasificados tenga el lado más pequeño. En ligas de tiempo gana la suma más baja; en ligas de puntos, la más alta."
@@ -19583,6 +19771,7 @@ league_manage:
         empty: "Aún no tienes ninguna liga ni ranking."
         weeks: "1 semana|%count% semanas"
         admin_all: "Como admin ves aquí todas las ligas y rankings."
+        managed: "Gestionas esta liga"
     new:
         title: "Nueva liga o ranking"
         intro: "Ponle nombre e indica a dónde pertenece. Cómo se suman los resultados se ajusta después."
@@ -19626,6 +19815,7 @@ league_manage:
     errors:
         empty: "Escribe un nombre."
         too_long: "Es demasiado largo."
+        nights_not_yours: "Esto sacaría noches de la liga. Solo pueden hacerlo los organizadores de %home%."
         duplicate: "Dos elementos tienen el mismo nombre."
         duplicate_divisions: "Dos divisiones tienen el mismo nombre."
         duplicate_sides: "Dos bandos tienen el mismo nombre."
@@ -19690,7 +19880,7 @@ league_manage:
         view_public: "Ver la página pública"
         publish_question: "¿Publicar «%name%»?"
         unpublish_question: "¿Ocultar «%name%»?"
-        unpublish_explainer: "Solo tú y tu equipo veréis la liga. No se borra nada y puedes volver a publicarla cuando quieras."
+        unpublish_explainer: "Solo la verán quienes gestionan esta liga. No se borra nada y puedes volver a publicarla cuando quieras."
     settings:
         title: "Ajustes"
         basics: "La liga"
@@ -19709,8 +19899,53 @@ league_manage:
         logo_of: "Logo de %name%"
         logo_remove_help: "Al guardar se quita el logo de %name%. Si eliges un archivo nuevo, se usa ese."
         logo_none: "Sin logo"
+    managers:
+        title: "Quién gestiona esta liga"
+        help: "Los organizadores de %home% y quien añadas solo para esta liga."
+        line: "{0}La gestiona %names%|[1,Inf[La gestionan %names% y %count% más"
+        team_of: "Organizadores de %home%"
+        change_team: "Cambiar organizadores"
+        line_change: "Añadir o quitar personas"
+        line_see: "Ver quién hace qué"
+        nobody: "Nadie todavía"
+        help_manager: "Gestionas esta liga: sus reglas, sus equipos y los resultados de sus noches. De los eventos, de dónde pertenece la liga y de quién la gestiona se encargan los organizadores de %home%."
+        set_by: "Lo deciden los organizadores de %home%."
+        this_league: "Gestiona solo esta liga"
+        add_label: "Añadir gestores de esta liga"
+        add_one: "Añadir un gestor"
+        add_help: "Nombre o #código. Necesitan una cuenta de MySpeedPuzzling."
+        they_can: "Pueden: cambiar las reglas, las semanas, las divisiones y los equipos, introducir y publicar los resultados de sus noches, y publicar u ocultar la liga."
+        they_cannot: "No pueden: cambiar tus eventos, añadir noches, eliminar la liga ni añadir gestores."
+        add: "Añadir"
+        nothing_added: "Elige primero a quién añadir."
+        outcome:
+            added: "Gestor añadido. No le enviamos ningún mensaje: dile que abra %events% → %list%.|%count% gestores añadidos. No les enviamos ningún mensaje: diles que abran %events% → %list%."
+            already_manager: "Ya gestiona la liga: no cambió nada.|%count% jugadores ya gestionan la liga: no cambió nada."
+            home_team: "Ya es uno de los organizadores y puede gestionar la liga de todos modos: no se añadió.|%count% jugadores ya son organizadores y pueden gestionar la liga de todos modos: no se añadieron."
+            unknown_player: "Este jugador ya no existe.|%count% jugadores ya no existen."
+            limit_reached: "Una liga puede tener como máximo %limit% gestores."
+        remove: "Quitar"
+        remove_question: "¿Quitar a %name% como gestor de «%league%»?"
+        remove_text: "Ya no podrá abrir las páginas de la liga ni introducir resultados de sus noches. Lo que hizo se conserva."
+        removed: "Gestor quitado. Lo que hizo se conserva."
+        nights_need_event: "Puedes añadir semanas. Sus noches las añaden los organizadores de %home%: pregúntales si falta alguna."
+        nights_stay:
+            first: "La primera división saca las noches de la liga, por eso solo pueden añadirla los organizadores de %home%."
+            night: "Solo los organizadores de %home% pueden sacar esta noche de la liga."
+            week: "Solo los organizadores de %home% pueden quitar esta semana, porque sus noches saldrían de la liga."
+            division: "Solo los organizadores de %home% pueden quitar esta división, porque sus noches saldrían de la liga."
+        online_night_waits: "Esta noche se cronometra online y todavía no está todo decidido. Podrás publicarla cuando termine y todos los resultados estén decididos. Los organizadores del evento ya pueden publicarla."
+        stay_on_move: "Los gestores propios de la liga se mantienen. Podrán introducir y publicar los resultados de sus noches en los eventos del nuevo lugar."
+        remove_night_help: "Sus resultados dejan de contar para la tabla. La noche y sus resultados siguen en el evento. Solo quien gestiona el evento puede añadirla de nuevo."
+        remove_line_help: "Los resultados de esta línea dejan de contar para la tabla. La noche sigue en la liga con su otra línea."
     rules:
+        side_tables:
+            label: "Los bandos en las tablas"
+            together: "Todos los bandos juntos"
+            own: "Cada bando tiene sus propias tablas"
+            help: "Para una liga que se juega en varias ciudades: con tablas propias, el primer puesto de una ciudad nunca depende de los resultados de otra."
         family:
+            everybody: "Tabla de todos"
             overall: "Tabla general"
             scoring: "Cómo se puntúa una semana"
             count: "Qué semanas cuentan"
@@ -19721,7 +19956,8 @@ league_manage:
             divisionsFrom: "Cambios entre divisiones"
             divisionTables: "Tablas de las divisiones"
         family_help:
-            overall: "Una tabla más que suma los resultados de todas las divisiones: para ligas en las que los jugadores cambian de división, o para clasificar a todos juntos."
+            everybody: "En cada fecha clasifica de nuevo a todos por sus tiempos, en una sola tabla por encima de divisiones y bandos. (La tabla general de arriba solo suma los resultados de las divisiones.)"
+            overall: "Una tabla más que suma lo que cada jugador consiguió en las divisiones: para ligas en las que los jugadores cambian de división. Para clasificar a todos entre sí, usa la «Tabla de todos», más abajo."
             scoring: "Lo que vale una semana para un equipo y cómo se suman las semanas."
             count: "Todas las semanas o solo las mejores."
             missedWeek: "Lo que vale una semana que un equipo no jugó."
@@ -19775,6 +20011,7 @@ league_manage:
                 zero: "0"
                 last: "Repetir el último"
     warnings:
+        night_without_side: "%round% no tiene bando, así que no cuenta en la tabla de ninguno. Elige su bando en la página «Semanas»."
         overall_needs_divisions: "La tabla general necesita al menos 2 divisiones: no se muestra hasta que la liga las tenga."
         unlinked: "Un resultado de %week% aún no está en la liga."
         conflict: "En %week% las personas de un resultado juegan en equipos distintos: el resultado se deja fuera."
@@ -19799,7 +20036,7 @@ league_manage:
         divisions_name: "Nombre de la división"
         divisions_placeholder: "p. ej. Competitiva"
         sides_title: "Bandos"
-        sides_help: "Los equipos también pueden jugar por un bando, por ejemplo dos ciudades una contra otra. Por qué bando juega un equipo se elige en la página Equipos; cómo puntúan los bandos, en los ajustes."
+        sides_help: "Los equipos también pueden jugar por un bando, por ejemplo dos ciudades una contra otra. Por qué bando juega un equipo se elige en la página Equipos; cómo puntúan los bandos, en los ajustes. Con dos bandos o más, cada uno puede tener sus propias tablas: elígelo en los ajustes."
         sides_name: "Nombre del bando"
         sides_placeholder: "p. ej. Norte"
         saved_divisions: "Divisiones guardadas."
@@ -19829,6 +20066,12 @@ league_manage:
             renamed: "Ahora se llama %name%."
         short_name: "Marca corta"
         short_name_help: "Hasta 12 caracteres. Las tablas la muestran junto a una semana jugada en esta división."
+        at_events:
+            title: "Divisiones de tus eventos"
+            help: "Opcional y aparte de las divisiones de la liga de arriba. Solo para un evento que deba clasificar sus propias divisiones."
+            help_from_event: "La liga toma de aquí la división de cada jugador, así que cada evento necesita sus divisiones."
+            none: "Ninguna: la liga no las necesita"
+            none_yet: "Ninguna todavía: la liga las necesita"
         moving:
             title: "Cambios entre divisiones"
             help: "Si un jugador se queda en una división toda la temporada o juega cada noche en la división en la que está inscrito."
@@ -20173,6 +20416,7 @@ league_manage:
         more: "Más acciones"
         rename: "Nombre y descripción"
     night:
+        event_not_public: "Un evento que no es público"
         entered: "%done% de %total% introducidos"
         state:
             upcoming: "Por jugar"
@@ -20181,6 +20425,20 @@ league_manage:
             entered: "Aún sin publicar"
         publish_in_desk: "Revisar y publicar"
         published_missing: "Publicado, falta 1 tiempo|Publicado, faltan %count% tiempos"
+        publish_count:
+            solo: "1 de %total% jugadores tiene resultado.|%count% de %total% jugadores tienen resultado."
+            duo: "1 de %total% parejas tiene resultado.|%count% de %total% parejas tienen resultado."
+            team: "1 de %total% equipos tiene resultado.|%count% de %total% equipos tienen resultado."
+        publish_missing: "Los demás aparecerán en la lista en cuanto se introduzca su tiempo."
+        publish_draft: "El evento es un borrador: sus páginas de resultados siguen ocultas. Se avisará a los jugadores de los resultados publicados cuando los organizadores del evento lo publiquen."
+        publish_no_puzzle:
+            solo: "1 persona no tiene puzzle elegido.|%count% personas no tienen puzzle elegido."
+            duo: "1 pareja no tiene puzzle elegido.|%count% parejas no tienen puzzle elegido."
+            team: "1 equipo no tiene puzzle elegido.|%count% equipos no tienen puzzle elegido."
+        published_done: "Publicado: %night%."
+        unpublished_done: "Ya no es público: %night%."
+        online_waits: "Cronometrada online: la publican los organizadores del evento. Tú podrás cuando termine y esté decidida."
+        results_elsewhere: "Los resultados los introducen los organizadores de este evento."
     now:
         next: "Próxima: %night%"
         today: "Hoy: %night%"
@@ -20192,6 +20450,19 @@ league_manage:
         plays_in_now_help_now: "Su división ahora: solo aparecen en la tabla de esta división."
 
 league_public:
+    parts:
+        label: "Tablas de la liga"
+        everybody: "Todos"
+        divisions: "Por división"
+        league: "Tabla de la liga"
+        season: "Temporada"
+        dates: "Una semana de la temporada"
+    week_ranking:
+        placed_by_puzzle: "En esta fecha no todos hicieron el mismo puzzle: el puesto es entre quienes hicieron el mismo."
+        result: "Tiempo"
+        points: "Puntos"
+        placed: "{1}%count% pieza colocada|[0,Inf[%count% piezas colocadas"
+        did_not_start: "No se presentó"
     manage: "Gestionar la liga"
     your_puzzle: "Tu puzzle|Tus puzzles"
     title: "Tabla de la liga"
@@ -20225,6 +20496,7 @@ league_public:
         played_in_week: "%week% se jugó la semana del %date%."
         played: "%week% ya se jugó."
         appears: "Sus tiempos aparecerán aquí cuando se publiquen los resultados de la noche."
+        appears_everybody: "%week% todavía no está en esta tabla. Se añade cuando se hayan jugado todas sus noches y se publiquen sus resultados."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
@@ -20273,7 +20545,7 @@ league_public:
     updated: "Actualizado a las %time%"
     links: "[0,1]Liga:|]1,Inf[Ligas:"
     preview:
-        banner: "Vista previa - esta liga aún no está publicada. Solo tú y los demás organizadores podéis verla."
+        banner: "Vista previa: esta liga aún no está publicada. Solo pueden verla quienes la gestionan."
         publish: "Publicar"
         back_to_manage: "Volver a la gestión de la liga"
     sides:
@@ -20427,7 +20699,7 @@ league_link:
         other_event: "%count% es del evento de otro organizador: solo él puede confirmarlo.|%count% son del evento de otro organizador: solo él puede confirmarlos."
     unlinked:
         title: "Aún fuera de la liga"
-        help: "Resultados de tus noches que aún no tiene ningún equipo. Solo tú los ves."
+        help: "Resultados de tus noches que aún no tiene ningún equipo. Solo los ven quienes gestionan esta liga."
         suggestions: "Quizá:"
         add_as_teams: "Añadir los marcados como equipos nuevos"
         add_all: "{1}Añadir como equipo nuevo|[0,Inf[Añadir los %count% como equipos nuevos"
@@ -20479,7 +20751,7 @@ league_link:
         not_an_earlier_week: "Una recuperación solo cuenta para una semana anterior a la de su propia noche."
     needs_look:
         title: "Para revisar"
-        help: "Resultados que todavía no cuentan como deberían. Solo tú los ves."
+        help: "Resultados que todavía no cuentan como deberían. Solo los ven quienes gestionan esta liga."
         make_up: "%names% jugaron la noche de recuperación %round% con %team%; ahora cuenta para %week%, junto a otro resultado o para nada. ¿Qué semana anterior recupera?"
     by_hand:
         title: "Asignado a mano"
@@ -21069,7 +21341,7 @@ league_wizard:
             team: "Equipos"
         category_locked: "No se puede cambiar una vez creadas las noches."
         home: "¿A dónde pertenece?"
-        home_help: "La página de tu club u organización muestra la liga. ¿Aún no tienes? Creamos una página solo para esta liga."
+        home_help: "La página de tu club u organización muestra la liga. Sus organizadores también pueden gestionar la liga. Más tarde, en Ajustes, puedes añadir personas solo para esta liga. ¿Aún no tienes? Creamos una página solo para esta liga."
         home_new: "Una página propia (nueva)"
         home_not_managed: "No puedes añadir una liga ahí: elige otro lugar o una página propia."
         home_is: "Pertenece a %name%"
@@ -21081,6 +21353,8 @@ league_wizard:
             duo: "Dos personas lo hacen juntas."
             team: "Tres o más, el mismo equipo cada noche."
         home_new_help: "Creamos una página solo para esta liga."
+        home_new_managed: "Al principio solo la gestionas tú."
+        home_new_managed_under: "Los organizadores de %name% también la pueden gestionar."
         home_kind_series: "Eventos periódicos"
         home_kind_organization: "Organización"
         home_rest: "Todas las demás páginas (%count%)"
@@ -21095,6 +21369,15 @@ league_wizard:
         logo_goes_on_series: "Será el logo de %name%: lo mostrará cada uno de sus eventos sin logo propio."
         logo_replaces: "El archivo que elijas lo reemplaza."
     places:
+        ranked_apart: "Cada lugar tiene su propia clasificación"
+        ranked_apart_help: "Para lugares en ciudades distintas: cada persona se clasifica solo con quienes juegan en el mismo lugar. Puedes añadir más tarde una tabla de todos en los ajustes de la liga."
+        share_round: "Todos los grupos comparten una lista de resultados"
+        share_round_help: "Una lista por noche en vez de una para cada grupo. Cada resultado indica su grupo, y los jugadores pueden cambiar de grupo durante la temporada."
+        preview_rounds_shared: "{1}Una lista de resultados para todos los grupos (%groups%).|[0,Inf[Una lista de resultados por noche para todos los grupos (%groups%): %count% en total."
+        preview_rounds_each: "{1}Grupos: %groups%. %count% lista de resultados.|[0,Inf[Grupos: %groups%. %count% listas de resultados en total: cada noche una para cada grupo."
+        preview_ranked_apart: "Clasificación por separado: %places%, cada lugar con su propia tabla."
+        preview_ranked_apart_groups: "Clasificación por separado: %places%, cada lugar con su propia tabla para cada grupo."
+        preview_ranked_together: "Todos los lugares se clasifican juntos."
         title: "¿Dónde y cuándo jugáis?"
         where: "Lugares"
         where_help: "¿Jugáis en un lugar dos días? Añádelo dos veces, una por cada día."
@@ -21592,6 +21875,9 @@ result_photos:
         hidden_title: "Oculta en este perfil. Aquí solo la ven las personas de este resultado."
         note: "Las fotos de resultados que hiciste con otras personas aparecen aquí cuando quien añadió el resultado las comparte. Toca el ojo de una foto para ocultarla de tu perfil."
         note_hidden: "Las fotos ocultas aquí solo las ves tú y las demás personas de ese resultado. Siguen viéndose en el propio resultado y en el perfil de quien lo añadió, porque las comparte."
+        note_all_off: "Las fotos de tus compañeros están ocultas en tu perfil para los demás. Aquí solo las ves tú y las demás personas de cada resultado."
+        all_off_link: "Cambiar en Ajustes"
+        all_link: "Ocultarlas todas en Ajustes"
     label: "Fotos del puzzle terminado"
     drop: "Arrastra las fotos aquí o"
     choose: "elígelas"
@@ -23702,6 +23988,8 @@ event_manage:
         day: "El día del evento"
         referees: "1 árbitro|%count% árbitros"
         referees_none: "Nadie todavía. Introducen los tiempos desde el móvil."
+        divisions: "1 división|%count% divisiones"
+        divisions_none: "Ninguna: todos en una misma clasificación"
         names:
             full: "Nombres completos"
             after_event: "Abreviados después del evento"
@@ -23874,6 +24162,12 @@ settings:
             'on': "Otros puzzleros pueden enviarte una solicitud de mensaje"
             'off': "Solo personas con las que ya hablas, interesados en tus anuncios y respuestas a solicitudes que enviaste"
         photos_help: "La opción inicial. Sigues decidiendo en cada resultado"
+        partners_photos:
+            label: "Mostrar las fotos de mis compañeros en mi perfil"
+            'on': "Todos ven las fotos en pareja y en equipo que tus compañeros añadieron y comparten"
+            'off': "En tu perfil solo las ves tú y los demás de cada resultado"
+            more: "Al desactivarlo, nadie ajeno al resultado las ve en tu perfil ni en tu enlace de fotos, tampoco las nuevas. Siguen viéndose en el propio resultado, en el perfil de quien lo añadió y en un álbum en el que las pongas. Para ocultar solo una, deja esto activado y toca el ojo de su foto."
+            on_private: "Quien puede ver tu perfil ve las fotos en pareja y en equipo que tus compañeros añadieron y comparten"
         older_photos: "1 foto anterior|%count% fotos anteriores"
         older_photos_help: "Por ahora solo pueden verlas tú y los demás de cada resultado"
         older_photos_button: "Mostrar a los demás"
@@ -24272,8 +24566,21 @@ online_venue:
         not_let_in: "El organizador no pudo dejarte entrar así. Habla con él, o inicia sesión y vuelve a intentarlo."
         account_now: "Este evento ahora necesita una cuenta de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
         request_ended: "Tu solicitud terminó antes de que un organizador respondiera. Vuelve a pedirlo abajo."
+    choose:
+        title: "¿A qué competición vienes?"
+    more:
+        summary: "Otras opciones"
+        other_event: "Otra competición"
+    partner_step:
+        next: "Siguiente"
+        later: "Se lo diré al organizador más tarde"
+    match:
+        title: "¿Eres tú?"
+        help: "El anfitrión tiene este nombre en la lista."
+        help_several: "El anfitrión tiene estos nombres en la lista."
+        yes: "Sí, soy %name%"
+        new: "Ninguno, es mi primera vez"
     form:
-        event: "¿Qué competición?"
         finished: "terminada"
         earlier: "Tu página de competición: %event%"
         passcode: "Contraseña"
@@ -24288,9 +24595,8 @@ online_venue:
         teams:
             question_pair: "¿Quién es tu pareja?"
             question_team: "¿Quién está en tu equipo?"
-            later: "Aún no lo sé"
-            help_pair: "Tu pareja también puede entrar desde su propio dispositivo. Una pareja formada por el organizador se queda como está. Si otra persona te ha nombrado, decide el organizador."
-            help_team: "Los demás también pueden entrar desde sus propios dispositivos. Un equipo formado por el organizador se queda como está. Si otra persona te ha nombrado, decide el organizador."
+            help_pair: "Tu pareja también puede entrar desde su propio móvil."
+            help_team: "Los demás también pueden entrar desde sus propios móviles."
             same_pair: "La misma pareja que en %round%"
             same_team: "El mismo equipo que en %round%"
         submit: "Entrar"
@@ -24303,7 +24609,7 @@ online_venue:
         expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
         name_missing: "Escribe tu nombre."
         name_too_long: "Ese nombre es demasiado largo."
-        partner_missing: "Escribe el nombre de tu pareja o marca «Aún no lo sé»."
+        partner_missing: "Escribe el nombre de tu pareja o toca «Se lo diré al organizador más tarde»."
         partner_is_you: "Ese es tu propio nombre. Escribe el de tu pareja."
         partner_twice: "Has escrito este nombre dos veces."
         partner_name_too_long: "Ese nombre es demasiado largo."
@@ -24321,6 +24627,7 @@ online_venue:
         account_required: "Esta competición es para cuentas de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
         sign_in_button: "Iniciar sesión con MySpeedPuzzling"
         or_guest: "O entra como invitado"
+        guest_button: "Entrar como invitado"
         by_qr: "Llegaste por el código QR del organizador, así que no necesitas contraseña."
         welcome_back: "Bienvenido de nuevo, %name%"
         not_you: "¿No eres %name%?"
@@ -24342,7 +24649,7 @@ online_venue:
                 help: "Solo personas de tu lista, con una cuenta de MySpeedPuzzling. Todos escriben la contraseña."
             balanced:
                 title: "Equilibrada"
-                help: "Tu lista y otras personas cuando las dejes entrar. Solo quien no reconocemos escribe la contraseña: los jugadores de tu lista con sesión iniciada, el código QR de la sala y los dispositivos recordados durante %days% días se la saltan."
+                help: "Tu lista y otras personas cuando las dejes entrar; los jugadores con sesión iniciada eligen su nombre o se unen al momento. Solo quien no reconocemos escribe la contraseña: los jugadores de tu lista con sesión iniciada, el código QR de la sala y los dispositivos recordados durante %days% días se la saltan."
             convenient:
                 title: "La más cómoda"
                 help: "Cualquiera con la dirección, según las reglas del enlace para unirse. Nadie escribe contraseña. Invitados bienvenidos."
@@ -24356,6 +24663,11 @@ online_venue:
             list_and_asked: "Mi lista y las personas que deje entrar"
             anyone: "Cualquiera con la dirección"
             help: "Alguien nuevo entra al instante solo por el enlace para unirse de la competición y una ronda individual abierta para unirse. Si no, te espera."
+        signed_in:
+            label: "Personas con sesión iniciada que no están en mi lista"
+            pick: "Eligen su nombre o se unen al momento"
+            wait: "Me esperan"
+            help: "Eligen un nombre libre de tu lista que coincida con el de su perfil, o se unen como nuevos. Una competición con inscripción (de pago, por ejemplo) siempre te espera, igual que una cuyo enlace para unirse no admite a nadie ahora."
         passcode:
             label: "Quién escribe la contraseña"
             everyone: "Todos"
@@ -24454,6 +24766,11 @@ online_venue:
         door_none: "No hay nadie en la puerta."
         arrived: "Han llegado (%count%)"
         newcomers: "No están en tu lista (%count%)"
+        new_name: "Nombre nuevo"
+        waiting_help_open: "Revisa estos nombres antes de que jueguen: alguien aquí tiene el mismo nombre o uno parecido, o el enlace no admite a nadie nuevo ahora mismo."
+        account_name_open: "Este nombre es de alguien con cuenta de MySpeedPuzzling. Si es esa persona, pídele que inicie sesión: entonces le basta la contraseña. 'Dejar entrar como persona nueva' añade una segunda persona con ese nombre."
+        alike_open: "Aquí hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
+        instead_no_list: "Nadie puede tomar el relevo: tu evento no tiene lista y nadie aquí se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
         missing: "Faltan (%count%)"
         replaced: "Sustituidos (%count%)"
         replaced_by: "En su lugar juega: %name%"
@@ -24470,6 +24787,7 @@ online_venue:
         round_with: "%round% con %names%"
         round_with_by: "%round% con %names% (según %by%)"
         no_facts: "No hay más datos en tu lista"
+        no_facts_open: "No se sabe nada más"
         alike: "En tu lista hay %count% personas que se llaman %name% y nada las distingue. Pregunta algo que solo esa persona sepa."
         instead_of: "Juega en lugar de: %name%"
         instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
@@ -24556,6 +24874,7 @@ online_venue:
             passcode: "contraseña"
             open: "puerta abierta"
             personal_link: "enlace personal"
+            picked_name: "eligió su nombre"
     links_card:
         title: "Sala en línea"
         line: "La gente entra en %address%."
@@ -24965,6 +25284,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Puntos por cada jornada jugada"
+                        n: "Jornadas que cuentan en ella (vacío = como en la liga)"
+                        minWeeks: "Jornadas necesarias para clasificar"
+                league_scoring:
+                    params:
+                        n: "Jornadas que cuentan en ella (vacío = como en la liga)"
+                        minWeeks: "Jornadas necesarias para clasificar"
             scoring:
                 total_time:
                     help: "Cada jornada cuenta el tiempo del equipo en su mejor puzzle de esa jornada; un puzzle sin terminar cuenta como el tiempo límite más la penalización por cada pieza sin colocar. Gana la suma más baja."
@@ -25135,6 +25464,7 @@ league_round:
                 missedWeek: "Lo que vale una jornada que un equipo no jugó."
             penalty_seconds_per_piece_help: "Cuando las jornadas cuentan por tiempo, un puzzle sin terminar cuenta como el límite de tiempo más esto por cada pieza que falta."
         warnings:
+            night_without_side: "%round% no tiene bando, así que no cuenta en la tabla de ninguno. Elige su bando en la página «Jornadas»."
             different_puzzles: "Los equipos hicieron puzzles distintos en %week%: los puntos se comparan en toda la jornada."
             conflict: "En %week% las personas de un resultado juegan en equipos distintos: el resultado se deja fuera."
             played_twice: "%team% jugó más de una vez en %week%: cuenta el mejor resultado."
@@ -25193,7 +25523,14 @@ league_round:
                 second_night: "{1}1 equipo está inscrito en dos noches de una jornada. El plan le da un puzzle por jornada, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega.|[0,Inf[%count% equipos están inscritos en dos noches de una jornada. El plan da a cada equipo un puzzle por jornada, para la primera noche; sin puzzle: %nights%. Quita cada equipo de la noche que no juega."
                 second_night_one: "%team% está en dos noches de una jornada. El plan da a cada equipo un puzzle por jornada, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega."
         put_nights_back: "Volver a poner las noches"
+        managers:
+            they_can: "Pueden: cambiar las reglas, las jornadas, las divisiones y los equipos, introducir y publicar los resultados de sus noches, y publicar u ocultar la liga."
+            nights_need_event: "Puedes añadir jornadas. Sus noches las añaden los organizadores de %home%: pregúntales si falta alguna."
+            nights_stay:
+                week: "Solo los organizadores de %home% pueden quitar esta jornada, porque sus noches saldrían de la liga."
     league_public:
+        parts:
+            dates: "Una jornada de la temporada"
         week: "Jornada %number%"
         progress:
             counted: "{1}<strong>%counted% de %count% jornada</strong> contada.|[0,Inf[<strong>%counted% de %count% jornadas</strong> contadas."
@@ -25376,6 +25713,7 @@ online_stage:
     preview: "Lo que ven todos"
     preview_empty: "Ahora no hay nada en el escenario: las páginas no muestran escenario."
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
+    preview_muted: "Silenciado"
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     counts:
         before: "Listos: %ready% de %total%"
@@ -25384,10 +25722,10 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
     held: "Reservada hasta que haya empezado la primera ronda del día."
-    on_air_badge: "En el aire"
-    off_air_badge: "Fuera del aire"
+    on_air_badge: "Anfitriones en el aire"
+    off_air_badge: "Anfitriones fuera del aire"
     tabs:
-        label: "Estudio"
+        label: "Escenario y emisión pública"
         stage: "Escenario"
         broadcast: "Emisión pública"
     scenes:
@@ -25403,12 +25741,17 @@ online_stage:
         results: "Mostrar los resultados"
     controls:
         label: "Controles del escenario"
-        go_live: "Salir al aire"
-        off_air: "Fuera del aire"
+        go_live: "Poner a los anfitriones al aire"
+        off_air: "Sacar a los anfitriones del aire"
         back: "Atrás"
         next: "Siguiente"
     me:
         start: "Encender cámara y micrófono"
+        join_co_host: "Unirte como coanfitrión"
+        join_hosts: "Unirte a los anfitriones"
+        co_host_line: "Otro anfitrión ya está en el escenario: te unes a él, uno al lado del otro."
+        echo_hint: "Usa auriculares para evitar el eco."
+        echo_hint_dismiss: "Entendido"
         join: "Subir al escenario"
         leave: "Bajar del escenario"
         mute: "Silenciar"
@@ -25421,6 +25764,65 @@ online_stage:
         share_needs_computer: "Para compartir la pantalla hace falta un ordenador. Usa diapositivas o pide a otro anfitrión que comparta."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
         share_instead: "Compartir la mía en su lugar"
+        back_on_air: "Volver a la emisión"
+        back_on_air_muted: "Tu micrófono vuelve silenciado - actívalo cuando quieras."
+        back_on_air_as_it_was: "Tu cámara y tu micrófono vuelven como los tenías."
+        camera_is_off: "Tu cámara está apagada - todos ven tus iniciales."
+        left_stage: "Has salido del escenario. La competición sigue."
+        rejoin: "Volver a entrar"
+    bar:
+        label: "Tu cámara y tu micrófono"
+        hide: "Ocultarme"
+        show: "Mostrarme"
+        leave: "Salir"
+        tip_mute: "Silenciar - nadie te oye"
+        tip_unmute: "Activar sonido - todos te oyen"
+        tip_camera_off: "Apagar la cámara - todos ven tu cámara apagada"
+        tip_camera_on: "Encender la cámara - todos te ven"
+        tip_share: "Compartir tu pantalla - todos la ven"
+        tip_stop_share: "Dejar de compartir tu pantalla"
+        tip_hide: "Ocultarte solo a ti - nadie te ve ni te oye, la competición sigue"
+        tip_show: "Volver al escenario con la misma cámara y el mismo micrófono"
+        tip_join: "Subir al escenario - todos te ven y te oyen"
+        tip_leave: "Salir del escenario - tu vídeo termina ya, la competición sigue"
+        tip_hang_up: "Colgar - tu llamada termina ya, la competición sigue"
+        quality_good: "Buena conexión"
+        quality_poor: "Conexión débil - los demás pueden verte congelado. Cierra otras pestañas o acércate al Wi-Fi."
+        quality_lost: "Reconectando…"
+    devices:
+        choose_camera: "Elegir cámara"
+        choose_microphone: "Elegir micrófono y altavoz"
+        choose_microphone_only: "Elegir micrófono"
+        camera: "Cámara"
+        microphone: "Micrófono"
+        speaker: "Altavoz"
+        front: "Cámara frontal"
+        back: "Cámara trasera"
+        numbered_camera: "Cámara %number%"
+        numbered_microphone: "Micrófono %number%"
+        numbered_speaker: "Altavoz %number%"
+        system_default: "Predeterminado del sistema (%device%)"
+        system_default_plain: "Predeterminado del sistema"
+        none: "No se encontró ninguno"
+        unplugged_camera: "Cámara desconectada - ahora %device%"
+        unplugged_microphone: "Micrófono desconectado - ahora %device%"
+        unplugged_speaker: "Altavoz desconectado - ahora %device%"
+        switch_failed: "Ese dispositivo no se pudo iniciar - sigues con el anterior."
+        muted_key: "Tienes el micrófono silenciado - pulsa %key% para hablar"
+        muted_tap: "Tienes el micrófono silenciado - toca el micrófono para hablar"
+        camera_lost: "Sin cámara - toca la cámara para volver a intentarlo"
+        microphone_lost: "Sin micrófono - elige uno con la flecha junto al micrófono"
+        one_moment: "Un momento…"
+        hold_space: "Mantén pulsada la barra espaciadora para hablar"
+    guard:
+        title: "Estás en emisión."
+        body: "Si sales de esta página, dejarás de estar en emisión."
+        stay: "Quedarme"
+        leave: "Salir"
+        leave_title: "¿Salir?"
+        leave_body: "Dejarás de estar en emisión."
+        call_title: "Tu llamada está abierta."
+        call_body: "Si sales de esta página, se cerrará tu llamada."
     lounge:
         title: "Sonido de la sala"
         tap: "Toca para oír"
@@ -25810,3 +26212,45 @@ online_advance:
             other_account: "Esta persona tiene cuenta y quien lo pide no ha iniciado sesión con ella. Pídele que inicie sesión primero."
             not_in_round: "No está en esta ronda. Las parejas y los equipos se forman en la hoja de participantes."
             name_taken: "Ya hay alguien con este nombre en el evento. Elígelo o pide un nombre más largo."
+
+two_factor:
+    title: "Verificación en dos pasos"
+    row_help: "Un código de tu teléfono en cada dispositivo nuevo"
+    social: "Al entrar con Google, Microsoft, Apple o Facebook no lo pedimos."
+    on: "Activada"
+    off: "Desactivada"
+    turned_off: "La verificación en dos pasos está desactivada."
+    error:
+        empty: "Escribe el código."
+        wrong: "Este código no funciona. Escribe el más reciente que muestre tu app."
+        too_many: "Demasiados intentos. Espera una hora y vuelve a probar."
+    challenge:
+        title: "Escribe tu código"
+        lead: "Tienes activada la verificación en dos pasos. Abre tu app de autenticación y escribe el código de 6 dígitos. En este dispositivo no volveremos a pedirlo durante 30 días."
+        submit: "Continuar"
+        backup_code: "Código de respaldo"
+        use_backup: "Usar un código de respaldo"
+        use_app: "Usar el código de la app"
+        no_phone: "¿Sin teléfono ni códigos de respaldo? Escríbenos desde la dirección de correo de tu cuenta."
+        contact: "Escríbenos"
+        log_out: "Cerrar sesión"
+    set_up:
+        lead: "Al iniciar sesión en un dispositivo nuevo, escribes también un código de una app de tu teléfono. Nadie entra solo con tu contraseña."
+        lead_admin: "Tu cuenta puede abrir las páginas de administración, así que necesita un segundo paso: un código de una app de tu teléfono."
+        scan: "Escanea esto con una app de autenticación (Google Authenticator, 1Password, Contraseñas de Apple…):"
+        key: "¿Estás en este teléfono? Copia la clave en la app:"
+        copy: "Copiar clave"
+        copied: "Copiada"
+        password: "Tu contraseña actual"
+        code: "Código de 6 dígitos de la app"
+        submit: "Activar"
+    manage:
+        save_codes: "Guarda ahora estos códigos de respaldo"
+        codes_help: "Cada uno sirve una vez si pierdes el teléfono. No se volverán a mostrar."
+        saved: "Ya los guardé, continuar"
+        on_since: "Activada desde el %date%."
+        codes_left: "Códigos de respaldo restantes: %count%."
+        code: "Escribe un código para cambiar algo"
+        new_codes: "Crear códigos de respaldo nuevos"
+        turn_off: "Desactivar"
+        another_app: "Configurar otra app de autenticación"

@@ -1,5 +1,8 @@
 # Live-event strip (removed - the recipe for the next one)
 
+> Since 2026-12: every player's own events have **"Your event is live"**, a pill on the bottom left on each event day
+> (`live-event-shortcut.md`). This strip was one hard-coded event for everybody; reach for it only for such a case.
+
 A thin full-width link at the very top of every web page while a big event is live: "Now live: WJPC 2026 – Add & see
 results", with a pulsing white dot, linking to the event page.
 

@@ -371,7 +371,7 @@ readonly final class RecordRoundResultsHandler
                     continue;
                 }
 
-                $refusal = $this->newEntryRefusal($change->newEntry, $round, $context['rowsByParticipant'], $claimed);
+                $refusal = $this->newEntryRefusal($change->newEntry, $round, $context['rowsByParticipant'], $claimed, $message->onlyPeopleOfRoundIds);
 
                 if ($refusal !== null) {
                     $outcomes[] = self::outcome($change, RoundResultChangeStatus::Rejected, $refusal, null);
@@ -617,8 +617,9 @@ readonly final class RecordRoundResultsHandler
      * @param array<string, CompetitionParticipantRound> $rowsByParticipant
      * @param array<string, true> $claimed participants put into the round by earlier new entries of the set - this
      *                                     entry's are added when it is accepted
+     * @param null|list<string> $onlyPeopleOfRoundIds RecordRoundResults
      */
-    private function newEntryRefusal(NewRoundEntry $newEntry, CompetitionRound $round, array $rowsByParticipant, array &$claimed): null|string
+    private function newEntryRefusal(NewRoundEntry $newEntry, CompetitionRound $round, array $rowsByParticipant, array &$claimed, null|array $onlyPeopleOfRoundIds): null|string
     {
         $expectedKind = $round->category === RoundCategory::Solo ? NewRoundEntry::KIND_PERSON : NewRoundEntry::KIND_TEAM;
 
@@ -662,7 +663,7 @@ readonly final class RecordRoundResultsHandler
         $existing = $newEntry->existingParticipantIds();
 
         foreach ($existing as $participantId) {
-            $refusal = $this->existingParticipantRefusal($participantId, $round, $rowsByParticipant);
+            $refusal = $this->existingParticipantRefusal($participantId, $round, $rowsByParticipant, $onlyPeopleOfRoundIds);
 
             if ($refusal !== null) {
                 return $refusal;
@@ -685,13 +686,20 @@ readonly final class RecordRoundResultsHandler
      * on the waitlist - the organiser gives them a spot first), and not an entry of the round already - in a pair/team
      * round somebody of the round who is in no pair/team yet may join one.
      *
+     * Somebody a league's manager may not know of is answered like somebody who is not there at all.
+     *
      * @param array<string, CompetitionParticipantRound> $rowsByParticipant
+     * @param null|list<string> $onlyPeopleOfRoundIds RecordRoundResults
      */
-    private function existingParticipantRefusal(string $participantId, CompetitionRound $round, array $rowsByParticipant): null|string
+    private function existingParticipantRefusal(string $participantId, CompetitionRound $round, array $rowsByParticipant, null|array $onlyPeopleOfRoundIds): null|string
     {
         try {
             $participant = $this->participantRepository->getActiveOfCompetition($round->competition->id->toString(), $participantId);
         } catch (CompetitionParticipantNotFound) {
+            return 'participant_not_found';
+        }
+
+        if ($onlyPeopleOfRoundIds !== null && $this->participantRoundRepository->findOfParticipantInRounds($participantId, $onlyPeopleOfRoundIds) === []) {
             return 'participant_not_found';
         }
 

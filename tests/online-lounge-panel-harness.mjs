@@ -755,6 +755,29 @@ const scenarios = {
         panel.unmount();
     },
 
+    'the microphone stopped while the page was away a long while, the voice still open: shown off with why, and the Microphone tap opens it again without asking the server': async () => {
+        const { panel, element, video, log } = await mounted({ venues: [venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] })] });
+        const line = () => element.find(byClass('compete-lounge__line')).textContent;
+        const mic = element.find(byClass('compete-lounge__mic'));
+        assert.equal(line(), 'lounge_speaking');
+        let resumed = 0;
+        video.resumeLoungeMicrophone = () => { resumed += 1; video.status = { ...video.status, micHeld: false, micOn: true }; };
+        // compete_video_runtime.js pageAway(): held after a long while away
+        video.status = { ...video.status, micHeld: true, micOn: false };
+        panel.update({ round: { id: 'r1' } }, { screen: 'after' });
+        assert.equal(line(), 'lounge_mic_held');
+        assert.equal(mic.textContent, 'lounge_mic', 'off');
+        assert.equal(mic.getAttribute('aria-pressed'), 'false');
+
+        mic.click();
+        await flush();
+        assert.equal(resumed, 1, 'opened again inside the tap');
+        assert.deepEqual(log.voice, [], 'the server still has the voice open: nothing asked of it');
+        assert.equal(line(), 'lounge_speaking');
+        assert.equal(mic.textContent, 'lounge_mic_stop');
+        panel.unmount();
+    },
+
     'a person refused (still solving) hears nothing, speaks never and gets no chat button': async () => {
         const { panel, element, video } = await mounted({ venues: [venue({ refused: 'still_solving', voice: true })] });
         assert.deepEqual(video.last(), { voices: ['h:*'], hear: false, speak: false });

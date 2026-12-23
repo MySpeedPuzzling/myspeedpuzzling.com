@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,11 +34,13 @@ final readonly class OfficialResultsApi
     }
 
     /**
+     * @param string|CompetitionRound $subject the event's id - or the round, for RoundResultsEntryVoter
+     *
      * @return string|JsonResponse the acting player's id, or the error to answer with
      */
     public function authorise(
         Request $request,
-        string $competitionId,
+        string|CompetitionRound $subject,
         bool $write,
         string $attribute = CompetitionEditVoter::COMPETITION_EDIT,
     ): string|JsonResponse {
@@ -47,7 +50,7 @@ final readonly class OfficialResultsApi
             return self::error('sign_in_required', JsonResponse::HTTP_UNAUTHORIZED);
         }
 
-        if ($this->authorizationChecker->isGranted($attribute, $competitionId) === false) {
+        if ($this->authorizationChecker->isGranted($attribute, $subject) === false) {
             return self::error('forbidden', JsonResponse::HTTP_FORBIDDEN);
         }
 

@@ -1,0 +1,4 @@
+{# "Same box" loads when its tab is opened. picked: puzzles ticked from the start #}
+<turbo-frame id="same-box" loading="lazy" src="{{ path('puzzle_same_box', {puzzleId: puzzle_id, puzzles: picked|default([])}) }}">
+    <div class="same-box-loading" aria-busy="true"></div>
+</turbo-frame>

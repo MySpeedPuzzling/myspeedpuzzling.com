@@ -38,8 +38,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   (+ `replace`), `stop_share`) with `version`, the number of the state it was made on → SetOnlineStage;
  * - `arrange` + `order` → ArrangeOnlineSlides (order only); `hold` + `slideId`, `held` → HoldOnlineSlide (one slide's
  *   "Not before the start"); `remove` + `slideId` → RemoveOnlineSlide;
- * - `beat` + `camera`, `screen` (every StagePresence::BEAT_MS while the page is open) and `left` (the page goes) - the
- *   host's presence in the cache only, never Postgres; a signal only when the stage shows something else now.
+ * - `beat` + `camera`, `microphone`, `screen` (every StagePresence::BEAT_MS while the page is open), `away` + the same
+ *   (the page went without the host asking: a reload - kept for StagePresence::AWAY_GRACE_MS) and `left` (the host asked
+ *   to go - gone at once) - the host's presence in the cache only, never Postgres; a signal only when the stage shows
+ *   something else now. `tab` (the page's random id): `away` / `left` count only from the page that beat last.
  * After the commit `online.stage` reaches the pages (StageSignal). Answers the page's new state (StageHostView); a
  * refusal 409 `{error, message, …state}` - the page shows the stage as it is now.
  */
@@ -95,15 +97,21 @@ final class OnlineStageActController extends AbstractController
         $act = is_string($body['act'] ?? null) ? $body['act'] : '';
         $date = StageDays::dateOf($day)->format('Y-m-d');
 
-        if ($act === 'beat' || $act === 'left') {
-            // The page's own id: one host's two pages are two fields (StagePresence)
+        if ($act === 'beat' || $act === 'away' || $act === 'left') {
+            $nowMs = RoundClock::milliseconds($this->clock->now());
+            $camera = ($body['camera'] ?? false) === true;
+            $screen = ($body['screen'] ?? false) === true;
+            $microphone = ($body['microphone'] ?? false) === true;
+            // The page's own random id (a duplicated tab, the old tab of a reload): only the page beating now may go
+            $tab = is_string($body['tab'] ?? null) && preg_match('/^[A-Za-z0-9-]{8,64}$/', $body['tab']) === 1 ? $body['tab'] : null;
+            // ... and its device's id (kept across a reload): one host's two devices are two fields (StagePresence)
             $device = is_string($body['device'] ?? null) ? strtolower($body['device']) : '';
 
-            if ($act === 'beat') {
-                $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()), $device);
-            } else {
-                $this->stagePresence->left($competitionId, $date, $playerId, RoundClock::milliseconds($this->clock->now()), $device);
-            }
+            match ($act) {
+                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device),
+                'away' => $this->stagePresence->away($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device),
+                default => $this->stagePresence->left($competitionId, $date, $playerId, $nowMs, $tab, $device),
+            };
 
             $this->signal->beat($day);
 

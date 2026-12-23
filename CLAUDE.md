@@ -12,11 +12,11 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
 - PHP commands (migrations, console, composer, tests) ALWAYS run in the container: `docker compose exec web …`
 - JavaScript commands ALWAYS run in the container: `docker compose exec js-watch …`
 - **In a git worktree** (`.claude/worktrees/*`, any checkout that is not the main one) run every PHP command through
-  `bin/worktree` instead - `bin/worktree checks` (all gates), `phpstan`, `test`, `phpunit <file>`, `cs-fix`, `console …`,
-  `run …`, `status`, `cleanup`. Never improvise a `docker run`: the script caps CPU/memory, queues heavy jobs in
-  host-wide slots (many sessions share one Docker VM), seeds the PHPStan result cache, shares `vendor/` and gives the
-  worktree its own test database (`docs/worktrees.md`). In the main checkout it refuses - use `docker compose exec web`.
-- **Removing a worktree:** `bin/worktree cleanup` inside it first (drops its test databases, Xcode DerivedData and own
+  `bin/worktree` instead - `checks` (all gates), `phpstan`, `test`, `phpunit <file>`, `cs-fix`, `console …`, `run …`,
+  `serve` (web server for a browser, FrankenPHP), `status`, `cleanup`. Never improvise a `docker run` or `php -S`: the
+  script caps CPU/memory, queues heavy jobs (many sessions share one Docker VM), seeds the PHPStan cache, shares
+  `vendor/`, gives the worktree its own test database (`docs/worktrees.md`). Main checkout: `docker compose exec web`.
+- **Removing a worktree:** `bin/worktree cleanup` inside it first (its web server, test databases, DerivedData, own
   devices), then `git worktree remove <path>` (no `--force`). Older worktree: run
   `/Users/janmikes/www/speedpuzzling.cz/bin/worktree cleanup` from inside it.
 - **Mobile devices:** use the shared ones (iOS `msp-iphone`, Xcode's standard devices; Android `msp_pixel`, `msp_play`).
@@ -158,10 +158,11 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Online competitions | `.claude/rules/features/online-competitions.md` | online timing per round, personal links + compete page, simple timer vs camera, automatic results, pairs/teams captain, join link + team invites, venue check-in, puzzle at GO, review |
 | Online live | `.claude/rules/features/online-live.md` | live video, detection, time-lapse, compete panels, live results, messages, lounge, unofficial results, giveaways, stage + studio, solved in advance |
 | Competition toolkit | `.claude/rules/features/competition-toolkit.md` | pick-K-of-N rounds, reveal at the stopwatch start, standings + bracket, QR tags + competitor pages + time proposals, offline judge page, displays/overlays |
-| Leagues | `.claude/rules/features/leagues.md` | homes, weeks of rounds, teams + links, open rule strategies (`LeagueRules`), calculator + reader, organiser + teams pages, public page / JSON / embed / live, roster import, internal API + API v1, the wizard's league path; moving divisions: `.claude/rules/features/league-divisions.md` |
+| Leagues | `.claude/rules/features/leagues.md` | homes, weeks of rounds, teams + links, open rule strategies (`LeagueRules`), calculator + reader, organiser + teams pages, public page / JSON / embed, roster import, both APIs, wizard; moving divisions: `.claude/rules/features/league-divisions.md`; managers: `.claude/rules/features/league-managers.md` |
 | Competition toolkit v2 | `.claude/rules/features/competition-toolkit-v2.md` | public standings snapshot/JSON/live push, stages standings, displays live control + editor arrange, studio signal + predictions, judge My tables + continuous scanning, competitor list, proposal puzzle choice, SPWS unboxed per puzzle + wizard Challenges template |
 | Catalogue | `.claude/rules/features/catalogue.md` | puzzle names/EANs/brand codes, approvals, brands, moderators, barcode scanner, piece filter, SEO, Ravensburger Puzzle Month |
-| Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now (week/month/all time switch, chips, strips, Show more), secret rule, refresh command |
+| Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now, secret rule, refresh command |
+| Boxes | `.claude/rules/features/multi-box.md` | one box, several puzzles |
 | Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |

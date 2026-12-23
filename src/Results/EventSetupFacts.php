@@ -35,6 +35,8 @@ readonly final class EventSetupFacts
         public bool $hasOnlineVenue = false,
         // People waiting there for a host's answer
         public int $checkInsWaiting = 0,
+        // Its divisions (CompetitionDivision) - 0 = everybody in one ranking
+        public int $divisions = 0,
     ) {
     }
 }

@@ -1,0 +1,189 @@
+# Multi-box: one box, several puzzles
+
+Status: approved by Jan 2026-12-22 (design page: https://claude.ai/artifact/7khYfHLN5ZaTEAWfDFrVi4, private).
+Built in five parts; "As built" below says which exist.
+
+A box in a shop can hold several puzzles: Ravensburger "Happy Days No6" is 4 x 500 pieces under one barcode, an advent
+calendar 24 small ones. **A box of a few is the usual case, the calendar the rare one** - design for the small box first.
+Each puzzle is solved and timed on its own, so each is a catalogue entry of its own; the box says they belong together.
+Background and the merge that started it: `docs/features/wasgij-and-multipacks.md`. Wasgij is a separate topic.
+
+## Decided (Jan, 2026-12-22)
+
+1. The picture of the box lives on the box, never on its puzzles.
+2. A moderator makes a box official, one tap per group. Players suggest.
+3. One Multiscan scan adds the whole box; the player unticks what is missing.
+4. A collection shows a complete box as one card with all its pictures.
+5. The add form mentions a box only when something points to one.
+6. Players read "box": "4 puzzles in this box", never "multi-box".
+
+## Rules
+
+- **A box is confirmed, never inferred from a barcode.** Production, 2026-12-22: 988 barcodes sit on more than one puzzle,
+  and one brand prints a single code on 44 separate boxes.
+- **"Separate boxes, same barcode" is an answer about a group of puzzles, not about the barcode** - another puzzle with
+  the code is still undecided. A box confirmed later wins over the older answer; undoing the box brings the answer back.
+- Two puzzles of one box with **different labels** ("Day 7", "Day 8") are never a duplicate; the **same label** twice
+  probably is one.
+- A puzzle can be in several boxes. A puzzle sold alone has no row anywhere, and the `puzzle` table has no new column.
+- "All of them as one picture" (`whole_as_one`) is an entry of its own: never counted, never added together with the box.
+- A collection holds puzzles, never a box.
+- Undoing a box deletes the box only.
+
+## Data
+
+| Table | What |
+|---|---|
+| `puzzle_box` | name, `ean` (`EanList`, only codes printed on the box), `puzzles_count` (how many are inside, may be more than we know), who confirmed it and when |
+| `puzzle_box_item` | box, puzzle, position, `label`, `whole_as_one`; one row per box and puzzle |
+| `puzzle_box_separation` + `_item` | the answer "separate boxes" and the puzzles it is about |
+| `puzzle_box_suggestion` + `_voice` | a card for the moderators: the puzzles (JSON list, read through merges like a merge request), its answer, and who or what said so |
+
+The brand and brand code are not on the box - they are its puzzles', and a merged brand would leave a copy stale.
+Every change goes into `puzzle_moderation_decision` with the whole box in `details` (`box_confirmed`, `box_edited`,
+`box_split`, `box_deleted`, `boxes_separate`; no karma).
+
+## As built: part 1, boxes exist (2026-12-22)
+
+- **Messages** `CreatePuzzleBox`, `EditPuzzleBox`, `SplitPuzzleBox`, `DeletePuzzleBox`, `ConfirmSeparatePuzzleBoxes`, all under
+  one lock (`PuzzleBoxLock`) with the puzzles' rows locked against a merge (`PuzzleBoxContents::lockedPuzzles()`). The rules of
+  a box are in `PuzzleBoxContents`; a refusal is `InvalidPuzzleBox` with the reason for the moderator. Without codes given,
+  a new box takes those at least two of its puzzles share.
+- **Merges**: a place moves to the surviving puzzle. When both puzzles are in the same box, the merged one's place is given up
+  and written whole into the audit (`migrated.puzzleBoxItems.givenUp`), so "Revert merge" brings it back with its label and
+  position (and its row id, so two merges in a row revert cleanly). The same for the "separate boxes" answers.
+- **On the puzzle page**: `GetPuzzleBoxes::ofPuzzle()` (one statement for every puzzle, 0.01 ms without a box on 60,000
+  puzzles) → `puzzle/_box_strip.html.twig` under the action buttons, `_puzzle-box.scss`.
+  - Up to 6 puzzles are pictures, more are numbers (from the label, else the place in the box). A green tick (number:
+    green tile) = you solved it. A box of numbers says "23 puzzles", not "5 of 23" - a day nobody added yet shifts the
+    count against the labels.
+  - **Secret and unapproved puzzles are not shown and not counted** - "1 of 2" even when four are inside. A puzzle whose
+    picture is still hidden is out as well, and shows no box itself: the box would tell what it is.
+  - A tap replaces the page (`data-turbo-action="replace"`), so Back leads to where the player came from. The pictures are
+    CSS backgrounds: the page's own picture stays the only one for search engines.
+- Tests: `PuzzleBoxHandlersTest`, `PuzzleBoxStripTest`, `RevertPuzzleMergeRequestHandlerTest`, `PuzzleDetailQueryBudgetTest`.
+  `PuzzleBoxSeeding` makes boxes for tests - never put one into the shared fixtures.
+
+## As built: part 2, linking and moderators (2026-12-22)
+
+- **One card per box** (`PuzzleBoxSuggestions`): what shares a puzzle with a waiting card joins it, two cards that turn out to
+  be one box become one. Voices count people once. Nothing a moderator answered comes back: a player who suggests it again
+  reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
+- **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
+  with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more, or where
+  every one of them has another barcode too - sold alone and in the box, as the four of "Happy Days No6" (production
+  2026-12-23: 21 barcodes, about a dozen boxes, nearly all Ravensburger 2 x 500). A shared barcode alone is no reason - about
+  900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+- **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
+  puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
+  their own.
+- **Players**: "Same box", third tab of "Suggest changes" - a lazy Turbo frame of its own (`SameBoxController`), so opening the
+  modal costs nothing more. Puzzles with the same barcode first, then search or scan. Also reachable while other proposals
+  lock the form. A moderator goes on to the card; its form targets `_top`.
+- **Report a duplicate**: only when both share a barcode, "Is it the same picture?" is asked with both pictures. "No" opens
+  "Same box" with the other one ticked. The server asks, no script.
+- **Moderators**: key menu → Boxes (list, card, next card after an answer; Not sure, presence and the queue number like the
+  other queues). "The same puzzle twice" opens the merge review. The box editor (`/admin/puzzle-boxes/box/{id}`) saves, splits
+  and undoes; it is reached from a puzzle's "Same box" tab.
+- **Other reviews**: "Same box, different puzzles" on a new puzzle's look-alikes and on a merge request - it leads to the card and
+  back, and closes the merge request with a friendly reason. A merge request for puzzles of one box carries a warning. A
+  change request with a box's barcode names the box.
+- **Told apart = no duplicate** (`GetPuzzleBoxAnswers`): puzzles of one box or of separate boxes are neither "very likely the same
+  puzzle", nor "Same EAN exists", nor a catalogue signal. Names with different numbers ("Day 7", "Day 8") are told apart
+  before anybody answers; two "Day 7" are not.
+- A puzzle's history shows every box decision about it.
+- **An answer is only about what the moderator saw**: the forms send every puzzle they showed; one that came meanwhile (on the
+  card or in the box), or a box made meanwhile, shows the card again instead (`PuzzleBoxChangedMeanwhile`).
+- **A merge request is closed only when the answer covers all of its puzzles** (`MergeRequestAnsweredByBox`, in the same
+  transaction). "The same puzzle twice" goes to a waiting request that names the puzzles before it makes a new one.
+- A moderator may ask again about what was answered - the way to correct a wrong "Separate boxes". A player may not, also after
+  the box was undone; the catalogue's moderators decide that.
+- "Not sure" holds in the box editor too: two puzzles of a card that is with the team never come into one box.
+- A box with a puzzle a competition keeps secret by now waits for the reveal, for moderators as well.
+- One day the catalogue has twice counts once (`PuzzleBoxPlace::countInside()`), and stands side by side on the card.
+- A new puzzle "4 of 4" next to "1 of 4" of the same brand reads "Different numbers - one box?" and offers "Same box", also
+  without a shared barcode.
+- Tests: `PuzzleBoxSuggestionHandlersTest`, `PuzzleBoxDrafterTest`, `PuzzleBoxPagesTest`.
+
+## As built: part 3, scanning and adding (2026-12-23)
+
+**What a scanned barcode means** is decided in one place, `GetScannedBarcodeMeaning` (at most two statements):
+
+| The barcode | Add form | Multiscan |
+|---|---|---|
+| One confirmed box | "Which puzzle from the box is it?", pictures or numbers | the whole box, everything ticked |
+| Separate boxes (a moderator said so) | the chooser as before | "Which one do you have?" |
+| Both, or two boxes | each box and each single puzzle is a choice | the same |
+| Nobody answered yet | the chooser as before | the chooser, plus "They are all in my box" |
+| A puzzle's own barcode | that puzzle | that puzzle |
+
+- **Multiscan**: a box is one row per puzzle with the same `boxId`, shown as one entry (`MultiscanEntry`). An unticked puzzle
+  stays as `left_out`, so the camera reading the code again never puts it back; its own barcode ticks it. A puzzle
+  scanned alone before moves into its box. A full tray takes a box whole or not at all, a box is *done* (and makes room)
+  when nothing ticked in it is left to do. "All of them as one picture" is never added. "Not this one?" is about the whole
+  box. A box taken apart meanwhile leaves its ticked puzzles as ordinary rows.
+- **A puzzle of two boxes** in the tray is shown once: ticked in the first box it stays there and the second gets it when the
+  first goes (`handOver()`); unticked in the first it comes in with the second. A puzzle that waits unticked is ticked in its
+  box whatever way it is found (own barcode, link, choice) - never a second row (`untickedRowOf()`).
+- **Taken out = not in my box**: while other rows of the code are there, the next read never brings it back, also after a
+  reload; "Not this one?" is the way back. A whole box never joins a puzzle picked from the same code without asking.
+- **A box held in front of the camera is scanned once** (`ContinuousReads`): the code counts again after 1.5 s out of the picture.
+- **A shared code is never picked silently any more**, not even when the player has one of its puzzles: the others may be in the
+  same box. The one they have is first and marked "In your library".
+- "They are all in my box" adds all and sends `SuggestPuzzleBox`; the tray neither waits for the answer nor fails with it.
+- **Add form**: one line, "It comes in the box ...", only for a new puzzle whose barcode is on another one or whose name says "4 x
+  500" (`AddFormSameBox`, `ScannedBoxesForForm`). It is saved after the result and never blocks it. After saving, "More from this
+  box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
+- A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
+- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress), linked from the strip; the puzzle search
+  finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.
+- A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.
+- Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,
+  `SearchPuzzleByEanControllerTest`.
+
+## As built: part 4, collections (2026-12-23)
+
+- **"What do you have? Just this puzzle / The whole box"** (`puzzle/_box_choice.html.twig`, `Services\WholeBox`) in the
+  add-to-collection dialog and in the wishlist's, only for a puzzle that comes in a box with others. "Just this puzzle" is
+  chosen, except from the box's page ("Add the box to my collection", no question there) and while the picked collection has
+  this puzzle already but not its whole box - the dialog follows another pick (`puzzle_collection_form_controller.js`) until
+  the player answers. The field is `box` (the box's id, empty = one puzzle); the server reads the box's puzzles itself.
+- The whole box = `AddPuzzlesToCollection` / `AddPuzzlesToWishList` with what is missing: a puzzle already there is skipped and
+  counted in the toast; the wishlist also skips owned ones. Never "all as one picture". Free for everybody. A box undone while
+  the dialog was open adds the one puzzle.
+- A collection that holds this puzzle stays on offer until it holds the whole box. When that is the collection the page shows,
+  the page is drawn again (`collections/_refresh_stream.html.twig`): new cards, and the box's.
+- **A full box is one card** (`GetPuzzleBoxes::fullAmong()`, one statement from two puzzles up; `collections/_box_card.html.twig`) on
+  every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
+  most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
+- **The puzzles' own cards stay in the page**, hidden by the class `collection-in-box`: filters, counts, selection, streams and
+  menus know only them. `collection_filter_controller.js` shows them one by one when any filter is on, when sorted by difficulty
+  (a box has none), or behind "Show one by one"; other sorts place the box by its first puzzle, by name by its own name. A
+  puzzle that leaves the page takes the box apart, a card drawn again by a stream goes back behind it.
+- The box's checkbox ticks its puzzles, so move, copy, lend, remove take the whole box; "Select all" includes them, a
+  Shift-click range goes by what is on the screen (a closed box = its puzzles).
+- Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenario `box`).
+
+## As built: part 5, the picture of the box (2026-12-23)
+
+- **`puzzle_box.image`**, a file of its own (random name, `PuzzleBoxPictures`), never a reference to a puzzle's picture: puzzles
+  keep theirs, `puzzle.image` is untouched. An earlier picture stays in the storage, the decision log names it.
+  `GetStoredFileReferences` knows the column.
+- **Moderators** pick it on the card and in the box editor (`admin/_puzzle_box_picture.html.twig`, `SubmittedBoxPicture`): a
+  photo of a box one of the puzzles has (the pipeline's `artwork` kind `box_front` / `box_angled`, for the picture the
+  puzzle has now), a new photo, or none. Ticked from the start only when the text on the photo says that several are inside
+  (`box_text.multiPack`) - another box photo may be of a single puzzle's box. On production 58 of the 87 prepared cards
+  have a box photo, 27 one with such a text (2026-12-23). It is saved after the box: a picture that fails never takes the answer
+  with it (`ChangePuzzleBoxPicture`, one column, no lock of the boxes).
+- **A photo proposed for one puzzle that shows the whole box**: "Use it for the box" on the change request gives the box a copy.
+  The proposal stays and is decided as always.
+- **Shown** on the box's page (opens big, also the preview when shared), on the collection card of 7 and more, as the small
+  picture in the dialogs. A small box in a collection keeps its puzzles' pictures.
+- **"We know 3 of the 4 puzzles in this box"** on the box's page, signed-in players with "Add a missing puzzle" (the add form
+  prefilled by `box_with`). An unapproved puzzle is known; the same label twice is one puzzle, as `PuzzleBoxPlace::countInside()`
+  counts. A merge of two puzzles of a complete box lowers its number, the revert raises it.
+- **A split takes the picture away** (it showed both boxes); taking a puzzle out in the editor keeps it, the moderator sees it there.
+- **While one puzzle of the box is hidden** (`hide_until` / `hide_image_until`) the box has no picture and nothing is said to be
+  missing, for anybody; no picture is accepted either.
+- Not built: cutting the puzzles' pictures out of one photo of the box.
+- Tests: `Controller/PuzzleBoxPictureTest`.

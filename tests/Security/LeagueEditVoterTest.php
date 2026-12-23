@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Security;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -47,6 +49,23 @@ final class LeagueEditVoterTest extends KernelTestCase
         self::assertFalse($this->isGranted(PlayerFixture::PLAYER_WITH_FAVORITES, LeagueFixture::LEAGUE_PAIRS, LeagueEditVoter::LEAGUE_DELETE));
         self::assertFalse($this->isGranted(PlayerFixture::PLAYER_REGULAR, LeagueFixture::LEAGUE_RIVERBEND, LeagueEditVoter::LEAGUE_DELETE));
         self::assertFalse($this->isGranted(PlayerFixture::PLAYER_ADMIN, '018d0060-0000-0000-0000-00000000ffff', LeagueEditVoter::LEAGUE_DELETE), 'no such league');
+    }
+
+    /**
+     * LEAGUE_MANAGE = the home's team and the league's own managers (docs/features/leagues/managers.md)
+     */
+    public function testAManagerManagesTheirLeagueOnlyAndDoesNotEditIt(): void
+    {
+        self::bootKernel();
+        self::getContainer()->get(Connection::class)->insert('league_manager', ['id' => Uuid::uuid7()->toString(), 'league_id' => LeagueFixture::LEAGUE_PAIRS, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'added_at' => '2026-01-01 10:00:00']);
+
+        self::assertTrue($this->isGranted(PlayerFixture::PLAYER_REGULAR, LeagueFixture::LEAGUE_PAIRS, LeagueEditVoter::LEAGUE_MANAGE));
+        self::assertFalse($this->isGranted(PlayerFixture::PLAYER_REGULAR, LeagueFixture::LEAGUE_PAIRS));
+        self::assertFalse($this->isGranted(PlayerFixture::PLAYER_REGULAR, LeagueFixture::LEAGUE_PAIRS, LeagueEditVoter::LEAGUE_DELETE));
+        self::assertFalse($this->isGranted(PlayerFixture::PLAYER_REGULAR, LeagueFixture::LEAGUE_RIVERBEND, LeagueEditVoter::LEAGUE_MANAGE));
+        self::assertTrue($this->isGranted(PlayerFixture::PLAYER_WITH_FAVORITES, LeagueFixture::LEAGUE_RIVERBEND, LeagueEditVoter::LEAGUE_MANAGE), 'the home\'s team');
+        self::assertTrue($this->isGranted(PlayerFixture::PLAYER_ADMIN, LeagueFixture::LEAGUE_PAIRS, LeagueEditVoter::LEAGUE_MANAGE));
+        self::assertFalse($this->isGranted(PlayerFixture::PLAYER_WITH_FAVORITES, LeagueFixture::LEAGUE_PAIRS, LeagueEditVoter::LEAGUE_MANAGE));
     }
 
     public function testNobodySignedInEditsNothing(): void

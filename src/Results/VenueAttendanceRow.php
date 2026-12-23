@@ -37,6 +37,8 @@ readonly final class VenueAttendanceRow
         // How they got in (venue.md §3 "As built: the door"): a VenueCheckInVia value, VIA_PERSONAL_LINK, or null (not
         // in, or a check-in from before the door's switches)
         public null|string $cameVia = null,
+        // ... with their own "Yes, I'm …" to this free name of the list (signed in, VenueDoorSignedIn::PickOrJoin)
+        public bool $pickedTheirName = false,
     ) {
     }
 

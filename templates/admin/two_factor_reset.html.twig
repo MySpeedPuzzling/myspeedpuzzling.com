@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{# Admin only, English only - docs/features/auth-hardening/two-factor.md "Lost phone" #}
+
+{% block title %}Lost two-factor{% endblock %}
+
+{% block content %}
+    <div class="mx-auto" style="max-width: 28rem">
+        <h1 class="h3">Lost two-factor</h1>
+        <p>Turns two-factor sign-in off for a player who lost their phone and has no backup codes. First make sure it is really them: the request came from the e-mail address of the account, and they can tell you something only they know.</p>
+        <form class="keyboard-keep" method="post" action="{{ path('admin_two_factor_reset') }}" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <label class="form-label" for="reset-email">E-mail address of the account</label>
+            <input class="form-control{{ error ? ' is-invalid' }}" type="email" id="reset-email" name="email" value="{{ email }}" autocomplete="off" required>
+            {% if error %}<div class="invalid-feedback d-block">{{ error }}</div>{% endif %}
+            <button type="submit" class="btn btn-primary w-100 mt-3">Turn off two-factor</button>
+        </form>
+    </div>
+{% endblock %}

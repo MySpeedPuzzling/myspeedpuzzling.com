@@ -9064,6 +9064,7 @@ onboarding:
         title: "Getting started"
         lead: "What you can do here, in 2 minutes."
         more: "More"
+        less: "Less"
         to_hub: "Go to my Hub"
         register: "Create a free account"
         track:

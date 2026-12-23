@@ -53,8 +53,8 @@
     </a>
 
     {% if mode == 'receipt' %}
-        <details class="recap-receipt">
-            <summary>{{ 'recap_progress.receipt.summary'|trans }}</summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'recap_progress.receipt.summary'|trans, more: true, class: 'recap-receipt'}} %}
+            {% block body %}
             <ul class="recap-receipt-lines">
                 {% for line in component.lines %}
                     <li><span>{{ component.lineLabelKey(line)|trans }}</span><span class="recap-receipt-amount">+{{ line.amount }} XP</span></li>
@@ -68,7 +68,8 @@
                 <li class="is-total"><span>{{ 'xp.receipt.total'|trans }}</span><span class="recap-receipt-amount">+{{ solve_xp }} XP</span></li>
             </ul>
             <a href="{{ path('xp_history') }}" class="recap-receipt-link">{{ 'recap_progress.receipt.history_link'|trans }}</a>
-        </details>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 
     {% if animate and milestone %}

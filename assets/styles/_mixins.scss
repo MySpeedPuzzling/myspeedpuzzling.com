@@ -72,6 +72,24 @@ $list-edge-gap: .5rem;
 }
 
 
+// A <details> that folds on a phone to save room and stands open from `$from` up, without a script. A browser without
+// ::details-content keeps the fold, still usable - so what a computer shows instead of the line goes into the block:
+//
+//   .footer-popular-group { @include details-open-from(md) { > summary { pointer-events: none; } } }
+
+@mixin details-open-from($from) {
+  @include media-breakpoint-up($from) {
+    @supports selector(::details-content) {
+      &::details-content {
+        content-visibility: visible;
+      }
+
+      @content;
+    }
+  }
+}
+
+
 // The white card (DESIGN.md "The One Box Rule") for a box that cannot carry Bootstrap's .card (components/_card.scss):
 // the same corner, ground and lift from the same variables, no line around it
 

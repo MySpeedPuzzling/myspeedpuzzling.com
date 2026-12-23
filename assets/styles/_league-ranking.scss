@@ -51,27 +51,6 @@
     }
 }
 
-.rk-how {
-    margin-bottom: .25rem;
-
-    > summary {
-        width: fit-content;
-        padding: .375rem 0;
-        color: $lg-coral-ink;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    ul {
-        margin: .25rem 0 .75rem;
-        padding-left: 1.125rem;
-    }
-
-    li {
-        margin-bottom: .25rem;
-    }
-}
-
 .rk-rows,
 .rk-empty {
     margin: 0;

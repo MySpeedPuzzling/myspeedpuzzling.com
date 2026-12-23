@@ -3,7 +3,7 @@
     prediction-feel.md, docs/features/result-page.md "Every fact once"): a warm headline, at most one line under it, our
     prediction and the time on the bar (_range_bar.html.twig), what the prediction rested on + "Why?", the next try. The
     headline and the message are drawn anew every time the page opens; the numbers never change.
-    "Why?" expands in place on the web (<details>); the apps open it as their native sheet (route
+    "Why?" expands in place on the web (_fold.html.twig); the apps open it as their native sheet (route
     added_time_recap_prediction, NativePathConfiguration::PREDICTION_SHEET_ROUTES - iOS medium detent with a grabber,
     Android's modal bottom sheet, Back closes it first).
     A card that is not full (card.full false: another member, not the player nor an admin): the time, our prediction and the
@@ -43,17 +43,13 @@
         {% if card.full %}
             {% set basis = card.basisKey|replace({'.basis.': '.basis_short.', '_other_sizes': ''})|trans(card.basisParams) %}
             {% if is_web() %}
-                <details class="recap-prediction__why" data-testid="recap-prediction-why">
-                    <summary class="recap-prediction__basis">
-                        <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis }}</span>
-                        <span class="recap-prediction__why-toggle">
-                            <span class="recap-prediction__why-open">{{ 'recap_prediction.why'|trans }}</span>
-                            <span class="recap-prediction__why-close">{{ 'recap_prediction.hide'|trans }}</span>
-                        </span>
-                    </summary>
+                {% embed '_fold.html.twig' with {fold: {title: 'recap_prediction.why'|trans, more: true, less: 'recap_prediction.hide'|trans, class: 'recap-prediction__why', test_id: 'recap-prediction-why'}} %}
+                    {% block lead %}<span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis }}</span>{% endblock %}
+                    {% block body %}
                     <p class="recap-prediction__basis-full">{{ card.basisKey|trans(card.basisParams) }}</p>
                     {{ include('added_time_recap/_prediction_facts.html.twig', {card: card, own_insights: viewer_is_owner ?? false}) }}
-                </details>
+                    {% endblock %}
+                {% endembed %}
             {% else %}
                 <div class="recap-prediction__basis">
                     <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis }}</span>

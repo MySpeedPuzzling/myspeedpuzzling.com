@@ -449,9 +449,8 @@
             {% endfor %}
 
             {# How scoring works - once, in plain words from the chosen rules #}
-            <details class="lg-how" data-league-how>
-                <summary><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'league_public.how.title'|trans }}</summary>
-                <div class="lg-how-body">
+            {% embed '_fold.html.twig' with {fold: {title: 'league_public.how.title'|trans, more: true, class: 'lg-how', attr: {'data-league-how': ''}}} %}
+                {% block body %}
                     {% if state %}<p class="mb-2" data-league-how-count>{{ state.describe|league_trans }}</p>{% endif %}
                     {% if tables.pointsTable is not null %}{{ include('league/_points_table.html.twig', {points_table: tables.pointsTable, current: table.divisionId}, with_context = false) }}{% endif %}
                     <ul class="mb-2 ps-3">
@@ -459,8 +458,8 @@
                         {% if tables.sidesRule is not null and not panel.overall and league.result.groupTables|filter(t => t.divisionId == table.divisionId) is not empty %}<li>{{ tables.sidesRule|league_trans }}</li>{% endif %}
                     </ul>
                     <p class="mb-0 text-muted">{{ 'league_public.how.published'|league_trans }}</p>
-                </div>
-            </details>
+                {% endblock %}
+            {% endembed %}
         </section>
     {% endfor %}
 </div>

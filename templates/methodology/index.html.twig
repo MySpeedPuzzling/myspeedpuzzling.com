@@ -137,7 +137,7 @@
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_difficulty_median'|trans|raw }}</p>
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_difficulty_minimum'|trans|raw }}</p>
 
-            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
                 {% block body %}
 <pre class="bg-secondary rounded p-3 fs-sm"><code>For each player with a baseline at this piece count:
   difficulty_index = seconds_to_solve / player_baseline
@@ -236,7 +236,7 @@ Minimum: 5 indices from different players</code></pre>
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_skill_minimum'|trans|raw }}</p>
 
-            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
                 {% block body %}
 <pre class="bg-secondary rounded p-3 fs-sm"><code>For each puzzle with 20+ first-attempt solvers:
   percentile = (slower_count + tied_count / 2) / (total_solvers - 1)
@@ -378,7 +378,7 @@ Tier = based on percentile rank among all players</code></pre>
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_elo_minimum'|trans|raw }}</p>
 
-            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
                 {% block body %}
 <pre class="bg-secondary rounded p-3 fs-sm"><code>Rolling window: 24 months. Decay: 3-month plateau.
 

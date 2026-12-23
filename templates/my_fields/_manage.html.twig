@@ -131,14 +131,16 @@
 
 {% set more_part %}
     {% if ready_made_more|default([]) is not empty %}
-        <details class="mb-4" data-testid="ready-made-more">
-            <summary class="fw-semibold py-2" style="min-height: 44px; cursor: pointer;">{{ 'my_fields.ready_made.more_for_collection'|trans({'%count%': ready_made_more|length}) }}</summary>
-            <div class="d-flex flex-column gap-2 mt-2">
+        {% embed '_fold.html.twig' with {fold: {title: 'my_fields.ready_made.more_for_collection'|trans({'%count%': ready_made_more|length}), more: true, class: 'mb-4', test_id: 'ready-made-more'}} %}
+            {% block body %}
+            {% from 'my_fields/_manage.html.twig' import ready_made_row %}
+            <div class="d-flex flex-column gap-2">
                 {% for standard in ready_made_more %}
-                    {{ _self.ready_made_row(standard, csrf, limit_reached or total_limit_reached) }}
+                    {{ ready_made_row(standard, csrf, limit_reached or total_limit_reached) }}
                 {% endfor %}
             </div>
-        </details>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 {% endset %}
 

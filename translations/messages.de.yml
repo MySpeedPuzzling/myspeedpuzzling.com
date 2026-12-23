@@ -8564,6 +8564,7 @@ onboarding:
         title: "Erste Schritte"
         lead: "Was Sie hier tun können, in 2 Minuten."
         more: "Mehr"
+        less: "Weniger"
         to_hub: "Zu meinem Hub"
         register: "Kostenloses Konto erstellen"
         track:

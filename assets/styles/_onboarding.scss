@@ -215,29 +215,6 @@
     color: $text-muted;
 }
 
-.guide-step-more {
-    margin-top: .5rem;
-    font-size: $font-size-sm;
-
-    summary {
-        display: inline-block;
-        padding: .5rem 0;
-        font-weight: 500;
-        color: $primary;
-        cursor: pointer;
-    }
-
-    ul {
-        margin: 0;
-        padding-left: 1.125rem;
-        list-style: disc;
-    }
-
-    li {
-        margin-bottom: .375rem;
-    }
-}
-
 .guide-tiles {
     display: grid;
     gap: .5rem;

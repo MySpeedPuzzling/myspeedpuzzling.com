@@ -1052,9 +1052,13 @@
   margin-top: .25rem;
   padding: 0;
 
-  > summary {
-    min-height: 2.25rem;
-    margin-bottom: -.5rem;
+  // The tile is narrow: the arrow stands in its side room, so the words keep two lines on the smallest phone
+  > .fold-line { gap: 0; margin-right: -.75rem; }
+
+  // The tile ends below the words, not below the room for the finger
+  &:not([open]) > .fold-line { margin-bottom: -.875rem; }
+
+  > .fold-line > .fold-title {
     font-size: .8125rem;
     line-height: 1.25;
   }

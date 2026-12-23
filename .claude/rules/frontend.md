@@ -115,7 +115,9 @@ address to nobody. Two independent halves:
   the list's own name. Its test calls `OneThingPageAssertions`.
 - **A fold** (question and answer, a part that opens; DESIGN.md "The Fold Rule") is `_fold.html.twig` in a `.fold-list`, never
   Bootstrap's accordion or an own `<details>` with an own arrow. Its `id` is linked from elsewhere: never rename it;
-  `data-controller="fold"` on the list opens the one the address names. Pages not moved yet keep theirs until they are touched.
+  `data-controller="fold"` on the list opens the one the address names. "Tell me more" inside a text is `more: true`. Folded
+  on a phone only to save room and open on a computer = the mixin `details-open-from` (footer, membership benefits, Records'
+  filters). Pages not moved yet keep theirs until they are touched.
 - **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: the kind of its rows, a sentence,
   a button; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
   stream that empties a list renders the same partial as the page.

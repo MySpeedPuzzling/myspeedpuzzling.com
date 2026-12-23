@@ -2268,6 +2268,11 @@ html:has(.has-bar) {
     color: $mng-muted;
     font-size: .875rem;
     line-height: 1.35;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        max-width: none;
+    }
 }
 
 .mng-people-code {

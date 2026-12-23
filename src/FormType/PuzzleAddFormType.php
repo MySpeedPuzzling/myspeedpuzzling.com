@@ -422,6 +422,11 @@ final class PuzzleAddFormType extends AbstractType
         // New puzzle validation (all modes) - skipped for blank puzzle so the required
         // error above is not drowned in pieces-count/photo errors for a puzzle never entered
         if ($puzzleIsBlank === false && Uuid::isValid($data->puzzle) === false) {
+            // The browser asks for the brand before the form is sent; sent past it, the puzzle would get a brand without a name
+            if ($data->brand === null || trim($data->brand) === '') {
+                $form->get('brand')->addError(new FormError($this->translator->trans('forms.required_field')));
+            }
+
             if ($data->puzzlePiecesCount === null) {
                 $form->get('puzzlePiecesCount')->addError(new FormError($this->translator->trans('forms.required_field')));
             }

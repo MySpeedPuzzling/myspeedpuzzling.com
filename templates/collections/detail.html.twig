@@ -43,129 +43,80 @@
     {% set is_default_collection = own_collection_page and logged_user.profile.activeMembership and collection.collectionId is not null and logged_user.profile.defaultCollectionId == collection.collectionId %}
     {% set offer_make_default = own_collection_page and logged_user.profile.activeMembership and not is_default_collection and collection.countsAsOwned and (collection.collectionId is not null or logged_user.profile.defaultCollectionId is not null) %}
 
-    <div class="d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2 mb-4">
-        <div>
-            <h1 class="h3 mb-0 d-flex flex-wrap align-items-center">
-                <span class="d-inline-flex align-items-center gap-2">{{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}) }}{{ collection.name }}</span>
-                {% if is_default_collection %}
-                    {{ include('_label.html.twig', {label: 'collections.default.badge'|trans, class: 'ms-2', attributes: {'data-testid': 'default-collection-badge'}}, with_context = false) }}
-                {% endif %}
-                {% if own_collection_page %}
-                    <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'private' ? 'text-muted' : 'text-primary' }} ms-2 me-2 text-decoration-underline">
-                        {% if collection.visibility.value == 'shared' %}
-                            <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.visibility_shared'|trans }}
-                        {% else %}
-                            <i class="{{ collection.visibility.value == 'public' ? 'ci-eye' : 'ci-locked' }} me-1"></i>{{ collection.visibility.value == 'public' ? 'collections.public'|trans : 'collections.private'|trans }}
-                        {% endif %}
-                    </a>
-                    {% if collection.visibility.value == 'shared' %}
-                        {# The owner's way to the people it is shared with (docs/features/collections/home-collection/sharing.md) #}
-                        <a href="{{ path('collection_sharing', {collectionId: collection.collectionId ?? 'main'}) }}" class="badge rounded-pill text-bg-light border fw-normal fs-xs text-decoration-none collection-sharing-pill" data-testid="collection-shared-with-pill">
-                            <i class="bi bi-people-fill me-1" aria-hidden="true"></i>{{ shared_with_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_with_count}) : 'collection_sharing.choose_people'|trans }}
-                        </a>
-                    {% elseif collection.visibility.value != 'public' %}
-                        <small class="text-muted fs-xs">{{ 'collections.change_to_public_hint'|trans }}</small>
-                    {% endif %}
-                {% endif %}
-            </h1>
-            <p class="text-muted mb-0 small">
-                {% if organization is not null %}
-                    {{ include('organization_collection/_belongs_to.html.twig', {organization: organization, is_team: is_team}, with_context = false) }}
-                    <span class="text-muted px-2">•</span>
-                {% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %}
-                    {{ profile_name(player) }}
-                    <span class="text-muted px-2">•</span>
-                    {% if shared_with_you|default(false) %}
-                        {# Only a chosen viewer gets this far on a shared collection (CollectionAccess) #}
-                        <span class="text-primary" data-testid="collection-shared-with-you"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.shared_with_you'|trans }}</span>
-                        <span class="text-muted px-2">•</span>
-                    {% endif %}
-                {% endif %}
-                {% if collection.collectionId is not null and collection.type is not null and organization is null and not (own_collection_page and collection.countsAsOwned) %}
-                    {# The type in words, never by colour alone - an organization's collection says whose it is instead #}
-                    <span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>
-                    <span class="text-muted px-2">•</span>
-                {% endif %}
-                {% if organization is not null %}<span class="text-nowrap">{% endif %}
-                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
-                {{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
-                {% if organization is not null %}</span>{% endif %}
-            </p>
-            {% if looks_after %}
-                {{ include('organization_collection/_who_looks_after.html.twig', {collection_id: collection.collectionId, is_team: is_team, librarian_count: librarian_count|default(0)}, with_context = false) }}
-            {% endif %}
-            {% if own_collection_page and collection.collectionId is not null and collection.countsAsOwned and logged_user.profile.activeMembership %}
-                {# A quiet line for the owner: an existing collection counts as their own puzzles - the type can say otherwise #}
-                <p class="text-muted mb-0 small" data-testid="collection-counts-as-yours">
-                    {{ 'collections.counts_as_yours'|trans }} ·
-                    <a href="{{ path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="text-muted text-decoration-underline">{{ 'collections.counts_as_yours_change'|trans }}</a>
-                </p>
-            {% endif %}
-        </div>
+    {% set own_path = collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}) %}
+    {% set edit_path = collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': own_path, 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': own_path, 'return_title': collection.name}) %}
+    {% set in_modal = {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'} %}
 
-        {# Icons get their width before the icon font arrives, so no button grows and wraps after the first paint (CLS) #}
-        <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2 collection-header-actions">
-            {% if logged_user.profile is not null %}
-                {# Display: the viewer's own times (+ predictions for members) next to every item #}
-                {{ include('collections/_display_mode.html.twig', {
-                    display_mode: display_mode,
-                    return_path: collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}),
-                }) }}
-            {% endif %}
-            {% if adds_here|default(false) %}
-                <a href="{{ path('shared_collection_add', {collectionId: collection.collectionId}) }}" class="btn btn-sm btn-primary" data-testid="shared-collection-add">
-                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'event_collection.add.title'|trans }}
-                </a>
-            {% endif %}
-            {% if organization is not null %}
-                {{ include('organization_collection/_team_actions.html.twig', {collection: collection, organization: organization, is_team: is_team, looks_after: looks_after, asks_club: asks_club|default(false), is_guest: logged_user.profile is null, items: items}, with_context = false) }}
-            {% endif %}
-            {% if own_collection_page and collection.visibility.value == 'public' %}
-                {% if collection.collectionId %}
-                    {{ include('_share_button.html.twig', {share_url: url('collection_detail', {collectionId: collection.collectionId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
-                {% else %}
-                    {{ include('_share_button.html.twig', {share_url: url('system_collection_detail', {playerId: player.playerId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
-                {% endif %}
-            {% endif %}
-            {% if own_collection_page %}
-                {# Puzzle picker deep link: members get this very collection preselected (system
-                   collection = sentinel id), everybody else the whole shelf #}
-                <a href="{{ path('puzzle_picker', logged_user.profile.activeMembership ? {collections: [collection.collectionId ?? system_collection_id]} : {source: 'mine'}) }}" class="btn btn-sm btn-outline-primary puzzle-picker-collection-link" rel="nofollow" title="{{ 'puzzle_picker.pick_from_collection'|trans }}">
-                    {{ own_icon('next', 'line', 'bi me-1') }} {{ 'puzzle_picker.pick_from_collection'|trans }}
-                </a>
-                {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
-                {# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}
-                {% if not is_native_app() and collection.countsAsOwned %}
-                    <a href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" class="btn btn-sm btn-outline-primary" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
-                        <i class="bi bi-printer me-1" aria-hidden="true"></i> {{ 'collection_tools.labels.button'|trans }}
-                    </a>
-                {% endif %}
-                {% if collection.collectionId %}
-                    <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ collection.collectionId }}" class="btn btn-sm btn-outline-primary">
-                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
-                    </a>
-                    <a href="{{ path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
-                        <i class="ci-edit me-1"></i> {{ 'edit'|trans }}
-                    </a>
-                {% else %}
-                    <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ system_collection_id }}" class="btn btn-sm btn-outline-primary">
-                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
-                    </a>
-                    <a href="{{ path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
-                        <i class="ci-edit me-1"></i> {{ 'edit'|trans }}
-                    </a>
-                {% endif %}
-                {% if offer_make_default %}
-                    {{ include('collections/_make_default_button.html.twig', {
-                        collection_id: collection.collectionId ?? system_collection_id,
-                        return_path: collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}),
-                        form_class: 'd-inline',
-                        button_class: 'btn btn-sm btn-outline-primary',
-                    }) }}
-                {% endif %}
-            {% endif %}
-        </div>
-    </div>
+    {# The quiet line under the name: whose, how many, who sees it #}
+    {% set facts = [] %}
+    {% if organization is not null %}
+        {% set fact %}{{ include('organization_collection/_belongs_to.html.twig', {organization: organization, is_team: is_team}, with_context = false) }}{% endset %}
+        {% set facts = facts|merge([fact]) %}
+    {% elseif not own_collection_page %}
+        {% set facts = facts|merge([profile_name(player)]) %}
+        {% if shared_with_you|default(false) %}
+            {# Only a chosen viewer gets this far on a shared collection (CollectionAccess) #}
+            {% set fact %}<span data-testid="collection-shared-with-you">{{ own_icon('team', 'line', 'bi me-1') }}{{ 'collection_sharing.shared_with_you'|trans }}</span>{% endset %}
+            {% set facts = facts|merge([fact]) %}
+        {% endif %}
+    {% endif %}
+    {% if collection.collectionId is not null and collection.type is not null and organization is null and not (own_collection_page and collection.countsAsOwned) %}
+        {# The type in words, never by colour alone - an organization's collection says whose it is instead #}
+        {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>{% endset %}
+        {% set facts = facts|merge([fact]) %}
+    {% endif %}
+    {% set fact %}{{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}
+    {% set facts = facts|merge([fact]) %}
+    {% if own_collection_page %}
+        {% set fact %}{{ include('collections/_who_sees_it.html.twig', {visibility: collection.visibility.value, edit_path: edit_path}, with_context = false) }}{% endset %}
+        {% set facts = facts|merge([fact]) %}
+        {% if collection.visibility.value == 'shared' %}
+            {# The owner's way to the people it is shared with (docs/features/collections/home-collection/sharing.md) #}
+            {% set fact %}<a href="{{ path('collection_sharing', {collectionId: collection.collectionId ?? 'main'}) }}" data-testid="collection-shared-with-pill">{{ shared_with_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_with_count}) : 'collection_sharing.choose_people'|trans }}</a>{% endset %}
+            {% set facts = facts|merge([fact]) %}
+        {% endif %}
+        {% if collection.collectionId is not null and collection.countsAsOwned and logged_user.profile.activeMembership %}
+            {# For the owner: an existing collection counts as their own puzzles - the type can say otherwise #}
+            {% set fact %}<span data-testid="collection-counts-as-yours">{{ 'collections.counts_as_yours'|trans }} <a href="{{ edit_path }}" data-turbo="true" data-turbo-frame="modal-frame">{{ 'collections.counts_as_yours_change'|trans }}</a></span>{% endset %}
+            {% set facts = facts|merge([fact]) %}
+        {% endif %}
+    {% endif %}
+
+    {# Three buttons at most, the rest behind ⋯ #}
+    {% set buttons = [] %}
+    {% set more = null %}
+    {% if adds_here|default(false) %}
+        {% set buttons = buttons|merge([{label: 'event_collection.add.title'|trans, icon: ['plusc'], url: path('shared_collection_add', {collectionId: collection.collectionId}), attr: {'data-testid': 'shared-collection-add'}}]) %}
+    {% endif %}
+    {% if organization is not null and looks_after %}
+        {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal|merge({'data-testid': 'organization-collection-edit'})}]) %}
+        {% if is_team %}
+            {% set buttons = buttons|merge([{label: 'organization_collection.manage.button'|trans, icon: ['team'], url: path('organization_collection', {collectionId: collection.collectionId}), attr: {'data-testid': 'organization-collection-manage'}}]) %}
+        {% endif %}
+    {% endif %}
+    {% if own_collection_page %}
+        {% set buttons = buttons|merge([{label: 'collections.add_puzzle_here.button'|trans, icon: ['plusc'], url: path('puzzle_add') ~ '?mode=collection&collection=' ~ (collection.collectionId ?? system_collection_id)}]) %}
+        {% if collection.visibility.value == 'public' %}
+            {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
+            {% set buttons = buttons|merge([{html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'}]) %}
+        {% endif %}
+        {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal}]) %}
+        {% set more %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
+    {% endif %}
+
+    {{ include('_page_head.html.twig', {
+        title: collection.name,
+        state: is_default_collection ? {label: 'collections.default.badge'|trans, attributes: {'data-testid': 'default-collection-badge'}} : null,
+        facts: facts,
+        buttons: buttons,
+        menu: more,
+    }, with_context = false) }}
+
+    {% if looks_after %}
+        {{ include('organization_collection/_who_looks_after.html.twig', {collection_id: collection.collectionId, is_team: is_team, librarian_count: librarian_count|default(0)}, with_context = false) }}
+    {% elseif organization is not null %}
+        {{ include('organization_collection/_how_to_borrow.html.twig', {collection: collection, organization: organization, asks_club: asks_club|default(false), is_guest: logged_user.profile is null, items: items}, with_context = false) }}
+    {% endif %}
 
     {% if organization is not null and logged_user.profile is not null %}
         {# What a loan or a return did, for screen readers - organization_loan_controller.js #}
@@ -215,9 +166,15 @@
         </div>
     {% endif %}
 
-    {% if items|length > 3 %}
-        <div class="mb-2">
-            <small class="text-muted">{{ 'total_found'|trans({'%count%': '<span data-collection-filter-target="visibleCount">' ~ items|length ~ '</span>'})|raw }}</small>
+    {# How many are shown, and how the rows look: the viewer's own times next to every puzzle #}
+    {% if items|length > 3 or logged_user.profile is not null %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            {% if items|length > 3 %}
+                <small class="text-muted">{{ 'total_found'|trans({'%count%': '<span data-collection-filter-target="visibleCount">' ~ items|length ~ '</span>'})|raw }}</small>
+            {% endif %}
+            {% if logged_user.profile is not null %}
+                <div class="ms-auto">{{ include('collections/_display_mode.html.twig', {display_mode: display_mode, return_path: own_path}) }}</div>
+            {% endif %}
         </div>
     {% endif %}
 

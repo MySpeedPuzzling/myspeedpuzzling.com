@@ -80,6 +80,8 @@
 "pieces_count_short": "%count%&nbsp;pièces"
 "show_more": "Afficher plus"
 "show_less": "Afficher moins"
+"page_head":
+  "show_all": "Tout afficher"
 "puzzle_solved": "terminé"
 "puzzle_available": "disponible à l'emprunt"
 "puzzle_not_available": "non disponible"
@@ -4774,6 +4776,7 @@ competition_referees:
     "title": "Comment fonctionne le marché"
     "meta_description": "Comment fonctionne le marché MySpeedPuzzling : proposez des puzzles de votre collection, discutez avec d'autres puzzlers, réservez, finalisez la vente ou l'échange et laissez une évaluation."
   "how_it_works_button": "Comment ça marche ?"
+  "requests_button": "Demandes vente/échange"
   "listing_type":
     "both": "Vente / Échange"
     "free": "Gratuit"

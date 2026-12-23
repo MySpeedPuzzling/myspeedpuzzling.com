@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\ModerationBrandOption;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
@@ -171,6 +172,50 @@ SQL);
     }
 
     /**
+     * The brand filter's choices: the brands of the puzzles the tab lists under the other filters, the most requests
+     * first, and the selected one even with none left. Secret competition puzzles count for admins only, like the list.
+     *
+     * @return list<ModerationBrandOption>
+     */
+    public function brands(
+        PuzzleReportStatus $status,
+        PuzzleChangeRequestFilter $filter,
+        bool $includeSecret = false,
+        bool $onlyWithProposedImage = false,
+    ): array {
+        $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
+        $parameters = [
+            'status' => $status->value,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ];
+        $filterCondition = self::filterCondition(new PuzzleChangeRequestFilter($filter->source, $filter->tag), $parameters);
+        $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+WITH listed AS (
+    SELECT p.manufacturer_id, COUNT(*) AS items_count
+    FROM puzzle_change_request pcr
+    JOIN puzzle p ON p.id = pcr.puzzle_id
+    WHERE pcr.status = :status
+        AND {$notSecret}
+        {$filterCondition}
+        {$imageCondition}
+    GROUP BY p.manufacturer_id
+)
+SELECT m.id AS manufacturer_id, m.name AS manufacturer_name, m.logo AS manufacturer_logo, COALESCE(listed.items_count, 0) AS items_count
+FROM manufacturer m
+LEFT JOIN listed ON listed.manufacturer_id = m.id
+WHERE listed.manufacturer_id IS NOT NULL OR m.id = CAST(:selectedBrandId AS uuid)
+ORDER BY items_count DESC, m.name, m.id
+SQL,
+            $parameters + ['selectedBrandId' => $filter->brandId],
+        );
+
+        return array_map(ModerationBrandOption::fromDatabaseRow(...), $rows);
+    }
+
+    /**
      * The queue's filters as SQL conditions (starting with AND), their values added to $parameters.
      *
      * @param array<string, mixed> $parameters
@@ -192,6 +237,12 @@ SQL);
         if ($filter->tag !== null) {
             $conditions[] = 'pcr.tags @> CAST(:filterTag AS jsonb)';
             $parameters['filterTag'] = json_encode([$filter->tag], JSON_THROW_ON_ERROR);
+        }
+
+        if ($filter->brandId !== null) {
+            // The puzzle's brand as the list shows it - not the one a request proposes
+            $conditions[] = 'p.manufacturer_id = :filterBrandId';
+            $parameters['filterBrandId'] = $filter->brandId;
         }
 
         return $conditions !== [] ? 'AND ' . implode(' AND ', $conditions) : '';

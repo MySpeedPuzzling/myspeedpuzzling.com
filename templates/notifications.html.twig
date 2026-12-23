@@ -6,15 +6,12 @@
     {# The page is for the notifications (docs/features/notifications.md "The page", 2026-12-12): the title, ⚙ to
        Notification settings (the bell's kinds, this phone, e-mails - one tap away, Jan 2026-12-10), the list. No status
        banner about this phone: its state lives on the settings page #}
-    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <h1 class="mb-0">{{ 'notifications.title'|trans }}</h1>
-        {% if logged_user.profile is not null %}
-            <a class="btn btn-icon btn-outline-secondary rounded-circle notifications-settings-link" href="{{ path('push_notification_settings') }}"
-               title="{{ 'notifications.settings'|trans }}" aria-label="{{ 'notifications.settings'|trans }}" data-testid="notifications-settings-link">
-                <i class="bi bi-gear" aria-hidden="true"></i>
-            </a>
-        {% endif %}
-    </div>
+    {{ include('_page_head.html.twig', {
+        title: 'notifications.title'|trans,
+        buttons: [
+            logged_user.profile is not null ? {label: 'notifications.settings'|trans, icon: 'bi-gear', url: path('push_notification_settings'), attr: {'data-testid': 'notifications-settings-link'}} : null,
+        ],
+    }, with_context = false) }}
 
     {# A one-time offer to get notified on this phone (apps that can push): shown only while the phone was never asked
        and this installation did not say "Not now"; a phone the server already knows gets nothing #}

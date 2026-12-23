@@ -504,6 +504,8 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="{{ path('admin_reject_puzzle_merge_request', {id: request.id}) }}" method="post">
+                {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
+                {% if app.request.query.get('return_title') %}<input type="hidden" name="return_title" value="{{ app.request.query.get('return_title') }}">{% endif %}
                 <div class="modal-header">
                     <h5 class="modal-title">Reject Merge Request</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

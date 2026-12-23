@@ -31,62 +31,6 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     color: $evo-coral-ink;
 }
 
-// --- "Manage events (n)" in the page header ------------------------------------------------------------------------
-
-.ev-organize-button {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 16px;
-    border: 1px solid $evo-line;
-    border-radius: $btn-border-radius;
-    background: $white;
-    color: $evo-ink;
-    font-size: .875rem;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover {
-        background: $evo-sunken;
-        color: $evo-ink;
-    }
-}
-
-.ev-organize-icon {
-    display: none;
-}
-
-.ev-organize-count {
-    font-size: .75rem;
-    color: $evo-muted;
-    font-variant-numeric: tabular-nums;
-}
-
-@include media-breakpoint-up(lg) {
-    .ev-organize-button {
-        min-height: 40px;
-    }
-
-    .ev-organize-icon {
-        display: inline;
-    }
-}
-
-// "My organization" beside it - the same look (templates/events/_my_organizations.html.twig)
-.ev-my-organizations {
-    @extend .ev-organize-button;
-
-    max-width: 16rem;
-
-    > span:not(.ev-organize-count) {
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-}
-
 // --- Actions: the ⋯ menu --------------------------------------------------------------------------------------------
 
 // A summary of an opened confirmation reads as pressed

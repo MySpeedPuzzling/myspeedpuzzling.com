@@ -7,7 +7,7 @@
     pending proposals of a new picture, surest first, one card each (admin/_picture_proposal_card.html.twig). A decision
     replaces its card only (Turbo Stream); picture_review_controller.js adds the keys. English, like the other review pages.
 #}
-{% set grid = {tag: tag_parameter, source: filter.source.value ?? null, page: page} %}
+{% set grid = {tag: tag_parameter, source: filter.source.value ?? null, brand: filter.brandId, page: page} %}
 
 {% block content %}
     {% include '_return_back_button.html.twig' with {
@@ -26,6 +26,7 @@
     </p>
 
     <form method="get" action="{{ path('admin_puzzle_change_request_pictures') }}" class="row g-2 align-items-end mb-3" data-role="picture-filters">
+        {{ include('admin/_brand_filter.html.twig', {id: 'picture-filter-brand', brands: brands, brand_id: filter.brandId}, with_context = false) }}
         <div class="col-6 col-md-auto">
             <label class="form-label small text-muted mb-1" for="picture-filter-tag">Tag</label>
             <select class="form-select form-select-sm" id="picture-filter-tag" name="tag">

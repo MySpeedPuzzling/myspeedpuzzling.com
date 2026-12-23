@@ -1,0 +1,8 @@
+{# Under the title of an organization's collection, for anybody who does not look after it (organization-collections.md O5):
+   how to borrow, a guest to sign in first.
+   Variables: collection (CollectionOverview), organization, asks_club, is_guest, items #}
+{% if asks_club and items is not empty %}
+    <p class="text-muted small" data-testid="organization-collection-ask-hint">{{ 'organization_collection.ask.hint'|trans({'%organization%': organization.name}) }}</p>
+{% elseif is_guest and items is not empty %}
+    <p><a href="{{ path('login', {return: path('collection_detail', {collectionId: collection.collectionId})}) }}" class="small" rel="nofollow" data-testid="organization-collection-sign-in">{{ 'organization_collection.ask.sign_in'|trans }}</a></p>
+{% endif %}

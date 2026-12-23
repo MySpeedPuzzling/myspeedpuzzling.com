@@ -80,6 +80,8 @@
 "pieces_count_short": "%count%&nbsp;ピース"
 "show_more": "もっと見る"
 "show_less": "閉じる"
+"page_head":
+  "show_all": "すべて表示"
 "puzzle_solved": "完了"
 "puzzle_available": "貸出可能"
 "puzzle_not_available": "貸出不可"
@@ -4707,6 +4709,7 @@ badges:
     "title": "マーケットプレイスの使い方"
     "meta_description": "MySpeedPuzzlingマーケットプレイスの使い方：コレクションのパズルを出品し、ほかのパズラーとチャットして、予約・売却・交換を完了し、評価を残しましょう。"
   "how_it_works_button": "使い方は？"
+  "requests_button": "販売/交換リクエスト"
   "listing_type":
     "both": "売却 / 交換"
     "free": "無料"

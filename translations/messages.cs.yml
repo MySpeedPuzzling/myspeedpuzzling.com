@@ -78,6 +78,8 @@
 "pieces_count_short": "%count%&nbsp;dílků"
 "show_more": "Zobrazit více"
 "show_less": "Skrýt"
+"page_head":
+  "show_all": "Zobrazit vše"
 "puzzle_solved": "poskládáno"
 "puzzle_available": "k zapůjčení"
 "puzzle_not_available": "nejsou k dispozici"
@@ -4783,6 +4785,7 @@ recap_progress:
     "title": "Jak funguje tržiště"
     "meta_description": "Jak funguje tržiště MySpeedPuzzling: nabídněte puzzle ze své sbírky, domluvte se s ostatními puzzlery v chatu, rezervujte, dokončete prodej či výměnu a zanechte hodnocení."
   "how_it_works_button": "Jak to funguje?"
+  "requests_button": "Žádosti o puzzle"
   "listing_type":
     "both": "Prodej / Výměna"
     "free": "Zdarma"

@@ -56,6 +56,7 @@
             <form action="{{ path('admin_merge_unapproved_puzzle', {puzzleId: puzzle.puzzleId}) }}" method="post"
                   class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3">
                 <input type="hidden" name="_token" value="{{ csrf_token('merge-puzzle-' ~ puzzle.puzzleId) }}">
+                {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
                 <input type="hidden" name="target_puzzle" value="{{ candidate.puzzleId }}">
                 {{ include('admin/_merge_name_language.html.twig', {id: 'name_language_' ~ candidate.puzzleId}) }}
                 <button type="submit" class="btn btn-sm btn-outline-primary">
@@ -129,7 +130,7 @@
 
             {% if puzzle.approved %}
                 <div class="alert alert-success">
-                    This puzzle is already approved. <a href="{{ path('admin_puzzle_approvals') }}">Back to the queue</a>
+                    This puzzle is already approved. <a href="{{ safe_return_url(app.request.query.get('return'), path('admin_puzzle_approvals')) }}">Back to the queue</a>
                 </div>
             {% else %}
 
@@ -186,6 +187,7 @@
 
             <form action="{{ path('admin_merge_unapproved_puzzle', {puzzleId: puzzle.puzzleId}) }}" method="post" class="mb-4">
                 <input type="hidden" name="_token" value="{{ csrf_token('merge-puzzle-' ~ puzzle.puzzleId) }}">
+                {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
                 <label for="target_puzzle" class="form-label small">The same as a puzzle not listed here? Paste its address or ID</label>
                 <div class="d-flex flex-column flex-sm-row gap-2">
                     <input type="text"
@@ -338,6 +340,6 @@
     </div>
 
     {% if can_escalate %}
-        {{ escalation_ui.modal('notSureModal', path('admin_escalate_puzzle_approval', {subjectId: puzzle.puzzleId}), puzzle.puzzleId, null) }}
+        {{ escalation_ui.modal('notSureModal', path('admin_escalate_puzzle_approval', {subjectId: puzzle.puzzleId}), puzzle.puzzleId, app.request.query.get('return') ? app.request.requestUri : null) }}
     {% endif %}
 {% endblock %}

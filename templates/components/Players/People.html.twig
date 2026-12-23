@@ -10,7 +10,7 @@
 {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
 
 <section {{ attributes.defaults({class: 'players-section community-people'}) }} aria-labelledby="community-people-title">
-    <h2 class="players-section-title" id="community-people-title">{{ 'players.people.title'|trans }}</h2>
+    <h2 class="part-title" id="community-people-title">{{ 'players.people.title'|trans }}</h2>
 
     <div class="community-people-columns">
         {% for list in [

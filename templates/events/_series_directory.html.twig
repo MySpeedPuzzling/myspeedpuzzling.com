@@ -16,7 +16,7 @@
 {% set total_shown = total_shown + ongoing_shown|length %}
 <section class="ev-block ev-series" aria-labelledby="ev-series-title" data-ev-section="series" {{ total_shown == 0 ? 'hidden' }}>
     <div class="ev-block-head">
-        <h2 class="ev-block-title" id="ev-series-title">{{ 'events_page.series.title'|trans }}</h2>
+        <h2 class="part-title" id="ev-series-title">{{ 'events_page.series.title'|trans }}</h2>
         <a class="ev-block-link" href="{{ path('organizations') }}" data-ev-organizations-link>{{ 'organization_page.directory.link'|trans }}<span aria-hidden="true"> →</span></a>
     </div>
     {% for group in groups %}

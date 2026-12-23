@@ -78,6 +78,8 @@
 "pieces_count_short": "%count%&nbsp;Teile"
 "show_more": "Mehr anzeigen"
 "show_less": "Weniger anzeigen"
+"page_head":
+  "show_all": "Alle anzeigen"
 "puzzle_solved": "gelöst"
 "puzzle_available": "verfügbar zum Ausleihen"
 "puzzle_not_available": "nicht verfügbar"
@@ -4717,6 +4719,7 @@ badges:
     "title": "Wie der Marktplatz funktioniert"
     "meta_description": "So funktioniert der MySpeedPuzzling-Marktplatz: Puzzles aus Ihrer Sammlung anbieten, mit anderen Puzzlern chatten, reservieren, Verkauf oder Tausch abschließen und bewerten."
   "how_it_works_button": "Wie funktioniert es?"
+  "requests_button": "Verkaufs-/Tauschanfragen"
   "listing_type":
     "both": "Verkauf / Tausch"
     "free": "Kostenlos"

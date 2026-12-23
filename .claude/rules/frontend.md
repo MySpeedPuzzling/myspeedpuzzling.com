@@ -17,6 +17,9 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **You changed how a page looks: review it** against `DESIGN.md` with the list in `docs/design-system/page-review.md`. Fix small gaps in what
   you touched, write bigger ones into its table; the add-result form only with its own PR.
 - **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
+- **A page's name and its buttons = `_page_head.html.twig`, the name of a part = `_part_head.html.twig`** (`DESIGN.md` "The Page Title
+  Rule"; sizes `$title-size`, `$title-size-wide`, `$heading-size` in `_variables.scss`). Never an own `<h1>` with buttons beside it. The
+  buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time.
 - **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
   fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.

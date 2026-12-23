@@ -7,8 +7,8 @@ namespace SpeedPuzzling\Web\Value;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * The change request queue's filters (docs/features/puzzle-approvals.md "Change requests"): who filed it and one of
- * its tags - `?source=image_pipeline&tag=artwork_crop`, next to the status tabs. A value the queue does not know is
+ * The change request queue's filters (docs/features/puzzle-approvals.md "Filters"): who filed it, one of its tags and
+ * the puzzle's brand - `?source=image_pipeline&tag=artwork_crop&brand=<id>`, next to the status tabs. A value the queue does not know is
  * ignored (the filter is off), never an error page.
  */
 readonly final class PuzzleChangeRequestFilter
@@ -19,6 +19,7 @@ readonly final class PuzzleChangeRequestFilter
     public function __construct(
         public null|PuzzleChangeRequestSource $source = null,
         public null|string $tag = null,
+        public null|string $brandId = null,
     ) {
     }
 
@@ -30,12 +31,13 @@ readonly final class PuzzleChangeRequestFilter
         return new self(
             source: is_string($source) ? PuzzleChangeRequestSource::tryFrom($source) : null,
             tag: is_string($tag) && preg_match(self::TAG_PATTERN, $tag) === 1 ? $tag : null,
+            brandId: ModerationBrandFilter::fromRequest($request)->brandId,
         );
     }
 
     public function isEmpty(): bool
     {
-        return $this->source === null && $this->tag === null;
+        return $this->source === null && $this->tag === null && $this->brandId === null;
     }
 
     /**
@@ -48,6 +50,7 @@ readonly final class PuzzleChangeRequestFilter
         return array_filter([
             'source' => $this->source?->value,
             'tag' => $this->tag,
+            'brand' => $this->brandId,
         ], static fn (null|string $value): bool => $value !== null);
     }
 }

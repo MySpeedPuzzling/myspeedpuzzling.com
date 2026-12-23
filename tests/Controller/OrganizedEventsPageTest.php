@@ -31,7 +31,7 @@ final class OrganizedEventsPageTest extends WebTestCase
         self::assertCount(1, $button);
         self::assertSame('/en/you-organize', $button->attr('href'));
         self::assertStringContainsString('Manage events', $button->text());
-        $count = (int) $button->filter('.ev-organize-count')->text();
+        $count = (int) $button->filter('.page-head-count')->text();
         self::assertSame(3, $count);
 
         $crawler = $browser->request('GET', '/en/you-organize');
@@ -98,7 +98,7 @@ final class OrganizedEventsPageTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
 
         $crawler = $browser->request('GET', '/en/events');
-        self::assertSame('1', $crawler->filter('.ev-organize-button .ev-organize-count')->text());
+        self::assertSame('1', $crawler->filter('.ev-organize-button .page-head-count')->text());
 
         $crawler = $browser->request('GET', '/en/you-organize');
         self::assertSame([EventsPageFixture::EDITION_HARBOR_1], $crawler->filter('[data-organized-id]')->each(static fn (Crawler $item): string => (string) $item->attr('data-organized-id')));

@@ -1267,7 +1267,7 @@ export default class extends Controller {
         const head = document.createElement('div');
         head.className = 'ev-block-head';
         const title = document.createElement('h2');
-        title.className = 'ev-block-title';
+        title.className = 'part-title';
         title.id = id;
         title.textContent = text;
         head.append(title);

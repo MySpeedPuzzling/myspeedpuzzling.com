@@ -4,7 +4,7 @@
 {% if page.yourEvents is not empty %}
     <section class="ev-block ev-your-events" aria-labelledby="ev-your-events-title" data-ev-section="your" {{ page.scope.isEverywhere and not (searching ?? false) ? '' : 'hidden' }}>
         <div class="ev-block-head">
-            <h2 class="ev-block-title" id="ev-your-events-title">{{ 'events_page.your_events.title'|trans }}</h2>
+            <h2 class="part-title" id="ev-your-events-title">{{ 'events_page.your_events.title'|trans }}</h2>
             <span class="ev-block-n">{{ page.yourEvents|length }}</span>
         </div>
         <ul class="ev-your-list">

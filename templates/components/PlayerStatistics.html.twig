@@ -13,14 +13,16 @@
 {% set is_member = this.isMember %}
 {% set filters = report.filters %}
 
+{# A period is calendar days, its last one ends at 23:59:59 of the server: always printed without a change of zone
+   (`false`), in Twig's own zone (Europe/Prague) that is the next day already #}
 {% if period.kind == 'month' %}
-    {% set period_label = ('dates.months.' ~ (period.from|date('n')))|trans ~ ' ' ~ period.from|date('Y') %}
+    {% set period_label = ('dates.months.' ~ (period.from|date('n', false)))|trans ~ ' ' ~ period.from|date('Y', false) %}
     {% set period_words = 'statistics.page.in_period.month'|trans({'%period%': period_label}) %}
-    {% set compared_with = 'statistics.page.vs'|trans({'%period%': ('dates.months.' ~ (period.from|date_modify('-1 month')|date('n')))|trans}) %}
+    {% set compared_with = 'statistics.page.vs'|trans({'%period%': ('dates.months.' ~ (period.from|date_modify('-1 month')|date('n', false)))|trans}) %}
 {% elseif period.kind == 'year' %}
-    {% set period_label = period.from|date('Y') %}
+    {% set period_label = period.from|date('Y', false) %}
     {% set period_words = 'statistics.page.in_period.year'|trans({'%period%': period_label}) %}
-    {% set compared_with = 'statistics.page.vs'|trans({'%period%': period.from|date('Y') - 1}) %}
+    {% set compared_with = 'statistics.page.vs'|trans({'%period%': period.from|date('Y', false) - 1}) %}
 {% elseif period.kind == 'range' %}
     {% set period_label = period.from|format_date('medium', timezone: false) ~ ' – ' ~ period.to|format_date('medium', timezone: false) %}
     {% set period_words = 'statistics.page.in_period.range'|trans %}
@@ -34,13 +36,13 @@
 {# A month or a year still running is compared with the same days of the one before (StatisticsPeriod::comparison()) #}
 {% set comparison = report.comparisonPeriod %}
 {% if comparison is not null and comparison.isCut %}
-    {% if comparison.kind == 'month' and comparison.to|date('j') == 1 %}
+    {% if comparison.kind == 'month' and comparison.to|date('j', false) == 1 %}
         {# The 1st of a month: one day against one day, "vs Nov 1, 2026" (never "November 1–1") #}
-        {% set compared_with = 'statistics.page.vs'|trans({'%period%': result_date(comparison.to, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium')}) %}
+        {% set compared_with = 'statistics.page.vs'|trans({'%period%': comparison.to|format_date('medium', timezone: false)}) %}
     {% elseif comparison.kind == 'month' %}
-        {% set compared_with = 'statistics.page.vs_month_so_far'|trans({'%month%': ('dates.months.' ~ (comparison.from|date('n')))|trans, '%day%': comparison.to|date('j')}) %}
+        {% set compared_with = 'statistics.page.vs_month_so_far'|trans({'%month%': ('dates.months.' ~ (comparison.from|date('n', false)))|trans, '%day%': comparison.to|date('j', false)}) %}
     {% else %}
-        {% set compared_with = 'statistics.page.vs_year_so_far'|trans({'%year%': comparison.from|date('Y')}) %}
+        {% set compared_with = 'statistics.page.vs_year_so_far'|trans({'%year%': comparison.from|date('Y', false)}) %}
     {% endif %}
 {% endif %}
 
@@ -111,7 +113,7 @@
                     <div class="tab-content">
                         {% for year in this.pickerYears %}
                             <div class="tab-pane{{ year == picker_year ? ' show active' }}" id="pstats-picker-{{ year }}" role="tabpanel">
-                                <button type="button" class="pstats-picker__whole-year{{ period.kind == 'year' and period.from|date('Y') == year ? ' is-active' }}"
+                                <button type="button" class="pstats-picker__whole-year{{ period.kind == 'year' and period.from|date('Y', false) == year ? ' is-active' }}"
                                         data-action="statistics-picker#close live#action" data-live-action-param="selectYear" data-live-year-param="{{ year }}">
                                     {{ 'statistics.page.whole_year'|trans({'%year%': year}) }}
                                     <span class="pstats-picker__count">{{ this.solvesInYear(year)|locale_number }}</span>
@@ -119,7 +121,7 @@
                                 <div class="pstats-picker__months">
                                     {% for month in 1..12 %}
                                         {% set solves = this.solvesInMonth(year, month) %}
-                                        {% set is_current = period.kind == 'month' and period.from|date('Y') == year and period.from|date('n') == month %}
+                                        {% set is_current = period.kind == 'month' and period.from|date('Y', false) == year and period.from|date('n', false) == month %}
                                         <button type="button"
                                                 class="pstats-picker__month{{ is_current ? ' is-active' }}{{ solves > 0 ? ' has-solves' }}"
                                                 data-action="statistics-picker#close live#action" data-live-action-param="selectMonth" data-live-year-param="{{ year }}" data-live-month-param="{{ month }}"

@@ -1,0 +1,78 @@
+{#
+    The name of a page with its buttons (DESIGN.md "The Page Title Rule"): the one h1, on phones the whole width with the
+    buttons in a row of their own below it, on a computer the buttons beside it. Styles and the behaviour of the last
+    button: assets/styles/_page-head.scss. Hand it everything, it reads nothing from the page:
+
+        {{ include('_page_head.html.twig', {title: …, buttons: […]}, with_context = false) }}
+
+      title         the page's name (a text, or markup from a `set` block)
+      title_hidden  the page shows its name elsewhere (a tab, the player's head): the h1 is only for screen readers and search
+      state         one or two words right after the name: BETA, New, Default - a text, or what _label.html.twig takes
+                    ({kind: 'new'}, {label: …, attributes: {…}})
+      facts         list of texts or markup, one quiet line under the name: whose, how many, private or public. Empty ones are left out
+      buttons       list, the most used first, at most three; empty ones are left out. Each one:
+                      label, icon ([name, look] of our own set, or the name of a control's Bootstrap icon)
+                      url (without it a <button>), attr ({name: value}), class (a page's hook, never a look)
+                      count (a number after the words), badge ("New", over the corner)
+                      html: a shared button's own markup (`btn btn-outline-secondary`) from a `set` block - its label and icon
+                      as well, for the width of its words
+                    Where the words do not fit, the last button keeps only its icon, then the one before it; the first one
+                    keeps its words. They stay readable for screen readers
+      menu          markup of <li>s: everything else, behind ⋯
+      class         a class for the whole head
+#}
+{%- set shown_facts = facts|default([])|filter(fact => fact is not null and fact|trim is not empty) -%}
+{%- set shown_buttons = buttons|default([])|filter(button => button is not empty)|merge([]) -%}
+{%- set shown_menu = menu|default('')|trim -%}
+{%- set hidden = title_hidden|default(false) -%}
+{%- macro icon(icon) -%}
+    {%- if icon is iterable -%}{{ own_icon(icon[0], icon[1]|default('off')) }}{%- elseif icon is not empty -%}<i class="bi {{ icon }}" aria-hidden="true"></i>{%- endif -%}
+{%- endmacro -%}
+{%- if hidden and shown_facts is empty and shown_buttons is empty and shown_menu is empty -%}
+<h1 class="visually-hidden">{{ title }}</h1>
+{%- else -%}
+<div class="page-head{{ hidden ? ' page-head--untitled' }}{{ class|default ? ' ' ~ class }}">
+    {% if hidden %}
+        <h1 class="visually-hidden">{{ title }}</h1>
+    {% endif %}
+    {% if not hidden or shown_facts is not empty %}
+        <div class="page-head-text">
+            {% if not hidden %}
+                <h1 class="page-title">{{ title }}{% if state|default %} {{ include('_label.html.twig', state is iterable ? state : {label: state}, with_context = false) }}{% endif %}</h1>
+            {% endif %}
+            {% if shown_facts is not empty %}
+                <p class="page-head-facts">{% for fact in shown_facts %}<span>{{ fact }}{% if not loop.last %} ·{% endif %}</span>{% if not loop.last %} {% endif %}{% endfor %}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if shown_buttons is not empty or shown_menu is not empty %}
+        <div class="page-head-buttons">
+            {% for button in shown_buttons %}
+                {% set folds = not loop.first and button.icon|default('') is not empty %}
+                {% if button.html is defined %}
+                    {% set markup = button.html %}
+                {% else %}
+                    {% set tag = button.url is defined ? 'a' : 'button' %}
+                    {% set markup %}<{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ button.label }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>{% endset %}
+                {% endif %}
+                {% if folds %}
+                    {# The unseen twin has the width of the whole button; the real one stands in the "room" beside it, which is
+                       0 wide as soon as the twin had to shrink - then the word goes (a container query, no script, no jump) #}
+                    <span class="page-head-fold{{ loop.last ? ' page-head-fold--last' }}">
+                        <span class="btn btn-outline-secondary page-head-twin" data-word="{{ button.label }}{{ button.count is defined ? ' ' ~ button.count }}" aria-hidden="true">{{ _self.icon(button.icon) }}</span>
+                        <span class="page-head-room">{{ markup }}</span>
+                    </span>
+                {% else %}
+                    {{ markup }}
+                {% endif %}
+            {% endfor %}
+            {% if shown_menu is not empty %}
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-secondary btn-icon page-head-more" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">{{ menu }}</ul>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{%- endif %}

@@ -82,6 +82,8 @@ pieces_count: "%count%&nbsp;pieces"
 pieces_count_short: "%count%&nbsp;pcs"
 show_more: "Show more"
 show_less: "Show less"
+page_head:
+    show_all: "Show all"
 puzzle_solved: "completed"
 puzzle_available: "available for loan"
 puzzle_not_available: "not available"
@@ -5353,6 +5355,7 @@ marketplace:
     load_more: "Load more"
     disclaimer: "MySpeedPuzzling is not a seller and takes no responsibility for transactions. We only connect people. Always be careful and do not send money in advance."
     how_it_works_button: "How it works?"
+    requests_button: "Sell/swap requests"
     how_it_works:
         title: "How the Marketplace Works"
         meta_description: "How the MySpeedPuzzling marketplace works: list puzzles from your collection, chat with other puzzlers, reserve, complete the sale or swap and leave a rating."

@@ -1,0 +1,25 @@
+{# Behind the ⋯ of the own collection (_page_head.html.twig). From the page: collection, own_path, offer_make_default,
+   system_collection_id #}
+<li>
+    {# Puzzle picker deep link: members get this very collection preselected (system collection = sentinel id), everybody
+       else the whole shelf #}
+    <a class="dropdown-item puzzle-picker-collection-link" href="{{ path('puzzle_picker', logged_user.profile.activeMembership ? {collections: [collection.collectionId ?? system_collection_id]} : {source: 'mine'}) }}" rel="nofollow">
+        {{ own_icon('next', 'line', 'bi me-2') }}{{ 'puzzle_picker.pick_from_collection'|trans }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('multiscan', {context: collection.collectionId ?? system_collection_id}) }}">
+        {% if logged_user.profile.activeMembership %}<i class="bi bi-upc-scan me-2" aria-hidden="true"></i>{% else %}{{ own_icon('lock', 'line', 'bi me-2') }}{% endif %}{{ 'multiscan.entry.scan'|trans }}
+    </a>
+</li>
+{# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}
+{% if not is_native_app() and collection.countsAsOwned %}
+    <li>
+        <a class="dropdown-item" href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
+            <i class="bi bi-printer me-2" aria-hidden="true"></i>{{ 'collection_tools.labels.button'|trans }}
+        </a>
+    </li>
+{% endif %}
+{% if offer_make_default %}
+    <li>{{ include('collections/_make_default_button.html.twig', {collection_id: collection.collectionId ?? system_collection_id, return_path: own_path, icon_class: 'me-2'}) }}</li>
+{% endif %}

@@ -22,7 +22,7 @@
 
 <section class="ev-block ev-agenda" aria-labelledby="ev-agenda-title" data-events-page-target="agenda" {{ search_nothing ?? false ? 'hidden' }}>
     <div class="ev-block-head">
-        <h2 class="ev-block-title" id="ev-agenda-title" data-ev-agenda-title>
+        <h2 class="part-title" id="ev-agenda-title" data-ev-agenda-title>
             {{- searching or page.scope.isEverywhere ? 'events_page.agenda.upcoming'|trans : 'events_page.agenda.upcoming_in'|trans({'%scope%': scope_name}) -}}
         </h2>
         <span class="ev-block-n" data-ev-agenda-count>

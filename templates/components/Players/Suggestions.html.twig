@@ -9,7 +9,7 @@
     {% set return_path = this.returnPath ?? app.request.requestUri %}
     <section {{ attributes.defaults({class: 'players-section players-suggestions', id: 'players-suggestions'}) }} aria-labelledby="players-suggestions-title">
         <div class="players-suggestions-head">
-            <h2 class="players-section-title" id="players-suggestions-title">{{ 'players.suggestions.title'|trans }}</h2>
+            <h2 class="part-title" id="players-suggestions-title">{{ 'players.suggestions.title'|trans }}</h2>
             <p class="players-suggestions-hint">{{ 'players.suggestions.hint'|trans }}</p>
         </div>
 

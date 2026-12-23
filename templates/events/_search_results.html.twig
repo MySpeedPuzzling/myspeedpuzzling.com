@@ -7,7 +7,7 @@
 {% set past_hits = sid is null ? [] : page.index|filter(e => e.st == 'past' and not e.w and e.id in sid and (page.scope.key == 'all' or e.sc == page.scope.key))|reverse %}
 <section class="ev-block ev-search-past" aria-labelledby="ev-search-past-title" data-ev-section="search-past" data-events-page-target="searchPast" {{ (searching ?? false) and not (search_nothing ?? false) ? '' : 'hidden' }}>
     <div class="ev-block-head">
-        <h2 class="ev-block-title" id="ev-search-past-title">{{ 'events_page.search.past'|trans }}</h2>
+        <h2 class="part-title" id="ev-search-past-title">{{ 'events_page.search.past'|trans }}</h2>
         <span class="ev-block-n" data-ev-search-past-count>{{ past_hits|length }}</span>
     </div>
     <ul class="ev-lines" data-ev-search-lines>

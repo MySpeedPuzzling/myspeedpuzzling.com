@@ -49,13 +49,12 @@
 {% endblock %}
 
 {% block content %}
-    <h1>{{ 'faq.title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {
+        title: 'faq.title'|trans,
+        buttons: [{label: 'onboarding.guide.faq_link'|trans, icon: ['sign'], url: path('getting_started')}],
+    }, with_context = false) }}
 
     {{ 'faq.intro_block'|trans|raw }}
-
-    <p>
-        <a class="btn btn-outline-primary btn-sm text-wrap" href="{{ path('getting_started') }}">{{ own_icon('sign', 'line', 'bi me-1') }}{{ 'onboarding.guide.faq_link'|trans }}</a>
-    </p>
 
     {# Every question has a stable anchor (underscores become dashes, e.g.
        faq#duplicate-accounts is linked from elsewhere) - faq_anchor opens it. #}

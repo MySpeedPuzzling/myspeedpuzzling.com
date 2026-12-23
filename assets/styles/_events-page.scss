@@ -7,61 +7,10 @@
     --ev-toolbar-height: 0px;
 }
 
-// ---- header ----------------------------------------------------------------------------------------------------------
+// ---- header: _page_head.html.twig; its ⋯ menu opens over the sticky toolbar, still under the site header ------------
 
-.ev-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .75rem;
-    margin-bottom: .25rem;
-}
-
-.ev-header-text {
-    flex: 1 1 10rem;
-    min-width: 0;
-}
-
-.ev-title {
-    font-size: 1.625rem;
-    font-weight: 500;
-    margin: 0;
-    color: $ev-ink;
-
-    @include media-breakpoint-up(lg) {
-        font-size: 2rem;
-    }
-}
-
-.ev-summary {
-    margin: .125rem 0 0;
-    font-size: .8125rem;
-    color: $ev-muted;
-}
-
-.ev-header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: .5rem .75rem;
-
-    // "My organizations" opens over the sticky toolbar (z-index $zindex-sticky - 10), still under the site header
-    .dropdown-menu {
-        z-index: $zindex-sticky - 5;
-    }
-}
-
-.ev-guide-link {
-    display: none;
-    font-size: .875rem;
-    color: $ev-coral-ink;
-
-    @include media-breakpoint-up(lg) {
-        display: inline-flex;
-        align-items: center;
-        min-height: 40px;
-    }
+.ev-page .page-head .dropdown-menu {
+    z-index: $zindex-sticky - 5;
 }
 
 .ev-add {
@@ -382,15 +331,6 @@
     margin-bottom: .5rem;
 }
 
-.ev-block-title {
-    margin: 0;
-    font-size: .8125rem;
-    font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: $ev-ink;
-}
-
 .ev-block-n {
     font-size: .8125rem;
     color: $ev-muted;
@@ -691,10 +631,7 @@
 }
 
 .ev-foot-title {
-    margin: 0 0 .25rem;
-    color: $ev-ink;
-    font-size: 1rem;
-    font-weight: 500;
+    margin-bottom: .25rem;
 }
 
 .ev-foot-text {
@@ -724,12 +661,7 @@
 }
 
 .ev-rail-title {
-    margin: 0 0 .5rem;
-    color: $ev-ink;
-    font-size: .8125rem;
-    font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
+    margin-bottom: .5rem;
 }
 
 .ev-rail-country {

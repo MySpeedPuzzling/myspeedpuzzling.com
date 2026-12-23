@@ -300,7 +300,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
     private function listedRequestIds(array $hrefs): array
     {
         return array_values(array_map(
-            static fn (mixed $href): string => is_string($href) ? basename($href) : '',
+            static fn (mixed $href): string => is_string($href) ? basename((string) parse_url($href, PHP_URL_PATH)) : '',
             $hrefs,
         ));
     }

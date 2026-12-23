@@ -1,0 +1,280 @@
+// The name of a page with its buttons (templates/_page_head.html.twig) and the name of a part of it
+// (templates/_part_head.html.twig). DESIGN.md "The Page Title Rule" and "The Plain Heading Rule". The sizes are in
+// _variables.scss ($title-size and its neighbours). The look of the buttons comes from the button family (.btn), here is
+// only how they stand.
+
+// Only a very long word is divided ("Benachrichtigungseinstellungen"), never "Ravensbur-ger"
+@mixin heading-hyphens {
+    hyphens: auto;
+    hyphenate-limit-chars: 18 8 8;
+    -webkit-hyphenate-limit-before: 8;
+    -webkit-hyphenate-limit-after: 8;
+}
+
+// ---- The page ----------------------------------------------------------------------------------------------------------
+
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.page-head-text {
+    flex: 1 1 100%;
+    min-width: 0;
+
+    @include media-breakpoint-up($title-wide-from) {
+        flex: 1 1 18rem;
+    }
+}
+
+.page-title {
+    margin: 0;
+    color: $gray-900;
+    font-size: $title-size;
+    font-weight: $font-weight-medium;
+    line-height: $title-line-height;
+    overflow-wrap: break-word;
+    @include heading-hyphens;
+    text-wrap: balance;
+
+    @include media-breakpoint-up($title-wide-from) {
+        font-size: $title-size-wide;
+    }
+}
+
+// BETA, New, Default (_label.html.twig): never on a line of its own without the last word of the name
+.page-title > .label-pill {
+    white-space: nowrap;
+}
+
+.page-head-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .125rem .375rem;
+    margin: .25rem 0 0;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.4;
+
+    a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: .15em;
+    }
+}
+
+// ---- Its buttons -------------------------------------------------------------------------------------------------------
+
+.page-head-buttons {
+    display: flex;
+    flex: 1 1 100%;
+    gap: .375rem;
+    min-width: 0;
+
+    @media (max-width: 359.98px) {
+        gap: .25rem;
+    }
+
+    @include media-breakpoint-up($title-wide-from) {
+        flex: 0 1 auto;
+        max-width: 100%;
+    }
+
+    .btn {
+        position: relative;
+        display: inline-flex;
+        // The first button gives way last (.page-head-fold)
+        flex: 0 1 auto;
+        min-width: 0;
+        gap: .375rem;
+        align-items: center;
+        justify-content: center;
+        // As high as the round one beside it, on every screen
+        min-height: var(--btn-circle, 44px);
+        --#{$prefix}btn-padding-y: .375rem;
+        white-space: nowrap;
+
+        // Three words side by side on a phone
+        @include media-breakpoint-down($title-wide-from) {
+            --#{$prefix}btn-padding-x: .75rem;
+            --#{$prefix}btn-font-size: #{$font-size-sm};
+        }
+
+        @media (max-width: 359.98px) {
+            --#{$prefix}btn-padding-x: .5rem;
+            --#{$prefix}btn-font-size: #{$font-size-ms};
+
+            gap: .25rem;
+        }
+
+        > i {
+            flex: none;
+            // Before the icon font arrives as well, so nothing folds or grows after the first paint
+            width: 1em;
+            // The gap is the button's; shared buttons bring their own .me-1
+            margin: 0 !important;
+            font-size: 1.125rem;
+            line-height: 1;
+        }
+    }
+
+    // 48 dp to touch in the Android app: the button family says it on the buttons alone, their places need it as well
+    html.platform-android & {
+        --btn-circle: 48px;
+    }
+
+    // One button alone has nothing to give up its place to: its words take a second line
+    > .btn:only-child {
+        white-space: normal;
+    }
+
+    // The narrowest phones: beside two others the first button is its words alone ("Veranstaltung hinzufügen")
+    @media (max-width: 359.98px) {
+        > .btn:first-child:nth-last-child(n + 3) > i {
+            display: none;
+        }
+    }
+
+    > .dropdown {
+        flex: none;
+    }
+
+    .btn-icon {
+        padding: 0;
+    }
+}
+
+.page-head-word {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.page-head-count {
+    color: $text-soft;
+    font-variant-numeric: tabular-nums;
+}
+
+.btn > .page-head-badge {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    transform: translate(-75%, -50%);
+    pointer-events: none;
+}
+
+// A button gives up its word when the row is too narrow, the last one first. No script measures anything, so nothing
+// jumps: the unseen twin and the empty "room" share the width that is left, the room gives way first and so is 0 wide
+// exactly when the button does not fit
+.page-head-fold {
+    position: relative;
+    display: flex;
+    flex: 0 10000 auto;
+    min-width: var(--btn-circle, 44px);
+
+    > .page-head-twin {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        visibility: hidden;
+
+        &::after {
+            content: attr(data-word);
+        }
+    }
+
+    &--last {
+        flex-shrink: 100000000;
+    }
+
+    // The round button stays beside the button before it, or beside the ⋯ when that follows
+    &:last-child {
+        flex-direction: row-reverse;
+    }
+}
+
+.page-head-room {
+    position: relative;
+    flex: 0 1000000 auto;
+    width: 1px;
+    container-type: inline-size;
+
+    > .btn {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: max-content;
+        height: 100%;
+    }
+
+    .page-head-fold:last-child > & > .btn {
+        right: auto;
+        left: 0;
+    }
+
+    @container (max-width: .5px) {
+        > .btn {
+            width: var(--btn-circle, 44px);
+            padding-inline: 0;
+        }
+
+        > .btn > span:not(.page-head-badge) {
+            @include visually-hidden;
+        }
+    }
+}
+
+// ---- A part of the page ------------------------------------------------------------------------------------------------
+
+.part-head {
+    display: flex;
+    gap: .5rem 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+}
+
+.part-head-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.part-title {
+    margin: 0;
+    color: $gray-900;
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
+    overflow-wrap: break-word;
+    @include heading-hyphens;
+}
+
+.part-head-note {
+    margin: .125rem 0 0;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.4;
+}
+
+.part-head-link {
+    position: relative;
+    flex: none;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+
+    // A finger needs 44 px, the line stays low
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -.75rem -.5rem;
+    }
+
+    &:hover {
+        text-decoration: underline;
+    }
+}

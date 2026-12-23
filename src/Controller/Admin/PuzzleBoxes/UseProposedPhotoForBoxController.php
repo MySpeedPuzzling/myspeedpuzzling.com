@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Admin\PuzzleBoxes;
 
 use SpeedPuzzling\Web\Message\ChangePuzzleBoxPicture;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\SubmittedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,6 +46,6 @@ final class UseProposedPhotoForBoxController extends AbstractController
             $problem ?? 'The box has this photo now. The puzzle keeps its picture: choose "Keep current" at the image below, or reject the request.',
         );
 
-        return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
     }
 }

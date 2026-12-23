@@ -19,6 +19,8 @@ readonly final class AddableSharedCollection
         public CollectionLook $look,
         public bool $hasPuzzle,
         public bool $addedByViewer,
+        // Shown in place of the owner (SharedCollectionOverview::$organizationName)
+        public null|string $organizationName = null,
     ) {
     }
 }

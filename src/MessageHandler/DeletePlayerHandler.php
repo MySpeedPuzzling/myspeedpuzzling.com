@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Badge;
 use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
+use SpeedPuzzling\Web\Entity\CollectionLibrarian;
 use SpeedPuzzling\Web\Entity\CollectionViewer;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -205,6 +206,7 @@ final class DeletePlayerHandler
         $this->deleteUserBlocks($playerId);
         $this->deletePrivateProfileViewers($playerId);
         $this->deleteCollectionViewers($playerId);
+        $this->deleteCollectionLibrarians($playerId);
         $this->deleteGalleries($playerId);
         $this->deleteFromEventCollections($playerId);
         $storedFiles = [...$storedFiles, ...$this->deleteCommunityEventPhotos($playerId)];
@@ -627,6 +629,17 @@ final class DeletePlayerHandler
     {
         $this->entityManager->createQuery(
             'DELETE FROM ' . CollectionViewer::class . ' cv WHERE cv.owner = :p OR cv.viewer = :p',
+        )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * The organizations' collections they look after (docs/features/collections/organization-collections.md O23) - the
+     * collection stays. Deleted here although the foreign key cascades, like the collection viewers above.
+     */
+    private function deleteCollectionLibrarians(string $playerId): void
+    {
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . CollectionLibrarian::class . ' cl WHERE cl.player = :p',
         )->setParameter('p', $playerId)->execute();
     }
 

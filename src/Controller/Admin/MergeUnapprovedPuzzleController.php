@@ -87,7 +87,7 @@ final class MergeUnapprovedPuzzleController extends AbstractController
             || $this->puzzleExists($targetPuzzleId) === false
             || $this->isPuzzleKeptSecret->byId($targetPuzzleId)
         ) {
-            $this->addFlash('error', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));
+            $this->addFlash('danger', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));
 
             return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId]);
         }
@@ -107,7 +107,7 @@ final class MergeUnapprovedPuzzleController extends AbstractController
             ));
         } catch (PuzzleIsStillSecret | PuzzleNotFound) {
             // Became secret meanwhile (either side) - answered like an unknown target
-            $this->addFlash('error', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));
+            $this->addFlash('danger', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));
 
             return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId]);
         }

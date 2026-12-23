@@ -543,6 +543,12 @@ function createCustomIndexes(): void
         $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $replaced));
     }
 
+    // The collection an organization's loan and its hand-overs went out of (Version20261223025238): NULL on every player's loan
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_fk_collection ON lent_puzzle (collection_id) WHERE collection_id IS NOT NULL');
+    $pdo->exec('DROP INDEX IF EXISTS idx_fcc55859514956fd');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_transfer_fk_collection ON lent_puzzle_transfer (collection_id) WHERE collection_id IS NOT NULL');
+    $pdo->exec('DROP INDEX IF EXISTS idx_cab390b0514956fd');
+
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");
 
@@ -561,7 +567,7 @@ function createCustomIndexes(): void
     // At most one photo wall per player (docs/features/galleries.md §2.2, Version20261207180810)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_gallery_one_photo_wall ON gallery (owner_id) WHERE source = 'photo_wall'");
 
-    foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a'] as $notCreated) {
+    foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a', 'idx_1b9f4c16514956fd'] as $notCreated) {
         $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $notCreated));
     }
 

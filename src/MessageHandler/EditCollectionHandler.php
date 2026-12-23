@@ -30,13 +30,23 @@ readonly final class EditCollectionHandler
     {
         $collection = $this->collectionRepository->get($message->collectionId);
 
-        // The holder - or of an organization's collection its team (organization-collections.md O5)
-        if ($this->collectionAccess->managesNow($collection, $message->playerId) === false) {
+        // The holder - or of an organization's collection its team (organization-collections.md O5); its librarian edits the
+        // name, the description and the look, never who can see it or what it is (O23)
+        $manages = $this->collectionAccess->managesNow($collection, $message->playerId);
+
+        if ($manages === false && $this->collectionAccess->isLibrarianNow($collection, $message->playerId) === false) {
             throw new CollectionNotFound();
         }
 
         $collection->changeName($message->name);
         $collection->changeDescription($message->description);
+
+        if ($manages === false) {
+            $collection->changeLook($message->icon, $message->color);
+
+            return;
+        }
+
         $collection->changeVisibility($message->visibility);
         if ($collection->type !== $message->type) {
             $wasToDo = $collection->type->finishesWhenSolved();

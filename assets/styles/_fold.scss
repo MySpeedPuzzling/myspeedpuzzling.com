@@ -7,11 +7,7 @@ $fold-column: 720px;
 .fold-list {
   border-top: 1px solid $gray-300;
 
-  @include list-edge-to-edge('> .fold');
-
-  @media (max-width: 575.98px) {
-    --list-edge-room: #{$fold-side};
-  }
+  @include list-edge-to-edge('> .fold', $room: $fold-side);
 }
 
 .fold {

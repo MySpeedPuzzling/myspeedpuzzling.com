@@ -268,9 +268,7 @@
 
 // The guide's text stands further in than a page's own (a container in the container), and so do its questions
 .moderator-guide .fold-list {
-    @media (max-width: 575.98px) {
-        --list-edge-room: calc(1rem + #{$grid-gutter-width * .5});
-    }
+    @include list-edge-room(calc(1rem + #{$grid-gutter-width * .5}));
 }
 
 // A situation (_fold.html.twig) ends with what to do

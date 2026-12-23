@@ -124,7 +124,7 @@ final class GuestRegistrationController extends AbstractController
             'competition_url' => $competitionUrl,
             'registration' => $registration,
             'choice' => $registration->choice,
-            'ticked' => self::ids($request, 'rounds'),
+            'ticked' => $request->isMethod('POST') ? self::ids($request, 'rounds') : $registration->choice?->tickedFirst() ?? [],
             'division_id' => $request->request->getString('division'),
             'values' => [
                 'name' => $request->request->getString('name'),

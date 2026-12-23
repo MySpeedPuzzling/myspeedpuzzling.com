@@ -44,8 +44,9 @@ const server = { saved: [], status: 303, down: false, answered: null };
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     const to = new URL(String(url.url ?? url));
     const html = { 'Content-Type': 'text/html; charset=utf-8' };
-    // Every timer of the page runs before an answer comes, as in a browser
-    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    // The answer comes in a later task, as over a network: what the page does right after sending (the tab closing) happens
+    // while the form is on its way
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
 
     if ((options.method ?? 'GET').toUpperCase() !== 'POST') {
         server.answered = 'Elsewhere';
@@ -81,15 +82,60 @@ window.confirm = (question) => {
 };
 
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-// Long enough for a request that should not be there to be seen; a page that was answered is waited for until Turbo shows
-// it, however busy the machine is
-const settle = async () => {
-    await pause(60);
 
-    for (let waited = 0; server.answered !== null && document.title !== server.answered && waited < 5000; waited += 10) {
-        await pause(10);
+// What Turbo has still to do, from what it says on the document - never from how long it has taken (a 60 ms pause read a
+// save that a busy CI runner had not sent yet as "nothing sent", 2026-12-22). Turbo starts a request within the submit or
+// the click itself (turbo:before-fetch-request is dispatched synchronously), so right after the action it is known whether
+// anything is on its way, and each way ends with an event of its own.
+const pending = [];
+let changed = () => {};
+const heard = (name) => {
+    const at = pending.indexOf(name);
+
+    if (at !== -1) {
+        pending.splice(at, 1);
+        changed();
     }
-    await pause(5);
+};
+document.addEventListener('turbo:before-fetch-request', (event) => {
+    // A save ends with turbo:submit-end (and what it brings, below), a link's visit when its page is shown
+    pending.push(event.target instanceof window.HTMLFormElement ? 'turbo:submit-end' : 'turbo:load');
+});
+document.addEventListener('turbo:submit-end', (event) => {
+    if (event.detail.success) {
+        // The page the save was redirected to: a visit with the answer Turbo already has
+        pending.push('turbo:load');
+    } else if (event.detail.fetchResponse) {
+        // A refused form, shown again without a visit
+        pending.push('turbo:render');
+    }
+    heard('turbo:submit-end');
+});
+document.addEventListener('turbo:render', () => heard('turbo:render'));
+document.addEventListener('turbo:load', () => heard('turbo:load'));
+
+// Until everything the last action set going has ended, however busy the machine is; the watchdog only ends a run in which
+// Turbo never finishes (that scenario fails with what is missing)
+const settle = async () => {
+    await pause(0);
+
+    if (pending.length > 0) {
+        await new Promise((resolve, reject) => {
+            const watchdog = setTimeout(() => {
+                changed = () => {};
+                reject(new Error(`Turbo never ended: ${pending.splice(0).join(', ')}`));
+            }, 10000);
+            changed = () => {
+                if (pending.length === 0) {
+                    clearTimeout(watchdog);
+                    changed = () => {};
+                    resolve();
+                }
+            };
+        });
+    }
+    // What listens to the same last event
+    await pause(0);
 };
 const $ = (id) => document.getElementById(id);
 const save = async (id) => {
@@ -115,7 +161,7 @@ async function open(...typed) {
         return [id, new LeaveGuard(form, () => form.isConnected && typed.includes(id), `leave ${id}?`, window, `lose ${id}?`)];
     }));
     asked.length = 0;
-    await pause(5);
+    await pause(0);
 }
 
 const visit = async () => {

@@ -87,6 +87,12 @@ readonly final class EventRegistration
         return $this->playerStatus === RegistrationStatus::Paid || $this->choice?->hasPaid() === true;
     }
 
+    /** Paid for the event where payments are of rounds: it counts for the next round they get (RoundRegistrations) */
+    public function isPaidAhead(): bool
+    {
+        return $this->choice !== null && $this->playerStatus === RegistrationStatus::Paid;
+    }
+
     /**
      * Width of the "spots taken" bar, 0-100.
      */

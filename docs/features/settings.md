@@ -12,7 +12,7 @@ developer tokens and the deletion of the account - about nine phone screens with
 | Privacy | `settings_privacy` | private profile and who still sees you, messages, blocked players, photos of results, your questions and tips | at once |
 | Features | `settings_features` | streak, rating and skill, XP, achievements, karma, predictions · applause, comments | at once |
 | Notifications | `push_notification_settings` | `docs/features/notifications.md` "Settings" | at once |
-| Sign-in and security | `settings_security` | e-mail, password, Google / Apple / …, connected apps (`settings_connected_apps`), recent activity | own pages |
+| Sign-in and security | `settings_security` | e-mail, password, two-factor sign-in (`settings_two_factor`), Google / Apple / …, connected apps (`settings_connected_apps`), recent activity | own pages |
 | My fields | `my_fields` | `docs/features/custom-fields.md` | per field |
 | For developers | `settings_developers` | API policy, tokens, applications, usage | own forms |
 | Delete account | `settings_delete_account` | export, the e-mailed link | e-mail |

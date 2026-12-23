@@ -14,6 +14,8 @@
         </div>
     </div>
 
+    {% if box_asks_for_next %}{{ include('puzzle_box/_add_next.html.twig', {puzzle_id: tracked_puzzle.puzzleId}, with_context = false) }}{% endif %}
+
     <div class="recap-actions my-4">
         <div class="btn-group btn-group">
             <a rel="nofollow" href="{{ path('puzzle_add') }}" class="btn btn-accent pe-2"><i class="ci-add"></i> {{ 'added_tracking_recap.add_another'|trans }}</a>

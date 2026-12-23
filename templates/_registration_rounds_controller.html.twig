@@ -1,0 +1,12 @@
+{# The attributes of a form of round_choice_controller.js (next to its data-controller and data-action). Variable: paid_ahead
+   (their payment waits for a round: giving back everything ends it). #}
+data-round-choice-paid-ahead-value="{{ paid_ahead ? 'true' : 'false' }}"
+data-round-choice-texts-value="{{ {
+    places: browser_translation('round_registration.page.add_places'),
+    waitlists: browser_translation('round_registration.page.add_waitlists'),
+    rounds: browser_translation('round_registration.page.rounds'),
+    giveUp: 'round_registration.page.give_up'|trans,
+    sameTime: 'round_registration.page.same_time'|trans,
+    paidRounds: 'round_registration.page.release_paid_rounds'|trans,
+    paidAhead: 'round_registration.page.release_paid_event'|trans,
+}|json_encode }}"

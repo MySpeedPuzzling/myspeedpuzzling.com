@@ -42,7 +42,7 @@ import {
     setPlace,
 } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
-import { allowedActions, byRound, inRound, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
+import { allowedActions, byRound, inRound, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import { formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
@@ -718,7 +718,11 @@ export class PersonEditor {
             return `<li class="mb-2"><p class="mb-1">${escapeHtml(round)} <span class="sheet-reg sheet-reg-${escapeHtml(status)}">${escapeHtml(label)}</span></p><div class="sheet-person-actions">${actions}</div></li>`;
         }).join('');
 
+        // Paid for the event before they had a round: the record, and the way to take it back
+        const ahead = !paidAhead(person) ? '' : `<p class="mb-1 small">${escapeHtml(this.say('paid_ahead'))}</p><div class="sheet-person-actions mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-registration="unmarkPaid" data-focus-key="reg-event-unmarkPaid" title="${escapeHtml(this.say('reg_unmarkPaid_help'))}">${escapeHtml(this.say('reg_unmarkPaid'))}</button></div>`;
+
         return `<h3 class="form-label">${escapeHtml(this.say('col_registration'))}</h3>
+            ${ahead}
             ${lines === '' ? `<p class="mb-1 small text-body-secondary">${escapeHtml(this.say('registration_no_round'))}</p>` : `<ul class="list-unstyled mb-1">${lines}</ul>`}
             ${this.markerHtml(`person:${person.id}:registration`)}`;
     }

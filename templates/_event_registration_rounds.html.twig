@@ -5,21 +5,7 @@
     - competition_id, attendance (EventAttendance), registration (EventRegistration), choice (RoundChoice)
 #}
 {% if registration.isRegistered %}
-    {% if choice.mine is empty %}
-        <p class="small mb-2" data-round-choice-state="none">{{ 'round_registration.card.no_round_yet'|trans }}</p>
-    {% else %}
-        <p class="small fw-semibold mb-1">{{ 'round_registration.card.your_rounds'|trans }}</p>
-        {{ include('_registration_my_rounds.html.twig', {choice: choice}, with_context: false) }}
-        {% if choice.owes and registration.paymentInstructions %}
-            <div class="border rounded p-2 small mb-2" data-registration-payment-instructions>
-                <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
-                {{ registration.paymentInstructions|nl2br }}
-            </div>
-        {% endif %}
-        {% if choice.owes and (registration.entryFeeText or registration.paymentInstructions) %}
-            <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
-        {% endif %}
-    {% endif %}
+    {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: registration.isPaidAhead}, with_context: false) }}
 
     {% if choice.canChange(registration.isOpen) %}
         <a href="{{ path('choose_registration_rounds', {competitionId: competition_id}) }}" class="btn btn-sm {{ choice.mine is empty ? 'btn-primary' : 'btn-outline-primary' }} me-1 mb-1" data-registration-action>{{ (choice.mine is empty ? 'round_registration.card.choose' : 'round_registration.card.change')|trans }}</a>
@@ -27,11 +13,11 @@
     {% if attendance.canChangeParticipant %}
         <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary me-1 mb-1">{{ 'round_registration.card.change_name'|trans }}</a>
     {% endif %}
-    {% set leave_kind = not registration.playerSelfJoined ? 'listed' : (choice.hasPaid ? 'paid' : (registration.isWaitlisted ? 'waitlisted' : 'reserved')) %}
+    {% set leave_kind = not registration.playerSelfJoined ? 'listed' : (registration.isPaid ? 'paid' : (registration.isWaitlisted ? 'waitlisted' : 'reserved')) %}
     <details class="d-inline-block align-top" data-registration-leave="{{ leave_kind }}">
         <summary class="btn btn-sm btn-outline-danger mb-1">{{ (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : (leave_kind == 'listed' ? 'competition.join.leave' : 'competition_registration.card.cancel'))|trans }}</summary>
         <div class="border border-danger-subtle rounded p-2 mt-2 small">
-            <p class="mb-2">{{ 'round_registration.card.leave_all'|trans }} {{ ('competition_registration.card.leave_confirm.' ~ leave_kind)|trans }}</p>
+            <p class="mb-2">{{ ('round_registration.card.leave.' ~ (leave_kind == 'listed' and registration.isPaid ? 'listed_paid' : leave_kind))|trans }}</p>
             <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
                 <button type="submit" class="btn btn-sm btn-danger">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>

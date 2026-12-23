@@ -12,11 +12,11 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
 - PHP commands (migrations, console, composer, tests) ALWAYS run in the container: `docker compose exec web …`
 - JavaScript commands ALWAYS run in the container: `docker compose exec js-watch …`
 - **In a git worktree** (`.claude/worktrees/*`, any checkout that is not the main one) run every PHP command through
-  `bin/worktree` instead - `bin/worktree checks` (all gates), `phpstan`, `test`, `phpunit <file>`, `cs-fix`, `console …`,
-  `run …`, `status`, `cleanup`. Never improvise a `docker run`: the script caps CPU/memory, queues heavy jobs in
-  host-wide slots (many sessions share one Docker VM), seeds the PHPStan result cache, shares `vendor/` and gives the
-  worktree its own test database (`docs/worktrees.md`). In the main checkout it refuses - use `docker compose exec web`.
-- **Removing a worktree:** `bin/worktree cleanup` inside it first (drops its test databases, Xcode DerivedData and own
+  `bin/worktree` instead - `checks` (all gates), `phpstan`, `test`, `phpunit <file>`, `cs-fix`, `console …`, `run …`,
+  `serve` (web server for a browser, FrankenPHP), `status`, `cleanup`. Never improvise a `docker run` or `php -S`: the
+  script caps CPU/memory, queues heavy jobs (many sessions share one Docker VM), seeds the PHPStan cache, shares
+  `vendor/`, gives the worktree its own test database (`docs/worktrees.md`). Main checkout: `docker compose exec web`.
+- **Removing a worktree:** `bin/worktree cleanup` inside it first (its web server, test databases, DerivedData, own
   devices), then `git worktree remove <path>` (no `--force`). Older worktree: run
   `/Users/janmikes/www/speedpuzzling.cz/bin/worktree cleanup` from inside it.
 - **Mobile devices:** use the shared ones (iOS `msp-iphone`, Xcode's standard devices; Android `msp_pixel`, `msp_play`).

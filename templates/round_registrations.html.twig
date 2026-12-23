@@ -11,8 +11,8 @@
 ] %}
 {% set page_title = round.name %}
 
-{% macro action(competition, round, person, action, label, csrf_id, class, confirm = null) %}
-    <form method="post" action="{{ path('manage_round_registration', {competitionId: competition.id, roundId: round.id}) }}"{% if confirm %} data-mng-confirm="{{ confirm }}"{% endif %}>
+{% macro action(competition, round, person, action, label, csrf_id, class, confirm = null, confirm_text = null) %}
+    <form method="post" action="{{ path('manage_round_registration', {competitionId: competition.id, roundId: round.id}) }}"{% if confirm %} data-mng-confirm="{{ confirm }}" data-mng-confirm-yes="{{ label }}"{% if confirm_text %} data-mng-confirm-text="{{ confirm_text }}"{% endif %}{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
         <input type="hidden" name="participant" value="{{ person.participantId }}">
         <input type="hidden" name="action" value="{{ action }}">
@@ -27,7 +27,7 @@
     <div class="mng-section" data-controller="organizer-confirm">
         {% embed 'organizer/_section_head.html.twig' with {
             title: round.name,
-            help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'competition_registration.card.spots_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity})]|filter(fact => fact)|join(' · '),
+            help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity})]|filter(fact => fact)|join(' · '),
         } %}
             {% block actions %}{% if not competition.isOnline %}<a href="{{ path('competition_check_in', {competitionId: competition.id, round: round.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}</a>{% endif %}{% endblock %}
         {% endembed %}
@@ -41,13 +41,18 @@
                 <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ (round.hasPlaceToGive ? 'round_registration.manage.waiting_free' : 'round_registration.manage.waiting_full')|trans }}</p></div></div>
                 <ul class="mng-list">
                     {% for person in waiting %}
+                        {# Asked only when somebody is passed or the round gets fuller than it is meant to be #}
+                        {% set is_full = not round.hasPlaceToGive %}
+                        {% set ask = is_full and not loop.first ? 'give_over_first' : (is_full ? 'give_over' : (not loop.first ? 'give_first' : null)) %}
                         <li class="mng-row" data-round-person="{{ person.participantId }}">
                             <div class="mng-row-main">
                                 <div class="mng-row-title">{{ person.waitlistPosition }}. {{ person.name }}{% if person.country %} <small class="fi fi-{{ person.country.name }}"></small>{% endif %}</div>
                                 {% if person.division %}<ul class="mng-facts mng-facts--small"><li>{{ person.division }}</li></ul>{% endif %}
                             </div>
                             <div class="mng-row-work"><div></div><div class="mng-row-actions">
-                                {{ rr.action(competition, round, person, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and round.hasPlaceToGive ? 'btn-primary' : 'btn-outline-secondary')) }}
+                                {{ rr.action(competition, round, person, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and round.hasPlaceToGive ? 'btn-primary' : 'btn-outline-secondary'),
+                                    ask ? 'round_registration.manage.give_question'|trans({'%name%': person.name}) : null,
+                                    ask ? ('round_registration.manage.' ~ ask)|trans({'%name%': person.name, '%first%': waiting|first.name, '%taken%': round.taken, '%capacity%': round.capacity}) : null) }}
                             </div></div>
                         </li>
                     {% endfor %}
@@ -57,7 +62,7 @@
 
         {% if placed is not empty %}
             <div class="mng-card mng-card--list" data-round-placed>
-                <div class="mng-card-head"><h3 class="mng-card-title">{{ 'round_registration.manage.placed'|trans({'%count%': placed|length}) }}</h3></div>
+                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.placed'|trans({'%count%': placed|length}) }}</h3>{% if placed|filter(person => not person.isPaid) is not empty %}<p class="mng-card-sub mb-0">{{ 'round_registration.manage.mark_paid_email'|trans({'%button%': 'competition_registration.manage.mark_paid'|trans}) }}</p>{% endif %}</div></div>
                 <ul class="mng-list">
                     {% for person in placed %}
                         <li class="mng-row" data-round-person="{{ person.participantId }}">

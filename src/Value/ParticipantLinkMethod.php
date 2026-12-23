@@ -29,6 +29,10 @@ enum ParticipantLinkMethod: string
     case JoinLink = 'join_link';
     // The player accepted a co-puzzler pick of somebody who joined through the join link (join-link.md D5)
     case JoinInvite = 'join_invite';
+    // Signed in at the online venue, the player said "Yes, I'm …" to a free name of the list matching their profile name
+    // (VenueDoorSignedIn::PickOrJoin, venue.md §3). A picked name like `claim` - nobody's proof: the check-in confirms
+    // their personal link, which is what recognises them at the next check-in
+    case VenueMatch = 'venue_match';
 
     /**
      * Somebody or something besides the player says who they are: the organiser, a personal link, or the row is the
@@ -38,7 +42,7 @@ enum ParticipantLinkMethod: string
     public function isConfirmed(): bool
     {
         return match ($this) {
-            self::Claim => false,
+            self::Claim, self::VenueMatch => false,
             self::SelfJoin, self::ClaimApproved, self::ClaimLink, self::OnlineLink, self::Organiser, self::Import, self::JoinLink, self::JoinInvite => true,
         };
     }
@@ -49,7 +53,7 @@ enum ParticipantLinkMethod: string
     public function isThePlayersOwn(): bool
     {
         return match ($this) {
-            self::SelfJoin, self::Claim, self::ClaimApproved, self::ClaimLink, self::OnlineLink, self::JoinLink, self::JoinInvite => true,
+            self::SelfJoin, self::Claim, self::ClaimApproved, self::ClaimLink, self::OnlineLink, self::JoinLink, self::JoinInvite, self::VenueMatch => true,
             self::Organiser, self::Import => false,
         };
     }

@@ -269,6 +269,19 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         self::assertSame('organiser', $this->link('Amber Owls Two')['via']);
     }
 
+    public function testANamePickedAtTheOnlineVenueDoorIsAPickedNameToo(): void
+    {
+        // "Is this you?" at the online venue (venue_match): their profile name picked it, like a claim
+        $this->pick('Amber Owls One', self::PLAYER, 'venue_match');
+        $this->pick('Birch Street One', self::OTHER, null);
+        $picked = $this->participant('Amber Owls One');
+        $earlier = $this->participant('Birch Street One');
+
+        $people = self::getContainer()->get(GetParticipantsToConfirm::class)->byIds([$picked, $earlier]);
+        self::assertTrue($people[$picked]->picked);
+        self::assertFalse($people[$earlier]->picked);
+    }
+
     private function pick(string $name, null|string $playerId, null|string $via = 'claim'): void
     {
         self::assertSame(1, $this->database->executeStatement(

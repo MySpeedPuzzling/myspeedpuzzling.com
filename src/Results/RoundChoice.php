@@ -87,10 +87,40 @@ readonly final class RoundChoice
         return array_any($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid());
     }
 
-    /** A place somebody still has to pay for */
-    public function owes(): bool
+    /**
+     * @return list<string> the rounds with a place of theirs that is not paid
+     */
+    public function owedRoundNames(): array
     {
-        return array_any($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $registrant->isPaid() === false);
+        return array_values(array_map(
+            fn (RoundRegistrant $registrant): string => $this->rounds[$registrant->roundId]->name,
+            array_filter($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $registrant->isPaid() === false),
+        ));
+    }
+
+    /**
+     * "Not on the list?": what they chose themselves on the name they let go of, still ahead - it goes with the name unless
+     * they choose it again
+     *
+     * @return array<string, RoundRegistrant> round id => their place or wait
+     */
+    public function ownChoices(): array
+    {
+        return array_filter($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->registeredAt !== null
+            && $registrant->isCancellable()
+            && $this->rounds[$registrant->roundId]->isAhead);
+    }
+
+    /**
+     * What is ticked when the page opens: the viewer's rounds, else the only round there is to choose
+     *
+     * @return list<string>
+     */
+    public function tickedFirst(): array
+    {
+        $offered = array_keys(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered()));
+
+        return $this->mine === [] && count($offered) === 1 ? $offered : array_keys($this->mine);
     }
 
     /** Something to choose or to give back */

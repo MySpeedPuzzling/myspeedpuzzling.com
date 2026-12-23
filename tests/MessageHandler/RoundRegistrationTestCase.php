@@ -10,6 +10,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRegistration;
+use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
@@ -39,6 +42,10 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
     protected const string FIRST = CompetitionRoundFixture::ROUND_CZECH_FINAL;
     protected const string SECOND = '018d0005-0000-0000-0000-0000000000a2';
     protected const string OVER = '018d0005-0000-0000-0000-0000000000a3';
+    protected const string LISTED = '018d0005-0000-0000-0000-0000000000b1';
+    protected const string REGULAR = PlayerFixture::PLAYER_REGULAR;
+    protected const string ADMIN = PlayerFixture::PLAYER_ADMIN;
+    protected const string FAVORITES = PlayerFixture::PLAYER_WITH_FAVORITES;
 
     protected MessageBusInterface $messageBus;
     protected Connection $database;
@@ -189,5 +196,22 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
     protected function now(): DateTimeImmutable
     {
         return self::getContainer()->get(ClockInterface::class)->now();
+    }
+
+    protected function listed(string $name, string $roundId = '', string $anotherRoundId = '', null|string $player = null): void
+    {
+        $this->database->insert('competition_participant', ['id' => self::LISTED, 'competition_id' => self::EVENT, 'name' => $name, 'source' => 'imported', 'player_id' => $player, 'connected_at' => $player !== null ? $this->now()->format('Y-m-d H:i:s') : null]);
+
+        foreach (array_filter([$roundId, $anotherRoundId]) as $id) {
+            $this->database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => self::LISTED, 'round_id' => $id]);
+        }
+    }
+
+    protected function sheetRow(string $participantId): ParticipantsSheetRegistration
+    {
+        $row = self::getContainer()->get(GetParticipantsSheetState::class)->person(self::EVENT, $participantId, null);
+        self::assertNotNull($row->registration);
+
+        return $row->registration;
     }
 }

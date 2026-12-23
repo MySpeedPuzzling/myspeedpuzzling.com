@@ -36,6 +36,7 @@ export default class extends Controller {
         forbiddenMessage: String,
         connectionLostMessage: String,
         restoredMessage: String,
+        suggestedMessage: String,
         createFailedMessage: String,
         photoUnreadableMessage: { type: String, default: 'This photo could not be read from your device. Please pick it again.' },
         storageKey: String,
@@ -333,6 +334,11 @@ export default class extends Controller {
                 this.forgetPhoto(ean);
                 this.scannerFeedback('found');
                 this.highlightRow(rowKey);
+                break;
+            case 'suggested':
+                this.scannerFeedback('found');
+                this.highlightRow(rowKey);
+                this.toast(this.suggestedMessageValue, 'success', 3500);
                 break;
             case 'duplicate':
                 this.pulse(rowKey ? document.getElementById('multiscan-row-' + rowKey) : null);
@@ -825,7 +831,11 @@ export default class extends Controller {
         try {
             const doneKeys = this.component.getData('doneKeys') || [];
             const allRows = this.component.getData('rows') || [];
-            const rows = allRows.map((row) => ({ ean: row.ean, puzzleId: row.puzzleId, done: doneKeys.includes(row.key) }));
+            const rows = allRows.map((row) => ({ ean: row.ean, puzzleId: row.puzzleId, done: doneKeys.includes(row.key),
+                // A scanned box: which one, and whether this puzzle was unticked in it
+                ...(row.boxId ? { box: row.boxId, leftOut: row.state === 'left_out' } : {}),
+                // What the code can still bring in - without what was taken out
+                ...(row.puzzleId ? { offers: [...(row.candidateIds || []), ...(row.boxIds || [])] } : {}) }));
 
             // The older per-tab copy is never read again once this one is written
             const legacy = this.legacyStorage();

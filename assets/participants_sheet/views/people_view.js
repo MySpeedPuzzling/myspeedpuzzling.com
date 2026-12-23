@@ -77,6 +77,7 @@ import {
 import {
     allowedActions,
     bulkRegistrationPlan,
+    byRound,
     inRound,
     firstInLine,
     matchesRegistrationFilter,
@@ -150,7 +151,7 @@ export const FILTERS = [
 export const HIDDEN_WHEN_EMPTY = ['joined', 'multi_solo', 'duplicates', 'removed', 'checked_in', 'asks', 'linked_themselves', 'suggestions'];
 
 /** The link methods that are the player's own act (ParticipantLinkMethod::isThePlayersOwn()) - "Linked by themselves". */
-export const LINKED_BY_THEMSELVES = ['self_join', 'claim', 'claim_approved', 'claim_link', 'online_link', 'join_link', 'join_invite'];
+export const LINKED_BY_THEMSELVES = ['self_join', 'claim', 'claim_approved', 'claim_link', 'online_link', 'join_link', 'join_invite', 'venue_match'];
 
 /**
  * The columns of the Columns menu (D10): `rounds` = every round column; `name` is always shown. Registration columns
@@ -328,14 +329,26 @@ export function matchesRoundFilter(model, person, roundFilter) {
     return (model.placeValue(person.id, parsed.roundId) !== 'out') === parsed.inRound;
 }
 
+/**
+ * Under the filter chosen and the round select. "Waitlist" is the round's whole waitlist where people choose their rounds:
+ * whoever waits for a round is not in it, so the select's own words would leave the chip at 0 beside "3 waiting".
+ */
+function matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter) {
+    const round = filter === 'waitlist' && byRound(person) && parseRoundFilter(roundFilter) !== null
+        ? roundFilter.replace(/^(in|out):/, 'wait:')
+        : roundFilter;
+
+    return matchesFilter(model, registrationOf(person, roundFilter), filter, duplicateKeys) && matchesRoundFilter(model, person, round);
+}
+
 /** Counts per filter key (search and the round select applied). */
 export function filterCounts(model, filters, query = '', roundFilter = '') {
     const duplicateKeys = new Set(model.duplicateNames().keys());
-    const people = model.people({ includeRemoved: true }).filter((person) => matchesSearch(person, query) && matchesRoundFilter(model, person, roundFilter));
+    const people = model.people({ includeRemoved: true }).filter((person) => matchesSearch(person, query));
     const counts = {};
 
     for (const { key } of filters) {
-        counts[key] = people.filter((person) => matchesFilter(model, registrationOf(person, roundFilter), key, duplicateKeys)).length;
+        counts[key] = people.filter((person) => matchesFilterInRound(model, person, key, duplicateKeys, roundFilter)).length;
     }
 
     return counts;
@@ -347,7 +360,7 @@ export function visiblePeople(model, filter, query = '', held = null, roundFilte
 
     return model.people({ includeRemoved: true })
         .filter((person) => (held?.has(person.id) ?? false)
-            || (matchesFilter(model, registrationOf(person, roundFilter), filter, duplicateKeys) && matchesSearch(person, query) && matchesRoundFilter(model, person, roundFilter)))
+            || (matchesSearch(person, query) && matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter)))
         .map((person) => person.id);
 }
 
@@ -1077,7 +1090,7 @@ export class PeopleView {
             return;
         }
 
-        const html = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params));
+        const html = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter);
         replaceKeepingFocus(this.registrationElement, html, () => this.grid?.fitHeight());
     }
 
@@ -1531,8 +1544,17 @@ export class PeopleView {
             content = this.teamCell(person, round);
         }
 
-        // "No round yet": said once, in the first round column of somebody in no round at all
-        if (!content.marker && person.removedAt === null && this.model.rounds()[0]?.id === roundId && this.model.placesOf(person.id).size === 0) {
+        // Waits for this round: their number, and what a tick does
+        const wait = person.removedAt === null && byRound(person) && this.model.placeValue(person.id, roundId) === 'out'
+            ? person.registration.rounds.find((registration) => registration.round === roundId && registration.status === 'waitlisted')
+            : undefined;
+
+        if (!content.marker && wait !== undefined) {
+            return { ...content, marker: { state: 'queue', text: `#${wait.waitlistPosition}`, title: this.say('round_wait_title') } };
+        }
+
+        // "No round yet": said once, in the first round column of somebody in no round at all, and waiting for none
+        if (!content.marker && !(byRound(person) && person.registration.rounds.length > 0) && person.removedAt === null && this.model.rounds()[0]?.id === roundId && this.model.placesOf(person.id).size === 0) {
             content = { ...content, marker: { state: 'info', text: this.say('no_round_yet'), title: this.say('no_round_yet_title') } };
         }
 
@@ -1546,7 +1568,8 @@ export class PeopleView {
             badges.push(`<span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>`);
         }
 
-        if (person.registration?.status === 'waitlisted') {
+        // Of the selected round where people choose their rounds, as the cards of the phone (people_list_view.js)
+        if (registrationStatus(this.reg(person)) === 'waitlisted') {
             badges.push(`<span class="sheet-badge sheet-badge-waitlist">${escapeHtml(this.t('people_badge_waitlisted'))}</span>`);
         }
 
@@ -3865,6 +3888,8 @@ export function linkedViaText(linkedVia, t) {
     switch (linkedVia) {
         case 'self_join':
         case 'claim':
+        // Said "Yes, I'm …" at the online venue's door (venue.md §3)
+        case 'venue_match':
             return t('people_linked_by_themselves');
         case 'claim_approved':
             return t('people_linked_approved');
@@ -3927,8 +3952,14 @@ export function formatDate(value, locale, withTime) {
  * "Spots taken 180 / 200 · Waitlist 12 · Paid 150 · Checked in 20" and "A spot is free - Robin Example is first on the
  * waitlist · Give a spot".
  */
-export function registrationSummaryHtml(model, competition, say, sayCount) {
+export function registrationSummaryHtml(model, competition, say, sayCount, roundFilter = '') {
     const people = model.people();
+    const round = competition.registrationByRound === true ? model.round(parseRoundFilter(roundFilter)?.roundId ?? null) : null;
+
+    if (round !== null) {
+        return roundSummaryHtml(model, round, say);
+    }
+
     const counts = registrationCounts(people, competition.capacity ?? null);
     const items = [
         counts.capacity !== null
@@ -3954,6 +3985,20 @@ export function registrationSummaryHtml(model, competition, say, sayCount) {
     }
 
     return `<p class="sheet-counters${counts.over ? ' is-over' : ''}" tabindex="-1" data-counters>${items.map((item) => `<span>${escapeHtml(item)}</span>`).join('<span aria-hidden="true"> · </span>')}${counts.over ? ` <span class="sheet-counters-over"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ${escapeHtml(say('counter_over'))}</span>` : ''}</p>${hint}`;
+}
+
+/** With a round selected where people choose their rounds: "Opening night: 4 / 4 places · 3 waiting · 2 paid". */
+function roundSummaryHtml(model, round, say) {
+    const counts = registrationCounts(model.people().map((person) => inRound(person, round.id)), round.registrationCapacity ?? null);
+    const items = [
+        counts.capacity !== null
+            ? say('counter_round_capacity', { round: round.name, taken: counts.taken, capacity: counts.capacity })
+            : say('counter_round', { round: round.name, taken: counts.taken }),
+        say('counter_waiting', { count: counts.waitlisted }),
+        say('counter_round_paid', { count: counts.paid }),
+    ];
+
+    return `<p class="sheet-counters${counts.over ? ' is-over' : ''}" tabindex="-1" data-counters data-counters-round="${escapeHtml(round.id)}">${items.map((item) => `<span>${escapeHtml(item)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>`;
 }
 
 /**

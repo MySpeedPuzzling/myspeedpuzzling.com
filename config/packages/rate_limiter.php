@@ -227,9 +227,9 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
-            // Codes of the admin pages' second factor, per admin (whoever tries is signed in as them already): 240 guesses
+            // Codes of the second factor, per account (whoever tries is signed in as them already): 240 guesses
             // a day at most against three valid codes out of a million. A right one gives the tries back
-            'admin_two_factor' => [
+            'two_factor' => [
                 'policy' => 'sliding_window',
                 'limit' => 10,
                 'interval' => '1 hour',

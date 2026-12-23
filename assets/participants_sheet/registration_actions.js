@@ -57,6 +57,11 @@ export function inRound(person, roundId) {
     return { ...person, registration: person.registration.rounds.find((round) => round.round === roundId) ?? null };
 }
 
+/** Paid for the event where payments are of rounds: they got no round to pay yet (RoundRegistrations, "a payment waits"). */
+export function paidAhead(person) {
+    return byRound(person) && registrationStatus(person) === PAID && !person.registration.rounds.some((round) => round.status === PAID);
+}
+
 /** The person holds a spot (reserved or paid, not removed). */
 export function holdsSpot(person) {
     const status = registrationStatus(person);
@@ -94,8 +99,13 @@ export function allowedActions(person, { checkIn = true } = {}) {
     }
 
     if (byRound(person)) {
-        // Of all their rounds at once only the payment - a place and a check-in are of one round (inRound())
-        return person.registration.rounds.some((round) => round.status !== WAITLISTED) ? [status === PAID ? 'unmarkPaid' : 'markPaid'] : [];
+        // Of all their rounds at once only the payment - a place and a check-in are of one round (inRound()). Paid for the
+        // event and no round to pay yet: only taking it back
+        if (status === PAID) {
+            return ['unmarkPaid'];
+        }
+
+        return person.registration.rounds.some((round) => round.status !== WAITLISTED) ? ['markPaid'] : [];
     }
 
     const checkedIn = Boolean(person.registration.checkedInAt);

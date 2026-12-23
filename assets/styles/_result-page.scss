@@ -470,6 +470,11 @@
     reading-flow: grid-rows;
     margin-top: 1rem;
 
+    > .puzzle-box-next {
+      grid-column: 1 / -1;
+      order: -1;
+    }
+
     > .rp-next {
       grid-column: 1 / -1;
       grid-template-columns: none;

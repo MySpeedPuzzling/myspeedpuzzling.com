@@ -134,7 +134,7 @@ final class GuestRegistrationLinkController extends AbstractController
             'choice' => $choice,
             'refusal' => $refusal,
             'refused_action' => $refusal !== null ? $request->request->getString('action') : null,
-            'ticked' => $refusal !== null && $request->request->has('rounds') ? self::ids($request, 'rounds') : array_keys($choice->mine ?? []),
+            'ticked' => $refusal !== null && $request->request->has('rounds') ? self::ids($request, 'rounds') : $choice?->tickedFirst() ?? [],
             'division_id' => $request->request->getString('division'),
             'countries' => CountryCode::choices($request->getLocale()),
             'csrf_id' => self::CSRF_TOKEN_ID,

@@ -27,6 +27,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
     private const array ALLOWED = [
         'src/MessageHandler/AddOnlineResultToProfileHandler.php' => 'The online result to the profile (venue-parts.md §1): a secret puzzle\'s result is saved hidden until the reveal SecretPuzzleAccess::pendingReveal() gives (RoundPuzzleReveal\'s moment), only clamped into the hidden-until window (a minute ahead, 90 days less a minute) - no reveal moment of its own.',
         'src/MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill: a result logged more than 7 days after its solve day is left out (make_interval(days => ...)) - no round, no reveal moment.',
+        'src/Controller/OnlineVenue/OnlineVenueController.php' => 'The venue\'s "Which one are you here for?" (venue.md "As built: A1"): events ordered by how far their first start is from now (byNearestStart()) - an order, no reveal moment; nothing about a puzzle.',
         'src/Query/OnlineAutomaticResult.php' => 'Whether an official result was written by the automatic online confirmation: result_entered_at within a minute after online_entry.auto_confirmed_at - no reveal moment.',
         'src/Value/RoundPuzzleReveal.php' => 'The one place: PHP and SQL of the reveal moment.',
         'src/Value/RoundDay.php' => 'The latest start of a round whose day is not known yet (its week\'s last day) - RoundPuzzleReveal adds the delay to it; no reveal moment of its own.',

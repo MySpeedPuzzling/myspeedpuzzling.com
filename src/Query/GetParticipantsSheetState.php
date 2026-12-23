@@ -92,7 +92,7 @@ readonly final class GetParticipantsSheetState
         $version = $this->getParticipantsSheetVersion->ofCompetition($competitionId);
 
         $event = $this->competitionRow($competitionId);
-        $rounds = $this->rounds($competitionId, $event['is_online'], $event['location_country_code'], $event['series_country_code'], $now);
+        $rounds = $this->rounds($competitionId, $event['is_online'], $event['location_country_code'], $event['series_country_code'], $now, $event['registration_managed'] && $event['registration_by_round']);
         $soloRounds = [];
         $pickRounds = [];
         $divisionRounds = [];
@@ -215,7 +215,7 @@ SQL,
      *
      * @return list<ParticipantsSheetRound>
      */
-    private function rounds(string $competitionId, bool $isOnline, null|string $countryCode, null|string $seriesCountryCode, DateTimeImmutable $now): array
+    private function rounds(string $competitionId, bool $isOnline, null|string $countryCode, null|string $seriesCountryCode, DateTimeImmutable $now, bool $registrationByRound): array
     {
         $roundDivisions = RoundDivisionsJson::sql('cr.id');
         $leagueNight = RoundIsLeagueNight::sql('cr');
@@ -236,6 +236,7 @@ SELECT
     cr.puzzle_format,
     cr.puzzles_to_solve,
     cr.table_labels,
+    cr.registration_capacity,
     puzzles.pieces_count,
     {$roundDivisions} AS divisions,
     {$leagueNight} AS is_league_night
@@ -268,7 +269,7 @@ SQL,
 
         $rounds = [];
         foreach ($rows as $schedulePosition => $row) {
-            /** @var array{id: string, name: string, category: string, team_size: null|int, starts_at: string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, table_labels: null|string, pieces_count: null|int, divisions: null|string, is_league_night: bool} $row */
+            /** @var array{id: string, name: string, category: string, team_size: null|int, starts_at: string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, table_labels: null|string, registration_capacity: null|int, pieces_count: null|int, divisions: null|string, is_league_night: bool} $row */
             $roundId = strtolower($row['id']);
             $startsAt = new DateTimeImmutable($row['starts_at']);
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
@@ -303,6 +304,7 @@ SQL,
                 tableLabels: TableLabels::fromStored($row['table_labels']),
                 isLeagueNight: $row['is_league_night'],
                 plannedPuzzles: $plannedPuzzles[$roundId] ?? [],
+                registrationCapacity: $registrationByRound ? $row['registration_capacity'] : null,
             );
         }
 

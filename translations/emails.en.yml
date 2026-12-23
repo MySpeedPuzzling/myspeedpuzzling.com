@@ -739,3 +739,23 @@ competition_join_invite:
     button: "Accept or decline"
     why: "Accept and the place is linked to your profile, so your result will be yours. Nothing happens until you answer."
     opt_out: 'You get this e-mail because you have e-mail notifications on. <a href="%settingsUrl%">E-mail settings</a> · <a href="%unsubscribeUrl%">Stop these e-mails</a>'
+
+two_factor_on:
+    subject: "Two-factor sign-in is on"
+    preheader: "New devices will ask for a code from your app. Wasn't you? Here is what to do."
+    title: "Two-factor sign-in is on"
+    content: |
+        <p>Two-factor sign-in was just turned on for your MySpeedPuzzling account <strong>%email%</strong> (%changedAt%). New devices will also ask for a code from your authenticator app. It is not needed when you sign in with Google, Microsoft, Apple or Facebook.</p>
+        <p>If this was you, or you asked us for it, there is nothing else to do.</p>
+    not_you_title: "Wasn't you?"
+    not_you: |
+        <p>Then someone else may be able to sign in to your account. <a href="%resetPasswordUrl%">Change your password</a> and write to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    button: "Open sign-in and security"
+
+two_factor_off:
+    subject: "Two-factor sign-in is off"
+    preheader: "Your account no longer asks for a code. Wasn't you? Here is what to do."
+    title: "Two-factor sign-in is off"
+    content: |
+        <p>Two-factor sign-in was just turned off for your MySpeedPuzzling account <strong>%email%</strong> (%changedAt%). Signing in no longer asks for a code.</p>
+        <p>If this was you, or you asked us for it, there is nothing else to do.</p>

@@ -1,13 +1,14 @@
 {#
     The venue pages' head (docs/features/online-competitions/venue.md §3): "Online venue" and the organisation's name -
     only while the organisation is public (a draft organisation's name never shows before the passcode). Variables: venue;
-    send_link_below (optional) - the check-in form shows "Send your time" under its Check in button instead, so the one
-    coloured link above the form never reads as the way in for people who came to compete live.
+    send_link (optional) - "Send your time" right under the head, only on the pages for people who come after the
+    round (nothing now, the event over, no results yet). On the check-in it sits in "Other options" and the pages of
+    people who are here live (waiting, welcome back, the host's card) have none (venue.md "As built: A1").
 #}
 <header class="online-join-head">
     <p class="online-join-eyebrow">{{ 'online_venue.eyebrow'|trans }}</p>
     <h1 data-venue-title>{{ venue.organization.isPubliclyVisible ? venue.organization.name : 'online_venue.title_plain'|trans }}</h1>
 </header>
-{% if not (send_link_below ?? false) %}
+{% if send_link ?? false %}
 {{ include('online_venue/_send_time_link.html.twig') }}
 {% endif %}

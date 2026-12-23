@@ -12,6 +12,7 @@ import {
     hasPendingFor,
     holdsSpot,
     matchesRegistrationFilter,
+    paidAhead,
     paidBefore,
     performRegistrationAction,
     registrationCounts,
@@ -64,6 +65,10 @@ export default function (test) {
 
         assert.deepEqual(allowedActions(chooser), ['unmarkPaid']);
         assert.deepEqual(allowedActions(waiting), []);
+        // Paid for the event before they had a round: the record can be taken back, nothing else
+        const ahead = person('d', 'D', { registration: reg('paid', { rounds: [rounds[1]] }) });
+        assert.deepEqual(allowedActions(ahead), ['unmarkPaid']);
+        assert.deepEqual([paidAhead(ahead), paidAhead(chooser), paidAhead(waiting), paidAhead(person('e', 'E', { registration: reg('paid') }))], [true, false, false, false]);
         assert.deepEqual(allowedActions(inRound(chooser, 'r1')), ['unmarkPaid', 'checkIn']);
         assert.deepEqual(allowedActions(inRound(chooser, 'r2')), ['promote', 'promoteAndMarkPaid']);
         assert.deepEqual(allowedActions(inRound(chooser, 'r3')), []);

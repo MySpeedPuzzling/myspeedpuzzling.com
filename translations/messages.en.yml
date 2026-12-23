@@ -1766,6 +1766,40 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    page:
+        native_title: "Box"
+        meta_title: "%name%: puzzles in the box"
+        meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
+        pieces_each: "%count% pieces each"
+        progress: "%solved% of %count% solved"
+    add_form:
+        in_box: "It comes in the box %box%"
+        with_puzzle: "It comes in one box with %puzzle%"
+        with_others: "It comes in one box with other puzzles"
+    next:
+        title: "More from this box?"
+        text: "Brand, pieces and barcode are filled in. You add the name, the photo and your time."
+        button: "Add the next puzzle"
+    same_box:
+        tab: "Same box"
+        question: "What else is in the box?"
+        missing: "Is another puzzle in this box?"
+        same_barcode: "These have the same barcode. Tap the ones that were in your box."
+        find: "Search for the other puzzles by name, or scan their barcode."
+        search: "Another puzzle or barcode"
+        submit: "Send"
+        sent: "Thank you! A moderator will link the puzzles."
+        pick_one: "Tap at least one other puzzle from the box."
+        not_available: "One of these puzzles is not available. Please pick again."
+        known_box: "These puzzles are already linked as the box %name%."
+        known_separate: "A moderator has already checked these puzzles."
+        nothing_found: "No puzzle found"
+        comes_with_others: "It comes in one box with other puzzles"
+    same_picture:
+        question: "Is it the same picture?"
+        known_box: "Both are in the box %name%, as different puzzles."
+        yes: "Yes, the same puzzle twice"
+        no: "No, different puzzles"
 
 puzzle_detail:
     details: "Details"
@@ -3024,6 +3058,7 @@ scan:
         choose_brand: "Choose the brand on your box first."
         back_to: "Go back to %puzzle%"
         proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
+        which_of_box: "Which puzzle from the box is it?"
 
 wjpc2024:
     meta:
@@ -3777,6 +3812,7 @@ privacy_policy:
             <li>The security of our users is our priority – servers and databases are protected against unauthorized access, data leaks, and other cyber threats.</li>
             <li>All communication with the website is encrypted (HTTPS), and only the people who run the platform have access to the database.</li>
             <li>We uphold all standard security measures and continually work to improve our security.</li>
+            <li><strong>Two-factor sign-in</strong> is optional: if you turn it on, we store the key shared with your authenticator app (encrypted), your backup codes (only as a hash), when you turned it on and the time window of the last code used. It is deleted when you turn it off or delete your account. The authenticator app is your choice; we send it nothing.</li>
         </ul>
         <h2>8. Signing in with Google, Microsoft, Apple and Facebook (Meta)</h2>
         <p>Instead of a password, you can sign in with your Google, Microsoft, Apple or Facebook account. If you use Instagram, you can sign in through the Facebook account connected to it in Meta Accounts Center. These sign-in methods are entirely optional – you can always sign in with your e-mail address and password, or with a sign-in link sent by e-mail, instead.</p>
@@ -3819,7 +3855,7 @@ privacy_policy:
             <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
         </ul>
         <h2>9. Sign-in security log</h2>
-        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account.</p>
+        <p>To protect your account, we keep a log of security-related events: successful and failed sign-ins, sign-outs, requests for sign-in and password reset links, changes of password and e-mail address, registration, connecting and disconnecting Google, Microsoft, Apple or Facebook, and requests to delete the account. The log also records when two-factor sign-in is turned on or off and whether an entered code was right – never the code itself.</p>
         <ul>
             <li>Each record contains the type of event, when it happened, the sign-in method used, the e-mail address concerned, the IP address and the identification of your browser and device (the so-called user agent).</li>
             <li>We use it to detect and investigate unauthorised access to accounts, and to show you your own history – you can review it at any time on the <strong>Recent account activity</strong> page in your settings.</li>
@@ -3866,6 +3902,7 @@ privacy_policy:
         <p>We use cookies and similar storage in your browser for these purposes:</p>
         <ul>
             <li><strong>Necessary cookies</strong> keep you signed in (for up to 30 days since your last visit), protect forms against abuse and help us tell real visitors from bots. The website cannot work without them.</li>
+            <li><strong>Two-factor sign-in cookie</strong> (<code>msp_2fa_…</code>): if you use two-factor sign-in, your browser remembers for 30 days that you entered the code on this device (it is deleted after 31 days); it also remembers that you signed in with Google, Microsoft, Apple or Facebook, so that we do not ask for a code (at most 400 days).</li>
             <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
@@ -6450,8 +6487,8 @@ guest_registration:
 
 round_registration:
     category:
-        duo: "Pairs"
-        team: "Teams"
+        duo: "Pairs - each partner registers"
+        team: "Teams - each member registers"
     state:
         waiting: "Waitlist #%position%"
         paid: "Paid"
@@ -6460,27 +6497,35 @@ round_registration:
         left: "{1}1 place left|[0,Inf[%count% places left"
         by_organiser: "Only the organiser can change it"
     page:
-        not_on_list: "You register as yourself. The name on the list you are connected to now is let go of and stays with the organiser."
+        not_on_list: "You register under your own name. Your link to the name on the organiser's list ends; that name stays on the list."
         title: "Choose your rounds"
         title_change: "Your rounds"
         only_give_back: "Registration is closed. You can still give back a place in a round that has not started."
         event_full: "The event is full, so you will be on the waitlist of every round you choose. If the organiser gives you a place, we will e-mail you."
-        add: "{1}1 round added|[0,Inf[%count% rounds added"
-        give_back: "{1}1 round given back|[0,Inf[%count% rounds given back"
         save: "Save"
         hint: "Tick the rounds you want to play."
+        hint_change: "Tick a round to add it, untick it to give it up."
         place: "Place"
-        all_places: "All places"
+        all_places: "Everywhere"
         rounds: "{1}1 round|[0,Inf[%count% rounds"
         division: "Your division"
         optional: "optional"
         division_empty: "Choose a division"
         division_help: "It applies to the rounds you add now."
         release_paid: "I paid for a round I am giving back. I know its place is released and that I ask the organiser about a refund."
+        add_places: "{1}1 place|[0,Inf[%count% places"
+        add_waitlists: "{1}1 waitlist|[0,Inf[%count% waitlists"
+        give_up: "You give up: %rounds%"
+        giving_up: "Giving up"
+        same_time: "Starts at the same time as %rounds%."
+        release_paid_rounds: "You paid for %rounds%. The place is released; ask the organiser about a refund."
+        release_paid_event: "You paid already, and without a round your registration ends. Ask the organiser about a refund."
     flash:
-        registered: "{1}You're registered for 1 round.|[0,Inf[You're registered for %count% rounds."
-        given_back: "{1}You gave back 1 round.|[0,Inf[You gave back %count% rounds."
-        waiting: "{1}1 round is full, so you are on its waitlist. If the organiser gives you a place, we will e-mail you.|[0,Inf[%count% rounds are full, so you are on their waitlists. If the organiser gives you a place, we will e-mail you."
+        saved: "Saved."
+        saved_places: "{1}Saved. You have a place in 1 round.|[0,Inf[Saved. You have a place in %count% rounds."
+        saved_waits: "{1}Saved. You wait for 1 round.|[0,Inf[Saved. You wait for %count% rounds."
+        saved_both: "{1}Saved. You have a place in 1 round and wait for %waits%.|[0,Inf[Saved. You have a place in %count% rounds and wait for %waits%."
+        waits_email: "If the organiser gives you a place, we will e-mail you."
     refusal:
         not_by_round: "People do not choose their rounds at this event."
         by_round: "This event keeps places, payments and check-ins per round. Choose the round first."
@@ -6492,15 +6537,24 @@ round_registration:
         paid: "You paid for one of the rounds you are giving back. Confirm it below."
         no_place: "This person has no place in the round."
     card:
-        no_round_yet: "You're on the list, but in no round yet."
+        no_round_yet: "You are in no round yet."
         your_rounds: "Your rounds"
         choose: "Choose your rounds"
         change: "Change rounds"
         change_name: "Change name"
-        leave_all: "This is about all your rounds at once."
         on_offer: "{1}1 round to choose from.|[0,Inf[%count% rounds to choose from."
         with_places: "{0}All of them are full - you can join their waitlists.|{1}1 of them has places left.|[2,Inf[%count% of them have places left."
         none_on_offer: "There is no round to register for right now."
+        choose_them: "Choose the ones you want to play."
+        paid_ahead: "Your payment is noted. It counts for the next round you get a place in."
+        to_pay: "To pay: %rounds%"
+        earlier: "{1}1 earlier round|[0,Inf[%count% earlier rounds"
+        leave:
+            reserved: "You give up all your rounds at once: your places go to somebody else, and you lose your turn on the waitlists. If you register again later, you start over."
+            paid: "You give up all your rounds at once, also what you paid for. MySpeedPuzzling does not process payments - ask the organiser about a refund. If you register again later, you start over."
+            waitlisted: "You leave the waitlists of all your rounds and lose your turn on them."
+            listed: "Your account is disconnected from your name on the organiser's list. You give up the rounds you chose yourself; the organiser's rounds stay with the name."
+            listed_paid: "Your account is disconnected from your name on the organiser's list. The organiser's rounds and what you paid for stay with the name; you give up the other rounds you chose yourself."
     settings:
         title: "Rounds"
         help: "One registration for the whole event, or people pick the rounds they play."
@@ -6510,20 +6564,24 @@ round_registration:
         places: "Places in each round"
         places_help: "A place is one person, also in pairs and teams. Empty = no limit besides the event's. A full round starts a waitlist."
         same: "Same number for every round"
-        same_button: "Fill in"
+        same_button: "Set for all %count% rounds"
         taken: "{0}Nobody yet|{1}1 person|[2,Inf[%count% people"
         offered: "Can be chosen"
         no_limit: "No limit"
         places_of: "Places in %round%"
         wrong_places: "The places of a round are a whole number from 1, or empty."
-        switch_off_warning: "Some people wait for a round. If you switch this off, those waitlists end and nobody gets an e-mail about it. The places people have stay; whoever has no round stays on the event's waitlist."
-        registration_off_warning: "{1}One person waits for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it.|[0,Inf[%count% people wait for a round. If you switch registration off, they will be going like everybody else, but in no round. They get no e-mail about it."
+        switch_off_warning: "{1}1 wait for a round will end, and nobody gets an e-mail. Places people have stay.|[0,Inf[%count% waits for a round will end, and nobody gets an e-mail. Places people have stay."
+        registration_off_warning: "{1}1 wait for a round will end, and nobody gets an e-mail. Places people have stay; whoever only waited stays on the list, in no round.|[0,Inf[%count% waits for a round will end, and nobody gets an e-mail. Places people have stay; whoever only waited stays on the list, in no round."
         partly_paid_warning: "{1}One person paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again.|[0,Inf[%count% people paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again."
         division: "Ask for the division"
         division_question:
             'off': "Do not ask"
             optional: "Ask, may be left empty"
             required: "Ask, has to be chosen"
+        switch_on_people: "{1}1 person registered already. They stay registered, but in no round, and get no e-mail. Ask them to choose on the event page, or put them into rounds in Participants.|[0,Inf[%count% people registered already. They stay registered, but in no round, and get no e-mail. Ask them to choose on the event page, or put them into rounds in Participants."
+        switch_on_waitlist: "People on the event's waitlist stay on it. Whoever you put into a round for later waits for that round, in the same order."
+        left_out_help: "Untick a round you fill yourself, such as a final."
+        places_unit: "places"
     manage:
         title: "Registrations by round"
         help: "Who has a place in each round and who waits for one."
@@ -6550,9 +6608,18 @@ round_registration:
             unmarkPaid: "Marked as not paid."
             checkIn: "Checked in."
             undoCheckIn: "Check-in undone."
+        mark_paid_email: "“%button%” sends a confirmation e-mail."
+        give_question: "Give %name% a place?"
+        give_over_first: "The round is full (%taken% of %capacity%) and %first% is first in line. %name% gets an e-mail right away."
+        give_over: "The round is full (%taken% of %capacity%). %name% gets an e-mail right away."
+        give_first: "%first% is first in line. %name% gets an e-mail right away."
     check_in:
         no_rounds: "No rounds yet"
         no_rounds_text: "People choose their rounds, so they are checked in round by round. Add a round first."
+        waits: "%name% waits for this round (#%position%)."
+        elsewhere: "%name% is not in this round, but in: %rounds%."
+        nowhere: "%name% is in no round."
+        gets_email: "Gets an e-mail"
     delete_round:
         title: "Delete the round and its registrations?"
         places: "{1}One person has a place in this round.|[0,Inf[%count% people have a place in this round."
@@ -6560,8 +6627,10 @@ round_registration:
         waiting_only: "{1}One of them has no other round, so their registration ends.|[0,Inf[%count% of them have no other round, so their registration ends."
         paid_kept: "{1}One person paid for this round and has a place in no other. They stay marked as paid:|[0,Inf[%count% people paid for this round and have a place in no other. They stay marked as paid:"
         paid_lost: "{1}One person paid for this round and has another round too. This payment is deleted with the round - note it down first:|[0,Inf[%count% people paid for this round and have another round too. These payments are deleted with the round - note them down first:"
-        no_email: "Nobody gets an e-mail about it."
+        no_email: "Nobody gets an e-mail, so tell them first:"
         checkbox: "I understand that these registrations will be deleted"
+        who: "see who is in this round"
+    places_taken: "%taken% of %capacity% places taken"
 
 competition_registration:
     status:
@@ -8285,10 +8354,10 @@ account_activity:
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
-        admin_two_factor_enabled: "Admin two-factor sign-in turned on"
-        admin_two_factor_passed: "Admin two-factor code accepted"
-        admin_two_factor_failed: "Wrong admin two-factor code entered"
-        admin_two_factor_reset: "Admin two-factor sign-in reset"
+        admin_two_factor_enabled: "Two-factor sign-in turned on"
+        admin_two_factor_passed: "Two-factor code accepted"
+        admin_two_factor_failed: "Wrong two-factor code entered"
+        admin_two_factor_reset: "Two-factor sign-in turned off"
 
 account_deletion:
     store_notice:
@@ -9187,9 +9256,14 @@ multiscan:
         none_of_these: "None of these - find the right puzzle"
         remove: "Remove"
         ambiguous: "%count% puzzles share the code %ean% - which one is it?"
+        which_one: "Which one do you have?"
+        all_in_my_box: "They are all in my box"
         unknown: "Unknown puzzle"
         resolve: "Resolve"
         pick_source: "In several collections - which one does it leave?"
+    box:
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[All %count% puzzles"
+        some: "%ticked% of %count% puzzles"
     action:
         label: "What to do with the scanned puzzles"
         add_to_library: "Add to library"
@@ -10067,6 +10141,7 @@ participants_sheet_server:
         team_name_shared: "Another pair/team in %round% is called %team% too."
         team_size_off: "%team% has 1 person - %round% expects %expected% per pair/team.|%team% has %count% people - %round% expects %expected% per pair/team."
         waitlisted_member: "%name% is on the waitlist - placed in %round% for when they get a spot."
+        waiting_gets_place: "%name% was waiting for a place and has one in %round% now. No e-mail goes out."
     invalid:
         not_a_list: "These changes could not be read - reload the page and make them again."
         too_many_groups: "Too many changes at once - make them in smaller steps."
@@ -11014,6 +11089,12 @@ participants_sheet_people:
 
 # Owner tools of a collection: filters and sorts, "Set a field…", totals, shelf labels, "You own this"
 # (docs/features/collections/home-collection/README.md "Owner tools")
+    round_wait_title: "Waits for this round. Ticking gives the place without an e-mail."
+    paid_ahead: "Paid for the event. It counts for the next round they get."
+    counter_round_capacity: "%round%: %taken% / %capacity% places"
+    counter_round: "%round%: %taken% places taken"
+    counter_waiting: "%count% waiting"
+    counter_round_paid: "%count% paid"
 collection_tools:
     filter:
         all: "All"
@@ -24805,8 +24886,21 @@ online_venue:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
         account_now: "This event now needs a MySpeedPuzzling account. Sign in to check in."
         request_ended: "Your request ended before an organiser answered. Ask again below."
+    choose:
+        title: "Which one are you here for?"
+    more:
+        summary: "Other options"
+        other_event: "Another competition"
+    partner_step:
+        next: "Next"
+        later: "I'll tell the organiser later"
+    match:
+        title: "Is this you?"
+        help: "The host has this name on the list."
+        help_several: "The host has these names on the list."
+        yes: "Yes, I'm %name%"
+        new: "None of these, I'm new"
     form:
-        event: "Which competition?"
         finished: "finished"
         earlier: "Your competition page: %event%"
         passcode: "Passcode"
@@ -24821,9 +24915,8 @@ online_venue:
         teams:
             question_pair: "Who is your partner?"
             question_team: "Who is on your team?"
-            later: "I don't know yet"
-            help_pair: "Your partner can check in on their own device too. A pair the organiser made stays as it is. If somebody else has named you, the organiser decides."
-            help_team: "Your teammates can check in on their own devices too. A team the organiser made stays as it is. If somebody else has named you, the organiser decides."
+            help_pair: "Your partner can also check in on their own phone."
+            help_team: "Your teammates can also check in on their own phones."
             same_pair: "Same partner as in %round%"
             same_team: "Same team as in %round%"
         submit: "Check in"
@@ -24836,7 +24929,7 @@ online_venue:
         expired: "The page was open for too long. Please try again."
         name_missing: "Type your name."
         name_too_long: "That name is too long."
-        partner_missing: "Type your partner's name, or tick \"I don't know yet\"."
+        partner_missing: "Type your partner's name, or tap \"I'll tell the organiser later\"."
         partner_is_you: "That is your own name. Type your partner's name."
         partner_twice: "You typed this name twice."
         partner_name_too_long: "That name is too long."
@@ -24854,6 +24947,7 @@ online_venue:
         account_required: "This competition is for MySpeedPuzzling accounts. Sign in to check in."
         sign_in_button: "Sign in with MySpeedPuzzling"
         or_guest: "Or check in as a guest"
+        guest_button: "Check in as a guest"
         by_qr: "You came by the organiser's QR code, so no passcode is needed."
         welcome_back: "Welcome back, %name%"
         not_you: "Not %name%?"
@@ -24875,7 +24969,7 @@ online_venue:
                 help: "Only people on your list, with a MySpeedPuzzling account. Everybody types the passcode."
             balanced:
                 title: "Balanced"
-                help: "Your list, and others once you let them in. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
+                help: "Your list, and others once you let them in - signed-in players pick their name or join at once. Only people we don't recognise type the passcode: signed-in players on your list, the venue's QR code and devices remembered for %days% days skip it."
             convenient:
                 title: "Most convenient"
                 help: "Anyone with the address, by the join link's rules. Nobody types a passcode. Guests welcome."
@@ -24889,6 +24983,11 @@ online_venue:
             list_and_asked: "My list, and people I let in"
             anyone: "Anyone with the address"
             help: "Somebody new joins at once only through the competition's join link and a solo round open for joining. Otherwise they wait for you."
+        signed_in:
+            label: "Signed-in people not on my list"
+            pick: "They pick their name or join at once"
+            wait: "They wait for me"
+            help: "They pick a free name on your list that matches their profile name, or join as someone new. A competition with registration (a paid one, for example) always waits for you, and so does one whose join link takes nobody now."
         passcode:
             label: "Who types the passcode"
             everyone: "Everyone"
@@ -25096,6 +25195,7 @@ online_venue:
             passcode: "passcode"
             open: "open door"
             personal_link: "personal link"
+            picked_name: "picked their name"
     links_card:
         title: "Online venue"
         line: "People check in at %address%."
@@ -26415,3 +26515,45 @@ online_advance:
             other_account: "This person has an account, and whoever asks is not signed in with it. Ask them to sign in first."
             not_in_round: "They are not in this round. Pairs and teams are put together on the participants sheet."
             name_taken: "Somebody with this name is already at the event. Choose them, or ask for a longer name."
+
+two_factor:
+    title: "Two-factor sign-in"
+    row_help: "A code from your phone on every new device"
+    social: "Signing in with Google, Microsoft, Apple or Facebook does not ask for it."
+    on: "On"
+    off: "Off"
+    turned_off: "Two-factor sign-in is off."
+    error:
+        empty: "Enter the code."
+        wrong: "This code does not work. Enter the newest one your app shows."
+        too_many: "Too many tries. Wait an hour and try again."
+    challenge:
+        title: "Enter your code"
+        lead: "You have two-factor sign-in on. Open your authenticator app and enter the 6-digit code. This device will not ask again for 30 days."
+        submit: "Continue"
+        backup_code: "Backup code"
+        use_backup: "Use a backup code"
+        use_app: "Use the code from the app"
+        no_phone: "No phone and no backup codes? Write to us from the e-mail address of your account."
+        contact: "Contact us"
+        log_out: "Log out"
+    set_up:
+        lead: "After signing in on a new device, you also enter a code from an app on your phone. Nobody gets in with your password alone."
+        lead_admin: "Your account can open the admin pages, so it needs a second factor: a code from an app on your phone."
+        scan: "Scan this with an authenticator app (Google Authenticator, 1Password, Apple Passwords…):"
+        key: "On this phone? Copy the key into the app:"
+        copy: "Copy key"
+        copied: "Copied"
+        password: "Your current password"
+        code: "6-digit code from the app"
+        submit: "Turn on"
+    manage:
+        save_codes: "Save these backup codes now"
+        codes_help: "Each one works once if you lose your phone. They are not shown again."
+        saved: "I saved them, continue"
+        on_since: "On since %date%."
+        codes_left: "Backup codes left: %count%."
+        code: "Enter a code to change anything"
+        new_codes: "Make new backup codes"
+        turn_off: "Turn off"
+        another_app: "Set up another authenticator app"

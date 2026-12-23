@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
+use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -87,7 +88,10 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
 
             // Nobody waits for a round any more where nobody chooses one - the places people got stay theirs
             foreach ($this->roundRegistrationRepository->waitingOfCompetition($message->competitionId) as $registration) {
-                $registration->cancel();
+                // Not somebody the organiser put into the round meanwhile
+                if ($registration->status === RegistrationStatus::Waitlisted) {
+                    $registration->cancel();
+                }
             }
         }
 

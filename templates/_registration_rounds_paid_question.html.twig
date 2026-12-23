@@ -1,0 +1,16 @@
+{# The yes to give up what is paid, inside the bar of a form of round_choice_controller.js. Variables: choice (RoundChoice),
+   let_go_of (round id => RoundRegistrant, what they chose on a name they let go of), paid_ahead (their payment waits for a
+   round). #}
+{% set paid_let_go = let_go_of|filter(mine => mine.isPaid) %}
+{% if paid_let_go is not empty %}
+    {# Nothing to untick here: what they paid for on the name they let go of is given up by registering #}
+    <div class="rr-bar-question form-check" data-release-paid="let-go-of">
+        <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid" required>
+        <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid_rounds'|trans({'%rounds%': paid_let_go|map(mine => choice.rounds[mine.roundId].name)|join(', ')}) }}</label>
+    </div>
+{% elseif choice.hasPaid or paid_ahead %}
+    <div class="rr-bar-question form-check" data-round-choice-target="paid" data-release-paid="unticked">
+        <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid">
+        <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid'|trans }}</label>
+    </div>
+{% endif %}

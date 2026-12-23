@@ -23,10 +23,8 @@ use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Query\GetParticipantClaimPage;
-use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\GetRoundRemovalRegistrations;
-use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\ClaimLinkOutcome;
 use SpeedPuzzling\Web\Value\NewRoundEntry;
@@ -45,11 +43,6 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
 {
-    private const string REGULAR = PlayerFixture::PLAYER_REGULAR;
-    private const string ADMIN = PlayerFixture::PLAYER_ADMIN;
-    private const string FAVORITES = PlayerFixture::PLAYER_WITH_FAVORITES;
-    private const string LISTED = '018d0005-0000-0000-0000-0000000000b1';
-
     public function testSomebodyWhoWasInATeamRegistersAgainAndTheirOldPlaceStaysGone(): void
     {
         $this->byRound([new RoundPlaces(self::SECOND, 2, false)]);
@@ -332,15 +325,6 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
     /**
      * Somebody on the organiser's list, in these rounds
      */
-    private function listed(string $name, string $roundId = '', string $anotherRoundId = '', null|string $player = null): void
-    {
-        $this->database->insert('competition_participant', ['id' => self::LISTED, 'competition_id' => self::EVENT, 'name' => $name, 'source' => 'imported', 'player_id' => $player, 'connected_at' => $player !== null ? $this->now()->format('Y-m-d H:i:s') : null]);
-
-        foreach (array_filter([$roundId, $anotherRoundId]) as $id) {
-            $this->database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => self::LISTED, 'round_id' => $id]);
-        }
-    }
-
     private function pair(string $roundId, string ...$playerIds): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -357,13 +341,5 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         }
 
         $entityManager->flush();
-    }
-
-    private function sheetRow(string $participantId): ParticipantsSheetRegistration
-    {
-        $row = self::getContainer()->get(GetParticipantsSheetState::class)->person(self::EVENT, $participantId, null);
-        self::assertNotNull($row->registration);
-
-        return $row->registration;
     }
 }

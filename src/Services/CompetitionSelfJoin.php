@@ -48,7 +48,7 @@ readonly final class CompetitionSelfJoin
     {
         $competitionId = $competition->id->toString();
 
-        $this->releaseOtherParticipants($competitionId, $player, keep: null);
+        $letGo = $this->releaseOtherParticipants($competitionId, $player, keep: null);
 
         $existingId = $this->findSoftDeletedSelfJoin($competitionId, $player->id->toString());
 
@@ -60,12 +60,17 @@ readonly final class CompetitionSelfJoin
             if ($competition->takesRegistrationsByRound()) {
                 // The places were given up with the registration - somebody else may hold them now
                 $this->roundRegistrations->forgetEarlierPlaces($participant);
+            } elseif ($competition->registrationManaged) {
+                // What they had paid per round before the choice was switched off went with the registration
+                $this->roundRegistrations->forgetEarlierRegistrations($participant);
             }
 
             if ($competition->registrationManaged === false) {
                 // Left the waitlist while the event managed registration - it no longer does, so they are going
                 $participant->leaveWaitlistOfUnmanagedEvent();
             }
+
+            $this->takeChoicesAlong($letGo, $participant);
 
             return $participant;
         }
@@ -80,8 +85,22 @@ readonly final class CompetitionSelfJoin
 
         $this->participantRepository->save($participant);
         $this->participantLinks->link($participant, $player, $via, $player, $this->clock->now());
+        $this->takeChoicesAlong($letGo, $participant);
 
         return $participant;
+    }
+
+    /**
+     * Rounds the player chose themselves on a name they let go of (registration.md "Per round") go on with their new row -
+     * who gives them up says so before (ChooseRegistrationRounds)
+     *
+     * @param list<CompetitionParticipant> $letGo
+     */
+    private function takeChoicesAlong(array $letGo, CompetitionParticipant $participant): void
+    {
+        foreach ($participant->competition->takesRegistrationsByRound() ? $letGo : [] as $row) {
+            $this->roundRegistrations->moveOwnChoices($row, $participant, $this->clock->now());
+        }
     }
 
     /**
@@ -104,10 +123,13 @@ readonly final class CompetitionSelfJoin
      * $keepRowsInUse (accepting a team request, join-link.md "As built: Stream C") also a row that is entered in a round
      * or holds a personal link - its entries, its team and the link stay as they are. Without it (the claim flows) such
      * a row is the player's duplicate of the row they claim and still goes.
+     *
+     * @return list<CompetitionParticipant> the rows that stay on the organiser's list, not theirs any more
      */
-    public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep, bool $keepRowsInUse = false): void
+    public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep, bool $keepRowsInUse = false): array
     {
         $connections = $this->getCompetitionParticipants->getPlayerConnections($competitionId, $player->id->toString());
+        $letGo = [];
 
         foreach ($connections as $participantId) {
             if ($keep !== null && $keep->id->toString() === $participantId) {
@@ -115,6 +137,12 @@ readonly final class CompetitionSelfJoin
             }
 
             $participant = $this->participantRepository->get($participantId);
+            $isByRound = $participant->competition->takesRegistrationsByRound();
+
+            if ($isByRound && $keep !== null && $keepRowsInUse) {
+                // Nobody asked them to give up a round: what they chose goes on with the row they go on with
+                $this->roundRegistrations->moveOwnChoices($participant, $keep, $this->clock->now());
+            }
 
             // A row holding official results or an online round's record is the organiser's - the player only lets go of it
             $inUse = $this->hasOnlineEntry($participantId)
@@ -124,9 +152,17 @@ readonly final class CompetitionSelfJoin
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
             } else {
+                if ($isByRound && $keep !== null) {
+                    // Nobody's any more: a place or a turn they chose on it would be a second one of theirs
+                    $this->roundRegistrations->releaseOwnChoices($participant, $this->clock->now());
+                }
+
                 $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $player, $this->clock->now());
+                $letGo[] = $participant;
             }
         }
+
+        return $letGo;
     }
 
     /**

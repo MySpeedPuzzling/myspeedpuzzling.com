@@ -719,6 +719,22 @@ export default function (test) {
         assert.ok(!view.columns.some((candidate) => candidate.key === 'onlineLink'));
         assert.ok(!view.columnsMenu.querySelector('[data-column="onlineLink"]'));
     });
+    test('people choose their rounds: the round\'s cell of somebody waiting says their number and what a tick does', async () => {
+        const state = smallState({ competition: { id: 'c1', name: 'Open', isOnline: false, registrationManaged: true, registrationByRound: true, capacity: null } });
+        const wait = { round: 'r-solo', status: 'waitlisted', registeredAt: null, paidAt: null, checkedInAt: null, waitlistPosition: 3 };
+        state.people = state.people.map((row) => ({ ...row, registration: { status: 'reserved', registeredAt: null, paidAt: null, checkedInAt: null, rounds: row.id === 'p-jo' ? [wait] : [] } }));
+        const { view } = await setup({ state });
+
+        const cell = view.cell('p-jo', 'round:r-solo');
+        assert.equal(cell.checked, false);
+        assert.deepEqual([cell.marker.text, cell.marker.title], ['#3', 'round_wait_title']);
+        // The badge beside the name is of the round selected
+        assert.ok(!JSON.stringify(view.cell('p-jo', 'name')).includes('sheet-badge-waitlist'));
+        view.setFilter('all', { roundFilter: 'wait:r-solo' });
+        assert.deepEqual(view.visibleIds(), ['p-jo']);
+        assert.ok(JSON.stringify(view.cell('p-jo', 'name')).includes('sheet-badge-waitlist'));
+    });
+
     test('participant linking L4a: the row menu hands a person not linked their claim link - the QR in a dialog, a new link after a confirm', async () => {
         const { view, context, shown } = await setup();
         context.urls.claimLink = '/en/participants-sheet-api/c1/claim-link';

@@ -308,7 +308,7 @@ export class PeopleListView {
         this.registrationElement.hidden = !this.managed;
 
         if (this.managed) {
-            const summary = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params));
+            const summary = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter);
             replaceKeepingFocus(this.registrationElement, summary);
         } else if (this.registrationElement.dataset.html) {
             this.registrationElement.innerHTML = '';

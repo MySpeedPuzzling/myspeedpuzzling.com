@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Value\ParticipantSource;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -70,6 +72,17 @@ readonly final class ManageRoundRegistrationHandler
             $current = isset($current[$roundId]) ? [$roundId => $current[$roundId]] : [];
         }
 
+        if ($message->action === RoundRegistrationAction::UnmarkPaid && $message->roundId === null && $participant->registrationStatus === RegistrationStatus::Paid) {
+            // Paid for the event and no round to pay for yet: the organiser takes that back
+            $participant->unmarkPaid();
+
+            if ($participant->source === ParticipantSource::SelfJoined && $current !== [] && array_all($current, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting())) {
+                $participant->waitForAPlace($participant->registeredAt ?? $now);
+            }
+
+            return;
+        }
+
         // Paid or checked in needs a place; giving one needs somebody who waits
         $theirs = array_filter(
             $current,
@@ -101,6 +114,15 @@ readonly final class ManageRoundRegistrationHandler
             };
         }
 
+        if (
+            $message->action === RoundRegistrationAction::UndoCheckIn
+            && EventIsOnline::of($participant->competition) === false
+            && array_all($this->registrationRepository->ofParticipant($participant), static fn (CompetitionRoundRegistration $registration): bool => $registration->checkedInAt === null)
+        ) {
+            // Checked in for the event before people chose their rounds: not here after all (an online event's is the venue's)
+            $participant->undoCheckIn();
+        }
+
         if ($paid !== []) {
             $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Paid, $paid);
         }
@@ -118,28 +140,19 @@ readonly final class ManageRoundRegistrationHandler
      */
     private function givePlaces(CompetitionParticipant $participant, array $theirs, bool $andMarkPaid, DateTimeImmutable $now): void
     {
-        $given = [];
-
-        foreach ($theirs as $roundId => $registrant) {
-            if ($registrant->isWaiting() === false) {
-                // Given already (a second click, another device)
-                continue;
-            }
-
-            $round = $this->roundRegistrations->round($roundId);
-            $registration = $this->registrationRepository->getOrCreate($participant, $round);
-            $registration->givePlace();
-            $this->roundRegistrations->enter($participant, $round, $registration->division);
-
-            if ($andMarkPaid) {
-                $registration->markPaid($now);
-            }
-
-            $given[] = $round;
-        }
+        // Without the ones given already (a second click, another device)
+        $given = array_map($this->roundRegistrations->round(...), array_keys(array_filter($theirs, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting())));
 
         if ($given === []) {
             return;
+        }
+
+        $isPaid = $this->roundRegistrations->givePlaces($participant, $given, $now);
+
+        if ($andMarkPaid) {
+            foreach ($given as $round) {
+                $this->registrationRepository->getOrCreate($participant, $round)->markPaid($now);
+            }
         }
 
         if ($participant->registrationStatus === RegistrationStatus::Waitlisted) {
@@ -154,6 +167,6 @@ readonly final class ManageRoundRegistrationHandler
         }
 
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
-        $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Promoted, $given, paid: $andMarkPaid);
+        $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Promoted, $given, paid: $andMarkPaid || $isPaid);
     }
 }

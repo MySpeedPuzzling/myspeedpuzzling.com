@@ -21,12 +21,13 @@
     </div>
 
     {% set visible = this.visibleParticipants %}
-    {% if visible is empty %}
+    {% set elsewhere = this.notInRound %}
+    {% if visible is empty and elsewhere is empty %}
         <div class="mng-card mng-empty" id="check-in-empty">
             <span class="mng-empty-icon" aria-hidden="true"><i class="bi {{ this.totalCount > 0 and missing == 0 ? 'bi-check2-all' : 'bi-people' }}"></i></span>
             <h3 class="mng-empty-title">{{ (this.totalCount == 0 ? 'competition.participants.no_participants' : (searchQuery|trim is empty and missing == 0 ? 'competition_registration.check_in.all_here' : 'competition_registration.check_in.nobody_found'))|trans }}</h3>
         </div>
-    {% else %}
+    {% elseif visible is not empty %}
     <ul class="mng-card mng-card--list checkin-list">
         {% for participant in visible %}
             {% set paid = this.isPaid(participant) %}
@@ -64,5 +65,22 @@
             </li>
         {% endfor %}
     </ul>
+    {% endif %}
+    {% if elsewhere is not empty %}
+        <ul class="mng-card mng-card--list checkin-list{{ visible is not empty ? ' mt-3' }}" id="check-in-elsewhere">
+            {% for person in elsewhere %}
+                <li class="checkin-row" id="check-in-not-here-{{ person.participantId }}" data-check-in-not-in-round="{{ person.waitlistPosition ? 'waits' : 'elsewhere' }}">
+                    {% if person.waitlistPosition %}
+                        <div class="checkin-who">
+                            <p class="mb-0">{{ 'round_registration.check_in.waits'|trans({'%name%': person.name, '%position%': person.waitlistPosition}) }}</p>
+                            <p class="checkin-sub">{{ 'round_registration.check_in.gets_email'|trans }}</p>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary flex-shrink-0 text-nowrap" data-action="live#action" data-live-action-param="givePlace" data-live-participant-id-param="{{ person.participantId }}">{{ 'round_registration.manage.give_place'|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
+                    {% else %}
+                        <div class="checkin-who"><p class="mb-0">{{ (person.roundNames is empty ? 'round_registration.check_in.nowhere' : 'round_registration.check_in.elsewhere')|trans({'%name%': person.name, '%rounds%': person.roundNames|join(', ')}) }}</p></div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
     {% endif %}
 </div>

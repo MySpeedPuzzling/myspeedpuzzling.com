@@ -105,7 +105,11 @@
         {% else %}
             <div class="list-group list-group-flush multiscan-rows">
                 {# newest scan first: on a phone it must be the row right under the camera #}
-                {% for row in actionable|reverse %}
+                {% for entry in this.entries|reverse %}
+                    {% set row = entry.row %}
+                    {% if entry.box %}
+                        {{ include('multiscan/_box_entry.html.twig', {entry: entry}) }}
+                    {% else %}
                     <div class="list-group-item px-3 py-2 multiscan-row {% if not row.eligible and row.isResolved %}multiscan-row-skipped{% endif %}"
                          id="multiscan-row-{{ row.key }}"
                          data-multiscan-row-ean="{{ row.ean }}"
@@ -140,17 +144,7 @@
                                             {{ 'multiscan.row.not_this'|trans }}
                                         </button>
                                     </div>
-                                    {% if row.sourceOptions is not empty %}
-                                        <div class="d-flex flex-wrap gap-1 mt-1 multiscan-source-pick">
-                                            {% for option in row.sourceOptions %}
-                                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
-                                                        data-action="live#action" data-live-action-param="pickSource"
-                                                        data-live-puzzle-id-param="{{ row.puzzle.puzzleId }}" data-live-collection-id-param="{{ option.id }}">
-                                                    {{ option.name ?? 'collections.system_name'|trans }}
-                                                </button>
-                                            {% endfor %}
-                                        </div>
-                                    {% endif %}
+                                    {{ include('multiscan/_source_pick.html.twig', {row: row}, with_context = false) }}
                                 </div>
                                 <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}">
                                     <i class="bi-x-lg"></i>
@@ -159,28 +153,52 @@
                         {% else %}
                             {# ambiguous: the code means several puzzles - pick by eye #}
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                                <span class="small fw-medium"><i class="bi-question-circle me-1 text-info"></i>{{ 'multiscan.row.ambiguous'|trans({'%count%': row.candidates|length, '%ean%': row.ean}) }}</span>
+                                <span class="small fw-medium"><i class="bi-question-circle me-1 text-info"></i>{{ row.boxes is not empty or not row.undecided ? 'multiscan.row.which_one'|trans : 'multiscan.row.ambiguous'|trans({'%count%': row.candidates|length, '%ean%': row.ean}) }}</span>
                                 <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" aria-label="{{ 'multiscan.row.remove'|trans }}"><i class="bi-x-lg"></i></button>
                             </div>
                             <div class="d-flex flex-column gap-1">
+                                {% for box in row.boxes %}
+                                    <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
+                                            data-action="live#action" data-live-action-param="chooseBox" data-live-row-param="{{ row.key }}" data-live-box-id-param="{{ box.boxId }}" data-testid="multiscan-choose-box">
+                                        <span class="multiscan-box-pictures" aria-hidden="true">
+                                            {% for item in box.puzzles|slice(0, 4) %}
+                                                <span {% if item.puzzleImage %}style="background-image: url('{{ item.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %}></span>
+                                            {% endfor %}
+                                        </span>
+                                        <span class="flex-grow-1 min-w-0">
+                                            <span class="multiscan-two-lines">{{ box.name }}</span>
+                                            <span class="d-block small text-muted">{{ 'puzzle_box.title'|trans({'%count%': box.count}) }}</span>
+                                        </span>
+                                        <i class="bi-check2"></i>
+                                    </button>
+                                {% endfor %}
                                 {% for candidate in row.candidates %}
                                     <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
                                             data-action="live#action" data-live-action-param="choose" data-live-row-param="{{ row.key }}" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                         {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 36, 'rounded-1', 36, candidate.puzzleImageRatio) }}
                                         <span class="flex-grow-1 min-w-0">
-                                            <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                            <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                             {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
                                             <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
                                         </span>
+                                        {% if this.hasInLibrary(candidate.puzzleId) %}
+                                            <span class="badge rounded-pill multiscan-chip multiscan-chip-in_library flex-shrink-0">{{ 'multiscan.chip.in_library'|trans }}</span>
+                                        {% endif %}
                                         <i class="bi-check2"></i>
                                     </button>
                                 {% endfor %}
+                                {% if row.undecided and row.candidates|length > 1 %}
+                                    <button type="button" class="btn btn-link btn-sm text-start p-0 mt-1 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
+                                        <i class="bi-box-seam me-1" aria-hidden="true"></i>{{ 'multiscan.row.all_in_my_box'|trans }}
+                                    </button>
+                                {% endif %}
                                 <button type="button" class="btn btn-link btn-sm text-muted text-start p-0 mt-1" data-action="live#action" data-live-action-param="noneOfThese" data-live-row-param="{{ row.key }}" data-testid="multiscan-none-of-these">
                                     {{ 'multiscan.row.none_of_these'|trans }}
                                 </button>
                             </div>
                         {% endif %}
                     </div>
+                    {% endif %}
                 {% endfor %}
             </div>
 
@@ -481,7 +499,7 @@
                 {% if rejected_puzzles is empty %}
                     <p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>
                 {% else %}
-                    <p class="small mb-2">{{ 'multiscan.resolve.wrong.intro'|trans({'%names%': rejected_puzzles|map(p => p.puzzleName ~ ' (' ~ p.manufacturerName ~ ')')|join(', ')}) }}</p>
+                    <p class="small mb-2">{{ 'multiscan.resolve.wrong.intro'|trans({'%names%': this.rejectedBoxName ?? rejected_puzzles|map(p => p.puzzleName ~ ' (' ~ p.manufacturerName ~ ')')|join(', ')}) }}</p>
                 {% endif %}
 
                 {% if this.resolveError %}
@@ -499,7 +517,7 @@
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
-                                        <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                        <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
                                         <span class="badge text-bg-success-subtle text-success-emphasis fw-normal">{{ 'scan.suggestions.brand_code_matches'|trans }}{% if candidate.puzzleIdentificationNumber %} · {{ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') }}{% endif %}</span>
                                     </span>
@@ -519,7 +537,7 @@
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
-                                        <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                        <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}{% if candidate.puzzleEan %} · <span class="font-monospace">{{ puzzle_eans(candidate.puzzleEan)|join(', ') }}</span>{% endif %}</span>
                                     </span>

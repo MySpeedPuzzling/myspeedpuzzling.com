@@ -71,8 +71,12 @@ readonly final class ChooseRegistrationRoundsHandler
         $player = $this->playerRepository->get($message->playerId);
         $participant = $this->playersRow($message->competitionId, $message->playerId);
 
+        $leaving = null;
+
         if ($message->notOnTheList && $participant?->source !== ParticipantSource::SelfJoined) {
-            // The name they were connected to is not them: takeOwnRow() lets go of it, its rounds stay the organiser's
+            // The name they were connected to is not them: takeOwnRow() lets go of it with what they chose on it, the
+            // organiser's rounds of it stay
+            $leaving = $participant;
             $participant = null;
         }
 
@@ -85,6 +89,7 @@ readonly final class ChooseRegistrationRoundsHandler
             $now,
             $message->releasePaid,
             recordedRoundIds: $participant === null ? $this->competitionSelfJoin->roundsKeptByARecord($message->competitionId, $message->playerId) : [],
+            leaving: $leaving,
         );
 
         if ($plan->leavesNothing() && $participant?->source === ParticipantSource::SelfJoined) {
@@ -94,6 +99,10 @@ readonly final class ChooseRegistrationRoundsHandler
         }
 
         // Everything is decided - from here on, the writes
+        if ($leaving !== null) {
+            $this->roundRegistrations->releaseOwnChoices($leaving, $now);
+        }
+
         if ($participant === null) {
             $participant = $this->competitionSelfJoin->takeOwnRow($competition, $player);
             $participant->register($plan->holdsAPlace ? RegistrationStatus::Reserved : RegistrationStatus::Waitlisted, $now);

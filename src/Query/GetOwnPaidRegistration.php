@@ -12,7 +12,8 @@ use SpeedPuzzling\Web\Value\RegistrationStatus;
  * THE rule of "their own paid registration", which nobody lets go of without the player's explicit yes
  * (docs/features/competitions-management/registration.md, `release_paid`): the player's own row, on an event that manages
  * registration (a paid status left from before means nothing there), paid as a whole or - where people choose their rounds
- * - for any of them. Read by every claim (ParticipantClaims, ClaimParticipantByToken), the claim page and the approval of
+ * - for any of them, also for one they chose themselves on a name of the organiser's list, and after the choice was
+ * switched off (the payment is kept for when it is on again). Read by every claim (ParticipantClaims, ClaimParticipantByToken), the claim page and the approval of
  * a claim in the participants sheet.
  */
 readonly final class GetOwnPaidRegistration
@@ -55,14 +56,14 @@ SQL,
 
         return <<<SQL
 ({$competition}.registration_managed
-    AND {$participant}.source = '{$selfJoined}'
     AND (
-        COALESCE({$participant}.registration_status = '{$paid}', false)
-        OR ({$competition}.registration_by_round AND EXISTS (
+        ({$participant}.source = '{$selfJoined}' AND COALESCE({$participant}.registration_status = '{$paid}', false))
+        OR EXISTS (
             SELECT 1
             FROM competition_round_registration paid_round
             WHERE paid_round.participant_id = {$participant}.id AND paid_round.status = '{$paid}'
-        ))
+                AND ({$participant}.source = '{$selfJoined}' OR paid_round.registered_at IS NOT NULL)
+        )
     ))
 SQL;
     }

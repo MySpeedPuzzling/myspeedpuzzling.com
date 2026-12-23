@@ -730,3 +730,23 @@ competition_join_invite:
     button: "Accepter ou refuser"
     why: "Si vous acceptez, la place est reliée à votre profil et le résultat sera le vôtre. Rien ne se passe tant que vous n'avez pas répondu."
     opt_out: "Vous recevez cet e-mail parce que vos notifications par e-mail sont activées. <a href=\"%settingsUrl%\">Paramètres des e-mails</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
+
+two_factor_on:
+    subject: "La connexion en deux étapes est activée"
+    preheader: "Les nouveaux appareils demanderont un code de votre application. Ce n'était pas vous ? Voici quoi faire."
+    title: "La connexion en deux étapes est activée"
+    content: |
+        <p>La connexion en deux étapes vient d'être activée pour votre compte MySpeedPuzzling <strong>%email%</strong> (%changedAt%). Les nouveaux appareils demanderont aussi un code de votre application d'authentification. Il n'est pas nécessaire si vous vous connectez avec Google, Microsoft, Apple ou Facebook.</p>
+        <p>Si c'était vous, ou si vous nous l'avez demandé, vous n'avez rien d'autre à faire.</p>
+    not_you_title: "Ce n'était pas vous ?"
+    not_you: |
+        <p>Dans ce cas, quelqu'un d'autre pourrait se connecter à votre compte. <a href="%resetPasswordUrl%">Changez votre mot de passe</a> et écrivez-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+    button: "Ouvrir connexion et sécurité"
+
+two_factor_off:
+    subject: "La connexion en deux étapes est désactivée"
+    preheader: "Votre compte ne demande plus de code. Ce n'était pas vous ? Voici quoi faire."
+    title: "La connexion en deux étapes est désactivée"
+    content: |
+        <p>La connexion en deux étapes vient d'être désactivée pour votre compte MySpeedPuzzling <strong>%email%</strong> (%changedAt%). La connexion ne demande plus de code.</p>
+        <p>Si c'était vous, ou si vous nous l'avez demandé, vous n'avez rien d'autre à faire.</p>

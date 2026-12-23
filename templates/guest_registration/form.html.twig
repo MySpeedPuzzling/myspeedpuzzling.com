@@ -41,8 +41,7 @@
               data-controller="{{ [choice ? 'round-choice' : null, turnstile_site_key ? 'turnstile' : null]|filter(name => name)|join(' ') }}"
               {% if choice %}
               data-action="change->round-choice#update"
-              data-round-choice-add-value="{{ browser_translation('round_registration.page.add')|json_encode }}"
-              data-round-choice-back-value="{{ browser_translation('round_registration.page.give_back')|json_encode }}"
+              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: false}, with_context: false) }}
               {% endif %}
               {% if turnstile_site_key %}
               data-turnstile-site-key-value="{{ turnstile_site_key }}"

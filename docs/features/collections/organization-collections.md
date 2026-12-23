@@ -156,7 +156,8 @@ picker (`multiscan_picker_controller.js`, mode `person`): people the club has le
 myself" is a second submit button (`borrow_myself`), for which the controller puts the team member in the picker's place. Edit form: "Belongs to an organization…" link. Organization
 page: section "Our puzzles" (`organization/_collections.html.twig`, in `.ev-org-intro` with About) - the collections ride on the `bySlug()` statement
 as JSON (`OrganizationCollectionLink`), filtered by `canView()` in PHP: **no statement more** for a guest or a page
-without collections.
+without collections. A full box shown as one card (`collections/_box_card.html.twig`) counts the club's loans for whoever lends, and the
+count follows a loan.
 
 **API v1.** Attached collections are left out of every other player's lists (`GetPlayerCollections*` exclude them for
 non-holders); the holder's own reads pass the organization to `CollectionAccess`. No `organization` field in the

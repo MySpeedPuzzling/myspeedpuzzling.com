@@ -53,6 +53,7 @@ readonly final class AddPuzzlesToWishListHandler
             ($this->addPuzzleToWishList)(new AddPuzzleToWishList(
                 playerId: $message->playerId,
                 puzzleId: $puzzleId,
+                removeOnCollectionAdd: $message->removeOnCollectionAdd,
             ));
         }
     }

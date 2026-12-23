@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Wishlist;
 
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\WholeBox;
 use SpeedPuzzling\Web\Message\AddPuzzleToWishList;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
@@ -35,6 +36,7 @@ final class AddPuzzleToWishListController extends AbstractController
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private WholeBox $wholeBox,
     ) {
     }
 
@@ -65,11 +67,20 @@ final class AddPuzzleToWishListController extends AbstractController
         if ($request->isMethod('POST')) {
             $removeOnCollectionAdd = $request->request->getBoolean('removeOnCollectionAdd', false);
 
-            $this->messageBus->dispatch(new AddPuzzleToWishList(
-                playerId: $loggedPlayer->playerId,
-                puzzleId: $puzzleId,
-                removeOnCollectionAdd: $removeOnCollectionAdd,
-            ));
+            $message = $this->translator->trans('wish_list.add.success');
+            $boxId = $request->request->getString('box');
+            $box = $boxId === '' ? null : WholeBox::chosen($this->wholeBox->offeredWith($puzzleId), $boxId);
+
+            if ($box === null) {
+                $this->messageBus->dispatch(new AddPuzzleToWishList(
+                    playerId: $loggedPlayer->playerId,
+                    puzzleId: $puzzleId,
+                    removeOnCollectionAdd: $removeOnCollectionAdd,
+                ));
+            } else {
+                $added = $this->wholeBox->addToWishlist($loggedPlayer->playerId, $box, $removeOnCollectionAdd);
+                $message = $this->translator->trans('wish_list.add.box_success', ['%count%' => $added->count()]);
+            }
 
             // Check if this is a Turbo request
             if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
@@ -85,7 +96,7 @@ final class AddPuzzleToWishListController extends AbstractController
                     'puzzle_id' => $puzzleId,
                     'puzzle_statuses' => $puzzleStatuses,
                     'action' => 'added',
-                    'message' => $this->translator->trans('wish_list.add.success'),
+                    'message' => $message,
                     'context' => $context,
                 ];
 
@@ -117,19 +128,21 @@ final class AddPuzzleToWishListController extends AbstractController
             }
 
             // Non-Turbo request: redirect with flash message
-            $this->addFlash('success', $this->translator->trans('wish_list.add.success'));
+            $this->addFlash('success', $message);
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
 
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
         $isInWishlist = $this->getWishListItems->isPuzzleInWishList($loggedPlayer->playerId, $puzzleId);
+        $boxes = $this->wholeBox->offeredWith($puzzleId);
 
         // Turbo Frame request - return frame content only
         if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
             return $this->render('wishlist/modal.html.twig', [
                 'puzzle' => $puzzle,
                 'is_in_wishlist' => $isInWishlist,
+                'boxes' => $boxes,
             ]);
         }
 
@@ -137,6 +150,7 @@ final class AddPuzzleToWishListController extends AbstractController
         return $this->render('wishlist/add_item.html.twig', [
             'puzzle' => $puzzle,
             'is_in_wishlist' => $isInWishlist,
+            'boxes' => $boxes,
         ]);
     }
 }

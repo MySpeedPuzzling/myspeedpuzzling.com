@@ -76,17 +76,17 @@
 
     {% if viewer_player_id %}
         {% set mine = '[data-league-players~="' ~ viewer_player_id ~ '"]' %}
-        <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}.lg-board:has(' ~ mine ~ ') .lg-jump{display:inline-flex}')|raw }}</style>
+        <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}:is(.lg-board,[data-league-week-ranking]):has(' ~ mine ~ ') .lg-jump{display:inline-flex}')|raw }}</style>
     {% endif %}
 
     {% if preview %}
-        <div data-controller="league-table" data-league-table-player-value="{{ viewer_player_id }}">
+        <div data-controller="league-table" data-action="turbo:before-frame-render->league-table#partComing turbo:frame-load->league-table#partShown" data-league-table-player-value="{{ viewer_player_id }}">
             <turbo-frame id="standing-table" target="_top">
                 {{- tables_html|raw -}}
             </turbo-frame>
         </div>
     {% else %}
-        <div data-controller="standing-live league-table" data-league-table-player-value="{{ viewer_player_id }}" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
+        <div data-controller="standing-live league-table" data-action="turbo:before-frame-render->league-table#partComing turbo:frame-load->league-table#partShown" data-league-table-player-value="{{ viewer_player_id }}" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale, table: shown.table, round: shown.round}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
             <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
                 {{- tables_html|raw -}}
             </turbo-frame>

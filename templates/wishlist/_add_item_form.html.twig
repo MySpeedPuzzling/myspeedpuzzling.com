@@ -2,6 +2,8 @@
       method="post"
       {{ in_modal ? 'data-turbo="true"' : '' }}>
 
+    {{ include('puzzle/_box_choice.html.twig', {boxes: boxes|default([]), chosen: null, puzzle: puzzle, only_box: false, question: 'puzzle_box.choice.want'}, with_context = false) }}
+
     <div class="mb-4">
         <div class="form-check">
             <input type="checkbox"

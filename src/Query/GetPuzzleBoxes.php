@@ -66,6 +66,48 @@ SQL, [$puzzleId]);
     }
 
     /**
+     * The boxes whose every puzzle is among these (a collection shows such a box as one card). A puzzle is in one of the
+     * returned boxes at most: the bigger box wins, else the one confirmed first.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<PuzzleBoxView>
+     */
+    public function fullAmong(array $puzzleIds): array
+    {
+        if (count($puzzleIds) < 2) {
+            return [];
+        }
+
+        $free = array_fill_keys($puzzleIds, true);
+        $boxes = array_filter(
+            $this->views(<<<'SQL'
+puzzle_box.id IN (
+    SELECT held.puzzle_box_id
+    FROM puzzle_box_item held
+    WHERE held.puzzle_id IN (:knownIds) AND held.whole_as_one = false
+    GROUP BY held.puzzle_box_id
+    HAVING count(*) > 1
+)
+SQL, $puzzleIds),
+            static fn (PuzzleBoxView $box): bool => $box->count() > 1,
+        );
+        usort($boxes, static fn (PuzzleBoxView $a, PuzzleBoxView $b): int => $b->count() <=> $a->count());
+
+        $full = [];
+
+        foreach ($boxes as $box) {
+            $ids = array_fill_keys($box->puzzleIds(), true);
+
+            if (array_diff_key($ids, $free) === []) {
+                $full[] = $box;
+                $free = array_diff_key($free, $ids);
+            }
+        }
+
+        return $full;
+    }
+
+    /**
      * The boxes a scanned barcode is printed on: the box carries it, or at least two of its puzzles do. A code only one
      * puzzle of a box carries is that puzzle's own.
      *

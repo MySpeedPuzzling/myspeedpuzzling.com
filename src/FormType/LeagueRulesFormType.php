@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
+use SpeedPuzzling\Web\Value\League\LeagueSideTables;
 use SpeedPuzzling\Web\Value\StandingOrder;
 use SpeedPuzzling\Web\Value\StandingRules;
 use Symfony\Component\Form\AbstractType;
@@ -70,6 +71,8 @@ final class LeagueRulesFormType extends AbstractType
         /** @var array<string, string> $divisions */
         $divisions = $options['divisions'];
         $perDivision = count($divisions) >= 2;
+        /** @var int $sides */
+        $sides = $options['sides'];
         /** @var LeagueSeasonWord $word */
         $word = $options['season_word'];
         $key = fn (string $id): string => $this->leagueWords->id($id, $word);
@@ -81,9 +84,18 @@ final class LeagueRulesFormType extends AbstractType
             'choice_label' => static fn (LeagueSeasonWord $choice): string => 'league_manage.rules.season_word.' . $choice->value,
         ]);
 
+        if ($sides >= 2) {
+            $builder->add(LeagueRules::SIDE_TABLES, EnumType::class, [
+                'class' => LeagueSideTables::class,
+                'expanded' => true,
+                'label' => 'league_manage.rules.side_tables.label',
+                'choice_label' => static fn (LeagueSideTables $choice): string => 'league_manage.rules.side_tables.' . $choice->value,
+            ]);
+        }
+
         foreach (LeagueRuleFamilies::SINGLE as $family) {
             // The overall table needs 2 divisions (moving-divisions.md Part 3) - without the field the stored choice stays
-            if (!$perDivision && in_array($family, LeagueRuleFamilies::FROM_TWO_DIVISIONS, true)) {
+            if (LeagueRuleFamilies::isOffered($family, count($divisions), $sides) === false) {
                 continue;
             }
 
@@ -232,7 +244,10 @@ final class LeagueRulesFormType extends AbstractType
             'divisions' => [],
             // What the league calls a date of its season (moving-divisions.md Part 4)
             'season_word' => LeagueSeasonWord::Week,
+            // How many sides it has - from 2 they may be ranked each on its own (side-tables.md)
+            'sides' => 0,
         ]);
+        $resolver->setAllowedTypes('sides', 'int');
         $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
     }

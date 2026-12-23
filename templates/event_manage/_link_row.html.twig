@@ -1,8 +1,8 @@
-{# One line of a list that leads to a page of its own: `icon`, `label` (a key), `value` (what is set there now), `unset` (nothing is, or the value is only a help text), `url`, `attr` #}
+{# One line of a list that leads to a page of its own: `icon`, `label` (a key; or `name`: a text), `value` (what is set there now), `unset` (nothing is, or the value is only a help text), `url`, `attr` #}
 <li class="mng-row mng-row--link mng-row--tool">
     <span class="mng-link-icon" aria-hidden="true"><i class="bi {{ icon }}"></i></span>
     <div class="mng-row-main mng-setting">
-        <div class="mng-setting-name"><a href="{{ url }}" class="mng-row-link"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ label|trans }}</a></div>
+        <div class="mng-setting-name"><a href="{{ url }}" class="mng-row-link"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ name is defined ? name : label|trans }}</a></div>
         <div class="mng-setting-value{{ unset|default(false) ? ' mng-setting-value--none' }}">{{ value }}</div>
     </div>
     <i class="bi bi-chevron-right mng-link-chevron" aria-hidden="true"></i>

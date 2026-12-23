@@ -18,6 +18,9 @@ paths:
   - "src/**/*SameBox*"
   - "src/Results/MultiscanEntry.php"
   - "tests/**/MultiscanBoxTest.php"
+  - "src/**/*WholeBox*"
+  - "templates/collections/_box_card.html.twig"
+  - "tests/**/WholeBoxTest.php"
 ---
 
 # Multi-box: one box, several puzzles
@@ -52,3 +55,6 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   rows goes through `entryKeys()` / `finishedEntries()` / `makeRoomFor()`, so a box is never left half; whoever adds a puzzle asks `untickedRowOf()` first.
 - **Add form**: everything about a box is saved after the result, through `AddFormSameBox`, and fails quietly; switch
   `BOXES_IN_ADD_FORM`. The handlers and `PuzzleAddFormType` know nothing of boxes.
+- **Collections**: a box is never an item - `WholeBox` adds its missing puzzles through the batch messages. A full box is one extra
+  card (`collections/_box_card.html.twig`) and **every puzzle keeps its own card** behind it (class `collection-in-box`, never
+  `style.display`, which the filters own): whatever counts, filters or selects on a collection page asks the puzzles' cards.

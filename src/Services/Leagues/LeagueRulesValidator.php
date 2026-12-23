@@ -8,6 +8,10 @@ use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\LeagueScoringEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\NoEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Everybody\OwnPointsEverybody;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueEverybodyRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
@@ -38,6 +42,7 @@ readonly final class LeagueRulesValidator
         private LeagueAwards $awards,
         // A default for a hand-made instance (a test with made-up strategies of other families) - the container injects it
         private LeagueOverallRules $overallRules = new LeagueOverallRules([new NoOverall(), new AllResultsOverall()]),
+        private LeagueEverybodyRules $everybodyRules = new LeagueEverybodyRules([new NoEverybody(), new OwnPointsEverybody(), new LeagueScoringEverybody()]),
     ) {
     }
 
@@ -86,7 +91,8 @@ readonly final class LeagueRulesValidator
             ->withList(LeagueRules::TIE_BREAKS, array_map(fn (LeagueRuleChoice $choice): LeagueRuleChoice => self::checked($this->tieBreaks, $choice, LeagueRules::TIE_BREAKS), $rules->tieBreaks))
             ->withChoice(LeagueRules::SIDES, self::checked($this->sideRules, $rules->sides, LeagueRules::SIDES))
             ->withList(LeagueRules::AWARDS, array_map(fn (LeagueRuleChoice $choice): LeagueRuleChoice => self::checked($this->awards, $choice, LeagueRules::AWARDS), $rules->awards))
-            ->withChoice(LeagueRules::OVERALL, self::checked($this->overallRules, $rules->overall, LeagueRules::OVERALL));
+            ->withChoice(LeagueRules::OVERALL, self::checked($this->overallRules, $rules->overall, LeagueRules::OVERALL))
+            ->withChoice(LeagueRules::EVERYBODY, self::checked($this->everybodyRules, $rules->everybody, LeagueRules::EVERYBODY));
     }
 
     /**

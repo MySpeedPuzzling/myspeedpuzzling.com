@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results\League;
 
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAward;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicy;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueEverybodyRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringMode;
@@ -39,6 +40,7 @@ readonly final class LeagueResolvedRules
      * @param array<string, LeagueResolvedRule<LeagueScoringMode>> $divisionScoring league division id => its scoring
      * @param null|LeagueResolvedRule<LeagueOverallRule> $overall
      * @param null|LeagueResolvedRule<LeagueCountPolicy> $overallCount null = the league's
+     * @param null|LeagueResolvedRule<LeagueEverybodyRule> $everybody the table of everybody (side-tables.md, LeagueParts)
      */
     public function __construct(
         public LeagueResolvedRule $scoring,
@@ -56,6 +58,7 @@ readonly final class LeagueResolvedRules
         public array $divisionScoring = [],
         public null|LeagueResolvedRule $overall = null,
         public null|LeagueResolvedRule $overallCount = null,
+        public null|LeagueResolvedRule $everybody = null,
     ) {
     }
 
@@ -99,6 +102,7 @@ readonly final class LeagueResolvedRules
             divisionScoring: $this->divisionScoring,
             overall: $this->overall,
             overallCount: $this->overallCount,
+            everybody: $this->everybody,
         );
     }
 

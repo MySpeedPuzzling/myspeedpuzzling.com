@@ -229,10 +229,27 @@
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
+        {% set box_of = {} %}
+        {% for box in full_boxes %}
+            {% for id in box.puzzleIds %}{% set box_of = box_of|merge({(id): box}) %}{% endfor %}
+        {% endfor %}
+        {% set boxes_shown = [] %}
         <div class="row g-3 mb-3">
             {% for item in items %}
+                {% set box = box_of[item.puzzleId] ?? null %}
+                {% if box is not null and box.boxId not in boxes_shown %}
+                    {% set boxes_shown = boxes_shown|merge([box.boxId]) %}
+                    {# `lent`: on an organization's collection its loans, never the holder's own lists (organization-collections.md O13) #}
+                    {{ include('collections/_box_card.html.twig', {
+                        box: box,
+                        solved_statuses: own_collection_page ? puzzle_statuses : viewer_puzzle_statuses|default(null),
+                        lent: looks_after ? box.puzzleIds|filter(id => club_loans[id] is defined)|length : (own_collection_page ? box.puzzleIds|filter(id => id in puzzle_statuses.lent)|length : null),
+                        selectable: can_tick,
+                    }, with_context = false) }}
+                {% endif %}
                 {{ include('_puzzle_library_item.html.twig', {
                     item: item,
+                    in_box: box is not null,
                     page_context: 'collection',
                     selectable: can_tick,
                     collection: collection,

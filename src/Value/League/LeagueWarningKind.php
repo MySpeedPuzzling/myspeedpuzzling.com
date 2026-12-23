@@ -37,4 +37,6 @@ enum LeagueWarningKind: string
     case EventDivisionNotMapped = 'event_division_not_mapped';
     /** the overall table (moving-divisions.md Part 3) is on, but the league has fewer than 2 divisions - nothing public */
     case OverallNeedsDivisions = 'overall_needs_divisions';
+    /** every side is ranked on its own (side-tables.md), but this night is of no side - no side's table counts it */
+    case NightWithoutSide = 'night_without_side';
 }

@@ -52,14 +52,20 @@ readonly final class AddRoundsToLeagueHandler
         $league = $this->leagueRepository->get($message->leagueId);
         $weekRounds = $this->leagueWeekRoundRepository->ofLeague($league);
 
-        if (count($weekRounds) + count($message->rounds) > League::MAX_WEEK_ROUNDS) {
-            throw new LeagueInputRefused('rounds', LeagueInputRefused::TOO_MANY);
-        }
-
         $roundIdsInLeague = [];
 
         foreach ($weekRounds as $weekRound) {
             $roundIdsInLeague[$weekRound->round->id->toString()] = true;
+        }
+
+        $roundIds = $roundIdsInLeague;
+
+        foreach ($message->rounds as $roundToAdd) {
+            $roundIds[strtolower($roundToAdd->round->roundId)] = true;
+        }
+
+        if (count($roundIds) > League::MAX_WEEK_ROUNDS) {
+            throw new LeagueInputRefused('rounds', LeagueInputRefused::TOO_MANY);
         }
 
         // Everything is checked before anything is saved - a refused message leaves nothing half added in the unit of

@@ -4,7 +4,8 @@
     A league's settings (ManageLeagueSettingsController). Variables: league (League), form (LeagueSettingsFormType with
     the address, the logo and the rules), current_logo + inherited_logo (the league's logo = its series', InheritedLogo -
     docs/features/leagues/README.md "Logo"), kept_photos, resolved (LeagueResolvedRules of the stored rules - its warnings), choices and together (the
-    stored rules in words, LeagueRulesInWords), with_sides, param_labels.
+    stored rules in words, LeagueRulesInWords), with_sides, param_labels,
+    home_teams (list<LeagueHomeTeam> - who manages the league).
 #}
 
 {% set league_id = league.id.toString %}
@@ -110,6 +111,11 @@
 
         {{ include('organizer/_save_bar.html.twig', {on_change: true}, with_context: false) }}
     {{ form_end(form) }}
+
+    <section class="mng-section" id="managed-by" data-league-managers>
+        {{ include('organizer/_section_head.html.twig', {title: 'league_manage.managers.title'|trans, help: 'league_manage.managers.help'|trans({'%home%': league.series is not null ? league.series.name : league.organization.name})}, with_context: false) }}
+        <div class="mng-card mng-card--list">{{ include('league_manage/_managed_by.html.twig', {teams: home_teams, league_id: league_id, league_name: league_name}, with_context: false) }}</div>
+    </section>
 
     {% if is_granted('LEAGUE_DELETE', league_id) %}
         <section class="mng-section" data-league-danger-zone>

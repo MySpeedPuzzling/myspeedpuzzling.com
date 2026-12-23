@@ -155,6 +155,18 @@ final class LeagueWizardPlacesFormType extends AbstractType
             ],
             'empty_data' => '0',
         ]);
+
+        $builder->add('placesRankedApart', CheckboxType::class, [
+            'label' => 'league_wizard.places.ranked_apart',
+            'help' => 'league_wizard.places.ranked_apart_help',
+            'required' => false,
+        ]);
+
+        $builder->add('groupsShareRound', CheckboxType::class, [
+            'label' => 'league_wizard.places.share_round',
+            'help' => 'league_wizard.places.share_round_help',
+            'required' => false,
+        ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

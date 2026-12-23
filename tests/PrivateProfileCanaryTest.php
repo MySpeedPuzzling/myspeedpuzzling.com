@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use Doctrine\DBAL\Connection;
@@ -1942,6 +1943,30 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Managed by" of a league's organiser pages (GetLeagueHomeTeams): a co-organiser is named to whom she allowed and to
+     * herself - anybody could add a private player by her code just to read her name.
+     */
+    public function testWhoManagesALeagueNamesHerForTheFriendAndHerselfOnly(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach ([self::OWNER, self::FRIEND] as $playerId) {
+            $connection->insert('competition_series_maintainer', ['competition_series_id' => LeagueFixture::SERIES_BROOKFIELD, 'player_id' => $playerId]);
+        }
+
+        foreach ([self::FRIEND => true, self::OWNER => true, PlayerFixture::PLAYER_WITH_STRIPE => false] as $viewer => $named) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['', '/settings'] as $path) {
+                $text = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . $path)->filter($path === '' ? '[data-league-managed-by-line]' : '#managed-by')->text();
+                self::assertSame($named, str_contains($text, self::OWNER_NAME), $viewer . $path);
+                self::assertStringContainsString($named ? self::OWNER_NAME : '#PLAYER2', $text);
+            }
+        }
+    }
+
+    /**
      * The public league page and its table fragment (leagues PUB): her team's people - the organiser's name for guests
      * and strangers, her profile for the allowed friend only. The friend asking first must not leave his view in the
      * guests' cached render. LeagueFixture: her participant in Tea & Tiles is "Ivy Brook".
@@ -1972,6 +1997,41 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString($profileLink, $content, 'A stranger or guest is shown a private player: ' . $url);
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
                 self::assertStringNotContainsString(self::OWNER, $content, $url);
+            }
+        }
+    }
+
+    /**
+     * The parts of a league (side-tables.md, `?table=`) and one date of everybody (`?round=`): the same rule, and the
+     * friend's view never reaches the guests' cached render.
+     */
+    public function testThePartsOfALeagueLinkHerProfileForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+        $profileLink = 'href="/en/player-profile/' . self::OWNER . '"';
+
+        foreach ([self::FRIEND, null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['?table=north', '?table=everybody', '?table=everybody&round=1'] as $query) {
+                foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                    $content = $this->get($browser, $url . $query);
+
+                    if ($viewer === self::FRIEND) {
+                        self::assertStringContainsString($profileLink, $content, 'No canary: ' . $url . $query);
+                        continue;
+                    }
+
+                    self::assertStringContainsString('Ivy Brook', $content, 'No canary: ' . $url . $query);
+                    self::assertStringNotContainsString(self::OWNER, $content, $url . $query);
+                    self::assertStringNotContainsString(self::OWNER_NAME, $content, $url . $query);
+                }
             }
         }
     }

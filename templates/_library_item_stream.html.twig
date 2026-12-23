@@ -16,8 +16,8 @@
     - source_collection_id: For collection context
     - currentCollectionId: For collection context
 
-    No puzzle_insights here: a replaced item shows no difficulty icon / solve count until reload
-    and is never hidden by the difficulty chips (see docs/TODO.md).
+    No puzzle_insights here: the replaced card asks for its own (puzzle_row_insights()), so it keeps its time, solves,
+    difficulty and mark, and the difficulty chips still find it.
 #}
 
 {% if action == 'remove' %}

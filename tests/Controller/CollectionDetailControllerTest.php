@@ -97,7 +97,7 @@ final class CollectionDetailControllerTest extends WebTestCase
             '/en/puzzle-collection/' . PlayerFixture::PLAYER_WITH_STRIPE,
         ];
         $items = '[id^="library-collection-"]';
-        $menus = '[id^="library-collection-"] .dropdown-toggle';
+        $menus = '[id^="library-collection-"] [data-bs-toggle="dropdown"]';
         $hearts = '[id^="library-collection-"] .puzzle-wishlist-toggle';
 
         // Guest - crawlers included

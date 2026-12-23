@@ -81,7 +81,7 @@
             {% if lentPuzzles is empty %}
                 {{ include('lend-borrow/_lent_empty_state.html.twig', {isOwnProfile: isOwnProfile, player: player}) }}
             {% else %}
-                <div class="row g-3 mb-3">
+                <div class="row puzzle-rows mb-3">
                     {% for item in lentPuzzles %}
                         {{ include('_puzzle_library_item.html.twig', {
                             item: item,
@@ -103,7 +103,7 @@
             {% if borrowedPuzzles is empty %}
                 {{ include('lend-borrow/_borrowed_empty_state.html.twig', {isOwnProfile: isOwnProfile, player: player}) }}
             {% else %}
-                <div class="row g-3 mb-3">
+                <div class="row puzzle-rows mb-3">
                     {% for item in borrowedPuzzles %}
                         {{ include('_puzzle_library_item.html.twig', {
                             item: item,

@@ -81,7 +81,7 @@ final class LendBorrowListDetailController extends AbstractController
             'hasMembership' => $hasMembership,
             'visibility' => $visibility,
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($playerId),
-            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, [...array_column($lentPuzzles, 'puzzleId'), ...array_column($borrowedPuzzles, 'puzzleId')])->templateParameters(),
+            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, [...array_column($lentPuzzles, 'puzzleId'), ...array_column($borrowedPuzzles, 'puzzleId')])->templateParameters(),
         ]);
     }
 }

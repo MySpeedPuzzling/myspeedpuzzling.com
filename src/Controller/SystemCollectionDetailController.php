@@ -131,7 +131,7 @@ final class SystemCollectionDetailController extends AbstractController
             'borrowable' => $this->resolveBorrowableFromOwner->forViewer($loggedPlayerProfile, $player->playerId, array_column($items, 'puzzleId')),
             'system_collection_id' => Collection::SYSTEM_ID,
             ...$display->templateParameters(),
-            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
+            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
             'estimates' => $estimates,
             // "Shared with 4" for the owner, "Shared with you" for a chosen viewer
             'shared_with_count' => $isOwner && $visibility === CollectionVisibility::Shared

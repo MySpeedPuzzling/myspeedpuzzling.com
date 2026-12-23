@@ -1,0 +1,75 @@
+{# A scanned box in the multiscan tray (docs/features/multi-box/README.md): one entry, every puzzle ticked, a tap leaves
+   out what is missing from this copy. Up to six puzzles by picture and name, more of them (an advent calendar) by number.
+   entry: MultiscanEntry; `this` = MultiscanTray #}
+{% set box = entry.box %}
+<div class="list-group-item px-3 py-2 multiscan-row multiscan-box"
+     id="multiscan-row-{{ entry.row.key }}"
+     data-multiscan-row-ean="{{ entry.row.ean }}"
+     data-multiscan-row-state="resolved">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi-box-seam flex-shrink-0 multiscan-box-icon" aria-hidden="true"></i>
+        <div class="flex-grow-1 min-w-0">
+            <div class="fw-medium multiscan-two-lines">{{ box.name }}</div>
+            <div class="small text-muted" aria-live="polite" data-testid="multiscan-box-count">
+                {%- if entry.ticked == entry.count -%}
+                    {{ 'multiscan.box.all'|trans({'%count%': entry.count}) }}
+                {%- else -%}
+                    {{ 'multiscan.box.some'|trans({'%ticked%': entry.ticked, '%count%': entry.count}) }}
+                {%- endif -%}
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ entry.row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}: {{ box.name }}">
+            <i class="bi-x-lg"></i>
+        </button>
+    </div>
+
+    {% if box.showsPictures %}
+        <div class="multiscan-box-puzzles" role="group" aria-label="{{ box.name }}">
+            {% for row in entry.puzzles %}
+                <button type="button" role="checkbox" aria-checked="{{ row.isResolved ? 'true' : 'false' }}" class="multiscan-box-puzzle"
+                        data-action="live#action" data-live-action-param="tick" data-live-row-param="{{ row.key }}">
+                    {{ lazy_puzzle_image(row.puzzle.puzzleImage, 'puzzle_small', '', 999, 36, 'rounded-1', 36, row.puzzle.puzzleImageRatio) }}
+                    <span class="flex-grow-1 min-w-0">
+                        <span class="multiscan-two-lines">{{ row.puzzle.puzzleName }}</span>
+                        {% if row.isResolved and (row.reason or row.moveFrom or (row.chip and row.chip != 'not_in_library')) %}
+                            <span class="d-block small text-muted text-truncate">
+                                {%- if row.moveFrom -%}
+                                    {{ row.moveFrom.name ?? 'collections.system_name'|trans }} → {{ this.needsMoveTarget ? '…' : (this.targetCollectionName ?? 'collections.system_name'|trans) }}
+                                {%- elseif row.reason == 'pick_source' -%}
+                                    {{ 'multiscan.row.pick_source'|trans }}
+                                {%- elseif row.reason -%}
+                                    {{ ('multiscan.reason.' ~ row.reason)|trans(row.reasonParams) }}
+                                {%- else -%}
+                                    {{ ('multiscan.chip.' ~ row.chip)|trans(row.chipParams) }}
+                                {%- endif -%}
+                            </span>
+                        {% endif %}
+                    </span>
+                    <i class="{{ row.isResolved ? 'bi-check-circle-fill' : 'bi-circle' }} multiscan-box-tick" aria-hidden="true"></i>
+                </button>
+                {% if row.isResolved %}{{ include('multiscan/_source_pick.html.twig', {row: row}, with_context = false) }}{% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="multiscan-box-numbers" role="group" aria-label="{{ box.name }}">
+            {% for row in entry.puzzles %}
+                {% set place = entry.placeOf(row) %}
+                <button type="button" role="checkbox" aria-checked="{{ row.isResolved ? 'true' : 'false' }}" class="multiscan-box-number"
+                        aria-label="{{ place and place.label ? place.label ~ ', ' ~ row.puzzle.puzzleName : row.puzzle.puzzleName }}" title="{{ row.puzzle.puzzleName }}"
+                        data-action="live#action" data-live-action-param="tick" data-live-row-param="{{ row.key }}">
+                    {{- place ? place.tileText : loop.index -}}
+                </button>
+            {% endfor %}
+        </div>
+        {% for row in entry.puzzles|filter(row => row.isResolved and row.sourceOptions is not empty) %}
+            <div class="small mt-1">
+                {{ row.puzzle.puzzleName }}: {{ 'multiscan.row.pick_source'|trans }}
+                {{ include('multiscan/_source_pick.html.twig', {row: row}, with_context = false) }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <button type="button" class="btn btn-link btn-sm p-0 mt-1 small text-muted text-decoration-underline multiscan-not-this" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ entry.row.key }}" data-testid="multiscan-not-this">
+        {{ 'multiscan.row.not_this'|trans }}
+    </button>
+</div>

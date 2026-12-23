@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Results\BrandSuggestion;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\NewPuzzleJoinsItsBox;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\EscalationSubject;
@@ -56,6 +57,7 @@ final class PuzzleApprovalDetailController extends AbstractController
         private readonly GetModerationEscalations $getModerationEscalations,
         private readonly DecidedMeanwhile $decidedMeanwhile,
         private readonly GetModerationPresence $getModerationPresence,
+        private readonly NewPuzzleJoinsItsBox $newPuzzleJoinsItsBox,
     ) {
     }
 
@@ -160,6 +162,15 @@ final class PuzzleApprovalDetailController extends AbstractController
 
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->addFlash('success', $this->translator->trans('admin.puzzle_approval.approved'));
+                $cardId = $request->request->getString('add_to_box');
+
+                if ($cardId !== '') {
+                    $boxName = $this->newPuzzleJoinsItsBox->join($puzzleId, $cardId, $player->playerId);
+                    $this->addFlash(
+                        $boxName !== null ? 'success' : 'warning',
+                        $boxName !== null ? sprintf('It is in the box "%s" now.', $boxName) : 'It is not in the box yet - the box changed meanwhile, its card waits under Boxes.',
+                    );
+                }
 
                 return $this->redirectToRoute('admin_puzzle_approvals');
             } catch (PuzzleIsStillSecret) {
@@ -197,6 +208,8 @@ final class PuzzleApprovalDetailController extends AbstractController
 
         return $this->render('admin/puzzle_approval_detail.html.twig', [
             'form' => $form,
+            'box_to_join' => $this->newPuzzleJoinsItsBox->of($puzzleId),
+            'box_ticked' => $request->isMethod('GET') || $request->request->has('add_to_box'),
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $player->playerId),
         ] + $parameters);
     }

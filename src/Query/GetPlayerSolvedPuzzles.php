@@ -704,9 +704,9 @@ SQL;
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('puzzle_solving_time.team');
         $eventTeamName = EventTeamName::sql('pst');
         // The photos (docs/features/result-photos.md §4): to whoever may edit the result, to others when it shows them
-        // and nobody of it is masked for the viewer
+        // and nobody of it is masked for the viewer - and not those the player hid from their profile
         $photos = ResultPhotoPaths::sqlVisibleColumns('pst');
-        $photoAccess = ResultPhotoPaths::sqlAccessJoin($this->resultPhotosVisibility->sqlVisibleToViewer('pst', 'puzzle'));
+        $photoAccess = ResultPhotoPaths::sqlAccessJoin($this->resultPhotosVisibility->sqlVisibleOnProfile('pst', 'puzzle', ':playerId'));
 
         $query = <<<SQL
 WITH filtered_pst_ids AS (

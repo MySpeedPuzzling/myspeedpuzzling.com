@@ -124,6 +124,11 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: .5rem;
+
+    // A label of two lines leaves room for its ⓘ (1rem + the gap); "Saved" may still go under it
+    &:has(.ns-info) > .ns-row-label {
+        max-width: calc(100% - 1.5rem);
+    }
 }
 
 .ns-row-switch .ns-row-main {

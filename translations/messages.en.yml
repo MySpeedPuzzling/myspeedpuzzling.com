@@ -6442,6 +6442,7 @@ guest_registration:
     sheet:
         bulk_emails: "1 payment confirmation e-mail goes out.|%count% payment confirmation e-mails go out - one to each person linked to an account or registered without one."
         source: "Registered without an account"
+        badge: "No account"
         email: "E-mail: %email%"
     card:
         no_account: "No account?"

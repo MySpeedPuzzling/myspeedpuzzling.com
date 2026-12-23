@@ -5890,6 +5890,7 @@ guest_registration:
     sheet:
         bulk_emails: "1 Zahlungsbestätigung wird per E-Mail gesendet.|%count% Zahlungsbestätigungen werden per E-Mail gesendet – je eine an alle, die mit einem Konto verknüpft oder ohne Konto angemeldet sind."
         source: "Ohne Konto angemeldet"
+        badge: "Ohne Konto"
         email: "E-Mail: %email%"
     card:
         no_account: "Kein Konto?"

@@ -130,16 +130,18 @@
                                 {% if registration.entryFeeText or registration.paymentInstructions %}<p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>{% endif %}
                             {% endif %}
                             {% if view.onlineToken %}<p><a href="{{ path('compete_page', {token: view.onlineToken}) }}" class="btn btn-primary">{{ 'guest_registration.link.compete'|trans }}</a></p>{% endif %}
-                            <p class="small text-muted mb-0">{{ 'guest_registration.link.keep'|trans }}</p>
+                            {% if view.isTheOrganisers %}
+                                <p class="mb-0" data-guest-organisers>{{ 'guest_registration.refusal.ask_organiser'|trans }}</p>
+                            {% else %}
+                                <p class="small text-muted mb-0">{{ 'guest_registration.link.keep'|trans }}</p>
+                            {% endif %}
                         {% endif %}
 
                         <p class="mt-3 mb-0"><a href="{{ competition_url }}">{{ 'guest_registration.link.event_page'|trans }}</a></p>
                     </div>
                 </div>
 
-                {% if state == 'registered' and view.isTheOrganisers %}
-                    <p class="text-muted" data-guest-organisers>{{ 'guest_registration.refusal.ask_organiser'|trans }}</p>
-                {% elseif state == 'registered' %}
+                {% if state == 'registered' and not view.isTheOrganisers %}
                     {% set event_full = registration and registration.isFull and view.isWaiting %}
                     {% if choice and choice.canChange(is_open) %}
                         {# Without a round nothing of the registration is left - unless one of theirs is over #}

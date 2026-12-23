@@ -5891,6 +5891,7 @@ guest_registration:
     sheet:
         bulk_emails: "Se envía 1 correo de confirmación de pago.|Se envían %count% correos de confirmación de pago, uno a cada persona vinculada a una cuenta o inscrita sin ella."
         source: "Inscripción sin cuenta"
+        badge: "Sin cuenta"
         email: "Correo: %email%"
     card:
         no_account: "¿No tienes cuenta?"

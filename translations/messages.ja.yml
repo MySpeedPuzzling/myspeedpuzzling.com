@@ -5880,6 +5880,7 @@ guest_registration:
     sheet:
         bulk_emails: "支払い確認メールが%count%通送信されます（アカウントに紐付いている人と、アカウントなしで登録した人ごとに1通）。"
         source: "アカウントなしで登録"
+        badge: "アカウントなし"
         email: "メール: %email%"
     card:
         no_account: "アカウントがありませんか？"

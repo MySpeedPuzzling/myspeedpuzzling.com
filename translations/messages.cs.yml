@@ -5956,6 +5956,7 @@ guest_registration:
     sheet:
         bulk_emails: "{1}Odejde 1 e-mail s potvrzením platby.|[2,4]Odejdou %count% e-maily s potvrzením platby - každému propojenému s účtem i registrovanému bez účtu.|[0,Inf[Odejde %count% e-mailů s potvrzením platby - každému propojenému s účtem i registrovanému bez účtu."
         source: "Registrace bez účtu"
+        badge: "Bez účtu"
         email: "E-mail: %email%"
     card:
         no_account: "Nemáš účet?"

@@ -1575,7 +1575,7 @@ export class PeopleView {
         }
 
         if (person.source === 'self_joined') {
-            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(isGuest(person) ? this.say('source_guest') : this.t('people_badge_joined'))}</span>`);
+            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>`);
         }
 
         if (person.removedAt === null && this.duplicateIds.has(person.id)) {

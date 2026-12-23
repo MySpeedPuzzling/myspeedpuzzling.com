@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\PuzzleBoxes\NewPuzzleJoinsItsBox;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -113,7 +114,7 @@ final class PuzzleApprovalDetailController extends AbstractController
         if ($locked && $request->isMethod('POST')) {
             $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
 
-            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         }
 
         if ($puzzle->approved) {
@@ -121,7 +122,7 @@ final class PuzzleApprovalDetailController extends AbstractController
             if ($request->isMethod('POST')) {
                 $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::PuzzleApproval, $puzzleId, $player->playerId, $isAdmin) . ' Your approval was not saved.');
 
-                return $this->redirectToRoute('admin_puzzle_approvals', [], Response::HTTP_SEE_OTHER);
+                return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_approvals'), Response::HTTP_SEE_OTHER);
             }
 
             return $this->render('admin/puzzle_approval_detail.html.twig', $parameters);
@@ -172,7 +173,7 @@ final class PuzzleApprovalDetailController extends AbstractController
                     );
                 }
 
-                return $this->redirectToRoute('admin_puzzle_approvals');
+                return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_approvals'));
             } catch (PuzzleIsStillSecret) {
                 // A secret competition puzzle is approved, merged and edited only once revealed
                 $form->addError(new FormError($this->translator->trans('competition.reveal.puzzle_still_secret')));
@@ -184,7 +185,7 @@ final class PuzzleApprovalDetailController extends AbstractController
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->addFlash('warning', $exception->getMessage());
 
-                return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
             } catch (InvalidPuzzleValues $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             } catch (HandlerFailedException $exception) {
@@ -195,7 +196,7 @@ final class PuzzleApprovalDetailController extends AbstractController
                     // Somebody approved or merged it while this page was open - who and when (docs/features/moderation-presence.md)
                     $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::PuzzleApproval, $puzzleId, $player->playerId, $isAdmin) . ' Your approval was not saved.');
 
-                    return $this->redirectToRoute('admin_puzzle_approvals');
+                    return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_approvals'));
                 }
 
                 if ($previous instanceof InvalidPuzzleApproval === false) {

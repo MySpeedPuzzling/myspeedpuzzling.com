@@ -18,6 +18,7 @@
     {# Filters - a GET form, so a filtered queue is a link to share; the tab rides along #}
     <form method="get" action="{{ path('admin_puzzle_change_requests') }}" class="row g-2 align-items-end mb-3" data-role="queue-filters">
         <input type="hidden" name="tab" value="{{ active_tab }}">
+        {{ include('admin/_brand_filter.html.twig', {id: 'filter-brand', brands: brands, brand_id: filter.brandId}, with_context = false) }}
         <div class="col-6 col-md-auto">
             <label class="form-label small text-muted mb-1" for="filter-source">Filed by</label>
             <select class="form-select form-select-sm" id="filter-source" name="source">
@@ -86,6 +87,9 @@
         </li>
     </ul>
 
+    {# The review comes back to this list as it is filtered now (ModerationReturn) #}
+    {% set way_back = app.request.query.all is empty ? {} : {return: app.request.requestUri} %}
+
     {% if requests is empty %}
         <div class="alert alert-info">
             {% if active_tab == 'outdated' %}No change requests closed as already done.{% else %}No {{ active_tab }} change requests.{% endif %}
@@ -95,7 +99,7 @@
         <div class="card shadow">
             <div class="list-group list-group-flush">
                 {% for request in requests %}
-                    <a href="{{ path('admin_puzzle_change_request_detail', {id: request.id}) }}"
+                    <a href="{{ path('admin_puzzle_change_request_detail', {id: request.id}|merge(way_back)) }}"
                        class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
                         <div class="flex-shrink-0 text-center" style="width: 56px;">
                             {% if request.puzzleImage %}

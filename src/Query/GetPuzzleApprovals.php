@@ -8,8 +8,10 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BrandSuggestion;
+use SpeedPuzzling\Web\Results\ModerationBrandOption;
 use SpeedPuzzling\Web\Results\PendingPuzzleApproval;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\ModerationBrandFilter;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -33,12 +35,14 @@ readonly final class GetPuzzleApprovals
     ) {
     }
 
-    public function countPending(): int
+    public function countPending(null|ModerationBrandFilter $filter = null): int
     {
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $parameters = ['now' => $this->now()];
+        $brandCondition = self::brandCondition($filter, $parameters);
         $count = $this->database->fetchOne(
-            "SELECT COUNT(*) FROM puzzle p WHERE p.approved = false AND {$notSecret}",
-            ['now' => $this->now()],
+            "SELECT COUNT(*) FROM puzzle p WHERE p.approved = false AND {$notSecret} {$brandCondition}",
+            $parameters,
         );
         assert(is_int($count));
 
@@ -50,24 +54,71 @@ readonly final class GetPuzzleApprovals
      *
      * @return list<PendingPuzzleApproval>
      */
-    public function pending(int $page = 1): array
+    public function pending(int $page = 1, null|ModerationBrandFilter $filter = null): array
     {
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $parameters = [
+            'limit' => self::PAGE_SIZE,
+            'offset' => (max(1, $page) - 1) * self::PAGE_SIZE,
+            'now' => $this->now(),
+        ];
+        $brandCondition = self::brandCondition($filter, $parameters);
         $rows = $this->database->fetchAllAssociative(
             self::pendingSelect() . <<<SQL
 WHERE p.approved = false
     AND {$notSecret}
+    {$brandCondition}
 ORDER BY p.added_at DESC NULLS LAST, p.id DESC
 LIMIT :limit OFFSET :offset
 SQL,
-            [
-                'limit' => self::PAGE_SIZE,
-                'offset' => (max(1, $page) - 1) * self::PAGE_SIZE,
-                'now' => $this->now(),
-            ],
+            $parameters,
         );
 
         return array_map(PendingPuzzleApproval::fromDatabaseRow(...), $rows);
+    }
+
+    /**
+     * The brand filter's choices: the brands of the waiting puzzles, new brands included, the most puzzles first, and
+     * the selected one even with none left.
+     *
+     * @return list<ModerationBrandOption>
+     */
+    public function brands(ModerationBrandFilter $filter): array
+    {
+        $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+WITH listed AS (
+    SELECT p.manufacturer_id, COUNT(*) AS items_count
+    FROM puzzle p
+    WHERE p.approved = false
+        AND {$notSecret}
+    GROUP BY p.manufacturer_id
+)
+SELECT m.id AS manufacturer_id, m.name AS manufacturer_name, m.logo AS manufacturer_logo, COALESCE(listed.items_count, 0) AS items_count
+FROM manufacturer m
+LEFT JOIN listed ON listed.manufacturer_id = m.id
+WHERE listed.manufacturer_id IS NOT NULL OR m.id = CAST(:selectedBrandId AS uuid)
+ORDER BY items_count DESC, m.name, m.id
+SQL,
+            ['now' => $this->now(), 'selectedBrandId' => $filter->brandId],
+        );
+
+        return array_map(ModerationBrandOption::fromDatabaseRow(...), $rows);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private static function brandCondition(null|ModerationBrandFilter $filter, array &$parameters): string
+    {
+        if ($filter === null || $filter->brandId === null) {
+            return '';
+        }
+
+        $parameters['filterBrandId'] = $filter->brandId;
+
+        return 'AND p.manufacturer_id = :filterBrandId';
     }
 
     /**

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +51,7 @@ final class RejectPuzzleMergeRequestController extends AbstractController
 
         if ($rejectionReason === '') {
             $this->addFlash('danger', $this->translator->trans('admin.puzzle_merge_request.rejection_reason_required'));
-            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id]);
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery());
         }
 
         try {
@@ -66,16 +67,16 @@ final class RejectPuzzleMergeRequestController extends AbstractController
             $sentence = $this->decidedMeanwhile->sentenceFor(EscalationSubject::MergeRequest, $id, $player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
             $this->addFlash('warning', $sentence . ' Your rejection was not saved.');
 
-            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         } catch (ModerationItemWithTheTeam $exception) {
             // A moderator passed it to the team ("Not sure") - only an admin decides it now
             $this->addFlash('warning', $exception->getMessage());
 
-            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         }
 
         $this->addFlash('success', $this->translator->trans('admin.puzzle_merge_request.rejected'));
 
-        return $this->redirectToRoute('admin_puzzle_merge_requests');
+        return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_merge_requests'));
     }
 }

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
@@ -70,7 +71,7 @@ final class MergeUnapprovedPuzzleController extends AbstractController
         ) {
             $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
 
-            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         }
 
         // Accepts a bare id or anything containing one - a pasted puzzle URL
@@ -89,7 +90,7 @@ final class MergeUnapprovedPuzzleController extends AbstractController
         ) {
             $this->addFlash('danger', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));
 
-            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId]);
+            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId] + ModerationReturn::fromRequest($request)->toQuery());
         }
 
         $mergeRequestId = Uuid::uuid7()->toString();
@@ -109,12 +110,12 @@ final class MergeUnapprovedPuzzleController extends AbstractController
             // Became secret meanwhile (either side) - answered like an unknown target
             $this->addFlash('danger', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));
 
-            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId]);
+            return $this->redirectToRoute('admin_puzzle_approval_detail', ['puzzleId' => $puzzleId] + ModerationReturn::fromRequest($request)->toQuery());
         }
 
         return $this->redirectToRoute('admin_puzzle_merge_request_detail', [
             'id' => $mergeRequestId,
-            'return' => $this->generateUrl('admin_puzzle_approvals'),
+            'return' => ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_approvals'),
             'return_title' => 'Puzzle approvals',
         ]);
     }

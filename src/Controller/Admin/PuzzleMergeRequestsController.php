@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Query\GetProposerTrackRecords;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\ModerationBrandFilter;
+use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeRequests;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -46,16 +48,19 @@ final class PuzzleMergeRequestsController extends AbstractController
             $tab = 'pending';
         }
 
+        // The brand of any of its puzzles - kept across the tabs
+        $filter = ModerationBrandFilter::fromRequest($request);
+
         // One page of the tab at a time; a page past the end shows the last one
-        $counts = $this->getPuzzleMergeRequests->countByStatus();
+        $counts = $this->getPuzzleMergeRequests->countByStatus($filter);
         $pages = max(1, (int) ceil($counts[$tab] / GetPuzzleMergeRequests::PAGE_SIZE));
         $page = min($pages, max(1, $request->query->getInt('page', 1)));
 
         $requests = match ($tab) {
-            'approved' => $this->getPuzzleMergeRequests->allApproved($page),
-            'rejected' => $this->getPuzzleMergeRequests->allRejected($page),
-            'outdated' => $this->getPuzzleMergeRequests->allOutdated($page),
-            default => $this->getPuzzleMergeRequests->allPending($page),
+            'approved' => $this->getPuzzleMergeRequests->allApproved($page, $filter),
+            'rejected' => $this->getPuzzleMergeRequests->allRejected($page, $filter),
+            'outdated' => $this->getPuzzleMergeRequests->allOutdated($page, $filter),
+            default => $this->getPuzzleMergeRequests->allPending($page, $filter),
         };
 
         // Pending ones passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
@@ -84,6 +89,12 @@ final class PuzzleMergeRequestsController extends AbstractController
             'counts' => $counts,
             'page' => $page,
             'pages' => $pages,
+            'filter' => $filter,
+            'brands' => $this->getPuzzleMergeRequests->brands(
+                // The approved tab lists the reverted merges too
+                $tab === 'approved' ? [PuzzleReportStatus::Approved, PuzzleReportStatus::Reverted] : [PuzzleReportStatus::from($tab)],
+                $filter,
+            ),
         ]);
     }
 }

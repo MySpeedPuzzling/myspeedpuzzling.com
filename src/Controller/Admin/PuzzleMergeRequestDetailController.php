@@ -44,7 +44,7 @@ use SpeedPuzzling\Web\Value\NamedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleMergeNames;
 use SpeedPuzzling\Web\Value\PuzzleNameLanguageChoices;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
-use SpeedPuzzling\Web\Value\ReturnUrl;
+use SpeedPuzzling\Web\Value\ModerationReturn;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -171,7 +171,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             if ($request->isMethod('POST')) {
                 $this->addFlash('warning', (new ModerationItemWithTheTeam())->getMessage());
 
-                return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $mergeRequest->id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $mergeRequest->id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
             }
 
             return $this->render('admin/puzzle_merge_request_detail.html.twig', $parameters);
@@ -181,7 +181,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         if ($pending === false && $request->isMethod('POST')) {
             $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::MergeRequest, $mergeRequest->id, $player->playerId, $isAdmin) . ' Your merge was not saved.');
 
-            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $mergeRequest->id], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $mergeRequest->id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
         }
 
         // Nothing to merge with fewer than two puzzles - such a request is closed as outdated (OutdatedPuzzleRequests),
@@ -229,20 +229,14 @@ final class PuzzleMergeRequestDetailController extends AbstractController
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->addFlash('success', $this->translator->trans('admin.puzzle_merge_request.approved'));
 
-                // Merges started from the approval queue go back there
-                $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
-
-                if ($returnUrl !== null) {
-                    return $this->redirect((string) $returnUrl);
-                }
-
-                return $this->redirectToRoute('admin_puzzle_merge_requests');
+                // Back to the list as it was filtered; a merge started from the approval queue goes back there
+                return $this->redirect(ModerationReturn::fromRequest($request)->url ?? $this->generateUrl('admin_puzzle_merge_requests'));
             } catch (PuzzleMergeRequestAlreadyReviewed) {
                 // Somebody decided it while this page was open - who, what and when (docs/features/moderation-presence.md)
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->addFlash('warning', $this->decidedMeanwhile->sentenceFor(EscalationSubject::MergeRequest, $id, $player->playerId, $isAdmin) . ' Your merge was not saved.');
 
-                return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id] + ModerationReturn::fromRequest($request)->toQuery(), Response::HTTP_SEE_OTHER);
             } catch (PuzzleIsStillSecret) {
                 // A secret competition puzzle is approved, merged and edited only once revealed
                 $form->addError(new FormError($this->translator->trans('competition.reveal.puzzle_still_secret')));

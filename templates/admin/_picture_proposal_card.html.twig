@@ -1,7 +1,7 @@
 {#
     One card of the picture review (admin/puzzle_change_request_pictures.html.twig) - and what replaces it after a
     decision (DecidePictureProposalController answers a Turbo Stream with this card).
-    Expects: request (PuzzleChangeRequestOverview), grid ({tag, source?, page?} - posted along so a fallback redirect
+    Expects: request (PuzzleChangeRequestOverview), grid ({tag, source?, brand?, page?} - posted along so a fallback redirect
     lands on the same grid page), message + message_type (optional, after a decision), escalation (optional - the
     request's latest "Not sure", docs/features/moderation-escalation.md: with the team = a moderator only looks).
     Phone width: the two pictures stack, the buttons are full width and 48 px tall.
@@ -23,6 +23,7 @@
     <input type="hidden" name="record_version" value="{{ request.puzzleRecordVersion }}">
     <input type="hidden" name="tag" value="{{ grid.tag }}">
     {% if grid.source is defined and grid.source %}<input type="hidden" name="source" value="{{ grid.source }}">{% endif %}
+    {% if grid.brand is defined and grid.brand %}<input type="hidden" name="brand" value="{{ grid.brand }}">{% endif %}
     {% if grid.page is defined and grid.page > 1 %}<input type="hidden" name="page" value="{{ grid.page }}">{% endif %}
 {% endset %}
 

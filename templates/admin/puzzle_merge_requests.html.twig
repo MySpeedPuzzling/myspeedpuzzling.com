@@ -3,12 +3,24 @@
 {% block title %}Puzzle Merge Requests{% endblock %}
 
 {% block content %}
-    <h1 class="h3 mb-4">Puzzle Merge Requests</h1>
+    <h1 class="h3 mb-3">Puzzle Merge Requests</h1>
+
+    {# The brand of any of the request's puzzles; the tab rides along #}
+    <form method="get" action="{{ path('admin_puzzle_merge_requests') }}" class="row g-2 align-items-end mb-3" data-role="queue-filters">
+        <input type="hidden" name="tab" value="{{ active_tab }}">
+        {{ include('admin/_brand_filter.html.twig', {id: 'filter-brand', brands: brands, brand_id: filter.brandId}, with_context = false) }}
+        <div class="col-12 col-md-auto d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            {% if not filter.isEmpty() %}
+                <a class="btn btn-link btn-sm" href="{{ path('admin_puzzle_merge_requests', {tab: active_tab}) }}">Clear</a>
+            {% endif %}
+        </div>
+    </form>
 
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'pending' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'pending'}) }}">
+               href="{{ path('admin_puzzle_merge_requests', {tab: 'pending'}|merge(filter.toQuery())) }}">
                 Pending
                 {% if counts.pending > 0 %}
                     <span class="badge bg-warning text-dark">{{ counts.pending }}</span>
@@ -17,7 +29,7 @@
         </li>
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'approved' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'approved'}) }}">
+               href="{{ path('admin_puzzle_merge_requests', {tab: 'approved'}|merge(filter.toQuery())) }}">
                 Approved
                 {% if counts.approved > 0 %}
                     <span class="badge bg-success">{{ counts.approved }}</span>
@@ -26,7 +38,7 @@
         </li>
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'rejected' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'rejected'}) }}">
+               href="{{ path('admin_puzzle_merge_requests', {tab: 'rejected'}|merge(filter.toQuery())) }}">
                 Rejected
                 {% if counts.rejected > 0 %}
                     <span class="badge bg-danger">{{ counts.rejected }}</span>
@@ -36,7 +48,7 @@
         {# Closed without a review - the catalogue already did what they asked (OutdatedPuzzleRequests) #}
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'outdated' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'outdated'}) }}">
+               href="{{ path('admin_puzzle_merge_requests', {tab: 'outdated'}|merge(filter.toQuery())) }}">
                 Already done
                 {% if counts.outdated > 0 %}
                     <span class="badge bg-secondary">{{ counts.outdated }}</span>
@@ -45,9 +57,13 @@
         </li>
     </ul>
 
+    {# The review comes back to this list as it is filtered now (ModerationReturn) #}
+    {% set way_back = app.request.query.all is empty ? {} : {return: app.request.requestUri} %}
+
     {% if requests is empty %}
         <div class="alert alert-info">
             {% if active_tab == 'outdated' %}No merge requests closed as already done.{% else %}No {{ active_tab }} merge requests.{% endif %}
+            {% if not filter.isEmpty() %}Only the ones the filter matches are listed.{% endif %}
         </div>
     {% else %}
         <div class="card shadow">
@@ -57,7 +73,7 @@
                     {% set puzzleName = request.survivorPuzzleName ?? request.sourcePuzzleName %}
                     {% set puzzlePiecesCount = request.survivorPuzzlePiecesCount ?? request.sourcePuzzlePiecesCount %}
                     {% set puzzleManufacturerName = request.survivorPuzzleManufacturerName ?? request.sourcePuzzleManufacturerName %}
-                    <a href="{{ path('admin_puzzle_merge_request_detail', {id: request.id}) }}"
+                    <a href="{{ path('admin_puzzle_merge_request_detail', {id: request.id}|merge(way_back)) }}"
                        class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
                         <div class="flex-shrink-0 text-center" style="width: 56px;">
                             {% if puzzleImage %}
@@ -102,5 +118,5 @@
         </div>
     {% endif %}
 
-    {{ include('admin/_pagination.html.twig', {route: 'admin_puzzle_merge_requests', route_parameters: {tab: active_tab}, page: page, pages: pages}, with_context = false) }}
+    {{ include('admin/_pagination.html.twig', {route: 'admin_puzzle_merge_requests', route_parameters: {tab: active_tab}|merge(filter.toQuery()), page: page, pages: pages}, with_context = false) }}
 {% endblock %}

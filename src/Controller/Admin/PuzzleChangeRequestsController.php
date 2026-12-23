@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
+use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -46,7 +47,7 @@ final class PuzzleChangeRequestsController extends AbstractController
         $tab = $request->query->getString('tab', 'pending');
         // Admins also see requests for secret competition puzzles - moderators never do (PuzzleSecrecy)
         $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
-        // Who filed it / one of its tags - kept across the tabs (?source=image_pipeline&tag=artwork_crop)
+        // Who filed it / one of its tags / the puzzle's brand - kept across the tabs (?source=image_pipeline&tag=artwork_crop)
         $filter = PuzzleChangeRequestFilter::fromRequest($request);
 
         if (!in_array($tab, ['pending', 'approved', 'rejected', 'outdated'], true)) {
@@ -92,6 +93,7 @@ final class PuzzleChangeRequestsController extends AbstractController
             'pages' => $pages,
             'filter' => $filter,
             'sources' => PuzzleChangeRequestSource::cases(),
+            'brands' => $this->getPuzzleChangeRequests->brands(PuzzleReportStatus::from($tab), $filter, $isAdmin),
             'known_tags' => $this->getPuzzleChangeRequests->knownTags(),
             // The picture review grid (PuzzleChangeRequestPicturesController) has work
             'pending_pictures' => $this->getPuzzleChangeRequests->countPendingPictureProposals($filter, $isAdmin),

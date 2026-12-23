@@ -1388,10 +1388,6 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         box-shadow: none;
     }
 
-    > .mng-option + .mng-option {
-        border-top: 1px solid $mng-line;
-    }
-
     > .mng-option:has(> .mng-option-label > input:focus-visible) {
         border-radius: .5rem;
         box-shadow: $mng-focus;
@@ -1399,6 +1395,10 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
     > .mng-option > .mng-option-label {
         padding: .75rem 0;
+    }
+
+    > .mng-option + .mng-option > .mng-option-label {
+        border-top: 1px solid $mng-line;
     }
 
     > .mng-option > .mng-option-more {

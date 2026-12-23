@@ -218,6 +218,10 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   `_leaderboard_player.html.twig` - the puzzle page's times, the Times and Level boards, Recent activity, the result detail and result
   page, official results, standings, brackets, competitor pages. It passes its own `hidden`, so a masked name has nothing to tap. The
   ladder turns the name's card off (`with_card: false`): its whole row opens the rating card. In the result modal a name goes to the profile.
+  Templates with a name of their own: the Home feed's cards, pair and team pages, "Your place" on the result page, who applauded,
+  comments, puzzle questions and tips, the photo grids, a shared gallery.
+- **Apps, sheets**: a page the shells show as a sheet (`NativePathConfiguration::ALL_MODAL_ROUTES`, e.g. who applauded) has no
+  card: `base.html.twig` leaves the controller out, a name closes the sheet and opens the profile.
 - **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,
   the page kept for Back is stored without it (`native_page_cache.js`), and "Open" in the hold menu visits the profile.
 - `GetPlayerCard::byPlayerId()` also serves the partner-request e-mail (best times), without a viewer.

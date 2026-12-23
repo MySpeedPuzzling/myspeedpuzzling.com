@@ -211,6 +211,7 @@ final class ResultPageTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('.rp-field[role="img"] path, .rp-seats[role="img"]'));
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $crawler->filter('.rp-people-list')->text());
+        self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_FAVORITES, $crawler->filter('.rp-people-list a')->attr('data-player-card'));
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $html, 'a private player is never named, not even by an id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $html, 'nobody the viewer does not follow');
     }

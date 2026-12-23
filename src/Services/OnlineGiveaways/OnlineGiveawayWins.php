@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Services\OnlineGiveaways;
 
 use SpeedPuzzling\Web\Entity\OnlineGiveawayPrize;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetOnlineGiveawayPool;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineGiveawayRepository;
 
 /**
@@ -15,6 +17,7 @@ use SpeedPuzzling\Web\Repository\OnlineGiveawayRepository;
  * welcome back: each win not replaced, of a giveaway not removed, with what is left to choose and whether it is their
  * turn - OnlineGiveawayTurns, the handler's own rule, so the page never offers what ChooseGiveawayPrize refuses.
  * The organiser's name of the event's organisation ("A giveaway by …") - never a name of another person.
+ * A signed-in player's own wins of one event (ofPlayerInEvent()) - the round's results page lets them choose there.
  */
 final readonly class OnlineGiveawayWins
 {
@@ -22,7 +25,35 @@ final readonly class OnlineGiveawayWins
         private OnlineGiveawayRepository $giveawayRepository,
         private GetOnlineGiveawayPool $getOnlineGiveawayPool,
         private ClockInterface $clock,
+        private GetCompetitionParticipants $getCompetitionParticipants,
+        private CompetitionParticipantRepository $participantRepository,
     ) {
+    }
+
+    /**
+     * The signed-in player's wins of one event, keyed by the giveaway, for choosing on the round's results page
+     * (venue-parts.md §6 "Who sees what"): only from the rows proven to be theirs
+     * (CompetitionParticipant::isProvenToBeThePlayers() - the same bar as handing them the personal link; a name they
+     * only picked from the list is nobody's proof). `participantId` = the row that won, the one ChooseGiveawayPrize
+     * checks. A person is drawn at most once per giveaway (OnlineGiveawayPoolRule), so one win per giveaway.
+     *
+     * @return array<string, array{participantId: string, winnerId: string, giveawayId: string, title: string, by: null|string, chosen: null|string, mayChoose: bool, waitingFor: int, prizes: list<array{id: string, name: string, left: int}>}>
+     */
+    public function ofPlayerInEvent(string $competitionId, string $playerId): array
+    {
+        $wins = [];
+
+        foreach ($this->getCompetitionParticipants->getPlayerConnections($competitionId, $playerId) as $participantId) {
+            if ($this->participantRepository->get($participantId)->isProvenToBeThePlayers() === false) {
+                continue;
+            }
+
+            foreach ($this->ofParticipant($participantId) as $win) {
+                $wins[$win['giveawayId']] = ['participantId' => strtolower($participantId), ...$win];
+            }
+        }
+
+        return $wins;
     }
 
     /**

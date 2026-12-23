@@ -62,23 +62,29 @@
          hideFailed: 'copuzzler_picker.hide_failed'|trans,
      }|json_encode }}">
 
-    <div class="copuzzler-switch shadow" role="radiogroup" aria-label="{{ 'copuzzler_picker.switch_label'|trans }}">
-        {% for mode, heads in (picker_without_solo ? {pair: 2, team: 3} : {solo: 1, pair: 2, team: 3}) %}
-            <button type="button"
-                    class="copuzzler-switch__option"
-                    role="radio"
-                    aria-checked="{{ picker_mode == mode ? 'true' : 'false' }}"
-                    tabindex="{{ picker_mode == mode ? '0' : '-1' }}"
-                    data-mode="{{ mode }}"
-                    data-copuzzler-picker-target="modeButton"
-                    data-action="click->copuzzler-picker#switchMode keydown->copuzzler-picker#switchKeydown pointerenter->copuzzler-picker#prefetch touchstart->copuzzler-picker#prefetch:passive">
-                <span class="copuzzler-switch__icons" aria-hidden="true">
-                    {%- for i in 1..heads %}<i class="ci-user"></i>{% endfor -%}
-                </span>
-                <span class="copuzzler-switch__label">{{ ('copuzzler_picker.mode.' ~ mode)|trans }}</span>
-            </button>
-        {% endfor %}
-    </div>
+    {# The shared switch; the controller reads data-mode and writes aria-checked + tabindex, the look follows them #}
+    {% set picker_icons = {solo: 'one', pair: 'pair', team: 'team'} %}
+    {{ include('_seg_switch.html.twig', {
+        class: 'copuzzler-switch',
+        option_class: 'copuzzler-switch__option',
+        word_class: 'copuzzler-switch__label',
+        role: 'radiogroup',
+        label: 'copuzzler_picker.switch_label'|trans,
+        wide: true,
+        chosen: {'aria-checked': 'true', tabindex: '0'},
+        other: {'aria-checked': 'false', tabindex: '-1'},
+        options: (picker_without_solo ? ['pair', 'team'] : ['solo', 'pair', 'team'])|map(mode => {
+            label: ('copuzzler_picker.mode.' ~ mode)|trans,
+            selected: picker_mode == mode,
+            icon: picker_icons[mode],
+            attributes: {
+                role: 'radio',
+                'data-mode': mode,
+                'data-copuzzler-picker-target': 'modeButton',
+                'data-action': 'click->copuzzler-picker#switchMode keydown->copuzzler-picker#switchKeydown pointerenter->copuzzler-picker#prefetch touchstart->copuzzler-picker#prefetch:passive',
+            },
+        }),
+    }, with_context = false) }}
 
     <div class="form-text text-warning-emphasis mt-2" data-copuzzler-picker-target="notice" hidden></div>
 

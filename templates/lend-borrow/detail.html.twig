@@ -13,51 +13,22 @@
 
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
 
-    <div class="d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2 mb-4">
-        <div>
-            <h1 class="h3 mb-0 d-flex align-items-center">
-                <span><i class="bi bi-box-arrow-right me-2"></i>{{ 'lend_borrow.title'|trans }}</span>
-                {% if isOwnProfile and hasMembership %}
-                    <a href="{{ path('edit_lend_borrow_list_settings', {playerId: player.playerId, 'return': path('lend_borrow_list_detail', {playerId: player.playerId}), 'return_title': 'lend_borrow.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ visibility.value == 'public' ? 'text-primary' : 'text-muted' }} ms-2 me-2 text-decoration-underline">
-                        <i class="bi bi-{{ visibility.value == 'public' ? 'eye' : 'lock' }} me-1"></i>{{ visibility.value == 'public' ? 'collections.public'|trans : 'collections.private'|trans }}
-                    </a>
-                    {% if visibility.value != 'public' %}
-                        <small class="text-muted fs-xs">{{ 'collections.change_to_public_hint'|trans }}</small>
-                    {% endif %}
-                {% elseif isOwnProfile %}
-                    <small class="fs-sm fw-normal {{ visibility.value == 'public' ? 'text-primary' : 'text-muted' }} ms-2 me-2">
-                        <i class="bi bi-{{ visibility.value == 'public' ? 'eye' : 'lock' }} me-1"></i>{{ visibility.value == 'public' ? 'collections.public'|trans : 'collections.private'|trans }}
-                    </small>
-                    {% if visibility.value != 'public' %}
-                        <small class="text-muted fs-xs">{{ 'collections.change_to_public_hint'|trans }}</small>
-                    {% endif %}
-                {% endif %}
-            </h1>
-            <p class="text-muted small mb-0 mt-1">{{ 'lend_borrow.description'|trans }}</p>
-        </div>
+    {% set own_path = path('lend_borrow_list_detail', {playerId: player.playerId}) %}
+    {% set edit_path = isOwnProfile and hasMembership ? path('edit_lend_borrow_list_settings', {playerId: player.playerId, 'return': own_path, 'return_title': 'lend_borrow.title'|trans}) : null %}
+    {% set who_sees_it %}{% if isOwnProfile %}{{ include('collections/_who_sees_it.html.twig', {visibility: visibility.value, edit_path: edit_path}, with_context = false) }}{% endif %}{% endset %}
+    {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: 'lend_borrow.title'|trans ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
+    {{ include('_page_head.html.twig', {
+        title: 'lend_borrow.title'|trans,
+        facts: [isOwnProfile ? null : profile_name(player), who_sees_it],
+        buttons: isOwnProfile ? [
+            {label: 'borrow_request.list.title'|trans, icon: ['chat'], url: path('borrow_requests')},
+            visibility.value == 'public' ? {html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'} : null,
+            edit_path is not null ? {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}} : null,
+        ] : [],
+        menu: isOwnProfile ? include('lend-borrow/_more_menu.html.twig', {player_id: player.playerId, is_member: logged_user.profile.activeMembership}, with_context = false) : '',
+    }, with_context = false) }}
 
-        <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2">
-            {% if isOwnProfile and visibility.value == 'public' %}
-                {{ include('_share_button.html.twig', {share_url: url('lend_borrow_list_detail', {playerId: player.playerId}), share_title: 'lend_borrow.title'|trans ~ ' – ' ~ profile_name(player)}) }}
-            {% endif %}
-            {% if isOwnProfile %}
-                {{ include('multiscan/_entry_button.html.twig', {params: {hint: 'return'}}) }}
-            {% endif %}
-            {% if isOwnProfile %}
-                <a href="{{ path('borrow_requests') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-box-arrow-in-down me-1"></i> {{ 'borrow_request.list.title'|trans }}
-                </a>
-                <a href="{{ path('lend_borrow_history', {playerId: player.playerId}) }}" class="btn btn-sm btn-outline-secondary">
-                    {{ own_icon('period', 'line', 'bi me-1') }} {{ 'lend_borrow.history.button'|trans }}
-                </a>
-            {% endif %}
-            {% if isOwnProfile and hasMembership %}
-                <a href="{{ path('edit_lend_borrow_list_settings', {playerId: player.playerId, 'return': path('lend_borrow_list_detail', {playerId: player.playerId}), 'return_title': 'lend_borrow.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
-                    <i class="ci-edit me-1"></i> {{ 'edit'|trans }}
-                </a>
-            {% endif %}
-        </div>
-    </div>
+    <p class="small">{{ 'lend_borrow.description'|trans }}</p>
 
     {# Tabs for Lent and Borrowed #}
     {{ include('_seg_switch.html.twig', {

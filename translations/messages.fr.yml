@@ -3933,6 +3933,7 @@ competition_referees:
   type:
     "owned":
       "name": "Mes puzzles"
+      "name_other": "Puzzles possédés"
       "short": "Je les ai chez moi"
     "wishlist":
       "name": "Liste de souhaits"

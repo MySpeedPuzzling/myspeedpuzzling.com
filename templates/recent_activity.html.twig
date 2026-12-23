@@ -6,7 +6,7 @@
 {% block meta_description %}{{ 'recent_activity.meta.description'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'recent_activity.meta.title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {title: 'recent_activity.meta.title'|trans}, with_context = false) }}
 
     {# Refreshes every minute while somebody looks; the line above the table counts down and pauses
        (docs/features/live-activity-feed.md) #}

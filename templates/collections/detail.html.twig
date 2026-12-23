@@ -61,8 +61,9 @@
         {% endif %}
     {% endif %}
     {% if collection.collectionId is not null and collection.type is not null and organization is null and not (own_collection_page and collection.countsAsOwned) %}
-        {# The type in words, never by colour alone - an organization's collection says whose it is instead #}
-        {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>{% endset %}
+        {# The type in words, never by colour alone - an organization's collection says whose it is instead. "My puzzles" is
+           the owner's word: everybody else reads whose they are from the name beside it #}
+        {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ (collection.type.value == 'owned' and not own_collection_page ? '.name_other' : '.name'))|trans }}</span>{% endset %}
         {% set facts = facts|merge([fact]) %}
     {% endif %}
     {% set fact %}{{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}

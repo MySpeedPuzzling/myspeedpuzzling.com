@@ -360,12 +360,3 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-quick-add .ts-dropdown .ts-dropdown-content {
     max-height: 40vh;
 }
-
-// Entry buttons on the library pages: the "New" badge sits over the top-right corner
-.multiscan-entry {
-    margin-right: 10px;
-
-    .multiscan-entry-badge {
-        pointer-events: none;
-    }
-}

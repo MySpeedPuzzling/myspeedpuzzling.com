@@ -332,21 +332,13 @@ $community-card-radius: .75rem;
     margin-right: .125rem;
 }
 
-// "In the last 30 days · compared with the 30 days before" - one line while it fits
+// "In the last 30 days · compared with the 30 days before" (.facts-line) - one line while it fits
 .community-window-line {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: .375rem;
     margin-bottom: .5rem;
 
     .community-window {
         margin-bottom: 0;
     }
-}
-
-// The dot ends the first part, so a wrapped line never starts with it
-.community-window-line .community-window:not(:last-child)::after {
-    content: ' ·';
 }
 
 .community-window-compared {

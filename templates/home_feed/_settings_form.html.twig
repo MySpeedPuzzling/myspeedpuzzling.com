@@ -18,7 +18,7 @@
      data-home-feed-settings-url-value="{{ path('hub_feed_settings_change') }}"
      data-home-feed-settings-token-value="{{ token }}">
     <section class="hf-settings-group">
-        <h2 class="hf-settings-heading">{{ 'home_feed.settings.finishes_from'|trans }}</h2>
+        <h2 class="part-title hf-settings-heading">{{ 'home_feed.settings.finishes_from'|trans }}</h2>
         <div class="hf-settings-options" role="radiogroup" aria-label="{{ 'home_feed.settings.finishes_from'|trans }}">
             {% for choice in ['everyone', 'country', 'following'] %}
                 {% set disabled = choice == 'country' and not has_country %}
@@ -36,7 +36,7 @@
     </section>
 
     <section class="hf-settings-group">
-        <h2 class="hf-settings-heading">{{ 'home_feed.settings.show_in_all'|trans }}</h2>
+        <h2 class="part-title hf-settings-heading">{{ 'home_feed.settings.show_in_all'|trans }}</h2>
         {% for item in kinds|filter(item => not (item.puzzle_qa ?? false) or puzzle_qa_visible()) %}
             <label class="hf-settings-row hf-settings-switch">
                 {{ include('_icon_named.html.twig', {name: item.icon}, with_context = false) }}
@@ -58,7 +58,7 @@
     </section>
 
     <section class="hf-settings-group">
-        <h2 class="hf-settings-heading">{{ 'home_feed.settings.pieces'|trans }}</h2>
+        <h2 class="part-title hf-settings-heading">{{ 'home_feed.settings.pieces'|trans }}</h2>
         <div class="hf-settings-pieces">
             {% for bucket in ['under_500', '500_999', '1000_1499', '1500_plus'] %}
                 {# The site's toggle button (Bootstrap btn-check + btn-outline-secondary, as the puzzle filters); chosen: the primary tint + a primary check #}
@@ -71,7 +71,7 @@
     </section>
 
     <section class="hf-settings-group">
-        <h2 class="hf-settings-heading">{{ 'home_feed.settings.hidden_players'|trans }}</h2>
+        <h2 class="part-title hf-settings-heading">{{ 'home_feed.settings.hidden_players'|trans }}</h2>
         {% if hidden_players is empty %}
             <p class="hf-settings-hint">{{ 'home_feed.settings.hidden_none'|trans }}</p>
         {% else %}

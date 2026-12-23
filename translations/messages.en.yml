@@ -4494,6 +4494,7 @@ collections:
     type:
         owned:
             name: "My puzzles"
+            name_other: "Owned puzzles"
             short: "I have them at home"
         wishlist:
             name: "Wishlist"

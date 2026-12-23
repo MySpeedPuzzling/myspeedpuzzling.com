@@ -223,7 +223,7 @@ As built (1b part B):
 - Members only: type, icon, colour and people; a lapsed member's form keeps what is stored (extra fields are refused). The
   main collection's form (`edit_system_collection`) gets icon and colour.
 - Where it shows: library cards (border colour + a small tile; built-in lists unchanged), the collection page's header
-  (the type in words for others and for lists; no tile beside a page's title, `DESIGN.md`), every collection picker (`CollectionLook::pickerLooks()` from what
+  (the type in words for others and for lists - to them the owner's "My puzzles" is "Owned puzzles"; no tile beside a page's title, `DESIGN.md`), every collection picker (`CollectionLook::pickerLooks()` from what
   the page read, drawn by `assets/tom_select_default_option.js`), "Shared with you", the puzzle's badges: **"Ordered"** for
   an open item of an Ordered list, every other list that is not owned **by its name** with its icon - never "In
   Collection" (`UserPuzzleStatuses::isOrdered()` / `listsOf()`, from the statuses statement already there).

@@ -27,7 +27,7 @@
             <p class="web-back settings-back{{ settings_parent.always|default(false) ? ' is-always' }}"><a href="{{ settings_parent.url|default(path('settings')) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ settings_parent.label|default('settings.title'|trans) }}</a></p>
             <div class="ns ns-{{ ns_platform }}{{ settings_wide|default(false) ? ' ns-wide' }}" data-testid="settings-{{ settings_page }}"
                  data-controller="settings-page"{% block settings_page_attributes %}{% endblock %}>
-                <h1 class="ns-title">{{ block('settings_title') }}</h1>
+                <h1 class="page-title ns-title">{{ block('settings_title') }}</h1>
                 {% block settings_content %}{% endblock %}
                 {{ include('settings/_saved_line.html.twig', with_context = false) }}
             </div>

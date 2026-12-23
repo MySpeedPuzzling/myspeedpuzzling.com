@@ -42,7 +42,7 @@
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
                 <div class="offer-top{{ item.reserved ? ' offer-top--reserved' }}">
                     {% if item.reserved %}{{ offer_price }}{% endif %}
-                    <h6 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h6>
+                    <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
                     {% if not item.reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}

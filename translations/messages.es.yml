@@ -3877,6 +3877,7 @@ badges:
   type:
     "owned":
       "name": "Mis puzzles"
+      "name_other": "Puzzles que tiene"
       "short": "Los tengo en casa"
     "wishlist":
       "name": "Lista de deseos"

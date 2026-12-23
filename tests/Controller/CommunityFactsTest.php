@@ -35,7 +35,7 @@ final class CommunityFactsTest extends WebTestCase
         self::assertSame('38.3K', trim($month->filter('#fact-month-puzzles .community-fact-value')->text()));
         self::assertSame('38288 puzzles finished in the last 30 days, up 12% on the 30 days before', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
         // The change against the 30 days before: percent for volumes, a difference for people and countries
-        self::assertSame('compared with the 30 days before', trim($month->filter('.community-window-compared')->text()));
+        self::assertSame('· compared with the 30 days before', trim($month->filter('.community-window-compared')->text()));
         self::assertSame('12%', trim($month->filter('#fact-month-puzzles .community-fact-delta')->text()));
         self::assertStringContainsString('is-same', (string) $month->filter('#fact-month-pieces .community-fact-delta')->attr('class'));
         self::assertStringContainsString('is-down', (string) $month->filter('#fact-month-hours .community-fact-delta')->attr('class'));

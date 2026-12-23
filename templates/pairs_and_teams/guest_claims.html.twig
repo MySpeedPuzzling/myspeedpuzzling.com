@@ -6,11 +6,11 @@
 {% block content %}
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('pairs_and_teams'), fallbackTitle: 'pairs_and_teams.title'|trans} %}
 
-<h1 class="h3 mb-2"><i class="bi bi-person-check me-2"></i>{{ 'pairs_and_teams.guest_claims.title'|trans }}</h1>
+{{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_claims.title'|trans}, with_context = false) }}
 <p class="text-muted">{{ 'pairs_and_teams.guest_claims.intro'|trans }}</p>
 
 {% if pending_claims is not empty %}
-    <h2 class="h5 mt-4">{{ 'pairs_and_teams.guest_claims.pending_title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'pairs_and_teams.guest_claims.pending_title'|trans, class: 'mt-4'}, with_context = false) }}
     <div class="mb-4" data-testid="guest-claims-pending">
         {% for claim in pending_claims %}
             <div class="card card-body shadow-sm mb-2">
@@ -28,7 +28,7 @@
     </div>
 {% endif %}
 
-<h2 class="h5 mt-4">{{ 'pairs_and_teams.guest_claims.found_title'|trans }}</h2>
+{{ include('_part_head.html.twig', {title: 'pairs_and_teams.guest_claims.found_title'|trans, class: 'mt-4'}, with_context = false) }}
 {% if names.fullNames is not empty %}
     <p class="fs-sm text-muted mb-2">
         {{ 'pairs_and_teams.guest_claims.names_used'|trans }}

@@ -65,10 +65,10 @@
             >
                 {# The window in words, visible on every panel (the same height on each): the cards' captions don't
                    repeat it, and "Month" (30 days) is not December #}
-                <div class="community-window-line">
+                <div class="community-window-line facts-line">
                     <p class="community-window">{{ window }}</p>
                     {%- if compared and not row.empty %}
-                        <p class="community-window-compared">{{ ('players.facts.compared.' ~ option.value)|trans({'%month%': before_month}) }}</p>
+                        <p class="community-window-compared"><span class="facts-dot" aria-hidden="true">·</span> {{ ('players.facts.compared.' ~ option.value)|trans({'%month%': before_month}) }}</p>
                     {%- endif %}
                 </div>
                 {% if row.belowPrivacyFloor %}

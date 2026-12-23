@@ -107,7 +107,7 @@ A seller removing a request's reservation by hand elsewhere leaves the item `yes
 ## Pages
 
 - `listing_requests` (`/{_locale}/sell-swap-requests`, tabs Sent / Received with the waiting count) - linked from the
-  marketplace header, the owner's own sell/swap list ("Requests (2 waiting)") and the notifications.
+  marketplace header, the owner's own sell/swap list (the button "Requests" with the number of waiting ones) and the notifications.
 - `listing_request_detail` (`/{_locale}/sell-swap-requests/{id}`): the listings as asked + now, totals, offers, note,
   answers (seller) / withdraw (buyer). Anybody else: 404.
 - Who asks is named to the seller even when private (asking was consent); the viewer's own blocks hide the other side

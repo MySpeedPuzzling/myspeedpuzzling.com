@@ -7,7 +7,7 @@
 
 {% block content %}
     <div class="pb-4">
-        <h1 class="h3 mb-2">{{ 'listing_request.list.title'|trans }}</h1>
+        {{ include('_page_head.html.twig', {title: 'listing_request.list.title'|trans}, with_context = false) }}
         <p class="text-muted fs-sm">{{ 'listing_request.list.intro'|trans }}</p>
 
         <ul class="nav nav-tabs mb-3" role="tablist">

@@ -3866,6 +3866,7 @@ badges:
   type:
     "owned":
       "name": "マイパズル"
+      "name_other": "所有しているパズル"
       "short": "家にある"
     "wishlist":
       "name": "ウィッシュリスト"

@@ -11,14 +11,14 @@
         </a>
     </div>
 
-    <h1 class="h3 mb-4">{{ 'lend_borrow.history.title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {title: 'lend_borrow.history.title'|trans}, with_context = false) }}
 
     {% if items is empty %}
         <div class="text-center py-5">
             <div class="mb-3">
                 {{ own_icon('period', 'line', 'bi fs-1 text-muted') }}
             </div>
-            <h4 class="text-muted">{{ 'lend_borrow.history.empty'|trans }}</h4>
+            <h2 class="h4 text-muted">{{ 'lend_borrow.history.empty'|trans }}</h2>
         </div>
     {% else %}
         <div class="card shadow table-bleed">

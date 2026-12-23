@@ -92,7 +92,7 @@ final class AwaitingVerificationTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="review-results-empty"]'));
-        self::assertSame('awaiting-verification', $crawler->filterXPath('//h1[contains(., "Review your results")]/following::h2[1]/parent::section')->attr('id'));
+        self::assertSame('awaiting-verification', $crawler->filterXPath('//h1[contains(., "Review your results")]/following::h2[1]/ancestor::section[1]')->attr('id'));
 
         $card = $crawler->filter('[data-testid="suspicious-time"]');
         self::assertCount(1, $card);

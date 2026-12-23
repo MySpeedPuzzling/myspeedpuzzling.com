@@ -380,8 +380,9 @@ button.pstats-chip {
 .pstats-card__title {
     margin: 0;
     color: $pstats-ink;
-    font-size: 1rem;
-    font-weight: $font-weight-semibold;
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
 
     .ci-locked {
         color: $primary;

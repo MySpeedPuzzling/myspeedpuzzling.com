@@ -3,10 +3,10 @@
         {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
     </div>
     {% if isOwnProfile|default(false) %}
-        <h4 class="text-muted">{{ 'sell_swap_list.empty.title'|trans }}</h4>
+        <h2 class="h4 text-muted">{{ 'sell_swap_list.empty.title'|trans }}</h2>
         <p class="text-muted">{{ 'sell_swap_list.empty.message'|trans }}</p>
     {% else %}
-        <h4 class="text-muted">{{ 'sell_swap_list.empty.title_other'|trans }}</h4>
+        <h2 class="h4 text-muted">{{ 'sell_swap_list.empty.title_other'|trans }}</h2>
         {% if player|default(null) is not null %}
             <p class="text-muted">{{ 'sell_swap_list.empty.message_other'|trans({'%name%': profile_name(player)}) }}</p>
         {% endif %}

@@ -14,7 +14,7 @@
                 <i class="bi bi-arrow-left me-1"></i>{{ 'listing_request.list.title'|trans }}
             </a>
 
-            <h1 class="h3 mb-2">{{ (is_seller ? 'listing_request.detail.title_seller' : 'listing_request.detail.title_buyer')|trans({'%name%': name}) }}</h1>
+            <h1 class="page-title mb-2">{{ (is_seller ? 'listing_request.detail.title_seller' : 'listing_request.detail.title_buyer')|trans({'%name%': name}) }}</h1>
             <p class="fs-sm text-muted mb-3">
                 {{ request_overview.createdAt|ago }}
                 {% if request_overview.isWaiting %}
@@ -110,7 +110,7 @@
             </div>
 
             {% if request_overview.offers is not empty %}
-                <h2 class="h6 mb-2">{{ (is_seller ? 'listing_request.detail.offers_seller' : 'listing_request.detail.offers_buyer')|trans({'%name%': name}) }}</h2>
+                <h2 class="part-title mb-2">{{ (is_seller ? 'listing_request.detail.offers_seller' : 'listing_request.detail.offers_buyer')|trans({'%name%': name}) }}</h2>
                 <ul class="list-unstyled mb-3">
                     {% for offer in request_overview.offers %}
                         <li class="d-flex align-items-center gap-2 py-1 border-top fs-sm">

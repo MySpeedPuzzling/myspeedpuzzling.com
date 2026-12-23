@@ -1,5 +1,5 @@
 // "People choose their rounds" (docs/features/competitions-management/registration.md "Per round"): the choice page and the
-// places per round on the registration settings. Imported after _organizer.scss (the day leaf and the pills are its).
+// places per round on the registration settings. Imported after _organizer.scss (the day leaf is its).
 
 .rr-page {
     max-width: 44rem;
@@ -90,17 +90,8 @@
 }
 
 .rr-month-ticked {
+    flex: none;
     margin-left: auto;
-    padding: .125rem .625rem;
-    border-radius: 2rem;
-    background: rgba($primary, .1);
-    font-size: .875rem;
-    font-weight: 600;
-    color: #1f2937;
-
-    &[hidden] {
-        display: none;
-    }
 
     &:not([hidden]) + .rr-month-count {
         margin-left: 0;
@@ -245,10 +236,29 @@
     max-width: 24rem;
 }
 
+$rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
+
+// The gap between the bar and the edge of the screen, in the page's colour: no rows and half lines of text show in it. An
+// element of no height right before the bar - it sticks as long as the bar does, and at rest its colour lies behind the bar
+.rr-bar-ground {
+    position: sticky;
+    bottom: $rr-bar-gap;
+    z-index: 4;
+
+    &::before {
+        content: '';
+        position: absolute;
+        // From behind the bar's lower corners down to the edge
+        inset: (-$card-border-radius) 0 auto;
+        height: calc(#{$card-border-radius} + #{$rr-bar-gap});
+        background: $body-bg;
+    }
+}
+
 // In sight while the list is long; the apps' tab bar and the home indicator stay free
 .rr-bar {
     position: sticky;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem);
+    bottom: $rr-bar-gap;
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
@@ -274,6 +284,10 @@ html:has(.rr-bar) {
 // The iOS keyboard covers the bottom of the page without making it shorter (_settings.scss)
 html.native-keyboard-up .rr-bar {
     position: static;
+}
+
+html.native-keyboard-up .rr-bar-ground {
+    display: none;
 }
 
 // Two sentences and a long button: on a phone each its own row
@@ -478,7 +492,7 @@ html.native-keyboard-up .rr-bar {
         flex: 1 1 9rem;
     }
 
-    .mng-pill {
+    .label-pill {
         flex: none;
     }
 }
@@ -601,9 +615,8 @@ html.native-keyboard-up .rr-bar {
 }
 
 .gr-fold {
-    background: #fff;
-    border-radius: .75rem;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .08);
+    @include white-card;
+
     margin-bottom: .75rem;
     padding: 0 1rem;
 

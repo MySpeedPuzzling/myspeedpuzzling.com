@@ -22,7 +22,7 @@
     {% set chosen = rounds|filter(round => round.id in ticked)|length %}
     {% set is_short = rounds|length <= constant('SpeedPuzzling\\Web\\Results\\RoundChoice::MOST_UNFOLDED') and (loop.index <= 2 or months|length <= 3) %}
     <details class="rr-month"{{ chosen > 0 or is_short ? ' open' }} data-round-choice-target="month">
-        <summary><span class="rr-month-name">{{ rounds[0].localStart|events_date('MMMMy') }}</span><span class="rr-month-ticked" data-round-choice-target="monthTicked"{{ chosen == 0 ? ' hidden' }}>{{ 'round_registration.page.ticked'|trans({'%count%': chosen}) }}</span><span class="rr-month-count" data-round-choice-target="monthCount">{{ 'round_registration.page.rounds'|trans({'%count%': rounds|length}) }}</span></summary>
+        <summary><span class="rr-month-name">{{ rounds[0].localStart|events_date('MMMMy') }}</span>{{ include('_label.html.twig', {kind: 'you', class: 'rr-month-ticked', label: 'round_registration.page.ticked'|trans({'%count%': chosen}), attributes: {'data-round-choice-target': 'monthTicked'}|merge(chosen == 0 ? {hidden: 'hidden'} : {})}, with_context: false) }}<span class="rr-month-count" data-round-choice-target="monthCount">{{ 'round_registration.page.rounds'|trans({'%count%': rounds|length}) }}</span></summary>
         <div class="rr-list">
             {% for round in rounds %}
                 {{ include('_registration_round_row.html.twig', {

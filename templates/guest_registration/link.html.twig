@@ -17,7 +17,7 @@
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-8 my-4 gr-status" data-guest-registration-state="{{ state }}">
             {% if view is null %}
-                <div class="card shadow-sm"><div class="card-body p-4">
+                <div class="card"><div class="card-body p-4">
                     <h1 class="h4 mb-3">{{ title }}</h1>
                     <p{% if state != 'not_valid' %} class="mb-0"{% endif %}>{{ ('guest_registration.link.' ~ state)|trans }}</p>
                     {% if state == 'not_valid' %}<a href="{{ path('events') }}" class="btn btn-primary">{{ 'guest_registration.link.find_event'|trans }}</a>{% endif %}
@@ -35,7 +35,7 @@
                     <div class="alert alert-danger py-2" role="alert" data-guest-refusal>{{ refusal|trans }}</div>
                 {% endif %}
 
-                <div class="card shadow-sm mb-3">
+                <div class="card mb-3">
                     <div class="card-body p-4">
                         <p class="text-muted small mb-1">{{ competition.name }}{% if competition.dateFrom %} · {{ include('_event_date_range.html.twig', {date_from: competition.dateFrom, date_to: competition.dateTo}) }}{% endif %}</p>
                         <h1 class="h4 mb-1">{{ title }}</h1>
@@ -60,9 +60,9 @@
                                             <li>
                                                 <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
                                                 {% if not round.isOffered %}
-                                                    <span class="mng-pill mng-pill--warn">{{ 'guest_registration.link.round_gone'|trans }}</span>
+                                                    {{ include('_label.html.twig', {kind: 'closed', label: 'guest_registration.link.round_gone'|trans}, with_context: false) }}
                                                 {% elseif round.isFull or registration.isFull %}
-                                                    <span class="mng-pill mng-pill--warn">{{ 'round_registration.state.full'|trans }}</span>
+                                                    {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.full'|trans}, with_context: false) }}
                                                 {% endif %}
                                             </li>
                                         {% endif %}
@@ -109,12 +109,12 @@
                                 {% set waiting = ahead|filter(mine => mine.isWaiting) %}
                                 {% if ahead is not empty %}
                                     {% set only_waits = waiting|length == ahead|length %}
-                                    <p class="alert alert-{{ only_waits ? 'warning' : 'success' }} py-2" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}"><i class="bi bi-{{ only_waits ? 'hourglass-split' : 'check-circle' }} me-1" aria-hidden="true"></i>{{ ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans }}</p>
+                                    <p class="alert alert-{{ only_waits ? 'warning' : 'success' }} py-2" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}">{% if only_waits %}{{ own_icon('wait', 'line', 'bi me-1') }}{% else %}<i class="bi bi-check-circle me-1" aria-hidden="true"></i>{% endif %}{{ ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans }}</p>
                                 {% endif %}
                                 {% if registration.entryFeeText and choice.owedRoundNames is not empty %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
                                 {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: paid_ahead}, with_context: false) }}
                             {% elseif waits %}
-                                <p class="alert alert-warning py-2"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}) }}</p>
+                                <p class="alert alert-warning py-2">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}) }}</p>
                             {% else %}
                                 <p class="alert alert-success py-2"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ (view.isPaid ? 'competition_registration.card.you_are_paid' : 'guest_registration.link.status.registered')|trans }}</p>
                             {% endif %}
@@ -167,6 +167,7 @@
                                     ticked: ticked,
                                     division_id: division_id,
                                 }, with_context: false) }}
+                                <div class="rr-bar-ground" aria-hidden="true"></div>
                                 <div class="rr-bar">
                                     {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}
                                     {% if ends %}

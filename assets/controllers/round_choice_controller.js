@@ -58,7 +58,7 @@ export default class extends Controller {
             const ticked = this.boxTargets.filter(box => box.checked && this.monthTargets[index].contains(box)).length;
 
             label.hidden = ticked === 0;
-            label.textContent = this.textsValue.ticked.replace('%count%', ticked);
+            label.querySelector('span').textContent = this.textsValue.ticked.replace('%count%', ticked);
         });
     }
 

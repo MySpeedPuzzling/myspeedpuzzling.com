@@ -63,7 +63,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
             {{ include('newsletter/_honeypot.html.twig') }}
 
-            <div class="card shadow-sm mb-3">
+            <div class="card mb-3">
                 <div class="card-body">
                     <div class="mb-3">
                         <label class="form-label" for="guest-name">{{ 'guest_registration.form.name'|trans }}</label>
@@ -104,8 +104,9 @@
                         }, with_context: false) }}
                     </div>
                     {{ _self.bot_check(turnstile_site_key) }}
-                    <p class="gr-next"><i class="bi bi-envelope-check" aria-hidden="true"></i><span>{{ what_next }}</span></p>
+                    <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
                     {{ _self.privacy() }}
+                    <div class="rr-bar-ground" aria-hidden="true"></div>
                     <div class="rr-bar" data-guest-bar>
                         <span class="rr-bar-text">
                             <span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</span>
@@ -117,7 +118,7 @@
                 </div>
             {% else %}
                 {{ _self.bot_check(turnstile_site_key) }}
-                <p class="gr-next"><i class="bi bi-envelope-check" aria-hidden="true"></i><span>{{ what_next }}</span></p>
+                <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
                 <button type="submit" class="btn btn-primary gr-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
                 {{ _self.privacy() }}
             {% endif %}

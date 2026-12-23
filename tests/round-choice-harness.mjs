@@ -65,7 +65,7 @@ async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false
     document.body.innerHTML = `
         <form data-controller="round-choice" data-action="change->round-choice#update" data-round-choice-paid-ahead-value="${paidAhead}">
             <div data-round-choice-target="chips" hidden>${['', 'Mill', 'Harbour'].map((place) => `<button type="button" data-action="round-choice#place" data-place="${place}"></button>`).join('')}</div>
-            ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthTicked" hidden></span><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
+            ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthTicked" hidden><span></span></span><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
             ${asksPaid ? '<div data-round-choice-target="paid"><input type="checkbox" id="paid"><label for="paid">I give back a paid round.</label></div>' : ''}
             ${ends ? '<div data-round-choice-target="ends"><input type="checkbox" id="ends"><label for="ends">My registration ends.</label></div>' : ''}
             <span data-round-choice-target="summary">Tick the rounds.</span>

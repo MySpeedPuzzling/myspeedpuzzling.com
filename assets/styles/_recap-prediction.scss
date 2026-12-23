@@ -224,13 +224,6 @@ $rp-track: #e9ecf2;
         font-size: .75rem;
         font-weight: 600;
     }
-
-    // --- Locked teaser (non-members) -----------------------------------------------------------------------------------
-
-    &__blur {
-        filter: blur(5px);
-        user-select: none;
-    }
 }
 
 // The player's last times on our ranges (added_time_recap/_prediction_record.html.twig): first thing inside "Why?"

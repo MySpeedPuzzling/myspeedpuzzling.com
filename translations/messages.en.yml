@@ -2355,7 +2355,6 @@ statistics:
             brands: "All %number% brands|All %number% brands"
         upsell:
             title: "More with membership"
-            example: "example"
             activity: "Activity chart"
             activity_day: "puzzles, time and pieces for the day|puzzles, time and pieces for each of %number% days"
             activity_month: "puzzles, time and pieces for the month|puzzles, time and pieces for each of %number% months"

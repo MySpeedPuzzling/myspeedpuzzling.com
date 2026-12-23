@@ -26827,8 +26827,11 @@ emails_stop:
 
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
+    you: "You"
     column:
         picture: "Picture"
+        who: "Who"
+        when: "When"
         puzzle: "Puzzle"
         details: "Details"
         place: "Place"

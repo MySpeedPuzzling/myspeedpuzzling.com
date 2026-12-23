@@ -48,20 +48,7 @@ final class ResultCommentsTwigExtension extends AbstractExtension
             }
         }
 
-        return $this->summariesFor($timeIds);
-    }
-
-    /**
-     * The comment summaries of a list of results that is no feed page - the profile's Recent activity (docs/features/
-     * home-feed/phase-4-comments.md "On the profile") and the Recent activity page (100 rows): one statement per list,
-     * no id cap, only while comments are shown to the viewer
-     *
-     * @param list<string> $timeIds
-     * @return array<string, CommentSummary>
-     */
-    public function summariesFor(array $timeIds): array
-    {
-        if ($timeIds === [] || $this->commentsVisibility->forViewer() === false) {
+        if ($timeIds === []) {
             return [];
         }
 
@@ -79,7 +66,6 @@ final class ResultCommentsTwigExtension extends AbstractExtension
             new TwigFunction('comments_shown', $this->commentsVisibility->forViewer(...)),
             new TwigFunction('reactions_shown', $this->reactionsVisibility->forViewer(...)),
             new TwigFunction('result_comment_feed_summaries', $this->feedSummaries(...)),
-            new TwigFunction('result_comment_summaries', $this->summariesFor(...)),
         ];
     }
 }

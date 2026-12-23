@@ -1263,8 +1263,8 @@ Jan: "it would be great to have like '(icon) 5 (2 unread)' when i commented some
   against a scratch database; Doctrine's own `(player_id)` index stays, redundant beside the unique key but on a small
   table). Only ever forward (`ResultCommentRead::readUpTo()`).
 - **Query cost**: no new statement on any page. `GetResultComments::summariesFor()` - the feed's
-  `result_comment_feed_summaries()`, the detail's summaries, the profile's `result_comment_summaries()`, the counts
-  endpoint and every stream answer - for a signed-in viewer joins the mark by its unique key, reads the viewer's own
+  `result_comment_feed_summaries()`, the detail's summaries, the lists' `result_social_for()`, the
+  counts endpoint and every stream answer - for a signed-in viewer joins the mark by its unique key, reads the viewer's own
   newest comment on the result (`MAX … FILTER (WHERE player_id = viewer)` over the result's comments - a plain `WHERE`
   let Postgres walk all of the viewer's comments backwards by `result_comment_player_created`, one walk per result),
   and counts shown + unread in ONE LATERAL pass over the result's comments (`COUNT … FILTER`). A guest's statement is

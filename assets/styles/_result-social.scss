@@ -354,12 +354,6 @@ a.rx-count-link {
     font-weight: $font-weight-medium;
 }
 
-// The profile's Recent activity (Jan 2026-12-10): the footer under the row's pills, its hands on the text's edge - the
-// hands' padding hangs into the cell's padding and the picture's cell, never past the row
-.ra-post-footer .post-footer {
-    margin-top: .375rem;
-}
-
 // --- The compact control (lists) -------------------------------------------------------------------------------------
 // docs/features/home-feed/phase-3-reactions-share.md "Everywhere" (Jan 2026-12-11): the footer's own parts
 // (_reactions.html.twig + _comments_entry.html.twig, unchanged - the react answer and the comment answers morph them as

@@ -102,7 +102,7 @@ $numbers-down:  #a8393b;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: .75rem;
-    background: #ffeded;
+    background: $primary-tint;
     box-shadow: inset 3px 0 $primary;
 
     dt,

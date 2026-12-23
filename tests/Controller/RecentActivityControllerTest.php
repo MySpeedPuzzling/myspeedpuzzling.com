@@ -41,10 +41,10 @@ final class RecentActivityControllerTest extends WebTestCase
 
         $rows = $feed->filter('tbody tr');
         self::assertGreaterThan(0, $rows->count());
-        self::assertCount($rows->count(), $feed->filter('tbody tr time.lb-time-date[data-relative-time]'));
+        self::assertCount($rows->count(), $feed->filter('tbody tr .result-row-when time[data-relative-time]'));
         self::assertCount($rows->count(), array_unique($rows->each(static fn ($row): string => (string) $row->attr('id'))));
         self::assertStringStartsWith('activity-all-', (string) $rows->first()->attr('id'));
-        self::assertMatchesRegularExpression('~^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$~', (string) $feed->filter('time.lb-time-date')->first()->attr('datetime'));
+        self::assertMatchesRegularExpression('~^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$~', (string) $feed->filter('.result-row-when time')->first()->attr('datetime'));
     }
 
     public function testCountdownTextComesWithTheLocaleOfItsCatalogue(): void

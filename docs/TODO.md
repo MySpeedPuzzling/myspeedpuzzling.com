@@ -867,9 +867,6 @@ every modal and sheet on the site and in the apps and unify:
 - [x] The post footer on the profile (Jan 2026-12-10: "on player profile i would add comments and applause here
   too"): the footer on the profile's Recent activity rows, counts only on Solved puzzles (phase doc "On the profile");
   the puzzle page and its leaderboards get nothing (Jan's call)
-- [ ] The global Recent activity page (`/recent-activity`, `RecentActivity` without `isOnProfile`) still shows no
-  applause - ask Jan whether it should get the footer too (its 100 rows auto-refresh every minute; the comment
-  summaries read 60 ids at most - `GetResultComments::MAX_IDS` - so that list would need its own read)
 - [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan); the flag removed the same day
   (`feature_flags.md` "Retired") - was: after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps

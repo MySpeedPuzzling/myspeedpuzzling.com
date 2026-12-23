@@ -91,7 +91,7 @@ final class BlocklistCanaryTest extends WebTestCase
         '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 => 'social-compact',
         '/en/ladder/solo/500-pieces' => 'social-compact',
         '/en/ladder/solo/500-pieces?period=last-12-months' => 'social-compact',
-        '/en/recent-activity' => 'ra-post-footer',
+        '/en/recent-activity' => 'sc-activity-',
     ];
 
     protected function tearDown(): void
@@ -3686,7 +3686,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
-        self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer does not count the comment before the block - it is no canary.');
+        self::assertSame('1', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer does not count the comment before the block - it is no canary.');
         self::assertSame('1', trim($crawler->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles does not count the comment before the block - it is no canary.');
 
         $this->block();
@@ -3695,10 +3695,10 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer counts a comment of a player the viewer blocked.');
+        self::assertSame('', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer counts a comment of a player the viewer blocked.');
         self::assertSame('', trim($crawler->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles counts a comment of a player the viewer blocked.');
 
-        $crawler->filter('.ra-post-footer, .social-compact')->each(static function (Crawler $node): void {
+        $crawler->filter('.social-compact')->each(static function (Crawler $node): void {
             self::assertStringNotContainsString(self::BLOCKED_NAME, $node->outerHtml());
             self::assertStringNotContainsString(self::BLOCKED, $node->outerHtml());
         });
@@ -3726,7 +3726,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
-        self::assertSame('1 new', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'No "1 new" before the block - it is no canary.');
+        self::assertSame('1 new', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'No "1 new" before the block - it is no canary.');
 
         $this->block();
         self::ensureKernelShutdown();
@@ -3734,9 +3734,9 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The count still has the blocked player\'s comment.');
-        self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'A comment of a player the viewer blocked is "new".');
-        $entry = $crawler->filter('#ra-social-' . $thirdTime . ' a.post-comments');
+        self::assertSame('1', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The count still has the blocked player\'s comment.');
+        self::assertSame('', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'A comment of a player the viewer blocked is "new".');
+        $entry = $crawler->filter('#sc-activity-' . $thirdTime . ' a.post-comments');
         self::assertStringNotContainsString(self::BLOCKED, $entry->outerHtml());
         self::assertSame('Comments, 1', $entry->attr('aria-label'));
     }

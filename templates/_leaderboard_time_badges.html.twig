@@ -15,7 +15,7 @@
         before the event line
 #}
 {%- set attempts = attempts|default(1) -%}
-{%- set team_link = team_page_label is defined and time.teamId is defined and time.teamId is not null -%}
+{%- set team_link = team_page_label|default(null) is not null and time.teamId is defined and time.teamId is not null -%}
 {%- set suspicious = time.suspicious is defined and time.suspicious -%}
 {%- set photos = photos|default(0) -%}
 {#- A {% set %} block is safe markup - trimming it here would make it plain text, escaped when printed -#}

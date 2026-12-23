@@ -66,7 +66,7 @@
 }
 
 // An unlimited list (Recent activity) has no "Show more" row: the line sits in the 1.5rem gap above the table
-// (.ps-wrapper.mt-4) and costs no height - the anchor's top edge is the table's
+// (.result-rows.mt-4) and costs no height - the anchor's top edge is the table's
 .live-refresh-anchor {
     position: relative;
 }

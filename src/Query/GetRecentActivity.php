@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Results\RecentActivityItem;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use SpeedPuzzling\Web\Value\SkillTier;
 
 readonly final class GetRecentActivity
@@ -459,6 +460,7 @@ SQL;
     private function selectFromListed(): string
     {
         $tierPieces = PlayerHeader::TIER_PIECES_COUNT;
+        $teamName = EventTeamName::sql('named');
 
         return <<<SQL
 SELECT
@@ -484,6 +486,8 @@ SELECT
     listed.finished_at_precision,
     listed.finished_puzzle_photo,
     listed.team_id,
+    -- By primary key, after the limit, only for a pair or team
+    CASE WHEN listed.team_id IS NOT NULL THEN (SELECT {$teamName} FROM puzzle_solving_time named WHERE named.id = listed.time_id) END AS team_name,
     listed.first_attempt,
     listed.unboxed,
     listed.suspicious,

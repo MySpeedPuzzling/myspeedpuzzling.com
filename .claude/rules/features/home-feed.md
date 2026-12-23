@@ -205,9 +205,9 @@ the post's footer" - Jan's round 2, 2026-12-09).
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
-- **Recent activity** (Jan 2026-12-10, doc "On the profile"; the global page too since 2026-12-11): `RecentActivity`
-  rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
-  guest return = the profile / `/recent-activity`) for results `ReactionCounts::$reactable` says may be applauded
+- **Recent activity** (the profile's and the global page): `RecentActivity` rows are the row of every list of results
+  (`docs/features/result-row.md`) with the compact control below (surface `activity`, guest return = the profile /
+  `/recent-activity`) for results `ReactionCounts::$reactable` says may be applauded
   (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`).
 - **Everywhere** (Jan 2026-12-11, doc "Everywhere"): every other list row of a result carries the
   compact control `result_social/_compact_social.html.twig` (the footer's `_reactions` + `_comments_entry` unchanged in

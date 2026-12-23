@@ -91,23 +91,30 @@
                         </button>
                     {% endfor %}
                 </div>
-                <div class="players-tabs" role="tablist" aria-label="{{ 'players.cup.measure_label'|trans }}">
-                    {% for measure, label in measure_labels %}
-                        {% set selected = measure == default_measure %}
-                        <button type="button"
-                                class="players-tab"
-                                role="tab"
-                                id="players-cup-tab-{{ measure }}"
-                                aria-controls="players-cup-boards"
-                                aria-selected="{{ selected ? 'true' : 'false' }}"
-                                tabindex="{{ selected ? '0' : '-1' }}"
-                                data-players-tabs-target="tab"
-                                data-players-tabs-group-param="measure"
-                                data-players-tabs-value-param="{{ measure }}"
-                                data-action="players-tabs#select keydown->players-tabs#navigate"
-                        >{{ label }}</button>
-                    {% endfor %}
-                </div>
+                {% set measure_options = [] %}
+                {% for measure, label in measure_labels %}
+                    {% set measure_options = measure_options|merge([{
+                        label: label,
+                        selected: measure == default_measure,
+                        attributes: {
+                            role: 'tab',
+                            id: 'players-cup-tab-' ~ measure,
+                            'aria-controls': 'players-cup-boards',
+                            'data-players-tabs-target': 'tab',
+                            'data-players-tabs-group-param': 'measure',
+                            'data-players-tabs-value-param': measure,
+                            'data-action': 'players-tabs#select keydown->players-tabs#navigate',
+                        },
+                    }]) %}
+                {% endfor %}
+                {{ include('_seg_switch.html.twig', {
+                    label: 'players.cup.measure_label'|trans,
+                    role: 'tablist',
+                    fit: true,
+                    chosen: {'aria-selected': 'true', tabindex: '0'},
+                    other: {'aria-selected': 'false', tabindex: '-1'},
+                    options: measure_options,
+                }, with_context = false) }}
             </div>
         </div>
 

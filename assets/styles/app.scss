@@ -150,6 +150,9 @@
 // "People choose their rounds" (docs/features/competitions-management/registration.md)
 @import "registration-rounds";
 
+// One of a few (templates/_seg_switch.html.twig) - before the pages that place it
+@import "seg-switch";
+
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
 @import "league-ranking";

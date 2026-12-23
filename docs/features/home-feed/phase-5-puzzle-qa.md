@@ -388,9 +388,8 @@ modal on the web, never in a kept page.
 `/en/puzzle/{puzzleId}/tips-and-questions?kind=tips|questions` (localized; no `kind` = tips when there are any, else
 questions): **one list at a time with a switch** ([D-list-switch](#decisions)) - every tip (the viewer's language first,
 then most Helpful, then newest) or every question (the viewer's language first, then newest activity), 20 a page with a
-"Show more" frame, the buttons on top. The switch is two server links per platform style: the site's `btn-check` +
-`btn-outline-secondary` toggle on the web, an iOS segmented-control look on iOS (HIG), Material 3 segmented buttons on
-Android - each pane its own URL with `data-turbo-action="replace"`, so Back, the class B refresh and deep links stay
+"Show more" frame, the buttons on top. The switch is two server links in the shared switch
+(`_seg_switch.html.twig`, connected segments on Android) - each pane its own URL with `data-turbo-action="replace"`, so Back, the class B refresh and deep links stay
 right and nothing jumps. Web: an ordinary page with the puzzle's mini header and a back link; apps: pushed, in
 `NativeSnapshotPolicy::REFRESH_ROUTES` (counts move) with its description. `noindex, follow`.
 

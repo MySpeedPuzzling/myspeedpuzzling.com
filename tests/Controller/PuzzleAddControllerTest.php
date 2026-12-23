@@ -486,6 +486,61 @@ final class PuzzleAddControllerTest extends WebTestCase
         yield 'the collection' => ['collection'];
     }
 
+    /**
+     * The browser refuses an empty brand before the form is sent; a form sent past it made a brand without a name
+     */
+    #[DataProvider('provideNewPuzzlesWithoutABrand')]
+    public function testANewPuzzleWithoutABrandIsRefusedAtTheBrand(string $mode, null|string $brand): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $database = self::getContainer()->get(Connection::class);
+        $brands = $database->fetchOne('SELECT COUNT(*) FROM manufacturer');
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
+        $submission = ['mode' => $mode, 'puzzle' => 'Lighthouse at Dusk', 'puzzlePiecesCount' => '500'] + $this->submissionOf($crawler);
+        unset($submission['brand']);
+
+        if ($brand !== null) {
+            $submission['brand'] = $brand;
+        }
+
+        $crawler = $browser->request(
+            'POST',
+            '/en/puzzle-add',
+            ['puzzle_add_form' => $submission, 'new_puzzle_id' => $newPuzzleId],
+            ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]],
+        );
+
+        $this->assertResponseStatusCodeSame(422);
+        self::assertSame('This field is required!', $crawler->filter('#puzzle_add_form_brand_error1')->text());
+        self::assertCount(1, $crawler->filter('[id^="puzzle_add_form_"].invalid-feedback'));
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]));
+        self::assertSame($brands, $database->fetchOne('SELECT COUNT(*) FROM manufacturer'));
+    }
+
+    /**
+     * @return iterable<string, array{string, null|string}>
+     */
+    public static function provideNewPuzzlesWithoutABrand(): iterable
+    {
+        yield 'speed puzzling, empty' => ['speed_puzzling', ''];
+        yield 'relax, only spaces' => ['relax', '   '];
+        yield 'collection, field missing' => ['collection', null];
+    }
+
+    public function testAKnownPuzzleIsSavedWithoutItsBrand(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => ['brand' => ''] + $this->submissionOf($crawler)]);
+
+        $this->assertResponseRedirects();
+    }
+
     public function testANewPuzzleCanBeCorrectedAfterItsResultWasRefused(): void
     {
         $browser = self::createClient();

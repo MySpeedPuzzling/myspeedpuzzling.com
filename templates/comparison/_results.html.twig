@@ -2,26 +2,30 @@
 {% set result = this.result %}
 {% set subjects_count = result.subjects|length %}
 {% set view = this.listView %}
-{% set view_icons = {table: 'bi:table', cards: 'bi:view-stacked'} %}
-
 <div class="cmp-listhead">
     <span class="cmp-listhead__count" data-testid="comparison-total">
         {{- 'comparison.list.count'|trans({'%count%': result.total}) }} · {{ ('comparison.show.' ~ (subjects_count == 2 and result.criteria.show.value == 'everyone' ? 'both' : result.criteria.show.value))|trans -}}
     </span>
 
     {% if subjects_count >= 3 %}
-        <div class="btn-group btn-group-sm lb-chart-switch cmp-view-switch" role="group" aria-label="{{ 'comparison.view.label'|trans }}" data-testid="comparison-view-switch">
-            {% for option, icon in view_icons %}
-                <button type="button"
-                    class="btn{{ option == view ? ' active' }}"
-                    aria-pressed="{{ option == view ? 'true' : 'false' }}"
-                    data-action="live#action"
-                    data-live-action-param="changeView"
-                    data-live-view-param="{{ option }}"
-                    data-testid="comparison-view-{{ option }}"
-                >{{ ux_icon(icon, {'aria-hidden': 'true'}) }}<span>{{ ('comparison.view.' ~ option)|trans }}</span></button>
-            {% endfor %}
-        </div>
+        {% set view_options = [] %}
+        {% for option, glyph in {table: 'bi-table', cards: 'bi-view-stacked'} %}
+            {% set view_options = view_options|merge([{
+                label: ('comparison.view.' ~ option)|trans,
+                glyph: glyph,
+                selected: option == view,
+                attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeView', 'data-live-view-param': option, 'data-testid': 'comparison-view-' ~ option},
+            }]) %}
+        {% endfor %}
+        {{ include('_seg_switch.html.twig', {
+            options: view_options,
+            label: 'comparison.view.label'|trans,
+            fit: true,
+            class: 'flex-shrink-0',
+            attributes: {'data-testid': 'comparison-view-switch'},
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+        }, with_context = false) }}
     {% endif %}
 </div>
 

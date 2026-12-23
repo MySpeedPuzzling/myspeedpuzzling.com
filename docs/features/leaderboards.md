@@ -37,7 +37,7 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   `/records?type=&pieces=&…` (cs `/rekordy`, de `/rekorde`, ja `/記録`). A `/records` URL that names a preset board with
   no filters redirects to that board's path.
 - **Filters** (all links, every state is a URL):
-  - Solo · Pairs · Teams (segmented control).
+  - Solo · Pairs · Teams (the shared `_seg_switch.html.twig` with icons).
   - Pieces: chips for 500, 1000, 300, 200, 1500 and 2000, plus "Other", where any count can be typed in (1-100,000).
   - Period: All time, this year, last year and the last 12 months for everybody; "Dates" (a custom range) for members.
   - Members only: country (the country typeahead), first tries only, unboxed only.

@@ -143,6 +143,9 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 
 - **Web and iPhone app**: a grey round track, the chosen one a white plate with a coral edge (`$shadow-chosen`)
 - **Android app**: separate segments with a small gap, the chosen one round, tinted, with the same edge
+- **Icon above the word** where it pictures the thing: `icon` for our own set (`one`, `pair`, `team`), solid red on the chosen
+  one; `glyph` for a Bootstrap icon our set has no drawing of. All parts are equally wide. Time periods have none.
+- An option with nothing in it is dimmed; its count stays readable as 0
 - On a phone it takes the whole line, `fit: true` keeps it as wide as its words. Words wrap when they must, they are never cut.
 - The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-selected`, a checked radio), so a
   controller changes the attribute and nothing else

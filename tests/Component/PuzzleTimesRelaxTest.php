@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UnfinishedResultSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -80,7 +81,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertStringNotContainsString('data-testid="result-photos-count"', $list);
 
         // The tab still counts the leaderboard only
-        self::assertStringContainsString('Solo (2)', $html);
+        self::assertStringContainsString('Solo 2', new Crawler($html)->filter('.puzzle-category-types')->text());
 
         // Shown to others: the camera with the count of the result the row opens
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -139,7 +140,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         $html = $this->render('duo');
 
         self::assertStringNotContainsString('disabled', $this->duoTabClasses($html), 'The Pair tab stays clickable.');
-        self::assertStringContainsString('Pair (0)', $html);
+        self::assertStringContainsString('Pair 0', new Crawler($html)->filter('.puzzle-category-types')->text());
         self::assertSame(1, substr_count($html, 'data-testid="no-times-relax"'));
         self::assertStringContainsString('No times yet', $html);
         self::assertStringNotContainsString('data-testid="be-first-to-solve"', $html);
@@ -232,9 +233,10 @@ final class PuzzleTimesRelaxTest extends WebTestCase
 
     private function duoTabClasses(string $html): string
     {
-        self::assertSame(1, preg_match('/<button\s+class="([^"]*)"\s+data-action="live#action"\s+data-live-action-param="changeResultsCategory"\s+data-live-category-param="duo"/', $html, $tab));
+        $tab = new Crawler($html)->filter('.puzzle-category-types button[data-action="live#action"][data-live-action-param="changeResultsCategory"][data-live-category-param="duo"]');
+        self::assertCount(1, $tab);
 
-        return $tab[1];
+        return (string) $tab->attr('class');
     }
 
     /**

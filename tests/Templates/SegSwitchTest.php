@@ -102,6 +102,24 @@ final class SegSwitchTest extends KernelTestCase
         self::assertCount(2, $switch->filter('.seg-switch-option > .own-icon'));
     }
 
+    public function testGlyphsOfTheIconFontAndACountThePageUpdates(): void
+    {
+        $tabs = $this->render([
+            'role' => 'tablist',
+            'chosen' => ['class' => ['active'], 'aria-selected' => 'true'],
+            'other' => ['aria-selected' => 'false'],
+            'options' => [
+                ['label' => 'Lent', 'selected' => true, 'glyph' => 'bi-box-arrow-up-right', 'count' => 3, 'count_id' => 'lent-count', 'attributes' => ['id' => 'lent', 'role' => 'tab']],
+                ['label' => 'Borrowed', 'selected' => false, 'glyph' => 'bi-box-arrow-in-down-left', 'attributes' => ['class' => ['disabled'], 'type' => 'submit']],
+            ],
+        ]);
+
+        self::assertCount(1, $tabs->filter('.seg-switch--icons[role="tablist"]'));
+        self::assertCount(1, $tabs->filter('button#lent.active[role="tab"][aria-selected="true"] > i.bi.bi-box-arrow-up-right[aria-hidden="true"]'));
+        self::assertSame('3', $tabs->filter('small#lent-count')->text());
+        self::assertCount(1, $tabs->filter('button.seg-switch-option.disabled[type="submit"]:not([disabled])'));
+    }
+
     /**
      * @param array<string, mixed> $variables
      */

@@ -46,7 +46,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr.leaderboard-gap'));
 
         // Tab count and median describe all 4 rows - the median of the 2 visible ones would be 00:24:35
-        self::assertStringContainsString('Solo (4)', $crawler->filter('.puzzle-category-types')->text());
+        self::assertStringContainsString('Solo 4', $crawler->filter('.puzzle-category-types')->text());
         self::assertStringContainsString('00:32:05', $crawler->text());
 
         self::assertSame('Show 2 more', $this->buttonText($crawler, 'showMore'));

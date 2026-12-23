@@ -33,7 +33,18 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - The event-level messages (promote, check in, undo) refuse such an event; paid at the event's level means every round held.
 - A submission is an add list and a give-back list, never "the whole list".
 - New code that puts people into rounds through it sends `SignalOnlineEventPeopleChanged` (`OnlineRoundEntrantsSignalTest`).
-- **Code that makes a round entry calls `RoundRegistrations::entriesMade()`** right after (`RoundEntryMakersTest`): it ends the
-  wait, makes the person going, brings their division and an earlier payment along.
-- A noted payment is never lost silently: switching the choice on/off carries it (`takeOverFromEvent()` / `handBackToEvent()`),
-  deleting a round names whose payment goes, "their own paid registration" is `GetOwnPaidRegistration` everywhere.
+- **Code that makes a round entry calls `RoundRegistrations::entriesMade()`** right after, all of a person's at once
+  (`RoundEntryMakersTest`): it ends the wait, makes the person going, brings their division and an earlier payment along. The
+  sheet, which also removes entries, calls `entriesChanged()`.
+- **What always holds** (doc section of that name, `RoundRegistrationSequencesTest` plays random orders of the real messages -
+  add a new way in or out to its steps): one person never has two places or a place and a wait for one round, on however many
+  rows; a "paid" goes only by an explicit yes or an organiser's action on exactly it; a wait never disappears without the person
+  or a named action; nobody new passes the people waiting; a refused step changes nothing.
+- **One rule for payments: a payment belongs to a round; while there is none it waits at the event (participant Paid) and goes
+  to the next round.** So "has paid" always asks both: `GetOwnPaidRegistration`, `EventRegistration::hasPaid()`. A switch only
+  ever adds (`takeOverFromEvent()` / `handBackToEvent()`), deleting a round names whose payment goes.
+- Somebody who goes on with another row takes their own choices along (`moveOwnChoices()`) or gives them back
+  (`releaseOwnChoices()`) in the same handler.
+- The page's rules live in `round_choice_controller.js` (`RoundChoiceScriptTest`): the place filter never hides a ticked round
+  or one being given back, the bar says what the button does and holds the question about a paid round. Words on these pages:
+  "places", never "spots".

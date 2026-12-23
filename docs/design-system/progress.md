@@ -7,6 +7,7 @@ beside it.
 ## The rule
 
 - The name on the left, the number on the right, the bar under them, at most one small line below ("180 XP to level 15").
+- Name and number share one line as long as both fit; a long name takes the line for itself and the number stands under it.
 - **The number is always there as text.** A bar alone is only a guess.
 - **Coral is about you, grey is not.** Another player's profile or medal, how many puzzlers a puzzle has: grey.
 - Never green, orange, red or blue. "Full" and "done" are words; a bar that is reached is simply full.

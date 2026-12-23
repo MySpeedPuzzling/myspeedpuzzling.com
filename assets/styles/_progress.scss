@@ -14,9 +14,9 @@
     margin-bottom: .375rem;
 }
 
-// A long name breaks beside its number; the number takes a line of its own only where the name would get too narrow
+// On one line as long as both fit; a long name takes the line for itself and the number stands under it
 .progress-line__name {
-    flex: 1 1 8rem;
+    flex: 1 1 auto;
     min-width: 0;
     color: $gray-900;
     font-weight: 500;

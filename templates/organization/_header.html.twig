@@ -2,7 +2,8 @@
     The organization page's header (owner: workstream A, docs/features/organizations/README.md "Organization page") -
     the markup and classes of the detail pages' shared header (event_parts/_detail_header.html.twig) with the
     organization's id on the H1. Crumbs: Events › Organizations. Facts: kind · [flag] region, country · short name.
-    Actions: the labelled Follow star and Share (only while publicly visible), Website ↗, one icon link per social link (its
+    Actions: the labelled Follow star and Share (only while publicly visible), "Online check-in" (`/play/{slug}`, once
+    its online venue is turned on), Website ↗, one icon link per social link (its
     platform's name, else its host, as the accessible name), ⋯ for its team.
     Variables: organization (OrganizationDetail), page (OrganizationPage), can_manage, manage (ManageRef)
 #}
@@ -32,6 +33,10 @@
         <div class="ev-detail-actions">
             {{- include('event_parts/_follow_action.html.twig', {follow_target: page.followTarget, following: page.following, kind: 'organization', follow_name: organization.name}) -}}
             {{- include('event_parts/_share_action.html.twig', {is_public: organization.isPublic, title: organization.name}) -}}
+            {%- if organization.onlineVenueSlug %}
+                {#- Its online venue's lasting address (venue.md §3), once turned on - never its passcode, nor whether it is open -#}
+                <a class="ev-action-button" rel="nofollow" href="{{ path('online_venue_link', {slug: organization.onlineVenueSlug}) }}" data-org-online-check-in><i class="bi bi-door-open me-1" aria-hidden="true"></i>{{ 'organization_page.header.online_check_in'|trans }}</a>
+            {%- endif -%}
             {%- if organization.website %}
                 <a class="ev-action-button" target="_blank" rel="noopener noreferrer" href="{{ organization.website }}" data-org-website>{{ 'organization_page.header.website'|trans }}<span aria-hidden="true"> ↗</span></a>
             {%- endif -%}

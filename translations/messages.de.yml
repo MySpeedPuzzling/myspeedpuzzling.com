@@ -10913,6 +10913,7 @@ organization_page:
         title: "%name% – Puzzle-Veranstaltungen"
         description: "%name%: kommende Speed Puzzle Veranstaltungen, die Serien und die vergangenen Veranstaltungen auf MySpeedPuzzling."
     header:
+        online_check_in: "Online einchecken"
         own_profile: "Dein Profil"
         social_links: "%name% im Web"
         website: "Website"

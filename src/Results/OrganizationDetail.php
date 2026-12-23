@@ -45,6 +45,8 @@ readonly final class OrganizationDetail
         // Its collections, every one of them (organization-collections.md) - only bySlug() reads them; the page shows
         // what CollectionAccess lets the viewer see
         public array $collections = [],
+        // The address (`/play/{slug}`) of its online venue, once turned on - only bySlug() reads it; never the passcode
+        public null|string $onlineVenueSlug = null,
     ) {
     }
 

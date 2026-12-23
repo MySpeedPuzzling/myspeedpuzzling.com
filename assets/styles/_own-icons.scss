@@ -46,3 +46,12 @@
     height: 1.25em;
     margin: -.125em;
 }
+
+// First in a line that cuts what does not fit: a little smaller, so its left edge is whole and it stands clear of the word
+// without taking a pixel from the text
+.text-truncate > .own-icon.bi:first-child > svg,
+.popular-row-used-at > .own-icon.bi:first-child > svg {
+    width: 1.125em;
+    height: 1.125em;
+    margin: -.0625em;
+}

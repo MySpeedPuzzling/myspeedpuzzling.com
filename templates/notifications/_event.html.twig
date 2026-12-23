@@ -227,7 +227,7 @@
             ? path('edition_detail', {seriesSlug: n.roundSeriesSlug, editionSlug: n.roundCompetitionSlug})
             : path('event_detail', {slug: n.roundCompetitionSlug}) -%}
     {%- endif -%}
-    {%- set who = {name: null, icon: 'bi-trophy', tone: 'good'} -%}
+    {%- set who = {name: null, icon: 'event', tone: 'good'} -%}
     {%- set text = m.sentence(results_url, 'official_results.notification.published'|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isOnlineTimelapseReadyNotification -%}
     {#- "Your time-lapse is ready" (docs/features/online-competitions/venue.md §5) - opens the player's video of the round -#}

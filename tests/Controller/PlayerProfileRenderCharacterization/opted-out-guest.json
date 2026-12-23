@@ -25,9 +25,9 @@
     },
     "results": {
         "tabs": [
-            "Solo (8) [active]",
-            "Pair (0) [disabled]",
-            "Team (0) [disabled]"
+            "Solo 8 [active]",
+            "Pair 0 [disabled]",
+            "Team 0 [disabled]"
         ],
         "brands": [
             "All manufacturers",
@@ -49,9 +49,9 @@
     },
     "results_duo": {
         "tabs": [
-            "Solo (8)",
-            "Pair (0) [disabled] [active]",
-            "Team (0) [disabled]"
+            "Solo 8",
+            "Pair 0 [disabled] [active]",
+            "Team 0 [disabled]"
         ],
         "brands": [
             "All manufacturers",
@@ -66,9 +66,9 @@
     },
     "results_group": {
         "tabs": [
-            "Solo (8)",
-            "Pair (0) [disabled]",
-            "Team (0) [disabled] [active]"
+            "Solo 8",
+            "Pair 0 [disabled]",
+            "Team 0 [disabled] [active]"
         ],
         "brands": [
             "All manufacturers",

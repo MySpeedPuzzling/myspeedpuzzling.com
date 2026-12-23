@@ -7,29 +7,35 @@
     'data-puzzle-kind-switch-card-url-value': path('puzzle_estimate_card', {puzzleId: this.puzzleId}),
     'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep',
 } : {}) }}>
+    {% if this.cardHasKinds %}
+        {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
+        <form class="puzzle-category-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimateCardTabController::CSRF_TOKEN_ID')) }}">
+    {% endif %}
+    {% set kind_options = [] %}
+    {% for tab in this.kinds %}
+        {% set kind_options = kind_options|merge([{
+            label: ({solo: 'ladder.solo', duo: 'ladder.duo', group: 'ladder.team'}[tab.category])|trans,
+            icon: {solo: 'one', duo: 'pair', group: 'team'}[tab.category],
+            count: tab.count,
+            selected: this.category == tab.category,
+            attributes: {
+                class: tab.isOpen ? [] : ['disabled'],
+                'data-action': 'live#action',
+                'data-live-action-param': 'changeResultsCategory',
+                'data-live-category-param': tab.category,
+            }|merge(this.cardHasKinds ? {type: 'submit', name: 'tab', value: tab.kind.value, 'data-testid': 'estimate-card-tab-' ~ tab.kind.value} : {}),
+        }]) %}
+    {% endfor %}
     {# data-nosnippet keeps UI chrome out of search snippets - Google honours it only on div, span and section #}
-    <div class="puzzle-category-types mt-3 my-2" role="group" aria-label="{{ 'puzzle_toggles.kinds_label'|trans }}" data-nosnippet>
-        {% if this.cardHasKinds %}
-            {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
-            <form class="puzzle-category-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
-                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimateCardTabController::CSRF_TOKEN_ID')) }}">
-        {% endif %}
-        {% for tab in this.kinds %}
-        {% set active = this.category == tab.category %}
-        <button
-            class="btn {{ active ? 'active' }} {{ tab.isOpen ? '' : 'disabled' }}"
-            data-action="live#action"
-            data-live-action-param="changeResultsCategory"
-            data-live-category-param="{{ tab.category }}"
-            {% if this.cardHasKinds %}type="submit" name="tab" value="{{ tab.kind.value }}" data-testid="estimate-card-tab-{{ tab.kind.value }}"{% else %}type="button"{% endif %}
-            {% if active %}aria-current="true"{% endif %}
-        >
-            <span class="users-icons{{ tab.category == 'duo' ? ' duo' : (tab.category == 'group' ? ' team') }}">{% for i in 1..tab.heads %}<i class="ci-user"></i>{% endfor %}</span>
-            {{ ({solo: 'ladder.solo', duo: 'ladder.duo', group: 'ladder.team'}[tab.category])|trans }} ({{ tab.count }})
-        </button>
-        {% endfor %}
-        {% if this.cardHasKinds %}</form>{% endif %}
-    </div>
+    {{ include('_seg_switch.html.twig', {
+        options: kind_options,
+        label: 'puzzle_toggles.kinds_label'|trans,
+        class: 'puzzle-category-types mt-3 mb-2',
+        attributes: {'data-nosnippet': ''},
+        chosen: {class: ['active'], 'aria-current': 'true'},
+    }, with_context = false) }}
+    {% if this.cardHasKinds %}</form>{% endif %}
 
     {% if this.hasEstimateCard %}
         {# Filled by the page's own render only; data-live-ignore: later renders leave what is in it alone #}

@@ -59,18 +59,21 @@
         {%- if story_url is not null %}
             <fieldset class="result-share-formats" data-testid="result-share-formats">
                 <legend class="visually-hidden">{{ 'share_card.format_label'|trans }}</legend>
-                <div class="btn-group w-100" role="group">
-                    {%- for option in [
-                        {value: 'square', url: square_url, alt: square_alt, width: 800, height: 800, icon: 'bi-square', label: 'share_card.square'},
-                        {value: 'story', url: story_url, alt: story_alt, width: 1080, height: 1920, icon: 'bi-phone', label: 'share_card.story'},
-                    ] %}
-                        <input type="radio" class="btn-check" name="result-share-format-{{ tid }}" id="result-share-{{ option.value }}-{{ tid }}" value="{{ option.value }}" autocomplete="off"
-                               data-url="{{ option.url }}" data-alt="{{ option.alt }}" data-width="{{ option.width }}" data-height="{{ option.height }}"
-                               data-action="change->result-share#pick" data-testid="result-share-format-{{ option.value }}"
-                               {{ (option.value == 'story') == story_shown ? 'checked' }}>
-                        <label class="btn btn-outline-secondary" for="result-share-{{ option.value }}-{{ tid }}"><i class="bi {{ option.icon }} me-1" aria-hidden="true"></i>{{ option.label|trans }}</label>
-                    {%- endfor %}
-                </div>
+                {%- set format_options = [] -%}
+                {%- for option in [
+                    {value: 'square', url: square_url, alt: square_alt, width: 800, height: 800, glyph: 'bi-square', label: 'share_card.square'},
+                    {value: 'story', url: story_url, alt: story_alt, width: 1080, height: 1920, glyph: 'bi-phone', label: 'share_card.story'},
+                ] -%}
+                    {%- set format_options = format_options|merge([{
+                        label: option.label|trans,
+                        glyph: option.glyph,
+                        selected: (option.value == 'story') == story_shown,
+                        input: {name: 'result-share-format-' ~ tid, id: 'result-share-' ~ option.value ~ '-' ~ tid, value: option.value, autocomplete: 'off'},
+                        attributes: {'data-url': option.url, 'data-alt': option.alt, 'data-width': option.width, 'data-height': option.height,
+                            'data-action': 'change->result-share#pick', 'data-testid': 'result-share-format-' ~ option.value},
+                    }]) -%}
+                {%- endfor -%}
+                {{- include('_seg_switch.html.twig', {options: format_options, class: 'mx-auto'}, with_context = false) }}
             </fieldset>
             <p class="result-share-note" data-result-share-target="storyNote" {{ story_shown ? '' : 'hidden' }}>{{ 'share_card.who_sees'|trans }}</p>
         {%- endif %}

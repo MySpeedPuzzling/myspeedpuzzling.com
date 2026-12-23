@@ -690,13 +690,6 @@ $hf-chips-fade: 28px;
     overflow-wrap: anywhere;
 }
 
-.hf-more-people {
-    flex: none;
-    color: $gray-600;
-    font-size: .8125rem;
-    white-space: nowrap;
-}
-
 // Why the card is here ("Following", "You", "Pair"): short, wraps after the names when there is no room
 .hf-context {
     flex: none;
@@ -840,24 +833,11 @@ $hf-chips-fade: 28px;
     flex: none;
 }
 
-.hf-puzzle {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-width: 0;
-}
-
 // Puzzle names: as many lines as they need, never cut; a single over-long word breaks only as the last resort
 .hf-puzzle-name {
     color: $gray-900;
     font-weight: $font-weight-medium;
     text-decoration: none;
-    overflow-wrap: anywhere;
-}
-
-.hf-puzzle-meta {
-    color: $gray-600;
-    font-size: .8125rem;
     overflow-wrap: anywhere;
 }
 
@@ -934,10 +914,6 @@ $hf-chips-fade: 28px;
     font-size: .8125rem;
     font-weight: $font-weight-medium;
     text-decoration: none;
-}
-
-.hf-tag-plain {
-    color: $gray-600;
 }
 
 // "100 puzzles finished": a line of its own under the name, never stronger than the name

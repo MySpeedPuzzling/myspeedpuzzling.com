@@ -6471,6 +6471,7 @@ guest_registration:
         country_none: "Not chosen"
         what_next: "You are not registered yet: your place counts once you confirm by the link in our e-mail. The link works for %hours% hours."
         submit: "Send me the link"
+        check_waits: "A quick check waits below the rounds."
         privacy: "How we handle your data:"
         privacy_link: "privacy policy"
         too_many: "Too many tries. Please try again in a few minutes."
@@ -6552,6 +6553,7 @@ round_registration:
         place: "Place"
         all_places: "Everywhere"
         rounds: "{1}1 round|[0,Inf[%count% rounds"
+        ticked: "%count% ticked"
         division: "Your division"
         optional: "optional"
         division_empty: "Choose a division"
@@ -26884,5 +26886,3 @@ members_only:
     stopwatch_rank:
         title: "Your place while you puzzle"
         text: "Members see whose time comes next"
-        ticked: "%count% ticked"
-        check_waits: "A quick check waits below the rounds."

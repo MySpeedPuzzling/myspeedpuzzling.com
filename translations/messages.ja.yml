@@ -5909,6 +5909,7 @@ guest_registration:
         country_none: "未選択"
         what_next: "まだ登録は完了していません。メールのリンクで確認した時点で枠が確保されます。リンクは%hours%時間有効です。"
         submit: "リンクを送る"
+        check_waits: "ラウンド一覧の下で簡単な確認が必要です。"
         privacy: "データの取り扱い:"
         privacy_link: "プライバシーポリシー"
         too_many: "回数が多すぎます。数分後にもう一度お試しください。"
@@ -5990,6 +5991,7 @@ round_registration:
         place: "会場"
         all_places: "すべて"
         rounds: "{1}1ラウンド|[0,Inf[%count%ラウンド"
+        ticked: "%count%件にチェック"
         division: "あなたのディビジョン"
         optional: "任意"
         division_empty: "ディビジョンを選ぶ"
@@ -26583,5 +26585,3 @@ members_only:
     stopwatch_rank:
         title: "パズル中のあなたの順位"
         text: "メンバーは次が誰のタイムかわかります"
-        ticked: "%count%件にチェック"
-        check_waits: "ラウンド一覧の下で簡単な確認が必要です。"

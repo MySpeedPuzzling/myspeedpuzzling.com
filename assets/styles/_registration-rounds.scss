@@ -207,6 +207,8 @@
     width: 1.375rem;
     height: 1.375rem;
     margin: 0;
+    // Going back through the ticks with the keyboard: not under the site's header
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
 .rr-main {
@@ -557,6 +559,11 @@ html.native-keyboard-up .rr-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.5rem;
+}
+
+// A mistake's link jumps to its field: below the site's header, with the label in sight
+.gr-page :is(.form-control, .form-select, h2) {
+    scroll-margin-top: calc(var(--header-height, 101px) + 3rem);
 }
 
 // The height of the check, so nothing moves when it comes

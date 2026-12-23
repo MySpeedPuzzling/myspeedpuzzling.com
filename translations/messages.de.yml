@@ -5919,6 +5919,7 @@ guest_registration:
         country_none: "Nicht ausgewählt"
         what_next: "Du bist noch nicht angemeldet: Dein Platz zählt erst, wenn du über den Link in unserer E-Mail bestätigst. Der Link gilt %hours% Stunden."
         submit: "Link zuschicken"
+        check_waits: "Unter den Runden wartet noch eine kurze Prüfung."
         privacy: "So gehen wir mit deinen Daten um:"
         privacy_link: "Datenschutzerklärung"
         too_many: "Zu viele Versuche. Bitte versuche es in ein paar Minuten noch einmal."
@@ -6000,6 +6001,7 @@ round_registration:
         place: "Ort"
         all_places: "Überall"
         rounds: "{1}1 Runde|[0,Inf[%count% Runden"
+        ticked: "%count% angekreuzt"
         division: "Deine Division"
         optional: "optional"
         division_empty: "Division wählen"
@@ -26619,5 +26621,3 @@ members_only:
     stopwatch_rank:
         title: "Dein Platz, noch während du puzzelst"
         text: "Mitglieder sehen, wessen Zeit als Nächstes kommt"
-        ticked: "%count% angekreuzt"
-        check_waits: "Unter den Runden wartet noch eine kurze Prüfung."

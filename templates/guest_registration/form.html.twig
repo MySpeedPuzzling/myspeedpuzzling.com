@@ -30,11 +30,12 @@
         {% if errors.form is defined %}
             <div class="alert alert-danger py-2" role="alert" tabindex="-1" autofocus data-guest-error="form">{{ errors.form|trans }}</div>
         {% elseif errors is not empty %}
+            {# data-turbo="false": Turbo would load the page anew for a link within it, and what was typed would be gone #}
             <div class="alert alert-danger py-2 gr-mistakes" role="alert" tabindex="-1" autofocus data-guest-mistakes="{{ errors|length }}">
                 <strong>{{ 'guest_registration.form.mistakes'|trans }}</strong>
                 <ul>
                     {% for field, id in {name: 'guest-name', email: 'guest-email', rounds: 'guest-rounds', division: 'round-division'} %}
-                        {% if errors[field] is defined %}<li><a href="#{{ id }}">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
+                        {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
                     {% endfor %}
                 </ul>
             </div>
@@ -109,7 +110,7 @@
                         <span class="rr-bar-text">
                             <span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</span>
                             {# Shown when the button has been asleep for a while: the check is far below a long list #}
-                            {% if turnstile_site_key %}<a href="#guest-check" class="gr-check-waits">{{ 'guest_registration.form.check_waits'|trans }}</a>{% endif %}
+                            {% if turnstile_site_key %}<a href="#guest-check" class="gr-check-waits" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ 'guest_registration.form.check_waits'|trans }}</a>{% endif %}
                         </span>
                         <button type="submit" class="btn btn-primary"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
                     </div>

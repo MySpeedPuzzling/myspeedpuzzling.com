@@ -5985,6 +5985,7 @@ guest_registration:
         country_none: "Nevybráno"
         what_next: "Ještě nemáš registraci: místo platí, až ji potvrdíš odkazem v našem e-mailu. Odkaz funguje %hours% hodin."
         submit: "Poslat mi odkaz"
+        check_waits: "Pod seznamem kol čeká rychlá kontrola."
         privacy: "Jak zacházíme s tvými údaji:"
         privacy_link: "zásady ochrany osobních údajů"
         too_many: "Příliš mnoho pokusů. Zkus to prosím za pár minut."
@@ -6066,6 +6067,7 @@ round_registration:
         place: "Místo konání"
         all_places: "Všude"
         rounds: "{1}1 kolo|[2,4]%count% kola|[0,Inf[%count% kol"
+        ticked: "zaškrtnuto: %count%"
         division: "Tvoje divize"
         optional: "nepovinné"
         division_empty: "Vyber divizi"
@@ -26619,5 +26621,3 @@ members_only:
     stopwatch_rank:
         title: "Tvoje pořadí už při skládání"
         text: "Členové vidí, čí čas je další na řadě"
-        ticked: "zaškrtnuto: %count%"
-        check_waits: "Pod seznamem kol čeká rychlá kontrola."

@@ -57,6 +57,9 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertSelectorExists('[data-guest-mistakes="3"][autofocus]');
         $fields = $crawler->filter('[data-guest-mistakes] a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
         self::assertSame(['#guest-name', '#guest-email', '#guest-rounds'], $fields);
+        // Turbo would load the page anew for a link within it, and what was typed would be gone
+        self::assertCount(3, $crawler->filter('[data-guest-mistakes] a[data-turbo="false"]'));
+        self::assertCount(0, $crawler->filter('.gr-page a[href^="#"]:not([data-turbo="false"])'));
         self::assertCount(3, $crawler->filter(implode(', ', $fields)));
         self::assertCount(2, $crawler->filter('#guest-name[aria-invalid="true"], #guest-email[aria-invalid="true"]'));
         self::assertSelectorExists('[data-guest-error="rounds"]');

@@ -45,9 +45,19 @@ body:has(.collection-selecting) .live-event-pill {
     display: none;
 }
 
-.collection-item-selected > .card {
+.collection-item-selected > .card,
+.collection-item-selected > .puzzle-row {
     outline: 2px solid $primary;
     outline-offset: -2px;
+}
+
+// A plain row has no edge of its own for the outline (below lg, _puzzle-row.scss): the row is tinted into the page's margin
+@include media-breakpoint-down(lg) {
+    .collection-item-selected > .puzzle-row {
+        outline: 0;
+        background: rgba($primary, .08);
+        box-shadow: -.625rem 0 0 rgba($primary, .08), .625rem 0 0 rgba($primary, .08);
+    }
 }
 
 .collection-selection-bar {

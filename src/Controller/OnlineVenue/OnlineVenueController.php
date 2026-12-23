@@ -377,12 +377,13 @@ final class OnlineVenueController extends AbstractController
 
             $teams = $event !== null ? self::teamsOf($typedTeams, $event) : [];
             $outcome = null;
-            // This very form passed the robot check and the door a moment ago, for this person: the partner step's answer
-            $passed = $event !== null && $this->partnerStepPass->holds($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name']);
             // Nothing waits for a request another site sent
             $lock = $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) ? $this->lockOfForm($profile, $formKey) : null;
 
             try {
+                // This very form passed the robot check and the door a moment ago, for this person: the partner step's
+                // answer (read under the form's lock - a second tap at once finds what the first one left)
+                $passed = $event !== null && $this->partnerStepPass->holds($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name']);
                 $repeats = $event !== null && $this->repeatsACheckIn($formKey, $venue, $event, $profile, $values, $teams);
                 $errors = $this->checkRequest($request, $venue, $event, $profile, $values, $teams, $repeats, $partnersAnswered ? self::firstUnanswered($typedTeams, $event, $teams) : null, $passed);
 
@@ -396,7 +397,6 @@ final class OnlineVenueController extends AbstractController
                 $errors = [self::fieldOf($refused) => 'online_venue.error.' . $refused->refusal->value];
             } catch (VenuePartnersAsked $asked) {
                 // In by the door - but first "Who is your partner?" for these rounds; the next POST of this form is the check-in
-                assert($event !== null);
                 $partnerRounds = array_values(array_filter($event->teamRounds, static fn (VenueTeamRound $round): bool => in_array($round->id, $asked->roundIds, true)));
                 $this->partnerStepPass->remember($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name']);
             } finally {

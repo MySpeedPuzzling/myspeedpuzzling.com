@@ -3128,8 +3128,8 @@ before the event, which works today.
 > still to come; the handler decides the own name as ever and, before any write, throws `VenuePartnersAsked` with the
 > rounds to ask (`askPartnersFirst()`): whoever is in by their own place (the one free exact name, a signed-in player on the
 > list, "Yes, I'm …") only for the rounds they are entered in **without a full pair or team** (`VenueTeamPlanner::
-> roundsToAsk()`: alone, or a team with a free place; an open-size team: alone) - Solo only, or in a full pair = straight
-> in; everybody else (a new name, a name a host decides about, "I'm playing instead of …") for every round, as before, so
+> roundsToAsk()`: alone, or a team with a free place; an open-size team: alone; or a pair only another guest's form made -
+> their own word stands above a form) - Solo only, or in the organiser's full pair = straight in; everybody else (a new name, a name a host decides about, "I'm playing instead of …") for every round, as before, so
 > the question tells them nothing. A name the door turns away (list only) is refused at once, nobody asks it a partner.
 > The page (422) shows only those rounds, the check-in step's fields hidden and kept; its POST (`partner_step=1`, `match`
 > along after "Is this you?") is the whole check-in. Turnstile's token is used up by then: `VenuePartnerStepPass` (cache,
@@ -3137,8 +3137,7 @@ before the event, which works today.
 > another name = the full check; the handler checks the passcode again. "I'll tell the organiser later" answers only the
 > asked rounds; a pairs-only event wants one answer among them. Back (the event's name) shows the check-in step and leaves
 > the partner fields out of its next POST. A page from before (with `teams` fields) is taken as answered. Accepted: a
-> listed Solo-only person can no longer add themselves to an open Pairs round at the door (a host can), and somebody a
-> guest's form already put into a full pair is not asked again. Tests: `OnlineVenueTeamsPagesTest::
+> listed Solo-only person can no longer add themselves to an open Pairs round at the door (a host can). Tests: `OnlineVenueTeamsPagesTest::
 > testOnlyWhoPlaysInAPairRoundIsAskedAndOnlyAboutThatRound`, `testASignedInPlayerIsAskedOnlyAboutTheirOwnPairRound`,
 > `VenueDoorScriptTest` (the step as the server's answer, its Back).
 

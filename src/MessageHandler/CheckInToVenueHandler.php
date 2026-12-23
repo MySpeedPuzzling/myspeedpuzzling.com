@@ -443,7 +443,7 @@ readonly final class CheckInToVenueHandler
             return;
         }
 
-        $asked = $own === null ? array_values(array_map(strtolower(...), $message->askPartnersIn)) : $this->teamPlanner->roundsToAsk($own, $message->askPartnersIn);
+        $asked = $own === null ? array_map(strtolower(...), $message->askPartnersIn) : $this->teamPlanner->roundsToAsk($own, $message->askPartnersIn);
 
         if ($asked !== []) {
             throw new VenuePartnersAsked($asked);

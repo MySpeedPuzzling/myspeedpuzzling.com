@@ -185,8 +185,9 @@ readonly final class VenueTeamPlanner
     /**
      * "Who is your partner?" for somebody the door knows (venue.md "As built: A1", "The partner step asks only who plays in
      * a pair"): of these pair and team rounds only those they play in without a full pair or team yet - entered alone, or in
-     * one with a free place (a team of open size: alone in it). A round the list does not enter them in is not asked about:
-     * the organiser decided they play alone there. Reads only.
+     * one with a free place (a team of open size: alone in it) - or in one only another guest's form made (their own word
+     * stands above a form). A round the list does not enter them in is not asked about: the organiser decided they play
+     * alone there. Reads only.
      *
      * @param list<string> $roundIds
      * @return list<string>
@@ -202,10 +203,11 @@ readonly final class VenueTeamPlanner
                 continue;
             }
 
-            $mates = $row->team === null ? 0 : count($this->matesOf($row, $row->team));
+            $mates = $row->team === null ? [] : $this->matesOf($row, $row->team);
             $needed = $row->round->teamSize === null && $row->round->category === RoundCategory::Team ? 1 : OnlineJoinPartnerSlots::of($row->round)->count;
 
-            if ($mates < $needed) {
+            // A pair another guest's form made is asked about still: their own word stands above a form (§9)
+            if (count($mates) < $needed || $this->areTogetherByAForm($row, $mates)) {
                 $asked[] = strtolower($roundId);
             }
         }

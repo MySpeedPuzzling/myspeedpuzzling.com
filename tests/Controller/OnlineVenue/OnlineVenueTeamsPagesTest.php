@@ -98,7 +98,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         // one big "I'll tell the organiser later" - the check-in step's fields kept out of sight, nothing written yet
         $crawler = $this->firstStep('Quinn Newcomer');
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(0, (int) $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Quinn Newcomer'"));
+        self::assertSame(0, $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Quinn Newcomer'"));
         self::assertNotNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
         self::assertSame('Quinn Newcomer', $crawler->filter('input[name="name"]')->attr('value'));
         $step = $crawler->filter('form[data-venue-form] [data-venue-partner-step]');
@@ -205,7 +205,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $crawler = $this->firstStep('Paula Pair');
         self::assertResponseStatusCodeSame(422);
         self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
-        self::assertSame(0, (int) $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Paula Pair'"));
+        self::assertSame(0, $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Paula Pair'"));
         self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => $paula]));
         // The step stands alone: the check-in step's fields go along out of sight, no second robot check
         self::assertNotNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
@@ -258,9 +258,36 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
             'teams_later' => '1',
         ]);
         self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Petra Pair'), 303);
-        $stored = json_decode((string) $this->database->fetchOne("SELECT teams FROM online_check_in_request WHERE typed_name = 'Petra Pair' AND status = 'admitted'"), true, flags: JSON_THROW_ON_ERROR);
+        $json = $this->database->fetchOne("SELECT teams FROM online_check_in_request WHERE typed_name = 'Petra Pair' AND status = 'admitted'");
+        self::assertIsString($json);
+        $stored = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($stored);
         self::assertSame([$pairs], array_column($stored, 'round'));
+
+        // "I'm playing instead of …": a host decides, so every pair round is asked, as before - the name it replaces kept
+        $this->browser->getCookieJar()->clear();
+        $crawler = $this->firstStep('Sam Standin', ['instead_of' => 'Arthur Anonymous']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$pairs, $more], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
+        self::assertSame('Arthur Anonymous', $crawler->filter('input[name="instead_of"]')->attr('value'));
+        $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => (string) $crawler->filter('input[name="form_key"]')->attr('value'),
+            'partner_step' => '1',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Sam Standin',
+            'instead_of' => 'Arthur Anonymous',
+            'teams_later' => '1',
+        ]);
+        self::assertResponseRedirects();
+        self::assertSame('pending', $this->database->fetchOne("SELECT status FROM online_check_in_request WHERE typed_name = 'Sam Standin' AND instead_of_name = 'Arthur Anonymous'"));
+
+        // In a pair only another guest's form made (Paula typed Nora): still asked - their own word stands above a form
+        $this->browser->getCookieJar()->clear();
+        $crawler = $this->firstStep('Nora Notoken');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
     }
 
     /**
@@ -1278,10 +1305,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     }
 
     /**
-     * @param array<string, array<string, mixed>> $teams
-     */
-    /**
      * The check-in step as the page sends it: no partner field yet - the server answers with the partner step, or lets in
+     *
+     * @param array<string, string> $extra
      */
     private function firstStep(null|string $name, array $extra = []): Crawler
     {
@@ -1293,6 +1319,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         ] + ($name !== null ? ['name' => $name] : []) + $extra);
     }
 
+    /**
+     * @param array<string, array<string, mixed>> $teams
+     */
     private function checkIn(null|string $name, array $teams): Crawler
     {
         return $this->browser->request('POST', self::PAGE, [

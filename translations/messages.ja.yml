@@ -1663,12 +1663,23 @@ competition_referees:
   "count": "%count%個のパズル"
   "whole_as_one": "すべてで1枚の絵"
   "solved": "完成済み"
+  "choice":
+    "have": "お持ちのものは？"
+    "want": "ほしいものは？"
+    "just_this": "このパズルだけ"
+    "whole": "箱ごとすべて"
+  "in_collection":
+    "one_by_one": "1つずつ表示"
+    "as_one": "箱でまとめて表示"
+    "lent": "貸出中：%count%"
+    "select": "箱「%name%」をすべて選択"
   "page":
     "native_title": "箱"
     "meta_title": "%name%：箱に入っているパズル"
     "meta_description": "%name%：1つの箱に%count%個のパズル。それぞれの絵とベストタイムを見られます。"
     "pieces_each": "各%count%ピース"
     "progress": "%count%個中%solved%個完成"
+    "add": "箱をコレクションに追加"
   "add_form":
     "in_box": "箱「%box%」に入っています"
     "with_puzzle": "「%puzzle%」と同じ箱に入っています"
@@ -3758,6 +3769,8 @@ badges:
   "flash":
     "default_changed": "デフォルトのコレクションを変更しました。"
     "puzzle_added_to": "パズルを%collection%に追加しました。"
+    "puzzle_already_in": "パズルはすでに%collection%に入っています。"
+    "box_added_to": "{0}箱のパズルはすべて%collection%に入っています。|[1,Inf[箱のパズル%count%個を%collection%に追加しました。"
     "collection_unavailable": "このコレクションは現在ご利用いただけません。削除された可能性があります。"
     "comment_updated": "コメントが正常に更新されました。"
     "created": "コレクションが正常に作成されました。"
@@ -3924,6 +3937,7 @@ badges:
   "add":
     "button": "ウィッシュリストに追加"
     "success": "パズルがウィッシュリストに追加されました。"
+    "box_success": "{0}箱のパズルはすべてお持ちか、ウィッシュリストに入っています。|[1,Inf[箱のパズル%count%個をウィッシュリストに追加しました。"
     "title": "ウィッシュリストに追加"
   "already_in_list": "このパズルは既にウィッシュリストにあります。"
   "auto_remove_enabled": "自動削除有効"

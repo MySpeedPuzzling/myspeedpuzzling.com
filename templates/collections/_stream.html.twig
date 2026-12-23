@@ -10,19 +10,22 @@
     - details_url: optional - the added item's "Your copy" sheet, offered as "Add details" in the toast
 
     For list context (wishlist), additional parameters:
+    - leaving_wishlist: ids of the puzzles that leave the wishlist (several with a whole box)
     - remaining_count: Number of remaining items in wishlist
 #}
 
 {{ include('_modal_close_stream.html.twig') }}
 
 {% if context|default('detail') == 'list' %}
-    {# Wishlist page: only remove the item if removeOnCollectionAdd is true #}
-    {% if should_remove_from_wishlist|default(false) %}
-        {{ include('_library_item_stream.html.twig', {
-            action: 'remove',
-            page_context: 'wishlist',
-            puzzle_id: puzzle_id,
-        }) }}
+    {# Wishlist page: only remove an item if its removeOnCollectionAdd is true #}
+    {% if leaving_wishlist|default([]) is not empty %}
+        {% for wished_id in leaving_wishlist %}
+            {{ include('_library_item_stream.html.twig', {
+                action: 'remove',
+                page_context: 'wishlist',
+                puzzle_id: wished_id,
+            }) }}
+        {% endfor %}
 
         {# Update the count #}
         <turbo-stream action="update" target="wishlist-count">
@@ -48,8 +51,8 @@
         </template>
     </turbo-stream>
     {% endif %}
-{% else %}
-    {# Puzzle detail page: update badges and dropdown #}
+{% elseif context|default('detail') != 'box' %}
+    {# Puzzle detail page: update badges and dropdown - the box's own page ('box') shows neither #}
     <turbo-stream action="update" target="puzzle-badges-{{ puzzle_id }}">
         <template>
             {{ include('puzzle/_badges.html.twig', {

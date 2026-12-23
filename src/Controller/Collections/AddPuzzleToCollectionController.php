@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Collections;
 
 use SpeedPuzzling\Web\Value\CollectionLook;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\WholeBox;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
@@ -54,6 +56,7 @@ final class AddPuzzleToCollectionController extends AbstractController
         readonly private GetCollectionItems $getCollectionItems,
         readonly private GetCollectionsSharedWithViewer $getCollectionsSharedWithViewer,
         readonly private CollectionAccess $collectionAccess,
+        readonly private WholeBox $wholeBox,
     ) {
     }
 
@@ -95,6 +98,30 @@ final class AddPuzzleToCollectionController extends AbstractController
             fn($item) => $item->collection?->id->toString(),
             $existingCollectionItems,
         );
+
+        // A puzzle from a box with several: a collection holding this puzzle but not the whole box stays on offer
+        $boxes = $this->wholeBox->offeredWith($puzzleId);
+        $boxId = $request->isMethod('POST') ? $request->request->getString('box') : $request->query->getString('box');
+        $holdingThisPuzzle = $existingCollectionIds;
+        // Collection (or Collection::SYSTEM_ID) with this puzzle => the box it still misses something of
+        $restOfBox = [];
+
+        if ($boxes !== []) {
+            $statuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
+
+            foreach ($holdingThisPuzzle as $id) {
+                $box = WholeBox::firstNotAllIn($boxes, $statuses, $id ?? Collection::SYSTEM_ID);
+
+                if ($box !== null) {
+                    $restOfBox[$id ?? Collection::SYSTEM_ID] = $box;
+                }
+            }
+
+            $existingCollectionIds = array_values(array_filter(
+                $existingCollectionIds,
+                static fn (null|string $id): bool => isset($restOfBox[$id ?? Collection::SYSTEM_ID]) === false,
+            ));
+        }
 
         $collectionChoices = $this->buildAvailableCollectionChoices(
             $collections,
@@ -140,9 +167,14 @@ final class AddPuzzleToCollectionController extends AbstractController
                 $collectionId = null;
             }
 
+            $box = WholeBox::chosen($boxes, $boxId);
+
             // Check if wishlist item should be removed BEFORE adding to collection
             // (because the event handler will remove it after add)
-            $shouldRemoveFromWishlist = $this->getWishListItems->shouldRemoveOnCollectionAdd($loggedPlayer->playerId, $puzzleId);
+            $leavingWishlist = array_values(array_filter(
+                $box === null ? [$puzzleId] : $box->puzzleIds(),
+                fn (string $id): bool => $this->getWishListItems->shouldRemoveOnCollectionAdd($loggedPlayer->playerId, $id),
+            ));
 
             // Check if we need to create a new collection
             if ($collectionId !== null && Uuid::isValid($collectionId) === false) {
@@ -178,13 +210,29 @@ final class AddPuzzleToCollectionController extends AbstractController
                 }
             }
 
+            // Offered only because the rest of the box is missing there: "Just this puzzle" has nothing to add
+            $message = $this->translator->trans(
+                $box === null && in_array($collectionId, $holdingThisPuzzle, true) ? 'collections.flash.puzzle_already_in' : 'collections.flash.puzzle_added_to',
+                ['%collection%' => $collectionName],
+            );
+
             try {
-                $this->messageBus->dispatch(new AddPuzzleToCollection(
-                    playerId: $loggedPlayer->playerId,
-                    puzzleId: $puzzleId,
-                    collectionId: $collectionId,
-                    comment: $formData->comment,
-                ));
+                if ($box === null) {
+                    $this->messageBus->dispatch(new AddPuzzleToCollection(
+                        playerId: $loggedPlayer->playerId,
+                        puzzleId: $puzzleId,
+                        collectionId: $collectionId,
+                        comment: $formData->comment,
+                    ));
+                    // Read above, before this puzzle was in - what is drawn below asks again
+                    $this->getUserPuzzleStatuses->reset();
+                    $addedIds = in_array($collectionId, $holdingThisPuzzle, true) ? [] : [$puzzleId];
+                } else {
+                    $added = $this->wholeBox->addToCollection($loggedPlayer->playerId, $box, $collectionId, $formData->comment);
+                    $addedIds = $added->puzzleIds;
+                    $message = trim($this->translator->trans('collections.flash.box_added_to', ['%count%' => $added->count(), '%collection%' => $collectionName])
+                        . ($added->count() > 0 && $added->alreadyThere > 0 ? ' ' . $this->translator->trans('collection_selection.done.already_there', ['%count%' => $added->alreadyThere]) : ''));
+                }
             } catch (CollectionNotFound) {
                 // The chosen collection was deleted while this form was open
                 // (another tab, another device).
@@ -196,19 +244,28 @@ final class AddPuzzleToCollectionController extends AbstractController
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');
+
+                // The rest of a box went into the very collection the page shows: new cards, one of them the box's
+                if ($context === 'collection-detail' && $addedIds !== [] && $request->request->getString('collection_id') === ($collectionId ?? Collection::SYSTEM_ID)) {
+                    $this->addFlash('success', $message);
+
+                    return $this->render('collections/_refresh_stream.html.twig');
+                }
+
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
 
                 // "Add details": the new item's "Your copy" in the modal - its save closes the modal and toasts
                 // (docs/features/collections/home-collection/README.md "Your copy")
-                $added = $this->getCollectionItems->getByPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId, $collectionId);
+                // One puzzle only: a whole box has no single copy to describe
+                $addedItem = $box !== null ? null : $this->getCollectionItems->getByPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId, $collectionId);
 
                 $templateParams = [
                     'puzzle_id' => $puzzleId,
                     'puzzle_statuses' => $puzzleStatuses,
-                    'message' => $this->translator->trans('collections.flash.puzzle_added_to', ['%collection%' => $collectionName]),
+                    'message' => $message,
                     'context' => $context,
-                    'details_url' => $added === null ? null : $this->generateUrl('my_data_puzzle_row', [
-                        'itemId' => $added->collectionItemId,
+                    'details_url' => $addedItem === null ? null : $this->generateUrl('my_data_puzzle_row', [
+                        'itemId' => $addedItem->collectionItemId,
                         'context' => MyDataPuzzleRowController::CONTEXT_COLLECTION,
                         'return' => $this->generateUrl('puzzle_detail', ['puzzleId' => $puzzleId]),
                     ]),
@@ -217,10 +274,10 @@ final class AddPuzzleToCollectionController extends AbstractController
                 // For list context (from wishlist page), pass whether item was removed and fetch remaining count
                 if ($context === 'list') {
                     // Put on a list of puzzles the player does not (necessarily) have, it is still a wish
-                    $shouldRemoveFromWishlist = $shouldRemoveFromWishlist && in_array($puzzleId, $puzzleStatuses->collection, true);
-                    $templateParams['should_remove_from_wishlist'] = $shouldRemoveFromWishlist;
+                    $leavingWishlist = array_values(array_intersect($leavingWishlist, $addedIds, $puzzleStatuses->collection));
+                    $templateParams['leaving_wishlist'] = $leavingWishlist;
 
-                    if ($shouldRemoveFromWishlist) {
+                    if ($leavingWishlist !== []) {
                         $templateParams['remaining_count'] = $this->getWishListItems->countByPlayerId($loggedPlayer->playerId);
                     }
                 }
@@ -229,7 +286,7 @@ final class AddPuzzleToCollectionController extends AbstractController
             }
 
             // Non-Turbo request: redirect with flash message
-            $this->addFlash('success', $this->translator->trans('collections.flash.puzzle_added_to', ['%collection%' => $collectionName]));
+            $this->addFlash('success', $message);
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
@@ -243,7 +300,14 @@ final class AddPuzzleToCollectionController extends AbstractController
             'system_collection_id' => Collection::SYSTEM_ID,
             'collection_choices' => $collectionChoices,
             'puzzle_id' => $puzzleId,
-            'context' => $request->query->getString('context', 'detail'),
+            'boxes' => $boxes,
+            // From the box's own page, or while the picked collection has this very puzzle already: the box is meant
+            // (puzzle_collection_form_controller.js follows another pick)
+            'chosen_box' => WholeBox::chosen($boxes, $boxId)
+                ?? ($form->isSubmitted() || $formData->collection === null ? null : $restOfBox[$formData->collection] ?? null),
+            'rest_of_box' => array_map(static fn (PuzzleBoxView $box): string => $box->boxId, $restOfBox),
+            'open_collection_id' => $request->isMethod('POST') ? $request->request->getString('collection_id') : $request->query->getString('collection_id'),
+            'context' => $request->isMethod('POST') ? $request->request->getString('context', 'detail') : $request->query->getString('context', 'detail'),
             // Other people's collections they may add to: apart from the form, so never a choice of their own picker
             'shared_collections' => $this->sharedCollectionsFor($loggedPlayer->playerId, $puzzleId),
         ];

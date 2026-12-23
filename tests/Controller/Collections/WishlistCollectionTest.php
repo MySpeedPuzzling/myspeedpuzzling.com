@@ -216,6 +216,8 @@ final class WishlistCollectionTest extends WebTestCase
     public function testTheOwnersPageCostsTheSameHoweverManyWishes(): void
     {
         TestingLogin::asPlayer($this->browser, $this->wisher);
+        // Two at least: a single puzzle asks for no box (GetPuzzleBoxes::fullAmong())
+        $this->seedOwned($this->wisher, $this->seedPuzzle(500, 'Wish 0'), $this->wishes);
         $this->browser->request('GET', '/en/collection/' . $this->wishes);
         $few = $this->statements();
 

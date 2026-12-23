@@ -1321,12 +1321,23 @@ competition_referees:
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
+  "choice":
+    "have": "Co máš?"
+    "want": "Co si přeješ?"
+    "just_this": "Jen tohle puzzle"
+    "whole": "Celou krabici"
+  "in_collection":
+    "one_by_one": "Zobrazit jednotlivě"
+    "as_one": "Zobrazit jako krabici"
+    "lent": "Půjčeno: %count%"
+    "select": "Vybrat celou krabici %name%"
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"
     "meta_description": "%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
+    "add": "Přidat krabici do sbírky"
   "add_form":
     "in_box": "Je v krabici %box%"
     "with_puzzle": "Je v jedné krabici s puzzle %puzzle%"
@@ -3831,6 +3842,8 @@ recap_progress:
   "flash":
     "default_changed": "Výchozí sbírka byla změněna."
     "puzzle_added_to": "Puzzle bylo přidáno do sbírky %collection%."
+    "puzzle_already_in": "Puzzle už ve sbírce %collection% je."
+    "box_added_to": "{0}Celá krabice už ve sbírce %collection% je.|{1}1 puzzle z krabice přidáno do sbírky %collection%.|{2,3,4}%count% puzzle z krabice přidána do sbírky %collection%.|[5,Inf[%count% puzzlí z krabice přidáno do sbírky %collection%."
     "created": "Sbírka byla úspěšně vytvořena."
     "updated": "Sbírka byla úspěšně upravena."
     "deleted": "Sbírka byla úspěšně smazána."
@@ -4123,6 +4136,7 @@ recap_progress:
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
     "success": "Puzzle bylo přidáno na váš seznam přání."
+    "box_success": "{0}Všechny puzzle z krabice už máš, nebo si je přeješ.|{1}1 puzzle z krabice přidáno na seznam přání.|{2,3,4}%count% puzzle z krabice přidána na seznam přání.|[5,Inf[%count% puzzlí z krabice přidáno na seznam přání."
   "remove":
     "button": "Odebrat ze seznamu přání"
     "success": "Puzzle bylo odebráno z vašeho seznamu přání."

@@ -1277,12 +1277,23 @@ competition_referees:
   "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
   "whole_as_one": "Alle zusammen als ein Bild"
   "solved": "Gelöst"
+  "choice":
+    "have": "Was haben Sie?"
+    "want": "Was wünschen Sie sich?"
+    "just_this": "Nur dieses Puzzle"
+    "whole": "Die ganze Schachtel"
+  "in_collection":
+    "one_by_one": "Einzeln anzeigen"
+    "as_one": "Als Schachtel anzeigen"
+    "lent": "Verliehen: %count%"
+    "select": "Ganze Schachtel %name% auswählen"
   "page":
     "native_title": "Schachtel"
     "meta_title": "%name%: Puzzles in der Schachtel"
     "meta_description": "%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
     "pieces_each": "je %count% Teile"
     "progress": "%solved% von %count% gelöst"
+    "add": "Schachtel zur Sammlung hinzufügen"
   "add_form":
     "in_box": "Es ist in der Schachtel %box%"
     "with_puzzle": "Es ist mit %puzzle% in einer Schachtel"
@@ -3765,6 +3776,8 @@ badges:
   "flash":
     "default_changed": "Standardsammlung geändert."
     "puzzle_added_to": "Puzzle zu %collection% hinzugefügt."
+    "puzzle_already_in": "Das Puzzle ist schon in %collection%."
+    "box_added_to": "{0}Die ganze Schachtel ist schon in %collection%.|{1}1 Puzzle aus der Schachtel zu %collection% hinzugefügt.|[2,Inf[%count% Puzzles aus der Schachtel zu %collection% hinzugefügt."
     "created": "Sammlung wurde erfolgreich erstellt."
     "updated": "Sammlung wurde erfolgreich aktualisiert."
     "deleted": "Sammlung wurde erfolgreich gelöscht."
@@ -3965,6 +3978,7 @@ badges:
     "title": "Zur Wunschliste hinzufügen"
     "button": "Zur Wunschliste hinzufügen"
     "success": "Puzzle wurde zu deiner Wunschliste hinzugefügt."
+    "box_success": "{0}Alle Puzzles aus der Schachtel sind schon in der Sammlung oder auf der Wunschliste.|{1}1 Puzzle aus der Schachtel zur Wunschliste hinzugefügt.|[2,Inf[%count% Puzzles aus der Schachtel zur Wunschliste hinzugefügt."
   "remove":
     "button": "Von der Wunschliste entfernen"
     "success": "Puzzle wurde von deiner Wunschliste entfernt."

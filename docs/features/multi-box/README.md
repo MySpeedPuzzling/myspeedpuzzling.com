@@ -138,3 +138,26 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
 - A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.
 - Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,
   `SearchPuzzleByEanControllerTest`.
+
+## As built: part 4, collections (2026-12-23)
+
+- **"What do you have? Just this puzzle / The whole box"** (`puzzle/_box_choice.html.twig`, `Services\WholeBox`) in the
+  add-to-collection dialog and in the wishlist's, only for a puzzle that comes in a box with others. "Just this puzzle" is
+  chosen, except from the box's page ("Add the box to my collection", no question there) and while the picked collection has
+  this puzzle already but not its whole box - the dialog follows another pick (`puzzle_collection_form_controller.js`) until
+  the player answers. The field is `box` (the box's id, empty = one puzzle); the server reads the box's puzzles itself.
+- The whole box = `AddPuzzlesToCollection` / `AddPuzzlesToWishList` with what is missing: a puzzle already there is skipped and
+  counted in the toast; the wishlist also skips owned ones. Never "all as one picture". Free for everybody. A box undone while
+  the dialog was open adds the one puzzle.
+- A collection that holds this puzzle stays on offer until it holds the whole box. When that is the collection the page shows,
+  the page is drawn again (`collections/_refresh_stream.html.twig`): new cards, and the box's.
+- **A full box is one card** (`GetPuzzleBoxes::fullAmong()`, one statement from two puzzles up; `collections/_box_card.html.twig`) on
+  every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
+  most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
+- **The puzzles' own cards stay in the page**, hidden by the class `collection-in-box`: filters, counts, selection, streams and
+  menus know only them. `collection_filter_controller.js` shows them one by one when any filter is on, when sorted by difficulty
+  (a box has none), or behind "Show one by one"; other sorts place the box by its first puzzle, by name by its own name. A
+  puzzle that leaves the page takes the box apart, a card drawn again by a stream goes back behind it.
+- The box's checkbox ticks its puzzles, so move, copy, lend, remove take the whole box; "Select all" includes them, a
+  Shift-click range goes by what is on the screen (a closed box = its puzzles).
+- Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenario `box`).

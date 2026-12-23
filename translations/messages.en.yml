@@ -1766,12 +1766,23 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    choice:
+        have: "What do you have?"
+        want: "What do you want?"
+        just_this: "Just this puzzle"
+        whole: "The whole box"
+    in_collection:
+        one_by_one: "Show one by one"
+        as_one: "Show as one box"
+        lent: "Lent out: %count%"
+        select: "Select the whole box %name%"
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
         meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
+        add: "Add the box to my collection"
     add_form:
         in_box: "It comes in the box %box%"
         with_puzzle: "It comes in one box with %puzzle%"
@@ -4377,6 +4388,8 @@ collections:
     flash:
         default_changed: "Default collection changed."
         puzzle_added_to: "Puzzle added to %collection%."
+        puzzle_already_in: "It is already in %collection%."
+        box_added_to: "{0}The whole box is already in %collection%.|{1}1 puzzle from the box added to %collection%.|[2,Inf[%count% puzzles from the box added to %collection%."
         created: "Collection was successfully created."
         updated: "Collection was successfully updated."
         deleted: "Collection was successfully deleted."
@@ -4610,6 +4623,7 @@ wish_list:
         title: "Add to Wish List"
         button: "Add to Wish List"
         success: "Puzzle was added to your wish list."
+        box_success: "{0}You already have or want all puzzles of this box.|{1}1 puzzle from the box is now on your wish list.|[2,Inf[%count% puzzles from the box are now on your wish list."
     remove:
         button: "Remove from Wish List"
         success: "Puzzle was removed from your wish list."

@@ -2,8 +2,9 @@
     An offer on its seller's own list: the marketplace's card (marketplace/_listing_card.html.twig, styles
     _offer-card.scss) without the seller - the page is theirs. More than there: the name in the viewer's language, how
     often the puzzle was completed, the photos themselves and whether the offer is on the marketplace too.
+    The actions share the line of "Completed 5x", so a card is no taller than it has to be.
 #}
-<div class="card offer-card h-100 position-relative">
+<div class="card offer-card offer-card--list{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if selectable|default(false) %}
         {# On the card's top left corner, outside the puzzle link (docs/features/collections/bulk-actions.md) #}
         <label class="collection-select-check">
@@ -50,12 +51,7 @@
             </div>
         </a>
 
-        {% if isOwnProfile and item.reserved and item.reservedForPlayerName is not null %}
-            <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.sellSwapListItemId}) }}" class="offer-reserved-for" data-testid="listing-reserved-for" data-turbo="true" data-turbo-frame="modal-frame">
-                {{- own_icon('chat') }}<span class="text-truncate">{{ item.reservedForPlayerName }}</span>
-            </a>
-        {% endif %}
-
+        <div class="offer-line{{ not isOwnProfile and logged_user.profile is not null ? ' offer-line--message' }}">
         {% if with_difficulty or insight is not null %}
             {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
             <div class="fs-xs text-muted d-flex align-items-center gap-1 mb-1">
@@ -65,16 +61,14 @@
                 {% endif %}
             </div>
         {% endif %}
-    </div>
 
-    {% if item.comment %}
-        {{ include('marketplace/_offer_comment.html.twig', {comment: item.comment}, with_context = false) }}
-    {% endif %}
+        {% if isOwnProfile and item.reserved and item.reservedForPlayerName is not null %}
+            <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.sellSwapListItemId}) }}" class="offer-reserved-for" title="{{ item.reservedForPlayerName }}" data-testid="listing-reserved-for" data-turbo="true" data-turbo-frame="modal-frame">
+                {{- own_icon('chat') }}<span class="text-truncate">{{ item.reservedForPlayerName }}</span>
+            </a>
+        {% endif %}
 
-    {{ include('sell-swap/_listing_photos.html.twig', {paths: item.photoPaths, puzzle_name: item.puzzleName}, with_context = false) }}
-
-    {% if isOwnProfile %}
-        <div class="offer-foot">
+        {% if isOwnProfile %}
             <div class="dropdown offer-menu" data-testid="listing-own-menu">
                 <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
                         type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
@@ -129,10 +123,17 @@
                     </li>
                 </ul>
             </div>
+        {% elseif logged_user.profile is not null %}
+            <div class="offer-line-actions">
+                {{ include('marketplace/_offer_contact.html.twig', {listing_id: item.sellSwapListItemId}, with_context = false) }}
+            </div>
+        {% endif %}
         </div>
-    {% elseif logged_user.profile is not null %}
-        <div class="offer-foot">
-            {{ include('marketplace/_offer_contact.html.twig', {listing_id: item.sellSwapListItemId}, with_context = false) }}
-        </div>
+    </div>
+
+    {% if item.comment %}
+        {{ include('marketplace/_offer_comment.html.twig', {comment: item.comment}, with_context = false) }}
     {% endif %}
+
+    {{ include('sell-swap/_listing_photos.html.twig', {paths: item.photoPaths, puzzle_name: item.puzzleName}, with_context = false) }}
 </div>

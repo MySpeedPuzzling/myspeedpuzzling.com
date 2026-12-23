@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Value\ParticipantFileFormat;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\ParticipantImportRound;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
+use SpeedPuzzling\Web\Value\RoundNameChoices;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -83,6 +84,20 @@ readonly final class CompetitionParticipantImporter
         $rows = $mapping->toRows($sheet);
         $plan = $this->planner->plan($competitionId, $rows, ParticipantImportMode::Update);
 
+        // A round name the event has no round of and nothing could be guessed for: only the preview can ask which
+        // round it means - here it enters nobody (as it always did) and is reported as a warning
+        $unchosen = [];
+        foreach ($plan->unknownRounds as $unknown) {
+            if (!$unknown->isChosen()) {
+                $unchosen[$unknown->key] = RoundNameChoices::NONE;
+            }
+        }
+
+        if ($unchosen !== []) {
+            $rows = $rows->withRoundChoices([...$rows->roundChoices, ...$unchosen]);
+            $plan = $this->planner->plan($competitionId, $rows, ParticipantImportMode::Update);
+        }
+
         // A file of team rows whose ticket type names no round: nothing is imported (only the preview can choose one)
         if ($plan->errors !== []) {
             return new ParticipantImportResult(errors: $plan->errors);
@@ -124,6 +139,19 @@ readonly final class CompetitionParticipantImporter
         $others = array_values(array_filter($planWarnings, static fn (TranslatableMessage $message): bool => $message->getMessage() !== PlanBuilder::MESSAGE_PREFIX . 'round_case_collision'));
 
         $warnings = [...$warnings, ...$collisions];
+
+        foreach ($plan->unknownRounds as $unknown) {
+            if ($unknown->entersNobody()) {
+                $warnings[] = PlanBuilder::message('unknown_round', [
+                    '%round%' => $unknown->name,
+                    '%rows%' => implode(', ', array_slice($unknown->rows, 0, 10)) . (count($unknown->rows) > 10 ? ', …' : ''),
+                    '%count%' => count($unknown->rows),
+                    '%rounds%' => $rounds === []
+                        ? PlanBuilder::message('no_rounds_yet')
+                        : PlanBuilder::quotedList(array_map(static fn (ParticipantImportRound $round): string => $round->name, $rounds)),
+                ]);
+            }
+        }
 
         $roundKeys = [];
         foreach ($rounds as $round) {

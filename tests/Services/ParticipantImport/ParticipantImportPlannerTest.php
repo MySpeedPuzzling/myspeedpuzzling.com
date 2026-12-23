@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Results\ParticipantImportPlan;
+use SpeedPuzzling\Web\Results\ParticipantImportRoundSummary;
 use SpeedPuzzling\Web\Services\CompetitionParticipantExporter;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
@@ -34,6 +35,7 @@ use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundNameChoices;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -597,7 +599,7 @@ final class ParticipantImportPlannerTest extends KernelTestCase
             self::row(6, 'Foreign B', participantId: '018d0000-0000-0000-0000-00000000aaa2'),
             self::row(7, 'Foreign C', participantId: '018d0000-0000-0000-0000-00000000aaa3'),
             self::row(8, 'Foreign D', participantId: '018d0000-0000-0000-0000-00000000aaa4'),
-        ], roundsMapped: true);
+        ], roundsMapped: true)->withRoundChoices([RoundNameChoices::keyOf('Final Showdown') => RoundNameChoices::NONE]);
         $plan = $this->planner->plan(self::EVENT, $rows, ParticipantImportMode::Sync);
 
         self::assertFalse($plan->canBeApplied());
@@ -614,6 +616,72 @@ final class ParticipantImportPlannerTest extends KernelTestCase
 
         // "Update only" stays possible
         self::assertTrue($this->planner->plan(self::EVENT, $rows, ParticipantImportMode::Update)->canBeApplied());
+    }
+
+    /**
+     * participant-import-preview.md "As built: round names the event does not have": a round name of the file that is
+     * no round of the event is never silently dropped - it stands for the round chosen (or guessed beyond doubt), and
+     * without a choice nothing can be imported.
+     */
+    public function testARoundNameTheEventHasNoRoundOfNeedsAChoice(): void
+    {
+        $rows = $this->rows([
+            self::row(2, 'Avery Example', roundNames: 'Solo 1, Team 1', team: 'Corner Crew'),
+            self::row(3, 'Blake Sample', roundNames: 'Morning heat'),
+            self::row(4, 'Casey Demo', roundNames: 'morning  HEAT, Solo 1'),
+        ], roundsMapped: true);
+        $morning = RoundNameChoices::keyOf('Morning heat');
+
+        // "Solo 1" / "Team 1": the event's one solo / team round, preselected; "Morning heat": nothing to go by
+        $plan = $this->planner->plan(self::EVENT, $rows, ParticipantImportMode::Update);
+        $unknown = [];
+        foreach ($plan->unknownRounds as $name) {
+            $unknown[$name->name] = [$name->choice, $name->guessed, $name->rows];
+        }
+        self::assertSame([
+            'Solo 1' => [self::SOLO, true, [2, 4]],
+            'Team 1' => [self::TEAM, true, [2]],
+            'Morning heat' => [null, false, [3, 4]],
+        ], $unknown);
+        self::assertFalse($plan->canBeApplied());
+        self::assertSame(
+            ['Choose which round "Morning heat" (rows 3, 4) means - this event has no round of that name. Rounds of this event: "Solo Round", "Team Round".'],
+            $this->texts($plan->errors),
+        );
+        self::assertSame(['In Team Round, "Corner Crew" has only one person.'], $this->texts($plan->warnings), 'No grey "does not exist" warning: the choice is asked');
+        self::assertEquals([RoundNameChoices::keyOf('Solo 1') => self::SOLO, RoundNameChoices::keyOf('Team 1') => self::TEAM], $plan->roundNamesQuery());
+
+        // A round of another event is no choice
+        $foreign = $this->planner->plan(self::EVENT, $rows->withRoundChoices([$morning => CompetitionSeriesFixture::ROUND_PAST_ONLY]), ParticipantImportMode::Update);
+        self::assertFalse($foreign->canBeApplied());
+        self::assertNull($foreign->unknownRounds[2]->choice);
+
+        // Chosen: the people go into that round; the summary counts per round
+        $chosen = $this->planner->plan(self::EVENT, $rows->withRoundChoices([$morning => self::SOLO]), ParticipantImportMode::Update);
+        self::assertTrue($chosen->canBeApplied());
+        self::assertSame(['Solo Round', 'Team Round'], $chosen->rows[0]->roundsAdded);
+        self::assertSame(['Solo Round'], $chosen->rows[1]->roundsAdded);
+        self::assertSame(['Solo Round'], $chosen->rows[2]->roundsAdded);
+        self::assertSame(
+            [['Solo Round', 3, 0, 0], ['Team Round', 1, 1, 0]],
+            array_map(static fn (ParticipantImportRoundSummary $round): array => [$round->roundName, $round->people, $round->teams, $round->withoutTeam], $chosen->roundSummary),
+        );
+        self::assertSame([], array_values(array_filter($this->texts($chosen->syncBlockers), static fn (string $text): bool => str_contains($text, 'does not exist'))), 'Every name stands for a round');
+
+        // The confirm posts the preselected rounds back: the same plan, the same fingerprint
+        $posted = $rows->withRoundChoices([...$chosen->roundNamesQuery()]);
+        self::assertSame($chosen->fingerprint, $this->planner->plan(self::EVENT, $posted, ParticipantImportMode::Update)->fingerprint);
+        self::assertNotSame($chosen->fingerprint, $this->planner->plan(self::EVENT, $rows->withRoundChoices([$morning => self::TEAM]), ParticipantImportMode::Update)->fingerprint);
+
+        // "Don't enter anyone into a round for this": imported without it, full sync stays off (their rounds are not known)
+        $none = $this->planner->plan(self::EVENT, $rows->withRoundChoices([$morning => RoundNameChoices::NONE]), ParticipantImportMode::Update);
+        self::assertTrue($none->canBeApplied());
+        self::assertSame([], $none->rows[1]->roundsAdded);
+        self::assertContains('Round "Morning heat" does not exist in this event.', $this->texts($none->syncBlockers));
+
+        // A file without unknown names keeps its fingerprint as before (nothing more is hashed)
+        $known = $this->planner->plan(self::EVENT, $this->rows([self::row(2, 'Avery Example', roundNames: 'Solo Round')]), ParticipantImportMode::Update);
+        self::assertSame([], $known->unknownRounds);
     }
 
     public function testParticipantsWithResultsAreNeverRemoved(): void

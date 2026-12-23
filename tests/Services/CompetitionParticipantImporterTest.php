@@ -432,12 +432,9 @@ final class CompetitionParticipantImporterTest extends KernelTestCase
             'Unknown column(s) ignored: "shirt_size". Columns the import reads: ' . implode(', ', CompetitionParticipantImporter::KNOWN_COLUMNS) . ', team_name: <round>.',
             $this->texts($result->warnings),
         );
+        // The console cannot ask which round a name means (the preview does): one warning per name, case aside
         self::assertContains(
-            'Round "Semifinal" does not exist in this event (row 2), not assigned. Rounds of this event: "Qualification Round", "Final Round".',
-            $this->texts($result->warnings),
-        );
-        self::assertContains(
-            'Round "semifinal" does not exist in this event (row 3), not assigned. Rounds of this event: "Qualification Round", "Final Round".',
+            'Round "Semifinal" does not exist in this event (rows 2, 3), not assigned. Rounds of this event: "Qualification Round", "Final Round".',
             $this->texts($result->warnings),
         );
         self::assertSame(

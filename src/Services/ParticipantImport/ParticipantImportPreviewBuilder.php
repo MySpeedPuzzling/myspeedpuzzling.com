@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\ParticipantFileOptions;
 use SpeedPuzzling\Web\Value\ParticipantFileSheetInfo;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\ParticipantImportRound;
+use SpeedPuzzling\Web\Value\RoundNameChoices;
 use SpeedPuzzling\Web\Value\StashedParticipantImport;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -29,7 +30,7 @@ readonly final class ParticipantImportPreviewBuilder
     }
 
     /**
-     * @param array<mixed> $input `sheet`, `encoding`, `separator`, `headers`, `map`, `tickets`, `ticketDivisions`, `mode`
+     * @param array<mixed> $input `sheet`, `encoding`, `separator`, `headers`, `map`, `tickets`, `ticketDivisions`, `roundNames`, `mode`
      */
     public function build(StashedParticipantImport $stashed, string $competitionId, array $input): ParticipantImportPreview
     {
@@ -63,6 +64,9 @@ readonly final class ParticipantImportPreviewBuilder
             ? ColumnMapping::fromQuery($map, $sheet->headers, $rounds, $hasDivisions, is_array($input['tickets'] ?? null) ? $input['tickets'] : [], is_array($input['ticketDivisions'] ?? null) ? $input['ticketDivisions'] : [], $stashed->roster)
             : ColumnMapping::detect($sheet->headers, $rounds, $hasDivisions, $stashed->roster);
 
+        // Which round each round name of the file the event has no round of stands for - a round of this event only
+        $roundChoices = RoundNameChoices::fromInput($input['roundNames'] ?? null, $rounds);
+
         $mappingErrors = $mapping->errors();
 
         if ($mappingErrors !== []) {
@@ -79,10 +83,11 @@ readonly final class ParticipantImportPreviewBuilder
                 mappingErrors: $mappingErrors,
                 divisions: $divisions,
                 roster: $roster,
+                roundChoices: $roundChoices,
             );
         }
 
-        $rows = $mapping->toRows($sheet);
+        $rows = $mapping->toRows($sheet)->withRoundChoices($roundChoices);
 
         return new ParticipantImportPreview(
             stashed: $stashed,
@@ -98,6 +103,7 @@ readonly final class ParticipantImportPreviewBuilder
             plan: $this->planner->plan($competitionId, $rows, $mode),
             divisions: $divisions,
             roster: $roster,
+            roundChoices: $roundChoices,
         );
     }
 

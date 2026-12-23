@@ -353,7 +353,27 @@
 
                     {% set added = plan.count(enum('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction').New) + plan.count(enum('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction').Restore) %}
                     {% set changed = plan.count(enum('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction').Update) %}
-                    <button type="submit" class="btn {{ plan.removesAnything ? 'mng-danger-button' : 'btn-primary' }}">{{ ('competition.participants.import.confirm.' ~ (plan.removesAnything ? 'button_sync' : (added > 0 and changed > 0 ? 'button_add_change' : (added > 0 ? 'button_add' : (changed > 0 ? 'button_change' : 'button')))))|trans({'%added%': added, '%changed%': changed}) }}</button>
+                    {# What goes into each round, so a file whose rounds were not read is visible on the button: "Add 14 · Solo 14 · Pairs 5 pairs" #}
+                    {% set round_parts = [] %}
+                    {% for summary in plan.roundSummary %}
+                        {% set kind = summary.category.value == 'duo' ? 'pair' : 'team' %}
+                        {% if summary.teams > 0 %}
+                            {% set part = ('competition.participants.import.confirm.round_' ~ kind ~ 's')|trans({'%round%': summary.roundName, '%count%': summary.teams}) %}
+                            {% if summary.withoutTeam > 0 %}
+                                {% set part = part ~ ' ' ~ ('competition.participants.import.confirm.round_without_' ~ kind)|trans({'%count%': summary.withoutTeam}) %}
+                            {% endif %}
+                        {% else %}
+                            {% set part = 'competition.participants.import.confirm.round_people'|trans({'%round%': summary.roundName, '%count%': summary.people}) %}
+                        {% endif %}
+                        {% set round_parts = round_parts|merge([part]) %}
+                    {% endfor %}
+                    {% if round_parts is empty and added > 0 and preview.rows is not null and preview.rows.roundsMapped %}
+                        {% set round_parts = ['competition.participants.import.confirm.no_rounds'|trans] %}
+                    {% endif %}
+                    <button type="submit" class="btn {{ plan.removesAnything ? 'mng-danger-button' : 'btn-primary' }}" id="participant-import-confirm-button">
+                        {{- ('competition.participants.import.confirm.' ~ (plan.removesAnything ? 'button_sync' : (added > 0 and changed > 0 ? 'button_add_change' : (added > 0 ? 'button_add' : (changed > 0 ? 'button_change' : 'button')))))|trans({'%added%': added, '%changed%': changed}) -}}
+                        {%- for part in round_parts %} · {{ part }}{% endfor -%}
+                    </button>
                 {% else %}
                     <p class="text-danger small mb-2">
                         {{ ('competition.participants.import.confirm.' ~ (plan.errors is not empty ? 'cannot_apply_errors' : 'cannot_apply_sync'))|trans }}

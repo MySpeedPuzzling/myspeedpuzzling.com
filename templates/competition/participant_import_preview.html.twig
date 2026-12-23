@@ -268,6 +268,48 @@
                             </section>
                         {% endif %}
 
+                        {# Round names of the file the event has no round of: which round each one means (participant-import-preview.md "As built: round names the event does not have") #}
+                        {% set unknown_rounds = plan is not null ? plan.unknownRounds : [] %}
+                        {% if unknown_rounds is not empty %}
+                            <section class="mng-card import-part" id="participant-import-round-names">
+                            <h3 class="mng-card-title">{{ (prefix ~ 'round_names_title')|trans }}</h3>
+                            <p class="mng-card-sub mb-2">{{ (prefix ~ 'round_names_intro')|trans }}</p>
+                            <div class="table-responsive position-relative mb-3">
+                                <table class="table align-middle mb-0 import-table import-table--stacked">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">{{ (prefix ~ 'round_names_name')|trans }}</th>
+                                            <th scope="col">{{ (prefix ~ 'round_names_round')|trans }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for unknown in unknown_rounds %}
+                                            <tr data-round-name="{{ unknown.key }}">
+                                                <td class="text-break">
+                                                    <strong>{{ unknown.name }}</strong>
+                                                    <span class="d-block small text-muted">{{ (prefix ~ 'round_names_rows')|trans({'%count%': unknown.rows|length}) }}</span>
+                                                </td>
+                                                <td>
+                                                    <label class="visually-hidden" for="participant-import-round-name-{{ unknown.key }}">{{ (prefix ~ 'round_names_round')|trans }}: {{ unknown.name }}</label>
+                                                    <select id="participant-import-round-name-{{ unknown.key }}" name="roundNames[{{ unknown.key }}]" class="form-select {{ unknown.choice is null ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
+                                                        <option value="" {{ unknown.choice is null ? 'selected' }} disabled>{{ (prefix ~ 'round_names_choose')|trans }}</option>
+                                                        {% for round in preview.rounds %}
+                                                            <option value="{{ round.id }}" {{ unknown.choice == round.id ? 'selected' }}>{{ round.name }}</option>
+                                                        {% endfor %}
+                                                        <option value="{{ constant('SpeedPuzzling\\Web\\Value\\RoundNameChoices::NONE') }}" {{ unknown.entersNobody ? 'selected' }}>{{ (prefix ~ 'round_names_none')|trans }}</option>
+                                                    </select>
+                                                    {% if unknown.guessed %}
+                                                        <span class="d-block small text-muted mt-1">{{ (prefix ~ 'round_names_guessed')|trans }}</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            </section>
+                        {% endif %}
+
                         {# Mode #}
                         <section class="mng-card import-part">
                         <h3 class="mng-card-title">{{ (prefix ~ 'mode_title')|trans }}</h3>

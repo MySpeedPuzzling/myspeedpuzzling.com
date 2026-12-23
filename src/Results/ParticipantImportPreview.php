@@ -30,6 +30,7 @@ readonly final class ParticipantImportPreview
      * @param list<ParticipantImportRound> $rounds
      * @param list<TranslatableMessage> $mappingErrors
      * @param list<RoundDivision> $divisions the event's divisions - none = no Division field (shared-puzzles-and-divisions.md §3.5)
+     * @param array<string, string> $roundChoices RoundNameChoices::keyOf() => round id | RoundNameChoices::NONE
      */
     public function __construct(
         public StashedParticipantImport $stashed,
@@ -51,6 +52,8 @@ readonly final class ParticipantImportPreview
         public array $divisions = [],
         /** A ticketing roster's join (files recognised, notes) - null for any other upload */
         public null|RosterTable $roster = null,
+        /** The organiser's round for each unknown round name of the file, as the form sent it (RoundNameChoices::fromInput()) */
+        public array $roundChoices = [],
     ) {
     }
 
@@ -127,6 +130,12 @@ readonly final class ParticipantImportPreview
             $ticketDivisions = $this->mapping->ticketDivisionQuery($this->sheet);
             if ($ticketDivisions !== []) {
                 $query['ticketDivisions'] = $ticketDivisions;
+            }
+
+            // The round each round name of the file the event has no round of stands for (chosen or guessed)
+            $roundNames = $this->plan !== null ? $this->plan->roundNamesQuery() : $this->roundChoices;
+            if ($roundNames !== []) {
+                $query['roundNames'] = $roundNames;
             }
         }
 

@@ -64,15 +64,7 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {% if item.listingType.value == 'swap' %}
-                                        <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                                    {% elseif item.listingType.value == 'sell' %}
-                                        <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                                    {% elseif item.listingType.value == 'free' %}
-                                        <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                                    {% else %}
-                                        <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                                    {% endif %}
+                                    {{ include('_label.html.twig', {kind: item.listingType.value}, with_context = false) }}
                                 </td>
                                 <td>
                                     {% if item.price and item.price > 0 %}

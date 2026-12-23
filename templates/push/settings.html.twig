@@ -116,7 +116,7 @@
                                     <span class="ns-row-label">
                                         {{ ('native_app.push.phones.' ~ phone.platform)|trans }} · {{ 'native_app.push.phones.app_version'|trans({'%version%': phone.app_version}) }}
                                         {% if phone.installation_id == this_installation %}
-                                            <span class="badge bg-secondary ms-1">{{ 'native_app.push.phones.this_phone'|trans }}</span>
+                                            {{ include('_label.html.twig', {kind: 'you', label: 'native_app.push.phones.this_phone'|trans}, with_context = false) }}
                                         {% endif %}
                                     </span>
                                     <span class="ns-row-help">{{ 'native_app.push.phones.last_registered'|trans({'%date%': phone.last_seen_at|date('Y-m-d')}) }}</span>

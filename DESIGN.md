@@ -260,8 +260,11 @@ Trouble floats only as "Couldn't save, try again". Never rely on the colour: the
 **The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under
 its facts. Wishlist and collection change at once, with Undo; what Undo could not bring back (notes, photos, an offer) asks first.
 
-- **Pills** say what a thing is, in one or two words (`docs/features/result-badges.md`). What it is *to you* is a mark on
-  the picture's corner in a list and a round toggle on the puzzle page, never a row of coloured pills.
+- **Labels** say what a thing is, in one or two words: for sale, waiting, reserved, private (`_label.html.twig`,
+  `docs/design-system/labels.md`). A grey line is a fact, a coral line is about you, solid coral is new for you. No green,
+  orange or blue: the word says it and its icon helps. Only a result's 1st try and Unboxed keep a colour
+  (`docs/features/result-badges.md`). What a puzzle is *to you* is a mark on the picture's corner in a list and a round
+  toggle on the puzzle page, never a row of pills.
 - **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
   says what to do. Rare fields fold behind "More details".
 - **Numbers** come with a comparison (last month, the median). **Charts** keep the look they have

@@ -34,8 +34,8 @@
            the same for a standing's division (real events L2a) #}
         {% set category_label = ('competition.round.category.' ~ standing.category.value)|trans %}
         {% if category_label|lower not in standing.name|lower %}
-            <span class="badge text-bg-light border align-middle fw-normal small" data-standing-category>{{ category_label }}</span>
-        {% endif %}{% if table.table.standing.division is not null and table.table.standing.division.name|lower not in standing.name|lower %}<span class="badge text-bg-light border align-middle fw-normal small ms-1" data-standing-division>{{ table.table.standing.division.name }}</span>{% endif %}
+            {{ include('_label.html.twig', {label: category_label, attributes: {'data-standing-category': ''}}, with_context = false) }}
+        {% endif %}{% if table.table.standing.division is not null and table.table.standing.division.name|lower not in standing.name|lower %}{{ include('_label.html.twig', {label: table.table.standing.division.name, class: 'ms-1', attributes: {'data-standing-division': ''}}, with_context = false) }}{% endif %}
     </h1>
 
     {% if page.standings|length > 1 %}

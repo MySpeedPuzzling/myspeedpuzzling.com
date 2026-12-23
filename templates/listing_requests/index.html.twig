@@ -17,7 +17,7 @@
             <li class="nav-item">
                 <a class="nav-link {{ tab == 'received' ? 'active' }}" href="{{ path('listing_requests', {tab: 'received'}) }}" {{ tab == 'received' ? 'aria-current="page"' }}>
                     {{ 'listing_request.list.tab_received'|trans }}
-                    {% if waiting_received > 0 %}<span class="badge rounded-pill bg-primary ms-1">{{ waiting_received }}</span>{% endif %}
+                    {% if waiting_received > 0 %}{{ include('_label.html.twig', {kind: 'unread', label: waiting_received, class: 'ms-1'}, with_context = false) }}{% endif %}
                 </a>
             </li>
         </ul>

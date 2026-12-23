@@ -33,7 +33,7 @@
             {{ standing.name }}
             {# the category only when the standing's own name does not say it already (like the public page) #}
             {%- set category_label = ('competition.round.category.' ~ standing.category.value)|trans -%}
-            {%- if category_label|lower not in standing.name|lower %} <span class="badge text-bg-light border align-middle fw-normal small" data-standing-category>{{ category_label }}</span>{% endif %}
+            {%- if category_label|lower not in standing.name|lower %} {{ include('_label.html.twig', {label: category_label, attributes: {'data-standing-category': ''}}, with_context = false) }}{% endif %}
         </h1>
     </header>
 

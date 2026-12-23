@@ -84,6 +84,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   without knowing the case. The one rule: `OnlineReviewAssessment::automaticResultTakenBack()`, only while the result is
   still exactly what the automatic confirmation wrote and nobody touched it. Its other half, `decidedByPerson()` (confirmed, typed, qualified, published), also feeds the state's `entry.decidedByPerson`: the page shows that result as final, no "Keep puzzling" (`personDecision()`) - never a JS copy of the rule; no push carries it, the page asks every 60 s for 2 h after a finish (`DECISION_POLL_MS`). A typed same value over an automatic result is sent and becomes the organiser's - desk and participants sheet (`PendingChanges.set(…, adopt)`, `enteredAutomatically` in both states). Publishing takes the participants lock (venue.md §4). Never add "confirmed, but…"
   conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
+- **Finished / Done counts a completed tap, at its touch** (`FinishTap`, compete_flow.js; round, practice and advance pages):
+  pointerdown only keeps its moment, the click records the finish at it (within `FINISH_TAP_MS`), pointercancel (a scroll
+  begun on the button) drops it; a click alone (keyboard) = now. Never a finish on pointerdown (a tester's scroll did, 2026-12-22).
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends keeps that round until they answer the pieces, get a result, a Reset
   happens, 15 min pass, or a round of theirs goes live (always wins, `firstEntered()`). State `round.heldForEnd`,

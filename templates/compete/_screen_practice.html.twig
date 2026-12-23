@@ -22,7 +22,7 @@
     <div data-compete-show="practiceRunning" hidden>
         <div class="compete-clock compete-clock--running" role="timer" data-compete-field="practiceElapsed">00:00:00</div>
         <p class="compete-clock-caption" data-compete-field="practiceRemaining"></p>
-        <button type="button" class="compete-finish" data-action="pointerdown->compete#finish click->compete#finish">
+        <button type="button" class="compete-finish" data-action="pointerdown->compete#pressFinish pointercancel->compete#cancelFinish click->compete#finish">
             <span class="compete-finish-label">{{ 'compete.finish.button'|trans }}</span>
         </button>
     </div>

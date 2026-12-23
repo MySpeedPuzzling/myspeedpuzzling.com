@@ -1303,6 +1303,9 @@ const scenarios = {
         assert.equal(join.hidden, true, 'never in the window\'s first moment after it opened by itself');
         await timers.advance(OPEN_GUARD_MS);
         assert.equal(join.hidden, false, 'past both guards: shown, while the undo still runs');
+        assert.equal(join.disabled, true, 'it took the place "Go to the lounge" had: no tap yet, and it shows so');
+        await timers.advance(OPEN_GUARD_MS);
+        assert.equal(join.disabled, false);
         assert.equal(go.className, 'btn btn-outline-primary btn-lg w-100 compete-window__to-lounge', 'one solid button: "Go to the lounge" second');
         assert.equal(text(dialog().querySelector('.compete-window__undo')), 'I tapped by mistake (9)', 'the undo untouched');
 
@@ -1338,6 +1341,31 @@ const scenarios = {
         solving.cleanup();
     },
 
+    'result: "Join the talk" that comes late, where "Go to the lounge" stood, takes no tap at first - a tap aimed at the lounge never opens a microphone': async () => {
+        const { panel, dialog, setResult, timers, calls, cleanup } = resultWindow();
+        const card = loungeCard();
+        const asked = [];
+        card.addEventListener(TALK_EVENT, (event) => asked.push(event.type));
+        setResult({ seconds: 90, limitMs: null, undoLeftMs: 0, undoGuardLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        await timers.advance(OPEN_GUARD_MS * 3);
+        const join = dialog().querySelector('.compete-window__join-talk');
+        assert.equal(join.hidden, true, '"Go to the lounge" alone a while (the hall not joined yet)');
+
+        // The lounge's video joins: the row comes now, under a finger on its way to "Go to the lounge"
+        card.setAttribute(TALK_ATTRIBUTE, '1');
+        await timers.advance(250);
+        assert.deepEqual([join.hidden, join.disabled], [false, true]);
+        join.disabled = false;
+        join.click();
+        assert.deepEqual([asked.length, calls.unlockSound, dialog().open], [0, 0, true], 'even a tap that got through does nothing');
+        await timers.advance(OPEN_GUARD_MS);
+        assert.equal(join.disabled, false);
+        join.click();
+        assert.deepEqual(asked, [TALK_EVENT]);
+        cleanup();
+    },
+
     'result: "Join the talk" asks the lounge for the microphone inside the tap, unlocks the sound and goes to the lounge; "Go to the lounge" asks nothing': async () => {
         const { panel, dialog, setResult, timers, calls, cleanup } = resultWindow();
         const card = loungeCard();
@@ -1356,6 +1384,7 @@ const scenarios = {
         assert.deepEqual([asked.length, calls.unlockSound, dialog().open], [0, 0, true]);
         await timers.advance(OPEN_GUARD_MS);
         assert.equal(join().hidden, false);
+        await timers.advance(OPEN_GUARD_MS);
 
         // The page's guard came back between two ticks (a second Done of a partner's device): the tap does nothing
         setResult(done(800));

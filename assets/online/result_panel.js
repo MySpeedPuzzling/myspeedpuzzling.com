@@ -123,6 +123,9 @@ export function createResultPanel({
     let studioSeen = null;
     // "Go to the lounge": the lounge's card to bring into view once the window has closed
     let toLoungeAfterClose = null;
+    // When "Join the talk" last came into view: it takes the place "Go to the lounge" had, so a tap aimed at that one must
+    // not open a microphone - no tap for OPEN_GUARD_MS after it appeared
+    let talkShownAt = -Infinity;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -434,7 +437,13 @@ export function createResultPanel({
         // "Join the talk": only while the lounge says one tap opens the microphone, never while a tap could still be the
         // Finished one (the page's undo guard, the window's own just after it opened by itself)
         const talk = lounge !== null && talkOffered(lounge) && !guarded && now() - openedAt >= OPEN_GUARD_MS;
+        if (talk && parts.joinTalk.hidden) {
+            talkShownAt = now();
+        }
+
         parts.joinTalk.hidden = !talk;
+        // ... shown disabled meanwhile, never a tap that silently does nothing (as the undo)
+        parts.joinTalk.disabled = talk && now() - talkShownAt < OPEN_GUARD_MS;
         parts.toLounge.className = `${talk ? TO_LOUNGE_CLASSES.second : TO_LOUNGE_CLASSES.alone} compete-window__to-lounge`;
         const key = JSON.stringify([result.seconds, result.limitMs ?? null, undoSeconds, guarded, status, detail, mine?.place ?? null, mine?.running ?? null]);
 
@@ -489,7 +498,7 @@ export function createResultPanel({
     const joinTheTalk = () => {
         const result = context?.result?.() ?? null;
 
-        if (!hasResult(result) || (result.undoGuardLeftMs ?? 0) > 0) {
+        if (!hasResult(result) || (result.undoGuardLeftMs ?? 0) > 0 || parts.joinTalk.hidden || now() - talkShownAt < OPEN_GUARD_MS) {
             return;
         }
 
@@ -622,6 +631,7 @@ export function createResultPanel({
             drawn = null;
             opener = null;
             openedAt = -Infinity;
+            talkShownAt = -Infinity;
             wantsOpen = false;
         },
     };

@@ -683,7 +683,8 @@ controller, listed below.
   inside an open lounge with video of theirs today, not Hands only, not in line, not at a table, the video reachable,
   the microphone off (or held). A request on its way (`busy`) does not count. Never while a tap could still be the Finished one: hidden while
   the page's `undoGuardLeftMs()` runs and in the window's first `OPEN_GUARD_MS` after it opened by itself, and the tap
-  checks the guard once more. It shows while the 10 s undo still runs: an undo afterwards takes the voice away on the
+  checks the guard once more. It takes the place "Go to the lounge" had, so for `OPEN_GUARD_MS` after it appears it is
+  shown disabled (a finger on its way to "Go to the lounge" never opens a microphone). It shows while the 10 s undo still runs: an undo afterwards takes the voice away on the
   server (`LoungeSolvingAgain` → `StopSpeaking`, and `countingAmong()` never lists who solves) and on the page (the
   lounge panel is not on `running`: unmounted, the microphone closes) - it never comes back without a new tap. The tap
   calls context `unlockSound()` (`voiceUnlock()`: iOS plays nothing a tap did not start), sends `compete-lounge:talk`

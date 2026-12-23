@@ -153,7 +153,7 @@
                 </a>
                 {% set unboxed_target = f.withUnboxedOnly(not f.unboxedOnly) %}
                 <a class="records-chip records-toggle{{ f.unboxedOnly ? ' active' }}" {{ _self.filter_link(unboxed_target) }} aria-pressed="{{ f.unboxedOnly ? 'true' : 'false' }}" role="button">
-                    <i class="bi bi-{{ f.unboxedOnly ? 'check2' : 'box-seam' }}" aria-hidden="true"></i> {{ 'records.unboxed_only'|trans }}
+                    {% if f.unboxedOnly %}<i class="bi bi-check2" aria-hidden="true"></i>{% else %}{{ own_icon('unboxed', 'off', 'bi') }}{% endif %} {{ 'records.unboxed_only'|trans }}
                 </a>
             {% else %}
                 {% for locked in ['country', 'first_try', 'unboxed'] %}

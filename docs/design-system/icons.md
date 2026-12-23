@@ -3,8 +3,9 @@
 75 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
-puzzle rows use the set already; the other pages move to it one by one, and Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more, share, delete, settings,
-report, warning, the plain tick and arrows).
+puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
+meaning from getting its old glyph back. Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more,
+share, delete, settings, report, warning, the plain tick and arrows).
 
 ## Print an icon
 
@@ -22,7 +23,9 @@ report, warning, the plain tick and arrows).
 | `on` | solid red (`$icon-on`, #ee5253), the lines on it white | chosen, or yours |
 
 - It prints an `<i>` with a 1em SVG and stands exactly where a Bootstrap Icons glyph stood, sized by `font-size`. When it replaces a
-  glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying.
+  glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying, and the drawing is
+  as large as the glyph was (1.25em in the place of 1em, `_own-icons.scss`), so nothing around it moves. A new component
+  that sets its own size leaves `bi` out.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as
   `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
 - A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is

@@ -20,8 +20,8 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   (`.result-fact`, regular weight; `.result-fact-win` = a coral `$primary` icon on a record, personal best, top-3 rank)
   - never a pill. A new surface showing any of these uses the partial, never its own `badge bg-*`.
 - **1st try** = `$info` outline + 10 % tint + ink `#0f65bd`, `bi-bullseye`, words `first_attempt` everywhere (the feed
-  too); **Unboxed** = `$warning` outline + tint + ink `#aa4d0e`, `bi-eye-slash` (never `bi-box-seam` = "your copy";
-  never `bi-1-circle` for 1st try = "gap to the leader"). The theme colours fail as text (≤ 2.82:1) - the inks pass AA
+  too); **Unboxed** = `$warning` outline + tint + ink `#aa4d0e`, `own_icon('unboxed')`, the crossed picture
+  (never a crossed eye = hidden, never a box = "your copy"; never `bi-1-circle` for 1st try = "gap to the leader"). The theme colours fail as text (≤ 2.82:1) - the inks pass AA
   on white, the tint, the striped and the own row (≥ 4.79:1); no other new colours ("stick to primary").
 - **Needs verification** = grey, dashed, `bi-hourglass-split` - never the orange of Unboxed, never "suspicious".
 - **Ranking rows** (`_leaderboard_time_badges.html.twig`: puzzle page, times boards, recent activity, profile results,

@@ -24696,7 +24696,6 @@ online_venue:
         summary: "その他のオプション"
         other_event: "別の大会"
     partner_step:
-        next: "次へ"
         later: "あとで主催者に伝えます"
     match:
         title: "これはあなたですか？"

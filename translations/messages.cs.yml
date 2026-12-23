@@ -24732,7 +24732,6 @@ online_venue:
         summary: "Další možnosti"
         other_event: "Jiná soutěž"
     partner_step:
-        next: "Dál"
         later: "Řeknu to pořadateli později"
     match:
         title: "Jsi to ty?"

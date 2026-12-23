@@ -24732,7 +24732,6 @@ online_venue:
         summary: "Weitere Optionen"
         other_event: "Anderer Wettbewerb"
     partner_step:
-        next: "Weiter"
         later: "Ich sage es dem Veranstalter später"
     match:
         title: "Sind Sie das?"

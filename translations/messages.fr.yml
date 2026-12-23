@@ -24728,7 +24728,6 @@ online_venue:
         summary: "Autres options"
         other_event: "Une autre compétition"
     partner_step:
-        next: "Suivant"
         later: "Je le dirai à l'organisateur plus tard"
     match:
         title: "Est-ce vous ?"

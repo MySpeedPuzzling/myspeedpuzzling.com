@@ -52,6 +52,7 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -732,11 +733,14 @@ final class BlocklistCanaryTest extends WebTestCase
         // The venue's check-in offers the same co-puzzlers (venue-parts.md §9)
         OnlineVenueScene::build($database, $bus);
         $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 hours' WHERE id = :id", ['id' => $pairsRound]);
-        // Both are hosts of the venue: their "Take part yourself" form (a host's card comes first)
+        // Both are hosts of the venue: their "Take part yourself" form (a host's card comes first) - the partner step is
+        // the server's answer to its check-in step
         $venue = '/en/play/' . OnlineVenueScene::SLUG . '?form=1';
+        $checkIn = ['_token' => 'csrf-token', 'act' => 'check_in', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN];
         foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
             TestingLogin::asPlayer($browser, $viewer);
-            self::assertCount(1, $browser->request('GET', $venue)->filter('option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');
+            $browser->request('GET', $venue);
+            self::assertCount(1, $browser->request('POST', $venue, $checkIn)->filter('[data-venue-partner-step] option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');
         }
         $bus->dispatch(new JoinOnlineRound($competitionId, $pairsRound, $token, self::BLOCKED, null, null, [new OnlineJoinMember(self::BLOCKER_NAME, self::BLOCKER)], null, null, null));
         $memberId = $database->fetchOne(
@@ -756,8 +760,11 @@ final class BlocklistCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, $viewer);
             $crawler = $browser->request('GET', $page);
             self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The join page offers a player blocked either way.');
-            $crawler = $browser->request('GET', $venue);
-            self::assertCount(1, $crawler->filter('[data-venue-team="' . $pairsRound . '"]'), 'The check-in does not ask for a partner - no canary.');
+            $browser->request('GET', $venue);
+            // The blocked one's own pair (the join link above) is complete, so their own place asks nothing any more - playing
+            // instead of somebody asks every pair round, with the picks
+            $crawler = $browser->request('POST', $venue, $checkIn + ['instead_of' => 'Somebody Else']);
+            self::assertCount(1, $crawler->filter('[data-venue-partner-step] [data-venue-team="' . $pairsRound . '"]'), 'The check-in does not ask for a partner - no canary.');
             self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The check-in offers a player blocked either way.');
         }
         TestingLogin::asPlayer($browser, self::BLOCKER);

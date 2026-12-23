@@ -24735,7 +24735,6 @@ online_venue:
         summary: "Otras opciones"
         other_event: "Otra competición"
     partner_step:
-        next: "Siguiente"
         later: "Se lo diré al organizador más tarde"
     match:
         title: "¿Eres tú?"

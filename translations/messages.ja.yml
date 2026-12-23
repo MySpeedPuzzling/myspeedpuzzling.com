@@ -20390,7 +20390,7 @@ league_public:
     updated: "%time%に更新"
     links: "[0,1]リーグ:|]1,Inf[リーグ:"
     preview:
-        banner: "プレビュー - このリーグはまだ公開されていません。あなたと他の主催者だけが見られます。"
+        banner: "プレビュー - このリーグはまだ公開されていません。管理している人だけが見られます。"
         publish: "公開する"
         back_to_manage: "リーグの管理に戻る"
     sides:

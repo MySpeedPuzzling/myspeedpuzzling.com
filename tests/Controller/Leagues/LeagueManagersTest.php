@@ -58,6 +58,12 @@ final class LeagueManagersTest extends WebTestCase
     public function testTheHomesTeamAddsAndRemovesAManager(): void
     {
         TestingLogin::asPlayer($this->browser, self::OWNER);
+        // An organiser of the home: their own league, nothing to say about managing it
+        $page = $this->browser->request('GET', '/en/my-leagues');
+        self::assertCount(1, $page->filter('[data-league-list-item="' . self::LEAGUE . '"]'));
+        self::assertCount(0, $page->filter('[data-league-list-managed]'));
+        self::assertStringContainsString('btn-primary', (string) $page->filter('[data-league-new-link]')->attr('class'));
+
         $page = $this->browser->request('GET', self::MANAGE . '/settings');
         self::assertCount(0, $page->filter('[data-league-manager]'));
 
@@ -228,6 +234,11 @@ final class LeagueManagersTest extends WebTestCase
         // Which night, by its full name - its division and time included -, how many results, and who then sees what
         self::assertMatchesRegularExpression('/^Publish .+, Competitive, \w{3}, .+\d{2}:\d{2}\?$/', (string) $button->attr('data-mng-confirm'));
         self::assertMatchesRegularExpression('/^\d+ of \d+ pairs ha(s|ve) a result\. The results, with the names of the pairs and their members, become public\. Players with a finished result get one message\.$/', (string) $button->attr('data-mng-confirm-text'));
+        // A result is still missing: said with the count, and again on the button that does it
+        $this->database->executeStatement('UPDATE competition_team SET result_seconds = NULL, result_puzzles = NULL WHERE id = (SELECT id FROM competition_team WHERE round_id = :id ORDER BY id LIMIT 1)', ['id' => LeagueFixture::round('b', 'competitive', 5)]);
+        $partly = $this->browser->request('GET', self::MANAGE . '/weeks')->filter('[data-league-week-round="' . LeagueFixture::round('b', 'competitive', 5) . '"] [data-league-night-publish="publish"]');
+        self::assertStringStartsWith('3 of 4 pairs have a result.', (string) $partly->attr('data-mng-confirm-text'));
+        self::assertSame('Publish 3 of 4', $partly->attr('data-mng-confirm-yes'));
         $token = $page->filter('#league-night-results input[name="_token"]')->attr('value');
         $this->browser->request('POST', (string) $button->attr('formaction'), ['_token' => $token, 'publish' => '1', 'return' => self::MANAGE . '/weeks']);
         self::assertResponseRedirects(self::MANAGE . '/weeks', 303);

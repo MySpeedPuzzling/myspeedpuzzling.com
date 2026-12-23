@@ -20683,7 +20683,7 @@ league_public:
     updated: "Updated at %time%"
     links: "[0,1]League:|]1,Inf[Leagues:"
     preview:
-        banner: "Preview - this league is not published yet. Only you and the other organisers can see it."
+        banner: "Preview - this league is not published yet. Only the people who manage it can see it."
         publish: "Publish"
         back_to_manage: "Back to managing the league"
     sides:

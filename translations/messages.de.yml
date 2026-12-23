@@ -20426,7 +20426,7 @@ league_public:
     updated: "Aktualisiert um %time%"
     links: "[0,1]Liga:|]1,Inf[Ligen:"
     preview:
-        banner: "Vorschau - diese Liga ist noch nicht veröffentlicht. Nur du und die anderen Organisatoren sehen sie."
+        banner: "Vorschau - diese Liga ist noch nicht veröffentlicht. Nur wer sie verwaltet, kann sie sehen."
         publish: "Veröffentlichen"
         back_to_manage: "Zurück zur Verwaltung der Liga"
     sides:

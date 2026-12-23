@@ -20422,7 +20422,7 @@ league_public:
     updated: "Mis à jour à %time%"
     links: "[0,1]Ligue :|]1,Inf[Ligues :"
     preview:
-        banner: "Aperçu - cette ligue n'est pas encore publiée. Seuls vous et les autres organisateurs pouvez la voir."
+        banner: "Aperçu : cette ligue n'est pas encore publiée. Seules les personnes qui la gèrent peuvent la voir."
         publish: "Publier"
         back_to_manage: "Retour à la gestion de la ligue"
     sides:

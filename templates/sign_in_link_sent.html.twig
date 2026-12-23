@@ -40,7 +40,7 @@
                         <input type="hidden" name="return" value="{{ return_path }}">
                     {% endif %}
 
-                    <label class="form-label" for="one-time-code">{{ 'auth.sign_in_code.label'|trans }}</label>
+                    {{ include('form/_label.html.twig', {words: 'auth.sign_in_code.label'|trans, for: 'one-time-code'}, with_context: false) }}
                     <input
                         class="form-control auth-code-input{{ code_error ? ' is-invalid' : '' }}"
                         type="text"
@@ -60,7 +60,7 @@
                         {% if code_error %}aria-invalid="true" aria-describedby="one-time-code-error"{% endif %}
                     >
                     {% if code_error %}
-                        <div class="invalid-feedback d-block" id="one-time-code-error">{{ code_error }}</div>
+                        {{ include('form/_error.html.twig', {words: code_error, id: 'one-time-code-error'}, with_context: false) }}
                     {% endif %}
 
                     <button type="submit" class="btn btn-primary w-100 mt-3" data-sign-in-code-target="button" data-turbo-submits-with="{{ 'auth.sign_in_code.submitting'|trans }}">

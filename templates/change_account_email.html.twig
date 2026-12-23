@@ -12,22 +12,17 @@
 
             <p class="text-muted">{{ 'edit_profile.change_email_description'|trans({'%email%': current_email}) }}</p>
 
-            <div class="card shadow my-3">
-                <div class="card-body">
-                    {{ form_start(form, {'action': path('change_account_email'), 'attr': {'novalidate': 'novalidate'}}) }}
+            {% form_theme form 'form/fields.html.twig' %}
+            {{ form_start(form, {'action': path('change_account_email'), 'attr': {'novalidate': 'novalidate'}}) }}
+                {% embed 'form/_section.html.twig' %}
+                    {% block fields %}
                         {{ form_row(form.newEmail) }}
                         {{ form_row(form.currentPassword) }}
-
-                        <button type="submit" class="btn btn-primary">
-                            {{ own_icon('mail', 'line', 'bi me-1') }}{{ 'edit_profile.change_email_button'|trans }}
-                        </button>
-                    {{ form_end(form) }}
-                </div>
+                    {% endblock %}
+                {% endembed %}
+                {{ include('form/_end.html.twig', {main: 'edit_profile.change_email_button'|trans, cancel: is_web() ? {href: path('settings_security')} : null, form: form}, with_context: false) }}
+            {{ form_end(form) }}
             </div>
-
-            <p class="web-back fs-sm">
-                <a href="{{ path('settings_security') }}">{{ 'edit_profile.back'|trans }}</a>
-            </p>
         </div>
     </div>
 {% endblock %}

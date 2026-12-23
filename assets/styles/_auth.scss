@@ -28,11 +28,6 @@
         white-space: normal;
     }
 
-    .form-label {
-        font-weight: 500;
-        color: $headings-color;
-    }
-
     // Hint lines must stay readable: $gray-600 is 3.6:1 on white, $gray-700 is 7.4:1
     .text-muted,
     .form-text {
@@ -111,7 +106,7 @@
     gap: .75rem;
     margin-bottom: .375rem;
 
-    .form-label {
+    .field-label {
         margin-bottom: 0;
     }
 }

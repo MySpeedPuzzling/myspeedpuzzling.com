@@ -9,26 +9,24 @@
         <h1 class="mb-4">{{ 'request_api_access.heading'|trans }}</h1>
         <p class="text-muted mb-4">{{ 'request_api_access.description'|trans }}</p>
 
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form) }}
-            <div class="card card-body shadow-sm mb-4">
-                <h3 class="h5 mb-3">{{ 'request_api_access.app_info'|trans }}</h3>
-
-                {{ form_row(form.clientName) }}
-                {{ form_row(form.clientDescription) }}
-                {{ form_row(form.purpose) }}
-                {{ form_row(form.applicationType) }}
-            </div>
-
-            <div class="card card-body shadow-sm mb-4">
-                {{ form_row(form.scopes) }}
-            </div>
-
-            <div class="card card-body shadow-sm mb-4">
-                <h3 class="h5 mb-3">{{ 'request_api_access.redirect_uris_heading'|trans }}</h3>
-                {{ form_row(form.redirectUris) }}
-            </div>
-
-            <button type="submit" class="btn btn-primary">{{ 'request_api_access.submit'|trans }}</button>
+            {{ include('form/_fill_in.html.twig') }}
+            {% embed 'form/_section.html.twig' with {title: 'request_api_access.app_info'|trans} %}
+                {% block fields %}
+                    {{ form_row(form.clientName) }}
+                    {{ form_row(form.clientDescription) }}
+                    {{ form_row(form.purpose) }}
+                    {{ form_row(form.applicationType) }}
+                {% endblock %}
+            {% endembed %}
+            {% embed 'form/_section.html.twig' %}
+                {% block fields %}{{ form_row(form.scopes) }}{% endblock %}
+            {% endembed %}
+            {% embed 'form/_section.html.twig' with {title: 'request_api_access.redirect_uris_heading'|trans} %}
+                {% block fields %}{{ form_row(form.redirectUris) }}{% endblock %}
+            {% endembed %}
+            {{ include('form/_end.html.twig', {main: 'request_api_access.submit'|trans, cancel: is_web() ? {href: path('settings_developers')} : null, form: form}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

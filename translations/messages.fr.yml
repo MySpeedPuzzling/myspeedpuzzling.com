@@ -1920,7 +1920,7 @@ competition_referees:
 "feedback":
   "rate_limited": "Vous nous avez envoyé beaucoup de commentaires au cours de la dernière heure - veuillez réessayer un peu plus tard."
   "screenshots":
-    "label": "Captures d'écran (facultatif)"
+    "label": "Captures d'écran"
     "add": "Ajouter une capture"
     "help": "Jusqu'à %max% images - une capture d'écran en dit souvent plus que des mots."
     "paste_hint": "Vous pouvez aussi la coller (Ctrl+V) ou la déposer ici."
@@ -2699,7 +2699,6 @@ competition_referees:
   "code_placeholder": "Saisissez le code de votre bon"
   "submit": "Utiliser le bon"
   "how_it_works": "Les mois gratuits d'un bon s'ajoutent à votre adhésion. Si vous avez un abonnement actif, ils commencent à la fin de votre période de facturation en cours – ils ne vous seront pas facturés."
-  "back_to_membership": "Retour à l'adhésion"
   "errors":
     "not_found": "Ce code de bon n'existe pas. Veuillez le vérifier et réessayer."
     "already_used": "Ce bon a déjà été utilisé sur un autre compte."
@@ -3659,7 +3658,7 @@ competition_referees:
     puzzle_qa_entry: "Dites-nous ce qui ne va pas avec cette question, réponse ou astuce."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
-    "details": "Autre chose à nous dire ? (facultatif)"
+    "details": "Autre chose à nous dire ?"
     "details_help": "Le joueur ne saura jamais qui l'a signalé."
   "reason":
     "offensive": "Offensant ou haineux"
@@ -7662,7 +7661,7 @@ edition:
     "email_already_registered": "Cette adresse e-mail a déjà un compte. Connectez-vous — ou utilisez « M'envoyer plutôt un code de connexion » si le mot de passe vous échappe."
     "too_many_attempts": "Trop de tentatives d'inscription depuis cet appareil. Veuillez réessayer plus tard."
     "failed": "Nous n'avons pas pu créer votre compte. Veuillez réessayer dans un instant."
-    "name_optional": "Votre nom (facultatif)"
+    "name": "Votre nom"
     "submitting": "Création du compte…"
     "email_taken": "Cet e-mail a déjà un compte. <a href=\"%sign_in_url%\">Connectez-vous</a> ou <a href=\"%link_url%\">recevez un code de connexion</a>."
     "continue_with_email": "Continuer avec l'e-mail"
@@ -7746,7 +7745,6 @@ edition:
   "account_set_password":
     "title": "Ajouter un mot de passe"
     "intro": "Vous vous connectez avec un compte associé. Ajouter un mot de passe ouvre aussi la porte classique e-mail + mot de passe — utile comme méthode de connexion de secours."
-    "back": "Retour à connexion et sécurité"
   "back_to_sign_in": "Retour à la connexion"
   "password":
     "show": "Afficher le mot de passe"

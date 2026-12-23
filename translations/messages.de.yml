@@ -1887,7 +1887,7 @@ competition_referees:
 "feedback":
   "rate_limited": "Sie haben uns in der letzten Stunde viel Feedback geschickt - bitte versuchen Sie es etwas später noch einmal."
   "screenshots":
-    "label": "Screenshots (optional)"
+    "label": "Screenshots"
     "add": "Screenshot hinzufügen"
     "help": "Bis zu %max% Bilder - ein Screenshot sagt oft mehr als Worte."
     "paste_hint": "Sie können ihn auch einfügen (Strg+V) oder hierher ziehen."
@@ -2633,7 +2633,6 @@ badges:
   "code_placeholder": "Gutscheincode eingeben"
   "submit": "Gutschein einlösen"
   "how_it_works": "Gratismonate aus einem Gutschein werden Ihrer Mitgliedschaft gutgeschrieben. Wenn Sie ein aktives Abonnement haben, beginnen sie erst nach dem Ende Ihres aktuellen Abrechnungszeitraums – dafür wird Ihnen nichts berechnet."
-  "back_to_membership": "Zurück zur Mitgliedschaft"
   "errors":
     "not_found": "Dieser Gutscheincode existiert nicht. Bitte prüfen Sie ihn und versuchen Sie es erneut."
     "already_used": "Dieser Gutschein wurde bereits auf einem anderen Konto eingelöst."
@@ -3593,7 +3592,7 @@ badges:
     puzzle_qa_entry: "Sag uns, was mit dieser Frage, Antwort oder diesem Tipp nicht stimmt."
   "form":
     "reason": "Warum melden Sie das?"
-    "details": "Möchten Sie uns noch etwas mitteilen? (optional)"
+    "details": "Möchten Sie uns noch etwas mitteilen?"
     "details_help": "Der Spieler erfährt nie, wer ihn gemeldet hat."
   "reason":
     "offensive": "Beleidigend oder hasserfüllt"
@@ -7604,7 +7603,7 @@ auth:
         email_already_registered: "Für diese E-Mail-Adresse gibt es schon ein Konto. Melden Sie sich an — oder nutzen Sie „Stattdessen einen Anmeldecode per E-Mail“, wenn das Passwort nicht zur Hand ist."
         too_many_attempts: "Zu viele Registrierungsversuche von hier. Bitte versuchen Sie es später erneut."
         failed: "Wir konnten Ihr Konto nicht erstellen. Bitte versuchen Sie es gleich noch einmal."
-        name_optional: "Ihr Name (optional)"
+        name: "Ihr Name"
         submitting: "Konto wird erstellt…"
         email_taken: "Für diese E-Mail gibt es schon ein Konto. <a href=\"%sign_in_url%\">Anmelden</a> oder <a href=\"%link_url%\">Anmeldecode anfordern</a>."
         continue_with_email: "Weiter mit E-Mail"
@@ -7688,7 +7687,6 @@ auth:
     account_set_password:
         title: "Passwort hinzufügen"
         intro: "Sie melden sich über ein verbundenes Konto an. Wenn Sie ein Passwort hinzufügen, können Sie sich zusätzlich klassisch mit E-Mail + Passwort anmelden – praktisch als zusätzliche Anmeldemethode."
-        back: "Zurück zu Anmeldung und Sicherheit"
     back_to_sign_in: "Zurück zur Anmeldung"
     password:
         show: "Passwort anzeigen"

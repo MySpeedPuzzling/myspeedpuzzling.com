@@ -31,7 +31,7 @@ final class LoginControllerTest extends WebTestCase
         self::assertSame('/register?return=/en/puzzle', $crawler->filter('.auth-crosslink a')->attr('href'));
 
         // "Forgot password?" sits on the password label row, before the field
-        self::assertSame('/password-reset', $crawler->filter('.auth-label-row a.auth-inline-link')->attr('href'));
+        self::assertSame('/password-reset', $crawler->filter('label[for="login-password"] + a.field-label-aside')->attr('href'));
 
         // The sign-in link rescue (UX funnel §3) is an honest link to its own page
         // now - the typed address follows through sessionStorage, never the URL -

@@ -34,6 +34,7 @@ final class ChangePasswordFormType extends AbstractType
                 'empty_data' => '',
                 'label' => 'edit_profile.change_password_new',
                 'help' => 'auth.set_password.password_hint',
+                'help_stays' => true,
                 'help_translation_parameters' => [
                     '%minimum%' => StrongPassword::MINIMUM_LENGTH,
                 ],

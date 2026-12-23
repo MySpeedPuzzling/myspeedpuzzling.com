@@ -1931,7 +1931,7 @@ competition_referees:
 "feedback":
   "rate_limited": "Za poslední hodinu jste nám poslali hodně zpráv - zkuste to prosím o něco později."
   "screenshots":
-    "label": "Snímky obrazovky (nepovinné)"
+    "label": "Snímky obrazovky"
     "add": "Přidat snímek obrazovky"
     "help": "Až %max% obrázky - snímek obrazovky často řekne víc než slova."
     "paste_hint": "Můžete ho také vložit (Ctrl+V) nebo přetáhnout sem."
@@ -2707,7 +2707,6 @@ recap_progress:
   "code_placeholder": "Zadejte kód voucheru"
   "submit": "Uplatnit voucher"
   "how_it_works": "Měsíce zdarma z voucheru se přičtou k vašemu členství. Pokud máte aktivní předplatné, začnou běžet až po skončení aktuálního fakturačního období – nic za ně platit nebudete."
-  "back_to_membership": "Zpět na členství"
   "errors":
     "not_found": "Tento kód voucheru neexistuje. Zkontrolujte ho prosím a zkuste to znovu."
     "already_used": "Tento voucher už byl uplatněn na jiném účtu."
@@ -3667,7 +3666,7 @@ recap_progress:
     puzzle_qa_entry: "Napište nám, co je s touto otázkou, odpovědí nebo tipem špatně."
   "form":
     "reason": "Proč to nahlašujete?"
-    "details": "Chcete nám ještě něco sdělit? (nepovinné)"
+    "details": "Chcete nám ještě něco sdělit?"
     "details_help": "Hráč se nikdy nedozví, kdo ho nahlásil."
   "reason":
     "offensive": "Urážlivé nebo nenávistné"
@@ -7670,7 +7669,7 @@ auth:
         email_already_registered: "Tato e-mailová adresa už má účet. Přihlaste se — a pokud si nevybavíte heslo, použijte „Raději mi pošlete přihlašovací kód“."
         too_many_attempts: "Příliš mnoho pokusů o registraci z tohoto místa. Zkuste to prosím později."
         failed: "Váš účet se nepodařilo vytvořit. Zkuste to prosím za chvíli znovu."
-        name_optional: "Vaše jméno (nepovinné)"
+        name: "Vaše jméno"
         submitting: "Zakládáme účet…"
         email_taken: "Tento e-mail už má účet. <a href=\"%sign_in_url%\">Přihlaste se</a> nebo si <a href=\"%link_url%\">nechte poslat přihlašovací kód</a>."
         continue_with_email: "Pokračovat přes e-mail"
@@ -7754,7 +7753,6 @@ auth:
     account_set_password:
         title: "Přidat heslo"
         intro: "Přihlašujete se přes propojený účet. Přidáním hesla si otevřete i klasickou cestu e-mail + heslo — hodí se jako záložní způsob přihlášení."
-        back: "Zpět na přihlášení a zabezpečení"
     back_to_sign_in: "Zpět k přihlášení"
     password:
         show: "Zobrazit heslo"

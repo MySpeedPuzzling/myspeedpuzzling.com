@@ -86,15 +86,13 @@
             <form method="post" action="{{ path('confirm_account_deletion', {token: token}) }}" {% if is_web() %}data-turbo="false"{% else %}data-turbo-action="replace"{% endif %}>
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ConfirmAccountDeletionController::CSRF_TOKEN_ID')) }}" />
 
-                <div class="form-check mb-3">
-                    <input class="form-check-input{% if confirmation_missing %} is-invalid{% endif %}" type="checkbox" name="confirm" value="1" id="confirm-account-deletion" />
-                    <label class="form-check-label" for="confirm-account-deletion">
-                        {{ 'account_deletion.confirm.checkbox'|trans }}
-                    </label>
-                    {% if confirmation_missing %}
-                        <div class="invalid-feedback d-block">{{ 'account_deletion.confirm.checkbox_required'|trans }}</div>
-                    {% endif %}
-                </div>
+                {{ include('form/_choice.html.twig', {
+                    id: 'confirm-account-deletion',
+                    name: 'confirm',
+                    words: 'account_deletion.confirm.checkbox'|trans,
+                    error: confirmation_missing ? 'account_deletion.confirm.checkbox_required'|trans : null,
+                    class: 'mb-3',
+                }, with_context: false) }}
 
                 <div class="d-flex gap-2 flex-wrap align-items-center">
                     <button type="submit" class="btn btn-danger">

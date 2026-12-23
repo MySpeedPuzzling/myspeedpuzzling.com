@@ -48,6 +48,7 @@
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
                (native-chrome.md "You page") #}
+            {% form_theme form with [is_web() ? 'form/fields.html.twig' : 'bootstrap_5_layout.html.twig'] %}
             {{ form_start(form, {action: path('edit_profile'), attr: {'data-profile-form-target': 'form', 'data-testid': 'edit-profile-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
                 {{ form_errors(form) }}
 
@@ -63,6 +64,8 @@
                     </div>
                 </div>
                 {% do form.avatar.setRendered %}
+
+                {{ include('form/_fill_in.html.twig') }}
 
                 <div class="set-link-phone">
                     {{ include('settings/_profile_link.html.twig', {player_id: player.playerId, code: player.code, can_change: player.activeMembership}, with_context = false) }}

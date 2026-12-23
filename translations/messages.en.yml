@@ -2399,7 +2399,7 @@ dates:
 feedback:
     rate_limited: "You have sent us a lot of feedback in the last hour - please try again a little later."
     screenshots:
-        label: "Screenshots (optional)"
+        label: "Screenshots"
         add: "Add screenshot"
         help: "Up to %max% pictures - a screenshot often says more than words."
         paste_hint: "You can also paste one (Ctrl+V) or drop it here."
@@ -3181,7 +3181,6 @@ claim_voucher:
     code_placeholder: "Enter your voucher code"
     submit: "Claim voucher"
     how_it_works: "Free months from a voucher are added to your membership. If you have an active subscription, they start when your current billing period ends – you will not be charged for them."
-    back_to_membership: "Back to membership"
     errors:
         not_found: "This voucher code does not exist. Please check it and try again."
         already_used: "This voucher has already been used on another account."
@@ -4194,7 +4193,7 @@ content_report:
         puzzle_qa_entry: "Tell us what is wrong with this question, answer or tip."
     form:
         reason: "Why are you reporting it?"
-        details: "Anything else we should know? (optional)"
+        details: "Anything else we should know?"
         details_help: "The player is never told who reported them."
     reason:
         offensive: "Offensive or hateful"
@@ -8104,7 +8103,7 @@ auth:
         email_already_registered: "This email address already has an account. Sign in instead — or use \"Email me a sign-in code\" if the password will not come to hand."
         too_many_attempts: "Too many registration attempts from here. Please try again later."
         failed: "We could not create your account. Please try again in a moment."
-        name_optional: "Your name (optional)"
+        name: "Your name"
         submitting: "Creating your account…"
         email_taken: "This email already has an account. <a href=\"%sign_in_url%\">Sign in</a> or <a href=\"%link_url%\">get a sign-in code</a>."
         continue_with_email: "Continue with email"
@@ -8188,7 +8187,6 @@ auth:
     account_set_password:
         title: "Add a password"
         intro: "You sign in with a connected account. Adding a password also opens the classic email + password door — useful as a backup sign-in method."
-        back: "Back to sign-in and security"
     back_to_sign_in: "Back to sign in"
     password:
         show: "Show password"

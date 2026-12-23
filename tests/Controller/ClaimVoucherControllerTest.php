@@ -120,7 +120,7 @@ final class ClaimVoucherControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('form .alert-danger', 'This voucher has already been used on another account.');
+        $this->assertSelectorTextContains('#claim_voucher_form_code_error1.invalid-feedback', 'This voucher has already been used on another account.');
     }
 
     public function testClaimPageIsTranslated(): void

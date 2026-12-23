@@ -1,6 +1,7 @@
 {# The player code's field: in the dialog and on its own page. Variable: form #}
 <p class="text-muted">{{ 'settings.profile_link.help'|trans }}</p>
 {{ form_errors(form) }}
+{% form_theme form 'form/fields.html.twig' %}
 {{ form_label(form.code, 'forms.player_code'|trans) }}
 <div class="settings-code">
     <span class="settings-code-prefix" aria-hidden="true">myspeedpuzzling.com/@</span>

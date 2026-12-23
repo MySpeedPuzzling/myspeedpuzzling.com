@@ -20,87 +20,81 @@
             <form action="{{ path('email_preferences_save', {'token': token}) }}" method="post" data-turbo="false">
                 <input type="hidden" name="_token" value="{{ csrf_token('email-preferences') }}">
 
-                <div class="card card-body shadow-lg mb-3">
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="newsletter-switch"
-                               name="newsletter_enabled" value="1" {{ newsletterEnabled ? 'checked' }}>
-                        <label class="form-check-label" for="newsletter-switch">
-                            <span class="d-block fw-bold">📬 {{ 'email_preferences.newsletter_title'|trans }}</span>
-                        </label>
-                    </div>
-                    <p class="fs-sm text-muted mb-0 mt-1">{{ 'email_preferences.newsletter_description'|trans }}</p>
-                </div>
-
-                <div class="card card-body shadow-lg mb-3" data-controller="conditional-field">
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="notifications-switch"
-                               name="email_notifications_enabled" value="1" {{ emailNotificationsEnabled ? 'checked' }}>
-                        <label class="form-check-label" for="notifications-switch">
-                            <span class="d-block fw-bold">💬 {{ 'email_preferences.notifications_title'|trans }}</span>
-                        </label>
-                    </div>
-                    <p class="fs-sm text-muted mb-0 mt-1">{{ 'email_preferences.notifications_description'|trans }}</p>
-
-                    <div data-conditional-field-target="conditionalElement">
-                        <div class="mt-3">
-                            <label class="form-label fs-sm" for="notification-frequency">
-                                {{ 'email_preferences.frequency_label'|trans }}
-                            </label>
-                            <select class="form-select" id="notification-frequency" name="email_notification_frequency">
-                                {% for frequency in frequencies %}
-                                    <option value="{{ frequency.value }}" {{ frequency == emailNotificationFrequency ? 'selected' }}>
-                                        {{ ('edit_profile.frequency_' ~ frequency.value)|trans }}
-                                    </option>
+                {% embed 'form/_section.html.twig' %}
+                    {% block fields %}
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'switch',
+                            id: 'newsletter-switch',
+                            name: 'newsletter_enabled',
+                            checked: newsletterEnabled,
+                            words: '📬 ' ~ 'email_preferences.newsletter_title'|trans,
+                            help: 'email_preferences.newsletter_description'|trans,
+                        }, with_context: false) }}
+                    {% endblock %}
+                {% endembed %}
+                {% embed 'form/_section.html.twig' with {attributes: {'data-controller': 'conditional-field'}} %}
+                    {% block fields %}
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'switch',
+                            id: 'notifications-switch',
+                            name: 'email_notifications_enabled',
+                            checked: emailNotificationsEnabled,
+                            words: '💬 ' ~ 'email_preferences.notifications_title'|trans,
+                            help: 'email_preferences.notifications_description'|trans,
+                        }, with_context: false) }}
+                        <div class="field-inside" data-conditional-field-target="conditionalElement">
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: 'email_preferences.frequency_label'|trans, for: 'notification-frequency'}, with_context: false) }}
+                                <select class="form-select" id="notification-frequency" name="email_notification_frequency">
+                                    {% for option in frequencies %}
+                                        <option value="{{ option.value }}" {{ option == emailNotificationFrequency ? 'selected' }}>{{ ('edit_profile.frequency_' ~ option.value)|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    {% endblock %}
+                {% endembed %}
+                {% embed 'form/_section.html.twig' %}
+                    {% block fields %}
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'switch',
+                            id: 'result-emails-switch',
+                            name: 'result_emails_enabled',
+                            checked: resultEmailsEnabled,
+                            words: '🧩 ' ~ 'email_preferences.result_emails_title'|trans,
+                            help: 'email_preferences.result_emails_description'|trans,
+                        }, with_context: false) }}
+                    {% endblock %}
+                {% endembed %}
+                {% embed 'form/_section.html.twig' %}
+                    {% block fields %}
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: '💡 ' ~ 'email_preferences.feature_request_emails_title'|trans, for: 'feature-request-emails'}, with_context: false) }}
+                            <select class="form-select" id="feature-request-emails" name="feature_request_emails" aria-describedby="feature-request-emails-help">
+                                {% for option in featureRequestEmailChoices %}
+                                    <option value="{{ option.value }}" {{ option == featureRequestEmails ? 'selected' }}>{{ option.translationKey()|trans }}</option>
                                 {% endfor %}
                             </select>
+                            {{ include('form/_help.html.twig', {words: 'email_preferences.feature_request_emails_description'|trans, id: 'feature-request-emails-help'}, with_context: false) }}
                         </div>
-                    </div>
-                </div>
-
-                <div class="card card-body shadow-lg mb-3">
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="result-emails-switch"
-                               name="result_emails_enabled" value="1" {{ resultEmailsEnabled ? 'checked' }}>
-                        <label class="form-check-label" for="result-emails-switch">
-                            <span class="d-block fw-bold">🧩 {{ 'email_preferences.result_emails_title'|trans }}</span>
-                        </label>
-                    </div>
-                    <p class="fs-sm text-muted mb-0 mt-1">{{ 'email_preferences.result_emails_description'|trans }}</p>
-                </div>
-
-                <div class="card card-body shadow-lg mb-3">
-                    <label class="form-label d-block fw-bold mb-1" for="feature-request-emails">
-                        💡 {{ 'email_preferences.feature_request_emails_title'|trans }}
-                    </label>
-                    <p class="fs-sm text-muted mb-2">{{ 'email_preferences.feature_request_emails_description'|trans }}</p>
-                    <select class="form-select" id="feature-request-emails" name="feature_request_emails">
-                        {% for choice in featureRequestEmailChoices %}
-                            <option value="{{ choice.value }}" {{ choice == featureRequestEmails ? 'selected' }}>
-                                {{ choice.translationKey()|trans }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
+                    {% endblock %}
+                {% endembed %}
                 {% if showContentDigest %}
-                    <div class="card card-body shadow-lg mb-3">
-                        <label class="form-label d-block fw-bold mb-1" for="content-digest-frequency">
-                            📈 {{ 'activity_digest.preferences_title'|trans }}
-                        </label>
-                        <p class="fs-sm text-muted mb-2">{{ 'activity_digest.preferences_description'|trans }}</p>
-                        <select class="form-select" id="content-digest-frequency" name="content_digest_frequency">
-                            {% for frequency in contentDigestFrequencies %}
-                                <option value="{{ frequency.value }}" {{ frequency == contentDigestFrequency ? 'selected' }}>
-                                    {{ frequency.translationKey()|trans }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                    {% embed 'form/_section.html.twig' %}
+                        {% block fields %}
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: '📈 ' ~ 'activity_digest.preferences_title'|trans, for: 'content-digest-frequency'}, with_context: false) }}
+                                <select class="form-select" id="content-digest-frequency" name="content_digest_frequency" aria-describedby="content-digest-frequency-help">
+                                    {% for option in contentDigestFrequencies %}
+                                        <option value="{{ option.value }}" {{ option == contentDigestFrequency ? 'selected' }}>{{ option.translationKey()|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                                {{ include('form/_help.html.twig', {words: 'activity_digest.preferences_description'|trans, id: 'content-digest-frequency-help'}, with_context: false) }}
+                            </div>
+                        {% endblock %}
+                    {% endembed %}
                 {% endif %}
-
-                <button type="submit" class="btn btn-primary">
-                    {{ 'email_preferences.save_button'|trans }}
-                </button>
+                {{ include('form/_end.html.twig', {main: 'email_preferences.save_button'|trans}, with_context: false) }}
             </form>
 
             <p class="fs-sm text-muted mt-4 mb-0">

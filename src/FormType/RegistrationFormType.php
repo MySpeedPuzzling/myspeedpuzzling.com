@@ -51,6 +51,7 @@ final class RegistrationFormType extends AbstractType
                 'empty_data' => '',
                 'label' => 'auth.register.password',
                 'help' => 'auth.register.password_hint',
+                'help_stays' => true,
                 'help_translation_parameters' => [
                     '%minimum%' => StrongPassword::MINIMUM_LENGTH,
                 ],
@@ -64,7 +65,7 @@ final class RegistrationFormType extends AbstractType
                 ],
             ])
             ->add('name', TextType::class, [
-                'label' => 'auth.register.name_optional',
+                'label' => 'auth.register.name',
                 'help' => 'auth.register.name_hint',
                 'required' => false,
                 'attr' => [

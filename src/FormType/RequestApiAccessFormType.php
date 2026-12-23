@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\RequestApiAccessFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\OAuth2ApplicationType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -49,6 +50,7 @@ final class RequestApiAccessFormType extends AbstractType
             'class' => OAuth2ApplicationType::class,
             'label' => 'request_api_access.application_type',
             'expanded' => true,
+            'field_mark' => FieldMark::None, // it starts with an answer
             'choice_label' => fn(OAuth2ApplicationType $type) => match ($type) {
                 OAuth2ApplicationType::Confidential => 'request_api_access.type_confidential',
                 OAuth2ApplicationType::Public => 'request_api_access.type_public',

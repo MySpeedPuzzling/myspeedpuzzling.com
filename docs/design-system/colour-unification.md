@@ -18,6 +18,7 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 |---|---|---|
 | Buttons (white label), links, outlines, selected state, icons, tints, charts | #fe696a | `$primary` |
 | Small coral text on a tint | #c7393b | `$primary-ink` |
+| The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
 | Secondary text | #7d879c | `$gray-600` |
 | Secondary text on grey or a tint | #5b6478 | `$text-soft` |
 

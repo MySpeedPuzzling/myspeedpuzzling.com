@@ -5,6 +5,7 @@ colors:
   coral: "#fe696a"
   coral-ink: "#c7393b"
   coral-tint: "#ffeded"
+  icon-on: "#ee5253"
   ink: "#2b3445"
   text: "#4b566b"
   quiet: "#7d879c"
@@ -62,12 +63,14 @@ components:
     backgroundColor: "{colors.coral}"
     textColor: "{colors.white}"
     typography: "{typography.row}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
+    padding: "0 1.125rem"
   button-secondary:
     backgroundColor: "{colors.white}"
     textColor: "{colors.ink}"
     typography: "{typography.row}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
+    padding: "0 1.125rem"
   card:
     backgroundColor: "{colors.white}"
     rounded: "{rounded.card}"
@@ -91,8 +94,8 @@ it, one tap does the next thing. Whatever does neither moves lower, folds away o
 The look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the
 time stand out. This is where we are going, not a record of today; a page moves here when we work on it, and only after
 Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics, the organiser pages; the order and
-density of the Home feed. **Draft:** puzzle rows, buttons and switches are
-still being picked in the design lab. The feed's look is picked, not built yet.
+density of the Home feed. The components below are Jan's picks from the design lab (2026-12-22/23); they reach the site part by
+part. **Not decided yet:** the menu, the Me page, dialogs.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
 one sentence says what gets easier. Calm a page down; do not reinvent it.
@@ -108,6 +111,7 @@ above everything that explains, advertises or configures.
 your bar), and a small icon that leads a row or a button. Never on table heads, ⋯ buttons, plain numbers or frames.
 
 - White on `coral`; small coral words on `coral-tint` are `coral-ink`. Never dark text on coral, never a new red.
+- `icon-on` is only the solid fill of an icon that is on (The Icon Rule), never a button, a word or a frame.
 - `ink`: titles, names, numbers. `text`: sentences. `quiet`: the second line. `soft`: the second line on grey or a tint.
 - `success`, `info`, `warning`, `danger` only say a state: an icon or a tint with dark words. Never orange words on orange.
 - A colour that means nothing (another tile colour per list) goes.
@@ -152,7 +156,7 @@ boxed again except fields and grey tiles. No coloured frames. Buttons have no sh
 
 ## Shapes
 
-Four corners: `control` (buttons, fields, tiles, pictures), `card`, `sheet`, `pill` (chips, switches, pills). Avatars are round.
+Four corners: `control` (fields, tiles, pictures), `card`, `sheet`, `pill` (buttons, search, chips, switches, pills). Avatars are round.
 
 ## Components
 
@@ -161,16 +165,40 @@ big picture; everything else stays one compact line. The order stays newest firs
 A fastest time is a big moment only from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on.
 A personal best (`pb_previous`: their fastest solo time at that piece count) always is. The viewer's own time is on the card.
 
+**The Icon Rule.** One icon, one meaning, on every page (dictionary: `docs/design-system/icons.md`). Three looks: *off* = line
+with soft coral, *on* = solid `icon-on` with white inner lines, *line* = plain, for what only tells something. "On" always has
+a second sign (a tick, an edge, a changed word). A heart or a star without a word is empty when off. The word stays beside an
+icon unless everybody knows it. 24 px where the icon is what you recognise: some of us see badly.
+
+**The Puzzle Line Rule.** Picture, name, pieces and brand, then one line of facts with icons (time, solves). Difficulty sits on
+the picture's lower corner, solved or the wishlist heart on the upper one. No difficulty for people without a membership.
+
+**The Offer Rule.** An offer is the puzzle line with its price, the seller's words, and the seller below: face, name, rating, Message.
+
+**The Player Card Rule.** Tap a player anywhere: the same card, and the name links to the profile. What you share ("23 puzzles
+you've both solved") and shortcuts, never best times side by side. The rating page shows the rating and its history in it.
+
 **The Result Line Rule.** Our signature: the picture left in its own proportions (56-64 px), the name,
 one `meta` line of facts, the time right in `ink`. Pills stand under the name, at most three. The whole line opens; other
 actions wait behind one grey ⋯. Rankings put the place first and the player's face where the picture is.
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with a grey
-edge, dark words and at most a coral icon; the quietest is plain text. 44 px to touch (48 on Android). The label says what happens.
+edge, dark words and at most a coral icon; the quietest is plain text. Round ends, room left and right, always one row: what does
+not fit on a phone is a round button with only its icon. 44 px to touch (48 on Android). The label says what happens.
 
-**The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track with a white thumb on the web and
-iOS, Material chips on Android. *Sister pages*: underlined tabs. *Narrowing a list*: chips, the chosen one tinted; more than
-three wait behind "Filters". *Many options*: a select or a sheet.
+**The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
+plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps
+(solo, pair, team), never for periods. *Sister pages*: underlined tabs. *Many options*: a select or a sheet.
+
+**The Filter Rule.** The same everywhere: search on top (with the scanner where people look for a puzzle), under it one row of pills,
+"Filters" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone "Filters" opens a sheet:
+short choices open, long ones as a line. A computer shows the same row. Kept on Back, empty on a fresh visit.
+
+**The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
+numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
+
+**The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, for sale) are round toggles under its name. They
+change at once, with Undo.
 
 - **Pills** say what a thing is, in one or two words (`docs/features/result-badges.md`). What it is *to you* (solved, on your
   wishlist) is one grey line with icons, never a row of coloured pills.

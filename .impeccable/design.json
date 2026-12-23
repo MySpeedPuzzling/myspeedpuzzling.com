@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T18:38:54Z",
+  "generatedAt": "2026-12-23T03:20:00Z",
   "title": "Design System: MySpeedPuzzling",
   "extensions": {
     "colorMeta": {
@@ -67,8 +67,8 @@
     "shadows": [
       {
         "name": "card",
-        "value": "0 .125rem .3rem -.0625rem rgba(0,0,0,.03), 0 .275rem .75rem -.0625rem rgba(0,0,0,.06)",
-        "purpose": "A white card on the white page."
+        "value": "0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)",
+        "purpose": "A white card lifts softly off the page, always our dark blue."
       },
       {
         "name": "raised",
@@ -79,6 +79,11 @@
         "name": "over-page",
         "value": "0 .3rem 1.525rem -.375rem rgba(0,0,0,.1)",
         "purpose": "Sheets, menus, dialogs."
+      },
+      {
+        "name": "chosen",
+        "value": "inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)",
+        "purpose": "The chosen plate in a one-of-a-few switch."
       }
     ],
     "motion": [
@@ -116,9 +121,17 @@
       "name": "Primary button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one main action of a view.",
+      "description": "The one main action of a view. Round ends, one row.",
       "html": "<button class=\"ds-btn\">Add result</button>",
-      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:.3125rem;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:hover{background:#fe3638}.ds-btn:focus-visible{outline:2px solid #373f50;outline-offset:2px}"
+      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.125rem;border:1px solid #fe696a;border-radius:999px;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:hover{background:#fe3638}.ds-btn:focus-visible{outline:2px solid #373f50;outline-offset:2px}"
+    },
+    {
+      "name": "One of a few",
+      "kind": "custom",
+      "refersTo": "switch",
+      "description": "Grey track, white chosen plate with a coral edge and a soft shadow.",
+      "html": "<div class=\"ds-sw\"><b>Solo</b><span>Pair</span><span>Team</span></div>",
+      "css": ".ds-sw{font-family:Rubik,sans-serif;display:flex;padding:3px;border-radius:999px;background:#f3f5f9;color:#4b566b;font-size:.8125rem}.ds-sw>*{flex:1;min-height:44px;display:grid;place-items:center;border-radius:999px;font-weight:500}.ds-sw b{background:#fff;color:#2b3445;box-shadow:inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)}"
     },
     {
       "name": "Card",
@@ -126,12 +139,12 @@
       "refersTo": "card",
       "description": "White on white, always with the soft shadow.",
       "html": "<div class=\"ds-card\"><b>Today in the community</b><p>The latest solves.</p></div>",
-      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:.75rem;background:#fff;color:#4b566b;box-shadow:0 .125rem .3rem -.0625rem rgba(0,0,0,.03), 0 .275rem .75rem -.0625rem rgba(0,0,0,.06)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#7d879c}"
+      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:.75rem;background:#fff;color:#4b566b;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#7d879c}"
     },
     {
       "name": "Puzzle row",
       "kind": "custom",
-      "description": "Picture, name, one grey line, one value.",
+      "description": "Picture, name, pieces and brand, one line of facts with icons.",
       "html": "<div class=\"ds-row\"><span class=\"ds-pic\"></span><span class=\"ds-main\"><b>Camp Sight</b><small>Ravensburger · 500 pieces</small></span><span class=\"ds-val\">1:02:14</span></div>",
       "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.75rem;padding:.625rem 0;border-bottom:1px solid #e3e9ef;color:#373f50}.ds-pic{width:56px;height:42px;border-radius:4px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:.9375rem}.ds-main small{font-size:.8125rem;color:#7d879c}.ds-val{font-weight:500;font-variant-numeric:tabular-nums}"
     },
@@ -152,8 +165,8 @@
     }
   ],
   "narrative": {
-    "northStar": "The Sorted Table",
-    "overview": "A puzzler's table once the pieces are sorted: a light surface, everything in its group, and the only loud thing on it is the picture on the box. The interface is the table. Puzzle photos bring the colour; one coral shows where to act.\n\nScreens are compact and full of facts, yet calm. Density comes from good grouping and short words, not from small type or from boxes inside boxes. A puzzler should recognise every pattern from apps they already use, and still know the page is ours by its coral, its rounded Rubik and its real data.\n\nThis file is the standard for new and touched screens. Older screens still differ, mostly in colours and corner sizes; bring over what you touch, do not repaint the rest on the side (`docs/design-system/colour-unification.md`).",
+    "northStar": "One glance, one tap",
+    "overview": "A puzzler opens a screen with one question. One glance answers it, one tap does the next thing; whatever does neither moves lower, folds away or goes.\n\nA quiet white page, dark words, air between groups and little inside them. The puzzle picture and the time stand out, and one coral shows what to do.\n\nThis is where we are going. A shared part changes for every page at once, a page moves when somebody works on it, and Jan sees every new look first (docs/design-system/page-review.md).",
     "keyCharacteristics": [
       "White page, soft shadows, one accent colour",
       "Real puzzle photos, never decoration in their place",
@@ -163,29 +176,39 @@
     ],
     "rules": [
       {
-        "name": "The One Coral Rule",
-        "body": "Coral looks the same on every page: white on coral, coral on white. Never dark text on coral, never a new darker red, never a hex typed into a template: 78 different reds came from that.",
+        "name": "The Coral Points Rule",
+        "body": "Coral has four jobs: the main action and links, what is selected, you among others, and a small leading icon. White on coral, never dark text on coral, never a new red.",
         "section": "colors"
       },
       {
-        "name": "The Colour On The Icon Rule",
-        "body": "When coral text would be faint, keep the words neutral and dark and put the coral on the icon next to them.",
+        "name": "The White Rule",
+        "body": "Cards stay white. No tints taken from puzzle pictures; only the glow of a big moment may carry a picture's colours.",
         "section": "colors"
       },
       {
         "name": "The Full Name Rule",
-        "body": "Player names, puzzle names, brands and piece counts wrap; they never end in \"…\". Only side information such as \"2 h ago\" may be cut or pinned. Two agreed exceptions: a puzzle's second name on its card and the compact bar repeating a header.",
+        "body": "Names of players, puzzles, brands and events, and piece counts, wrap; they never end in an ellipsis.",
         "section": "typography"
       },
       {
-        "name": "The No Kicker Rule",
-        "body": "No small label above a heading. The heading says it.",
+        "name": "The Plain Heading Rule",
+        "body": "Sentence case, no small label above it, no icon beside it.",
         "section": "typography"
       },
       {
-        "name": "The White On White Rule",
-        "body": "A white card on the white page always has the soft shadow. A grey-filled tile needs none. Pick the shadow or a border, not both at full strength.",
+        "name": "The Lift Rule",
+        "body": "A white card lifts softly, always dark blue. Only the picture of a big moment glows with itself, never the card.",
         "section": "elevation"
+      },
+      {
+        "name": "The Icon Rule",
+        "body": "One icon, one meaning. Off: line with soft coral. On: solid red with white inner lines, always with a second sign. Line: only tells something.",
+        "section": "components"
+      },
+      {
+        "name": "The Glass Rule",
+        "body": "Behind a members-only lock are made-up blurred shapes, never real data or readable numbers.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -197,7 +220,7 @@
     ],
     "donts": [
       "**Don't** build a page from equal cards of icon, heading and sentence.",
-      "**Don't** use gradient text, purple gradients, glowing shadows, glass as decoration or floating blobs.",
+      "**Don't** use gradient text, purple gradients, glow outside The Lift Rule, glass as decoration or floating blobs.",
       "**Don't** put 3D props, invented scenes or jigsaw patterns behind the product. Show the real screen.",
       "**Don't** open a page with a wall of text, or explain a control that explains itself.",
       "**Don't** add a colour, font, corner size or shadow that is not in this file.",

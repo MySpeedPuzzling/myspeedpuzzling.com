@@ -11,7 +11,11 @@ users are already used to our design".
    and all picks together on whole screens.
 3. Jan picks and comments. The pick goes into `DESIGN.md` as a rule and into the shared partial or Sass once, **for every page at
    the same time**: a button must never look different on two pages.
-4. That shared change is its own PR with before / after pictures of the most visited pages, and waits for Jan's yes.
+4. That shared change is its own PR, compared with the picked picture on real pages (web, both apps, guest / member /
+   non-member, 320 px, long German). A pick is Jan's yes for what its picture shows; a state no picture shows keeps today's
+   look or is asked about.
+5. Shared parts touch other people's work: tell the other sessions which page or component comes next, before it starts.
+6. After the deploy the changed pages are looked at on production.
 
 What the native shells draw (bars, tabs, search, menus, sheets) is not drawn again in the web.
 

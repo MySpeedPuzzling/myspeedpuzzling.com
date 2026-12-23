@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
+use SpeedPuzzling\Web\Query\GetCollectionLibrarians;
 use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
@@ -17,7 +18,9 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Results\LookedAfterCollection;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\SharedCollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionOrder;
@@ -46,6 +49,7 @@ final class PuzzleLibraryController extends AbstractController
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionsSharedWithViewer $getCollectionsSharedWithViewer,
         readonly private GetCollectionViewers $getCollectionViewers,
+        readonly private GetCollectionLibrarians $getCollectionLibrarians,
     ) {
     }
 
@@ -68,7 +72,7 @@ final class PuzzleLibraryController extends AbstractController
         try {
             $player = $this->getPlayerProfile->byId($playerId);
         } catch (PlayerNotFound) {
-            $this->addFlash('primary', $this->translator->trans('flashes.player_not_found'));
+            $this->addFlash('warning', $this->translator->trans('flashes.player_not_found'));
 
             return $this->redirectToRoute('msp_rating_ladder');
         }
@@ -121,6 +125,15 @@ final class PuzzleLibraryController extends AbstractController
             }
         }
 
+        // The organizations' collections they look after (docs/features/collections/organization-collections.md O23) - chosen for
+        // one of them as well, it is listed once
+        $lookedAfter = $isOwnProfile ? $this->getCollectionLibrarians->lookedAfterBy($player->playerId) : [];
+        $lookedAfterIds = array_map(static fn (LookedAfterCollection $collection): string => $collection->collectionId, $lookedAfter);
+        $sharedWithMe = array_values(array_filter(
+            $sharedWithMe,
+            static fn (SharedCollectionOverview $shared): bool => in_array($shared->collectionId, $lookedAfterIds, true) === false,
+        ));
+
         return $this->render('puzzle_library.html.twig', [
             'lists' => $this->workingLists($player, $isOwnProfile),
             'collections' => $collections,
@@ -128,6 +141,7 @@ final class PuzzleLibraryController extends AbstractController
             'isOwnProfile' => $isOwnProfile,
             'shared_with_counts' => $sharedWithCounts,
             'shared_with_me' => $sharedWithMe,
+            'looked_after' => $lookedAfter,
         ]);
     }
 

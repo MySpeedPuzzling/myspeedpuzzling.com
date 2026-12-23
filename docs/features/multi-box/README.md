@@ -187,3 +187,10 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   missing, for anybody; no picture is accepted either.
 - Not built: cutting the puzzles' pictures out of one photo of the box.
 - Tests: `Controller/PuzzleBoxPictureTest`.
+
+## Checked after the release (2026-12-23)
+
+- **Sandbox**, as a moderator: a box of four by hand with its photo, the prepared card of a 24-day calendar, eleven puzzles of
+  one barcode answered "Separate boxes", a scan of each barcode, the whole box added to a collection.
+- **Query plans** with 2,000 made-up boxes among 49,000 puzzles: a puzzle page's box 0.9 ms, 50 boxes at once 2.8 ms, puzzles
+  always read by their primary key.

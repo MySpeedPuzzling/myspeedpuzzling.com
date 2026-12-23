@@ -41,6 +41,7 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 
 const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
+const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
 const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
@@ -54,6 +55,7 @@ SelectionController.prototype.update = function () {
 const application = Application.start(window.document.documentElement);
 application.register('collection-filter', FilterController);
 application.register('collection-selection', SelectionController);
+application.register('organization-loan', LoanController);
 application.register('puzzle-collection-form', AddFormController);
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -273,6 +275,48 @@ const scenarios = {
         window.history.replaceState(null, '', '/en/collection/1');
 
         return { none, solvedByOwner, notSolvedByOwner, neither, afterReset, linkSolved, linkNotSolved, ownerPage, stranger, junk };
+    },
+
+    // An organization's collection: a stream draws the last row of a card again after a loan or a return
+    async loan() {
+        await mount(CARDS.slice(0, 4));
+        const row = (id, lent, message = null) => `<div id="organization-loan-${id}" data-controller="organization-loan" data-organization-loan-lent-value="${lent}"${message === null ? '' : ` data-organization-loan-message-value="${message}"`}><button data-organization-loan-target="focus" data-of="${id}"></button></div>`;
+        document.querySelectorAll('[data-puzzle-id]').forEach((item) => item.insertAdjacentHTML('beforeend', `<div class="card">${row(item.dataset.puzzleId, item.dataset.lent === '1')}</div>`));
+        document.querySelectorAll('[data-puzzle-id] > span').forEach((name) => name.remove());
+        document.body.insertAdjacentHTML('beforeend', '<div id="organization-collection-status" role="status"></div>');
+        putBox('happy days', ['p1', 'p3']);
+        await settle();
+        const facts = () => ({
+            shown: shown(),
+            count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+            focus: document.activeElement.dataset?.of ?? document.activeElement.value ?? document.activeElement.tagName.toLowerCase(),
+            said: document.getElementById('organization-collection-status').textContent,
+            grey: document.querySelectorAll('.puzzle-lent').length,
+            inTheBox: document.querySelector('[data-box-lent]').hidden ? null : document.querySelector('[data-box-lent-count]').textContent,
+        });
+        const change = async (id, lent, message) => {
+            document.getElementById(`organization-loan-${id}`).outerHTML = row(id, lent, message);
+            await settle();
+        };
+
+        const onLoad = facts();
+        // Lent with the window still closing: focus and the words wait for it
+        document.body.classList.add('modal-open');
+        await change('p1', true, 'Lent.');
+        const windowOpen = facts();
+        document.body.classList.remove('modal-open');
+        document.dispatchEvent(new Event('hidden.bs.modal'));
+        const lent = facts();
+        // A page from Turbo's cache connects again: the message is said once
+        const saidAgain = document.getElementById('organization-loan-p1').hasAttribute('data-organization-loan-message-value');
+        pick('lent', '1');
+        await change('p2', false, 'Back.');
+        const returnedUnderLentOut = facts();
+        await change('p1', false, 'Back too.');
+        await change('p4', false, 'All back.');
+        const noneLeft = facts();
+
+        return { onLoad, windowOpen, lent, saidAgain, returnedUnderLentOut, noneLeft };
     },
 
     // Shift-click over a closed box takes the box, never a puzzle that waits hidden behind a box somewhere else

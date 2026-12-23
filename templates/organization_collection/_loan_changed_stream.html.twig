@@ -1,0 +1,10 @@
+{#
+    A puzzle of an organization's collection was lent, passed on or taken back (organization-collections.md O24): the last row
+    of its card is drawn again, the page keeps its place, search and filters. Refused: the row is drawn as things are now.
+    Variables: puzzle_id, puzzle_name, collection_id, loan (null|ClubLoan), message, type (of the toast)
+#}
+<turbo-stream action="replace" target="organization-loan-{{ puzzle_id }}">
+    <template>{{ include('organization_collection/_card_loan.html.twig', {puzzle_id: puzzle_id, puzzle_name: puzzle_name, collection_id: collection_id, lends: true, loan: loan, asks: false, lent_out: false, message: message}, with_context = false) }}</template>
+</turbo-stream>
+{{ include('_modal_close_stream.html.twig') }}
+{{ include('_toast_stream.html.twig', {message: message, type: type|default('success')}, with_context = false) }}

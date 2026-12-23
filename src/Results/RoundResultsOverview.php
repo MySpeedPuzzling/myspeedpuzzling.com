@@ -65,6 +65,9 @@ readonly final class RoundResultsOverview implements \JsonSerializable
         // The round's own zone (RoundTimezone::resolve()): its day is the one at the venue, whatever device reads it -
         // the JSON's `timezone`
         public null|string $timezone = null,
+        // Extra time after the limit of an online round (docs/features/online-competitions/extra-time.md) - the JSON's
+        // `extraMinutes`, absent while off: the desk offers the "Extra time" mark then, the export its column
+        public null|int $extraMinutes = null,
     ) {
     }
 
@@ -142,6 +145,11 @@ readonly final class RoundResultsOverview implements \JsonSerializable
         // Only on a night of a league - every other answer is unchanged (RoundResultsStateGoldenTest)
         if ($this->isLeagueNight) {
             $json['leagueNight'] = true;
+        }
+
+        // Only for a round with extra time - the same
+        if ($this->extraMinutes !== null) {
+            $json['extraMinutes'] = $this->extraMinutes;
         }
 
         return $json;

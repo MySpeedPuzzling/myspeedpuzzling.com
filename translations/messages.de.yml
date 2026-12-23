@@ -7247,6 +7247,7 @@ official_results:
     no_label: "Die Tischnamen dieser Runde enthalten diesen Tisch nicht."
     line_up_not_team: "Wer gespielt hat, gibt es nur bei einem Paar oder Team."
     line_up_no_result: "Wer gespielt hat, gehört zu einem gespielten Ergebnis - gib zuerst die Zeit oder die gelegten Teile ein."
+    extra_time_no_result: "Die Markierung Nachspielzeit gehört zu einer Zeit oder zu gelegten Teilen - geben Sie zuerst das Ergebnis ein."
   notification:
     published: "Die offiziellen Ergebnisse von %round% bei %competition% sind da – sehen Sie sich Ihr Ergebnis an."
   guard:
@@ -12824,6 +12825,8 @@ online_rounds:
                 page_reloaded: "Seite neu geladen"
                 page_reloaded_gone: "Seite neu geladen – weg für %time%"
                 timeup_pieces: "Teile gemeldet"
+                timeup_stopped: "Bei Zeitablauf gestoppt"
+                timeup_stopped_undone: "Stopp bei Zeitablauf zurückgenommen"
                 detector_changed: "Zielerkennung gestoppt – nur „Fertig“-Button"
                 detector_running: "Zielerkennung aktiv"
             photo:
@@ -26570,3 +26573,10 @@ result_row:
         date: "Datum"
         time: "Zeit"
         actions: "Aktionen"
+
+extra_time:
+  tag: "Nachspielzeit"
+  tag_title: "Hat nach dem Zeitlimit in der Nachspielzeit weitergepuzzelt"
+  export_column: "Nachspielzeit"
+  desk_mark: "In der Nachspielzeit"
+  desk_unmark: "Nicht in der Nachspielzeit"

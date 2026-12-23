@@ -33,12 +33,19 @@ const TABLE = 'table_number';
 const QUALIFIED = 'qualified';
 // A `pick` round's per-puzzle record (competition toolkit A4) - saved with the result as one group (A rule 7)
 const PUZZLES = 'puzzles';
+// In extra time (docs/features/online-competitions/extra-time.md): a mark on a ranked result, only in a round with extra time
+const EXTRA_TIME = 'extra_time';
 const RETRY_SECONDS = [2, 5, 10, 20, 30];
 const RESYNC_EVERY_MS = 60000;
 // Names the publish question lists of those without a result
 const PUBLISH_NAMES = 5;
 const OWN_WRITE_WINDOW_MS = 5000;
 const MAX_CHANGES_PER_REQUEST = 500;
+
+/** A time or pieces placed - what an extra time mark may go with (RoundEntryResult::isRanked()) */
+function rankedResult(result) {
+    return Number.isInteger(result?.seconds) || Number.isInteger(result?.piecesPlaced);
+}
 
 /**
  * The results desk of one round (docs/features/competitions-management/results-desk.md): the ranked table with
@@ -260,7 +267,7 @@ export default class extends Controller {
 
             // An answer or an update that arrives late must not undo a newer result
             if (current !== undefined && current.enteredAt && incoming.enteredAt && Date.parse(incoming.enteredAt) < Date.parse(current.enteredAt)) {
-                merged = { ...incoming, result: current.result, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
+                merged = { ...incoming, result: current.result, inExtraTime: current.inExtraTime === true, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
             }
 
             if (current !== undefined && fromLiveUpdate) {
@@ -310,7 +317,7 @@ export default class extends Controller {
 
             // Keys the overview carries only while they apply - gone = not any more: a missed stopwatch reveal
             // (competition toolkit G3), the round's divisions (shared-puzzles-and-divisions.md D2)
-            for (const key of ['stopwatchRevealMissed', 'divisions', 'leagueNight']) {
+            for (const key of ['stopwatchRevealMissed', 'divisions', 'leagueNight', 'extraMinutes']) {
                 if (!(key in overview)) {
                     delete round[key];
                 }
@@ -341,6 +348,10 @@ export default class extends Controller {
             return entry.missingPieces ?? null;
         }
 
+        if (field === EXTRA_TIME) {
+            return entry.inExtraTime === true;
+        }
+
         return entry.qualified === true;
     }
 
@@ -368,6 +379,8 @@ export default class extends Controller {
             result: this.shown(entry, RESULT),
             tableNumber: this.shown(entry, TABLE),
             qualified: this.shown(entry, QUALIFIED),
+            // The ranking puts it after the others of its kind (official_results_ranking.js)
+            inExtraTime: this.shown(entry, EXTRA_TIME) === true,
         })));
     }
 
@@ -419,7 +432,7 @@ export default class extends Controller {
             case 'qualified':
                 return entry.qualified === true;
             case 'not_saved':
-                return [RESULT, TABLE, QUALIFIED, PUZZLES].some((field) => this.pending.get(entry.ref, field) !== null);
+                return [RESULT, TABLE, QUALIFIED, PUZZLES, EXTRA_TIME].some((field) => this.pending.get(entry.ref, field) !== null);
             default:
                 return true;
         }
@@ -571,13 +584,14 @@ export default class extends Controller {
         // "Entered" is a column from 992 px - below it, it stands under the result (real events L1)
         const entered = this.enteredHtml(this.entries.get(entry.ref));
         cells.push(`<td class="is-result">
-            <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}</span></button>
+            <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}${this.extraTimeHtml(entry)}</span></button>
             ${this.leagueSavedHtml(entry)}
             ${this.recordHtml(entry)}
             ${this.lineUpRowHtml(entry)}
             ${this.cellState(entry, RESULT)}
             ${this.pickFormat() !== null ? this.cellState(entry, PUZZLES) : ''}
             ${this.pending.get(entry.ref, MISSING_PIECES) !== null ? this.cellState(entry, MISSING_PIECES) : ''}
+            ${this.pending.get(entry.ref, EXTRA_TIME) !== null ? this.cellState(entry, EXTRA_TIME) : ''}
             ${entered !== '' ? `<div class="results-desk-entered">${entered}</div>` : ''}
         </td>`);
         cells.push(`<td class="is-entered">${entered}</td>`);
@@ -620,6 +634,7 @@ export default class extends Controller {
     rowMenuHtml(entry, usesTables, name) {
         const items = [
             this.serverValue(this.entries.get(entry.ref) ?? entry, RESULT) !== null ? `<button type="button" class="mng-menu-item" data-action="results-desk#editResult" data-ref="${escapeHtml(entry.ref)}" data-results-desk-correct><i class="bi bi-pencil" aria-hidden="true"></i>${escapeHtml(this.t('correct_result'))}</button>` : '',
+            this.extraTimeMenuHtml(entry),
             usesTables && !this.showsTables() ? `<button type="button" class="mng-menu-item" data-action="results-desk#giveTable" data-ref="${escapeHtml(entry.ref)}"><i class="bi bi-123" aria-hidden="true"></i>${escapeHtml(this.t('give_table'))}</button>` : '',
             this.takeOutHtml(entry),
         ].filter((item) => item !== '');
@@ -899,6 +914,10 @@ export default class extends Controller {
 
         if (field === LINE_UP) {
             return this.lineUpText(value);
+        }
+
+        if (field === EXTRA_TIME) {
+            return value ? this.t('extra_time_mark') : this.t('extra_time_unmark');
         }
 
         return value ? this.t('qualified_yes') : this.t('qualified_no');
@@ -2303,6 +2322,46 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * The "Extra time" words after a ranked result marked so (extra-time.md) - shown values, so an unsent switch shows
+     */
+    extraTimeHtml(entry) {
+        const result = this.shown(entry, RESULT);
+
+        return this.shown(entry, EXTRA_TIME) === true && rankedResult(result)
+            ? `<span class="results-desk-result-dot"> · </span><span class="results-desk-extra-time" data-extra-time title="${escapeHtml(this.t('extra_time_title'))}">${escapeHtml(this.t('extra_time_tag'))}</span>`
+            : '';
+    }
+
+    /**
+     * The row menu's switch of the mark - only in a round with extra time and for a time or pieces placed: the online
+     * confirmation sets it, a host corrects it here (extra-time.md "The desk")
+     */
+    extraTimeMenuHtml(entry) {
+        if (!Number.isInteger(this.round.extraMinutes) || !rankedResult(this.shown(entry, RESULT))) {
+            return '';
+        }
+
+        const marked = this.shown(entry, EXTRA_TIME) === true;
+
+        return `<button type="button" class="mng-menu-item" data-action="results-desk#toggleExtraTime" data-ref="${escapeHtml(entry.ref)}" data-results-desk-extra-time="${marked ? 'on' : 'off'}"><i class="bi bi-stopwatch" aria-hidden="true"></i>${escapeHtml(this.t(marked ? 'extra_time_unmark' : 'extra_time_mark'))}</button>`;
+    }
+
+    toggleExtraTime(event) {
+        const ref = event.currentTarget.dataset.ref;
+        const entry = this.entries.get(ref);
+
+        if (entry === undefined) {
+            return;
+        }
+
+        // `from` = the mark the menu showed
+        const marked = this.shown(entry, EXTRA_TIME) === true;
+        this.pending.set(ref, EXTRA_TIME, !marked, marked);
+        this.render();
+        this.flush();
+    }
+
     toggleQualified(event) {
         const ref = event.currentTarget.dataset.ref;
         const entry = this.entries.get(ref);
@@ -2408,7 +2467,7 @@ export default class extends Controller {
 
         if (answer.kind === 'ok') {
             this.entries.delete(ref);
-            [RESULT, TABLE, QUALIFIED, PUZZLES].forEach((field) => this.pending.discard(ref, field));
+            [RESULT, TABLE, QUALIFIED, PUZZLES, EXTRA_TIME].forEach((field) => this.pending.discard(ref, field));
             this.generation++;
             this.updateRound(answer.data.round);
             this.render();

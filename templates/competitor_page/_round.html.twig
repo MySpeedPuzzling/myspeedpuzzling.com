@@ -101,6 +101,7 @@
                 {%- if entry.qualified %} <span class="badge rounded-pill official-qualified-badge" data-competitor-qualified>{{ 'official_results.qualified'|trans }}</span>{% endif -%}{% if entry.division is not null %} <span class="badge rounded-pill text-bg-light border fw-normal" data-competitor-division="{{ entry.division.id }}">{{ 'round_results.division.place'|trans({'%division%': entry.division.name, '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}) }}</span>{% endif -%}
             </div>
             <div class="small {{ state == 'official' ? 'text-success' : 'text-muted' }}">{{ ('competitor_page.result.' ~ state)|trans }}</div>
+            {% if entry.result.inExtraTime %}<div class="small text-muted" data-competitor-extra-time title="{{ 'extra_time.tag_title'|trans }}">{{ 'extra_time.tag'|trans }}</div>{% endif %}
             {% if entry.puzzleChips is not empty %}
                 <ol class="official-entry-puzzle-list mt-1" data-competitor-chips>
                     {% for chip in entry.puzzleChips %}

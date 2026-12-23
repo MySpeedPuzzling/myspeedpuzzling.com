@@ -7248,6 +7248,7 @@ official_results:
     no_label: "Los nombres de las mesas de esta ronda no incluyen esa mesa."
     line_up_not_team: "Quién jugó solo se indica en una pareja o un equipo."
     line_up_no_result: "Quién jugó va con un resultado jugado: introduce primero el tiempo o las piezas."
+    extra_time_no_result: "La marca de tiempo extra va con un tiempo o con las piezas colocadas: introduce primero el resultado."
   notification:
     published: "Ya están los resultados oficiales de %round% en %competition%: mira tu resultado."
   guard:
@@ -12824,6 +12825,8 @@ online_rounds:
                 page_reloaded: "Página recargada"
                 page_reloaded_gone: "Página recargada: ausente %time%"
                 timeup_pieces: "Indicó sus piezas"
+                timeup_stopped: "Paró al acabar el tiempo"
+                timeup_stopped_undone: "Deshizo la parada al acabar el tiempo"
                 detector_changed: "La detección del final se detuvo: solo el botón «Terminado»"
                 detector_running: "Detección del final activa"
             photo:
@@ -26573,3 +26576,10 @@ result_row:
         date: "Fecha"
         time: "Tiempo"
         actions: "Acciones"
+
+extra_time:
+  tag: "Tiempo extra"
+  tag_title: "Siguió montando en el tiempo extra después del límite"
+  export_column: "Tiempo extra"
+  desk_mark: "En tiempo extra"
+  desk_unmark: "No en tiempo extra"

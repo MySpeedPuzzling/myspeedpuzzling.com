@@ -9,7 +9,7 @@ manager looks after ONE league without being one of them. No managers = everythi
 | | Home's organisers | League manager |
 |---|---|---|
 | Rules, name, description, weeks, divisions, teams, puzzles and the plan, publishing the league | yes | yes |
-| Enter, publish and take back the results of the league's nights | yes | yes, of nights at the home's own events; an online night only once it is over and its hosts decided every result |
+| Enter, publish and take back the results of the league's nights | yes | yes, of nights at the home's own events; an online night only once it is over and its hosts decided every result (its clock never ran: once its day is over) |
 | Add an entry to a night: somebody of the league's other nights, or a new name typed in | yes | yes, like a referee (part of entering results, kept on purpose) |
 | Confirm or refuse a competitor's time proposal on a night | yes | yes, like a referee (kept on purpose) |
 | Take a night out of the league: one by one, with its week or its division, or by adding the first division | yes | no (only a night they could put back: of an event they edit) |

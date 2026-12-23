@@ -599,13 +599,13 @@ final class LeagueManagersTest extends WebTestCase
     /**
      * A place and a division are named by people: read as they wrote them on every page, in every question and message
      */
-    public function testANightIsNamedWithoutEscapingItTwice(): void
+    public function testANightsNameIsEscapedExactlyOnce(): void
     {
         $this->addTheManager();
         $roundId = LeagueFixture::round('a', 'competitive', 5);
-        $this->database->executeStatement("UPDATE league_week_round SET place = 'Murphy''s & Co' WHERE round_id = :id", ['id' => $roundId]);
+        $this->database->executeStatement("UPDATE league_week_round SET place = 'Murphy''s & <b>Co</b>' WHERE round_id = :id", ['id' => $roundId]);
         $this->database->executeStatement("UPDATE league_division SET name = 'Fast & ''Furious''' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]);
-        $name = "Murphy's & Co, Fast & 'Furious', ";
+        $name = "Murphy's & <b>Co</b>, Fast & 'Furious', ";
 
         foreach ([self::OWNER, self::MANAGER] as $playerId) {
             TestingLogin::asPlayer($this->browser, $playerId);
@@ -613,8 +613,9 @@ final class LeagueManagersTest extends WebTestCase
             foreach (['', '/weeks'] as $path) {
                 $page = $this->browser->request('GET', self::MANAGE . $path);
                 $html = (string) $this->browser->getResponse()->getContent();
-                self::assertStringContainsString('Murphy&#039;s &amp; Co', $html);
-                self::assertDoesNotMatchRegularExpression('/&amp;(amp|#0*39|quot);/', $html, $path);
+                self::assertStringContainsString('Murphy&#039;s &amp; &lt;b&gt;Co', $html);
+                self::assertStringNotContainsString('<b>Co', $html, $path);
+                self::assertDoesNotMatchRegularExpression('/&amp;(amp|lt|#0*39|quot);/', $html, $path);
                 $night = $page->filter(($path === '' ? '#night-' : '[data-league-week-round="') . $roundId . ($path === '' ? '' : '"]'));
                 self::assertStringContainsString($name, $night->html() === '' ? '' : $night->text());
 
@@ -631,6 +632,7 @@ final class LeagueManagersTest extends WebTestCase
         foreach (['1' => 'Published: ', '0' => 'Not public any more: '] as $publish => $said) {
             $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => (string) $publish]);
             self::assertStringContainsString($said . $name, $this->browser->followRedirect()->filter('.alert-success')->text());
+            self::assertStringNotContainsString('<b>Co', (string) $this->browser->getResponse()->getContent());
 
             if ($publish === 1) {
                 self::assertStringStartsWith($name, (string) $this->browser->getCrawler()->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="unpublish"]')->attr('data-mng-confirm-text'));

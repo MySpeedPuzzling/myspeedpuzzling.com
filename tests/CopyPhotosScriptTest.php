@@ -25,7 +25,7 @@ final class CopyPhotosScriptTest extends TestCase
         self::assertSame(['multiple' => true, 'required' => false, 'wrapper' => true], $many['enhanced']);
 
         // Four photos there, five files picked, one of them no photo: the first two photos go up, each as a tile with
-        // a progress ring, "Add photo" is gone, and what was left out is said
+        // a bar, "Add photo" is gone, and what was left out is said
         $upload = static fn (string $name): array => ['name' => $name, 'startUrl' => '/en/photo-upload', 'csrf' => 'start-csrf', 'field' => 'copy_photo'];
         self::assertSame([$upload('a.jpg'), $upload('b.jpg')], $many['uploads']);
         self::assertSame(2, $many['tiles']);
@@ -39,7 +39,7 @@ final class CopyPhotosScriptTest extends TestCase
     {
         ['attachAndSwap' => $swap, 'closeAndReopen' => $reopen] = $this->scenarios(['attachAndSwap', 'closeAndReopen']);
 
-        self::assertSame('40', $swap['progress'], 'The ring follows the upload');
+        self::assertSame('40', $swap['progress'], 'The bar follows the upload');
 
         // Both finished: ONE attach on its way, with the first token - the second waits for its answer
         self::assertSame(1, self::at($swap, 'first', 'calls'));

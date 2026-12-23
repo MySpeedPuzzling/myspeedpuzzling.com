@@ -4,7 +4,7 @@
 // I-native-menu-and-motion.md §3.3, Jan 2026-12-11: the apps follow the system's setting, inside the pages too).
 // Delays are kept on purpose: some mean "show this only if it takes long". Busy indicators keep turning - they are the
 // only sign that something is still happening. Scripts ask assets/reduced_motion.js.
-$reduced-motion-keeps-moving: '.spinner-border, .spinner-grow, .copy-photo-progress.is-indeterminate svg, .sheet-status-saving .bi, .sheet-marker-saving .bi';
+$reduced-motion-keeps-moving: '.spinner-border, .spinner-grow, .copy-photo-progress .progress-line--moving .progress-line__fill, .sheet-status-saving .bi, .sheet-marker-saving .bi';
 
 @media (prefers-reduced-motion: reduce) {
     html {

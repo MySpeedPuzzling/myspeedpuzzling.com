@@ -18,4 +18,13 @@ readonly final class BadgeProgress
         public BadgeProgressUnit $unit = BadgeProgressUnit::Count,
     ) {
     }
+
+    /**
+     * The number a page shows: a goal that is reached but not counted yet says "5 / 5", never "11 / 5". A time is
+     * shown as it is - it counts downwards.
+     */
+    public function shownValue(): int
+    {
+        return $this->unit === BadgeProgressUnit::Count ? min($this->currentValue, $this->targetValue) : $this->currentValue;
+    }
 }

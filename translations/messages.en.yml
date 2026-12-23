@@ -15089,6 +15089,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% of %total%"
     flow:
         imports: "Imports"
         steps_label: "The steps of this import"
@@ -15232,7 +15233,7 @@ data_import:
         no_photo: "Imported results have no photo. You can add one to any result afterwards."
     group:
         title: "Going through your rows"
-        line: "Going through your rows… %done% of %total%"
+        line: "Going through your rows…"
         finishing: "Finishing…"
         then_added: "When all rows are gone through, the ones that took your answer are added - this page then shows how far the adding is."
         one_by_one: "Possible duplicates: %number%. They are answered one by one, with the result that is there already shown beside each."
@@ -15492,7 +15493,7 @@ data_import:
         title_done: "Added to your profile"
         title_kept: "Kept just for you"
         title_keeping: "Keeping them just for you"
-        line: "Adding… %done% of %total%"
+        line: "Adding…"
         finishing: "Finishing…"
         leave: "You can leave this page - the work goes on in the background."
         told: "We tell you in your notifications, and by e-mail, when it is done."
@@ -15565,7 +15566,7 @@ data_import:
         row: "Undo"
         running: "Undoing"
         done: "Undone"
-        line: "Undoing… %done% of %total%"
+        line: "Undoing…"
         finishing: "Finishing…"
         confirm:
             title_rows: "Undo this row?"
@@ -16146,7 +16147,7 @@ data_import:
         file_help: "An Excel file (.xlsx) or a CSV or TSV file, at most %megabytes% MB."
         submit: "Upload"
         kept_note: "We keep the file for %days% days, then it is removed. Until you add something from it you can discard an import; afterwards you can undo what it added."
-        uploading: "Uploading… %percent% %"
+        uploading: "Uploading…"
         checking: "Checking the file…"
         arrived: "The file arrived, but it could not be checked yet."
         arrived_link: "Open the import to finish it"

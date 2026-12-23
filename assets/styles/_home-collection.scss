@@ -369,7 +369,7 @@
         }
     }
 
-    // A running upload: its preview under a progress ring
+    // A running upload: its preview under a bar
     .copy-photo-pending {
         .copy-photo-preview {
             position: absolute;
@@ -386,40 +386,29 @@
         }
     }
 
+    // Over the photo, on white: the bar and its number stay readable on any picture
     .copy-photo-progress {
         position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        right: .375rem;
+        bottom: .375rem;
+        left: .375rem;
+        padding: .375rem;
+        border-radius: .5rem;
+        background: $white;
+    }
 
-        svg {
-            width: 2.75rem;
-            height: 2.75rem;
-            transform: rotate(-90deg);
-        }
+    .copy-photo-percent {
+        display: block;
+        margin-bottom: .25rem;
+        color: $gray-900;
+        font-size: .75rem;
+        font-weight: 500;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
 
-        circle {
-            fill: none;
-            stroke-width: 3.5;
-        }
-
-        .copy-photo-progress-track {
-            stroke: rgba(255, 255, 255, 0.7);
-        }
-
-        .copy-photo-progress-bar {
-            stroke: var(--#{$prefix}primary);
-            stroke-linecap: round;
-            transition: stroke-dashoffset 0.2s linear;
-        }
-
-        &.is-indeterminate svg {
-            animation: copy-photo-spin 1s linear infinite;
-        }
-
-        &.is-indeterminate .copy-photo-progress-bar {
-            stroke-dashoffset: 70;
+        &:empty {
+            display: none;
         }
     }
 
@@ -457,18 +446,6 @@
 
     [hidden] {
         display: none !important;
-    }
-}
-
-@keyframes copy-photo-spin {
-    to {
-        transform: rotate(270deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .copy-photos .copy-photo-progress.is-indeterminate svg {
-        animation: none;
     }
 }
 

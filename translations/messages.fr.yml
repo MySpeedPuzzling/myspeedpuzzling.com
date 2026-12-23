@@ -14837,6 +14837,7 @@ my_fields:
 
 # Data import: upload and the imports pages (docs/features/data-import/upload.md)
 data_import:
+    done_of_total: "%done% sur %total%"
     flow:
         imports: "Imports"
         steps_label: "Les étapes de cet import"
@@ -14980,7 +14981,7 @@ data_import:
         no_photo: "Les résultats importés n'ont pas de photo. Vous pouvez en ajouter une à n'importe quel résultat ensuite."
     group:
         title: "Nous parcourons vos lignes"
-        line: "Nous parcourons vos lignes… %done% sur %total%"
+        line: "Nous parcourons vos lignes…"
         finishing: "Finalisation…"
         then_added: "Quand toutes les lignes auront été parcourues, celles auxquelles votre réponse s'applique seront ajoutées - cette page montrera alors où en est l'ajout."
         one_by_one: "Doublons possibles : %number%. On y répond un par un, avec le résultat déjà présent affiché à côté de chacun."
@@ -15240,7 +15241,7 @@ data_import:
         title_done: "Ajouté à votre profil"
         title_kept: "Gardé rien que pour vous"
         title_keeping: "Nous les gardons rien que pour vous"
-        line: "Ajout… %done% sur %total%"
+        line: "Ajout…"
         finishing: "Finalisation…"
         leave: "Vous pouvez quitter cette page - le travail continue en arrière-plan."
         told: "Nous vous prévenons dans vos notifications et par e-mail quand c'est terminé."
@@ -15313,7 +15314,7 @@ data_import:
         row: "Annuler"
         running: "Annulation en cours"
         done: "Annulé"
-        line: "Annulation… %done% sur %total%"
+        line: "Annulation…"
         finishing: "Finalisation…"
         confirm:
             title_rows: "Annuler cette ligne ?"
@@ -15894,7 +15895,7 @@ data_import:
         file_help: "Un fichier Excel (.xlsx) ou un fichier CSV ou TSV, de %megabytes% Mo au maximum."
         submit: "Envoyer"
         kept_note: "Nous conservons le fichier %days% jours, puis il est supprimé. Tant que vous n'avez rien ajouté, vous pouvez abandonner un import ; ensuite vous pouvez annuler ce qu'il a ajouté."
-        uploading: "Envoi… %percent% %"
+        uploading: "Envoi…"
         checking: "Vérification du fichier…"
         arrived: "Le fichier est arrivé, mais il n'a pas encore pu être vérifié."
         arrived_link: "Ouvrir l'import pour le terminer"

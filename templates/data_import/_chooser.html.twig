@@ -31,9 +31,7 @@
         {% endif %}
     </div>
     {% if flow is not null %}
-        <div class="progress mb-2" style="height: 6px;" aria-hidden="true">
-            <div class="progress-bar" style="width: {{ (min(done, portion) * 100 / portion)|round(0, 'floor') }}%;"></div>
-        </div>
+        {{ include('_progress.html.twig', {percent: done * 100 / portion, you: true, class: 'mb-3'}, with_context = false) }}
     {% endif %}
 
     {% if ask_other_pieces is not null %}

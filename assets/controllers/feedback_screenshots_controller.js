@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressedOrOriginal } from '../image_compression.js';
 import { PhotoUpload, photoType } from '../photo_upload.js';
+import { progressLine } from '../progress_line.js';
 
 // PhotoUploadLimits::MIME_TYPES - never an SVG, a PDF or anything else that only calls itself a picture
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
@@ -154,10 +155,7 @@ export default class extends Controller {
         image.height = 80;
         image.className = 'd-block object-fit-cover';
 
-        const progress = document.createElement('div');
-        progress.className = 'feedback-screenshot-progress position-absolute bottom-0 start-0 bg-primary';
-        progress.style.height = '3px';
-        progress.style.width = '0';
+        const progress = progressLine('progress-line--photo');
 
         const remove = document.createElement('button');
         remove.type = 'button';
@@ -165,7 +163,7 @@ export default class extends Controller {
         remove.setAttribute('aria-label', this.textsValue.remove || '');
         remove.setAttribute('data-action', 'feedback-screenshots#remove');
 
-        item.append(image, progress, remove);
+        item.append(image, progress.element, remove);
         this.listTarget.append(item);
 
         const entry = { file: null, url: '', upload: null, item, progress };
@@ -227,7 +225,7 @@ export default class extends Controller {
     uploadChanged(entry) {
         const upload = entry.upload;
 
-        entry.progress.style.width = upload.state === 'done' ? '100%' : `${upload.percent}%`;
+        entry.progress.fill.style.width = upload.state === 'done' ? '100%' : `${upload.percent}%`;
 
         if (upload.state === 'done' && !entry.item.querySelector('input[type="hidden"]')) {
             const token = document.createElement('input');
@@ -235,7 +233,7 @@ export default class extends Controller {
             token.name = 'photo_stash[screenshots][]';
             token.value = upload.token;
             entry.item.append(token);
-            entry.progress.remove();
+            entry.progress.element.remove();
         }
 
         this.renderStatus();

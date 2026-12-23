@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\AccountDeletionRequestRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -32,6 +33,8 @@ use Symfony\Component\Security\Http\Event\LogoutEvent;
  */
 final class ConfirmAccountDeletionControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     public function testOpeningTheLinkShowsTheLastChancePageAndDeletesNothing(): void
     {
         $browser = self::createClient();
@@ -263,7 +266,7 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/delete-account/' . $token, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('expired', $crawler->filter('main')->text());
+        self::assertSaysOneThing($crawler, 'account-deletion-link-dead', 'This deletion link has expired', '/en/settings/delete-account');
         self::assertStringContainsString('Nothing has been deleted', $crawler->filter('main')->text());
         self::assertCount(0, $crawler->filter('form input[name="confirm"]'), 'No delete button on a dead link');
 
@@ -284,7 +287,7 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
             $crawler = $browser->request('GET', '/delete-account/' . $bad, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
             self::assertResponseIsSuccessful();
-            self::assertStringContainsString('does not work', $crawler->filter('main')->text());
+            self::assertSaysOneThing($crawler, 'account-deletion-link-dead', 'This deletion link does not work', '/en/settings/delete-account');
         }
 
         self::assertNotNull($this->reloadAccount($browser, $userAccount));
@@ -302,6 +305,7 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/delete-account/' . $token, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('does not work', $crawler->filter('main')->text());
+        self::assertStringNotContainsString('exactly as it was', $crawler->filter('main')->text(), 'This account is gone');
     }
 
     public function testTheGoodbyePageIsOpenToAnyone(): void
@@ -311,7 +315,7 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/account-deleted', server: ['HTTP_ACCEPT_LANGUAGE' => 'cs']);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Váš účet byl smazán', $crawler->filter('main')->text());
+        self::assertSaysOneThing($crawler, 'account-deleted', 'Váš účet byl smazán', '/cs');
         self::assertSame([], $browser->getResponse()->headers->getCookies());
     }
 

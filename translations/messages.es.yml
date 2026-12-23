@@ -7603,17 +7603,17 @@ guides:
   "verify_email":
     "success":
       "headline": "Dirección de correo electrónico confirmada"
-      "message": "Gracias: tu dirección de correo electrónico está confirmada."
+      "message": "Gracias, es todo lo que necesitábamos."
     "expired":
       "headline": "Este enlace ha caducado"
-      "message": "Los enlaces de confirmación son válidos durante 24 horas. Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Inicia sesión y envíate uno nuevo desde los ajustes."
+      "note": "Los enlaces de confirmación funcionan durante 24 horas."
     "invalid":
       "headline": "Este enlace no funciona"
-      "message": "Puede que ya se haya usado, o que la dirección de la cuenta haya cambiado desde que se envió. Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Puede que ya se haya usado o que la dirección de la cuenta haya cambiado. Inicia sesión y envíate uno nuevo desde los ajustes."
     "failed":
       "headline": "Algo ha salido mal"
       "message": "No hemos podido confirmar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
-    "to_profile": "Ir a mi perfil"
     "resend_sent": "Correo de confirmación enviado. Revisa tu bandeja de entrada y también la carpeta de spam."
     "resend_too_many": "Acabamos de enviarte uno. Espera unos minutos antes de pedir otro."
     "resend_failed": "No hemos podido enviar el correo de confirmación. Inténtalo de nuevo en un momento."
@@ -7633,10 +7633,11 @@ guides:
     "done": "Tu nueva contraseña está guardada y ya has iniciado sesión."
     "expired":
       "headline": "Este enlace de restablecimiento ha caducado"
-      "message": "Los enlaces de restablecimiento son válidos durante una hora. Solicita uno nuevo y úsalo enseguida."
+      "message": "Solicita uno nuevo y úsalo enseguida."
+      "note": "Los enlaces de restablecimiento funcionan durante una hora."
     "invalid":
       "headline": "Este enlace de restablecimiento no funciona"
-      "message": "Puede que ya se haya usado, o que un enlace de restablecimiento más nuevo lo haya sustituido. Solicita uno nuevo aquí abajo."
+      "message": "Puede que ya se haya usado o que un enlace más reciente lo haya sustituido."
     "just_get_in": "¿Solo quieres entrar?"
     "get_link_instead": "Pide un código de acceso"
     "submitting": "Guardando…"
@@ -7851,28 +7852,27 @@ account_deletion:
         switch_stay: "No eliminar nada, seguir con la sesión de %current%"
         switch_notice: "Solo se eliminará la cuenta %target%. Seguirás con la sesión de %current%."
     dead_link:
-        nothing_deleted: "No se ha eliminado nada: tu cuenta está exactamente igual que antes."
         to_settings: "Solicitar un enlace nuevo"
     expired:
         headline: "Este enlace de eliminación ha caducado"
-        message: "Los enlaces de eliminación son válidos durante una hora. Si aún quieres eliminar tu cuenta, pide un enlace nuevo y úsalo enseguida."
+        message: "No se ha eliminado nada: tu cuenta está exactamente igual que antes."
+        note: "Los enlaces de eliminación funcionan durante una hora."
     invalid:
         headline: "Este enlace de eliminación no funciona"
-        message: "Puede que ya se haya usado o que un enlace más reciente lo haya sustituido. Si aún quieres eliminar tu cuenta, pide un enlace nuevo."
+        message: "Puede que ya se haya usado o que un enlace más reciente lo haya sustituido."
+        note: "Ahora mismo no se ha eliminado nada."
     failed:
         headline: "No hemos podido eliminar tu cuenta"
-        message: "Algo ha fallado por nuestra parte y no se ha eliminado nada. Inténtalo de nuevo en un momento y, si sigue fallando, contacta con nosotros."
+        message: "Algo ha fallado por nuestra parte. No se ha eliminado nada."
+        note: "Inténtalo de nuevo en un momento. Si sigue fallando, contacta con nosotros."
     deleted:
         title: "Cuenta eliminada"
         headline: "Tu cuenta ha sido eliminada"
         done: "Ya está: tu cuenta y todos tus datos han desaparecido para siempre."
-        farewell: "Nos da pena que te vayas, y gracias por el tiempo que has pasado en MySpeedPuzzling. Esperamos que lo hayas disfrutado."
-        come_back: "Si algún día vuelves a tener ganas de registrar tus tiempos, siempre serás bienvenido: solo tienes que crear una cuenta nueva. ¡Feliz puzle!"
-        to_homepage: "Volver a la página de inicio"
+        come_back: "Gracias por el tiempo que has pasado en MySpeedPuzzling. Siempre serás bienvenido de nuevo: solo tienes que crear una cuenta nueva."
         other_headline: "La cuenta se ha eliminado"
         other_done: "La cuenta %target% (%player%) y todos sus datos se han eliminado para siempre."
         other_still_signed_in: "Sigues con la sesión iniciada como %current%."
-        other_to_profile: "Volver a mi perfil"
 
 wjpf:
     connect:
@@ -26535,6 +26535,7 @@ puzzle_toggles:
 one_thing:
     to_site: "Ir a MySpeedPuzzling"
     to_home: "Ir al inicio"
+    to_my_profile: "Ir a mi perfil"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

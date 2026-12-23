@@ -638,7 +638,7 @@ Where: `/login` and `/register`, above the provider buttons:
 | `templates/sign_in_link_sent.html.twig` (**new**) | §4.4. |
 | `templates/request_password_reset.html.twig` | §4.5. |
 | `templates/password_reset_sent.html.twig` (**new**) | §4.5 sent state. |
-| `templates/password_reset.html.twig`, `password_reset_dead_token.html.twig`, `set_password_after_sign_in_link.html.twig` | no card, toggle, hidden username field, back link. |
+| `templates/password_reset.html.twig`, `password_reset_dead_token.html.twig`, `set_password_after_sign_in_link.html.twig` | no card, toggle, hidden username field, back link. Since 2026-12-23 the dead token page says one thing (`_one_thing.html.twig`), with a quiet "Sign in" instead of the back link. |
 | `templates/social_register_confirm.html.twig`, `_social_register_relay.html.twig` | §4.7. |
 | `templates/_social_login_buttons.html.twig` | Divider moves *below* the buttons ("or" after social); hint line (login only, param); in-app notice include; last-used hooks. |
 | `templates/_login_failure_helper.html.twig` | Shorter copy, link instead of `form=` submit. |

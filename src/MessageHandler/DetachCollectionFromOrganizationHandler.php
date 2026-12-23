@@ -64,10 +64,7 @@ readonly final class DetachCollectionFromOrganizationHandler
         $holderId = $collection->player->id->toString();
 
         // One of these returned or passed on at this very moment: the lists below are read once that is done
-        $this->clubLoanLock->lockLoans(array_map($this->lentPuzzleRepository->get(...), [
-            ...$this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId, $holderId),
-            ...$this->getOrganizationCollectionLoans->endingOnDetach($collectionId, $organizationId, $holderId),
-        ]));
+        $this->clubLoanLock->lockPuzzles($organizationId, $this->getOrganizationCollectionLoans->puzzlesLentFrom($collectionId, $organizationId));
 
         if ($this->getOrganizationCollectionLoans->blockingDetach($collectionId, $organizationId, $holderId) > 0) {
             throw OrganizationCollectionNotPossible::loansCanNotGoBack();

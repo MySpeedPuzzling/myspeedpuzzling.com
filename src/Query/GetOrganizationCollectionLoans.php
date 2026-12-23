@@ -73,6 +73,28 @@ SQL, ['collectionId' => $collectionId, 'holderId' => $holderId, 'organizationId'
     }
 
     /**
+     * The puzzles lent out now from this collection, or in it - what taking the collection out locks before it reads
+     * which loans leave with it (ClubLoanLock).
+     *
+     * @return list<string>
+     */
+    public function puzzlesLentFrom(string $collectionId, string $organizationId): array
+    {
+        /** @var list<string> $puzzleIds */
+        $puzzleIds = $this->database->executeQuery(<<<SQL
+SELECT lp.puzzle_id
+FROM lent_puzzle lp
+WHERE lp.organization_id = :organizationId
+    AND (
+        lp.collection_id = :collectionId
+        OR EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = lp.puzzle_id)
+    )
+SQL, ['collectionId' => $collectionId, 'organizationId' => $organizationId])->fetchFirstColumn();
+
+        return $puzzleIds;
+    }
+
+    /**
      * The club's open loans that go back to the holder when the collection is detached: those lent from it - also of a
      * puzzle taken off it since - and, where the loan does not say, of a puzzle in this collection and in no other
      * collection of the organization. Not those the holder has at home themselves

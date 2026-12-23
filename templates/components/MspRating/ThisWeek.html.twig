@@ -1,6 +1,6 @@
 {#
     "This week on the ladder" (MspRating\ThisWeek, docs/features/msp-rating-history.md): up to three tiles, each a
-    person with what happened; a tap opens their rating card (players_card_controller.js on the page wrapper),
+    person with what happened; a tap opens their rating card (player_card()),
     Ctrl/Cmd-click and no JavaScript go to the profile.
 #}
 {% set tiles = this.tiles %}
@@ -14,9 +14,7 @@
                     <li class="msp-this-week-tile msp-this-week-{{ tile.kind }}">
                         <span class="msp-this-week-kind">{{ ('msp_rating.this_week.' ~ tile.kind)|trans }}</span>
                         <a class="msp-this-week-person"
-                           href="{{ path('player_profile', {playerId: tile.playerId, return: app.request.uri, return_title: 'puzzle_intelligence.elo.title'|trans}) }}"
-                           data-action="players-card#open"
-                           data-players-card-url-param="{{ path('msp_rating_card', {playerId: tile.playerId}) }}">
+                           href="{{ path('player_profile', {playerId: tile.playerId, return: app.request.uri, return_title: 'puzzle_intelligence.elo.title'|trans}) }}"{{ player_card(tile.playerId, hidden: false, rating: true) }}>
                             {{ include('_player_avatar.html.twig', {
                                 player_id: tile.playerId,
                                 name: name,

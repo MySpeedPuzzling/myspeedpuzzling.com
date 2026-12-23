@@ -208,6 +208,14 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
 - **Web**: × on top, the star among the buttons. **Apps**: the star on top, no visible × - the sheet closes by a swipe down, a tap
   beside it or the system Back; a close button stays for screen readers. The swipe works on every phone-size sheet
   (`players_card_controller.js`), only while the card is scrolled to its top.
+- **What opens it**: `<a href="…profile…"{{ player_card(id, hidden: …) }}>` - the Twig function prints `data-player-card` with the
+  card's address and is the only place that does (`PlayerCardTwigExtensionTest`); `rating: true` = the MSP Rating card, for somebody
+  on the ladder. `hidden` has no default: a list says whether the viewer may know this player, and for a hidden one or somebody
+  without an account nothing is printed. `players_card_controller.js` sits once on `<body>` and listens for the whole page, so rows
+  drawn again by a Live Component need nothing. The link stays the profile's: a new-tab click, no JavaScript, and a link inside a
+  modal, a menu, the search or the card itself go there. No `data-action` on a name - it would switch the apps' hold menu off.
+- **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,
+  the page kept for Back is stored without it (`native_page_cache.js`), and "Open" in the hold menu visits the profile.
 - `GetPlayerCard::byPlayerId()` also serves the partner-request e-mail (best times), without a viewer.
 
 ## Performance budgets

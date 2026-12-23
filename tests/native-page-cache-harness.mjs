@@ -316,6 +316,7 @@ async function run(input) {
             out.flash = w.document.querySelector('.alert-dismissible') !== null;
             out.toasts = w.document.querySelectorAll('#toast-container > *').length;
             out.faqAnswerOpen = w.document.querySelector('#answer').classList.contains('show');
+            out.playerCard = w.document.querySelectorAll('.players-card-layer').length;
             out.announcers = [
                 w.document.querySelectorAll('[data-controller~="leaderboard-window"]').length,
                 w.document.querySelectorAll('#leaderboard-window-live').length,

@@ -37,11 +37,11 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.lb-move.lb-move-down'));
         self::assertCount(1, $crawler->filter('.lb-move.lb-move-new'));
         self::assertSame("▲\u{a0}2", trim($crawler->filter('.lb-move.lb-move-up [aria-hidden="true"]')->text()));
-        // A tap anywhere on a row opens the rating card; the name stays a plain link to the profile
-        $rows = $crawler->filter('[data-controller="players-card"] tr.lb-row-card[data-action="click->players-card#open"]');
+        // A tap anywhere on a row opens the rating card, the name has no card of its own
+        $rows = $crawler->filter('body[data-controller~="players-card"] tr.lb-row-card[data-player-card]');
         self::assertCount(4, $rows);
-        self::assertStringContainsString('/en/msp-rating/card/', (string) $rows->first()->attr('data-players-card-url-param'));
-        self::assertNull($crawler->filter('a.lb-name')->first()->attr('data-action'));
+        self::assertStringContainsString('/en/msp-rating/card/', (string) $rows->first()->attr('data-player-card'));
+        self::assertNull($crawler->filter('a.lb-name')->first()->attr('data-player-card'));
         // The skill tier is the icon next to the name (a lock for a guest), no text line under the rating
         self::assertCount(4, $rows->filter('.lb-solver .rank-icon'));
         self::assertCount(0, $crawler->filter('.lb-table .lb-value-secondary'));

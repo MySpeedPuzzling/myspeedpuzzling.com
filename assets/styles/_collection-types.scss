@@ -634,7 +634,7 @@
 
 // The picker's × stands where a refused field has its mark; the red border and the words below say it
 .org-loan-borrower .ts-wrapper.is-invalid.single {
-    background-image: none;
+    background-size: 16px 12px, 0 0;
 }
 
 .org-loan-who + .org-loan-actions {

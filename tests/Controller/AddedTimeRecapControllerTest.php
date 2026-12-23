@@ -558,13 +558,21 @@ final class AddedTimeRecapControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        // Somebody else's time with a prediction (1:55–2:08 h, as another member sees it in the test below)
+        self::storePrediction($browser, new TimePredictionResult(7300, 6900, 7700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 8000, range80LowSeconds: 6500, range80HighSeconds: 8100), 3);
 
-        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_01);
+        foreach ([PuzzleSolvingTimeFixture::TIME_01 => 'recap_solo', PuzzleSolvingTimeFixture::TIME_42 => 'recap_solo_other'] as $timeId => $feature) {
+            $crawler = $browser->request('GET', '/en/time-added/' . $timeId);
 
-        $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-locked"] [data-bs-target="#membersExclusiveModal"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-next"]'));
+            $this->assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-locked"] [data-bs-target="#membersExclusiveModal"]'));
+            self::assertSame($feature, $crawler->filter('[data-testid="recap-prediction-locked"]')->attr('data-members-glass'));
+            self::assertCount(0, $crawler->filter('[data-testid="recap-prediction"]'));
+            self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-next"]'));
+            // Behind the lock is a drawn shape: no prediction, neither a real nor a made-up one
+            self::assertCount(0, $crawler->filter('.range-bar'));
+            self::assertStringNotContainsString('1:55–2:08', (string) $browser->getResponse()->getContent());
+        }
     }
 
     /**

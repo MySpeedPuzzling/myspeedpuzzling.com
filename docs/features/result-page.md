@@ -97,7 +97,8 @@ Cards have a thin outline and a visible shadow (`%rp-card`): white on white fade
   what this result added. "5th puzzle" and the ring only when this result is the month's newest.
 - **Where you stand**: MSP Rating on a scale and the skill tier with its icon (the leaderboards' one) and as seven stairs, 500 pieces only, members only. "Top 24 %" is
   said in the upper half only.
-- **One lock**, not three: without membership one teaser names the prediction, the tries and the rating.
+- **One lock**, not three: without membership one teaser names the prediction, the tries and the rating
+  (the members-only lock, membership-page.md "How a lock looks").
 - **Unfinished**: how many pieces were left, every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
 
 Not taken from the drawing, on purpose: the name badge on the picture and the picture cut to the width (Jan 2026-12-16), a

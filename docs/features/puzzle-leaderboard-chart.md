@@ -53,7 +53,7 @@ Code: `Value\LeaderboardChartView`, `ChangeLeaderboardChartView` + handler, `Puz
   - Icons: Symfony UX Icons, imported into `assets/icons/` (`ux:icons:import`), so nothing is fetched from Iconify at
     runtime: `clarity:bell-curve-line` for Distribution, `bi:bar-chart` for Rankings (Jan's pick, 2026-10-02, out of four
     pairs). They are picked in one place, the `view_icons` map at the top of the members' branch of the template.
-- **Who sees it:** members, on boards of 20 or more rows. Non-members keep the locked placeholder and no chart data.
+- **Who sees it:** members, on boards of 20 or more rows. Non-members see the members-only lock (membership-page.md "How a lock looks") and no chart data.
 - **Remembered:** the choice is stored on the player and applies to every puzzle page, every tab and every device. The
   default is `distribution`, so boards with 51 or more rows looked as before until the player tapped.
 - **Behaviour change:** boards with 20–50 rows open on the distribution instead of the bar per row.

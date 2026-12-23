@@ -73,7 +73,7 @@
             {% if header.canMessage %}
                 <li>
                     <a class="dropdown-item" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                        <i class="bi bi-envelope me-1" aria-hidden="true"></i> {{ 'messaging.send_message'|trans }}
+                        {{ own_icon('chat', 'line', 'bi me-1') }} {{ 'messaging.send_message'|trans }}
                     </a>
                 </li>
             {% endif %}
@@ -85,14 +85,14 @@
                         action: 'add',
                         subject: header.comparisonRef,
                         button_class: 'dropdown-item',
-                        icon: 'bi-arrow-left-right',
+                        icon: 'compare',
                         label: 'comparison_entry.add'|trans,
                     }) }}
                 </li>
             {% elseif header.compare == 'open' %}
                 <li>
                     <a class="dropdown-item" href="{{ path('comparison', {kind: 'solo'}) }}">
-                        <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i> {{ 'comparison_entry.open'|trans }}
+                        {{ own_icon('compare', 'line', 'bi me-1') }} {{ 'comparison_entry.open'|trans }}
                     </a>
                 </li>
                 <li>
@@ -107,7 +107,7 @@
             {% elseif header.compare == 'sign_in' %}
                 <li>
                     <a class="dropdown-item" rel="nofollow" href="{{ path('login', {return: return_path}) }}">
-                        <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i> {{ 'comparison_entry.add'|trans }}
+                        {{ own_icon('compare', 'line', 'bi me-1') }} {{ 'comparison_entry.add'|trans }}
                     </a>
                 </li>
             {% endif %}

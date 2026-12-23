@@ -169,7 +169,7 @@
 
                     {% if this.canMessage %}
                         <a class="btn btn-outline-primary player-head-message" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                            <i class="bi bi-envelope me-1" aria-hidden="true"></i> {{ 'player_header.message'|trans }}
+                            {{ own_icon('chat', 'line', 'bi me-1') }} {{ 'player_header.message'|trans }}
                         </a>
                     {% endif %}
 
@@ -180,7 +180,7 @@
                             subject: this.comparisonRef,
                             form_class: 'player-head-compare',
                             button_class: 'btn btn-outline-secondary more-btn',
-                            icon: 'bi-arrow-left-right',
+                            icon: 'compare',
                             label: 'player_header.compare'|trans,
                             icon_only: true,
                             new_badge: true,
@@ -188,14 +188,14 @@
                     {% elseif this.compare == 'open' %}
                         <div class="player-head-compare">
                             <a class="btn btn-outline-secondary more-btn is-active" href="{{ path('comparison', {kind: 'solo'}) }}" title="{{ 'player_header.compare_open'|trans }}" aria-label="{{ 'player_header.compare_open'|trans }}">
-                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                {{ own_icon('compare', 'line', 'bi') }}
                                 {{- include('comparison_entry/_new_badge.html.twig', {on_icon: true}) }}
                             </a>
                         </div>
                     {% elseif this.compare == 'sign_in' %}
                         <div class="player-head-compare">
                             <a class="btn btn-outline-secondary more-btn" rel="nofollow" href="{{ path('login', {return: return_path}) }}" title="{{ 'player_header.compare'|trans }}" aria-label="{{ 'player_header.compare'|trans }}">
-                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                {{ own_icon('compare', 'line', 'bi') }}
                                 {{- include('comparison_entry/_new_badge.html.twig', {on_icon: true}) }}
                             </a>
                         </div>

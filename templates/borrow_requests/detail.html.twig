@@ -90,7 +90,7 @@
                             <button type="submit" class="btn btn-primary">{{ 'borrow_request.detail.send_answers'|trans }}</button>
                         {% endif %}
                         <button type="submit" name="chat" value="1" class="btn btn-outline-primary">
-                            <i class="bi bi-chat-dots me-1"></i>{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}
+                            {{ own_icon('chat', 'line', 'bi me-1') }}{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}
                         </button>
                     </div>
                     <p class="fs-xs text-muted mt-2 mb-0">{{ (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name}) }}</p>
@@ -129,7 +129,7 @@
 
                 <div class="d-flex flex-wrap gap-2">
                     {% if request_overview.replied %}
-                        <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary"><i class="bi bi-chat-dots me-1"></i>{{ 'borrow_request.detail.open_chat'|trans }}</a>
+                        <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary">{{ own_icon('chat', 'line', 'bi me-1') }}{{ 'borrow_request.detail.open_chat'|trans }}</a>
                     {% endif %}
                     {% if request_overview.isOpen %}
                         <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}">

@@ -333,7 +333,7 @@
         ? {timeId: n.resultTimeId, comment: n.commentNewestId}
         : {timeId: n.resultTimeId, focus: 'comments'}) -%}
     {%- set named = n.commentNamedPlayerDisplayName -%}
-    {%- set who = {player_id: n.commentNamedPlayerId, name: named, avatar: n.commentNamedPlayerAvatar, country: n.commentNamedPlayerCountry, icon: 'bi-chat'} -%}
+    {%- set who = {player_id: n.commentNamedPlayerId, name: named, avatar: n.commentNamedPlayerAvatar, country: n.commentNamedPlayerCountry, icon: 'comment'} -%}
     {%- set puzzle_html = m.go(result_url, n.puzzleName) -%}
     {%- set name_html = named is not null ? m.person(n.commentNamedPlayerId, named) : '' -%}
     {%- set texts = n.isCommentReply ? 'notifications.comment_replies.' : 'notifications.comments.' -%}
@@ -351,7 +351,7 @@
     {%- set kind = 'puzzle-qa' -%}
     {%- set question_url = path('puzzle_qa_question', {puzzleId: n.puzzleId, questionId: n.qaQuestionId}) -%}
     {%- set named = n.commentNamedPlayerDisplayName -%}
-    {%- set who = {player_id: n.commentNamedPlayerId, name: named, avatar: n.commentNamedPlayerAvatar, country: n.commentNamedPlayerCountry, icon: 'bi-chat-square-text'} -%}
+    {%- set who = {player_id: n.commentNamedPlayerId, name: named, avatar: n.commentNamedPlayerAvatar, country: n.commentNamedPlayerCountry, icon: 'comment'} -%}
     {%- set parts = {'%name%': named is not null ? m.person(n.commentNamedPlayerId, named) : '', '%puzzle%': m.go(question_url, n.puzzleName)} -%}
     {%- if type == 'PuzzleQuestionAsked' -%}
         {%- set text -%}{{ ('notifications.puzzle_question_asked.' ~ (n.qaNeedsHelp ? 'open' : 'has_answers') ~ (named is null ? '_masked' : ''))|trans(parts)|raw }}{%- endset -%}

@@ -51,7 +51,7 @@
     {% else %}
         {% if conversations is empty %}
             <div class="text-center py-5 text-muted">
-                <i class="bi bi-chat fs-1 d-block mb-3"></i>
+                {{ own_icon('chat', 'line', 'bi fs-1 d-block mb-3') }}
                 <p>{{ 'messaging.no_conversations_yet'|trans }}</p>
             </div>
         {% else %}

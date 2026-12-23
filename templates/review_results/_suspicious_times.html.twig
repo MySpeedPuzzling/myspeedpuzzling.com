@@ -62,7 +62,7 @@
                 {% endif %}
 
                 {% if item.moderatorNote is not null %}
-                    <p class="fs-sm mb-2" data-testid="suspicious-time-note"><i class="bi bi-chat-left-text me-1"></i>{{ 'suspicious_time.review.note'|trans({'%note%': item.moderatorNote}) }}</p>
+                    <p class="fs-sm mb-2" data-testid="suspicious-time-note">{{ own_icon('comment', 'line', 'bi me-1') }}{{ 'suspicious_time.review.note'|trans({'%note%': item.moderatorNote}) }}</p>
                 {% endif %}
 
                 {% if item.isAwaitingModerator %}

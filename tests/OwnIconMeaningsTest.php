@@ -204,6 +204,44 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => "{{ hub_row(path('karma_explainer'), 'bi-heart', 'karma') }}",
         ];
 
+        yield 'Two bubbles are messages between players, one bubble a comment or a question - no bubble glyph' => [
+            'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
+            'words' => null,
+            'allowed' => [
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/components/MultiscanTray.html.twig' => 'a note of one\'s own: choices to be drawn',
+                'templates/data_import/_not_ready.html.twig' => 'rows that wait for an answer: choices to be drawn',
+                'templates/fair-use-policy.html.twig' => 'telling us about a project: choices to be drawn',
+            ],
+            'instead' => "own_icon('chat') or own_icon('comment')",
+            'old' => '<i class="bi bi-chat-dots me-2"></i>{{ \'messaging.title\'|trans }}',
+        ];
+
+        yield 'A message is no letter - the envelope is e-mail' => [
+            'glyph' => '~\b(?:bi|ci)-(?:envelope|mail)~',
+            'words' => '~messaging\.|player_header\.message|start_conversation~',
+            'allowed' => [
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/messaging/_unread_badge.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('chat')",
+            'old' => '<i class="bi bi-envelope me-1"></i> {{ \'messaging.send_message\'|trans }}',
+        ];
+
+        yield 'Compare is the scales' => [
+            'glyph' => '~\bbi-arrow-left-right\b~',
+            'words' => '~compar|players\.card~i',
+            'allowed' => [
+                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+                'templates/msp_rating/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+            ],
+            'instead' => "own_icon('compare')",
+            'old' => '<i class="bi bi-arrow-left-right"></i> {{ \'comparison_entry.add\'|trans }}',
+        ];
+
         yield 'The heart is the wishlist and is drawn by our own set' => [
             'glyph' => '~\b(?:bi|ci)-[\w-]*heart~',
             'words' => null,

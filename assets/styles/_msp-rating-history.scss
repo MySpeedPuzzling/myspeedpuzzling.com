@@ -501,6 +501,8 @@ $msp-teal: #1d6f6b;
 // The profile's block
 .msp-profile-history {
     display: grid;
+    // Never wider than the card: at 320 px the charts stuck out of it
+    grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
     margin-bottom: .5rem;
     padding: .75rem 1rem;

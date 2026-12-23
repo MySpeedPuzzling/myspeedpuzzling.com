@@ -54,7 +54,7 @@
             {% if shows_referral_program() %}
             <li>
                 <a class="dropdown-item" href="{{ path('affiliate_dashboard') }}">
-                    <i class="bi bi-megaphone me-1" aria-hidden="true"></i> {{ 'menu.referral_program'|trans }}
+                    {{ own_icon('gift', 'line', 'bi me-1') }} {{ 'menu.referral_program'|trans }}
                 </a>
             </li>
             {% endif %}

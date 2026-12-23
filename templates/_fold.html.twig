@@ -12,11 +12,19 @@
     fold.open: bool, closed when left out
     fold.heading: null|2|3 - the title is a heading of the page
     fold.test_id: null|string
+    fold.less: null|string - "tell me more" inside a text, not a line of a list: the title while it is closed, these words
+               while it stands open
 #}
 {% set fold_tag = fold.heading|default(null) ? 'h' ~ fold.heading : 'span' %}
-<details class="fold"{% if fold.id|default(null) %} id="{{ fold.id }}"{% endif %}{% if fold.test_id|default(null) %} data-testid="{{ fold.test_id }}"{% endif %}{% if fold.open|default(false) %} open{% endif %}>
+<details class="{{ fold.less|default(null) ? 'fold-more' : 'fold' }}"{% if fold.id|default(null) %} id="{{ fold.id }}"{% endif %}{% if fold.test_id|default(null) %} data-testid="{{ fold.test_id }}"{% endif %}{% if fold.open|default(false) %} open{% endif %}>
     <summary class="fold-line">
-        <{{ fold_tag }} class="fold-title">{{ fold.title }}</{{ fold_tag }}>
+        <{{ fold_tag }} class="fold-title">
+            {%- if fold.less|default(null) -%}
+                <span class="fold-when-closed">{{ fold.title }}</span><span class="fold-when-open">{{ fold.less }}</span>
+            {%- else -%}
+                {{ fold.title }}
+            {%- endif -%}
+        </{{ fold_tag }}>
         <svg class="fold-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
     </summary>
     <div class="fold-body">{% block body %}{% endblock %}</div>

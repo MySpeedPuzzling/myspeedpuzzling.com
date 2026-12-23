@@ -750,28 +750,6 @@ $card-box-shadow:                     $shadow-card !default;
 $card-cap-bg:                         transparent !default;
 
 
-// Accordion
-
-$accordion-bg:                        transparent !default;
-$accordion-border-color:              darken($border-color, 2%) !default;
-$accordion-border-radius:             $border-radius-lg !default;
-$accordion-body-padding-y:            $card-spacer-y !default;
-
-$accordion-button-padding-y:          .625rem !default;
-$accordion-button-color:              $headings-color !default;
-$accordion-button-font-weight:        $headings-font-weight !default;
-$accordion-button-active-bg:          $accordion-bg !default;
-$accordion-button-active-color:       $accordion-button-color !default;
-$accordion-button-focus-border-color: $accordion-border-color !default;
-
-$accordion-icon-box-size:             2.125rem !default;
-$accordion-icon-box-bg:               $gray-200 !default;
-$accordion-icon-box-border-radius:    50% !default;
-$accordion-icon-width:                1rem !default;
-$accordion-icon-color:                $accordion-button-color !default;
-$accordion-icon-active-color:         $accordion-icon-color !default;
-
-
 // Gallery
 
 $gallery-indicator-size:              2.875rem !default;
@@ -1041,18 +1019,6 @@ $blog-entry-meta-label-color:         $gray-700 !default;
 $widget-title-font-size:              $h6-font-size !default;
 $widget-title-font-weight:            $headings-font-weight !default;
 $widget-transition:                   color .25s ease-in-out !default;
-
-// Widget: Categories
-$widget-categories-font-size:              $font-size-base * .9375 !default;
-$widget-categories-color:                  $gray-700 !default;
-$widget-categories-hover-color:            var(--#{$prefix}primary) !default;
-$widget-categories-active-color:           var(--#{$prefix}primary) !default;
-$widget-categories-indicator-size:         1.375rem !default;
-$widget-categories-indicator-icon-size:    .5rem !default;
-$widget-categories-indicator-hover-bg:     rgba(var(--#{$prefix}primary-rgb), .1) !default;
-$widget-categories-indicator-hover-color:  var(--#{$prefix}primary) !default;
-$widget-categories-indicator-active-bg:    rgba(var(--#{$prefix}primary-rgb), .1) !default;
-$widget-categories-indicator-active-color: var(--#{$prefix}primary) !default;
 
 // Widget: Links
 $widget-links-font-size:              $font-size-sm !default;

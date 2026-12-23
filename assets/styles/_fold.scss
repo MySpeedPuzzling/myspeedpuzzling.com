@@ -7,11 +7,7 @@ $fold-column: 720px;
 .fold-list {
   border-top: 1px solid $gray-300;
 
-  @include list-edge-to-edge('> .fold');
-
-  @media (max-width: 575.98px) {
-    --list-edge-room: #{$fold-side};
-  }
+  @include list-edge-to-edge('> .fold', $room: $fold-side);
 }
 
 .fold {
@@ -60,7 +56,7 @@ $fold-column: 720px;
   color: $gray-700;
   transition: transform .2s ease;
 
-  .fold[open] > .fold-line > & {
+  details[open] > .fold-line > & {
     transform: rotate(180deg);
   }
 
@@ -92,6 +88,37 @@ $fold-column: 720px;
   margin-left: auto;
 }
 
+// The page's name is as narrow as its questions: its button stands below it, as on a phone, and the name keeps one line
+.fold-page .page-head-text,
+.fold-page .page-head-buttons {
+  flex: 1 1 100%;
+}
+
+// "Tell me more" inside a text: words as wide as they are, the arrow right behind them
+.fold-more {
+  > .fold-line {
+    display: inline-flex;
+    gap: .25rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  > .fold-line > .fold-title {
+    flex: 0 1 auto;
+    font-size: .9375rem;
+  }
+
+  > .fold-body {
+    padding: 0 0 .625rem;
+  }
+
+  &[open] > .fold-line .fold-when-closed,
+  &:not([open]) > .fold-line .fold-when-open {
+    display: none;
+  }
+}
+
 @include media-breakpoint-up(md) {
   .fold {
     padding: 0 .25rem;
@@ -101,11 +128,11 @@ $fold-column: 720px;
     }
   }
 
-  .fold-line {
+  .fold > .fold-line {
     padding: 1rem 0;
   }
 
-  .fold-title {
+  .fold > .fold-line > .fold-title {
     font-size: 1.0625rem;
   }
 }

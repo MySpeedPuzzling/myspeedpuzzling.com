@@ -279,8 +279,10 @@ line. The words blame nobody and give nothing away. No way back: the apps have t
 **The Fold Rule.** What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up (`_fold.html.twig`).
 Several are one list with lines between them, edge to edge on a phone, never a card each. The whole line opens it, an open one
 stays open. No link or button in the title. On a computer a page of questions is
-one column of 720px in the middle (`.fold-page`), questions on a wide page are 720px under their title (`.fold-list--column`);
-beside a side column they fill their own.
+one column of 720px in the middle, its name on one line and the button below it (`.fold-page`); questions on a wide page are 720px
+under their title (`.fold-list--column`); beside a side column they fill their own. Text around the questions ends where they end.
+
+- "Tell me more" inside a text (`less`): the words with the arrow right behind them, 44px high, and the words change when it is open.
 
 **The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one
 sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes:

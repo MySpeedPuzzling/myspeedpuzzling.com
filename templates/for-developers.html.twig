@@ -116,45 +116,32 @@
 
     <h2 class="h4 mb-3"><i class="bi bi-terminal me-2"></i>{{ 'for_developers.how_to_auth_title'|trans }}</h2>
 
-    <div class="accordion mb-5" id="authGuide">
-        <div class="accordion-item border-0 shadow-sm mb-2">
-            <h3 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#authPat">
-                    <i class="bi bi-key me-2 text-primary"></i> {{ 'for_developers.auth_pat_title'|trans }}
-                </button>
-            </h3>
-            <div id="authPat" class="accordion-collapse collapse" data-bs-parent="#authGuide">
-                <div class="accordion-body">
-                    <h6 class="text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h6>
-                    <p>{{ 'for_developers.pat_good_for'|trans }}</p>
-                    <hr class="my-3">
-                    <p class="mb-0">{{ 'for_developers.pat_how_to'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>curl -H "Authorization: Token msp_pat_YOUR_TOKEN_HERE" \
+    <div class="fold-list fold-list--column mb-5" data-controller="fold">
+        {% embed '_fold.html.twig' with {fold: {title: 'for_developers.auth_pat_title'|trans, id: 'authPat', heading: 3}} %}
+            {% block body %}
+                <h6 class="text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h6>
+                <p>{{ 'for_developers.pat_good_for'|trans }}</p>
+                <hr class="my-3">
+                <p class="mb-0">{{ 'for_developers.pat_how_to'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>curl -H "Authorization: Token msp_pat_YOUR_TOKEN_HERE" \
   {{ base_url }}/api/v1/me</code></pre>
-                    <p class="text-muted fs-sm mb-0">{{ 'for_developers.pat_note'|trans|raw }}</p>
-                </div>
-            </div>
-        </div>
-        <div class="accordion-item border-0 shadow-sm mb-2">
-            <h3 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#authCode">
-                    <i class="bi bi-person-badge me-2 text-primary"></i> {{ 'for_developers.auth_code_flow_title'|trans }}
-                </button>
-            </h3>
-            <div id="authCode" class="accordion-collapse collapse" data-bs-parent="#authGuide">
-                <div class="accordion-body">
-                    <h6 class="text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h6>
-                    <p>{{ 'for_developers.auth_code_good_for'|trans }}</p>
-                    <hr class="my-3">
-                    <p class="mb-0">{{ 'for_developers.auth_code_step1'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>{{ base_url }}/oauth2/authorize?
+                <p class="text-muted fs-sm mb-0">{{ 'for_developers.pat_note'|trans|raw }}</p>
+            {% endblock %}
+        {% endembed %}
+        {% embed '_fold.html.twig' with {fold: {title: 'for_developers.auth_code_flow_title'|trans, id: 'authCode', heading: 3}} %}
+            {% block body %}
+                <h6 class="text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h6>
+                <p>{{ 'for_developers.auth_code_good_for'|trans }}</p>
+                <hr class="my-3">
+                <p class="mb-0">{{ 'for_developers.auth_code_step1'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>{{ base_url }}/oauth2/authorize?
   client_id=YOUR_CLIENT_ID
   &amp;response_type=code
   &amp;redirect_uri=https://your-app.com/callback
   &amp;scope=profile:read results:read
   &amp;state=RANDOM_STATE</code></pre>
-                    <p class="mb-0">{{ 'for_developers.auth_code_step2'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
+                <p class="mb-0">{{ 'for_developers.auth_code_step2'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
   -d "grant_type=authorization_code" \
   -d "code=AUTH_CODE_FROM_REDIRECT" \
   -d "redirect_uri=https://your-app.com/callback" \
@@ -169,32 +156,25 @@ HTTP/1.1 200 OK
   "refresh_token": "def50200...",
   "scope": "profile:read results:read"
 }</code></pre>
-                    <p class="mb-0">{{ 'for_developers.auth_code_step3'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
+                <p class="mb-0">{{ 'for_developers.auth_code_step3'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
   {{ base_url }}/api/v1/me/results</code></pre>
-                    <p class="mb-0">{{ 'for_developers.auth_code_step4'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
+                <p class="mb-0">{{ 'for_developers.auth_code_step4'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
   -d "grant_type=refresh_token" \
   -d "refresh_token=REFRESH_TOKEN" \
   -d "client_id=YOUR_CLIENT_ID" \
   -d "client_secret=YOUR_CLIENT_SECRET"</code></pre>
-                    <p class="text-muted fs-sm mb-0">{{ 'for_developers.auth_code_note'|trans }}</p>
-                </div>
-            </div>
-        </div>
-        <div class="accordion-item border-0 shadow-sm">
-            <h3 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#authClient">
-                    <i class="bi bi-hdd-network me-2 text-primary"></i> {{ 'for_developers.client_cred_flow_title'|trans }}
-                </button>
-            </h3>
-            <div id="authClient" class="accordion-collapse collapse" data-bs-parent="#authGuide">
-                <div class="accordion-body">
-                    <h6 class="text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h6>
-                    <p>{{ 'for_developers.client_cred_good_for'|trans }}</p>
-                    <hr class="my-3">
-                    <p class="mb-0">{{ 'for_developers.client_cred_step1'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
+                <p class="text-muted fs-sm mb-0">{{ 'for_developers.auth_code_note'|trans }}</p>
+            {% endblock %}
+        {% endembed %}
+        {% embed '_fold.html.twig' with {fold: {title: 'for_developers.client_cred_flow_title'|trans, id: 'authClient', heading: 3}} %}
+            {% block body %}
+                <h6 class="text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h6>
+                <p>{{ 'for_developers.client_cred_good_for'|trans }}</p>
+                <hr class="my-3">
+                <p class="mb-0">{{ 'for_developers.client_cred_step1'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
   -d "grant_type=client_credentials" \
   -d "client_id=YOUR_CLIENT_ID" \
   -d "client_secret=YOUR_CLIENT_SECRET" \
@@ -207,13 +187,12 @@ HTTP/1.1 200 OK
   "access_token": "eyJ0eXAi...",
   "scope": "results:read statistics:read"
 }</code></pre>
-                    <p class="mb-0">{{ 'for_developers.client_cred_step2'|trans|raw }}</p>
-                    <pre class="bg-light p-3 rounded"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
+                <p class="mb-0">{{ 'for_developers.client_cred_step2'|trans|raw }}</p>
+                <pre class="bg-light p-3 rounded"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
   {{ base_url }}/api/v1/players/PLAYER_UUID/results</code></pre>
-                    <p class="text-muted fs-sm mb-0">{{ 'for_developers.client_cred_note'|trans|raw }}</p>
-                </div>
-            </div>
-        </div>
+                <p class="text-muted fs-sm mb-0">{{ 'for_developers.client_cred_note'|trans|raw }}</p>
+            {% endblock %}
+        {% endembed %}
     </div>
 
     <h2 class="h4 mb-3"><i class="bi bi-unlock me-2"></i>{{ 'for_developers.scopes_title'|trans }}</h2>
@@ -222,25 +201,25 @@ HTTP/1.1 200 OK
         <div class="col-md-6 col-lg-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body py-3">
-                    <code class="text-primary fw-bold">profile:read</code>
-                    {{ include('_label.html.twig', {label: 'for_developers.scope_default'|trans, class: 'ms-2'}, with_context = false) }}
-                    <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_profile'|trans }}</p>
+                <code class="text-primary fw-bold">profile:read</code>
+                {{ include('_label.html.twig', {label: 'for_developers.scope_default'|trans, class: 'ms-2'}, with_context = false) }}
+                <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_profile'|trans }}</p>
                 </div>
             </div>
         </div>
         <div class="col-md-6 col-lg-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body py-3">
-                    <code class="text-primary fw-bold">email:read</code>
-                    <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_email'|trans }}</p>
+                <code class="text-primary fw-bold">email:read</code>
+                <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_email'|trans }}</p>
                 </div>
             </div>
         </div>
         <div class="col-md-6 col-lg-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body py-3">
-                    <code class="text-primary fw-bold">results:read</code>
-                    <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_results'|trans }}</p>
+                <code class="text-primary fw-bold">results:read</code>
+                <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_results'|trans }}</p>
                 </div>
             </div>
         </div>

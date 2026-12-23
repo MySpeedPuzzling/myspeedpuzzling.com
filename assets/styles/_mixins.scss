@@ -31,15 +31,29 @@
 //
 // `$gap`: cards that have lines of their own inside (offers) stand apart by a grey gap, a line between two of them would read
 // like one more of those. The cards draw it themselves, so one that a filter hides leaves none.
+//
+// `$room`: the side room of rows that stand further in. Never set --list-edge-room itself, it loses the scrollbar's share.
 
 $list-edge-room: 10px;
 $list-edge-gap: .5rem;
 
-@mixin list-edge-to-edge($rows, $gap: false) {
+@mixin list-edge-room($room) {
+  @media (max-width: 575.98px) {
+    --list-edge-room: #{$room};
+  }
+
+  // A narrowed window on a computer: half of the scrollbar lies over each side
+  @media (max-width: 575.98px) and (hover: hover) and (pointer: fine) {
+    --list-edge-room: calc(#{$room} + 8px);
+  }
+}
+
+@mixin list-edge-to-edge($rows, $gap: false, $room: $list-edge-room) {
+  @include list-edge-room($room);
+
   @media (max-width: 575.98px) {
     @include edge-to-edge;
     --#{$prefix}gutter-x: 0;
-    --list-edge-room: #{$list-edge-room};
 
     #{$rows} {
       padding-right: max(var(--list-edge-room), env(safe-area-inset-right));
@@ -54,11 +68,6 @@ $list-edge-gap: .5rem;
     @if $gap {
       --#{$prefix}gutter-y: #{$list-edge-gap};
     }
-  }
-
-  // A narrowed window on a computer: half of the scrollbar lies over each side
-  @media (max-width: 575.98px) and (hover: hover) and (pointer: fine) {
-    --list-edge-room: #{$list-edge-room + 8px};
   }
 }
 

@@ -5117,6 +5117,7 @@ puzzle_intelligence:
         title: "Difficulté des puzzles et MSP Rating expliqués"
         subtitle: "Transparence totale sur nos algorithmes d'analyse de puzzles"
         show_formula: "Voir la formule exacte"
+        hide_formula: "Masquer la formule exacte"
         overview_difficulty_desc: "Quelle est la difficulté de chaque puzzle ? Nous comparons votre temps à votre moyenne personnelle pour le savoir."
         overview_skill_desc: "Quel est votre niveau ? Nous vous classons par rapport aux autres joueurs sur chaque puzzle, pondéré par la difficulté et la récence."
         overview_elo_desc: "Score compétitif basé sur un portefeuille. Vos meilleurs résultats des 24 derniers mois, pondérés par la difficulté avec décroissance temporelle."

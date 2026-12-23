@@ -25,68 +25,6 @@
 }
 
 
-// Widget: Categories
-
-.widget-categories {
-  .accordion-item {
-    border: 0;
-    border-radius: 0;
-  }
-  .accordion-body {
-    padding: $accordion-body-padding-y * .5 0;
-  }
-  .accordion-button {
-    padding: ($accordion-padding-y * .444) 0;
-    font: {
-      size: $widget-categories-font-size;
-      weight: normal;
-    }
-    color: $widget-categories-active-color;
-    box-shadow: none;
-    &::after {
-      width: $widget-categories-indicator-size;
-      height: $widget-categories-indicator-size;
-      padding-top: .0625rem;
-      background: {
-        image: none;
-        color: $widget-categories-indicator-active-bg;
-      }
-      font: {
-        family: $icons-font-family;
-        size: $widget-categories-indicator-icon-size;
-        weight: bold;
-      }
-      content: '\e906';
-      text-align: center;
-      line-height: $widget-categories-indicator-size;
-    }
-    &.collapsed {
-      color: $widget-categories-color;
-      &::after {
-        background-color: $accordion-icon-box-bg;
-      }
-    }
-    &:hover {
-      color: $widget-categories-hover-color;
-      &::after {
-        background-color: $widget-categories-indicator-hover-bg;
-      }
-    }
-  }
-  .widget-list-item {
-    margin-bottom: .375rem;
-    padding-left: .75rem;
-  }
-  .widget-list:not([data-simplebar]) {
-    border-right: $border-width * 2 solid $border-color;
-    .widget-list-item {
-      padding-right: 1rem;
-      .widget-list:not([data-simplebar]) { border-right: 0; }
-    }
-  }
-}
-
-
 // Widget: Links
 
 .widget-list-item {

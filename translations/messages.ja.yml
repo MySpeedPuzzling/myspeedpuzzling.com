@@ -5050,6 +5050,7 @@ puzzle_intelligence:
         title: "パズル難易度とMSP Ratingの仕組み"
         subtitle: "パズルインサイトアルゴリズムの完全な透明性"
         show_formula: "計算式を表示"
+        hide_formula: "計算式を隠す"
         overview_difficulty_desc: "各パズルの難しさは？あなたのタイムを個人平均と比較して算出します。"
         overview_skill_desc: "あなたのスキルレベルは？各パズルで他のプレイヤーと比較し、難易度と新しさで重み付けしてランク付けします。"
         overview_elo_desc: "ポートフォリオベースの競技レーティング。過去24ヶ月の最高成績を、難易度重み付けと時間減衰で評価。"

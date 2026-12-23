@@ -18,7 +18,7 @@
 {%- if kind == 'first_try' -%}
     {%- set modifier = 'first-try' -%}{%- set icon = 'bi-bullseye' -%}{%- set words = 'first_attempt'|trans -%}
 {%- elseif kind == 'unboxed' -%}
-    {%- set modifier = 'unboxed' -%}{%- set icon = 'bi-eye-slash' -%}{%- set words = 'unboxed'|trans -%}
+    {%- set modifier = 'unboxed' -%}{%- set icon = null -%}{%- set words = 'unboxed'|trans -%}
 {%- elseif kind == 'relax' -%}
     {%- set icon = 'bi-cup-hot' -%}{%- set words = 'badge.relax'|trans -%}
 {%- elseif kind == 'relay' -%}
@@ -41,7 +41,8 @@
     {%- if tag == 'a' %} href="{{ href }}"{% endif -%}
     {%- if title is defined and title is not null %} title="{{ title }}"{% elseif hidden_words is not null %} title="{{ hidden_words }}"{% endif -%}
     {%- if testid is defined and testid is not null %} data-testid="{{ testid }}"{% endif -%}
-><i class="bi {{ icon }}" aria-hidden="true"></i>
+>
+    {%- if kind == 'unboxed' %}{{ own_icon('unboxed', 'line', 'bi') }}{% else %}<i class="bi {{ icon }}" aria-hidden="true"></i>{% endif -%}
     {%- if hidden_words is not null -%}
         <span class="visually-hidden">{{ hidden_words }}</span><span aria-hidden="true">{{ words }}</span>
     {%- else -%}

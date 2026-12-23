@@ -231,7 +231,7 @@
                             {{ this.onlyUnboxed ? 'checked' }}
                             {{ not isMember ? 'disabled' }}>
                         <label for="only-unboxed" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            <i class="bi bi-box-seam"></i> {{ 'only_unboxed_filter'|trans }}
+                            {{ own_icon('unboxed', not isMember ? 'line' : (this.onlyUnboxed ? 'on' : 'off'), 'bi') }} {{ 'only_unboxed_filter'|trans }}
                         </label>
                     </div>
 

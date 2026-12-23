@@ -7,7 +7,8 @@
       - puzzle_id, name, brand (null|string), image (null|string), ratio (null|float)
       - statuses: UserPuzzleStatuses of the VIEWER, never of the list's owner - empty() for a guest
       - with_difficulty (bool): the viewer is a member; tier (null|DifficultyTier, null = not rated yet)
-      - place (null|int): the place in a chart
+      - place (null|int): the place in a chart; move (null|PopularMove, optional): its change since the window before,
+        behind the number in the same pill ("3 ▲ 2", puzzle/_popular_move.html.twig)
       - href (null|string): the picture links the puzzle (null: the row's stretched name link covers it)
       - position (int): the first 4 of a page load at once; first (bool, optional): the likely LCP picture
 #}
@@ -25,7 +26,10 @@
 ) -}}{%- endset -%}
 <span class="puzzle-row-picture">
     {%- if href|default(null) is not null -%}<a data-turbo-frame="_top" href="{{ href }}">{{ picture }}</a>{%- else -%}{{ picture }}{%- endif -%}
-    {%- if place|default(null) is not null -%}<span class="puzzle-row-place popular-row-place">{{ place }}</span>{%- endif -%}
+    {%- if place|default(null) is not null -%}
+        {%- set move = move|default(null) -%}
+        <span class="puzzle-row-place popular-row-place{{ move is not null and move.isVisible ? ' puzzle-row-place-moved' }}{{ place >= 100 ? ' puzzle-row-place-long' }}">{{ place }}{% if move is not null %} {{ include('puzzle/_popular_move.html.twig', {move: move}, with_context = false) }}{% endif %}</span>
+    {%- endif -%}
     {#- Always there: the wishlist's stream fills and empties it (puzzle/_row_mark_stream.html.twig) -#}
     <span class="puzzle-row-mark puzzle-mark-{{ puzzle_id }}">{{ include('puzzle/_row_mark.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: statuses}, with_context = false) }}</span>
     {%- if with_difficulty -%}{{ include('_difficulty_corner.html.twig', {tier: tier}, with_context = false) }}{%- endif -%}

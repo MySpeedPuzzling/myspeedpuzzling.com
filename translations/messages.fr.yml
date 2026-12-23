@@ -21960,7 +21960,7 @@ community_today:
     "usual": "%count% · d'habitude %usual% par semaine"
     "usual_under_one": "%count% · d'habitude moins de 1 par semaine"
   "move":
-    "new": "Nouveau"
+    "new": "Nouv."
     "week":
       "up": "Monte de %count% place par rapport à la semaine d'avant|Monte de %count% places par rapport à la semaine d'avant"
       "down": "Descend de %count% place par rapport à la semaine d'avant|Descend de %count% places par rapport à la semaine d'avant"

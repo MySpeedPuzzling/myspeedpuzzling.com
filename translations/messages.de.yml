@@ -26512,13 +26512,15 @@ nothing_here:
         title: "Welches Puzzle hättest du gern?"
         text: "Tippe bei einem Puzzle auf das Herz und es steht hier. Bietet es jemand an, siehst du das auch."
     unsolved:
-        title: "Hier stehen Puzzles, die noch auf dich warten"
+        title: "Kein Puzzle wartet auf dich"
         text: "Füge eins zu deiner Sammlung hinzu und es wartet hier."
     sell_swap:
         title: "Welches Puzzle könnte zu jemand anderem?"
         text: "Biete eins aus deiner Sammlung an."
         button: "Zu meiner Sammlung"
-    lent: "Hier stehen Puzzles, die du verleihst"
+    lent:
+        title: "Hier stehen Puzzles, die du verleihst"
+        text: "Verleihen kannst du ein Puzzle in seinem Menü."
     borrowed: "Hier stehen Puzzles, die du dir leihst"
     lend_history: "Hier steht, was du verleihst und dir leihst"
     sold_history: "Hier steht, was du verkaufst und tauschst"
@@ -26530,8 +26532,12 @@ nothing_here:
     conversations: "Hier stehen deine Unterhaltungen"
     message_requests: "Niemand wartet auf deine Antwort"
     ignored: "Du ignorierst niemanden"
-    notifications: "Hier stehen deine Benachrichtigungen"
-    blocked: "Du hast niemanden blockiert"
+    notifications:
+        title: "Hier stehen deine Benachrichtigungen"
+        text: "Füge Puzzler zu deinen Favoriten hinzu, dann stehen ihre neuen Zeiten hier."
+    blocked:
+        title: "Du hast niemanden blockiert"
+        text: "Blockieren kannst du jemanden im Menü neben dem Namen."
     borrow_asked: "Hier stehen Puzzles, die du dir leihen möchtest"
     borrow_received: "Möchte sich jemand ein Puzzle von dir leihen, steht es hier"
     offer_asked: "Hier stehen Puzzles, nach denen du Verkäufer fragst"

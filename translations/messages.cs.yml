@@ -26512,13 +26512,15 @@ nothing_here:
         title: "Které puzzle by ti udělalo radost?"
         text: "Klepni u puzzle na srdíčko a bude tady. Když ho někdo nabídne, uvidíš to taky."
     unsolved:
-        title: "Tady budou puzzle, která na tebe čekají"
+        title: "Žádné puzzle nečeká na složení"
         text: "Přidej nějaké do sbírky a bude čekat tady."
     sell_swap:
         title: "Které puzzle by mohlo jít dál?"
         text: "Nabídni nějaké ze své sbírky."
         button: "Do mojí sbírky"
-    lent: "Tady budou puzzle, která půjčíš"
+    lent:
+        title: "Tady budou puzzle, která půjčíš"
+        text: "Puzzle půjčíš v jeho nabídce."
     borrowed: "Tady budou puzzle, která si půjčíš"
     lend_history: "Tady bude, co půjčíš a co si půjčíš"
     sold_history: "Tady bude, co prodáš a vyměníš"
@@ -26530,8 +26532,12 @@ nothing_here:
     conversations: "Tady budou tvoje konverzace"
     message_requests: "Nikdo nečeká na tvou odpověď"
     ignored: "Nikoho neignoruješ"
-    notifications: "Tady budou tvoje oznámení"
-    blocked: "Nikoho nemáš v blokovaných"
+    notifications:
+        title: "Tady budou tvoje oznámení"
+        text: "Přidej si puzzlery do oblíbených a jejich nové časy budou tady."
+    blocked:
+        title: "Nikoho nemáš v blokovaných"
+        text: "Zablokovat někoho můžeš v nabídce vedle jeho jména."
     borrow_asked: "Tady budou puzzle, o jejichž půjčení požádáš"
     borrow_received: "Když si někdo bude chtít půjčit tvoje puzzle, bude to tady"
     offer_asked: "Tady budou puzzle, o která požádáš prodejce"

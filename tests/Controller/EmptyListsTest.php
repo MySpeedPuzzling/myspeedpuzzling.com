@@ -87,17 +87,17 @@ final class EmptyListsTest extends WebTestCase
 
         foreach (
             [
-            '/en/unsolved-puzzles/' . $id => [['Puzzles waiting to be solved will be here'], ['/en/puzzle']],
+            '/en/unsolved-puzzles/' . $id => [['No puzzle is waiting to be solved'], ['/en/puzzle']],
             '/en/sell-swap-list/' . $id => [['Which puzzle could go to somebody else?'], ['/en/puzzle-collection/' . $id]],
             '/en/sold-swapped-history/' . $id => [['What you sell and swap will be here'], []],
             '/en/lend-borrow-list/' . $id => [['Puzzles you lend will be here', 'Puzzles you borrow will be here'], []],
             '/en/lend-borrow-history/' . $id => [['What you lend and borrow will be here'], []],
             '/en/my-data/previously-owned' => [['Puzzles that leave your home will be here'], []],
-            '/en/player-favorites/' . $id => [['Who do you like to follow?', 'Puzzlers who add you to their favorites will be here'], ['/en/puzzlers']],
+            '/en/player-favorites/' . $id => [['Who would you like to follow?', 'Puzzlers who add you to their favorites will be here'], ['/en/puzzlers']],
             '/en/messages' => [['Your conversations will be here'], []],
             '/en/messages?tab=requests' => [['Nobody is waiting for your answer'], []],
             '/en/messages?tab=ignored' => [["You don't ignore anybody"], []],
-            '/en/notifications' => [['Your notifications will be here'], []],
+            '/en/notifications' => [['Your notifications will be here'], ['/en/puzzlers']],
             '/en/blocked-users' => [["You haven't blocked anybody"], []],
             '/en/borrow-requests' => [['Puzzles you ask to borrow will be here'], ['/en/wish-list/' . $id]],
             '/en/borrow-requests?tab=received' => [["When somebody asks to borrow a puzzle of yours, it's here"], []],

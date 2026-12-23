@@ -8,7 +8,7 @@
 {{ include('_page_head.html.twig', {title: 'blocklist.title'|trans}, with_context = false) }}
 
 {% if blocked_users is empty %}
-    {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.blocked'|trans}, with_context = false) }}
+    {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.blocked.title'|trans, text: 'nothing_here.blocked.text'|trans}, with_context = false) }}
 {% else %}
     <p class="text-muted">{{ 'blocklist.intro'|trans }}</p>
 

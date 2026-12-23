@@ -26,7 +26,13 @@
     {% if sections is empty and only_about_you %}
         <p class="text-muted text-center py-5 px-3 mb-0" data-testid="notifications-empty-filter">{{ 'notifications.filter.nothing_about_you'|trans }}</p>
     {% elseif sections is empty %}
-        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.notifications'|trans, test_id: 'notifications-empty'}, with_context = false) }}
+        {{ include('_nothing_here.html.twig', {
+            rows: 'people',
+            title: 'nothing_here.notifications.title'|trans,
+            text: 'nothing_here.notifications.text'|trans,
+            button: {url: path('players'), label: 'favorite_puzzlers.favorites.find_puzzlers'|trans, icon: 'search'},
+            test_id: 'notifications-empty',
+        }, with_context = false) }}
     {% else %}
         {{ include('notifications/_page.html.twig') }}
     {% endif %}

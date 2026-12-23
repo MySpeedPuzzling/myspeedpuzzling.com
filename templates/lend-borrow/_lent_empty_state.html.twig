@@ -1,1 +1,1 @@
-{{ include('_nothing_here.html.twig', {rows: 'puzzles', title: (isOwnProfile ? 'nothing_here.lent' : 'nothing_here.others.puzzles')|trans}, with_context = false) }}
+{{ include('_nothing_here.html.twig', {rows: 'puzzles', title: (isOwnProfile ? 'nothing_here.lent.title' : 'nothing_here.others.puzzles')|trans, text: isOwnProfile ? 'nothing_here.lent.text'|trans : null}, with_context = false) }}

@@ -26777,26 +26777,32 @@ nothing_here:
         title: "Which puzzle would you love to have?"
         text: "Tap the heart at any puzzle and it's here. When somebody offers it, you see that too."
     unsolved:
-        title: "Puzzles waiting to be solved will be here"
+        title: "No puzzle is waiting to be solved"
         text: "Add one to your collection and it waits here."
     sell_swap:
         title: "Which puzzle could go to somebody else?"
         text: "Offer one from your collection."
         button: "Go to my collection"
-    lent: "Puzzles you lend will be here"
+    lent:
+        title: "Puzzles you lend will be here"
+        text: "You lend one from the puzzle's menu."
     borrowed: "Puzzles you borrow will be here"
     lend_history: "What you lend and borrow will be here"
     sold_history: "What you sell and swap will be here"
     previously_owned: "Puzzles that leave your home will be here"
     favorites:
-        title: "Who do you like to follow?"
+        title: "Who would you like to follow?"
         text: "Add a puzzler to your favorites and they are here."
     followers: "Puzzlers who add you to their favorites will be here"
     conversations: "Your conversations will be here"
     message_requests: "Nobody is waiting for your answer"
     ignored: "You don't ignore anybody"
-    notifications: "Your notifications will be here"
-    blocked: "You haven't blocked anybody"
+    notifications:
+        title: "Your notifications will be here"
+        text: "Add puzzlers to your favorites and their new times are here."
+    blocked:
+        title: "You haven't blocked anybody"
+        text: "You can block somebody in the menu next to their name."
     borrow_asked: "Puzzles you ask to borrow will be here"
     borrow_received: "When somebody asks to borrow a puzzle of yours, it's here"
     offer_asked: "Puzzles you ask sellers for will be here"

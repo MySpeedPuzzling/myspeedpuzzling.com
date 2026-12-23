@@ -1,0 +1,171 @@
+// Runs assets/action_list.js with Bootstrap's own dropdown in jsdom, for tests/ActionListScriptTest.php. jsdom has no popovers:
+// the two methods are stood in for. Prints {scenario: "ok" | error}.
+
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const PAGE = `<div id="row"><a href="/result" id="under">Result</a><div class="dropdown">
+    <button id="dots" data-bs-toggle="dropdown" aria-expanded="false">…</button>
+    <ul class="dropdown-menu action-list" data-list-title="Camp <b>Sight" data-list-note="00:48:20" data-list-picture="/p.webp" data-list-close="Close">
+        <li><a class="dropdown-item" href="#edit" id="edit">Edit</a></li>
+        <li id="gap"><hr class="dropdown-divider"></li>
+        <li><button class="dropdown-item" id="delete">Delete</button></li>
+    </ul></div></div>
+    <div class="dropdown"><button id="other" data-bs-toggle="dropdown">Language</button><ul class="dropdown-menu"><li><a class="dropdown-item" href="#cs">Čeština</a></li></ul></div>`;
+
+const { window } = new JSDOM(PAGE, { url: 'https://msp.test/', pretendToBeVisual: true });
+const phone = Object.assign(new window.EventTarget(), { matches: true });
+window.matchMedia = (query) => (query.includes('575.98') ? phone : Object.assign(new window.EventTarget(), { matches: false }));
+
+for (const name of ['document', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'DOMParser', 'getComputedStyle', 'MutationObserver', 'ShadowRoot', 'SVGElement', 'AbortController']) {
+    globalThis[name] = window[name];
+}
+
+globalThis.window = window;
+const popovers = (on) => {
+    for (const name of ['showPopover', 'hidePopover']) {
+        if (on) {
+            window.HTMLElement.prototype[name] = () => {};
+        } else {
+            delete window.HTMLElement.prototype[name];
+        }
+    }
+};
+Object.defineProperty(window.HTMLElement.prototype, 'popover', { set(value) { this.setAttribute('popover', value); }, configurable: true });
+
+// Bootstrap's arrows walk over what can be seen
+window.HTMLElement.prototype.getClientRects = () => [{}];
+
+const { installActionLists, CLOSING_MS } = await import('../assets/action_list.js');
+installActionLists(require('bootstrap').Dropdown);
+
+const $ = (selector) => window.document.querySelector(selector);
+const list = $('.action-list');
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const click = (element, detail = 1) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+const tap = (element) => {
+    element.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }));
+    click(element);
+};
+const key = (name, target = window.document.activeElement) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+const heard = [];
+$('#row').addEventListener('click', (event) => heard.push(event.target.id || event.target.className || event.target.tagName));
+$('#under').addEventListener('click', (event) => event.preventDefault());
+
+const scenarios = {
+    async 'from the bottom on a phone: name, second line, picture and × on top, the focus on the list'() {
+        tap($('#dots'));
+        assert.equal(list.classList.contains('show'), true);
+        assert.equal(list.getAttribute('popover'), 'manual');
+        assert.equal(list.firstElementChild.className, 'action-list-head');
+        assert.equal($('.action-list-name b').textContent, 'Camp <b>Sight', 'as text, never as HTML');
+        assert.equal($('.action-list-name small').textContent, '00:48:20');
+        assert.equal($('.action-list-picture img').getAttribute('src'), '/p.webp');
+        assert.equal($('.action-list-head button').getAttribute('aria-label'), 'Close');
+        assert.equal(list.nextElementSibling.className, 'action-list-shade');
+        assert.equal(window.document.activeElement, list);
+    },
+    async 'a tap on the name or a gap does nothing, in the list or around it'() {
+        tap($('#dots'));
+        heard.length = 0;
+        tap($('.action-list-name b'));
+        tap($('#gap'));
+        assert.equal(list.classList.contains('show'), true);
+        assert.deepEqual(heard, []);
+    },
+    async 'a tap beside it closes it and reaches nothing, neither does the second of a double tap'() {
+        tap($('#dots'));
+        heard.length = 0;
+        tap($('.action-list-shade'));
+        tap($('#under'));
+        assert.equal(list.classList.contains('show'), false);
+        assert.deepEqual(heard, []);
+        assert.equal(window.document.activeElement, $('#dots'));
+        await wait(400);
+        tap($('#under'));
+        assert.deepEqual(heard, ['under']);
+    },
+    async 'closed, it is the same list as before'() {
+        const before = list.outerHTML;
+        tap($('#dots'));
+        tap($('.action-list-head button'));
+        assert.equal(list.hasAttribute('data-closing'), true);
+        await wait(CLOSING_MS + 50);
+        assert.equal(list.outerHTML.replace(/ (style|class|data-popper-placement)="[^"]*"/g, ''), before.replace(/ (style|class|data-popper-placement)="[^"]*"/g, ''));
+        assert.equal($('.action-list-shade, .action-list-head'), null);
+    },
+    async 'with the keyboard: the first line, the arrows, Escape back to the button'() {
+        $('#dots').focus();
+        key('Enter');
+        click($('#dots'), 0);
+        assert.equal(window.document.activeElement.id, 'edit');
+        key('ArrowDown');
+        assert.equal(window.document.activeElement.id, 'delete');
+        key('Escape');
+        assert.equal(list.classList.contains('show'), false);
+        assert.equal(window.document.activeElement.id, 'dots');
+    },
+    async 'opened again while it goes down'() {
+        tap($('#dots'));
+        tap($('#dots'));
+        tap($('#dots'));
+        await wait(CLOSING_MS + 50);
+        assert.equal(list.getAttribute('popover'), 'manual');
+        assert.equal(window.document.querySelectorAll('.action-list-head').length, 1);
+        assert.equal(window.document.querySelectorAll('.action-list-shade').length, 1);
+    },
+    async 'the page is kept for Back without it'() {
+        tap($('#dots'));
+        window.document.dispatchEvent(new window.Event('turbo:before-cache'));
+        assert.equal(list.hasAttribute('popover') || list.classList.contains('show'), false);
+        assert.equal($('.action-list-shade'), null);
+    },
+    async 'a wider window closes it'() {
+        tap($('#dots'));
+        phone.dispatchEvent(new window.Event('change'));
+        assert.equal(list.classList.contains('show'), false);
+    },
+    async 'beside its button on a computer and in a browser without popovers'() {
+        phone.matches = false;
+        tap($('#dots'));
+        assert.equal(list.hasAttribute('popover'), false);
+        assert.equal(window.document.activeElement, list);
+        tap($('#dots'));
+        phone.matches = true;
+        popovers(false);
+        tap($('#dots'));
+        assert.equal(list.classList.contains('show'), true);
+        assert.equal(list.hasAttribute('popover'), false);
+    },
+    async 'other menus are left alone'() {
+        tap($('#other'));
+        assert.equal($('[popover], .action-list-head'), null);
+        assert.equal(window.document.activeElement, $('#other'));
+        tap($('#other'));
+    },
+};
+
+const results = {};
+
+for (const [name, scenario] of Object.entries(scenarios)) {
+    popovers(true);
+    phone.matches = true;
+
+    try {
+        await scenario();
+        results[name] = 'ok';
+    } catch (error) {
+        results[name] = String(error?.stack ?? error);
+    }
+
+    if (list.classList.contains('show')) {
+        key('Escape', list);
+    }
+
+    await wait(CLOSING_MS + 50);
+}
+
+process.stdout.write(JSON.stringify(results));
+process.exit(0);

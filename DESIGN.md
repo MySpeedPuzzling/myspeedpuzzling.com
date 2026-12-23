@@ -270,6 +270,15 @@ as the text, the button says what it does ("Delete", "Block", never "OK"), Cance
   plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
 - While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
 
+**The List Rule.** What can be done with a thing stands behind ⋯ (`action_list/`, `_action-list.scss`): every line has its icon and
+is tall enough for a finger, in `ink` with a `text` icon.
+
+- On a phone from the bottom like a window: the thing's picture, name and second line on top, × beside them, lines 48px (Android
+  52), the page dimmed. A tap beside it only closes it. A long list scrolls, its top stays.
+- From 576px beside its button, up to 320px wide: 14px corners, `$shadow-action-list`, lines 38px (44 under a finger), `ground` under the mouse, the page not dimmed.
+- What deletes or removes comes last, after a divider, in `coral-ink`, and asks first. No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
+- For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line.
+
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps
 (solo, pair, team), never for periods.

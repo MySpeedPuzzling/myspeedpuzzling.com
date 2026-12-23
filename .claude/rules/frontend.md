@@ -63,6 +63,15 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A phone browser's keyboard lies over the window's end: `assets/window_keyboard.js` gives it that much room (`docs/features/mobile-apps/keyboard.md`).
 - `modal-dialog-scrollable` = only the body scrolls; without it the `.modal` scrolls and nothing inside is clipped (pickers' lists).
 
+## The list behind ⋯ (`templates/action_list/`, `assets/action_list.js`, DESIGN.md "The List Rule")
+- A Bootstrap dropdown whose `<ul>` has the class `action-list` and prints `action_list/_attributes.html.twig` (title, second line,
+  picture). Each `.dropdown-item` holds `action_list/_line.html.twig`; what deletes also has `action-list-danger` and stands last
+  after a divider. A shared button in a list: `in_list: true`.
+- On a phone the same `<ul>` is a `popover` while it is open: it stays in its row, form or Live Component and is painted above
+  everything. Never move it, never give it an id (a header and its compact bar print the same list).
+- Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
+- A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`.
+
 ## Asking first (`assets/question.js`, `templates/_question.html.twig`)
 - "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`
   (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.

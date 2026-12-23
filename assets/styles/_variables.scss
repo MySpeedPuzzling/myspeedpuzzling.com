@@ -77,6 +77,9 @@ $shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16)
 
 // A window over the page (DESIGN.md "The Window Rule", "The Question Rule"); in the apps the corners of the platforms' own sheets
 $shadow-window:         0 12px 40px rgba($gray-900, .35) !default;
+// The list behind ⋯ beside its button (DESIGN.md "The List Rule")
+$shadow-action-list:    0 10px 34px rgba($gray-900, .28) !default;
+$action-list-radius:    14px !default;
 $shadow-sheet:          0 -8px 30px rgba($gray-900, .2) !default;
 $window-dim:            .45 !default;
 $window-radius:         16px !default;

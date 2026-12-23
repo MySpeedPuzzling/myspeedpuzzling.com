@@ -39,6 +39,7 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installActionLists } from './action_list.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 
@@ -88,6 +89,8 @@ Turbo.config.drive.progressBarDelay = 0;
 installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
+// The lists behind ⋯: from the bottom on a phone (action_list.js)
+installActionLists(Dropdown);
 
 // Force native browser navigation for back/forward (restoration visits)
 // This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.

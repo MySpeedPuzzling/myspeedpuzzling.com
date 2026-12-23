@@ -3906,3 +3906,7 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 - [ ] A hidden puzzle's "Hidden until" cannot be changed later (only by SQL) - add it to "Edit puzzle" when somebody needs it.
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
+
+## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
+
+- [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.

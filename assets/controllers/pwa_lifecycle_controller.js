@@ -7,7 +7,7 @@ const PULL_RESISTANCE = 2.8; // damping factor — increases resistance as you p
 const INDICATOR_SIZE = 36; // px — diameter of the circular indicator
 // Layers with their own scrolling over the page: while one is open, a finger moving down scrolls it, never the page
 // (`.offcanvas-lg`: the puzzle database's filter sheet below lg - components/PuzzleSearch.html.twig)
-const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, .offcanvas-lg.show, .offcanvas-lg.showing, dialog[open], .players-card-layer:not([hidden])';
+const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, .offcanvas-lg.show, .offcanvas-lg.showing, dialog[open], .players-card-layer:not([hidden]), .action-list[popover]';
 // Pages whose clock runs in the page: never reloaded under a running stopwatch, round, competition or live entry
 const CLOCK_SELECTOR = '[data-controller~="stopwatch"], [data-controller~="round-stopwatch"], [data-controller~="round-stopwatch-reveal"], [data-controller~="compete"], [data-controller~="live-results"]';
 

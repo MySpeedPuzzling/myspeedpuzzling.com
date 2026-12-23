@@ -334,6 +334,8 @@ async function run(input) {
             out.liveRestoredMark = w.document.body.hasAttribute('data-msp-snapshot');
             const copy = Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'];
             out.copyMenuOpen = copy.element.querySelector('.dropdown-menu').classList.contains('show');
+            out.liveListParts = w.document.querySelectorAll('.action-list[popover], .action-list-head, .action-list-shade').length;
+            out.copyListParts = copy.element.querySelectorAll('.action-list[popover], .action-list-head, .action-list-shade').length;
             out.copyRestoredMark = copy.element.hasAttribute('data-msp-snapshot');
             break;
         }

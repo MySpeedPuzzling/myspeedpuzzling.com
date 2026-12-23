@@ -144,6 +144,14 @@ $est-mint-text: #116b48;
         border-style: dashed;
     }
 
+    // Without a membership the lock is the card (members_only/_glass.html.twig)
+    &--locked {
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
     &__state {
         color: $est-muted;
         font-size: .6875rem;
@@ -219,20 +227,6 @@ $est-mint-text: #116b48;
     &__context {
         color: $est-muted;
         font-size: .8125rem;
-    }
-
-    &__locked {
-        display: block;
-        width: 100%;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        text-align: left;
-
-        .ci-locked {
-            color: $est-muted;
-        }
     }
 
     .est-chip {

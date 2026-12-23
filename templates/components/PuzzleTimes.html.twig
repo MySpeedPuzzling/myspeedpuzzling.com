@@ -248,15 +248,8 @@
                 {% elseif logged_user.profile.activeMembership %}
                     <twig:Chart:PlayerPuzzleTimesChart :results="this.myAttempts" bare="true" />
                 {% else %}
-                    <div class="player-chart-placeholder text-center mt-3">
-                        <button
-                            class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm mt-5 shadow-custom"
-                            data-bs-toggle="modal"
-                            data-bs-target="#membersExclusiveModal"
-                        >
-                            <i class="ci-locked me-1"></i>
-                            {{ 'membership.members_exclusive_button'|trans }}
-                        </button>
+                    <div class="mt-3">
+                        {{ include('members_only/_glass.html.twig', {feature: 'own_tries', size: 'low', bare: true, testid: 'my-attempts-chart-locked'}, with_context = false) }}
                     </div>
                 {% endif %}
             </div>

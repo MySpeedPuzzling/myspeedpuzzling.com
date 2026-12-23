@@ -22334,6 +22334,13 @@ home_feed:
         your_time: "あなた: %time%"
         relax: "リラックス, タイムなし"
         finished_short: "%day%に完成"
+    moment:
+        record: "このパズルの最速タイム"
+        personal_best: "自己ベスト"
+        rank: "%of%人中%rank%位"
+        old_record: "これまでの記録より%delta%速い"
+        faster_than_before: "%pieces%ピースでこれまでより%delta%速い"
+        your_time: "あなた %time%"
     card:
         milestone: "%n%個のパズルを完成"
         open_result: "結果を開く：%puzzle%"

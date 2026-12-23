@@ -132,11 +132,12 @@ behaviour changes.
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",
   Undo, "Stop showing these"); POSTs use the stateless CSRF id `home_feed`.
-- **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds (fact pills excepted
-  until the badge rework); selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; compact rows
+- **Big moments** (2026-12-23, phase-2-feed.md "Big moments"): a record (≥ 10 solvers) or personal best with a picture,
+  without photos and outside a group = `cards/_moment.html.twig` (`FeedCard::$moment`): the picture in its own light
+  (the same file twice, one request), own time as a pill (`_own_time.html.twig`).
+- **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds; selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; compact rows
   (`.hf-row-card`: 64 px picture, name line, puzzle + right-aligned time, meta, facts; 8 px between cards, 12 px inside);
-  below 460 px the posts are white edge-to-edge blocks on an 8 px `$gray-200` band with a soft shadow (no cards); group cards end in a "Show all N …" footer row; names, puzzles, brands and pieces are never cut (they wrap), and no " · " anywhere - the meta is icon items
-  (`_meta.html.twig`);
+  below 460 px the posts are white edge-to-edge blocks on an 8 px `$gray-200` band with a soft shadow (no cards); group cards end in a "Show all N …" row; names, puzzles, brands and pieces wrap, never cut, no " · " anywhere (`_meta.html.twig`);
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
   opted-out or masked people); links `.hf-link-more`; standard components

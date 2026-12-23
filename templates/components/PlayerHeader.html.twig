@@ -65,7 +65,7 @@
                         <span aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}
                     {%- endif %}
                     {%- if role_badge is not null %}
-                        <span aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}"><i class="bi {{ role_badge == 'team' ? 'bi-patch-check-fill' : 'bi-shield-check' }}" aria-hidden="true"></i> {{ ('player_header.role_' ~ role_badge)|trans }}</span>
+                        <span aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: role_badge == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ role_badge)|trans }}</span>
                     {%- endif %}
                     {#- The artist pages the player looks after (docs/features/artists/README.md "P6") - never on a profile hidden from the viewer #}
                     {%- if not this.isHidden and player.artistPages is not empty %}

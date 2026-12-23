@@ -86,7 +86,7 @@
 
             <div class="dropdown pstats-picker" {{ stimulus_controller('statistics-picker') }}>
                 <button type="button" class="pstats-picker__toggle" {{ stimulus_target('statistics-picker', 'toggle') }} data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="period-picker">
-                    <i class="ci-calendar" aria-hidden="true"></i>
+                    {{ own_icon('cal', 'line', 'bi') }}
                     <span>{{ period_label }}</span>
                     <i class="bi bi-chevron-down pstats-picker__caret" aria-hidden="true"></i>
                 </button>
@@ -132,7 +132,7 @@
                     {% if is_member %}
                         <div class="pstats-picker__own">
                             <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal" data-action="statistics-picker#close">
-                                <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>{{ 'statistics.page.own_dates'|trans }}
+                                {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'statistics.page.own_dates'|trans }}
                             </button>
                         </div>
                     {% endif %}

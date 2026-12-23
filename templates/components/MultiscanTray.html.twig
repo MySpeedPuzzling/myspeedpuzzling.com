@@ -493,7 +493,7 @@
             </div>
             <div class="card-body px-3 py-2 multiscan-sheet-body">
                 {% if this.likelyWrongBarcode %}
-                    <div class="alert alert-warning small py-2 mb-2"><i class="bi-lightbulb me-1"></i>{{ 'multiscan.resolve.wrong_barcode_hint'|trans }}</div>
+                    <div class="alert alert-warning small py-2 mb-2">{{ own_icon('tip', 'line', 'bi me-1') }}{{ 'multiscan.resolve.wrong_barcode_hint'|trans }}</div>
                 {% endif %}
 
                 {% if rejected_puzzles is empty %}

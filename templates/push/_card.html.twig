@@ -17,7 +17,7 @@
          data-native-push-registered-value="{{ push_device_registered(logged_user.profile.playerId) ? 'true' : 'false' }}"
          hidden>
         <div class="push-offer-body">
-            <span class="push-offer-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+            <span class="push-offer-icon" aria-hidden="true">{{ own_icon('bell', 'line', 'bi') }}</span>
             <div class="push-offer-text">
                 <h2 class="h6 mb-1">{{ 'native_app.push.card.title'|trans }}</h2>
                 <p class="fs-sm text-muted mb-0">{{ 'native_app.push.card.text'|trans }}</p>

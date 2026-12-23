@@ -23,7 +23,7 @@
         {# One line at 360 px in every locale (puzzle-overview-links never wraps - shorten a locale's words instead) #}
         <div class="puzzle-overview-links">
             <a href="{{ path('puzzle_picker') }}" class="btn btn-xs btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
-                <i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'puzzle_picker.menu_label'|trans }}
+                {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzle_picker.menu_label'|trans }}
             </a>
             <a href="{{ path('puzzle_brands') }}" class="btn btn-xs btn-outline-secondary">
                 {{ own_icon('brand', 'line', 'bi me-1') }}{{ 'puzzle_search.links.brands'|trans }}

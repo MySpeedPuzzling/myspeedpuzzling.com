@@ -35,7 +35,7 @@
             {% if item.importBatchId is not null and import_results[item.importBatchId] >= 2 and item.importBatchId not in import_groups_said %}
                 {% set import_groups_said = import_groups_said|merge([item.importBatchId]) %}
                 <div class="alert alert-info fs-sm" data-testid="suspicious-import-group" data-results="{{ import_results[item.importBatchId] }}">
-                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>{{ 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number}) }}
+                    {{ own_icon('import', 'line', 'bi me-1') }}{{ 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number}) }}
                 </div>
             {% endif %}
             {% set edit_params = {timeId: item.timeId, context: 'review-results'} %}

@@ -16,7 +16,7 @@
 {% block content %}
 <div class="my-data previously-owned" data-testid="previously-owned">
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-        <h1 class="h3 mb-0"><i class="bi bi-table me-2" aria-hidden="true"></i>{{ 'my_data.title'|trans }}</h1>
+        <h1 class="h3 mb-0">{{ own_icon('data', 'line', 'bi me-2') }}{{ 'my_data.title'|trans }}</h1>
         <a class="fs-sm" href="{{ path('sold_swapped_history', {playerId: player.playerId}) }}">{{ own_icon('period', 'line', 'bi me-1') }}{{ 'sell_swap_list.history.title'|trans }}</a>
     </div>
     <p class="text-muted fs-sm mb-3">{{ 'previously_owned.intro'|trans }}</p>

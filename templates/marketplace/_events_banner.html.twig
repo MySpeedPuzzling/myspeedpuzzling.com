@@ -9,7 +9,7 @@
      data-banner="{{ banner.value }}"
      {{ stimulus_controller('dismiss-hint', {url: path('dismiss_hint'), type: 'marketplace_at_events'}) }}
 >
-    <i class="bi bi-geo-alt fs-5 flex-shrink-0" aria-hidden="true"></i>
+    {{ own_icon('pin', 'line', 'bi fs-5 flex-shrink-0') }}
     <div class="flex-grow-1 min-width-0">
         {% if banner.value == 'seller' %}
             <div class="mpe-banner-title">{{ 'marketplace_events.banner.seller_title'|trans }}</div>

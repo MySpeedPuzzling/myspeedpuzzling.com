@@ -428,6 +428,109 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-eye-slash"></i>',
         ];
 
+        yield 'What next? is the picker of our own set' => [
+            'glyph' => '~\bbi-shuffle\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/seating/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('next')",
+            'old' => '<i class="bi bi-shuffle me-1"></i>',
+        ];
+
+        yield 'A bulb is Insights or a tip, never one glyph for both' => [
+            'glyph' => '~\bbi-lightbulb(?:-fill)?\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/edit-time.html.twig' => self::ADD_FORM,
+                'assets/controllers/time_form_autocomplete_controller.js' => self::ADD_FORM,
+                'templates/_barcode_scanner_hud.html.twig' => 'the torch of the camera, a control',
+                'assets/controllers/barcode_scanner_controller.js' => 'the torch of the camera, a control',
+                'templates/admin/' => 'administration',
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('insights'), own_icon('tip') or own_icon('wrench')",
+            'old' => '<i class="bi bi-lightbulb me-1"></i>',
+        ];
+
+        yield 'Achievements are the medal of our own set' => [
+            'glyph' => '~\bbi-award\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'src/Value/PageSectionType.php' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('medal')",
+            'old' => '<i class="bi bi-award"></i>',
+        ];
+
+        yield 'My data is the table, import and export the arrows of our own set' => [
+            'glyph' => '~\bbi-(?:table|file-earmark-spreadsheet)\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'assets/participants_sheet/' => self::ORGANISER,
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/data_import/sheet.html.twig' => 'one sheet of the file',
+                'templates/admin/' => 'administration',
+                'templates/for-organizers.html.twig' => self::ORGANISER,
+                'templates/results_import/' => self::ORGANISER,
+                'templates/participants_sheet/' => self::ORGANISER,
+                'templates/competition/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('data'), own_icon('import') or own_icon('export')",
+            'old' => '<i class="bi bi-table me-1"></i>',
+        ];
+
+        yield 'Home is the house of our own set' => [
+            'glyph' => '~\b(?:bi-house(?:-door)?|ci-home)\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('home')",
+            'old' => '<i class="ci-home me-1"></i>',
+        ];
+
+        yield 'Questions of the FAQ have the icon of our own set' => [
+            'glyph' => '~\bbi-patch-question\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('faq')",
+            'old' => '<i class="bi bi-patch-question"></i>',
+        ];
+
+        yield 'The partner finder is a person with a plus' => [
+            'glyph' => '~\bbi-(?:people|person-plus)(?:-fill)?(?![-\w])~',
+            'words' => '~partner_finder~i',
+            'allowed' => [
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('pplus')",
+            'old' => '<i class="bi bi-people-fill"></i> {{ \'partner_finder.page.found_here\'|trans }}',
+        ];
+
+        yield 'Developers have the icon of our own set' => [
+            'glyph' => '~\bbi-code-slash\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('code')",
+            'old' => '<i class="bi bi-code-slash"></i>',
+        ];
+
         yield 'Two bubbles are messages between players, one bubble a comment or a question - no bubble glyph' => [
             'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
             'words' => null,

@@ -112,7 +112,7 @@
             {% endif %}
 
             <a class="d-inline-block fs-sm mt-3" href="{{ path('methodology', {return: app.request.uri, return_title: 'puzzle_intelligence.insights.title'|trans}) }}">
-                <i class="bi bi-question-circle me-1"></i>{{ 'difficulty_ranking.methodology_link'|trans }}
+                {{ own_icon('help', 'line', 'bi me-1') }}{{ 'difficulty_ranking.methodology_link'|trans }}
             </a>
         </div>
     </div>

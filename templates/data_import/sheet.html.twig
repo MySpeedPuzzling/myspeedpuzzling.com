@@ -230,7 +230,7 @@
             {% if brand_hint and sheet.lookupSheetTitle is null %}
                 {# Names alone match badly: said where no column is the brand #}
                 <div class="alert alert-info fs-sm d-flex gap-2 mb-3" data-testid="import-sheet-brand-hint">
-                    <i class="bi bi-lightbulb flex-shrink-0" aria-hidden="true"></i>
+                    {{ own_icon('tip', 'line', 'bi flex-shrink-0') }}
                     <span>{{ 'data_import.columns.sheet.brand_hint'|trans }}</span>
                 </div>
             {% endif %}

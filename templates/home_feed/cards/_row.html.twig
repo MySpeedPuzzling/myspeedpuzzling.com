@@ -38,7 +38,7 @@
         </span>
         <span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
         {% if row.finishedOnAnotherDay %}
-            <span class="hf-meta-item"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)}) }}</span>
+            <span class="hf-meta-item">{{ own_icon('cal', 'line', 'bi') }}{{ 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)}) }}</span>
         {% endif %}
     </div>
     {% if milestone %}{{ include('home_feed/_milestone.html.twig', {row: row}) }}{% endif %}

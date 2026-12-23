@@ -183,7 +183,7 @@
                         <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span>
-                                    <i class="bi bi-calendar3 text-muted me-1"></i>
+                                    {{ own_icon('cal', 'line', 'bi text-muted me-1') }}
                                     {% if row.attempt.finishedAt is not null %}
                                         <span class="tabular-nums">{{ result_date(row.attempt.finishedAt, row.attempt.datePrecision) }}</span>
                                     {% else %}

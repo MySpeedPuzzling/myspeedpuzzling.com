@@ -44,7 +44,7 @@
                             </h1>
                             {% if pending.maskedEmail is not null %}
                                 <div class="d-flex align-items-center bg-light rounded-3 p-3 mb-3">
-                                    <i class="ci-mail fs-4 text-primary me-3" aria-hidden="true"></i>
+                                    {{ own_icon('mail', 'line', 'bi fs-4 text-primary me-3') }}
                                     <div class="text-break fw-semibold" data-testid="native-confirm-email">{{ pending.maskedEmail }}</div>
                                 </div>
                             {% endif %}

@@ -5,7 +5,7 @@
 <div class="qa-buttons">
     <a class="btn btn-outline-primary" href="{{ path('puzzle_qa_ask', {puzzleId: puzzle_id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow">{{ own_icon('comment', 'line', 'bi me-1') }}{{ 'puzzle_qa.ask'|trans }}</a>
     {% if solved or has_own_tip %}
-        <a class="btn btn-outline-primary" href="{{ path('puzzle_qa_tip', {puzzleId: puzzle_id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow"><i class="bi bi-signpost me-1" aria-hidden="true"></i>{{ (has_own_tip ? 'puzzle_qa.edit_tip' : 'puzzle_qa.add_tip')|trans }}</a>
+        <a class="btn btn-outline-primary" href="{{ path('puzzle_qa_tip', {puzzleId: puzzle_id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow">{{ own_icon('tip', 'line', 'bi me-1') }}{{ (has_own_tip ? 'puzzle_qa.edit_tip' : 'puzzle_qa.add_tip')|trans }}</a>
     {% endif %}
 </div>
 <p class="qa-muted mb-0">{{ 'puzzle_qa.routing_line'|trans }}</p>

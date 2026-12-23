@@ -129,7 +129,7 @@
     {# The permanent rescue (UX funnel §3) - an honest link to its own page; the
        typed address follows via sessionStorage (auth-email-handoff) #}
     <a class="btn btn-outline-secondary w-100 mt-3" href="{{ path('sign_in_link_request', return_params) }}">
-        <i class="bi bi-envelope me-2" aria-hidden="true"></i>{{ 'auth.login.link_instead'|trans }}
+        {{ own_icon('mail', 'line', 'bi me-2') }}{{ 'auth.login.link_instead'|trans }}
     </a>
 
     {{ include('_social_login_buttons.html.twig', {existing_account_hint: true, last_used: true, divider_before: 'auth.login.or_continue_with'|trans}) }}

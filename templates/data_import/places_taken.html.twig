@@ -16,7 +16,7 @@
 {{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}, {name: import_name, url: path('data_import_detail', {importId: import.importId})}]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-places-taken-page">
-    <h1 class="h3 mb-3 text-break"><i class="bi bi-file-earmark-spreadsheet me-2"></i>{{ import_name }}</h1>
+    <h1 class="h3 mb-3 text-break">{{ own_icon('import', 'line', 'bi me-2') }}{{ import_name }}</h1>
 
     {{ include('data_import/_places_taken.html.twig', {held: held, limit: limit}) }}
 

@@ -566,7 +566,7 @@
                     {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
                 {% endif %}
                 <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
-                    <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'puzzle_detail.improvement_hint.lead'|trans }}
+                    {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
                     {{ improvement_parts|join(' · ') }}
                     <span aria-hidden="true">→</span>
                     <a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>

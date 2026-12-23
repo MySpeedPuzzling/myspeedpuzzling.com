@@ -272,7 +272,7 @@
                             <i class="bi bi-person me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName}) }}
                         </span>
                         <span class="badge bg-light text-dark">
-                            <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
+                            {{ own_icon('cal', 'line', 'bi me-1') }}{{ item.lentAt|format_date }}
                         </span>
                     </div>
                 {% elseif page_context == 'lend-borrow-borrowed' %}
@@ -281,7 +281,7 @@
                             <i class="bi bi-person me-1"></i>{{ 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName}) }}
                         </span>
                         <span class="badge bg-light text-dark">
-                            <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
+                            {{ own_icon('cal', 'line', 'bi me-1') }}{{ item.lentAt|format_date }}
                         </span>
                     </div>
                 {% elseif page_context == 'sell-swap' %}

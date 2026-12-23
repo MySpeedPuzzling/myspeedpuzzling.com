@@ -136,7 +136,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
 - [ ] Rolling names on the stage when a host draws (part E) - built last by §6
 - [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
-- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [x] Choosing on the round results page - a signed-in winner with a proven row (venue-parts.md §6 "As built: choosing on the results page"); guests still choose on the personal link
+- [ ] Results page choice: walk it in both apps (iOS Apple sentence under the buttons, Android) - the web was walked 2026-12-23
 - [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19

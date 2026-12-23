@@ -1,0 +1,17 @@
+{#
+    The facts of an offer in plain words: the puzzle's condition, "Swap too" for sell or swap, how many photos of their own
+    copy the seller shows (docs/features/collections/home-collection/README.md "On a listing").
+
+    Variables: condition (string, translated), swap_too (bool), photo_count (int)
+#}
+<span class="offer-facts">
+    <span class="offer-fact" data-testid="listing-condition">{{ condition }}</span>
+    {% if swap_too %}
+        <span class="offer-fact" data-testid="listing-type">{{ own_icon('swap') }}{{ 'marketplace.swap_too'|trans }}</span>
+    {% endif %}
+    {% if photo_count > 0 %}
+        <span class="offer-fact" title="{{ 'listing_photos.count'|trans({'%count%': photo_count}) }}" data-testid="listing-photo-count">
+            {{- own_icon('photo') }}<span aria-hidden="true">{{ photo_count }}</span><span class="visually-hidden">{{ 'listing_photos.count'|trans({'%count%': photo_count}) }}</span>
+        </span>
+    {% endif %}
+</span>

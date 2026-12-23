@@ -3013,6 +3013,16 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
       from the card, the share of new sign-ups with a country.
 - [ ] Remove the "New" badges from the menu and footer Players links once the page is not new any more.
 
+## Marketplace card (`docs/features/marketplace/01-marketplace.md` "Listing Card Content")
+
+- [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
+      settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the
+      chosen one - clear the text when a currency is chosen, then one order everywhere.
+- [ ] The reserve / remove reservation streams answer under `/en/…` only: on a page in another language the card comes back in
+      English (words, price, date) and without the viewer's heart until reload.
+- [ ] "Not packed yet · …" between the two halves under an event is as wide as one card on a computer instead of the whole row
+      (`.row-cols-*` wins over `.col-12`).
+
 ## Marketplace at events (`docs/features/marketplace/11-events.md`)
 
 - [ ] Phase 2 (#228): "Going to events" panel on sell/swap lists (own: edit per event; visitors: read-only, links to the

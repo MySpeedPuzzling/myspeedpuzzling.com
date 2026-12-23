@@ -31,7 +31,7 @@ favorites, asks, banner, chips and "Ask to borrow". Whoever else may see that co
 
 - Signed-in checkbox, Live prop `onMyWishlist` (URL), `WishedPuzzle::condition()` in the shared
   `GetMarketplaceListings::filters()` - the count and the list never disagree. A guest's value is ignored.
-- Cards of puzzles on the viewer's wishlist say "On your wishlist" (`MarketplaceListingItem::$onViewerWishlist`,
+- Cards of puzzles on the viewer's wishlist carry a heart named "On your wishlist" (`MarketplaceListingItem::$onViewerWishlist`,
   computed on the page's rows only, with or without an event).
 
 ## C. Ask to borrow

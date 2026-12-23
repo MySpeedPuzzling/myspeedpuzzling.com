@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineVenue;
 use SensitiveParameter;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Query\GetVenueReplacement;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Results\VenueAccountOffer;
@@ -33,6 +34,7 @@ readonly final class VenueAccountMatches
         private OnlineCheckInRequestRepository $requestRepository,
         private GetVenueReplacement $getVenueReplacement,
         private GetRefusedParticipantLinks $getRefusedParticipantLinks,
+        private GuestRegistrationRepository $guestRegistrationRepository,
         #[SensitiveParameter]
         private string $kernelSecret,
     ) {
@@ -81,8 +83,9 @@ readonly final class VenueAccountMatches
                 && $this->getVenueReplacement->isReplaced($id) === false
             ) {
                 // Only a name close enough is one tap away; a free place matched only loosely may be them - a host decides,
-                // never "None of these, I'm new" past it
-                if (VenueNameMatcher::isOneTapMatch($name, $candidate->name)) {
+                // never "None of these, I'm new" past it. So is one registered without an account (registration.md): its own
+                // e-mail holds the link that connects it, a name never does
+                if (VenueNameMatcher::isOneTapMatch($name, $candidate->name) && $this->guestRegistrationRepository->findOfParticipant($id) === null) {
                     $offered[$id] = $candidate;
                 } else {
                     $hostDecides = true;

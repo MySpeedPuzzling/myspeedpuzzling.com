@@ -2039,7 +2039,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         foreach ($urls as $url) {
-            self::assertStringContainsString($profileLink, $this->get($browser, $url), 'The allowed friend does not see her profile here - no canary: ' . $url);
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString($profileLink, $content, 'The allowed friend does not see her profile here - no canary: ' . $url);
+            self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $content, 'Her name opens no card for the friend: ' . $url);
         }
 
         foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
@@ -2082,6 +2084,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
                     if ($viewer === self::FRIEND) {
                         self::assertStringContainsString($profileLink, $content, 'No canary: ' . $url . $query);
+                        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $content, $url . $query);
                         continue;
                     }
 
@@ -2172,7 +2175,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         foreach ($urls as $url) {
-            self::assertStringContainsString($profileLink, $people($browser->request('GET', $url))->html(), 'The allowed friend does not see her profile on the team - no canary: ' . $url);
+            $team = $people($browser->request('GET', $url))->html();
+            self::assertStringContainsString($profileLink, $team, 'The allowed friend does not see her profile on the team - no canary: ' . $url);
+            self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $team, $url);
         }
 
         foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {

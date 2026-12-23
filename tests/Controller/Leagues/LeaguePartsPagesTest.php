@@ -65,6 +65,9 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertMatchesRegularExpression('/\d:\d\d/', $rows->first()->filter('[data-league-week-result]')->text());
         self::assertSame('W1', $crawler->filter('[data-league-part-dates] [aria-current] > span:first-child')->text());
         self::assertCount(1, $crawler->filter('[data-league-week-ranking] [data-league-jump]'));
+        // Names open the player card on the page, not in the embed (its page has no script for it)
+        self::assertGreaterThan(0, $rows->filter('a[data-player-card]')->count());
+        self::assertCount(0, $browser->request('GET', self::EMBED . '?table=everybody&round=1')->filter('[data-player-card]'));
         // A date nobody has published yet, or none at all = the season
         self::assertCount(1, $browser->request('GET', self::PAGE . '?table=everybody&round=5')->filter('[data-league-table]'));
 

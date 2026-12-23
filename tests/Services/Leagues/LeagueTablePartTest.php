@@ -353,6 +353,12 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertSame(1, substr_count($ana->filter('.lg-col-team')->text(), 'Ana'));
         self::assertStringContainsString(self::ANA, (string) $ana->filter('a[data-league-person-link]')->attr('href'));
 
+        // A tap on the name opens the player card; a phone's closed line unfolds, so the card is on "View profile" there
+        self::assertStringContainsString(self::ANA, (string) $ana->filter('a[data-league-person-link]')->attr('data-player-card'));
+        $phone = $overall->filter('[data-league-phone-rows] > li')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Ana Hill'));
+        self::assertCount(0, $phone->filter('summary [data-player-card]'));
+        self::assertStringContainsString(self::ANA, (string) $phone->filter('.lg-row-profile')->attr('data-player-card'));
+
         // Ben's profile is private: his name without a link, and his id nowhere - not even where the page is asked for rows
         $ben = self::row($overall, 'Ben Frost');
         self::assertNull($ben->attr('data-league-players'));

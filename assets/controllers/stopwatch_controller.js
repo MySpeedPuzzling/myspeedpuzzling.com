@@ -38,7 +38,7 @@ export default class extends Controller {
         'pickCompact', 'puzzleAsk', 'puzzleChange', 'puzzlePicker', 'puzzleError',
         'switchDialog', 'switchTitle', 'switchText', 'switchPauseBtn', 'switchKeepBtn',
         'syncStatus', 'syncText', 'syncRetry', 'syncAnnounce',
-        'milestoneBar', 'milestoneLabel', 'milestoneProgress', 'milestoneAvatar',
+        'milestoneBar', 'milestoneLabel', 'milestoneProgress', 'milestoneAvatar', 'favoriteIcon',
         'wakeLockToggle', 'wakeLockCheckbox',
         'otherStopwatches',
         'rankDisplay',
@@ -1096,7 +1096,7 @@ export default class extends Controller {
         const progress = range > 0 ? Math.min(((elapsedMs - prevMs) / range) * 100, 100) : 0;
 
         const timeStr = this._formatMilestoneTime(milestone.timeSeconds);
-        const starIcon = milestone.type === 'favorite' ? '<i class="ci-star-filled text-warning me-1"></i>' : '';
+        const starIcon = milestone.type === 'favorite' && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '';
         const rankStr = milestone.rank ? `<span class="stopwatch-milestone-rank">#${milestone.rank}</span> ` : '';
         this.milestoneLabelTarget.innerHTML = `${starIcon}${rankStr}${escapeHtml(milestone.label)} <span class="stopwatch-milestone-time">${timeStr}</span>`;
         this.milestoneProgressTarget.style.width = `${progress}%`;

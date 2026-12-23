@@ -30,6 +30,12 @@
     }
 }
 
+// On inside a filled button: solid in the button's own colour, red would be lost on coral. For the heart and the star, which
+// have no inner lines
+.own-icon--solid .own-icon__tone {
+    fill: currentColor;
+}
+
 // Where it took a Bootstrap Icons glyph's place (class bi). A glyph fills its whole em, our drawings leave a margin on their
 // 24 grid: at 1.25em the lines are as large as the glyph was (18 px beside 14 px text). The negative margin keeps the
 // place of 1em, so a row, a pill or a button is neither taller nor wider than before

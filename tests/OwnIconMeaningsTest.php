@@ -19,6 +19,7 @@ use Symfony\Component\Finder\Finder;
 final class OwnIconMeaningsTest extends TestCase
 {
     private const string ORGANISER = 'organiser page, moves with the organiser and compete pages';
+    private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
 
     /**
      * @param array<string, string> $allowed file => why its glyph stays
@@ -71,6 +72,27 @@ final class OwnIconMeaningsTest extends TestCase
             'allowed' => [],
             'instead' => "own_icon('best') or own_icon('place')",
             'old' => '{% if row.isBest %}<i class="bi bi-star-fill text-warning"></i>{% endif %}',
+        ];
+
+        yield 'The star is a favourite player and is drawn by our own set - a rating keeps its yellow star' => [
+            'glyph' => '~\b(?:bi|ci)-star(?!s)~',
+            'words' => null,
+            'allowed' => [
+                'templates/rating/_rate_transaction_form.html.twig' => self::RATING,
+                'templates/rating/_rating_stars.html.twig' => self::RATING,
+                'templates/marketplace/_listing_card.html.twig' => self::RATING,
+                'templates/messaging/_conversation_list_item.html.twig' => self::RATING,
+                'templates/messaging/_system_message_bubble.html.twig' => self::RATING,
+                'templates/notifications/_event.html.twig' => self::RATING,
+                'templates/my_fields/_inputs.html.twig' => self::RATING,
+                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+                'templates/collections/_make_default_button.html.twig' => 'the default list: choices to be drawn',
+                'templates/gallery/manage.html.twig' => 'the cover photo: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'how first tries count in the rating: choices to be drawn',
+                'templates/onboarding/getting_started.html.twig' => 'membership: moves with the gem',
+            ],
+            'instead' => "own_icon('fav')",
+            'old' => '<i class="ci-star-filled text-warning me-1"></i>',
         ];
 
         yield 'The lightning is a personal best and is drawn by our own set - never speed, power or XP' => [

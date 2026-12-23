@@ -55,7 +55,6 @@
          searchFailed: 'copuzzler_picker.search_failed'|trans,
          noResults: 'copuzzler_picker.no_results'|trans,
          leavingTime: 'copuzzler_picker.leaving_time'|trans,
-         favorite: 'copuzzler_picker.favorite'|trans,
          hideTeam: 'copuzzler_picker.hide_team'|trans,
          teamHidden: 'copuzzler_picker.team_hidden'|trans,
          hidePair: 'copuzzler_picker.hide_pair'|trans,
@@ -146,5 +145,6 @@
         {% endfor %}
     </div>
 
+    <template data-copuzzler-picker-target="favoriteIcon"><span class="copuzzler-favorite" role="img" title="{{ 'copuzzler_picker.favorite'|trans }}" aria-label="{{ 'copuzzler_picker.favorite'|trans }}">{{ own_icon('fav', 'on', 'bi') }}</span></template>
     <script type="application/json" data-copuzzler-picker-target="initial">{{ {chips: picker_chips, tracker: picker_tracker, viewerKey: copuzzler_picker.viewerKey|default(null)}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 </div>

@@ -40,9 +40,9 @@
                      data-guest-link-picker-texts-value="{{ {
                          placeholder: 'pairs_and_teams.guests.link_search_placeholder'|trans,
                          noResults: 'pairs_and_teams.guests.link_no_results'|trans,
-                         favorite: 'pairs_and_teams.guests.link_favorite'|trans,
                      }|json_encode }}">
                 <summary class="fs-sm text-primary">{{ 'pairs_and_teams.guests.link'|trans }}</summary>
+                <template data-guest-link-picker-target="favoriteIcon"><span class="ms-1" role="img" title="{{ 'pairs_and_teams.guests.link_favorite'|trans }}" aria-label="{{ 'pairs_and_teams.guests.link_favorite'|trans }}">{{ own_icon('fav', 'on', 'bi') }}</span></template>
                 <form action="{{ path('pairs_and_teams_link_guest') }}" method="post" class="d-flex flex-wrap align-items-start gap-2 mt-2">
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <input type="hidden" name="guest" value="{{ guest.key }}">

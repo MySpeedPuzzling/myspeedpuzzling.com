@@ -17,11 +17,16 @@
         {%- endif -%}
         {#- A followed player: the site's favourite star before the name, as on the leaderboards and the old Recent activity -#}
         {%- set followed = logged_user.profile is not null and member.playerId is not null and member.playerId in logged_user.profile.favoritePlayers -%}
-        {%- set star = followed ? '<i class="ci-star-filled text-warning hf-followed-star" aria-hidden="true"></i><span class="visually-hidden">' ~ ('home_feed.context.following'|trans|e) ~ ': </span>' : '' -%}
+        {%- set star -%}
+            {%- if followed -%}
+                {{- own_icon('fav', 'on', 'bi hf-followed-star') -}}
+                <span class="visually-hidden">{{ 'home_feed.context.following'|trans }}: </span>
+            {%- endif -%}
+        {%- endset -%}
         {%- if member.playerId is not null and link|default(true) -%}
-            <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}"{{ player_card(member.playerId, hidden: member.isPrivate) }}>{{ star|raw }}{{ name }}</a>
+            <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}"{{ player_card(member.playerId, hidden: member.isPrivate) }}>{{ star }}{{ name }}</a>
         {%- else -%}
-            <span class="hf-name">{{ star|raw }}{{ name }}</span>
+            <span class="hf-name">{{ star }}{{ name }}</span>
         {%- endif -%}
     </span>
 {%- endif -%}

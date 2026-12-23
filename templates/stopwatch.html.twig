@@ -209,6 +209,7 @@
             {# Milestone bar #}
             {% if milestones|length > 0 %}
                 <div class="stopwatch-milestones mx-auto mt-3 d-none" data-stopwatch-target="milestoneBar">
+                    <template data-stopwatch-target="favoriteIcon">{{ own_icon('fav', 'on', 'bi me-1') }}</template>
                     <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
                         <span class="stopwatch-milestone-avatar d-none" data-stopwatch-target="milestoneAvatar"></span>
                         <span class="fw-medium" data-stopwatch-target="milestoneLabel"></span>

@@ -13045,8 +13045,6 @@ insights:
         for_you: "%time% pour toi"
         most_likely: "Le plus probable pour toi"
         community_time: "Habituellement ≈ %time%"
-        locked: "≈ ? pour toi"
-        locked_hint: "Les membres voient leur propre temps pour chaque puzzle."
         none: "Pas encore assez de données pour ta propre estimation."
         tier_estimated: "%tier% (estimé)"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance

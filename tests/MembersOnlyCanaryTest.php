@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Tests\DataFixtures\MembershipFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -32,6 +33,8 @@ final class MembersOnlyCanaryTest extends WebTestCase
 
     private const string WEB = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+    private const string CHART_VALUE = 'data-symfony--ux-chartjs--chart-view-value';
+
     /** What an include of the glass may say, all of it literals */
     private const array GLASS_ARGUMENTS = ['feature', 'size', 'bare', 'in_modal', 'testid'];
 
@@ -54,7 +57,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'templates/components/PlayerSolvedPuzzles.html.twig' => 'filters a non-member sees but cannot use: controls without a value',
         'styles/players/_card.scss' => 'the player card\'s months: fixed bars, no text, no data',
         // Not on the glass yet
-        'templates/puzzle/_difficulty_section.html.twig' => 'until the puzzle page has the glass',
         'styles/_recap-prediction.scss' => 'until the result page has the glass',
         'styles/_player-statistics.scss' => 'until the statistics page has the glass',
     ];
@@ -91,12 +93,9 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'comparison/_charts_locked.html.twig',
         'components/ActivityCalendar.html.twig',
         'components/Chart/PlayerAverageTimeChart.html.twig',
-        'components/Chart/PuzzleTimesChart.html.twig',
         'components/ComparisonSimilarSpeed.html.twig',
         'components/CompetitionParticipants.html.twig',
-        'components/PuzzleTimes.html.twig',
         'pairs_and_teams/team_detail.html.twig',
-        'puzzle/_difficulty_section.html.twig',
         'puzzle_result/_body.html.twig',
     ];
 
@@ -292,6 +291,49 @@ final class MembersOnlyCanaryTest extends WebTestCase
         self::assertSame('[]', $stopwatch->attr('data-stopwatch-milestones-value'));
         self::assertSame('[]', $stopwatch->attr('data-stopwatch-solo-times-value'));
         self::assertCount(1, $stopwatch->filter('[data-members-glass="stopwatch_rank"]'));
+    }
+
+    /**
+     * One render per viewer: what a member sees on the puzzle page is not in the page of anybody else, blurred or not.
+     */
+    public function testThePuzzlePageKeepsMembersValuesToMembers(): void
+    {
+        $browser = self::createClient();
+        $browser->getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();
+        $page = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01;
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $member = $browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        $prediction = trim($member->filter('[data-testid="estimate-card"] .range-bar__range')->text());
+        $difficulty = trim($member->filter('#puzzleInsights .card-title + div')->text());
+        self::assertNotSame('', $prediction);
+        self::assertNotSame('', $difficulty);
+        self::assertGreaterThan(0, $member->filter('[' . self::CHART_VALUE . ']')->count(), 'control: a member gets the chart');
+        self::assertCount(0, $member->filter('[data-members-glass]'), 'a member sees no lock');
+
+        $locks = [
+            'free player' => ['prediction', 'puzzle_insights', 'own_tries', 'puzzle_times'],
+            'guest' => ['puzzle_insights', 'puzzle_times'],
+        ];
+
+        foreach ($locks as $viewer => $expected) {
+            if ($viewer === 'guest') {
+                $browser->restart();
+            } else {
+                TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            }
+
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            $html = (string) $browser->getResponse()->getContent();
+
+            self::assertStringNotContainsString($prediction, $html, $viewer);
+            self::assertStringNotContainsString($difficulty, $html, $viewer);
+            self::assertStringNotContainsString(self::CHART_VALUE, $html, $viewer);
+            self::assertEqualsCanonicalizing($expected, $crawler->filter('[data-members-glass]')->each(static fn (Crawler $lock): string => (string) $lock->attr('data-members-glass')), $viewer);
+            self::assertCount(1, $crawler->filter('.members-glass--tall'), "{$viewer}: one button per page");
+        }
     }
 
     private function glass(string $feature, string $size, bool $inModal = false): Crawler

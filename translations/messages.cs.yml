@@ -13049,8 +13049,6 @@ insights:
         for_you: "%time% pro tebe"
         most_likely: "Nejspíš pro tebe"
         community_time: "Obvykle ≈ %time%"
-        locked: "≈ ? pro tebe"
-        locked_hint: "Členové vidí u každého puzzle svůj vlastní čas."
         none: "Pro tvůj vlastní odhad zatím nemáme dost dat."
         tier_estimated: "%tier% (odhad)"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance

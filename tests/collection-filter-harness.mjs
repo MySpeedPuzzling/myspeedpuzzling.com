@@ -41,6 +41,7 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 
 const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
+const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
 let updates = 0;
@@ -53,6 +54,7 @@ SelectionController.prototype.update = function () {
 const application = Application.start(window.document.documentElement);
 application.register('collection-filter', FilterController);
 application.register('collection-selection', SelectionController);
+application.register('puzzle-collection-form', AddFormController);
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -151,7 +153,7 @@ function putBox(name, ids) {
     document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-box-puzzles='${JSON.stringify(ids)}'>
         <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
         <a href="#box">${name}</a>
-        <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button></div>`);
+        <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
 }
 
 const root = () => document.querySelector('[data-controller~="collection-filter"]');
@@ -173,14 +175,19 @@ const scenarios = {
         const count = () => document.querySelector('[data-collection-filter-target="visibleCount"]').textContent;
         const facts = { page: seen(), count: count() };
 
-        const toggle = () => document.querySelector('.collection-box button').click();
+        // The focus is on the button, as with a mouse or a keyboard (jsdom's click() leaves it where it was)
+        const toggle = () => {
+            document.querySelector('.collection-box button').focus();
+            document.querySelector('.collection-box button').click();
+        };
         toggle();
         facts.opened = seen();
         facts.expanded = document.querySelector('.collection-box button').getAttribute('aria-expanded');
-        await reconciled();
+        await settle();
         facts.openedInTheDom = [...document.querySelectorAll('#list > *')].map((item) => item.dataset.puzzleId ?? item.dataset.name);
         toggle();
         facts.closed = seen();
+        document.activeElement.blur();
 
         facts.sorts = {};
         for (const by of ['oldest', 'name', 'pieces_asc', 'pieces_desc', 'hardest', '']) {
@@ -207,6 +214,14 @@ const scenarios = {
         const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
         selection.clear();
         facts.cleared = picked();
+
+        // One of them is lent from its own menu
+        const lent = () => [document.querySelector('[data-box-lent]').hidden, document.querySelector('[data-box-lent-count]').textContent];
+        facts.lent = lent();
+        document.querySelector('[data-puzzle-id="p2"]').dataset.lent = '0';
+        document.querySelector('[data-puzzle-id="p4"]').dataset.lent = '0';
+        controller().syncBoxes();
+        facts.returned = lent();
 
         // A stream draws one card again: it goes back behind the box
         const old = document.querySelector('[data-puzzle-id="p4"]');
@@ -258,6 +273,72 @@ const scenarios = {
         window.history.replaceState(null, '', '/en/collection/1');
 
         return { none, solvedByOwner, notSolvedByOwner, neither, afterReset, linkSolved, linkNotSolved, ownerPage, stranger, junk };
+    },
+
+    // Shift-click over a closed box takes the box, never a puzzle that waits hidden behind a box somewhere else
+    async boxRange() {
+        window.localStorage.clear();
+        await mount(CARDS, { selection: true });
+        // jsdom has no layout: what is hidden has no boxes
+        const rects = window.Element.prototype.getClientRects;
+        window.Element.prototype.getClientRects = function () {
+            const hidden = this.closest('#list > *');
+            return hidden !== null && isHidden(hidden) ? [] : [{}];
+        };
+        document.querySelectorAll('[data-collection-selection-target="checkbox"]').forEach((box) => { box.dataset.action = 'click->collection-selection#toggle'; });
+        putBox('happy days', ['p2', 'p4']);
+        await settle();
+
+        const click = (id, shiftKey = false) => document.querySelector(`[data-puzzle-id="${id}"] input`).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }));
+        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
+        click('p3');
+        click('p5', true);
+        const besideTheBox = picked();
+        selection.clear();
+        click('p1');
+        click('p3', true);
+        const overTheBox = picked();
+        selection.clear();
+        selection.selectAll();
+        const all = picked();
+        window.Element.prototype.getClientRects = rects;
+
+        return { besideTheBox, overTheBox, all };
+    },
+
+    // The add dialog: "The whole box" follows the picked collection until the player chooses
+    async boxChoice() {
+        document.body.innerHTML = '';
+        await settle();
+        document.body.innerHTML = `<div data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="main" data-puzzle-collection-form-rest-of-box-value='{"main":"box-1"}'>
+            <fieldset data-action="change->puzzle-collection-form#boxPicked"><input type="radio" name="box" value=""><input type="radio" name="box" value="box-1" checked></fieldset>
+            <input data-puzzle-collection-form-target="collection" value="main"></div>`;
+        const change = [];
+        document.querySelector('[data-puzzle-collection-form-target]').tomselect = { on: (event, callback) => change.push(callback), blur() {}, options: {} };
+        await settle();
+        const ticked = () => document.querySelector('input[name="box"]:checked')?.value;
+        const answers = [ticked()];
+        for (const value of ['favourites', 'main', 'A new one']) {
+            change[0](value);
+            answers.push(ticked());
+        }
+        document.querySelector('input[name="box"][value="box-1"]').click();
+        change[0]('favourites');
+
+        const chosen = ticked();
+
+        // A form sent back with the whole box ticked for a collection that would not suggest it
+        const form = document.body.innerHTML;
+        document.body.innerHTML = '';
+        await settle();
+        document.body.innerHTML = form.replace('value="main"></div>', 'value="favourites"></div>');
+        const again = [];
+        document.querySelector('[data-puzzle-collection-form-target]').tomselect = { on: (event, callback) => again.push(callback), blur() {}, options: {} };
+        await settle();
+        again[0]('A new one');
+
+        return { answers, chosen, sentBack: ticked() };
     },
 
     // The viewer's Solved / Not solved and the owner's At home / Lent out - a card without the attribute stays

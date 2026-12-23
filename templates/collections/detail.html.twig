@@ -228,7 +228,7 @@
                     {{ include('collections/_box_card.html.twig', {
                         box: box,
                         solved_statuses: own_collection_page ? puzzle_statuses : viewer_puzzle_statuses|default(null),
-                        lent: own_collection_page or is_team ? box.puzzleIds|filter(id => id in puzzle_statuses.lent)|length : 0,
+                        lent: own_collection_page or is_team ? box.puzzleIds|filter(id => id in puzzle_statuses.lent)|length : null,
                         selectable: can_tick,
                     }, with_context = false) }}
                 {% endif %}

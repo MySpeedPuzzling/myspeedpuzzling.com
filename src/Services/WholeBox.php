@@ -59,21 +59,21 @@ readonly final class WholeBox
     }
 
     /**
-     * Whether the collection holds every puzzle of these boxes already.
+     * The first of these boxes the collection does not hold whole - null when it holds all of them.
      *
      * @param list<PuzzleBoxView> $boxes
      */
-    public static function isAllIn(array $boxes, UserPuzzleStatuses $statuses, string $collectionId): bool
+    public static function firstNotAllIn(array $boxes, UserPuzzleStatuses $statuses, string $collectionId): null|PuzzleBoxView
     {
         foreach ($boxes as $box) {
             foreach ($box->puzzleIds() as $puzzleId) {
                 if (isset($statuses->puzzleCollections[$puzzleId][$collectionId]) === false) {
-                    return false;
+                    return $box;
                 }
             }
         }
 
-        return true;
+        return null;
     }
 
     /**

@@ -66,13 +66,15 @@ export default class extends Controller {
         const checkbox = event.currentTarget;
 
         if (event.shiftKey && this.lastToggled !== null && this.lastToggled !== checkbox) {
-            const boxes = this.visibleCheckboxes();
-            const from = boxes.indexOf(this.lastToggled);
-            const to = boxes.indexOf(checkbox);
+            const shown = this.shownCheckboxes();
+            const from = shown.indexOf(this.lastToggled);
+            const to = shown.indexOf(checkbox);
 
             if (from !== -1 && to !== -1) {
-                boxes.slice(Math.min(from, to), Math.max(from, to) + 1).forEach((box) => {
-                    box.checked = checkbox.checked;
+                shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach((box) => {
+                    (this.boxCheckboxTargets.includes(box) ? this.checkboxesOf(box) : [box]).forEach((one) => {
+                        one.checked = checkbox.checked;
+                    });
                 });
             }
         }
@@ -188,6 +190,15 @@ export default class extends Controller {
 
     selecting() {
         return this.checkboxTargets.some((checkbox) => checkbox.checked);
+    }
+
+    // The cards a person sees, in their order: a closed box stands for its puzzles, which wait hidden anywhere in the list
+    shownCheckboxes() {
+        return [...this.element.querySelectorAll('[data-collection-selection-target~="checkbox"], [data-collection-selection-target~="boxCheckbox"]')].filter((checkbox) => {
+            const card = checkbox.closest('[data-collection-filter-target~="item"], [data-collection-filter-target~="box"]');
+
+            return card === null || card.getClientRects().length > 0;
+        });
     }
 
     visibleCheckboxes() {

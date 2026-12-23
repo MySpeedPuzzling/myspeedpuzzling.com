@@ -123,7 +123,19 @@ export default class extends Controller {
                 item.classList.toggle('is-open', complete && open);
             });
 
-            if (!complete) box.remove();
+            if (!complete) {
+                box.remove();
+                return;
+            }
+
+            // Lent or returned from a puzzle's own menu: only that card is drawn again
+            const lent = box.querySelector('[data-box-lent]');
+
+            if (lent !== null && members.some((item) => item.dataset.lent !== undefined)) {
+                const count = members.filter((item) => item.dataset.lent === '1').length;
+                lent.hidden = count === 0;
+                lent.querySelector('[data-box-lent-count]').textContent = String(count);
+            }
         });
 
         this.element.classList.toggle('collection-boxes-apart', this.boxesApart());
@@ -146,7 +158,11 @@ export default class extends Controller {
 
         event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
         this.syncBoxes();
-        // Its puzzles right after it, wherever they were added
+
+        // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on this button, and the
+        // rest of a sort waits for it to leave the list
+        const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
+        box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
         this.sort();
     }
 

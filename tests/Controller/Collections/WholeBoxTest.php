@@ -113,6 +113,79 @@ final class WholeBoxTest extends WebTestCase
         self::assertCount(0, $dialog->filter('option[value="' . self::COLLECTION . '"]'));
     }
 
+    public function testThePageBehindTheDialogLearnsOfTheOnePuzzle(): void
+    {
+        PuzzleBoxSeeding::box($this->messageBus, [self::OUT_1, self::OUT_2]);
+        $forget = fn (): int|string => $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => self::PLAYER, 'puzzle' => self::OUT_1]);
+
+        self::assertStringContainsString('In Collection', $this->addToCollection(self::OUT_1, ''));
+        $forget();
+        self::assertStringContainsString('In your collection', $this->addToCollection(self::OUT_1, '', context: 'recap'));
+        $forget();
+
+        $this->browser->request('POST', '/en/wishlist/' . self::OUT_1 . '/add', ['removeOnCollectionAdd' => '1'], server: self::STREAM);
+        self::assertStringContainsString('action="remove" target="library-wishlist-' . self::OUT_1 . '"', $this->addToCollection(self::OUT_1, '', context: 'list'));
+    }
+
+    public function testAWishThatStaysKeepsItsCard(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::OUT_1, self::IN_1]);
+        $this->database->executeStatement('DELETE FROM wish_list_item WHERE player_id = :player', ['player' => self::PLAYER]);
+        // Both wished for, one of them in the collection all along: nothing is added for it, so its wish stays
+        foreach ([self::OUT_1, self::IN_1] as $puzzleId) {
+            $this->browser->request('POST', '/en/wishlist/' . $puzzleId . '/add', ['removeOnCollectionAdd' => '1'], server: self::STREAM);
+        }
+
+        $answer = $this->addToCollection(self::OUT_1, $boxId, context: 'list');
+        self::assertStringContainsString('target="library-wishlist-' . self::OUT_1 . '"', $answer);
+        self::assertStringNotContainsString('target="library-wishlist-' . self::IN_1 . '"', $answer);
+        self::assertSame([self::IN_1], $this->database->fetchFirstColumn('SELECT puzzle_id FROM wish_list_item WHERE player_id = :player', ['player' => self::PLAYER]));
+    }
+
+    public function testTheRestOfTheBoxDrawsTheOpenCollectionAgain(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::IN_1, self::OUT_1]);
+
+        // From another collection's page: that one does not change
+        self::assertStringNotContainsString('action="refresh"', $this->addToCollection(self::IN_1, $boxId, context: 'collection-detail', openCollectionId: CollectionFixture::COLLECTION_STRIPE_TREFL));
+        $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => self::PLAYER, 'puzzle' => self::OUT_1]);
+
+        self::assertStringContainsString('action="refresh"', $this->addToCollection(self::IN_1, $boxId, context: 'collection-detail', openCollectionId: self::COLLECTION));
+        $page = $this->browser->request('GET', self::COLLECTION_PAGE);
+        self::assertStringContainsString('1 puzzle from the box added to', $page->text());
+        self::assertCount(1, $page->filter('.collection-box'));
+
+        // The menu of a card says which collection is open
+        self::assertCount(1, $page->filter('#library-collection-' . self::IN_2 . ' a[href="/en/collections/' . self::IN_2 . '/add?context=collection-detail&collection_id=' . self::COLLECTION . '"]'));
+    }
+
+    public function testTheWholeBoxIsTickedOnlyWhereThisPuzzleIsAlready(): void
+    {
+        $complete = PuzzleBoxSeeding::box($this->messageBus, [self::IN_1, self::IN_2], 'Complete');
+        $missing = PuzzleBoxSeeding::box($this->messageBus, [self::IN_1, self::OUT_1], 'Missing one');
+        $ticked = fn (): null|string => $this->browser->request('GET', '/en/collections/' . self::IN_1 . '/add')->filter('input[name="box"][checked]')->attr('value');
+
+        // Another collection is picked first: only this puzzle
+        self::assertSame('', $ticked());
+
+        // The default collection has it: the box that misses something, not the one that is complete
+        $this->database->executeStatement('UPDATE player SET default_collection_id = :collection WHERE id = :player', ['collection' => self::COLLECTION, 'player' => self::PLAYER]);
+        self::assertSame($missing, $ticked());
+
+        // The main collection has the whole of both and nothing else is picked for the player: no box is ticked for them
+        $this->database->executeStatement('UPDATE player SET default_collection_id = NULL WHERE id = :player', ['player' => self::PLAYER]);
+        $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND collection_id IS NULL', ['player' => self::PLAYER]);
+
+        foreach ([$complete, $missing] as $boxId) {
+            $this->addToCollection(self::IN_1, $boxId, Collection::SYSTEM_ID);
+        }
+
+        $dialog = $this->browser->request('GET', '/en/collections/' . self::IN_1 . '/add');
+        self::assertCount(0, $dialog->filter('option[value="' . Collection::SYSTEM_ID . '"]'));
+        self::assertGreaterThan(1, $dialog->filter('select option[value]:not([value=""])')->count());
+        self::assertSame('', $dialog->filter('input[name="box"][checked]')->attr('value'));
+    }
+
     public function testABoxOfAnotherPuzzleOrOneThatIsGoneAddsThisPuzzleOnly(): void
     {
         $other = PuzzleBoxSeeding::box($this->messageBus, [self::OUT_2, PuzzleFixture::PUZZLE_4000]);
@@ -215,10 +288,11 @@ final class WholeBoxTest extends WebTestCase
         self::assertSame(2, $query->fullAmong([self::OUT_1, self::OUT_2])[0]->count());
     }
 
-    private function addToCollection(string $puzzleId, string $boxId, string $collectionId = self::COLLECTION, string $context = 'detail'): string
+    private function addToCollection(string $puzzleId, string $boxId, string $collectionId = self::COLLECTION, string $context = 'detail', string $openCollectionId = ''): string
     {
         $this->browser->request('POST', '/en/collections/' . $puzzleId . '/add', [
             'context' => $context,
+            'collection_id' => $openCollectionId,
             'box' => $boxId,
             'collection_puzzle_action_form' => ['collection' => $collectionId, 'collectionVisibility' => 'private'],
         ], server: self::STREAM);

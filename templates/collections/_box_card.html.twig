@@ -2,7 +2,7 @@
    (docs/features/multi-box/README.md "As built: part 4"). "Show one by one" opens them; a filter or a sort by difficulty
    shows them too, and a box that loses a puzzle comes apart (collection_filter_controller.js).
 
-   box: PuzzleBoxView, solved_statuses: null|UserPuzzleStatuses (the viewer's own), lent: how many are lent out (owner), selectable #}
+   box: PuzzleBoxView, solved_statuses: null|UserPuzzleStatuses (the viewer's own), lent: null|int, how many are lent out (the owner and a team only), selectable #}
 <div class="col-12 col-lg-6 collection-box"
      data-collection-filter-target="box"
      data-name="{{ box.name|search_fold }}"
@@ -36,7 +36,7 @@
             <span>{{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span>
             {%- if box.piecesEach is not null %} · <span>{{ 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) }}</span>{% endif %}
             {%- if solved_statuses is not null %} · <span>{{ 'puzzle_box.page.progress'|trans({'%solved%': box.solvedCount(solved_statuses), '%count%': box.count}) }}</span>{% endif %}
-            {%- if lent > 0 %} · <span class="fw-medium">{{ 'puzzle_box.in_collection.lent'|trans({'%count%': lent}) }}</span>{% endif %}
+            {%- if lent is not null %}<span data-box-lent{{ lent == 0 ? ' hidden' }}> · <span class="fw-medium">{{ 'puzzle_box.in_collection.lent'|trans({'%count%': '<span data-box-lent-count>' ~ lent ~ '</span>'})|raw }}</span></span>{% endif %}
         </div>
     </div>
 </div>

@@ -157,8 +157,25 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p2', 'p4'], $facts['tapped']);
         self::assertSame([], $facts['cleared']);
 
+        self::assertSame([false, '2'], $facts['lent']);
+        self::assertSame([true, '0'], $facts['returned']);
+
         self::assertSame($facts['page'], $facts['redrawn']);
         self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
+    }
+
+    public function testARangeAndAllTakeTheBoxesOneSeesAndTheDialogFollowsTheCollection(): void
+    {
+        ['boxRange' => $range, 'boxChoice' => $choice] = $this->scenarios(['boxRange', 'boxChoice']);
+
+        self::assertSame(['p3', 'p5'], $range['besideTheBox']);
+        self::assertSame(['p1', 'p2', 'p3', 'p4'], $range['overTheBox']);
+        self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
+
+        // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
+        self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
+        self::assertSame('box-1', $choice['chosen']);
+        self::assertSame('box-1', $choice['sentBack']);
     }
 
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void

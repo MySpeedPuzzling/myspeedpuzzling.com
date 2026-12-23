@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -121,6 +122,20 @@ final class ClaimVoucherControllerTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('#claim_voucher_form_code_error1.invalid-feedback', 'This voucher has already been used on another account.');
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['ABC'])]
+    public function testAShortCodeIsSaidAtItsField(string $typed): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $browser->request('GET', '/en/claim-voucher');
+        $crawler = $browser->submitForm('Claim voucher', ['claim_voucher_form[code]' => $typed]);
+
+        $this->assertResponseStatusCodeSame(422);
+        self::assertSame('A voucher code has at least 8 characters.', trim($crawler->filter('form[name="claim_voucher_form"] .invalid-feedback')->text()));
     }
 
     public function testClaimPageIsTranslated(): void

@@ -153,9 +153,10 @@ final class FeedbackControllerTest extends WebTestCase
     {
         $browser = $this->signedInBrowser();
 
-        $this->sendFeedback($browser, '');
+        $crawler = $this->sendFeedback($browser, '');
 
         $this->assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Write us a message.', $crawler->filter('.invalid-feedback')->text());
         self::assertCount(0, self::getMailerMessages());
     }
 

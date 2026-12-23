@@ -22,6 +22,8 @@ final class ClaimVoucherFormType extends AbstractType
     {
         $builder->add('code', TextType::class, [
             'label' => 'claim_voucher.code_label',
+            // Nothing typed stays a string for the form data - refused by its Length
+            'empty_data' => '',
             'attr' => [
                 'placeholder' => 'claim_voucher.code_placeholder',
                 'autocomplete' => 'off',

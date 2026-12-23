@@ -103,3 +103,14 @@ competitor_page:
 event_collection:
     who_can_add_required: "パズルを追加できる人を選んでください。"
     who_can_see_required: "リストを見られる人を選んでください。"
+
+form_message:
+    report_reason: "理由を選んでください。"
+    feedback: "メッセージを入力してください。"
+    voucher_code: "バウチャーコードは8文字以上です。"
+    player_code: "プレイヤーコードは3～8文字の英数字です。"
+    feature_title: "アイデアに短いタイトルを付けてください。"
+    feature_description: "アイデアを簡単に説明してください。"
+    api_name: "アプリケーションの名前を入力してください。"
+    api_description: "アプリケーションを簡単に説明してください。"
+    api_purpose: "データを何に使うか教えてください。"

@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class ClaimVoucherFormData
 {
-    #[Assert\NotBlank]
-    #[Assert\Length(min: 8, max: 32)]
+    // Refuses an empty one too, with one sentence instead of two
+    #[Assert\Length(min: 8, max: 32, minMessage: 'form_message.voucher_code')]
     public string $code = '';
 }

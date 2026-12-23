@@ -9,11 +9,11 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class FeatureRequestFormData
 {
-    #[NotBlank]
+    #[NotBlank(message: 'form_message.feature_title')]
     #[Length(max: 255)]
     public string $title = '';
 
-    #[NotBlank]
+    #[NotBlank(message: 'form_message.feature_description')]
     #[Length(max: 2000)]
     public string $description = '';
 }

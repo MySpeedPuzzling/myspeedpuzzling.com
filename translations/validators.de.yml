@@ -103,3 +103,14 @@ competitor_page:
 event_collection:
     who_can_add_required: "Wähle, wer Puzzles hinzufügen kann."
     who_can_see_required: "Wähle, wer die Liste sehen kann."
+
+form_message:
+    report_reason: "Wählen Sie einen Grund aus."
+    feedback: "Schreiben Sie uns eine Nachricht."
+    voucher_code: "Ein Gutscheincode hat mindestens 8 Zeichen."
+    player_code: "Ein Spielercode hat 3 bis 8 Buchstaben und Zahlen."
+    feature_title: "Gib deiner Idee einen kurzen Titel."
+    feature_description: "Beschreibe deine Idee in ein paar Worten."
+    api_name: "Geben Sie den Namen Ihrer Anwendung ein."
+    api_description: "Beschreiben Sie Ihre Anwendung in ein paar Worten."
+    api_purpose: "Schreiben Sie uns, wofür Sie die Daten nutzen werden."

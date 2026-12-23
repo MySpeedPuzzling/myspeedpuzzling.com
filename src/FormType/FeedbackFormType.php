@@ -33,7 +33,7 @@ final class FeedbackFormType extends AbstractType
             'help' => 'forms.feedback_help',
             'empty_data' => '',
             'constraints' => [
-                new NotBlank(),
+                new NotBlank(message: 'form_message.feedback'),
             ],
         ]);
 

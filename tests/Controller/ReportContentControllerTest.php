@@ -79,6 +79,7 @@ final class ReportContentControllerTest extends WebTestCase
         $form = $crawler->filter('form[data-testid="content-report-form"]')->form();
         $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#content_report_form_reason_error1', 'Choose a reason.');
 
         $crawler = $browser->request('GET', self::REPORT_PLAYER . '?return=/en/hub');
         $form = $crawler->filter('form[data-testid="content-report-form"]')->form();

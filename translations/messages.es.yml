@@ -4129,7 +4129,7 @@ badges:
     "subtitle": "Si deseas publicar ofertas en el Marketplace, por favor completa estos pasos primero."
     "title": "¡Ya casi!"
 "puzzler_offers":
-  "badge": "%count% ofertas"
+  "badge": "{1}%count% oferta|[0,Inf[%count% ofertas"
   "badge_from": "{1}%count% oferta desde %price%|[0,Inf[%count% ofertas desde %price%"
   "title": "Ofertas de puzzlers"
   "meta":

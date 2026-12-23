@@ -4185,7 +4185,7 @@ competition_referees:
     "subtitle": "Si vous souhaitez publier des offres sur le Marketplace, veuillez d'abord compléter ces étapes."
     "title": "Presque terminé !"
 "puzzler_offers":
-  "badge": "%count% offres"
+  "badge": "{1}%count% offre|[0,Inf[%count% offres"
   "badge_from": "{1}%count% offre dès %price%|[0,Inf[%count% offres dès %price%"
   "title": "Offres de puzzlers"
   "meta":

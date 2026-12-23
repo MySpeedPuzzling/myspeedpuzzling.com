@@ -4012,7 +4012,7 @@ recap_progress:
   "title": "Nesložené puzzle"
   "title_other": "Nesložené puzzle uživatele %name%"
 "puzzler_offers":
-  "badge": "%count% nabídek"
+  "badge": "{1}%count% nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
   "badge_from": "{1}%count% nabídka od %price%|[2,4]%count% nabídky od %price%|[0,Inf[%count% nabídek od %price%"
   "title": "Nabídky puzzlerů"
   "meta":

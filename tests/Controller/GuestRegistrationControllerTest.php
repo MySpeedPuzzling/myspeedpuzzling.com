@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -32,6 +33,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class GuestRegistrationControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string EVENT = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
     private const string ROUND = CompetitionRoundFixture::ROUND_CZECH_FINAL;
     private const string EVENT_PAGE = '/en/events/czech-nationals-2024';
@@ -338,6 +341,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         // A link that never existed names nothing
         $browser->request('GET', '/en/registration/NoSuchRegistrationHere');
         self::assertResponseStatusCodeSame(404);
+        self::assertSaysOneThing($browser->getCrawler(), 'guest-registration-not-valid', 'Your registration', '/en/events');
 
         // An event hidden from the public answers as one that does not exist, its links too
         $this->settings();

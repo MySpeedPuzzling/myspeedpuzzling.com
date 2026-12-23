@@ -17,11 +17,14 @@
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-8 my-4 gr-status" data-guest-registration-state="{{ state }}">
             {% if view is null %}
-                <div class="card"><div class="card-body p-4">
-                    <h1 class="h4 mb-3">{{ title }}</h1>
-                    <p{% if state != 'not_valid' %} class="mb-0"{% endif %}>{{ ('guest_registration.link.' ~ state)|trans }}</p>
-                    {% if state == 'not_valid' %}<a href="{{ path('events') }}" class="btn btn-primary">{{ 'guest_registration.link.find_event'|trans }}</a>{% endif %}
-                </div></div>
+                {{ include('_one_thing.html.twig', {
+                    icon: state == 'too_many' ? 'wait' : null,
+                    glyph: 'bi bi-link-45deg',
+                    title: title,
+                    text: ('guest_registration.link.' ~ state)|trans,
+                    button: state == 'too_many' ? {url: path('homepage'), label: 'one_thing.to_site'|trans} : {url: path('events'), label: 'guest_registration.link.find_event'|trans},
+                    test_id: 'guest-registration-' ~ state|replace({'_': '-'}),
+                }, with_context = false) }}
             {% else %}
                 {% set form_url = path('guest_registration_link', {token: token}) %}
                 {% set is_open = registration ? registration.isOpen : false %}

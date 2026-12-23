@@ -267,9 +267,9 @@ $rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
     gap: .75rem 1rem;
     margin-top: 1.25rem;
     padding: .75rem 1rem;
-    border-radius: .75rem;
-    background: #fff;
-    box-shadow: 0 2px 6px rgba(16, 24, 40, .1), 0 8px 28px rgba(16, 24, 40, .16);
+    border-radius: $card-border-radius;
+    background: $white;
+    box-shadow: $shadow-card-big;
 
     .btn {
         flex: none;
@@ -532,7 +532,7 @@ html.native-keyboard-up .rr-bar-ground {
     }
 }
 
-// The colours of the pills (.mng-pill) on Bootstrap's pale boxes: its own green and yellow texts are too light to read
+// Readable greens and browns on Bootstrap's pale boxes: its own green and yellow texts are too light to read
 .gr-page,
 .gr-status {
     .alert-success {

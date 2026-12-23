@@ -48,21 +48,21 @@ readonly final class GuestRegistrationRepository
     }
 
     /**
-     * @return list<GuestRegistration>
+     * A genuine bulk delete (CLAUDE.md exception): it runs without the locks of the events, so what makes a row deletable is
+     * asked by the statement that deletes it - one read first and deleted by its id would take a request confirmed or sent
+     * again in between with it.
      */
-    public function unconfirmedRequestedBefore(DateTimeImmutable $before, int $limit): array
+    public function deleteUnconfirmedRequestedBefore(DateTimeImmutable $before): int
     {
-        /** @var list<GuestRegistration> $registrations */
-        $registrations = $this->entityManager->createQueryBuilder()
-            ->select('registration')
-            ->from(GuestRegistration::class, 'registration')
+        /** @var int $deleted */
+        $deleted = $this->entityManager->createQueryBuilder()
+            ->delete(GuestRegistration::class, 'registration')
             ->where('registration.participant IS NULL')
             ->andWhere('registration.requestedAt <= :before')
             ->setParameter('before', $before)
-            ->setMaxResults($limit)
             ->getQuery()
-            ->getResult();
+            ->execute();
 
-        return $registrations;
+        return $deleted;
     }
 }

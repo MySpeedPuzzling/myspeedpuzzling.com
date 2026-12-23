@@ -1181,7 +1181,8 @@ competitor page bullet in `competition-toolkit.md`), `docs/TODO.md` leftovers, a
   an event with online timing.
 - Erasure: daily `myspeedpuzzling:erase-participant-emails` → `EraseParticipantEmails` (bulk `UPDATE` with a comment,
   `NOT_LOCKED` like account deletion): addresses of events whose last day ended (`RegistrationAvailability::eventEndsAt`
-  in the registration zone, else the event's / series' country) more than 60 days ago; events without dates keep them.
+  in the registration zone, else the event's / series' country) more than 60 days ago; events without dates keep them (but for registrations without an
+  account: registration.md "Deleting").
 - Not here: the person editor's / phone list's e-mail field and invitation action, a per-event daily cap (cut by R8).
 
 ### FU-L - link suggestions on the phone and in the person editor, "Help people link their profiles" (2026-11-18)

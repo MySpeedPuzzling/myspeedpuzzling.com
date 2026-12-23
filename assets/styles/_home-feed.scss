@@ -2093,7 +2093,8 @@ $hf-chips-fade: 28px;
         margin-top: .2rem;
         line-height: 1.5;
 
-        > * {
+        > *,
+        > .result-fact {
             margin-left: 0;
         }
     }

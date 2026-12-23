@@ -176,7 +176,8 @@
     }
 }
 
-.guide-steps {
+// Only the numbered list: "Getting started" (_onboarding.scss) calls its whole page .guide-steps
+ol.guide-steps {
     margin: 0 0 1.5rem;
     padding: 0;
     list-style: none;

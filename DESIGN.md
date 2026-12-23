@@ -292,7 +292,8 @@ stays open. No link or button in the title. On a computer a page of questions is
 one column of 720px in the middle, its name on one line and the button below it (`.fold-page`); questions on a wide page are 720px
 under their title (`.fold-list--column`); beside a side column they fill their own. Text around the questions ends where they end.
 
-- "Tell me more" inside a text (`less`): the words with the arrow right behind them, 44px high, and the words change when it is open.
+- "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
+  while it is open, a question keeps its words.
 
 **The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one
 sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes:

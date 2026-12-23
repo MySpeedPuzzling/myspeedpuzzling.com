@@ -1336,19 +1336,7 @@ summary.lg-row-line {
 
 .lg-how {
     margin: .5rem 0 1.5rem;
-    padding: .625rem .875rem;
-    border: 1px solid $lg-line;
-    border-radius: 8px;
     font-size: .875rem;
-
-    summary {
-        font-weight: 600;
-        cursor: pointer;
-    }
-}
-
-.lg-how-body {
-    padding-top: .5rem;
 }
 
 // "Puzzles this season" under a division's table (league-division-puzzles): on phones one card per row laid out
@@ -1546,8 +1534,13 @@ summary.lg-row-line {
 
 // ?theme=dark of the embed
 .standing-embed--dark {
-    .lg-facts,
-    .lg-how {
+    .fold-line,
+    .fold-arrow,
+    .fold-body {
+        color: inherit;
+    }
+
+    .lg-facts {
         background: transparent;
         border-color: rgba(255, 255, 255, .14);
     }

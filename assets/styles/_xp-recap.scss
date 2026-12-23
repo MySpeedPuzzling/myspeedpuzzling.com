@@ -205,36 +205,6 @@
 .recap-receipt {
   padding: 0 1rem 0 4rem;
   font-size: $font-size-sm;
-
-  > summary {
-    display: flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 2.75rem;
-    color: $primary;
-    font-weight: $font-weight-medium;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &::after {
-      content: "";
-      width: .45rem;
-      height: .45rem;
-      margin-top: -.2rem;
-      border-right: 2px solid currentcolor;
-      border-bottom: 2px solid currentcolor;
-      transform: rotate(45deg);
-    }
-  }
-
-  &[open] > summary::after {
-    margin-top: .2rem;
-    transform: rotate(-135deg);
-  }
 }
 
 .recap-receipt-lines {

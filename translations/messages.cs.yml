@@ -8630,6 +8630,7 @@ onboarding:
         title: "Jak začít"
         lead: "Co tu můžete dělat, za 2 minuty."
         more: "Více"
+        less: "Méně"
         to_hub: "Přejít na můj Hub"
         register: "Vytvořit účet zdarma"
         track:

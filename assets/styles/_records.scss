@@ -289,14 +289,10 @@
     }
 }
 
-// Wide: always open, no summary. A browser without ::details-content keeps the disclosure - still usable
-@include media-breakpoint-up(md) {
-    @supports selector(::details-content) {
-        .records-more::details-content {
-            content-visibility: visible;
-        }
-
-        .records-more > summary {
+// Wide: always open, no summary. An older browser gets it opened by open_when_wide_controller.js
+.records-more {
+    @include details-open-from(md) {
+        > summary {
             display: none;
         }
     }

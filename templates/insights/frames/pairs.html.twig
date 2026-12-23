@@ -139,13 +139,14 @@
                     {% for size, cost in together.coordination %}
                         {% set costs = costs|merge([(size == 2 ? 'insights.pairs.synergy.cost.pair' : (size >= 6 ? 'insights.pairs.synergy.cost.team_more' : 'insights.pairs.synergy.cost.team'))|trans({'%size%': size, '%percent%': (cost * 100)|round})]) %}
                     {% endfor %}
-                    <details class="ins-how" data-compare data-testid="insights-together-note">
-                        <summary>{{ 'insights.pairs.how_counted'|trans }}</summary>
+                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'mt-2', test_id: 'insights-together-note', attr: {'data-compare': ''}}} %}
+                        {% block body %}
                         <p class="ins-note">
                         {{- 'insights.pairs.synergy.note'|trans({'%costs%': costs is empty ? '-' : costs|join(', ')}) -}}
                         {%- if together.all|filter(l => l.effect is not null and l.earlyRead) is not empty %} {{ 'insights.pairs.synergy.early_note'|trans }}{% endif -%}
                         </p>
-                    </details>
+                        {% endblock %}
+                    {% endembed %}
                 {% endif %}
             </div>
             <div data-compare>
@@ -199,10 +200,9 @@
                     {% endif %}
                 {% endfor %}
                 {% if synergy.bestPairResults is not empty or synergy.bestTeamResults is not empty %}
-                    <details class="ins-how">
-                        <summary>{{ 'insights.pairs.how_counted'|trans }}</summary>
-                        <p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>
-                    </details>
+                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'mt-2'}} %}
+                        {% block body %}<p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>{% endblock %}
+                    {% endembed %}
                 {% endif %}
             </div>
         </div>

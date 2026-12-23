@@ -39,10 +39,6 @@ $rp-track: #e9ecf2;
         list-style: none;
         cursor: default;
 
-        &::-webkit-details-marker {
-            display: none;
-        }
-
         > .bi {
             flex: 0 0 auto;
         }
@@ -73,30 +69,30 @@ $rp-track: #e9ecf2;
         }
     }
 
-    &__why {
-        summary {
-            cursor: pointer;
-        }
+    // What it rested on and "Why?" in one line (_fold.html.twig)
+    &__why > .fold-line {
+        display: flex;
+        gap: .4375rem;
+        // As high as the finger needs, the card stays as short as the words
+        margin: -.6875rem -.1875rem -.6875rem 0;
+        color: $rp-muted;
+        font-size: .875rem;
+        font-weight: 400;
+    }
 
-        .recap-prediction__why-close {
-            display: none;
-        }
+    &__why > .fold-line > .fold-title {
+        flex: none;
+        color: $gray-900;
+        font-size: inherit;
+        font-weight: 500;
+    }
 
-        &[open] {
-            .recap-prediction__why-open {
-                display: none;
-            }
+    &__why > .fold-line > .fold-arrow {
+        margin-left: -.25rem;
+    }
 
-            .recap-prediction__why-close {
-                display: inline;
-            }
-        }
-
-        summary:focus-visible {
-            border-radius: 6px;
-            outline: 2px solid $rp-coral-link;
-            outline-offset: 2px;
-        }
+    &__why > .fold-body {
+        padding-top: .625rem;
     }
 
     &__facts {

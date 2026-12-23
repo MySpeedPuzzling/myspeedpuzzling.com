@@ -31,15 +31,16 @@
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.more'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.more'|trans, more: true, less: 'onboarding.guide.less'|trans, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.track.more_relax'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.track.more_groups'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.track.more_missing'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.track.more_edit'|trans|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
@@ -50,8 +51,8 @@
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.profile.more_title'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.profile.more_title'|trans, more: true, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.profile.more_basics'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.profile.more_privacy'|trans|raw }}</li>
@@ -60,7 +61,8 @@
                     <li>{{ 'onboarding.guide.profile.more_sign_in'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.profile.more_data'|trans|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
@@ -72,15 +74,16 @@
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.more'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.more'|trans, more: true, less: 'onboarding.guide.less'|trans, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.library.more_database'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.library.more_picker'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.library.more_marketplace'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.library.more_lists'|trans|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 
@@ -101,13 +104,14 @@
             </div>
             {% endblock %}
             {% block more %}
-            <details class="guide-step-more">
-                <summary>{{ 'onboarding.guide.more'|trans }}</summary>
+            {% embed '_fold.html.twig' with {fold: {title: 'onboarding.guide.more'|trans, more: true, less: 'onboarding.guide.less'|trans, class: 'fs-sm'}} %}
+                {% block body %}
                 <ul>
                     <li>{{ 'onboarding.guide.compare.more_first_attempt'|trans|raw }}</li>
                     <li>{{ 'onboarding.guide.compare.more_rating'|trans({'%link%': path('methodology')})|raw }}</li>
                 </ul>
-            </details>
+                {% endblock %}
+            {% endembed %}
             {% endblock %}
         {% endembed %}
 

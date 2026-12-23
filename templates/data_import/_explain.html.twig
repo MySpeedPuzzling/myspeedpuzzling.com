@@ -5,17 +5,14 @@
     Variables:
       text    the explanation, already translated - at most two short sentences
       more    (optional) a second part, shown after the first
-      fold    (optional) true = tap to open (<details>): where the same explanation would repeat on one screen, or
+      fold    (optional) true = tap to open (_fold.html.twig): where the same explanation would repeat on one screen, or
               is long. `summary` is then the line to tap (default "What does this mean?")
       testid  (optional)
 #}
 {% if fold|default(false) %}
-    <details class="fs-sm text-muted mb-2" data-testid="{{ testid|default('import-explain') }}">
-        <summary class="d-inline-flex align-items-center gap-2" style="min-height: 44px; cursor: pointer;">
-            <i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i><span>{{ summary|default('data_import.explain.what_does_this_mean'|trans) }}</span>
-        </summary>
-        <p class="mb-0">{{ text }}{% if more|default('') != '' %} {{ more }}{% endif %}</p>
-    </details>
+    {% embed '_fold.html.twig' with {fold: {title: summary|default('data_import.explain.what_does_this_mean'|trans), more: true, class: 'fs-sm mb-2', test_id: testid|default('import-explain')}} %}
+        {% block body %}<p>{{ text }}{% if more|default('') != '' %} {{ more }}{% endif %}</p>{% endblock %}
+    {% endembed %}
 {% else %}
     <p class="fs-sm text-muted d-flex gap-2 mb-2" data-testid="{{ testid|default('import-explain') }}">
         <i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i>

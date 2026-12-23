@@ -94,14 +94,14 @@ $fold-column: 720px;
   flex: 1 1 100%;
 }
 
-// "Tell me more" inside a text: words as wide as they are, the arrow right behind them
+// "Tell me more" inside a text (`fold.more`): words as wide as they are, the arrow right behind them
 .fold-more {
   > .fold-line {
     display: inline-flex;
     gap: .25rem;
     align-items: center;
     min-height: 44px;
-    padding: 0;
+    padding: .375rem 0; // seen only when the words take two lines
   }
 
   > .fold-line > .fold-title {
@@ -111,6 +111,16 @@ $fold-column: 720px;
 
   > .fold-body {
     padding: 0 0 .625rem;
+
+    // The site takes the bullets off every list
+    > ul:not([class]) {
+      padding-left: 1.125rem;
+      list-style: disc;
+
+      > li + li {
+        margin-top: .35rem;
+      }
+    }
   }
 
   &[open] > .fold-line .fold-when-closed,

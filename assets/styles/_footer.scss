@@ -237,14 +237,11 @@ $footer-rule-color:    rgba($white, .12);
   .footer-popular-group {
     border-bottom: 0;
   }
+}
 
-  // Shown open without JS. A browser without ::details-content keeps the groups folded, still usable
-  @supports selector(::details-content) {
-    .footer-popular-group::details-content {
-      content-visibility: visible;
-    }
-
-    .footer-popular-group > summary {
+.footer-popular-group {
+  @include details-open-from(md) {
+    > summary {
       min-height: 0;
       margin-bottom: .625rem;
       pointer-events: none;

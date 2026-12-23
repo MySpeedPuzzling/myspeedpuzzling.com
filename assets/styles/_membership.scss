@@ -461,16 +461,12 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 
   &[open] > summary::after { transform: rotate(180deg); }
 
-  @include media-breakpoint-up(lg) {
-    @supports selector(::details-content) {
-      &::details-content { content-visibility: visible; }
+  @include details-open-from(lg) {
+    > summary {
+      pointer-events: none;
+      cursor: default;
 
-      > summary {
-        pointer-events: none;
-        cursor: default;
-
-        &::after { display: none; }
-      }
+      &::after { display: none; }
     }
   }
 }

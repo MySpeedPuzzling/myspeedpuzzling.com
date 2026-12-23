@@ -2249,7 +2249,8 @@ had no background; and after he verified the address in Safari, the banner staye
 Me tab, Puzzles - until a pull-to-refresh. His rule: "never display stale data - after serving from cache check the
 data freshness in the background and update the data".
 
-**The button** (web too, Jan asked): `btn-on-alert` (`components/_alert.scss`) - white on the alert's tint, the dark
+**The button** (web too, Jan asked; since 2026-12-24 the banner is a notice with its white button and `btn-on-alert` is gone):
+`btn-on-alert` (`components/_alert.scss`) - white on the alert's tint, the dark
 outline kept, a light grey under the finger with the text staying dark (Bootstrap's outline-dark turned it dark with
 white text). Only the class changes in the web's HTML.
 

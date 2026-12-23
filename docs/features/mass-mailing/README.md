@@ -216,7 +216,7 @@ with:
 - the server's answer;
 - a link to change the address.
 
-A new address is not suppressed, so changing it clears the banner. Blocked by hand: a slim stripe instead -
+A new address is not suppressed, so changing it clears the banner. Blocked by hand: the same notice with other words -
 "We have stopped sending any e-mails to {email}." + the team's `reason` + "Please check your address and change it if
 it is wrong." + the link.
 

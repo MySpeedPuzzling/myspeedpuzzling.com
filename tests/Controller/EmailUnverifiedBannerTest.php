@@ -33,7 +33,7 @@ final class EmailUnverifiedBannerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $banner = $crawler->filter('[data-email-unverified]');
         self::assertCount(1, $banner);
-        self::assertStringContainsString('Please confirm your e-mail address ' . PlayerFixture::PLAYER_REGULAR_EMAIL, $banner->text());
+        self::assertStringContainsString('Confirm your e-mail Open the link we sent to ' . PlayerFixture::PLAYER_REGULAR_EMAIL . '.', $banner->text(normalizeWhitespace: true));
         self::assertCount(1, $banner->filter('form[action="/resend-email-verification"] input[name="return"][value="/en/hub"]'));
         self::assertCount(1, $banner->filter('a[href="/en/edit-profile/change-email"]'));
     }

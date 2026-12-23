@@ -13122,7 +13122,8 @@ online_rounds:
             back: "Retour à l'événement"
 
 email_unverified:
-    text: "Veuillez confirmer votre adresse e-mail %email% : il suffit de cliquer sur le lien que nous vous avons envoyé."
+    title: "Confirmez votre e-mail"
+    text: "Ouvrez le lien que nous avons envoyé à %email%."
     resend: "Renvoyer le lien"
     change_address: "Changer d'adresse"
 email_undeliverable:

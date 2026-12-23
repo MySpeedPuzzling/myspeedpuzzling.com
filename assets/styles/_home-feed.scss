@@ -2002,6 +2002,12 @@ $hf-moment-shadow:
     filter: blur(20px) saturate(1.15);
     opacity: .75;
     transform: translateY(12px);
+
+    // The square kept for a picture whose shape is not known yet (is-fitted below): the light has the picture's shape
+    &.is-fitted {
+        object-fit: contain;
+        aspect-ratio: 1;
+    }
 }
 
 .hf-moment-stage {
@@ -2074,8 +2080,10 @@ $hf-moment-shadow:
 }
 
 .hf-moment-text {
+    // As wide as its longest word needs, never wider than the card: a word longer than that breaks inside itself
     flex: 1 1 8rem;
-    min-width: min-content;
+    flex-basis: min-content;
+    min-width: 0;
     max-width: 100%;
 
     .lb-avatar {

@@ -31,6 +31,11 @@ final readonly class ForgetGuestRegistrationOnLoginSubscriber implements EventSu
 
     public function onLoginSuccess(LoginSuccessEvent $event): void
     {
+        // A token signs in on every API request, and a stateless one may not touch the session
+        if ($event->getRequest()->attributes->getBoolean('_stateless')) {
+            return;
+        }
+
         $this->memo->forgetAll($event->getRequest());
     }
 }

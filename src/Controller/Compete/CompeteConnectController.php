@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\OnlineConnectStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -86,11 +87,13 @@ final class CompeteConnectController extends AbstractController
 
                 // The organiser's open participants sheets learn about the link (participant-linking.md §5.8)
                 $this->sheetLiveUpdates->changedAfterResponse($access->competition->id->toString());
-            } catch (CompetitionParticipantAlreadyConnectedToDifferentPlayer) {
-                // Somebody else's connect came first
-                $status = OnlineConnectStatus::BelongsToOther;
-            } catch (ParticipantRegisteredWithoutAccount) {
-                $status = OnlineConnectStatus::GuestRegistration;
+            } catch (HandlerFailedException $exception) {
+                $status = match (true) {
+                    // Somebody else's connect came first
+                    $exception->getPrevious() instanceof CompetitionParticipantAlreadyConnectedToDifferentPlayer => OnlineConnectStatus::BelongsToOther,
+                    $exception->getPrevious() instanceof ParticipantRegisteredWithoutAccount => OnlineConnectStatus::GuestRegistration,
+                    default => throw $exception,
+                };
             }
         }
 

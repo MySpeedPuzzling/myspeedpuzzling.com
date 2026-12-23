@@ -35,6 +35,7 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -337,7 +338,8 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         try {
             $this->messageBus->dispatch(new ConnectCompetitionParticipant(OnlineVenueScene::COMPETITION, PlayerFixture::PLAYER_PRIVATE, $arthur));
             self::fail('A registration without an account was connected by its personal link');
-        } catch (ParticipantRegisteredWithoutAccount) {
+        } catch (HandlerFailedException $e) {
+            self::assertInstanceOf(ParticipantRegisteredWithoutAccount::class, $e->getPrevious());
             self::assertNull($playerOf());
         }
 

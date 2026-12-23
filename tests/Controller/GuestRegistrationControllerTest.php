@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Cache\CacheItemPoolInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\NewsletterSubscribeController;
 use SpeedPuzzling\Web\Entity\UserAccount;
@@ -371,9 +370,10 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-guest-registration-sent]', 'shared@example.com');
         $session = $browser->getRequest()->getSession();
         self::assertStringNotContainsString('shared@example.com', (string) json_encode($session->all()));
-        $remembered = 'sent_' . $session->get('guest_registration_memo') . '_' . self::EVENT;
+        $key = $session->get('guest_registration_memo');
+        self::assertIsString($key);
+        $remembered = 'sent_' . $key . '_' . self::EVENT;
         $cache = self::getContainer()->get('guest_registration_memo_cache');
-        self::assertInstanceOf(CacheItemPoolInterface::class, $cache);
         self::assertTrue($cache->hasItem($remembered));
 
         $account = new UserAccount(Uuid::uuid7(), 'msp|shared-computer', 'account@example.com', TestClock::now());

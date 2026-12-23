@@ -502,7 +502,7 @@ final class LeagueManagersTest extends WebTestCase
         // Said where the button would be - another night of the page still has its token
         $night = $page->filter('[data-league-week-round="' . $roundId . '"]');
         self::assertCount(0, $night->filter('[data-league-night-publish]'));
-        self::assertStringContainsString("Timed online - you can publish once it is over and every result is decided. The event's organisers can publish it now.", $night->text());
+        self::assertStringContainsString("Timed online - the event's organisers publish it. You can once it is over and decided.", $night->text());
         $token = $page->filter('#league-night-results input[name="_token"]')->attr('value');
         $publish = function () use ($roundId, &$token): string {
             $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => '1']);

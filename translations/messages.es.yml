@@ -20418,7 +20418,7 @@ league_manage:
             team: "1 equipo no tiene puzzle elegido.|%count% equipos no tienen puzzle elegido."
         published_done: "Publicado: %night%."
         unpublished_done: "Ya no es público: %night%."
-        online_waits: "Cronometrada online: podrás publicar cuando termine y todos los resultados estén decididos. Los organizadores del evento ya pueden publicarla."
+        online_waits: "Cronometrada online: la publican los organizadores del evento. Tú podrás cuando termine y esté decidida."
         results_elsewhere: "Los resultados los introducen los organizadores de este evento."
     now:
         next: "Próxima: %night%"

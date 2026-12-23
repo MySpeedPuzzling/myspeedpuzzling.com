@@ -20379,7 +20379,7 @@ league_manage:
             team: "パズルが選ばれていないチームが%count%組あります。"
         published_done: "公開しました：%night%。"
         unpublished_done: "非公開にしました：%night%。"
-        online_waits: "オンライン計測です。終了してすべての結果が確定すると公開できます。イベントの主催者は今すぐ公開できます。"
+        online_waits: "オンライン計測です。公開はイベントの主催者が行います。終了して結果が確定すると、あなたも公開できます。"
         results_elsewhere: "結果はこのイベントの主催者が入力します。"
     now:
         next: "次：%night%"

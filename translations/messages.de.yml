@@ -20415,7 +20415,7 @@ league_manage:
             team: "Bei 1 Team ist kein Puzzle ausgewählt.|Bei %count% Teams ist kein Puzzle ausgewählt."
         published_done: "Veröffentlicht: %night%."
         unpublished_done: "Nicht mehr öffentlich: %night%."
-        online_waits: "Online gestoppt - veröffentlichen kannst du, sobald der Abend vorbei und jedes Ergebnis entschieden ist. Die Veranstalter des Events können ihn schon jetzt veröffentlichen."
+        online_waits: "Online gestoppt - die Veranstalter des Events veröffentlichen ihn. Du kannst es, sobald er vorbei und entschieden ist."
         results_elsewhere: "Ergebnisse tragen die Veranstalter dieses Events ein."
     now:
         next: "Als Nächstes: %night%"

@@ -20411,7 +20411,7 @@ league_manage:
             team: "%count% équipe n’a pas de puzzle choisi.|%count% équipes n’ont pas de puzzle choisi."
         published_done: "Publié : %night%."
         unpublished_done: "N'est plus public : %night%."
-        online_waits: "Chronométrée en ligne : vous pourrez publier une fois la soirée terminée et tous les résultats décidés. Les organisateurs de l'événement peuvent déjà la publier."
+        online_waits: "Chronométrée en ligne : les organisateurs de l'événement la publient. Vous le pourrez une fois terminée et décidée."
         results_elsewhere: "Les résultats sont saisis par les organisateurs de cet événement."
     now:
         next: "Prochaine : %night%"

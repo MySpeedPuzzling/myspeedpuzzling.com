@@ -20414,7 +20414,7 @@ league_manage:
             team: "%count% tým nemá vybrané puzzle.|%count% týmy nemají vybrané puzzle.|%count% týmů nemá vybrané puzzle."
         published_done: "Zveřejněno: %night%."
         unpublished_done: "Už není veřejné: %night%."
-        online_waits: "Měří se online - zveřejnit půjde, až večer skončí a o všech výsledcích bude rozhodnuto. Pořadatelé akce ho můžou zveřejnit už teď."
+        online_waits: "Měří se online - zveřejňují ho pořadatelé akce. Ty můžeš, až skončí a bude rozhodnuto."
         results_elsewhere: "Výsledky zadávají pořadatelé této akce."
     now:
         next: "Příště: %night%"

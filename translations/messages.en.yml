@@ -20672,7 +20672,7 @@ league_manage:
             team: "1 team has no puzzle chosen.|%count% teams have no puzzle chosen."
         published_done: "Published: %night%."
         unpublished_done: "Not public any more: %night%."
-        online_waits: "Timed online - you can publish once it is over and every result is decided. The event's organisers can publish it now."
+        online_waits: "Timed online - the event's organisers publish it. You can once it is over and decided."
         results_elsewhere: "Results are entered by this event's organisers."
     now:
         next: "Next: %night%"

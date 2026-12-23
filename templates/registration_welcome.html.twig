@@ -33,7 +33,7 @@
         {% set continues_to_import = return_path is not null and return_path matches '#^/(en|cs|de|es|fr|ja)/import$#' %}
         {% set import_choice %}
             <a class="btn {{ continues_to_import ? 'btn-primary' : 'btn-outline-primary' }} btn-lg onboarding-choice" href="{{ continues_to_import ? return_path : path('data_imports') }}" data-testid="welcome-import">
-                <i class="bi bi-file-earmark-spreadsheet"></i>
+                {{ own_icon('import', 'line', 'bi') }}
                 <span>
                     {{ 'import_guide.newcomer.title'|trans }}
                     <small class="d-block fw-normal opacity-75">{{ 'import_guide.newcomer.hint'|trans }}</small>
@@ -75,7 +75,7 @@
 
         {% if not email_verified %}
             <p class="fs-sm text-muted mt-3 mb-2">
-                <i class="ci-mail me-1"></i>{{ 'auth.welcome.verification_sent'|trans({'%email%': email}) }}
+                {{ own_icon('mail', 'line', 'bi me-1') }}{{ 'auth.welcome.verification_sent'|trans({'%email%': email}) }}
             </p>
         {% endif %}
 

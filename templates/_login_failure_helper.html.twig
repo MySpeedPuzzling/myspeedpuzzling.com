@@ -15,6 +15,6 @@
     {% endif %}
 
     <a class="btn btn-outline-danger mt-1" href="{{ path('sign_in_link_request', return_params) }}">
-        <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ 'auth.failure_helper.link'|trans }}
+        {{ own_icon('mail', 'line', 'bi me-1') }}{{ 'auth.failure_helper.link'|trans }}
     </a>
 </div>

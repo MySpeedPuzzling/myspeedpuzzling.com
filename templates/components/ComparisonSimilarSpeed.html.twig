@@ -94,7 +94,7 @@
                             </div>
                         </li>
                         <li>
-                            <span class="cmp-similar-why-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+                            <span class="cmp-similar-why-icon" aria-hidden="true">{{ own_icon('cal', 'line', 'bi') }}</span>
                             <div>
                                 <div class="cmp-similar-why-title" data-testid="comparison-similar-recent">{{ 'comparison_similar.reason.recent'|trans({'%count%': candidate.recentSolves}) }}</div>
                                 <div class="cmp-similar-why-detail">{{ (candidate.recentSolves > 0 ? 'comparison_similar.reason.recent_detail' : 'comparison_similar.reason.recent_none_detail')|trans }}</div>

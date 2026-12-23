@@ -55,7 +55,7 @@
 
             {% if achievements is not empty and not this.viewerIsMember %}
                 <div class="recap-row recap-row-tease" data-testid="recap-achievement-tease">
-                    <span class="recap-row-icon recap-icon-achievement" aria-hidden="true"><i class="bi bi-award"></i></span>
+                    <span class="recap-row-icon recap-icon-achievement" aria-hidden="true">{{ own_icon('medal', 'line', 'bi') }}</span>
                     <span class="recap-row-body">
                         <span class="recap-row-title">{{ 'recap_progress.tease.title'|trans }}</span>
                         {# The apps: a way to membership only from a binary that sells (docs/features/mobile-apps/README.md D5) #}

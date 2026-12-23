@@ -8,7 +8,7 @@
 {%- if partner_finder is not null and partner_finder.finderUrl is not null -%}
     {%- set partner_count = partner_finder.count ?? 0 -%}
     <a href="{{ partner_finder.finderUrl }}" class="btn btn-sm btn-outline-primary text-wrap pf-find-button" data-partner-finder-button>
-        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'partner_finder.card.button'|trans }}
+        {{ own_icon('pplus', 'line', 'bi me-1') }}{{ 'partner_finder.card.button'|trans }}
         {%- if partner_count > 0 -%}
             <span class="pf-find-count" aria-hidden="true">{{ partner_count }}</span>
             <span class="visually-hidden">({{ 'partner_finder.card.button_count'|trans({'%count%': partner_count}) }})</span>

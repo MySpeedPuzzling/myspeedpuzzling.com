@@ -48,7 +48,7 @@
     {% set items = this.items %}
     {% if items is empty %}
         <div class="text-center text-muted py-5">
-            <i class="bi bi-lightbulb" style="font-size: 3rem;"></i>
+            <span style="font-size: 3rem;">{{ own_icon('tip', 'line', 'bi') }}</span>
             <p class="mt-3">{{ 'feature_requests.no_requests_yet'|trans }}</p>
         </div>
     {% else %}

@@ -97,7 +97,7 @@
     {{ include('home_feed/_meta.html.twig', {
         pieces: row.piecesCount,
         brand: row.brandName,
-        items: row.finishedOnAnotherDay ? [{icon: 'bi-calendar3', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}] : [],
+        items: row.finishedOnAnotherDay ? [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}] : [],
     }) }}
 
     {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}

@@ -37,7 +37,7 @@
             <div class="ns-group">
                 {{ rows.open(path('settings_privacy'), 'settings.privacy.title'|trans, {icon: 'bi-shield-lock', help: ('settings.hub.' ~ (player.isPrivate ? 'private' : 'public') ~ '_messages_' ~ (player.allowDirectMessages ? 'on' : 'off'))|trans, testid: 'settings-open-privacy'}) }}
                 {{ rows.open(path('settings_features'), 'settings.features.title'|trans, {icon: 'bi-toggles', help: features_off > 0 ? 'settings.hub.features_off'|trans({'%count%': features_off}) : 'settings.hub.features_on'|trans, testid: 'settings-open-features'}) }}
-                {{ rows.open(path('push_notification_settings'), 'settings.notifications.title'|trans, {icon: 'bi-bell', help: 'settings.hub.notifications'|trans, testid: 'settings-open-notifications'}) }}
+                {{ rows.open(path('push_notification_settings'), 'settings.notifications.title'|trans, {icon: 'bell', help: 'settings.hub.notifications'|trans, testid: 'settings-open-notifications'}) }}
                 {{ rows.open(path('settings_security'), 'settings.security.title'|trans, {icon: 'bi-key', help: account_email, testid: 'settings-open-security'}) }}
             </div>
         </section>
@@ -45,7 +45,7 @@
         <section class="ns-section">
             <div class="ns-group">
                 {{ rows.open(path('my_fields'), 'my_fields.title'|trans, {icon: 'bi-ui-checks', tone: 'rare', help: 'settings.hub.fields'|trans, testid: 'settings-open-fields'}) }}
-                {{ rows.open(path('settings_developers'), 'menu.for_developers'|trans, {icon: 'bi-code-slash', tone: 'rare', help: 'settings.hub.developers'|trans, testid: 'settings-open-developers'}) }}
+                {{ rows.open(path('settings_developers'), 'menu.for_developers'|trans, {icon: 'code', tone: 'rare', help: 'settings.hub.developers'|trans, testid: 'settings-open-developers'}) }}
                 {{ rows.open(path('settings_delete_account'), 'settings.delete.title'|trans, {icon: 'bi-trash3', tone: 'danger', testid: 'settings-open-delete'}) }}
             </div>
         </section>

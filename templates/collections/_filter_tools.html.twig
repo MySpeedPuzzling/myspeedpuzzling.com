@@ -113,7 +113,7 @@
         {% if own_page %}
             <a class="fs-sm text-nowrap" data-testid="collection-filter-by-fields" rel="nofollow"
                href="{{ path('my_data', {tab: 'puzzles', collection: collection.collectionId ?? 'main'}) }}">
-                <i class="bi bi-table me-1" aria-hidden="true"></i>{{ 'collection_tools.filter.by_my_fields'|trans }}
+                {{ own_icon('data', 'line', 'bi me-1') }}{{ 'collection_tools.filter.by_my_fields'|trans }}
             </a>
         {% endif %}
     </div>

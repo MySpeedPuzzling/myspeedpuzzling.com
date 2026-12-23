@@ -76,7 +76,7 @@
     {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('conversation_detail', {conversationId: n.conversationId}) }}" data-row-link-target="link">{{ 'partner_finder.notification.open_chat'|trans }}</a>{%- endset -%}
     {%- set image = about_puzzle ? n.conversationPuzzleImage : null -%}
 {%- elseif n.isModeratorRoleNotification -%}
-    {%- set who = {name: null, icon: type == 'ModeratorRoleRevoked' ? 'bi-shield-x' : (type == 'ModeratorInvitationReceived' ? 'bi-shield-plus' : 'bi-shield-check'), tone: type == 'ModeratorRoleGranted' ? 'good' : ''} -%}
+    {%- set who = {name: null, icon: type == 'ModeratorRoleRevoked' ? 'bi-shield-x' : (type == 'ModeratorInvitationReceived' ? 'bi-shield-plus' : 'shield'), tone: type == 'ModeratorRoleGranted' ? 'good' : ''} -%}
     {%- set words = {ModeratorInvitationReceived: 'invited', ModeratorRoleGranted: 'granted', ModeratorRoleRevoked: 'revoked'}[type] -%}
     {%- set text = ('notifications.moderator_role.' ~ words)|trans -%}
     {%- if type == 'ModeratorInvitationReceived' -%}
@@ -232,12 +232,12 @@
 {%- elseif n.isOnlineTimelapseReadyNotification -%}
     {#- "Your time-lapse is ready" (docs/features/online-competitions/venue.md §5) - opens the player's video of the round -#}
     {%- set testid = 'online-timelapse-notification' -%}
-    {%- set who = {name: null, icon: 'bi-camera-video'} -%}
+    {%- set who = {name: null, icon: 'video'} -%}
     {%- set text = m.sentence(path('online_timelapse_of_round', {roundId: n.roundId}), 'online_timelapse.notification.ready'|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isAdvanceRecordingSentNotification -%}
     {#- A solve recorded in advance waits for a host (venue-parts.md §7) - names nobody, opens the hosts' page -#}
     {%- set testid = 'advance-recording-notification' -%}
-    {%- set who = {name: null, icon: 'bi-camera-video'} -%}
+    {%- set who = {name: null, icon: 'video'} -%}
     {%- set text = m.sentence(path('online_advance_runs', {roundId: n.roundId}), 'online_advance.notification.sent'|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isAdvanceSolveAskedNotification -%}
     {#- Somebody asked at the private address to solve the round in advance (venue-parts.md §7) - opens the list of names -#}

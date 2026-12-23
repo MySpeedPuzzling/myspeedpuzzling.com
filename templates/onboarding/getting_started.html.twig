@@ -84,7 +84,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 4, anchor: 'statistics', icon: 'bi bi-graph-up', key: 'statistics', done: progress is not null and progress.hasSeenStatistics} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 4, anchor: 'statistics', icon: 'stats', key: 'statistics', done: progress is not null and progress.hasSeenStatistics} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ signed_in ? path('player_statistics', {'playerId': logged_user.profile.playerId}) : path('register') }}"
@@ -123,7 +123,7 @@
            spreadsheet or another app (docs/features/data-import/entry-points.md). Its own texts, so no number and no tick #}
         <section class="guide-step" id="import">
             <h2 class="guide-step-head h5">
-                <span class="guide-step-marker" aria-hidden="true"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+                <span class="guide-step-marker" aria-hidden="true">{{ own_icon('import', 'line', 'bi') }}</span>
                 <span>{{ 'import_guide.newcomer.title'|trans }}</span>
             </h2>
 
@@ -144,13 +144,13 @@
 
             <div class="guide-tiles">
                 {# How progress works leads while the progression system is new (behind its launch switch) #}
-                {% set progress_tiles = xp_system_visible() ? [{key: 'progress', title: 'progression_hub.title'|trans, icon: 'bi bi-graph-up-arrow', url: path('progression_hub', {return: path('getting_started'), return_title: 'onboarding.guide.title'|trans}), rel: 'nofollow'}] : [] %}
+                {% set progress_tiles = xp_system_visible() ? [{key: 'progress', title: 'progression_hub.title'|trans, icon: 'steps', url: path('progression_hub', {return: path('getting_started'), return_title: 'onboarding.guide.title'|trans}), rel: 'nofollow'}] : [] %}
                 {% for tile in progress_tiles|merge([
-                    {key: 'picker', title: 'puzzle_picker.title'|trans, icon: 'bi bi-shuffle', url: path('puzzle_picker')},
+                    {key: 'picker', title: 'puzzle_picker.title'|trans, icon: 'next', url: path('puzzle_picker')},
                     {key: 'events', title: 'menu.events'|trans, icon: 'event', url: path('events')},
                     {key: 'marketplace', title: 'Marketplace', icon: 'offer', url: path('marketplace')},
                     {key: 'membership', title: 'menu.membership'|trans, icon: 'gem', url: path('membership')},
-                    {key: 'faq', title: 'menu.faq'|trans, icon: 'bi bi-patch-question', url: path('faq')},
+                    {key: 'faq', title: 'menu.faq'|trans, icon: 'faq', url: path('faq')},
                 ])|filter(tile => tile.key != 'membership' or sells_membership()) %}
                     <a class="guide-tile" href="{{ tile.url }}"{% if tile.rel is defined %} rel="{{ tile.rel }}"{% endif %}>
                         {{ include('_icon_named.html.twig', {name: tile.icon}, with_context = false) }}

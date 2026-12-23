@@ -46,7 +46,7 @@
 {% macro open(href, label, options = {}) %}
     {%- set o = options -%}
     <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>
-        {% if o.icon|default(null) %}<span class="ns-row-icon" aria-hidden="true"><i class="bi {{ o.icon }}"></i></span>{% endif %}
+        {% if o.icon|default(null) %}<span class="ns-row-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: o.icon}, with_context = false) }}</span>{% endif %}
         <span class="ns-row-main">
             <span class="ns-row-label">{{ label }}</span>
             {% if o.help|default(null) %}<span class="ns-row-help">{{ o.help }}</span>{% endif %}

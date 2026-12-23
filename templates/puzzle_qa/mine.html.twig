@@ -83,7 +83,7 @@
                             {% for row in own %}
                                 {%- set entry = row.entry -%}
                                 {%- set kind = entry.kind.value -%}
-                                {%- set icon = {question: 'comment', answer: 'comment', tip: 'bi-lightbulb'}[kind] -%}
+                                {%- set icon = {question: 'comment', answer: 'comment', tip: 'tip'}[kind] -%}
                                 {%- if kind == 'question' -%}
                                     {%- set open_url = path('puzzle_qa_question', {puzzleId: entry.puzzleId, questionId: entry.id}) -%}
                                 {%- elseif kind == 'answer' and entry.questionId is not null -%}

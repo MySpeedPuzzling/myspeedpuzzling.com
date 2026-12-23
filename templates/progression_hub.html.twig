@@ -34,7 +34,7 @@
         <h2 class="progression-hub-group">{{ 'progression_hub.group.just_you'|trans }}</h2>
         <div class="progression-hub-card">
             {{ _self.hub_row(xp_open ? path('xp_explainer') : null, 'bi-arrow-up-circle', 'level', 'progression_hub.level.title'|trans, 'progression_hub.level.text'|trans) }}
-            {{ _self.hub_row(xp_open ? path('badges_overview') ~ '#how-achievements-work' : null, 'bi-award', 'achievements', 'progression_hub.achievements.title'|trans, 'progression_hub.achievements.text'|trans({'%count%': achievements_count})) }}
+            {{ _self.hub_row(xp_open ? path('badges_overview') ~ '#how-achievements-work' : null, 'medal', 'achievements', 'progression_hub.achievements.title'|trans, 'progression_hub.achievements.text'|trans({'%count%': achievements_count})) }}
         </div>
 
         <h2 class="progression-hub-group">{{ 'progression_hub.group.against_the_clock'|trans }}</h2>

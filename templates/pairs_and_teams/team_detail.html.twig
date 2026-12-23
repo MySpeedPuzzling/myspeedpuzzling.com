@@ -25,7 +25,7 @@
         </a>
         {% if can_pick_puzzle %}
             <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzle_picker', {solving: team.teamId}) }}" data-testid="team-pick-puzzle">
-                <i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'puzzling_team.pick_puzzle'|trans }}
+                {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzling_team.pick_puzzle'|trans }}
             </a>
         {% endif %}
     {% endif %}

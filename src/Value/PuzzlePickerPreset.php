@@ -45,7 +45,7 @@ enum PuzzlePickerPreset: string
     public function icon(): string
     {
         return match ($this) {
-            self::SurpriseMe => 'bi-shuffle',
+            self::SurpriseMe => 'next',
             self::SomethingNew => 'bi-stars',
             self::QuickOne => 'time',
             self::DustOffTheShelf => 'bi-hourglass-split',

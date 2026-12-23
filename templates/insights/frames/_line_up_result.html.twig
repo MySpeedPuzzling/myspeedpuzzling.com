@@ -18,7 +18,7 @@
                 <span class="ins-row__meta" data-compare data-testid="insights-people-pace">{{ 'insights.pairs.synergy.paces'|trans({'%time%': pace|estimate_time, '%pieces%': pieces}) }}</span>
             {%- endif -%}
             {%- if line_up.teamId is not null and can_pick_puzzle -%}
-                <a class="ins-people__pick" href="{{ path('puzzle_picker', {solving: line_up.teamId}) }}" data-turbo-frame="_top" data-testid="insights-people-pick"><i class="bi bi-shuffle" aria-hidden="true"></i> {{ 'puzzling_team.pick_puzzle'|trans }}</a>
+                <a class="ins-people__pick" href="{{ path('puzzle_picker', {solving: line_up.teamId}) }}" data-turbo-frame="_top" data-testid="insights-people-pick">{{ own_icon('next', 'line', 'bi') }} {{ 'puzzling_team.pick_puzzle'|trans }}</a>
             {%- endif -%}
         </div>
     {%- endif -%}

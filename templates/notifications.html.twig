@@ -30,7 +30,7 @@
         <p class="text-muted text-center py-5 px-3 mb-0" data-testid="notifications-empty-filter">{{ 'notifications.filter.nothing_about_you'|trans }}</p>
     {% elseif sections is empty %}
         <div class="notifications-empty text-center py-5 px-3" data-testid="notifications-empty">
-            <i class="bi bi-bell notifications-empty-icon d-block mb-3" aria-hidden="true"></i>
+            {{ own_icon('bell', 'line', 'bi notifications-empty-icon d-block mb-3') }}
             <h2 class="h5 mb-2">{{ 'native_app.notifications.empty_title'|trans }}</h2>
             <p class="text-muted mb-4">{{ 'native_app.notifications.empty_text'|trans }}</p>
             <a href="{{ path('players') }}" class="btn btn-primary">{{ 'native_app.notifications.empty_action'|trans }}</a>

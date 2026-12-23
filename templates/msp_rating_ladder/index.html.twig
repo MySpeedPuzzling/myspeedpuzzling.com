@@ -19,7 +19,7 @@
         </div>
         <div class="msp-head-chips">
             <span class="msp-head-chip">{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}</span>
-            <span class="msp-head-chip"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ 'msp_rating.window_chip'|trans }}</span>
+            <span class="msp-head-chip">{{ own_icon('cal', 'line', 'bi') }} {{ 'msp_rating.window_chip'|trans }}</span>
             <span class="msp-head-chip msp-head-chip-quiet" data-controller="next-quarter-countdown" title="{{ 'puzzle_intelligence.elo.recalculation_countdown'|trans }}">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                 {{ 'msp_rating.next_update'|trans }} <span data-next-quarter-countdown-target="display">--:--</span>

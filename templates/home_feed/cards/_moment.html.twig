@@ -54,5 +54,5 @@
 {% endif %}
 {{ include('home_feed/_facts.html.twig', {row: row, moment: card.moment}) }}
 {% if row.finishedOnAnotherDay %}
-    {{ include('home_feed/_meta.html.twig', {items: [{icon: 'bi-calendar3', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}]}) }}
+    {{ include('home_feed/_meta.html.twig', {items: [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}]}) }}
 {% endif %}

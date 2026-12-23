@@ -44,7 +44,7 @@
                 aria-expanded="{{ email_open ? 'true' : 'false' }}"
                 {% if email_open %}hidden{% endif %}
             >
-                <i class="bi bi-envelope btn-email-signin-icon" aria-hidden="true"></i>{{ 'auth.register.continue_with_email'|trans }}
+                {{ own_icon('mail', 'line', 'bi btn-email-signin-icon') }}{{ 'auth.register.continue_with_email'|trans }}
             </a>
         {% endif %}
 

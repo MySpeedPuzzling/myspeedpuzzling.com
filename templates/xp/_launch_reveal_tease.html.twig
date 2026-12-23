@@ -2,12 +2,12 @@
    the way to membership for a free player. Context: badges, is_member. #}
 {% if badges|length > 0 and not is_member %}
     <div class="xp-teaser justify-content-center mb-3">
-        <i class="bi bi-award" aria-hidden="true"></i>
+        {{ own_icon('medal', 'line', 'bi') }}
         <span>{{ (sells_membership() ? 'badges.waiting_teaser' : 'native_app.achievements_waiting')|trans({'%count%': badges|length}) }}</span>
     </div>
 {% else %}
     <div class="xp-teaser justify-content-center mb-3">
-        <i class="bi bi-award" aria-hidden="true"></i>
+        {{ own_icon('medal', 'line', 'bi') }}
         <span>{{ 'badges.waiting_teaser_zero'|trans }}</span>
     </div>
 {% endif %}

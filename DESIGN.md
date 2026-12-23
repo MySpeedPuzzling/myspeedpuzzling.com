@@ -159,8 +159,8 @@ messages do not count.
 **The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
 times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a
 picture may hang out into that room. Forms, single cards, notices, headings and the buttons above a list keep the page's gap, and
-so does a list in a window or a sheet. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`), never margins of a
-list's own.
+so does a list in a window or a sheet. Cards that have lines of their own inside (offers) stand apart by a grey gap instead of a
+line. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`; the gap is its `$gap`), never margins of a list's own.
 
 **The Free View Rule.** At most one floating thing, and it never covers data: the list ends above it.
 

@@ -13086,7 +13086,8 @@ online_rounds:
             back: "イベントに戻る"
 
 email_unverified:
-    text: "メールアドレス %email% の確認をお願いします。お送りしたリンクをクリックしてください。"
+    title: "メールアドレスを確認してください"
+    text: "%email% に送ったリンクを開いてください。"
     resend: "リンクを再送信"
     change_address: "アドレスを変更"
 email_undeliverable:

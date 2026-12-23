@@ -13095,7 +13095,8 @@ online_rounds:
             back: "Volver al evento"
 
 email_unverified:
-    text: "Confirma tu dirección de correo %email%: solo tienes que hacer clic en el enlace que te enviamos."
+    title: "Confirma tu correo"
+    text: "Abre el enlace que enviamos a %email%."
     resend: "Enviar el enlace de nuevo"
     change_address: "Cambiar la dirección"
 email_undeliverable:

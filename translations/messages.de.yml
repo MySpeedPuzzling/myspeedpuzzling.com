@@ -13095,12 +13095,13 @@ online_rounds:
             back: "Zurück zur Veranstaltung"
 
 email_unverified:
-    text: "Bitte bestätigen Sie Ihre E-Mail-Adresse %email% – klicken Sie einfach auf den Link, den wir Ihnen geschickt haben."
+    title: "Bestätige deine E-Mail-Adresse"
+    text: "Öffne den Link, den wir an %email% geschickt haben."
     resend: "Link erneut senden"
     change_address: "Adresse ändern"
 email_undeliverable:
     blocked_title: "Wir senden keine E-Mails mehr an %email%."
-    blocked_check: "Bitte prüfen Sie Ihre Adresse und ändern Sie sie, falls sie falsch ist."
+    blocked_check: "Bitte prüfe deine Adresse und ändere sie, falls sie falsch ist."
     title: "Wir können keine E-Mails an %email% zustellen."
     paused: "Benachrichtigungen an diese Adresse haben wir pausiert. Wichtige E-Mails wie Anmeldelinks senden wir weiterhin."
     reason:
@@ -13108,7 +13109,7 @@ email_undeliverable:
         suppressed: "E-Mails an diese Adresse kamen schon früher als unzustellbar zurück."
         general: "Der empfangende Mailserver hat unsere E-Mails abgelehnt."
         domain_not_found: "Die Domain dieser Adresse existiert nicht (es wurde kein Mailserver dafür gefunden)."
-        mailbox_full: "Das Postfach dieser Adresse ist voll, deshalb kommen unsere E-Mails zurück. Schaffen Sie etwas Platz - die Benachrichtigungen starten wieder mit der nächsten E-Mail, die ankommt."
+        mailbox_full: "Das Postfach dieser Adresse ist voll, deshalb kommen unsere E-Mails zurück. Schaffe etwas Platz - die Benachrichtigungen starten wieder mit der nächsten E-Mail, die ankommt."
     server_said: "Antwort des Servers: %answer%"
     change_address: "E-Mail-Adresse ändern"
 player_birth_year:

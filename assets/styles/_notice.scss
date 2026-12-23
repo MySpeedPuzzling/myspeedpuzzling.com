@@ -160,6 +160,19 @@
     }
 }
 
+// The account's own, above every page's content (_account_notices.html.twig): the page brings the room under it
+.account-notice {
+    margin-top: 1rem;
+
+    > .notice {
+        margin-bottom: .5rem;
+
+        @include media-breakpoint-up(md) {
+            margin-bottom: 0;
+        }
+    }
+}
+
 .platform-android .notice {
     .notice-link,
     .notice-close {

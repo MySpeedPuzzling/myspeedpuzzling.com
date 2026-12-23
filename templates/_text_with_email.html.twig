@@ -1,0 +1,2 @@
+{# A sentence with an e-mail address in it (`text` with %email%), both escaped here: a long address may break after its @ #}
+{{- text|e|replace({'%email%': email|e|replace({'@': '@<wbr>'})})|raw -}}

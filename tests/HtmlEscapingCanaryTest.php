@@ -103,6 +103,21 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * The e-mail notices of every page (_text_with_email.html.twig): the address, with a place to break after its @
+     */
+    public function testASentenceWithAnEmailAddress(): void
+    {
+        self::createClient();
+
+        $sentence = self::getContainer()->get(Environment::class)->render('_text_with_email.html.twig', [
+            'text' => 'Sent to %email%.',
+            'email' => self::PAYLOAD . '@example.com',
+        ]);
+
+        self::assertSame('Sent to ' . self::ESCAPED . '@<wbr>example.com.', trim($sentence));
+    }
+
+    /**
      * The organiser's bell row "New community photos at {event}" (docs/features/galleries.md §4.8, E3): the event's name
      */
     public function testBellRowOfNewCommunityPhotos(): void

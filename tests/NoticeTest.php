@@ -25,8 +25,6 @@ final class NoticeTest extends WebTestCase
         '_auth_check_email.html.twig',
         '_competition_registration_confirm.html.twig',
         '_copuzzler_picker.html.twig',
-        '_email_undeliverable_banner.html.twig',
-        '_email_unverified_banner.html.twig',
         '_event_attendance.html.twig',
         '_event_claim_card.html.twig',
         '_event_registration_card.html.twig',

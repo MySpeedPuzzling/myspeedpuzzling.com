@@ -107,10 +107,7 @@
                 {%- set name = player_display_name(card.playerName, card.playerCode) -%}
                 <a class="players-directory-card"
                    id="players-directory-card-{{ loop.index }}"
-                   href="{{ path('player_profile', {playerId: card.playerId}) }}"
-                   data-action="players-card#open"
-                   data-players-card-url-param="{{ path('player_card', {playerId: card.playerId}) }}"
-                >
+                   href="{{ path('player_profile', {playerId: card.playerId}) }}"{{ player_card(card.playerId, hidden: false) }}>
                     <span class="players-directory-card-top">
                         {{- include('_player_avatar.html.twig', {
                             player_id: card.playerId,

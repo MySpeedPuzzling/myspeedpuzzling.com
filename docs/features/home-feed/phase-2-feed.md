@@ -478,7 +478,7 @@ Size: about 1,700 rows a day before pruning → about 150k rows at 90 days, a fe
   the solver's own earlier time (the record holder's slower repeat was called a record). Below that the rank is shown,
   with no "record".
 - `record_previous` (since 2026-12-23, only with `puzzle_record`): the best time before it, the solver's own included -
-  "1:14 faster than the old record". Rows written before have none and leave the words out, until
+  "1:40 faster than the old record". Rows written before have none and leave the words out, until
   `feed:recalculate-places` runs over them.
 - `pb_pieces` + `pb_previous`: personal best on the piece count, with **the same definition as
   `PlayerMomentDetector::personalBests()`**, shared through one SQL builder. A test pins that both agree.
@@ -1216,6 +1216,47 @@ Worth a glance, though decided:
 - **D2:** "beat your time" counts only overtakes, and it defaults to off for players who opted out of rankings.
 - **D5:** every kind is pruned at 90 days. Jan's words were "pruning after about 90 days"; the README's "records kept
   longer" is dropped.
+
+## Big moments
+
+*(2026-12-23.)* A finish that is **the fastest time on a puzzle** (at least 10 solvers) or **a personal best** is a card
+of its own shape, `home_feed/cards/_moment.html.twig`; every other finish is a [row](#rows) or, with photos, the compact
+card.
+
+- **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a puzzle without
+  a picture, a result with photos (its photo is the picture), a result inside a group, or a viewer who turned Records
+  off. A record that is a personal best too is a record; the personal best becomes a fact. Order and grouping do not
+  change.
+- **The picture in its own light:** the puzzle's picture up to 272 px wide or high, and the same file once more behind
+  it, blurred. Both `<img>` carry the same `src`, `srcset`, `sizes` and `loading`, so the browser asks once. The light
+  has a layer of its own that ends at the card's edge; the card does not clip, its ⋯ dropdown opens over the next one.
+- **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 2,000", "1:40 faster than the old
+  record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
+  nothing is lost: a milestone is one more fact here.
+- **The line** shows where the time stands among everybody's, only in the faster half. Decoration (`aria-hidden`), the
+  rank is in the facts.
+- **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
+  for a guest, never on an own finish.
+- **Loading:** on Home's first page a big card among the first two loads its picture at once, the first big one with
+  `fetchpriority="high"`; everything else is lazy.
+
+## Rows
+
+*(2026-12-23, replaces the compact card for a finish without photos.)* `home_feed/cards/_row.html.twig`, class
+`hf-card-row`.
+
+- **A quiet row on the white page:** no card, a hairline between two rows. Left the puzzle's picture in its own shape
+  within 64 px (a grey box with a piece when there is none); in the middle **the puzzle's name first**, then who and the
+  pieces, a milestone, the pills and facts; right the time, the viewer's own, "15 min ⋯". Under it, from the text's
+  edge, what every finish has: comment, event, footer.
+- **Left out:** the brand and an ordinary place ("#90 of 2,000") - the puzzle page says both. A place among the first
+  three of at least ten stays.
+- **Below 360 px** the time, the own time and "15 min ⋯" go under the text.
+- **Other kinds** (photos, groups, listings, "faster than you", questions, round results) keep their card from 460 px.
+  Below it the page is white from edge to edge (the grey band is gone) and they are blocks between two hairlines.
+- **"Today"** stands above the list on the All chip, with the community's numbers (`home_feed_rail_today()`, one entry
+  cached for everybody). Not inside the list: "↑ N new" puts cards at its very top. The chip is on `#home-feed`
+  (`data-hf-chip`, kept by the script); from 1200 px the right rail has the numbers, so only the word stands there.
 
 ## As built
 

@@ -148,6 +148,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetPiecesHub.php' => self::PERFORMANCE,
         'Query/GetPlayerBaselineProgress.php' => self::PERFORMANCE,
         'Query/GetPlayerBestSoloTimes.php' => self::PERFORMANCE,
+        'Query/GetPlayerCard.php' => self::PERFORMANCE,
         'Query/GetPlayerDuplicateCases.php' => self::NEUTRAL,
         'Query/GetPlayerIdsForSitemap.php' => self::NEUTRAL,
         'Query/GetPlayerPaces.php' => self::PERFORMANCE,

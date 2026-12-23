@@ -75,7 +75,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - setting an event up (`docs/features/online-competitions/venue.md` §3, 2026-12-20)
 
 - [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first (decided 2026-12-21, B3 of the February plan: preset on the control room and the Round Stopwatch of rounds with online timing, beside a "Test start" button - §4.3; the proposal itself is still open)
-- [ ] Puzzle search understands a brand and a piece count ("ravensburger 500" finds nothing): one place, `PuzzleSearchQuery` / `SearchPuzzle`, for every picker - with ranking and performance tests
+- [x] Puzzle search understands a brand and a piece count ("ravensburger 500" finds nothing): one place, `PuzzleSearchQuery` / `SearchPuzzle`, for every picker - with ranking and performance tests (2026-12-23, `docs/features/puzzle-names/README.md` "Word by word")
 - [ ] A guest's "taken out for the rest of the event" record (`LiveVideoBan`) stays as long as the event: delete it some time after the event's end, then shorten the sentence in the privacy policy
 - [ ] A round added by hand to an event of an organisation with a venue starts as "Simple timer", without camera and live video - the wizard's rounds get the venue's settings (`OnlineRoundSettingsFormData::proposed()`)
 
@@ -788,6 +788,10 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The shared personal-best SQL builder with `PlayerMomentDetector` and a parity test
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
+- [ ] Big moments (2026-12-23): rows written before the `record_previous` fact have no "faster than the old record", and an
+  older slower repeat of a record holder may still be called a record - `myspeedpuzzling:feed:recalculate-places` over
+  the days people still scroll to (a production write, Jan decides)
+- [ ] Big moments: an 800 px picture preset - a 2x or 3x phone takes the 1200 px file for a picture shown 272 px wide
 
 ## Home feed phase 5: puzzle Q&A (`docs/features/home-feed/phase-5-puzzle-qa.md`, 2026-12-10)
 
@@ -2216,8 +2220,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Point the tier chip, the ring's visitor link and the cards' "?" links to the "How it works" hub once it exists
   (today `methodology` / `xp_explainer`)
 - [ ] Pinning achievements in the showcase (today: highest tier first, newest first within a tier)
-- [ ] `PlayerCard::$mspRating` is no longer shown on the player card (Level + tier only) - drop it from
-  `GetPlayerCard` or show it elsewhere
 - [ ] Player profile at 320 px: the page is 5 px too wide - measured on a static render (no JS), the chart card's
   row, not the header; check on a real device
 ## Activity digest + "Your week" (`docs/features/content-digest/README.md`, progression launch WS-E)

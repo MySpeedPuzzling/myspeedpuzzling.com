@@ -23,7 +23,9 @@ final class NativePageCacheScriptTest extends TestCase
         . '<div id="answer" class="collapse show">an open answer</div><div id="toast-container"><div class="toast show">t</div></div>'
         // A full Times board's announcer after a reveal (focus the first new row, a live region): said once
         . '<div id="times-board-announcer"><div hidden data-controller="leaderboard-window" data-leaderboard-window-focus-value="row-2"></div></div>'
-        . '<div id="leaderboard-window-live" class="visually-hidden" role="status" aria-live="polite">Rows 3-8</div>';
+        . '<div id="leaderboard-window-live" class="visually-hidden" role="status" aria-live="polite">Rows 3-8</div>'
+        // The player card, open and still loading: the player leaves through it (players_card_controller.js)
+        . '<div class="players-card-layer" data-turbo="true"><turbo-frame id="player-card" aria-busy="true"></turbo-frame></div>';
 
     public static function tearDownAfterClass(): void
     {
@@ -238,6 +240,7 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertFalse($this->value($restored, 'flash'), 'a flash message says it once');
         self::assertSame(0, $this->value($restored, 'toasts'));
         self::assertSame([0, 0, true], $this->value($restored, 'announcers'), 'an announcer says it once - Back would jump to the row it focuses');
+        self::assertSame(0, $this->value($restored, 'playerCard'), 'Back shows the list without the card');
         self::assertTrue($this->value($restored, 'faqAnswerOpen'), 'what the player opened stays open');
 
         $live = $this->harness(['scenario' => 'native-cache-of-live-page', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => self::FIRST_BODY]);

@@ -3,17 +3,36 @@
    ordinals to translate); counts through format_number. The result's own pills come first (1st try, Unboxed -
    _result_pill.html.twig), then the facts as icon + grey text, a coral icon on a win (docs/features/result-badges.md). #}
 {%- set facts = row.facts -%}
+{#- On a big moment (`moment`: FeedMoment) the headline has said the record or the personal best: the numbers behind it stand here
+    in plain words, a milestone is one more fact -#}
+{%- set moment = moment|default(null) -%}
+{#- `short`: on a quiet row a place is said only among the first three of at least ten -#}
+{%- set place_shown = facts.of is not null and (short|default(false) ? facts.rank <= 3 and facts.of >= 10 : facts.of >= 3) -%}
 {#- The fact the milestone headline already says is no fact too -#}
-{%- set headline = facts.nthResult is not null ? 'nth' : (facts.piecesMilestone is not null ? 'pieces' : (facts.firstOfPieces is not null ? 'first_of' : null)) -%}
+{%- set headline = moment is not null ? null : (facts.nthResult is not null ? 'nth' : (facts.piecesMilestone is not null ? 'pieces' : (facts.firstOfPieces is not null ? 'first_of' : null))) -%}
 {%- set parts = [] -%}
-{%- if facts.puzzleRecord -%}
+{%- if moment is not null -%}
+    {%- if facts.rank is not null and facts.of is not null -%}
+        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: false}]) -%}
+    {%- endif -%}
+    {%- if moment.value == 'record' and facts.recordPrevious is not null -%}
+        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.old_record'|trans({'%delta%': home_feed_delta(facts.recordPrevious - row.seconds)}), win: false}]) -%}
+    {%- elseif moment.value == 'personal_best' -%}
+        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.faster_than_before'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: false}]) -%}
+    {%- endif -%}
+{%- elseif facts.puzzleRecord -%}
     {%- set parts = parts|merge([{icon: 'bi-trophy-fill', text: 'home_feed.fact.puzzle_record'|trans, win: true}]) -%}
-{%- elseif facts.rank is not null and facts.of is not null and facts.of >= 3 -%}
+{%- elseif facts.rank is not null and place_shown -%}
     {%- set parts = parts|merge([{icon: 'bi-bar-chart', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: facts.rank <= 3}]) -%}
 {%- endif -%}
+{#- Not again what the card has said: a personal best in the headline, their own earlier time as the old record -#}
+{%- set said_best = moment is not null and moment.value == 'personal_best' -%}
+{%- set said_own = moment is not null and facts.ownBestPrevious == facts.recordPrevious -%}
 {%- if facts.pbPrevious is not null and row.seconds is not null -%}
-    {%- set parts = parts|merge([{icon: 'bi-lightning-charge-fill', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: true}]) -%}
-{%- elseif facts.ownBestPrevious is not null and row.seconds is not null -%}
+    {%- if not said_best -%}
+        {%- set parts = parts|merge([{icon: moment is null ? 'bi-lightning-charge-fill' : 'best', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: true}]) -%}
+    {%- endif -%}
+{%- elseif facts.ownBestPrevious is not null and row.seconds is not null and not said_own -%}
     {%- set parts = parts|merge([{icon: 'bi-arrow-repeat', text: 'home_feed.fact.own_best'|trans({'%delta%': home_feed_delta(facts.ownBestPrevious - row.seconds)}), win: false}]) -%}
 {%- endif -%}
 {%- if facts.nthResult is not null and headline != 'nth' -%}
@@ -37,7 +56,7 @@
         {%- if facts.firstTry %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
         {%- if facts.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
         {%- for part in parts -%}
-            <span class="result-fact{{ part.win ? ' result-fact-win' }}"><i class="bi {{ part.icon }}" aria-hidden="true"></i><span>{{ part.text }}</span></span>
+            <span class="result-fact{{ part.win ? ' result-fact-win' }}">{% if part.icon == 'best' %}{{ own_icon('best') }}{% elseif part.icon is not null %}<i class="bi {{ part.icon }}" aria-hidden="true"></i>{% endif %}<span>{{ part.text }}</span></span>
         {%- endfor -%}
     </p>
 {%- endif -%}

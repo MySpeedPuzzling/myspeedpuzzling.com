@@ -21,6 +21,8 @@ readonly final class ConnectedCompetitionParticipant
         /** @var array<string> */
         public array $rounds = [],
         public bool $isPrivate = false,
+        /** A tap on the name opens the player card - not for a hidden player, nor for a name merely picked at an online event */
+        public bool $opensPlayerCard = false,
     ) {
     }
 }

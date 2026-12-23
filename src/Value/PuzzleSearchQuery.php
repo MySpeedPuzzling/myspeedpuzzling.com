@@ -79,6 +79,11 @@ readonly final class PuzzleSearchQuery
          * @var list<NameLinePatterns>
          */
         public array $nameVariants = [],
+        /**
+         * The typed text word by word, for texts that name a puzzle by its brand, piece count or code too ("summer
+         * time 500") - it only adds matches after the ones of the whole text. Null for a text of one word.
+         */
+        public null|PuzzleSearchWords $words = null,
     ) {
     }
 
@@ -116,6 +121,7 @@ readonly final class PuzzleSearchQuery
             apostrophe: self::apostrophePatterns($raw ?? ''),
             looseVariants: self::variantPatterns($variants === [] ? [$folded] : $variants),
             nameVariants: self::variantPatterns($variants),
+            words: PuzzleSearchWords::fromFolded($folded),
         );
     }
 

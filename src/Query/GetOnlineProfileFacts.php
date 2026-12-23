@@ -8,7 +8,6 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
-use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 
 /**
  * What the way of an online result to the profile asks the database (docs/features/online-competitions/venue-parts.md
@@ -42,10 +41,7 @@ readonly final class GetOnlineProfileFacts
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
-        $confirmed = implode(', ', array_map(
-            static fn (ParticipantLinkMethod $method): string => "'" . $method->value . "'",
-            array_values(array_filter(ParticipantLinkMethod::cases(), static fn (ParticipantLinkMethod $method): bool => $method->isConfirmed())),
-        ));
+        $proven = ParticipantLinkProven::sql('cp');
 
         return $this->database->fetchOne(<<<SQL
 SELECT 1
@@ -56,10 +52,7 @@ INNER JOIN competition_round_puzzle crp ON crp.round_id = cpr.round_id AND crp.p
 LEFT JOIN competition_team t ON t.id = cpr.team_id
 WHERE cp.player_id = :playerId
     AND {$going}
-    AND (
-        cp.connected_via IN ({$confirmed})
-        OR (cp.connected_at IS NOT NULL AND cp.online_link_confirmed_at IS NOT NULL AND cp.online_link_confirmed_at >= cp.connected_at)
-    )
+    AND {$proven}
     AND (
         (t.id IS NULL AND (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL))
         OR (t.id IS NOT NULL AND (t.result_seconds IS NOT NULL OR t.result_pieces_placed IS NOT NULL))

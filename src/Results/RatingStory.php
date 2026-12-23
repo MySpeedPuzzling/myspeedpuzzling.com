@@ -20,6 +20,8 @@ readonly final class RatingStory
         public RatingHistory $history,
         public null|Chart $ratingChart,
         public null|Chart $placeChart,
+        // The last stored day is today - the end of the charts is "Today"
+        public bool $isUpToDate,
         // A formula change lies inside the history - the charts mark it, the note under them explains the line
         public bool $showsFormulaChange = false,
     ) {

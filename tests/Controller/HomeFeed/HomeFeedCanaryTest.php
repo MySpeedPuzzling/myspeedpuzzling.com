@@ -257,6 +257,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         $browser->request('GET', '/en/hub/feed?chip=all');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString(self::PRIVATE_NAME, self::contentWithFrames($browser), 'Her friend does not see her - no canary.');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::PRIVATE . '"', self::contentWithFrames($browser), 'Her name opens her card for her friend.');
         // A group's rows asked for directly, every row of the log in it
         $groupRows = self::groupRowsOfTheWholeLog();
         $browser->request('GET', $groupRows);

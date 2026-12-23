@@ -2029,7 +2029,7 @@ once (on an A page they still keep the copy away). A field the player changed ou
    brand TomSelect, PlayerSolvedPuzzles (flatpickr on its date fields), PlayerRatingProfile, RecentActivity, `tabs`,
    `scroll-tabs`, `compact-bar`, `datepicker`, `share-link`, `dismiss-hint`, the lazy MSP rating frame; brand pages and
    the directory - static lists; Puzzlers - Players:Search (Live), the scope TomSelect (`country-typeahead`),
-   `players-card` (layer on `<body>`), `players-scope-guess`, `players-spotlight-more`, `players-tabs` (`hidden` on its
+   `players-card` (on `<body>` of every page since 2026-12-23, its layer leaves the copy), `players-scope-guess`, `players-spotlight-more`, `players-tabs` (`hidden` on its
    panels). Charts: a cloned `<canvas>` is blank and redrawn by its controller on the restored copy, a chart inside a Live
    Component is refreshed by the re-render. Inside Live Components the library would close on the first re-render what
    the player opened before the copy was taken (the review of PR #605, reproduced with the real library) - see "States
@@ -2521,7 +2521,7 @@ in the night of 2026-12-04 (polish.md "Long press"). Bridge component `link-menu
 |---|---|---|
 | Looks like | The system context menu: the link (or its picture) lifts, Open (`arrow.up.right.square`), Copy Link (`doc.on.doc`), Share… (`square.and.arrow.up`) - the order and words of Apple's own link menus, no page preview | A Material 3 bottom sheet with a drag handle: the link's text and its address (no scheme, middle-ellipsized), a divider, Open (`arrow_forward`; `open_in_new` for another site), Copy link, Share as 56 dp list rows - what Chrome and Gmail show for a long-pressed link |
 | Haptic | The context menu's own | `LONG_PRESS` on the web view when the sheet opens |
-| Open | `Navigator.route(url)` - the route decisions of a tap: a page of the site pushed, another site in the in-app browser; a tap on the lifted link opens it too | The sheet replies to the page, which clicks the link - the very Turbo visit (or Custom Tab) of a tap |
+| Open | `Navigator.route(url)` - the route decisions of a tap: a page of the site pushed, another site in the in-app browser; a tap on the lifted link opens it too | The sheet replies to the page, which clicks the link - the very Turbo visit (or Custom Tab) of a tap; a player's link, whose tap opens their card, is visited |
 | Copy | `UIPasteboard.general.url` | The clipboard; Android 13+ shows its own confirmation, older ones a "Link copied" toast |
 | Share | `UIActivityViewController` with the URL | The system chooser (`shareLink()`, ShareComponent's) |
 | Code | `LinkMenu.swift` (`LinkMenuCapability`, decisions), `UIController` (WKUIDelegate `contextMenuConfigurationForElement` / `willCommitWithAnimator`), `allowsLinkPreview = true` in `AppDelegate` | `LinkMenuComponent.kt` (`LinkMenuUrls`), `msp_link_menu.xml`, `MspLinkMenuRow` style |

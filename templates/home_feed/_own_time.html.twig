@@ -1,0 +1,5 @@
+{# The viewer's own best on somebody else's puzzle: the quiet "You 00:40:00" pill above or under the time, the time in the
+   same shape as the one beside it. Never for a guest, never on an own finish (FeedAssembler::viewerSecondsOf()).
+   `seconds`. The time is bold: the sentence split around a marker, every part auto-escaped, no |raw #}
+{%- set parts = 'home_feed.moment.your_time'|trans({'%time%': '@@TIME@@'})|split('@@TIME@@', 2) -%}
+<span class="hf-own-time">{{ parts[0] }}<b>{{ seconds|puzzlingTime }}</b>{{ parts[1]|default('') }}</span>

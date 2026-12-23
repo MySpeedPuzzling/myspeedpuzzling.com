@@ -56,16 +56,21 @@ readonly final class GetUnofficialRoundResults
         $hidden = $this->hiddenPlayers->sqlExclude('urr.player_id');
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
         $accepted = UnofficialResultStatus::Accepted->value;
+        $sent = UnofficialResultSource::Sent->value;
+        $proven = ParticipantLinkProven::sql('cp');
         $viewer = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
 
-        /** @var list<array{id: string, names: string, seconds: null|int, pieces_placed: null|int, missing_pieces: null|int, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, is_private: null|bool, source: string}> $rows */
+        /** @var list<array{id: string, names: string, seconds: null|int, pieces_placed: null|int, missing_pieces: null|int, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, is_private: null|bool, source: string, opens_player_card: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT urr.id, urr.source, urr.names, urr.seconds, urr.pieces_placed, urr.missing_pieces,
     urr.player_id, p.name AS player_name, p.code AS player_code, p.country AS player_country,
-    {$isPrivate} AS is_private
+    {$isPrivate} AS is_private,
+    -- Sent signed in = the sender's own account; a host's row has the account its participant was linked to
+    (urr.source = '{$sent}' OR COALESCE(cp.player_id = urr.player_id AND {$proven}, false)) AS opens_player_card
 FROM round_unofficial_result urr
 LEFT JOIN player p ON p.id = urr.player_id
+LEFT JOIN competition_participant cp ON cp.id = urr.participant_id
 WHERE urr.round_id = :roundId
     AND urr.status = '{$accepted}'
     {$hidden}
@@ -93,6 +98,7 @@ SQL,
                 playerCountry: $masked ? null : $row['player_country'],
                 masked: $masked,
                 isViewers: $isViewers,
+                opensPlayerCard: $playerId !== null && $masked === false && $row['opens_player_card'],
             );
         }, $rows);
     }

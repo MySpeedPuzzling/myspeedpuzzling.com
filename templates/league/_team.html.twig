@@ -4,14 +4,15 @@
     the person's flag, then the team's name - linked to the profile only when the reader allows the link (2026-12-19:
     "Emanuela Haller" + "🇷🇴 Emanuela H." said the same twice). Long names are clamped to two lines, the whole name in
     `title`. Variables: team (null|LeagueViewTeam), side_names (side id => name), solo (bool, optional), usual_mark
-    (the overall table: {name, mark} of the division the team plays in most - a small pill after the name; optional).
+    (the overall table: {name, mark} of the division the team plays in most - a small pill after the name; optional),
+    with_card (league/_people.html.twig).
 #}
 {%- set solo_person = solo|default(false) and team is not null and team.people|length == 1 ? team.people|first : null -%}
 <span class="lg-who">
 <span class="lg-name" title="{{ team.name ?? '' }}">
     {%- if solo_person and solo_person.country %}<span class="shadow-custom fi fi-{{ solo_person.country }} me-1" aria-hidden="true"></span>{% endif -%}
     {%- if solo_person and solo_person.linkProfile and solo_person.playerId is not null -%}
-        <a class="fw-semibold" href="{{ path('player_profile', {playerId: solo_person.playerId}) }}" data-league-team data-league-person-link>{{ team.name }}</a>
+        <a class="fw-semibold" href="{{ path('player_profile', {playerId: solo_person.playerId}) }}"{{ player_card(solo_person.playerId, hidden: not solo_person.linkProfile or not with_card) }} data-league-team data-league-person-link>{{ team.name }}</a>
     {%- else -%}
         <span class="fw-semibold" data-league-team>{{ team.name ?? '' }}</span>
     {%- endif -%}
@@ -22,5 +23,5 @@
 {%- endif %}
 </span>
 {% if team is not null and team.people is not empty and solo_person is null %}
-    {{ include('league/_people.html.twig', {people: team.people}, with_context = false) }}
+    {{ include('league/_people.html.twig', {people: team.people, with_card: with_card}, with_context = false) }}
 {% endif %}

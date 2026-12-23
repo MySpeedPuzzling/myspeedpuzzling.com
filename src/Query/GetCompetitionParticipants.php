@@ -34,6 +34,8 @@ readonly final class GetCompetitionParticipants
      * event's own name for them (shortened like every public name), nothing of the profile: no player id, profile name,
      * code or profile country (participant-names-privacy.md "Who's going").
      *
+     * At an online event a name somebody only picked from the list opens no player card (ParticipantLinkProven).
+     *
      * @return array<ConnectedCompetitionParticipant>
      * @param array<string> $roundsFilter
      */
@@ -41,6 +43,8 @@ readonly final class GetCompetitionParticipants
     {
         // The public list: people going - a waitlist is not listed (its size is on the registration card)
         $going = CompetitionParticipantGoing::sql('competition_participant');
+        $isOnline = EventIsOnline::sql('names_event', 'names_series');
+        $proven = ParticipantLinkProven::sql('competition_participant');
 
         $query1 = <<<SQL
 SELECT DISTINCT
@@ -52,11 +56,14 @@ SELECT DISTINCT
     player.name AS player_name,
     player.code AS player_code,
     player.country AS player_country,
-    {$this->privateProfileAccess->sqlIsPrivate('player')} AS is_private
+    {$this->privateProfileAccess->sqlIsPrivate('player')} AS is_private,
+    (NOT COALESCE({$isOnline}, false) OR {$proven}) AS opens_player_card
 FROM
     competition_participant
 INNER JOIN
     competition names_event ON names_event.id = competition_participant.competition_id
+LEFT JOIN
+    competition_series names_series ON names_series.id = names_event.series_id
 INNER JOIN
     player ON player.id = competition_participant.player_id
 SQL;
@@ -184,6 +191,7 @@ SQL;
              *     player_code: string,
              *     player_country: null|string,
              *     is_private: bool,
+             *     opens_player_card: bool,
              * } $participant
              */
 
@@ -220,6 +228,7 @@ SQL;
                 solvedPuzzleCount: $timeData['solved_puzzle_count'],
                 rounds: $rounds,
                 isPrivate: $isPrivate,
+                opensPlayerCard: $visible && $participant['opens_player_card'],
             );
         }, $participants);
 

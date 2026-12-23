@@ -33,8 +33,8 @@
                                 {#- The team's name at the event stays on top once anybody claimed it (nobody yet: _anonymous_puzzlers says it) -#}
                                 {% if result.teamName is not null and result.players|length > 1 and result.players|filter(p => p.anonymousSlot is null) is not empty %}<div class="lb-badges mb-1"><span class="result-pill result-pill-neutral result-pill-wraps" data-round-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ result.teamName }}</span></div>{% endif %}
                                 {% for player in result.players|filter(p => p.anonymousSlot is null) %}
-                                    {% if not loop.first %}<br>{% endif %}
-                                    {% if player.isPrivate and (logged_user.profile is null or player.playerId != logged_user.profile.playerId) %}
+                                    {% if not loop.first %}<br>{% endif %}{% set player_masked = player.isPrivate and (logged_user.profile is null or player.playerId != logged_user.profile.playerId) %}
+                                    {% if player_masked %}
                                         <span class="player-name-item small text-muted">{{ 'secret_puzzler_name'|trans }}</span>
                                         <i class="bi bi-incognito text-muted"></i>
                                     {% elseif player.playerId is not null %}
@@ -43,7 +43,7 @@
                                         {% else %}
                                             {{ skill_icon('locked', 16) }}
                                         {% endif %}
-                                        <a class="player-name-item" href="{{ path('player_profile', {playerId: player.playerId}) }}">{{ player_display_name(player.playerName, player.playerCode) }}</a>
+                                        <a class="player-name-item" href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: player_masked) }}>{{ player_display_name(player.playerName, player.playerCode) }}</a>
                                         {% if player.playerCountry is not null %}
                                             <small class="shadow-custom fi fi-{{ player.playerCountry.name }}"></small>
                                         {% endif %}

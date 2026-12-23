@@ -12,7 +12,9 @@ use SpeedPuzzling\Web\Query\GetPuzzleSearchKeyDrift;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Tests\ChangesPuzzleRecords;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LinksPuzzleArtists;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
@@ -28,6 +30,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 final class SearchPuzzleBestMatchTest extends KernelTestCase
 {
     use ChangesPuzzleRecords;
+    use LinksPuzzleArtists;
 
     private SearchPuzzle $searchPuzzle;
 
@@ -308,7 +311,7 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
      */
     public function testCountAgreesWithEveryPage(): void
     {
-        foreach (['', 'a', 'puzzle', 'ná', '1', '％', '4005556', '99999', '魔法', 'xyzqw'] as $search) {
+        foreach (['', 'a', 'puzzle', 'ná', '1', '％', '4005556', '99999', '魔法', 'xyzqw', 'ravensburger 500', 'puzzle 1000 pcs', '500 pieces'] as $search) {
             foreach (['best-match', 'most-solved', 'a-z'] as $sort) {
                 $ids = [];
 
@@ -325,6 +328,126 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
                 self::assertCount($this->searchPuzzle->countByUserInput(null, $search, PiecesRange::any(), null), $ids, "\"$search\" by $sort");
             }
         }
+    }
+
+    /**
+     * "summer time" found the puzzle, "summer time 500", "summer time trefl" and "summer time 37533" did not (Jan,
+     * 2026-12-23): with a brand, a piece count or a code among the words, each word may be any of them or in a name.
+     */
+    public function testABrandAPieceCountOrACodeMayBeTypedWithTheName(): void
+    {
+        self::renamePuzzle(PuzzleFixture::PUZZLE_500_01, 'Summer Time');       // Ravensburger
+        self::renamePuzzle(PuzzleFixture::PUZZLE_500_02, 'Summer Times');      // Ravensburger
+        self::renamePuzzle(PuzzleFixture::PUZZLE_500_03, 'Timeless Summer');   // Ravensburger
+        self::renamePuzzle(PuzzleFixture::PUZZLE_9000, 'Summer Time');         // Ravensburger
+        self::renamePuzzle(PuzzleFixture::PUZZLE_6000, 'Summer Time');         // Trefl
+        self::changePuzzleBrandCode(PuzzleFixture::PUZZLE_6000, '37533');
+
+        $of500 = [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_03];
+        $cases = [
+            // The puzzle named so first, then a name only starting so, then the words apart
+            'summer time 500' => $of500,
+            '500 summer time' => $of500,
+            'Summer Time, 500 pieces' => $of500,
+            'summer time 500pcs' => $of500,
+            'summer time 500 dílků' => $of500,
+            'summer time ravensburger 500' => $of500,
+            // The unit still being typed
+            'summer time 500 pie' => $of500,
+            // A number is a piece count only as a whole ("wasgij 1" means the first one, not 1000 pieces), one letter
+            // no start of a brand ("vitamin c")
+            'summer time 5' => [],
+            'summer time 50' => [],
+            'summer time t' => [],
+            'summer time tre' => [PuzzleFixture::PUZZLE_6000],
+            'summer time 9,000' => [PuzzleFixture::PUZZLE_9000],
+            'summer time trefl' => [PuzzleFixture::PUZZLE_6000],
+            'TREFL summer time' => [PuzzleFixture::PUZZLE_6000],
+            'summer time (Trefl)' => [PuzzleFixture::PUZZLE_6000],
+            'summer time 37533' => [PuzzleFixture::PUZZLE_6000],
+            'trefl 6000' => [PuzzleFixture::PUZZLE_6000],
+            // Every word counts
+            'summer time trefl 500' => [],
+            'winter time 500' => [],
+            // "500 pieces" is the piece count only, never a code or a part of a name
+            'summer time 37533 pieces' => [],
+        ];
+
+        foreach ($cases as $typed => $expected) {
+            self::assertSame($expected, $this->search($typed), $typed);
+            self::assertSame(count($expected), $this->searchPuzzle->countByUserInput(null, $typed, PiecesRange::any(), null), $typed);
+        }
+
+        // Words of a name alone find what they found before: the text as typed
+        self::assertEqualsCanonicalizing(
+            [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_500_02],
+            $this->search('summer time'),
+        );
+        self::assertSame([], $this->search('time summer'));
+
+        // A generic word of a brand's name makes no brand search - with a piece count it goes along
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE manufacturer SET name = 'The Puzzle Co' WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)",
+            ['id' => PuzzleFixture::PUZZLE_6000],
+        );
+        self::assertSame([], $this->search('the summer'));
+        self::assertSame([], $this->search('summer puzzle'));
+        self::assertSame([], $this->search('of the'));
+        self::assertSame([PuzzleFixture::PUZZLE_6000], $this->search('the puzzle co summer 6000'));
+    }
+
+    public function testABrandIsFoundHoweverItsNameIsWritten(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $cases = [
+            "D'Toys" => ['dtoys 6000', "d'toys 6000", 'd’toys 6000'],
+            'D-Toys' => ['dtoys 6000', 'd-toys 6000'],
+            'Søstrene Grene' => ['sostrene 6000', 'søstrene grene 6000', 'grene 6000'],
+            'Cobble Hill' => ['cobble hill 6000', 'cobblehill 6000', 'hill 6000'],
+            'やのまん' => ['やのまん 6000'],
+        ];
+
+        foreach ($cases as $brand => $searches) {
+            $database->executeStatement(
+                'UPDATE manufacturer SET name = :name WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)',
+                ['name' => $brand, 'id' => PuzzleFixture::PUZZLE_6000],
+            );
+
+            foreach ($searches as $typed) {
+                self::assertSame([PuzzleFixture::PUZZLE_6000], $this->search($typed), "{$typed} for {$brand}");
+            }
+        }
+
+        // A part inside a word of the brand is no match ("sand" is not in "Bits and Pieces")
+        $database->executeStatement(
+            "UPDATE manufacturer SET name = 'Bits and Pieces' WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)",
+            ['id' => PuzzleFixture::PUZZLE_6000],
+        );
+        self::assertSame([], $this->search('sand 6000'));
+        self::assertSame([PuzzleFixture::PUZZLE_6000], $this->search('bits and pieces 6000'));
+    }
+
+    public function testAnArtistMayBeTypedWithThePieceCount(): void
+    {
+        self::linkArtists(PuzzleFixture::PUZZLE_6000, [ArtistFixture::ARTIST_MILO]);
+        self::linkArtists(PuzzleFixture::PUZZLE_9000, [ArtistFixture::ARTIST_MILO]);
+
+        self::assertSame([PuzzleFixture::PUZZLE_6000], $this->search('milo 6000'));
+    }
+
+    /**
+     * A code gives a secret picture away - also as one word of several (PuzzleTextSearch::codesPublic())
+     */
+    public function testASecretPuzzleIsNotFoundByACodeAmongTheWords(): void
+    {
+        self::renamePuzzle(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, 'Summer Time');
+        self::changePuzzleBrandCode(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, '37533');
+        self::linkArtists(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, [ArtistFixture::ARTIST_MILO]);
+
+        self::assertSame([], $this->search('summer time 37533'));
+        self::assertSame([], $this->search('ravensburger 37533'));
+        self::assertNotContains(PuzzleFixture::PUZZLE_HIDDEN_IMAGE, $this->search('milo 1000'));
+        self::assertSame([PuzzleFixture::PUZZLE_HIDDEN_IMAGE], $this->search('summer time 1000'));
     }
 
     /**

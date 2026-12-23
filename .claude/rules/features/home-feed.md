@@ -123,8 +123,8 @@ behaviour changes.
   puts them on the very top, tinted 1.5 s; the list below never reorders; a session that grew to 3+ comes as one
   merged busy card and its old cards leave (`X-Feed-Replaces`). A guest's window rows: 30 s
   `HomeFeedGuestCache`. Beat your time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more", driven from
-  the results tracked in 7 days - `GetBeatYourTimeTest` pins parity) on the first All page. Cards: "You: 41:12"
-  (`extra.viewer_seconds`), "New puzzler · first puzzle logged". Counters `feed_daily_stats` (no player id; Redis
+  the results tracked in 7 days - `GetBeatYourTimeTest` pins parity) on the first All page. Cards: "You 00:41:12"
+  (`extra.viewer_seconds`). Counters `feed_daily_stats` (no player id; Redis
   per request via `FeedStatsRecorder`, daily `myspeedpuzzling:feed:snapshot-stats`); read-only
   `myspeedpuzzling:feed:replay` (replay / `--viewer --time`). `FeedWeight` changes need `myspeedpuzzling:feed:reweigh`.
 - **Settings** `feed_settings` (`FeedSettings`, one row per player on the first change): the last chip (`last_chip`,
@@ -132,16 +132,18 @@ behaviour changes.
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",
   Undo, "Stop showing these"); POSTs use the stateless CSRF id `home_feed`.
-- **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds (fact pills excepted
-  until the badge rework); selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; compact rows
-  (`.hf-row-card`: 64 px picture, name line, puzzle + right-aligned time, meta, facts; 8 px between cards, 12 px inside);
-  below 460 px the posts are white edge-to-edge blocks on an 8 px `$gray-200` band with a soft shadow (no cards); group cards end in a "Show all N …" footer row; names, puzzles, brands and pieces are never cut (they wrap), and no " · " anywhere - the meta is icon items
-  (`_meta.html.twig`);
+- **Big moments** (2026-12-23, phase-2-feed.md "Big moments"): a record (≥ 10 solvers) or personal best with a picture,
+  without photos and outside a group = `cards/_moment.html.twig` (`FeedCard::$moment`): the picture in its own light
+  (the same file twice, one request), own time as a pill (`_own_time.html.twig`).
+- **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds; selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; **an ordinary finish
+  is a row without a card** (`cards/_row.html.twig`, `.hf-card-row`, 2026-12-23: the puzzle's name first, no brand, a place only
+  in the top 3 of ≥ 10; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other
+  kinds; below 460 px those are edge-to-edge blocks between hairlines on the white page; group cards end in a "Show all N …" row; names, puzzles, brands and pieces wrap, never cut, no " · " anywhere (`_meta.html.twig`);
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
   opted-out or masked people); links `.hf-link-more`; standard components
   (pill = `btn btn-primary btn-sm rounded-pill btn-shadow`, toggles = `btn-check` + `btn-outline-secondary`); cards =
-  card border + `$box-shadow-sm`; a name is always the card's strongest text. Group rows: puzzle picture + name + muted
+  card border + `$box-shadow-sm`. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
   (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
   title bolds only the puzzle's name (sentence split around a marker, no `|raw`); under a full-width photo caption,

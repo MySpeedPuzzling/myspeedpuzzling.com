@@ -405,6 +405,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(1, $row);
         self::assertSame('Cleo Captain, Pia Linked', $row->filter('[data-league-people]')->text());
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, $row->filter('[data-league-person-link]')->attr('href'));
+        self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_FAVORITES, $row->filter('[data-league-person-link]')->attr('data-player-card'));
 
         foreach ([self::PAGE, self::FRAGMENT, self::JSON, self::EMBED] as $url) {
             $browser->request('GET', $url);
@@ -416,6 +417,11 @@ final class LeaguePublicPagesTest extends WebTestCase
             self::assertStringNotContainsString('Wanda Waitlist', $content, 'the waitlist is not going: ' . $url);
             self::assertStringNotContainsString('cleo.captain@example.com', $content, $url);
         }
+
+        // The embed links the profile and opens no card: its page has no script for it
+        $embed = $browser->request('GET', self::EMBED);
+        self::assertGreaterThan(0, $embed->filter('[data-league-person-link]')->count());
+        self::assertCount(0, $embed->filter('[data-player-card]'));
     }
 
     /**

@@ -102,11 +102,8 @@
         </details>
     {% endif %}
 
-    {# A tap on a person opens their rating card (MspRatingCardController) in the puzzler card's popover / sheet -
-       outside the ladder's Live root, so a re-render never touches the controller #}
-    <div data-controller="players-card">
-        <twig:MspRating:ThisWeek />
+    {# A tap on a person opens their rating card (MspRatingCardController) #}
+    <twig:MspRating:ThisWeek />
 
-        <twig:MspRatingLadder />
-    </div>
+    <twig:MspRatingLadder />
 {% endblock %}

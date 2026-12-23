@@ -37,11 +37,11 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.lb-move.lb-move-down'));
         self::assertCount(1, $crawler->filter('.lb-move.lb-move-new'));
         self::assertSame("▲\u{a0}2", trim($crawler->filter('.lb-move.lb-move-up [aria-hidden="true"]')->text()));
-        // A tap anywhere on a row opens the rating card; the name stays a plain link to the profile
-        $rows = $crawler->filter('[data-controller="players-card"] tr.lb-row-card[data-action="click->players-card#open"]');
+        // A tap anywhere on a row opens the rating card, the name has no card of its own
+        $rows = $crawler->filter('body[data-controller~="players-card"] tr.lb-row-card[data-player-card]');
         self::assertCount(4, $rows);
-        self::assertStringContainsString('/en/msp-rating/card/', (string) $rows->first()->attr('data-players-card-url-param'));
-        self::assertNull($crawler->filter('a.lb-name')->first()->attr('data-action'));
+        self::assertStringContainsString('/en/msp-rating/card/', (string) $rows->first()->attr('data-player-card'));
+        self::assertNull($crawler->filter('a.lb-name')->first()->attr('data-player-card'));
         // The skill tier is the icon next to the name (a lock for a guest), no text line under the rating
         self::assertCount(4, $rows->filter('.lb-solver .rank-icon'));
         self::assertCount(0, $crawler->filter('.lb-table .lb-value-secondary'));
@@ -90,10 +90,10 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $whatCounts = $crawler->filter('[data-testid="msp-what-counts"]');
         self::assertCount(1, $whatCounts);
-        // 3 counted (one secret, not listed), the one outside the counted 100 not at all
-        self::assertStringContainsString('3 results', $whatCounts->filter('.msp-what-counts-count')->text());
+        // 4 results of 3 puzzles counted (one secret, not listed), the one outside the counted 100 not at all
+        self::assertSame('3 puzzles count in this rating', trim($whatCounts->filter('summary')->text()));
         $rows = $whatCounts->filter('.msp-what-counts-row');
-        self::assertCount(2, $rows);
+        self::assertCount(3, $rows);
         // Strongest first
         self::assertStringContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, (string) $rows->first()->filter('a')->attr('href'));
         self::assertStringContainsString('Best time', $rows->first()->text());
@@ -103,6 +103,11 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_03, $whatCounts->html());
         // Difficulty is the members'
         self::assertCount(0, $whatCounts->filter('.msp-what-counts-bonus'));
+
+        // The profile's block says it in results, over the same list
+        $block = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN, server: ['HTTP_TURBO_FRAME' => 'msp-rating-history'])->filter('[data-testid="msp-what-counts"]');
+        self::assertSame('4 results', $block->filter('.msp-what-counts-count')->text());
+        self::assertCount(3, $block->filter('.msp-what-counts-row'));
     }
 
     public function testAMemberSeesTheDifficultyBonusOfEachPuzzleThatCounts(): void
@@ -118,7 +123,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
     }
 
     /**
-     * Beside world()'s first try on PUZZLE_500_01: a stronger best time, an entry outside the counted ones and one on a
+     * Beside world()'s first try on PUZZLE_500_01: its best time, a stronger one on another puzzle, an entry outside the counted ones and one on a
      * puzzle a competition keeps secret
      */
     private function whatCountsEntries(): void
@@ -128,6 +133,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
 
         foreach (
             [
+            [PuzzleFixture::PUZZLE_500_01, 'best_time', 0.6, 1.0, 0.8, true],
             [PuzzleFixture::PUZZLE_500_02, 'best_time', 0.874, 1.12, 1.2, true],
             [PuzzleFixture::PUZZLE_500_03, 'first_attempt', 0.5, 1.0, 0.3, false],
             [PuzzleFixture::PUZZLE_500_04, 'first_attempt', 0.99, 1.3, 1.5, true],

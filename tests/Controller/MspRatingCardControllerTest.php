@@ -47,18 +47,65 @@ final class MspRatingCardControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-players-card-close]'));
         self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
         // #2 behind Admin today, #1 a week ago (14 Jun)
-        self::assertStringContainsString('#2', $crawler->filter('.msp-story-stat')->eq(0)->text());
-        self::assertCount(1, $crawler->filter('.msp-story-stat .lb-move.lb-move-down'));
+        self::assertSame(['Place of 2', 'Rating', 'Best, 10 Jun'], $crawler->filter('.players-card-tiles dt')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertStringStartsWith('#2', trim($crawler->filter('.players-card-tiles dd')->eq(0)->text()));
+        self::assertCount(1, $crawler->filter('.players-card-tiles .lb-move.lb-move-down'));
         // 873 today, 900 a week ago
-        self::assertSame('(−27)', trim($crawler->filter('.msp-story-stat .lb-move-points')->text()));
-        // Best place #1, the two charts
-        self::assertStringContainsString('#1', $crawler->filter('.msp-story-stat')->eq(2)->text());
-        self::assertCount(2, $crawler->filter('.msp-story-canvas canvas'));
+        $points = $crawler->filter('.players-card-tiles .lb-move-points.lb-move-down');
+        self::assertSame("▼\u{a0}27", $points->filter('[aria-hidden="true"]')->text());
+        self::assertSame('Rating −27 since 14 Jun', $points->filter('.visually-hidden')->text());
+        self::assertSame('#1', trim($crawler->filter('.players-card-tiles dd')->eq(2)->text()));
+        // Both charts with a switch between them, the rating first; the last stored day is yesterday
+        self::assertCount(1, $crawler->filter('.msp-card-chart[data-chart="rating"] canvas'));
+        self::assertCount(1, $crawler->filter('.msp-card-chart[data-chart="place"] canvas'));
+        self::assertSame('rating', $crawler->filter('.msp-card-switch input[checked]')->attr('value'));
+        self::assertSame(['10 Jun', '20 Jun'], $crawler->filter('.players-card-axis span')->each(static fn (Crawler $day): string => $day->text()));
+        // The parts of the player card
+        self::assertCount(1, $crawler->filter('.players-card-head .players-card-level'));
+        self::assertGreaterThanOrEqual(3, $crawler->filter('.players-card-shortcuts a')->count());
 
         foreach ($crawler->filter('a[href^="/en/player"]') as $link) {
             self::assertInstanceOf(\DOMElement::class, $link);
             self::assertSame('_top', $link->getAttribute('data-turbo-frame'));
         }
+    }
+
+    public function testAGainIsAnArrowAndANewPlayerHasNoChartYet(): void
+    {
+        $browser = $this->browser();
+        $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR, 0.95);
+        $this->rateWithHistory(PlayerFixture::PLAYER_ADMIN);
+
+        $points = $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-tiles .lb-move-points');
+        self::assertSame("▲\u{a0}50", $points->filter('[aria-hidden="true"]')->text());
+        self::assertSame('Rating +50 since 14 Jun', $points->filter('.visually-hidden')->text());
+
+        $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertSame('Best place', $new->filter('.players-card-tiles dt')->eq(2)->text());
+        self::assertCount(0, $new->filter('canvas, .msp-card-switch'));
+        self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
+    }
+
+    /**
+     * Favorite and Compare stay in the frame: they come back to the rating card, not to the player card
+     */
+    public function testFavoriteComesBackToTheRatingCard(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR);
+
+        $star = $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-buttons a.players-card-favorite');
+        self::assertCount(0, $star->filter('.is-on'));
+        $browser->request('GET', (string) $star->attr('href'), server: ['HTTP_TURBO_FRAME' => self::FRAME]);
+        self::assertResponseRedirects('/en/msp-rating/card/' . PlayerFixture::PLAYER_REGULAR);
+
+        self::assertCount(1, $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-buttons a.players-card-favorite.is-on'));
+
+        // One's own card: only the way to the profile
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $own = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(1, $own->filter('.players-card-buttons.is-own > *'));
+        self::assertCount(0, $own->filter('.players-card-favorite'));
     }
 
     public function testADirectVisitIsANoindexPageWithTheProfileAsCanonical(): void

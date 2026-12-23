@@ -9,7 +9,8 @@ namespace SpeedPuzzling\Web\Value;
  * (docs/features/puzzle-search-filters.md "Codes on the card"). Mirrors what PuzzleSearchQuery matches in the code key
  * (PuzzleSearchKeys::codes()): a whole barcode (leading zeros dropped), a whole brand code (letters and digits only),
  * a brand code typed with the EAN's check digit after it (BrandCodeCheckDigit), or a part of any code from
- * PuzzleSearchQuery::MIN_CODE_PART_LENGTH letters/digits. Whole matches win over parts, brand codes over EANs.
+ * PuzzleSearchQuery::MIN_CODE_PART_LENGTH letters/digits. Whole matches win over parts, brand codes over EANs. When the
+ * whole text is no code, each of its words may be one ("summer time 37533" - PuzzleSearchWords).
  *
  * The codes passed in are what the page may show: a puzzle whose picture is secret has none there (PuzzleOverview),
  * like the search never finds it by them.
@@ -33,9 +34,26 @@ readonly final class SearchMatchedCode
             return null;
         }
 
-        $alnum = preg_replace('/[^\p{L}\p{N}]+/u', '', $query->folded) ?? '';
-        $isNumber = preg_match('/^[0-9 .\-]+$/', $query->folded) === 1;
-        $digits = $isNumber ? ltrim(preg_replace('/[^0-9]+/', '', $query->folded) ?? '', '0') : '';
+        $found = self::findText($storedEans, $storedBrandCodes, $query->folded);
+
+        foreach ($query->words->words ?? [] as $word) {
+            if ($found !== null) {
+                break;
+            }
+
+            if ($word->mayBeCode()) {
+                $found = self::findText($storedEans, $storedBrandCodes, $word->text);
+            }
+        }
+
+        return $found;
+    }
+
+    private static function findText(null|string $storedEans, null|string $storedBrandCodes, string $folded): null|self
+    {
+        $alnum = preg_replace('/[^\p{L}\p{N}]+/u', '', $folded) ?? '';
+        $isNumber = preg_match('/^[0-9 .\-]+$/', $folded) === 1;
+        $digits = $isNumber ? ltrim(preg_replace('/[^0-9]+/', '', $folded) ?? '', '0') : '';
         $part = $isNumber ? $digits : $alnum;
 
         if ($alnum === '') {

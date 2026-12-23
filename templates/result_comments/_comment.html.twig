@@ -35,7 +35,7 @@
                         {{- include('_player_avatar.html.twig', {player_id: null, name: 'secret_puzzler_name'|trans, avatar: null, country_code: null, hidden: true, size: 'sm'}) -}}
                     </span>
                 {% else %}
-                    <a class="rc-avatar" href="{{ path('player_profile', {playerId: comment.authorId}) }}" data-turbo-frame="_top" tabindex="-1" aria-hidden="true">
+                    <a class="rc-avatar" href="{{ path('player_profile', {playerId: comment.authorId}) }}" data-turbo-frame="_top"{{ player_card(comment.authorId, hidden: comment.authorMasked) }} tabindex="-1" aria-hidden="true">
                         {{- include('_player_avatar.html.twig', {player_id: comment.authorId, name: name, avatar: comment.authorAvatar, country_code: comment.authorCountry, size: 'sm'}) -}}
                     </a>
                 {% endif %}
@@ -43,7 +43,7 @@
                     {% if comment.authorMasked %}
                         <span class="rc-name" id="rc-a-{{ comment.id }}">{{ 'secret_puzzler_name'|trans }}</span>
                     {% else %}
-                        <a class="rc-author" href="{{ path('player_profile', {playerId: comment.authorId}) }}" data-turbo-frame="_top">
+                        <a class="rc-author" href="{{ path('player_profile', {playerId: comment.authorId}) }}" data-turbo-frame="_top"{{ player_card(comment.authorId, hidden: comment.authorMasked) }}>
                             <span class="rc-name" id="rc-a-{{ comment.id }}">{{ name }}</span>
                         </a>
                     {% endif %}

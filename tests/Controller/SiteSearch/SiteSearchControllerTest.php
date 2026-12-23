@@ -183,6 +183,14 @@ final class SiteSearchControllerTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('[data-site-search-option][data-site-search-hit]')->count());
     }
 
+    public function testAPuzzleIsFoundByItsNameWithTheBrandAndPieces(): void
+    {
+        $crawler = $this->client(self::WEB)->request('GET', '/en/search/results?q=' . rawurlencode('puzzle 1 ravensburger 500'));
+
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('[data-site-search-group="puzzles"] [data-site-search-option]')->count());
+    }
+
     public function testNoMatchSaysSoAndOffersToAddThePuzzle(): void
     {
         $crawler = $this->client(self::WEB)->request('GET', '/en/search/results?q=zzqxwv');

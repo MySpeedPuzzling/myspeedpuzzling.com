@@ -53,15 +53,17 @@ quiet grey for a lost place and green only for a gain.
   leaves out the viewer's hidden players and gives one player one tile. A player who goes private, opts out or deletes
   the account can stay on a tile until the cache expires (≤ 15 minutes).
 - **Rating card** (`msp_rating_card`, `/en/msp-rating/card/{playerId}`): a tap on a ladder name or a "This week" tile
-  opens it in the puzzler card's popover / sheet (the card's name links to the profile) (`players_card_controller.js` on a wrapper outside the Live root;
+  opens it in the puzzler card's popover / sheet: the player card with the rating in the middle (same head, shortcuts and
+  buttons, `players/_card_*.html.twig`; the middle is `msp_rating/_card_story.html.twig`) (`player_card(…, rating: true)`;
   `<turbo-frame id="player-card">`). Place + move, rating + points change, best place + date (the best place reached on any day, during the day included:
   `player_rating_snapshot.best_elo_rank` keeps the day's best while `elo_rank` is its last place - since 2026-11-16, a
   player saw "Best place #278" turn into "#279" within an hour when a newly rated player went ahead; older rows fall back to
-  `elo_rank`, a re-rank resets it to the re-ranked place), rating and place day by day
+  `elo_rank`, a re-rank resets it to the re-ranked place), rating **or** place day by day: one small chart without axes and a
+  Rating | Place switch, no JavaScript (both are drawn on one spot, `:has()` shows the chosen one); the profile's block shows both
   (`RatingHistoryChartFactory`: two Chart.js lines, place reversed; tooltips/ticks via `comparison-chart`, dashed lines
   via `leaderboard-chart`'s vertical markers at day index + 0.5 - formula changes are **not** marked for now
   (`RatingHistoryChartFactory::markers()`, Jan 2026-10-20: "Formula update" meant nothing to players), the
-  season start will be), Compare + Profile. Only for a player on the ladder -
+  season start will be), Favorite + Compare + View profile. Only for a player on the ladder -
   a global ranking, so private players never (the allow list does not apply), opted-out / blocked / unrated = the
   neutral "not available". Noindex page twin, robots.txt Disallow. 3 statements (`RatingStoryBuilder`).
 - **Profile**: the header's MSP chip carries the move ("#312 ▲ 6"; `GetPlayerProfile::byId()` one more scalar,
@@ -71,9 +73,10 @@ quiet grey for a lost place and green only for a gain.
 ## What counts (2026-12-11)
 
 The rating card and the profile's rating block end with **What counts**, folded to one line: "What counts · 37
-results". Opened, it lists the 10 strongest entries the rating averages (`player_rating_entry.in_top`, as the last
+results" on the profile, "**20 puzzles** count in this rating" on the card (a puzzle can count twice, with its first try and
+its best time; the card counts each puzzle once, `RatingWhatCounts::$puzzlesCounting`). Opened, it lists the 10 strongest entries the rating averages (`player_rating_entry.in_top`, as the last
 batch scored them, by points). Each row shows the puzzle, the portfolio (first try or best time), the time, "faster than
-N %" (the entry's percentile among everybody's times of that kind, floored, never 100 %) and the date. "and N more"
+N %" (the entry's percentile among everybody's times of that kind, floored, never 100 %) and the date. "and N more results"
 counts the rest. `GetRatingWhatCounts` reads it in one statement; only `MspRatingCardController` uses it.
 
 - **For everybody**, but only where the card exists: the controller has already turned away private, opted-out,

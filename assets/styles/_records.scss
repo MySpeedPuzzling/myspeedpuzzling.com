@@ -139,6 +139,8 @@
 
 // "Other" piece count: a chip that holds a number field
 .records-chip-form {
+    // Holds its visually hidden label: without it the label leaves the scrolling row and widens the page on phones
+    position: relative;
     padding: 0 .25rem 0 .75rem;
     cursor: text;
 

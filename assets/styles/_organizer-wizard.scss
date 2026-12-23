@@ -344,6 +344,12 @@ a.wz-step-line {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
     gap: .625rem;
+
+    // In a fold with an edge of its own (_secret.html.twig)
+    &.mng-options--list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
 }
 
 // A title alone stands in the middle of its picture

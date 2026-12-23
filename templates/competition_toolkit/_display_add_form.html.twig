@@ -21,7 +21,7 @@
                     <fieldset class="mb-3">
                         <legend class="form-label">{{ form.kind.vars.label|trans }}</legend>
                         {{ form_errors(form.kind) }}
-                        <div class="mng-options mng-options--cards">
+                        <div class="mng-options mng-options--list">
                             {% for choice in form.kind %}
                                 {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_display.kind.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
                                 {% do choice.setRendered %}

@@ -40,7 +40,7 @@
                 <fieldset>
                     <legend class="form-label">{{ form_label(form.followMode)|striptags }}</legend>
                     {{ form_errors(form.followMode) }}
-                    <div class="mng-options">
+                    <div class="mng-options mng-options--list">
                         {% for choice in form.followMode %}
                             {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_display.follow.' ~ choice.vars.value ~ '_help')|trans} %}
                                 {% block more %}

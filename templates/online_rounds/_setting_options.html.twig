@@ -1,5 +1,5 @@
 {#
-    One question of the online timing settings as option cards. `field` (an expanded choice of the form), `key` (its
+    One question of the online timing settings, its choices as lines. `field` (an expanded choice of the form), `key` (its
     texts: `<key>.<value>`, `<key>.<value>_line` for a value named in `lines`), `lines` (the values that have such a line),
     `help`, `beta` (a value tagged Beta), `fieldset_attr`, `input_attr`, `option_attr` (a data-* attribute holding the
     value). The words of the chosen one stand on the closed line too (online_round_settings_controller.js).
@@ -7,7 +7,7 @@
 <fieldset class="online-setting"{% if fieldset_attr|default %} {{ fieldset_attr|raw }}{% endif %}{% if help|default %} aria-describedby="{{ field.vars.id }}_help"{% endif %}>
     <legend class="visually-hidden">{{ field.vars.label|trans }}</legend>
     {% if help|default %}<p class="mng-section-help mb-3" id="{{ field.vars.id }}_help">{{ help }}</p>{% endif %}
-    <div class="mng-options">
+    <div class="mng-options mng-options--list">
         {% for choice in field %}
             {% set value = choice.vars.value %}
             <div class="mng-option">

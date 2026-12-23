@@ -25,7 +25,7 @@
                 <fieldset>
                     <legend class="mng-legend">{{ 'competition.round_puzzles.unboxed.label'|trans }}</legend>
                     <p class="form-text mt-0 mb-3">{{ 'competition.round_puzzles.unboxed.help'|trans }}</p>
-                    <div class="mng-options">
+                    <div class="mng-options mng-options--list">
                         {{ include('organizer/_option.html.twig', {name: 'unboxed', value: '0', checked: unboxed_choice == '0', title: 'competition.round_puzzles.unboxed.choice_off'|trans}, with_context: false) }}
                         {{ include('organizer/_option.html.twig', {name: 'unboxed', value: '1', checked: unboxed_choice == '1', title: 'competition.round_puzzles.unboxed.choice_all'|trans}, with_context: false) }}
                         {# A flag left on a round that has one puzzle now stays visible here, so it can be cleared #}

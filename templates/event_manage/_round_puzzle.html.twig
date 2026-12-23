@@ -107,7 +107,7 @@
                     {% set current_hide_mode = refused is not null and refused.hideMode in ['entirely', 'image_only'] ? refused.hideMode : (image_only ? 'image_only' : 'entirely') %}
                     <fieldset class="mb-4">
                         <legend class="mng-legend">{{ 'competition.reveal.form.hide_mode'|trans }}</legend>
-                        <div class="mng-options mng-options--cards">
+                        <div class="mng-options mng-options--list">
                             {% for mode in ['entirely', 'image_only'] %}
                                 {% embed 'organizer/_option.html.twig' with {name: 'hide_mode', value: mode, checked: current_hide_mode == mode, attr: 'id="hide-mode-' ~ mode ~ '-' ~ puzzle.roundPuzzleId ~ '"', title: ('competition.round_puzzle.form.hide_mode_' ~ mode)|trans, text: ('competition.round_puzzle.form.hide_mode_' ~ mode ~ '_help')|trans} %}
                                     {% block more %}
@@ -132,7 +132,7 @@
                         : ((puzzle.revealMode.value == 'scheduled' and puzzle.revealsAt is not null ? puzzle.revealsAt : round.automaticRevealAt)|date('Y-m-d\\TH:i', timezone)) %}
                     <fieldset>
                         <legend class="mng-legend">{{ 'competition.reveal.form.when'|trans }}</legend>
-                        <div class="mng-options">
+                        <div class="mng-options mng-options--list">
                             {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'automatic', checked: current_mode == 'automatic', attr: 'id="reveal-automatic-' ~ puzzle.roundPuzzleId ~ '"' ~ (automatic_over ? ' disabled'), text: null, title: automatic_over
                                 ? 'competition.reveal.form.automatic_over'|trans
                                 : 'competition.reveal.form.automatic'|trans({'%after_start%': after_start, '%time%': organizer_moment(round.automaticRevealAt, timezone, timezone_assumed)})} %}

@@ -89,7 +89,7 @@
                     <fieldset>
                         <legend class="mng-tool-part-title">{{ 'participant_linking.hub.policy_label'|trans }}</legend>
                         {{ form_errors(form.policy) }}
-                        <div class="mng-options mng-options--cards mng-options--three">
+                        <div class="mng-options mng-options--list">
                             {% for choice in form.policy %}
                                 {{ include('organizer/_option.html.twig', {
                                     name: choice.vars.full_name,

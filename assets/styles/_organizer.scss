@@ -1376,33 +1376,68 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding: 0 .875rem .875rem 2.625rem;
 }
 
-// In a panel that is a box already: lines instead of cards in it, the radio says what is chosen
+// Without a card's edge the empty ring itself has to be seen
+.mng-options--list,
+.mng-edit-panel {
+    input[type="radio"].form-check-input:not(:checked, :disabled, .is-invalid) {
+        border-color: $gray-600;
+    }
+}
+
+// In a box that is a box already (an edit panel, a bordered fold): lines instead of cards, the radio says what is chosen.
+// An option may stand in an element of its own (a data-* hook)
 .mng-options--list {
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
 
-    > .mng-option,
-    > .mng-option:has(> .mng-option-label > input:checked) {
+    .mng-option,
+    .mng-option:has(> .mng-option-label > input:checked),
+    .mng-option:has(> .mng-option-label > input:disabled),
+    .mng-option:has(> .mng-option-label > input:focus-visible) {
         border: 0;
         border-radius: 0;
         background: none;
         box-shadow: none;
     }
 
-    > .mng-option:has(> .mng-option-label > input:focus-visible) {
-        border-radius: .5rem;
-        box-shadow: $mng-focus;
-    }
-
-    > .mng-option > .mng-option-label {
+    .mng-option > .mng-option-label {
+        min-height: 2.75rem;
         padding: .75rem 0;
     }
 
-    > .mng-option + .mng-option > .mng-option-label {
+    > :first-child .mng-option-label {
+        padding-top: .5rem;
+    }
+
+    > :last-child .mng-option-label {
+        padding-bottom: .5rem;
+    }
+
+    > * + * .mng-option-label {
         border-top: 1px solid $mng-line;
     }
 
-    > .mng-option > .mng-option-more {
+    .mng-option > .mng-option-more {
         padding: 0 0 1rem 1.75rem;
+    }
+
+    .mng-option-text {
+        max-width: 44rem;
+    }
+
+    .mng-option-label:hover > input:not(:checked, :disabled, .is-invalid) {
+        border-color: $mng-ink;
+    }
+
+    // On the radio itself: a ring around the line would draw the card again
+    .mng-option-label > input:focus-visible {
+        outline: 2px solid $mng-coral-ink;
+        outline-offset: 2px;
+        box-shadow: none;
+    }
+
+    .mng-option:has(> .mng-option-label > input:disabled) .mng-option-text {
+        color: $mng-muted;
     }
 }
 
@@ -2901,6 +2936,7 @@ html:has(.has-bar) {
     box-shadow: none;
 
     > .mng-option-label {
+        min-height: 0;
         padding: 0;
         cursor: default;
 

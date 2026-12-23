@@ -1,7 +1,11 @@
-{# "Who plays" as option cards: `field` (LeagueSettingsFormType's category) with its error #}
-<div class="mng-options mng-options--short">
+{# "Who plays": `field` (LeagueSettingsFormType's category) with its error, as option cards - or `pills`, one word each, in an edit panel #}
+<div class="{{ pills|default(false) ? 'mng-ticks' : 'mng-options mng-options--short' }}"{% if pills|default(false) %} role="radiogroup" aria-label="{{ 'league_manage.form.category'|trans }}"{% endif %}>
     {% for choice in field %}
-        {{ include('organizer/_option.html.twig', {name: field.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans}, with_context: false) }}
+        {% if pills|default(false) %}
+            <label class="mng-tick"><input type="radio" class="form-check-input" name="{{ field.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label|trans }}</span></label>
+        {% else %}
+            {{ include('organizer/_option.html.twig', {name: field.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans}, with_context: false) }}
+        {% endif %}
     {% endfor %}
 </div>
 {% for error in field.vars.errors %}<div class="invalid-feedback d-block">{{ error.message }}</div>{% endfor %}

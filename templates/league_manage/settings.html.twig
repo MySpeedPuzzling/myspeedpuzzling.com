@@ -68,7 +68,7 @@
                     {% endembed %}
                     {% set category_locked = form.category.vars.disabled %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-category', title: 'league_manage.form.category'|trans, value: ('league_manage.form.category_choice.' ~ league.category.value)|trans, text: category_locked ? 'league_manage.form.category_locked'|trans : '', locked: category_locked, open: refused and not form.category.vars.valid} %}
-                        {% block panel %}{{ include('league_manage/_category_options.html.twig', {field: form.category}, with_context: false) }}{% endblock %}
+                        {% block panel %}{{ include('league_manage/_category_options.html.twig', {field: form.category, pills: true}, with_context: false) }}{% endblock %}
                     {% endembed %}
                     {% if category_locked %}{% do form.category.setRendered %}{% endif %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, open: refused and not form.home.vars.valid} %}

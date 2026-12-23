@@ -51,7 +51,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_notice.html.twig` (embed, blocks `body`, `actions`) | one thing to know: `info`, `attention`, `success`, `error` |
 | `_empty.html.twig` (embed, block `actions`) | nothing here yet: what will be here and the button that starts it |
 | `_option.html.twig` in `mng-options` | a choice of a few as cards with a title and one line (`more` = its own fields) |
-| `mng-ticks` > `mng-tick` | several of a few (divisions) |
+| `mng-options--list` beside `mng-options` | the same choices as lines with a thin divider. **Cards may be the second box on a page, never the third**: inside an edit panel, a bordered fold, or when a chosen option opens pills or cards of its own, choices are lines. One-word choices without a text in a panel are pills (`mng-ticks`). Groups whose choices have a text look the same within one form; where the neighbours are flat lines already (a toolkit tool), lines too |
+| `mng-ticks` > `mng-tick` | several of a few (divisions), or one of a few words in a panel ("Who plays" in a league's settings) |
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
 | `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
@@ -77,7 +78,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-row-tick` | a row whose words tick it (nights to add); `mng-row-check` = a small tick beside a row that has its own "Edit" |
 | `mng-row-choices` | two or three short selects of a row, each `<label>` with its `form-label`; on a phone one line each |
 | `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-check`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
-| `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays") |
+| `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays" of a new league) |
 | `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
 | `mng-form-end` | the end of a page's one form: its button and a line about what comes next |
 | `mng-choices` > `mng-choice` with `mng-toggle` | a choice switched in its row: the switch over its `<select>`, which stays the field (without JavaScript it is what one sees). `league_manage/puzzles.html.twig`, `league_puzzles_controller.js` |

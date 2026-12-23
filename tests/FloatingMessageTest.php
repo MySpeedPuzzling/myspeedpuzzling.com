@@ -100,6 +100,8 @@ final class FloatingMessageTest extends KernelTestCase
             'newer' => ['done: second'],
             'sameAnswer' => [['done: Saved'], ['done: Not moved']],
             'undoes' => [['done: Off wishlist'], [], ['done: On wishlist']],
+            'dialog' => ['dialog, fades in', 'page, still', ['done: Saved']],
+            'afterDialog' => 6250,
             'left' => [],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

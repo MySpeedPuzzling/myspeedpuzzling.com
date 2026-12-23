@@ -355,6 +355,12 @@
   "browse":
     "by_brand": "Explorar por marca"
     "by_size": "Explorar por número de piezas"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Tú %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Tiempo habitual en solitario: %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Más rápido"

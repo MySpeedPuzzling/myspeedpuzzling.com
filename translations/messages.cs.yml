@@ -390,6 +390,12 @@ puzzle_result:
     gap_to_best: "Ztráta na osobní rekord"
     finished_photo: "Fotka složeného puzzle"
 
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Ty %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Obvyklý čas sólo: %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Nejrychlejší"

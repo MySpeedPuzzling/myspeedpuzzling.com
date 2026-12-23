@@ -150,6 +150,32 @@ folding means no text filter at all (browsing). Indexes: `custom_puzzle_search_n
 | 3 | a name or a word of it only starts with it ("Parrots") | `search_names LIKE '%\nq%'` or `LIKE '% q%'` |
 | 2 | a name contains it | `search_names LIKE '%q%'` |
 | 1 | part of a code (5+ letters/digits only) | `search_codes LIKE '%q%'` |
+| 0 | an artist's or a box's name contains it | `artistTest()` / `boxTest()` |
+| below 0 | word by word (next section) | `PuzzleTextSearch::wordsTest()` |
+
+**Word by word** (Jan, 2026-12-23): "summer time" found the puzzle, "summer time 500", "summer time trefl" and "summer
+time 37533" found nothing - on production 8,664 of 34,473 searches of several words in 90 days had no result, about
+2,200 different ones held a brand's name. `PuzzleSearchWords` splits a text of 2-8 words (`PuzzleSearchWord` = the
+patterns of one), one more OR branch of `condition()` finds a puzzle when
+
+- **every word** is in a name (also the punctuation key), the brand, the piece count, a code (whole, or a part from 5
+  letters/digits) or an artist's name, **and**
+- **at least one word** is the brand, the piece count or a code. Words of a name alone, in another order, find nothing
+  more than before ("rome (italy)" is no search for "Romeo (Italy)", "time summer" none for "Summer Time").
+
+Rules of a word: 1-2 letters match the start of a word of a name and a whole word of a brand ("of" is not in "sofa");
+the brand by the start of any of its words or of its name written as one word ("cobblehill"), never by a part inside
+("sand" is not in "Bits and Pieces"); a number with its unit ("500 pieces", "500pcs", "500 dílků", "500ピース",
+`PIECES_UNITS`) is the piece count only, also alone; "1,000" = 1000. The **last word may be unfinished**: "5" / "50"
+stand for every piece count starting so, "500 pie" for "500 pieces", one letter for a brand starting with it - the
+list does not go empty while somebody types. Codes and artists keep the secrecy rule (`codesPublic()`).
+
+These rows rank after everything the whole text matches, by the longest run of neighbouring typed words a name holds
+(`PuzzleSearchStretch`): whole name, whole words, part - "Summer Time", "Summer Times: The Stone Bridge", "Timeless
+Summer" for "summer time 500". No new key or index: brands are folded by Postgres in the query (~2,500 rows, ~2 ms a
+word). Measured on the dev copy (49,482 puzzles, page query, 299 real titles cut to 2-4 words): median 1.5 → 12 ms,
+p95 2.7 → 19 ms; no row lost, the order of the rows found before unchanged. A search of one word is untouched - a brand alone is the
+site search's Brands group and the brand filter.
 
 One SQL fragment class next to `HiddenPlayers` (`PuzzleTextSearch::condition('p')` / `::score('p')` + params) is used
 by `SearchPuzzle` (page, count, EAN lookup), `GetMarketplaceListings`, `FindPuzzlesByExactEan` and

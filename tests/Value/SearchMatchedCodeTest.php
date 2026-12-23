@@ -26,6 +26,9 @@ final class SearchMatchedCodeTest extends TestCase
         yield 'an EAN with spaces and a leading zero' => ['04005 556 197484', '4005556197484', true, '4005556197484'];
         yield 'a brand code with the EAN check digit after it' => ['174812', '17481', false, '17481'];
         yield 'a part of an EAN, 5 digits or more' => ['55619', '4005556197484', true, '55619'];
+        yield 'a code after the name' => ['london postcard 17481', '17481', false, '17481'];
+        yield 'an EAN after the brand' => ['ravensburger 4005556197484', '4005556197484', true, '4005556197484'];
+        yield 'a piece count is no code' => ['london postcard 17481 pieces', null, false, null];
         yield 'a part shorter than 5 matches no code' => ['1748', null, false, null];
     }
 

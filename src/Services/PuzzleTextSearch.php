@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\PuzzleSearchQuery;
+use SpeedPuzzling\Web\Value\PuzzleSearchWord;
 use SpeedPuzzling\Web\Value\SearchText;
 
 /**
@@ -19,6 +20,11 @@ use SpeedPuzzling\Web\Value\SearchText;
  */
 readonly final class PuzzleTextSearch
 {
+    /**
+     * The lowest rank: the words of the text name the puzzle together, but no name of it holds any of them
+     */
+    private const int WORDS_RANK = -100;
+
     public function __construct(
         private PuzzleSearchQuery $query,
     ) {
@@ -39,6 +45,9 @@ readonly final class PuzzleTextSearch
      *
      * A part of a code (5+ letters or digits) contains every whole code the query could be, so with one the
      * whole-code tests are left out: one index scan less, the same rows.
+     *
+     * A text of several words also finds the puzzles its words name together, one of them by more than a name - the
+     * brand, the piece count or a code ("summer time 500", "trefl summer time", "summer time 37533"), wordsTest().
      */
     public function condition(string $alias): string
     {
@@ -61,6 +70,10 @@ readonly final class PuzzleTextSearch
         if ($this->query->artistContains !== null) {
             $tests[] = self::artistTest($alias);
             $tests[] = self::boxTest($alias);
+        }
+
+        if ($this->query->words !== null) {
+            $tests[] = $this->wordsTest($alias, $this->query->words->words);
         }
 
         return '(' . implode(' OR ', $tests) . ')';
@@ -89,6 +102,11 @@ readonly final class PuzzleTextSearch
      * without its own punctuation, against the names key (PuzzleSearchQuery::$looseVariants / $nameVariants, from 3
      * characters). Those matches rank 5 / 3 / 2 like whole / starting / containing names, but only after every tier
      * above - a row matching the typed text as it is keeps the rank it had.
+     *
+     * **Word by word** ("summer time 500"): what only the words found together (wordsTest()) comes after everything
+     * above, below zero. The longer the run of typed words a name holds in one piece the better, and for one length a
+     * whole name, then whole words, then a part: "Summer Time" before "Summer Times: The Stone Bridge" before "Time
+     * for Summer".
      */
     public function score(string $alias): string
     {
@@ -129,7 +147,25 @@ readonly final class PuzzleTextSearch
             $tiers[] = "WHEN {$alias}.search_codes LIKE :ptsCodePart AND " . self::codesPublic($alias) . ' THEN 1';
         }
 
-        return 'CASE ' . implode(' ', $tiers) . ' ELSE 0 END';
+        if ($this->query->words === null) {
+            return 'CASE ' . implode(' ', $tiers) . ' ELSE 0 END';
+        }
+
+        if ($this->query->artistContains !== null) {
+            $tiers[] = 'WHEN ' . self::artistTest($alias) . ' OR ' . self::boxTest($alias) . ' THEN 0';
+        }
+
+        $names = "({$alias}.search_names || COALESCE({$alias}.search_names_loose, ''))";
+
+        foreach ($this->query->words->stretches as $index => $stretch) {
+            $rank = self::WORDS_RANK + 3 * $stretch->words;
+            $tiers[] = "WHEN {$names} ~ :ptsStretch{$index}Contains THEN CASE"
+                . " WHEN {$names} ~ :ptsStretch{$index}WholeName THEN " . ($rank + 2)
+                . " WHEN {$names} ~ :ptsStretch{$index}WholeWords THEN " . ($rank + 1)
+                . " ELSE {$rank} END";
+        }
+
+        return 'CASE ' . implode(' ', $tiers) . ' ELSE ' . self::WORDS_RANK . ' END';
     }
 
     /**
@@ -250,7 +286,7 @@ readonly final class PuzzleTextSearch
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|int>
      */
     public function parameters(null|DateTimeImmutable $now = null): array
     {
@@ -270,7 +306,7 @@ readonly final class PuzzleTextSearch
             }
         }
 
-        return [...$variants, ...array_filter([
+        return [...$variants, ...$this->wordParameters(), ...array_filter([
             'ptsNow' => $codesNow,
             'ptsNamesContains' => $this->query->namesContains,
             'ptsNamesWhole' => $this->query->namesWhole,
@@ -289,6 +325,122 @@ readonly final class PuzzleTextSearch
             'ptsApostropheWordStart' => $this->query->apostrophe?->wordStart,
             'ptsApostropheWholeWord' => $this->query->apostrophe?->wholeWord,
         ], static fn (null|string $pattern): bool => $pattern !== null)];
+    }
+
+    /**
+     * Every word is in a name, the brand, the piece count, a code or an artist of the puzzle - and at least one of them
+     * is the brand, the piece count or a code. Words that are only in its names in another order find nothing more
+     * than before: "rome (italy)" is no search for "Romeo (Italy)".
+     *
+     * The second half asks the brand of the few puzzles left by its primary key, not all the brands once more.
+     *
+     * @param list<PuzzleSearchWord> $words
+     */
+    private function wordsTest(string $alias, array $words): string
+    {
+        $everyWord = [];
+        $facts = [];
+        $brands = [];
+
+        foreach ($words as $index => $word) {
+            $factsOfWord = [];
+
+            if ($word->pieces !== null) {
+                $factsOfWord[] = "{$alias}.pieces_count = :ptsWord{$index}Pieces::int";
+            }
+
+            if ($word->piecesStart !== null) {
+                $factsOfWord[] = "{$alias}.pieces_count::text LIKE :ptsWord{$index}PiecesStart";
+            }
+
+            foreach (['CodePart' => $word->codePart, 'EanExact' => $word->eanExact, 'CodeExact' => $word->codeExact] as $name => $pattern) {
+                if ($pattern !== null) {
+                    $factsOfWord[] = "({$alias}.search_codes LIKE :ptsWord{$index}{$name} AND " . self::codesPublic($alias) . ')';
+                }
+            }
+
+            $tests = $factsOfWord;
+
+            foreach (array_keys($word->names) as $variant) {
+                $tests[] = "{$alias}.search_names LIKE :ptsWord{$index}Name{$variant}";
+                $tests[] = "{$alias}.search_names_loose LIKE :ptsWord{$index}Name{$variant}";
+            }
+
+            $brandTests = [];
+
+            if ($word->brandWord !== null) {
+                $brandTests[] = "pts_brand.words LIKE :ptsWord{$index}Brand";
+            }
+
+            if ($word->brandStart !== null) {
+                $brandTests[] = "replace(pts_brand.words, ' ', '') LIKE :ptsWord{$index}BrandStart";
+            }
+
+            if ($brandTests !== []) {
+                $tests[] = "{$alias}.manufacturer_id = ANY(ARRAY(SELECT pts_brand.id FROM (" . self::brandsAsWords() . ') pts_brand'
+                    . ' WHERE ' . implode(' OR ', $brandTests) . '))';
+            }
+
+            if ($word->artist !== null) {
+                $tests[] = self::artistTest($alias, "ptsWord{$index}Artist");
+            }
+
+            $everyWord[] = '(' . implode(' OR ', $tests) . ')';
+            $facts = [...$facts, ...$factsOfWord];
+            $brands = [...$brands, ...$brandTests];
+        }
+
+        if ($brands !== []) {
+            $facts[] = 'EXISTS (SELECT 1 FROM (' . self::brandsAsWords("WHERE pts_manufacturer.id = {$alias}.manufacturer_id") . ') pts_brand'
+                . ' WHERE (' . implode(' OR ', $brands) . '))';
+        }
+
+        return '(' . implode(' AND ', $everyWord) . ' AND (' . implode(' OR ', $facts) . '))';
+    }
+
+    /**
+     * The brands with their names as `words` of letters and digits, a space around each: " d toys ", " mcdonalds ". A
+     * brand has no stored search key - the table is small (a few thousand rows, ~2 ms) - so Postgres folds it here,
+     * close to SearchText::fold(): accents, case, apostrophes dropped. OFFSET 0 keeps the fold computed once per brand.
+     */
+    private static function brandsAsWords(string $where = ''): string
+    {
+        return "SELECT pts_manufacturer.id, ' ' || regexp_replace("
+            . "translate(lower(immutable_unaccent(pts_manufacturer.name)), '''`´’‘', ''), '[^[:alnum:]]+', ' ', 'g') || ' ' AS words"
+            . " FROM manufacturer pts_manufacturer {$where} OFFSET 0";
+    }
+
+    /**
+     * @return array<string, string|int>
+     */
+    private function wordParameters(): array
+    {
+        $parameters = [];
+
+        foreach ($this->query->words->words ?? [] as $index => $word) {
+            foreach ($word->names as $variant => $pattern) {
+                $parameters["ptsWord{$index}Name{$variant}"] = $pattern;
+            }
+
+            $parameters = [...$parameters, ...array_filter([
+                "ptsWord{$index}Brand" => $word->brandWord,
+                "ptsWord{$index}BrandStart" => $word->brandStart,
+                "ptsWord{$index}Pieces" => $word->pieces,
+                "ptsWord{$index}PiecesStart" => $word->piecesStart,
+                "ptsWord{$index}EanExact" => $word->eanExact,
+                "ptsWord{$index}CodeExact" => $word->codeExact,
+                "ptsWord{$index}CodePart" => $word->codePart,
+                "ptsWord{$index}Artist" => $word->artist,
+            ], static fn (null|int|string $value): bool => $value !== null)];
+        }
+
+        foreach ($this->query->words->stretches ?? [] as $index => $stretch) {
+            $parameters["ptsStretch{$index}Contains"] = $stretch->contains;
+            $parameters["ptsStretch{$index}WholeName"] = $stretch->wholeName;
+            $parameters["ptsStretch{$index}WholeWords"] = $stretch->wholeWords;
+        }
+
+        return $parameters;
     }
 
     /**
@@ -353,11 +505,11 @@ readonly final class PuzzleTextSearch
      * 41k puzzles, 12k artist links: 0.3 → 9 ms for "parrot", the array form 0.4 ms). A secret puzzle is never found
      * through its artist, like by its codes - its artists are masked wherever its codes are.
      */
-    private static function artistTest(string $alias): string
+    private static function artistTest(string $alias, string $parameter = 'ptsArtistContains'): string
     {
         return "({$alias}.id = ANY(ARRAY(SELECT pts_pa.puzzle_id FROM puzzle_artist pts_pa"
             . ' INNER JOIN artist pts_artist ON pts_artist.id = pts_pa.artist_id'
-            . ' WHERE (pts_artist.name_key LIKE :ptsArtistContains OR pts_artist.other_name_keys LIKE :ptsArtistContains)))'
+            . ' WHERE (pts_artist.name_key LIKE :' . $parameter . ' OR pts_artist.other_name_keys LIKE :' . $parameter . ')))'
             . ' AND ' . self::codesPublic($alias) . ')';
     }
 

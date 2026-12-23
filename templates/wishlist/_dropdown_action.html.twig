@@ -7,7 +7,8 @@
               data-turbo="true">
             <input type="hidden" name="context" value="{{ context }}">
             <button type="submit" class="dropdown-item text-danger">
-                <i class="bi bi-heart-fill text-danger me-1"></i> {{ 'wish_list.remove.button'|trans }}
+                {# A plain line: red would say "on" on the way to take it off #}
+                {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.remove.button'|trans }}
             </button>
         </form>
     </li>
@@ -17,7 +18,7 @@
            href="{{ path('wishlist_add', {puzzleId: puzzle_id}) }}"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            <i class="bi bi-heart me-1"></i> {{ 'wish_list.add.button'|trans }}
+            {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.add.button'|trans }}
         </a>
     </li>
 {% endif %}

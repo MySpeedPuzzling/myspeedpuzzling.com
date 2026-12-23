@@ -204,6 +204,20 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => "{{ hub_row(path('karma_explainer'), 'bi-heart', 'karma') }}",
         ];
 
+        yield 'The heart is the wishlist and is drawn by our own set' => [
+            'glyph' => '~\b(?:bi|ci)-(?:[a-z]+-)?hearts?\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/native/you.html.twig' => self::MENU,
+                'assets/online/board_panel.js' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('wish')",
+            'old' => '<i class="bi bi-heart-fill"></i> {{ \'wish_list.on_wishlist\'|trans }}',
+        ];
+
         yield 'The way to the events is the calendar with a star, a plain calendar is a date' => [
             'glyph' => '~\b(?:bi|ci)-calendar~',
             'words' => '~menu\.events|browse\.events|path\(\'events\'\)|event\.isSeries~',

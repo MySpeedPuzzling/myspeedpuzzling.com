@@ -81,7 +81,7 @@ an icon that has one.
 | `country` | country (a chosen one shows its flag) |
 | `solved` | **I** solved it - never a count, never "saved" |
 | `list` | collection, library |
-| `wish` | wishlist, nothing else |
+| `wish` | wishlist, nothing else (a player may still pick a heart as the picture of an own collection) |
 | `fav` | favourite player, nothing else (a seller's rating keeps its yellow star with a number) |
 | `first` | 1st try |
 | `unboxed` | Unboxed: solved without the picture on the box |

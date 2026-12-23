@@ -90,7 +90,7 @@
                     <li class="py-1 fw-medium" data-testid="import-add-line-owned"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|format_number}) }}</li>
                 {% endif %}
                 {% if add.wishList > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-wish-list"><i class="bi bi-heart me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-wish-list">{{ own_icon('wish', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|format_number}) }}</li>
                 {% endif %}
                 {% if add.unlisted > 0 %}
                     {# Kept with the player's unlisted puzzles: nothing of them is public (docs/features/data-import/unlisted-puzzles.md) #}

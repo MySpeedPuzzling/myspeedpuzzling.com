@@ -8765,7 +8765,6 @@ blocklist:
     blocked: "Done. You won't see this player anymore."
     unblocked: "Player unblocked. You will see them again."
     block_confirm: "Block this player? You will stop seeing them anywhere on MySpeedPuzzling and they won't be able to message you. They are never told."
-    back_to_messages: "Back to messages"
 
 average_time_chart:
     per_month: "Per month"

@@ -8332,7 +8332,6 @@ blocklist:
     blocked: "Hotovo. Tohoto hráče už neuvidíte."
     unblocked: "Hráč odblokován. Znovu ho uvidíte."
     block_confirm: "Zablokovat tohoto hráče? Přestanete ho vídat všude na MySpeedPuzzling a nebude vám moci psát zprávy. Nikdy se to nedozví."
-    back_to_messages: "Zpět na zprávy"
 
 average_time_chart:
     per_month: "Po měsících"

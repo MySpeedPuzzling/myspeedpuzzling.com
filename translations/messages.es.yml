@@ -8267,7 +8267,6 @@ blocklist:
     blocked: "Hecho. Ya no verás a este jugador."
     unblocked: "Jugador desbloqueado. Volverás a verlo."
     block_confirm: "¿Bloquear a este jugador? Dejarás de verlo en todo MySpeedPuzzling y no podrá enviarte mensajes. Nunca se le avisa."
-    back_to_messages: "Volver a los mensajes"
 
 average_time_chart:
     per_month: "Por mes"

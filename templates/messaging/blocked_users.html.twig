@@ -3,7 +3,7 @@
 {% block title %}{{ 'blocklist.title'|trans }}{% endblock %}
 
 {% block content %}
-{% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'blocklist.back_to_messages'|trans} %}
+{% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
 
 {{ include('_page_head.html.twig', {title: 'blocklist.title'|trans}, with_context = false) }}
 

@@ -116,7 +116,7 @@
                         <td class="fs-sm">
                             {% if participant.playerCountry %}<small class="shadow-custom me-1 fi fi-{{ participant.playerCountry.name }}"></small> {% endif %}
                             {%- if participant.playerId is not null -%}
-                                <a href="{{ path('player_profile', {'playerId': participant.playerId}) }}" class="text-decoration-underline wjpc-participant-name">{{ participant.playerName }}</a><br>
+                                <a href="{{ path('player_profile', {'playerId': participant.playerId}) }}"{{ player_card(participant.playerId, hidden: not participant.opensPlayerCard) }} class="text-decoration-underline wjpc-participant-name">{{ participant.playerName }}</a><br>
                                 {{ participant.participantName }}<br>
                             {%- else -%}
                                 {#- A private player this viewer may not see: the event's name only - no link, code or id (participant-names-privacy.md) -#}

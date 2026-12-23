@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Results\UnofficialResults;
 /**
  * One accepted unofficial result as everybody sees it on the round's results page (venue-parts.md §5 "Who sees what") -
  * no place, never the note nor the photo. `playerId` / `playerCode` only when the viewer may see the player; a private
- * one (`masked`) is "Private puzzler" in place of the first name, the others as typed.
+ * one (`masked`) is "Private puzzler" in place of the first name, the others as typed. `opensPlayerCard`: a tap on the name
+ * opens the player card - the sender's own account, or a participant whose link is proven (ParticipantLinkProven).
  */
 readonly final class PublicUnofficialResult
 {
@@ -26,6 +27,7 @@ readonly final class PublicUnofficialResult
         public null|string $playerCountry,
         public bool $masked,
         public bool $isViewers,
+        public bool $opensPlayerCard,
     ) {
     }
 

@@ -32,7 +32,7 @@
             attr: {'data-controller': 'organization-lend'}
         }) }}
         {{ form_errors(form) }}
-        <div class="mb-3" data-testid="organization-collection-borrower">
+        <div class="mb-3 org-loan-borrower" data-testid="organization-collection-borrower">
             {% set borrower = form.borrowerCode.vars %}
             {# Whoever has it now is not who gets it next #}
             {% set recent = borrowers|filter(person => holder is null or not holder.isValue(person.value)) %}

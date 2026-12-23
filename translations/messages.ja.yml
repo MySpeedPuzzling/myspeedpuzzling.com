@@ -22513,7 +22513,12 @@ home_feed:
         old_record: "これまでの記録より%delta%速い"
         faster_than_before: "%pieces%ピースでこれまでより%delta%速い"
         your_time: "あなた %time%"
+    heading:
+        today: "今日"
+        puzzles: "%n%個のパズル"
+        puzzlers: "%m%人のパズラー"
     card:
+        no_picture: "画像なし"
         milestone: "%n%個のパズルを完成"
         open_result: "結果を開く：%puzzle%"
         puzzle_group: "%count%人が%puzzle%を完成"

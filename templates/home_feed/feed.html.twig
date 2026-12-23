@@ -88,6 +88,7 @@
                  class="hf-feed"
                  data-live-ignore
                  data-msp-refresh-hold
+                 data-hf-chip="{{ feed_chip.value }}"
                  data-controller="relative-time"
                  data-relative-time-messages-value="{{ home_feed_when_messages()|json_encode }}"
                  data-relative-time-locale-value="{{ app.request.locale }}"
@@ -125,6 +126,16 @@
                         {% endif %}
                     </div>
                 {% endif %}
+
+                {# Above the list, never in it ("↑ N new" puts cards at its very top); shown on All only, by the chip the
+                   script keeps on #home-feed. From 1200 px the right rail has the same two numbers #}
+                {% set day = home_feed_rail_today() %}
+                <div class="hf-heading">
+                    <h2 class="hf-heading-title">{{ 'home_feed.heading.today'|trans }}</h2>
+                    {% if day.solved > 0 %}
+                        <span class="hf-heading-numbers{{ web ? ' d-xl-none' }}">{{ 'home_feed.heading.puzzles'|trans({'%count%': day.solved, '%n%': day.solved|format_number}) }} {{ 'home_feed.heading.puzzlers'|trans({'%count%': day.puzzlers, '%m%': day.puzzlers|format_number}) }}</span>
+                    {% endif %}
+                </div>
 
                 <div class="hf-list" role="feed" aria-busy="false" aria-label="{{ 'home_feed.label'|trans }}" data-home-feed-target="list" id="hf-list">
                     {{ include('home_feed/_page.html.twig', {feed_page: feed_page, feed_chip: feed_chip, feed_seen: feed_seen_until ? feed_seen_until|date('U') : ''}) }}

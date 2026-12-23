@@ -1,0 +1,51 @@
+{#
+    An ordinary finish as a quiet row (docs/features/home-feed/phase-2-feed.md "Rows"): the puzzle's picture on the left,
+    uncropped; the puzzle, who and the pieces, the 1st try; on the right the time, the viewer's own, when and ⋯. No brand
+    and no "#90 of 2,000" - the puzzle page says them; a top-3 place stays.
+
+    Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
+    Inputs: card, row, milestone (one is in the facts), own (the viewer is one of the people), head_end (when
+    and ⋯)
+#}
+<span class="hf-line-thumb">
+    {% if row.puzzleImage is not null %}
+        <span class="hf-line-picture">
+            <span class="diff-corner-host hf-above">
+                <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+                    {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, '', 64, row.puzzleImageRatio, shaped: row.puzzleImageRatio is not null, hiDpiFilter: 'puzzle_medium') -}}
+                </a>
+                {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+            </span>
+        </span>
+    {% else %}
+        <span class="diff-corner-host">
+            <span class="hf-line-no-picture" role="img" aria-label="{{ 'home_feed.card.no_picture'|trans }}">{{ own_icon('puzzle') }}</span>
+            {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+        </span>
+    {% endif %}
+    {#- Solved by several people: a quiet word under the picture, never "Solo" (Jan, 2026-12-09) -#}
+    {%- if row.isGroup %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
+</span>
+<div class="hf-line-text">
+    <a class="hf-puzzle-name hf-above" id="{{ card.domId }}-head" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
+    <div class="hf-line-who">
+        <span class="hf-people" id="{{ card.domId }}-people">
+            {%- for member in row.members is not empty ? row.members : [row.actor] -%}
+                {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{% endif %}
+            {% endfor %}
+            {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
+            {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}<span class="result-pill hf-new-tag" title="{{ 'home_feed.fact.first_result'|trans }}">{{ 'home_feed.card.new_tag'|trans }}</span>{% endif -%}
+        </span>
+        <span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
+        {% if row.finishedOnAnotherDay %}
+            <span class="hf-meta-item"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)}) }}</span>
+        {% endif %}
+    </div>
+    {% if milestone %}{{ include('home_feed/_milestone.html.twig', {row: row}) }}{% endif %}
+    {{ include('home_feed/_facts.html.twig', {row: row, short: true}) }}
+</div>
+<div class="hf-line-end">
+    {{ include('home_feed/_time.html.twig', {row: row}) }}
+    {% if card.extra.viewer_seconds|default(null) is not null %}{{ include('home_feed/_own_time.html.twig', {seconds: card.extra.viewer_seconds}) }}{% endif %}
+    {{ head_end }}
+</div>

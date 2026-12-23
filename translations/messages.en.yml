@@ -22636,7 +22636,12 @@ home_feed:
         old_record: "%delta% faster than the old record"
         faster_than_before: "%delta% faster than before on %pieces% pieces"
         your_time: "You %time%"
+    heading:
+        today: "Today"
+        puzzles: "{1}%n% puzzle|[0,Inf[%n% puzzles"
+        puzzlers: "{1}by %m% puzzler|[0,Inf[by %m% puzzlers"
     card:
+        no_picture: "No picture"
         milestone: "%n% puzzles finished"
         open_result: "Open the result: %puzzle%"
         puzzle_group: "%count% puzzlers finished %puzzle%"

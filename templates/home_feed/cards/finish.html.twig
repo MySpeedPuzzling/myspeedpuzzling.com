@@ -1,11 +1,12 @@
 {#
-    A finish (docs/features/home-feed/phase-2-feed.md "The cards"): a big moment - a fastest time or a personal best, with
-    the picture in its own light - is _moment.html.twig; every other finish is compact like the old Recent activity row (Jan
-    2026-12-09: "users loved it because they immediately saw what is fresh"): the puzzle's 64 px picture on the left; on
-    the right the name line (who, why, when, ⋯), the puzzle with the time right-aligned, the pieces and brand, the pills
-    and facts. Big photos only when the result shows photos to this viewer (a swipeable strip on phones, a grid on
-    desktop), under the row. Then the comment as a 2-line caption (D13), the event tag, "Finished Tuesday" (D3). One
-    stretched link to the result detail; the names, the puzzle, ⋯ and the strip sit above it.
+    A finish (docs/features/home-feed/phase-2-feed.md "The cards"), in one of three shapes:
+    - a big moment - a fastest time or a personal best, the picture in its own light: _moment.html.twig;
+    - an ordinary finish - a quiet row: _row.html.twig;
+    - a finish that shows photos to this viewer (here): the puzzle's 64 px picture, the name line, the puzzle with the time
+      right-aligned, the pieces and brand, the pills and facts, and the big photos under them (a swipeable strip on
+      phones, a grid on desktop) - its photo is the picture, so it never is a big moment.
+    Every shape then has the comment as a 2-line caption (D13), the event tag, one stretched link to the result detail
+    (the names, the puzzle, ⋯ and the strip sit above it) and the post's footer.
 #}
 {% set viewer_id = logged_user.profile ? logged_user.profile.playerId : null %}
 {% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
@@ -46,10 +47,12 @@
         }) }}
     </div>
 {% endset %}
-<article class="hf-card{{ moment is null ? ' hf-row-card' : ' is-moment' }} hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
-         id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head{{ moment is null ? '' : ' ' ~ card.domId ~ '-people' }}" data-at="{{ row.occurredAt|date('U') }}">
+<article class="hf-card{{ moment is not null ? ' is-moment' : (row.hasPhoto ? ' hf-row-card' : ' hf-card-row') }} hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
+         id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head{{ moment is null and row.hasPhoto ? '' : ' ' ~ card.domId ~ '-people' }}" data-at="{{ row.occurredAt|date('U') }}">
     {% if moment is not null %}
         {{ include('home_feed/cards/_moment.html.twig', {head_end: head_end, own: rx_own, position: position|default(null), leads: leads|default(false)}) }}
+    {% elseif not row.hasPhoto %}
+        {{ include('home_feed/cards/_row.html.twig', {head_end: head_end, own: rx_own, milestone: milestone}) }}
     {% else %}
     <span class="hf-row-thumb hf-above">
         <span class="diff-corner-host">
@@ -83,13 +86,7 @@
         {{ head_end }}
     </header>
 
-    {% if milestone %}
-        <p class="hf-milestone">
-            {% if row.facts.nthResult is not null %}{{ 'home_feed.card.milestone'|trans({'%n%': row.facts.nthResult|format_number}) }}
-            {% elseif row.facts.piecesMilestone is not null %}{{ 'home_feed.fact.pieces_milestone'|trans({'%n%': row.facts.piecesMilestone|format_number}) }}
-            {% else %}{{ 'home_feed.fact.first_of_pieces'|trans({'%pieces%': row.facts.firstOfPieces|format_number}) }}{% endif %}
-        </p>
-    {% endif %}
+    {% if milestone %}{{ include('home_feed/_milestone.html.twig', {row: row}) }}{% endif %}
 
     {# One line each (Jan: "tidy and predictable"): the puzzle (ends in "…", the whole name in its title) with the time;
        the pieces, brand and "finished Tue" as icon items; then the pills and facts flowing on one wrapping row #}
@@ -105,17 +102,14 @@
 
     {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}
 
-    {% if row.hasPhoto %}
-        {# Sharp on a 3x phone: the 400 px preset is enough for a desktop grid tile, the 1200 px one (as the puzzle page's
-           picture) for a full-width photo on a phone; one photo spans the card, a strip shows 82 % (2 a row on desktop) #}
-        {% set photo_sizes = row.photos|length > 1 ? '(min-width: 992px) 310px, 78vw' : '(min-width: 992px) 616px, 92vw' %}
-        <div class="hf-photos hf-above{{ row.photos|length > 1 ? ' is-strip' }}" data-action="pointerdown->home-feed#stripStart click->home-feed#stripClick">
-            {% for photo in row.photos %}
-                <img class="hf-photo" src="{{ photo|thumbnail('puzzle_medium') }}" srcset="{{ photo|thumbnail('puzzle_medium') }} 400w, {{ photo|thumbnail('puzzle_large') }} 1200w" sizes="{{ photo_sizes }}" alt="{{ 'home_feed.photo_alt'|trans({'%puzzle%': row.puzzleName}) }}" width="600" height="600"{% if not card.extra.eager|default(false) %} loading="lazy"{% endif %} decoding="async">
-            {% endfor %}
-        </div>
-    {% endif %}
-
+    {# Sharp on a 3x phone: the 400 px preset is enough for a desktop grid tile, the 1200 px one (as the puzzle page's
+       picture) for a full-width photo on a phone; one photo spans the card, a strip shows 82 % (2 a row on desktop) #}
+    {% set photo_sizes = row.photos|length > 1 ? '(min-width: 992px) 310px, 78vw' : '(min-width: 992px) 616px, 92vw' %}
+    <div class="hf-photos hf-above{{ row.photos|length > 1 ? ' is-strip' }}" data-action="pointerdown->home-feed#stripStart click->home-feed#stripClick">
+        {% for photo in row.photos %}
+            <img class="hf-photo" src="{{ photo|thumbnail('puzzle_medium') }}" srcset="{{ photo|thumbnail('puzzle_medium') }} 400w, {{ photo|thumbnail('puzzle_large') }} 1200w" sizes="{{ photo_sizes }}" alt="{{ 'home_feed.photo_alt'|trans({'%puzzle%': row.puzzleName}) }}" width="600" height="600"{% if not card.extra.eager|default(false) %} loading="lazy"{% endif %} decoding="async">
+        {% endfor %}
+    </div>
     {% endif %}
 
     {% if row.comment is not empty %}

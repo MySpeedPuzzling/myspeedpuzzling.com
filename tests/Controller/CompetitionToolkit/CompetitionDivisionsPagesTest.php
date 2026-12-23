@@ -52,6 +52,24 @@ final class CompetitionDivisionsPagesTest extends WebTestCase
         self::assertSame(self::PAGE, $hub->filter('[data-toolkit-divisions-link]')->attr('href'));
     }
 
+    /**
+     * Divisions have a row of their own on the event's More page, saying what is set - and saving keeps the way back
+     */
+    public function testTheMorePageLeadsToTheDivisionsAndSaysHowManyThereAre(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $row = fn (): Crawler => $this->browser->request('GET', '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/more')->filter('li:has([data-competition-divisions-link])');
+
+        self::assertStringContainsString('None - everybody in one ranking', $row()->text());
+        $form = $this->browser->click($row()->filter('[data-competition-divisions-link]')->link())->filter('[data-divisions-save]')->form();
+        $form['divisions[0][name]'] = 'Regular';
+        $form['divisions[1][name]'] = 'Senior 55+';
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringContainsString('return=', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertStringContainsString('2 divisions', $row()->text());
+    }
+
     public function testTheOrganiserSavesTheListThenTicksTheRounds(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

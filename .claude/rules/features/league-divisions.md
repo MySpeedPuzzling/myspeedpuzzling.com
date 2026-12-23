@@ -1,6 +1,10 @@
 ---
 paths:
   - "src/Services/Leagues/LeagueWords.php"
+  - "src/Services/Leagues/LeagueParts.php"
+  - "src/Services/Leagues/Rules/Everybody/*.php"
+  - "templates/league/_parts.html.twig"
+  - "docs/features/leagues/side-tables.md"
   - "src/Twig/LeagueWordsTwigExtension.php"
   - "src/Services/Leagues/LeagueEventDivisionMapping.php"
   - "src/Services/Leagues/LeagueDivisionsFromSwitch.php"
@@ -110,4 +114,14 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   `with_context: false` / macro that translates passes `season_word`. A week league renders byte-identically (the twin
   is picked only for round). New text saying week = add its twin; `LeagueSeasonWordTest` (twins + placeholders + plural
   forms per locale, every `league*` text saying week twinned, no template `|trans` of a twinned key, a round league's pages in 6 locales never say week).
+- **Sides not compared** = side rule `none` (`NoSides`; `LeagueSideRule::sides()` null = no table of side against side): set by the
+  wizard's "Each place has its own ranking", by hand in the settings - `sideTables` = `own` alone does not switch it on. Switching
+  parts keeps the division tab, the address and the language links (`league_table_controller.js`).
+- **Parts (`side-tables.md`, 2026-12)**: two settings, stored only when set - `sideTables` = `own` (each side ranked on its
+  own) and rule family `everybody` (`own_points` | `league_scoring`). `LeagueParts` = a part per side / "By division" /
+  everybody, each the SAME reader + calculator run over a filtered season, never a second calculation. `?table=<key>`
+  (unknown = first), `?round=<week position>` only in everybody; on page, fragment, embed, JSON, API v1, organiser overview,
+  internal standings (organiser reads without a key = the whole league). A new surface showing tables passes the part on
+  and joins the blocklist canary. Wizard: "Each place has its own ranking" (venues = sides), "All groups share one
+  results list" (one round, event divisions, `divisionsFrom: event`).
 - Not built yet (P5): event page order.

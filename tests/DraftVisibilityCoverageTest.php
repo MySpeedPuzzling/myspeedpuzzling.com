@@ -76,6 +76,8 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetCompetitionRoundsForManagement.php' => self::ORGANISER,
         'Query/GetCompetitorPageSettings.php' => self::ORGANISER,
         'Query/GetLeagueCandidateRounds.php' => self::ORGANISER . ' The nights a league organiser may add (LEAGUE_EDIT + COMPETITION_EDIT) - their own draft events included.',
+        'Query/GetLeagueEventDivisionCounts.php' => self::ORGANISER . ' How many divisions each event of a league has, on its Divisions page (LEAGUE_EDIT) - the page names and links only the events the viewer may COMPETITION_EDIT.',
+        'Query/GetLeagueHomeTeams.php' => self::ORGANISER . ' The team of a league\'s own home on its organiser pages (LEAGUE_EDIT) - only the name of that series and organization is read, a draft home its team\'s own.',
         'Query/GetLeagueLinkParticipants.php' => self::ORGANISER . ' The participants of the league\'s events the viewer may COMPETITION_EDIT on its teams page (LEAGUE_EDIT) - only the event\'s name is read.',
         'Query/GetParticipantsToConfirm.php' => 'organiser tooling: the players to confirm on a league\'s plan and teams page, only of events the viewer may COMPETITION_EDIT (LeagueNamesToConfirm, ConfirmLeaguePlayersController)',
         'Query/GetLeaguePlacesOfEvent.php' => self::ORGANISER . ' The other places of an event\'s league on its Overview and edit form (COMPETITION_EDIT on the event) - another event is named only when the viewer may COMPETITION_EDIT it, else counted (EventLeaguePlacesNotes).',

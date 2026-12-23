@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
 use SpeedPuzzling\Web\Results\StandingRoundScore;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSideTables;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingEntryInput;
@@ -60,6 +61,7 @@ readonly final class LeagueRulesInWords
             LeagueRules::TIE_BREAKS => array_map($name, $resolved->tieBreaks),
             LeagueRules::AWARDS => array_map($name, $resolved->awards),
             LeagueRules::OVERALL => $resolved->overall !== null ? [$name($resolved->overall)] : [],
+            LeagueRules::EVERYBODY => $resolved->everybody !== null ? [$name($resolved->everybody)] : [],
         ];
     }
 
@@ -71,7 +73,7 @@ readonly final class LeagueRulesInWords
      *
      * @return list<TranslatableMessage> what decides the places
      */
-    public function together(LeagueRules $rules, int $weeks, RoundCategory $category, bool $withSides = false, array $divisionNames = []): array
+    public function together(LeagueRules $rules, int $weeks, RoundCategory $category, int $sides = 0, array $divisionNames = []): array
     {
         $resolved = $this->leagueRulesResolver->resolve($rules, $divisionNames !== [] ? array_map(strval(...), array_keys($divisionNames)) : null);
         $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
@@ -83,8 +85,14 @@ readonly final class LeagueRulesInWords
             ...self::substitute($resolved),
             ...self::divisions($resolved, $category),
             ...array_map($explain, $resolved->tieBreaks),
-            ...$withSides ? [$explain($resolved->sides)] : [],
+            // Each side ranked on its own: nothing compares the sides then - only the table of everybody may
+            ...match (true) {
+                $sides >= 2 && $rules->sideTables === LeagueSideTables::Own => [new TranslatableMessage('league.rules.together.sides_own')],
+                $sides > 0 => [$explain($resolved->sides)],
+                default => [],
+            },
             ...self::overall($resolved, $divisionNames),
+            ...$resolved->everybody !== null && $resolved->everybody->rule->makesTable($resolved->everybody->params) && LeagueRuleFamilies::isOffered(LeagueRules::EVERYBODY, count($divisionNames), $sides) ? [$explain($resolved->everybody)] : [],
             ...self::unfinished($resolved),
         ];
     }

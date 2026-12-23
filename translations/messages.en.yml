@@ -1766,12 +1766,23 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    choice:
+        have: "What do you have?"
+        want: "What do you want?"
+        just_this: "Just this puzzle"
+        whole: "The whole box"
+    in_collection:
+        one_by_one: "Show one by one"
+        as_one: "Show as one box"
+        lent: "Lent out: %count%"
+        select: "Select the whole box %name%"
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
         meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
+        add: "Add the box to my collection"
     add_form:
         in_box: "It comes in the box %box%"
         with_puzzle: "It comes in one box with %puzzle%"
@@ -4377,6 +4388,8 @@ collections:
     flash:
         default_changed: "Default collection changed."
         puzzle_added_to: "Puzzle added to %collection%."
+        puzzle_already_in: "It is already in %collection%."
+        box_added_to: "{0}The whole box is already in %collection%.|{1}1 puzzle from the box added to %collection%.|[2,Inf[%count% puzzles from the box added to %collection%."
         created: "Collection was successfully created."
         updated: "Collection was successfully updated."
         deleted: "Collection was successfully deleted."
@@ -4610,6 +4623,7 @@ wish_list:
         title: "Add to Wish List"
         button: "Add to Wish List"
         success: "Puzzle was added to your wish list."
+        box_success: "{0}You already have or want all puzzles of this box.|{1}1 puzzle from the box is now on your wish list.|[2,Inf[%count% puzzles from the box are now on your wish list."
     remove:
         button: "Remove from Wish List"
         success: "Puzzle was removed from your wish list."
@@ -11239,6 +11253,7 @@ organization_page:
         title: "%name% - puzzle events"
         description: "%name%: upcoming speed puzzling events, the series it runs and its past events on MySpeedPuzzling."
     header:
+        online_check_in: "Online check-in"
         own_profile: "Your profile"
         social_links: "%name% elsewhere"
         website: "Website"
@@ -19711,6 +19726,50 @@ native_chrome:
 league:
     title: "League"
     rules:
+        everybody:
+            default_name: "Everybody"
+            none:
+                name: "No table of everybody"
+                help: "Only the league's own tables."
+                explain: "No table of everybody"
+            own_points:
+                name: "With points of its own"
+                help: "On every date everybody is ranked together and gets points by rank from the list below. Points in the other tables stay as they are."
+                explain: "%name%: one more table, everybody ranked together, with points of its own"
+                params:
+                    table: "Points for 1st, 2nd, 3rd … place"
+                    participationPoints: "Points for every week played"
+                    afterTable: "Places after the table get"
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed to be ranked"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
+                    position:
+                        first: "First"
+                        last: "Last"
+            league_scoring:
+                name: "Scored like the league"
+                help: "On every date everybody is ranked together and scored the way the league scores."
+                explain: "%name%: one more table, everybody ranked together, scored like the league"
+                params:
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed to be ranked"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    position:
+                        first: "First"
+                        last: "Last"
         scoring:
             total_time:
                 name: "Total time"
@@ -19798,6 +19857,7 @@ league:
                 params:
                     seconds: "Time for a missed week (seconds)"
         together:
+            sides_own: "Each side is ranked on its own"
             set_aside: "Missed weeks are dropped before played ones"
             no_place:
                 solo: "Anyone who misses a week is not ranked"
@@ -19834,6 +19894,10 @@ league:
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Sides are not compared"
+                help: "Each side has its own teams, and there is no table of side against side."
+                explain: "Sides are not compared with each other"
             sum_top_equal:
                 name: "Best teams of each side"
                 help: "Each side adds up the totals of its best teams, as many as the smaller side has ranked teams. The lower sum wins in time leagues, the higher in points leagues."
@@ -20084,8 +20148,21 @@ league_manage:
         logo_of: "Logo of %name%"
         logo_remove_help: "Saving removes the logo of %name%. A new file you choose wins."
         logo_none: "No logo"
+    managers:
+        title: "Who manages this league"
+        help: "The organisers of %home% can manage it."
+        line: "{0}Managed by %names%|[1,Inf[Managed by %names% and %count% more"
+        team_of: "Organisers of %home%"
+        change_team: "Change organisers"
+        nobody: "Nobody yet"
     rules:
+        side_tables:
+            label: "Sides in the tables"
+            together: "All sides together"
+            own: "Each side has its own tables"
+            help: "For a league that plays in several towns: with tables of its own, the first place in one town never depends on the results of another."
         family:
+            everybody: "A table of everybody"
             overall: "Overall table"
             scoring: "How a week is scored"
             count: "Which weeks count"
@@ -20096,7 +20173,8 @@ league_manage:
             divisionsFrom: "Moving between divisions"
             divisionTables: "Division tables"
         family_help:
-            overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
+            everybody: "Ranks everybody again on every date, by their times, in one table across all divisions and sides. (The overall table above only adds up the results from the divisions.)"
+            overall: "One more table that adds up what each player earned in the divisions - for leagues where players move between divisions. To rank everybody against each other, use \"A table of everybody\" below."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
             missedWeek: "What a week a team did not play is worth."
@@ -20150,6 +20228,7 @@ league_manage:
                 zero: "0"
                 last: "Last again"
     warnings:
+        night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Weeks”."
         overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -20174,7 +20253,7 @@ league_manage:
         divisions_name: "Division name"
         divisions_placeholder: "e.g. Competitive"
         sides_title: "Sides"
-        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings."
+        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings. With two sides or more, each side can have its own tables - choose it in the settings."
         sides_name: "Side name"
         sides_placeholder: "e.g. North"
         saved_divisions: "Divisions saved."
@@ -20204,6 +20283,12 @@ league_manage:
             renamed: "Now called %name%."
         short_name: "Short mark"
         short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
+        at_events:
+            title: "Divisions at your events"
+            help: "Optional, and separate from the league's divisions above. Only for an event that should rank its own divisions."
+            help_from_event: "The league takes every player's division from here, so each event needs its divisions."
+            none: "None - not needed for the league"
+            none_yet: "None yet - the league needs them"
         moving:
             title: "Moving between divisions"
             help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
@@ -20567,6 +20652,19 @@ league_manage:
         plays_in_now_help_now: "Their division now - they show in this division's table only."
 
 league_public:
+    parts:
+        label: "Tables of the league"
+        everybody: "Everybody"
+        divisions: "By division"
+        league: "League table"
+        season: "Season"
+        dates: "One week of the season"
+    week_ranking:
+        placed_by_puzzle: "Not everybody solved the same puzzle on this date: a place is among those who solved the same one."
+        result: "Time"
+        points: "Points"
+        placed: "{1}%count% piece placed|[0,Inf[%count% pieces placed"
+        did_not_start: "Did not start"
     manage: "Manage this league"
     your_puzzle: "Your puzzle|Your puzzles"
     title: "League table"
@@ -20600,6 +20698,7 @@ league_public:
         played_in_week: "%week% was played in the week of %date%."
         played: "%week% has been played."
         appears: "Its times appear here once the results of the night are published."
+        appears_everybody: "%week% is not in this table yet. It is added once all its nights are played and their results are published."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Substitute nights don't count"
@@ -21444,7 +21543,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Fixed once the nights are set up."
         home: "Where does it belong?"
-        home_help: "Your club or organisation page shows the league. Nothing there yet? We start a page just for this league."
+        home_help: "Your club or organisation page shows the league. Its organisers can manage the league too. Nothing there yet? We start a page just for this league."
         home_new: "A page of its own (new)"
         home_not_managed: "You cannot add a league there - pick another place or a page of its own."
         home_is: "Belongs to %name%"
@@ -21456,6 +21555,8 @@ league_wizard:
             duo: "Two players solve together."
             team: "Three or more, the same team every night."
         home_new_help: "We start a page just for this league."
+        home_new_managed: "Only you manage it at first."
+        home_new_managed_under: "The organisers of %name% can manage it too."
         home_kind_series: "Regular events"
         home_kind_organization: "Organisation"
         home_rest: "All other pages (%count%)"
@@ -21470,6 +21571,15 @@ league_wizard:
         logo_goes_on_series: "It becomes the logo of %name% - every event in it without its own logo shows it."
         logo_replaces: "A file you choose replaces it."
     places:
+        ranked_apart: "Each place has its own ranking"
+        ranked_apart_help: "For places in different towns: everyone is ranked only against people at the same place. You can add a table of everybody later, in the league's settings."
+        share_round: "All groups share one results list"
+        share_round_help: "One list a night instead of one for each group. Every result says which group it is in, and players can move to another group during the season."
+        preview_rounds_shared: "{1}One results list for all groups (%groups%).|[0,Inf[One results list a night for all groups (%groups%) - %count% in all."
+        preview_rounds_each: "{1}Groups: %groups%. %count% results list.|[0,Inf[Groups: %groups%. %count% results lists in all: each night one for every group."
+        preview_ranked_apart: "Ranked separately: %places% - each with its own table."
+        preview_ranked_apart_groups: "Ranked separately: %places% - each with its own table for every group."
+        preview_ranked_together: "All places are ranked together."
         title: "Where and when do you play?"
         where: "Places"
         where_help: "Playing at one place on two days? Add it twice, once for each day."
@@ -24084,6 +24194,8 @@ event_manage:
         day: "On the day"
         referees: "1 referee|%count% referees"
         referees_none: "Nobody yet - they enter times from their phones"
+        divisions: "1 division|%count% divisions"
+        divisions_none: "None - everybody in one ranking"
         names:
             full: "Full names"
             after_event: "Shortened after the event"
@@ -25404,6 +25516,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Points for every round played"
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed to be ranked"
+                league_scoring:
+                    params:
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed to be ranked"
             scoring:
                 total_time:
                     help: "Each round counts the team's time on its best puzzle that round; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
@@ -25574,6 +25696,7 @@ league_round:
                 missedWeek: "What a round a team did not play is worth."
             penalty_seconds_per_piece_help: "When rounds are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
         warnings:
+            night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Rounds”."
             different_puzzles: "Teams solved different puzzles in %week% - points are compared over the whole round."
             conflict: "In %week% the people of one result play for different teams - the result is left out."
             played_twice: "%team% played more than once in %week% - the best result counts."
@@ -25633,6 +25756,8 @@ league_round:
                 second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
         put_nights_back: "Put the nights back"
     league_public:
+        parts:
+            dates: "One round of the season"
         week: "Round %number%"
         progress:
             counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."

@@ -5,7 +5,8 @@
     what needs a look, the season week by week, then the table as it stands (LeagueReader::organiserView() - every number
     is CORE's; this page formats them by their LeagueValueFormat only). Variables: league (LeagueView), nights (round id =>
     LeagueNight), now (LeagueNightsNow), partners_to_link (people the organiser can link to their team on the teams page),
-    nights_in_no_week + put_back_event (while every week is empty: the nights that could fill them, their one event).
+    nights_in_no_week + put_back_event (while every week is empty: the nights that could fill them, their one event),
+    managed_by (list<LeagueHomePerson>: everybody of the teams it belongs to, once).
 #}
 
 {% set league_id = league.leagueId %}
@@ -185,7 +186,7 @@
         {% set by_kind = by_kind|merge({(warning.kind.value): (by_kind[warning.kind.value] ?? [])|merge([include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels})])}) %}
     {% endfor %}
     {% for kind, texts in by_kind %}
-        {% set route = kind in ['unknown_rule', 'rule_param_dropped', 'rules_newer_version'] ? 'settings' : (kind in ['waiting_for_night', 'different_puzzles', 'unfinished_without_limit', 'round_outside_home'] ? 'weeks' : 'teams') %}
+        {% set route = kind in ['unknown_rule', 'rule_param_dropped', 'rules_newer_version'] ? 'settings' : (kind in ['waiting_for_night', 'different_puzzles', 'unfinished_without_limit', 'round_outside_home', 'night_without_side'] ? 'weeks' : 'teams') %}
         {% set problems = problems|merge([{kind: kind, text: texts|first, more: texts|slice(1), icon: kind == 'waiting_for_night' ? 'bi-hourglass-split' : null, url: path('league_' ~ route, {leagueId: league_id}), link: 'organizer.show'|trans}]) %}
     {% endfor %}
     {% for item in unplaced %}
@@ -282,6 +283,11 @@
 
     {# ---- The table as it stands ---- #}
     {% if league.weeks is not empty and league.result.tables is not empty %}
-        {{ include('league_manage/_overview_tables.html.twig', {league: league, tables: tables}, with_context = false) }}
+        {{ include('league_manage/_overview_tables.html.twig', {league: tables_view, tables: tables}, with_context = false) }}
+    {% endif %}
+
+    {# ---- Who can do all this: the names, the rest and the way to change them on the settings ---- #}
+    {% if managed_by is not empty %}
+        <p class="mng-section-help" data-league-managed-by-line>{{ 'league_manage.managers.line'|trans({'%names%': managed_by|slice(0, 5)|map(person => player_display_name(person.name, person.code))|join(', '), '%count%': managed_by|length - (managed_by|slice(0, 5)|length)}) }} · <a href="{{ path('league_settings', {leagueId: league_id}) }}#managed-by">{{ 'league_manage.managers.title'|trans }}</a></p>
     {% endif %}
 {% endblock %}

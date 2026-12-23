@@ -18,29 +18,7 @@
         </span>
         <i class="bi bi-chevron-right puzzle-box-more" aria-hidden="true"></i>
     </a>
-    <ul class="puzzle-box-puzzles {{ box.showsPictures ? 'puzzle-box-pictures' : 'puzzle-box-numbers' }}"{% if box.showsPictures %} style="--puzzle-box-columns: {{ box.columns }}"{% endif %}>
-        {% for item in box.puzzles %}
-            {% set is_current = item.puzzleId == puzzle_id %}
-            {% set is_solved = puzzle_statuses.isSolved(item.puzzleId) %}
-            {% set has_picture = box.showsPictures and item.puzzleImage is not null %}
-            <li>
-                <a class="puzzle-box-tile{{ is_solved ? ' is-solved' }}"
-                   href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: return, return_title: return_title}) }}"
-                   data-turbo-action="replace"
-                   {% if is_current %}aria-current="page"{% endif %}
-                   title="{{ item.label is not null ? item.label ~ ' · ' ~ item.puzzleName : item.puzzleName }}"
-                   {% if has_picture %}style="background-image: url('{{ item.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %}
-                >
-                    <span class="{{ has_picture ? 'visually-hidden' }}" {% if not has_picture %}aria-hidden="true"{% endif %}>{{ has_picture ? (item.label is not null ? item.label ~ ', ' ~ item.puzzleName : item.puzzleName) : item.tileText }}</span>
-                    {% if not has_picture %}<span class="visually-hidden">{{ item.label is not null ? item.label ~ ', ' ~ item.puzzleName : item.puzzleName }}</span>{% endif %}
-                    {% if is_solved %}
-                        <i class="bi bi-check puzzle-box-solved" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ 'puzzle_box.solved'|trans }}</span>
-                    {% endif %}
-                </a>
-            </li>
-        {% endfor %}
-    </ul>
+    {{ include('puzzle/_box_tiles.html.twig', {box: box, puzzle_statuses: puzzle_statuses, current_id: puzzle_id, replaces: true, back: {return: return, return_title: return_title}}, with_context = false) }}
     {% for item in box.wholes %}
         <a class="puzzle-box-whole"
            href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: return, return_title: return_title}) }}"

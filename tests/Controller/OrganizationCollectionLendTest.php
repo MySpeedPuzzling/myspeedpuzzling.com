@@ -10,11 +10,13 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Lending from an organization's collection (docs/features/collections/organization-collections.md O7, O20): the picker
@@ -207,6 +209,27 @@ final class OrganizationCollectionLendTest extends WebTestCase
             'SELECT 1 FROM lent_puzzle WHERE owner_player_id = :player AND current_holder_player_id = :player',
             ['player' => self::HOLDER],
         ));
+    }
+
+    /**
+     * A box with every puzzle in the collection is one card (docs/features/multi-box/README.md): it counts the club's loans
+     * for the team, never the holder's own, and says nothing of them to anybody else.
+     */
+    public function testAFullBoxCountsTheClubsLoansForTheTeamAlone(): void
+    {
+        $browser = $this->clubCollection();
+        PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), [self::PUZZLE, PuzzleFixture::PUZZLE_500_02]);
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $lent = static fn (): Crawler => $browser->request('GET', self::LIST_URL)->filter('.collection-box [data-box-lent]');
+
+        self::assertNotNull($lent()->attr('hidden'));
+        $this->lendTo($browser, 'Wanda Withoutaccount');
+        self::assertNull($lent()->attr('hidden'));
+        self::assertStringContainsString('Lent out: 1', $lent()->text());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $lent());
+        self::assertCount(1, $browser->getCrawler()->filter('.collection-box'));
     }
 
     private function clubCollection(): KernelBrowser

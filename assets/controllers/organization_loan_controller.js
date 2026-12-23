@@ -31,6 +31,8 @@ export default class extends Controller {
             this.card.dataset.lent = this.lentValue ? '1' : '0';
             this.card.firstElementChild?.classList.toggle('puzzle-lent', this.lentValue);
             this.filterController()?.filter();
+            // The card of its box counts how many are lent out (collections/_box_card.html.twig)
+            this.filterController()?.syncBoxes();
         }
 
         if (document.body.classList.contains('modal-open')) {

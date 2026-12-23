@@ -13,7 +13,7 @@
     {# Puzzle is in one or more collections - show add, move, and remove options #}
     <li>
         <a class="dropdown-item"
-           href="{{ path('collection_add', {puzzleId: puzzle_id}) }}?context={{ context }}"
+           href="{{ path('collection_add', {puzzleId: puzzle_id}) }}?context={{ context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
            rel="nofollow"
            data-turbo="true"
            data-turbo-frame="modal-frame">
@@ -56,7 +56,7 @@
     {# Puzzle is not in any collection - show add option #}
     <li>
         <a class="dropdown-item"
-           href="{{ path('collection_add', {puzzleId: puzzle_id}) }}?context={{ context }}"
+           href="{{ path('collection_add', {puzzleId: puzzle_id}) }}?context={{ context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
            rel="nofollow"
            data-turbo="true"
            data-turbo-frame="modal-frame">

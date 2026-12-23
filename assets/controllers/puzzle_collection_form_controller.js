@@ -3,7 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['collection', 'newCollection'];
     static values = {
-        systemId: String
+        systemId: String,
+        // Collection with this puzzle => the box it misses something of (docs/features/multi-box/README.md "part 4")
+        restOfBox: Object,
     }
 
     uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,6 +13,10 @@ export default class extends Controller {
     connect() {
         // Only set up if collection target exists (it may not exist when puzzle is already in collection for non-members)
         if (this.hasCollectionTarget) {
+            // Another answer than the suggested one came with the page (a form sent back): the player's own
+            const checked = this.element.querySelector('input[type="radio"][name="box"]:checked');
+            this.boxChosen = checked !== null && checked.value !== (this.restOfBoxValue[this.collectionTarget.value] ?? '');
+
             this.collectionTarget.addEventListener('autocomplete:pre-connect', this._onAutocompleteConnect.bind(this));
 
             // Handle existing tomselect instance after re-render
@@ -56,7 +62,28 @@ export default class extends Controller {
         this._handleInitialValue();
     }
 
+    // "Just this puzzle / The whole box" follows the picked collection until the player chooses: where this puzzle is
+    // already, the rest of its box is meant - anywhere else only this puzzle
+    _suggestBox(value) {
+        const radios = [...this.element.querySelectorAll('input[type="radio"][name="box"]')];
+
+        if (radios.length === 0 || this.boxChosen) {
+            return;
+        }
+
+        const wanted = this.restOfBoxValue[value] ?? '';
+        radios.forEach((radio) => {
+            radio.checked = radio.value === wanted;
+        });
+    }
+
+    boxPicked() {
+        this.boxChosen = true;
+    }
+
     _handleCollectionChange(value) {
+        this._suggestBox(value);
+
         if (!this.hasNewCollectionTarget) {
             return;
         }

@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeaguePart;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
 use SpeedPuzzling\Web\Results\League\LeaguePublicJson;
 use SpeedPuzzling\Web\Results\League\LeaguePublicTables;
-use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Results\League\LeagueShown;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingsLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingPublicRenderer;
+use SpeedPuzzling\Web\Value\League\LeaguePartKind;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
 /**
@@ -28,7 +35,38 @@ readonly final class LeaguePublicRenderer
         private LeagueSnapshots $leagueSnapshots,
         private Environment $twig,
         private RankingPublicRenderer $rankingPublicRenderer,
+        private LeagueRulesResolver $leagueRulesResolver,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
+    }
+
+    /**
+     * What a request asks to see of a league shown in parts (side-tables.md): `?table=` and `?round=`, only values the
+     * league has - an unknown one is the first part, so nobody fills the guest cache with keys of their own.
+     */
+    public function shown(LeaguePublicHead $head, Request $request): LeagueShown
+    {
+        $table = $request->query->all()['table'] ?? null;
+        $round = $request->query->all()['round'] ?? null;
+        $part = LeagueParts::choose($this->parts($head), is_string($table) ? $table : null);
+        $position = is_string($round) && preg_match('/^[1-9]\d{0,2}$/', $round) === 1 ? (int) $round : null;
+
+        return new LeagueShown($part?->key, $part?->kind === LeaguePartKind::Everybody && $position <= League::MAX_WEEKS ? $position : null);
+    }
+
+    /**
+     * @return list<LeaguePart>
+     */
+    private function parts(LeaguePublicHead $head): array
+    {
+        // Most leagues set neither: nothing is resolved for them
+        if (!isset($head->rules[LeagueRules::SIDE_TABLES]) && !isset($head->rules[LeagueRules::EVERYBODY])) {
+            return [];
+        }
+
+        $rules = LeagueRules::fromArray($head->rules);
+
+        return LeagueParts::of($rules, $this->leagueRulesResolver->resolve($rules), $head->sides, $head->season->divisions);
     }
 
     /**
@@ -61,13 +99,13 @@ readonly final class LeaguePublicRenderer
      * The table part of the organisers' preview of an unpublished league: the public view rendered for them, never
      * through the guest cache (LeagueSnapshots must never hold a league that is not public).
      */
-    public function previewTablesHtml(LeaguePublicHead $head, string $viewerPlayerId, bool $all = false): string
+    public function previewTablesHtml(LeaguePublicHead $head, string $viewerPlayerId, bool $all = false, LeagueShown $shown = new LeagueShown()): string
     {
         if ($head->ranking !== null) {
             return $this->rankingPublicRenderer->previewHtml($head, $head->ranking, $viewerPlayerId, $all);
         }
 
-        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, preview: true)));
+        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, preview: true, part: $shown->table, week: $shown->round)), $head);
     }
 
     /**
@@ -75,25 +113,25 @@ readonly final class LeaguePublicRenderer
      *
      * @param bool $all a ranking over time whole, not only its first rows
      */
-    public function tablesHtml(LeaguePublicHead $head, string $locale, null|string $viewerPlayerId, bool $all = false): string
+    public function tablesHtml(LeaguePublicHead $head, string $locale, null|string $viewerPlayerId, bool $all = false, LeagueShown $shown = new LeagueShown()): string
     {
         if ($head->ranking !== null) {
             return $this->rankingPublicRenderer->tableHtml($head, $head->ranking, $locale, $viewerPlayerId, $all);
         }
 
         if ($viewerPlayerId === null) {
-            return $this->leagueSnapshots->guestHtml($head, $locale, fn (): string => $this->render($this->guestTables($head)));
+            return $this->leagueSnapshots->guestHtml($head, $locale, fn (): string => $this->render($this->guestTables($head, $shown), $head), $shown->cacheKey());
         }
 
-        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId)));
+        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, part: $shown->table, week: $shown->round)), $head);
     }
 
     /**
      * The guest tables (no viewer: the signed-in user's blocklist and allow list are ignored explicitly) - the embed's.
      */
-    public function guestTables(LeaguePublicHead $head): LeaguePublicTables
+    public function guestTables(LeaguePublicHead $head, LeagueShown $shown = new LeagueShown()): LeaguePublicTables
     {
-        return $this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, null, asGuest: true));
+        return $this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, null, asGuest: true, part: $shown->table, week: $shown->round));
     }
 
     /**
@@ -101,17 +139,17 @@ readonly final class LeaguePublicRenderer
      *
      * @return array<string, mixed>
      */
-    public function json(LeaguePublicHead $head): array
+    public function json(LeaguePublicHead $head, LeagueShown $shown = new LeagueShown()): array
     {
         return $head->ranking !== null
             ? $this->rankingPublicRenderer->json($head, $head->ranking)
-            : LeaguePublicJson::of($this->guestTables($head)->view);
+            : LeaguePublicJson::of($this->guestTables($head, $shown)->view);
     }
 
     /**
      * The embed's page: the season's tables or the ranking's first rows, as a guest sees them.
      */
-    public function embedHtml(LeaguePublicHead $head, string $theme): string
+    public function embedHtml(LeaguePublicHead $head, string $theme, LeagueShown $shown = new LeagueShown()): string
     {
         return $head->ranking !== null
             ? $this->twig->render('league/ranking/embed.html.twig', [
@@ -121,7 +159,8 @@ readonly final class LeaguePublicRenderer
                 'live_topics' => self::liveTopics($head),
             ])
             : self::withoutIndentation($this->twig->render('league/embed.html.twig', [
-                'tables' => $this->guestTables($head),
+                'tables' => $this->guestTables($head, $shown),
+                'shown' => $shown,
                 'theme' => $theme,
                 'live_topics' => self::liveTopics($head),
             ]));
@@ -138,9 +177,18 @@ readonly final class LeaguePublicRenderer
         ]);
     }
 
-    private function render(LeaguePublicTables $tables): string
+    private function render(LeaguePublicTables $tables, LeaguePublicHead $head): string
     {
-        return self::withoutIndentation($this->twig->render('league/_tables.html.twig', ['tables' => $tables, 'with_puzzles' => true]));
+        return self::withoutIndentation($this->twig->render('league/_tables.html.twig', [
+            'tables' => $tables,
+            'with_puzzles' => true,
+            'part_links' => $tables->view->part !== null ? [
+                'route' => 'league_detail',
+                'params' => ['slug' => $head->slug],
+                // What the live updates of the part fetch
+                'table_url' => $this->urlGenerator->generate('league_table', ['leagueId' => $head->id, 'table' => $tables->view->part->key, 'round' => $tables->view->weekRanking?->position]),
+            ] : null,
+        ]));
     }
 
     /**

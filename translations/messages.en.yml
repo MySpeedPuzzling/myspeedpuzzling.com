@@ -24214,9 +24214,10 @@ settings:
         photos_help: "The starting choice. You still decide on every result"
         partners_photos:
             label: "Show my partners' photos on my profile"
-            'on': "Photos of pair and team results somebody else added"
+            'on': "Everybody sees the pair and team photos your partners added and share"
             'off': "Only you and the others in each result see them on your profile"
-            more: "Off hides them from your profile and your photo link for everybody outside the result, new ones too. They still show on the result itself and on the profile of the one who added it. To hide a single result, tap the eye on its photo on your profile. It stays hidden when you switch this on again."
+            more: "Off hides them from everybody outside the result, on your profile and in your photo link, new ones too. They still show on the result itself, on the profile of the one who added it and in an album you put them in. To hide just one, leave this on and tap the eye on its photo."
+            on_private: "Whoever may see your profile sees the pair and team photos your partners added and share"
         older_photos: "1 older photo|%count% older photos"
         older_photos_help: "Now only you and the others in each result see them"
         older_photos_button: "Show to others"

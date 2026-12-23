@@ -23953,9 +23953,10 @@ settings:
         photos_help: "La opción inicial. Sigues decidiendo en cada resultado"
         partners_photos:
             label: "Mostrar las fotos de mis compañeros en mi perfil"
-            'on': "Fotos de resultados en pareja y en equipo que añadió otra persona"
+            'on': "Todos ven las fotos en pareja y en equipo que tus compañeros añadieron y comparten"
             'off': "En tu perfil solo las ves tú y los demás de cada resultado"
-            more: "Al desactivarlo, nadie ajeno al resultado las ve en tu perfil ni en tu enlace de fotos, tampoco las nuevas. Siguen viéndose en el propio resultado y en el perfil de quien lo añadió. Para ocultar un solo resultado, toca el ojo de su foto en tu perfil. Seguirá oculto cuando vuelvas a activar esta opción."
+            more: "Al desactivarlo, nadie ajeno al resultado las ve en tu perfil ni en tu enlace de fotos, tampoco las nuevas. Siguen viéndose en el propio resultado, en el perfil de quien lo añadió y en un álbum en el que las pongas. Para ocultar solo una, deja esto activado y toca el ojo de su foto."
+            on_private: "Quien puede ver tu perfil ve las fotos en pareja y en equipo que tus compañeros añadieron y comparten"
         older_photos: "1 foto anterior|%count% fotos anteriores"
         older_photos_help: "Por ahora solo pueden verlas tú y los demás de cada resultado"
         older_photos_button: "Mostrar a los demás"

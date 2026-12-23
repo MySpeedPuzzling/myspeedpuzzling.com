@@ -100,7 +100,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResultPhotos\\ChangePartnersPhotosOnProfileController::CSRF_TOKEN_ID')) }}">
                 <input type="hidden" name="show_partners_photos" value="0">
                 {{ rows.switch('show_partners_photos', 'show_partners_photos', player.showPartnersPhotosOnProfile, 'settings.privacy.partners_photos.label'|trans, {
-                    help_on: 'settings.privacy.partners_photos.on'|trans,
+                    help_on: (player.isPrivate ? 'settings.privacy.partners_photos.on_private' : 'settings.privacy.partners_photos.on')|trans,
                     help_off: 'settings.privacy.partners_photos.off'|trans,
                     more: 'settings.privacy.partners_photos.more'|trans,
                     row_id: 'partners-photos',

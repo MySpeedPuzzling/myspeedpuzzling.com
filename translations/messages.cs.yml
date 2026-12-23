@@ -23950,9 +23950,10 @@ settings:
         photos_help: "Výchozí volba. U každého výsledku to můžeš změnit"
         partners_photos:
             label: "Ukazovat fotky od parťáků na mém profilu"
-            'on': "Fotky výsledků ve dvojici a v týmu, které přidal někdo jiný"
+            'on': "Fotky z dvojic a týmů, které tví parťáci přidali a sdílejí, vidí všichni"
             'off': "Na tvém profilu je vidíš jen ty a ostatní z daného výsledku"
-            more: "Po vypnutí je na tvém profilu ani přes tvůj odkaz na fotky neuvidí nikdo mimo daný výsledek, a to ani nové. Dál se ukazují u samotného výsledku a na profilu toho, kdo ho přidal. Jeden výsledek skryješ klepnutím na oko na jeho fotce na tvém profilu. Zůstane skrytý, i když přepínač zase zapneš."
+            more: "Po vypnutí je na tvém profilu ani přes tvůj odkaz na fotky neuvidí nikdo mimo daný výsledek, a to ani nové. Dál se ukazují u samotného výsledku, na profilu toho, kdo ho přidal, a v albu, do kterého je dáš. Když chceš skrýt jen jednu, nech tohle zapnuté a klepni na oko na její fotce."
+            on_private: "Fotky z dvojic a týmů, které tví parťáci přidali a sdílejí, vidí ti, kdo můžou vidět tvůj profil"
         older_photos: "1 starší fotka|%count% starší fotky|%count% starších fotek"
         older_photos_help: "Teď je vidíš jen ty a ostatní z daného výsledku"
         older_photos_button: "Ukázat ostatním"

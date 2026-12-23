@@ -262,6 +262,7 @@ final class ProfileHiddenResultPhotosTest extends WebTestCase
     {
         $crawler = $this->page($browser, '/en/settings/privacy');
         $switch = $crawler->filter('#partners-photos input[type="checkbox"]');
+        self::assertStringContainsString('Everybody sees the pair and team photos', $crawler->filter('#partners-photos')->text());
         self::assertSame($from, $switch->attr('checked') !== null);
         $form = $crawler->filter('[data-testid="settings-partners-photos-form"]')->form();
         $values = $form->getPhpValues();

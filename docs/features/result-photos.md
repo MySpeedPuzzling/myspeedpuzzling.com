@@ -574,7 +574,7 @@ visible to the member, clearly marked as hidden for everybody else.
   `ResultPhotosVisibility::sqlVisibleOnProfile()`; no pill there, the people of the result just keep the photo). A new list
   of a player's pair/team results that draws photos goes through it. Not asked: the result itself (also opened from the
   profile), the profile of the one who added it, puzzle and event grids, the feed (they show the result, not this
-  profile), albums (hand-picked), the owner's own month recap. API v0 / v1 carry no photo of a result.
+  profile), albums (hand-picked, also one shown on the profile - the switch's text says so), the owner's own month recap. API v0 / v1 carry no photo of a result.
 - **The setting and the eye**: the switch wins while it is off. It writes no `profile_hidden_result_photos` rows and deletes none -
   a result hidden with the eye is hidden again once the switch is back on. While it is off the tiles have no eye button
   (it would change nothing: there is no "show just this one") and the note under them says why, with a link to the

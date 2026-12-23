@@ -23946,9 +23946,10 @@ settings:
         photos_help: "Le choix de départ. Vous décidez toujours pour chaque résultat"
         partners_photos:
             label: "Afficher les photos de mes partenaires sur mon profil"
-            'on': "Photos des résultats en duo et en équipe ajoutés par quelqu’un d’autre"
+            'on': "Tout le monde voit les photos en duo et en équipe que vos partenaires ont ajoutées et partagent"
             'off': "Sur votre profil, seuls vous et les autres participants du résultat les voyez"
-            more: "Désactivé, personne en dehors du résultat ne les voit sur votre profil ni via votre lien de photos, y compris les nouvelles. Elles restent visibles sur le résultat lui-même et sur le profil de la personne qui l’a ajouté. Pour masquer un seul résultat, touchez l’œil sur sa photo sur votre profil. Il reste masqué quand vous réactivez ce réglage."
+            more: "Désactivé, personne en dehors du résultat ne les voit sur votre profil ni via votre lien de photos, y compris les nouvelles. Elles restent visibles sur le résultat lui-même, sur le profil de la personne qui l'a ajouté et dans un album où vous les mettez. Pour n'en masquer qu'une, laissez ce réglage activé et touchez l'œil sur sa photo."
+            on_private: "Les personnes qui peuvent voir votre profil voient les photos en duo et en équipe que vos partenaires ont ajoutées et partagent"
         older_photos: "1 photo plus ancienne|%count% photos plus anciennes"
         older_photos_help: "Pour l'instant, seuls vous et les autres participants du résultat les voyez"
         older_photos_button: "Montrer aux autres"

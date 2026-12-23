@@ -16,6 +16,8 @@ readonly final class RatingWhatCounts
         public array $entries,
         public int $firstAttemptsCounting,
         public int $bestTimesCounting,
+        // One puzzle can count twice, with its first try and its best time
+        public int $puzzlesCounting,
     ) {
     }
 

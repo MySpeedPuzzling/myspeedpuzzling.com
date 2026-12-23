@@ -1429,7 +1429,6 @@ competition_referees:
     "tier_locked": "Skill-Stufe"
     "compare": "Vergleichen"
     "compare_open": "Im Vergleich"
-    "profile": "Profil"
     "unavailable": "Die Karte dieses Puzzlers ist nicht verfügbar."
   "spotlight":
     "small":
@@ -14074,11 +14073,15 @@ msp_rating:
     card:
         title: "MSP Rating Karte"
         meta_title: "%name% · MSP Rating"
-        kicker: "MSP Rating"
         place: "Platz"
         of_total: "von %total%"
         rating: "Rating"
         best_place: "Bester Platz"
+        place_of: "Platz von %total%"
+        best_on: "Bester, %date%"
+        day_by_day: "Tag für Tag"
+        today: "Heute"
+        counting: "<strong>1 Puzzle</strong> zählt für dieses Rating|<strong>%count% Puzzles</strong> zählen für dieses Rating"
         rating_heading: "Rating Tag für Tag"
         place_heading: "Platz Tag für Tag"
         rating_chart_label: "Rating Tag für Tag, 1 Tag|Rating Tag für Tag, %count% Tage"
@@ -14116,7 +14119,7 @@ msp_rating:
       best_time: "Bestzeit"
       faster_than: "schneller als %percent% %"
       difficulty: "%percent% % für die Schwierigkeit"
-      more: "und 1 weiteres|und %count% weitere"
+      more: "und 1 weiteres Ergebnis|und %count% weitere Ergebnisse"
 
 rank_share:
     fastest: "Bestzeit"

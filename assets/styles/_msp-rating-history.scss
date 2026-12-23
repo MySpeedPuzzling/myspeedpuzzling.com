@@ -270,7 +270,7 @@ $msp-teal: #1d6f6b;
     color: $gray-700;
 }
 
-// The rating card's / profile block's story
+// The profile block's story
 .msp-story-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -478,26 +478,70 @@ $msp-teal: #1d6f6b;
     font-size: .75rem;
 }
 
-.msp-card .players-card-meta {
-    color: $gray-600;
+// The rating card's middle (msp_rating/_card_story.html.twig) between the parts it shares with the player card
+.msp-card .players-card-tiles .lb-move,
+.msp-card .players-card-tiles .lb-move-points {
+    display: inline;
+    margin: 0;
+    font-size: .75rem;
+    font-weight: 500;
+    vertical-align: baseline;
 }
 
-// Two buttons (Compare · Profile), not the puzzler card's three-column grid: each as wide as its label at least,
-// the rest of the row shared - "Dans la comparaison" never wraps
-.msp-card .players-card-actions {
-    display: flex;
+.msp-card-history {
+    margin-bottom: .625rem;
+}
 
-    > * {
-        flex: 1 0 auto;
+.msp-card-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    margin-bottom: .5rem;
+    color: $text-soft;
+    font-size: .8125rem;
+}
+
+.msp-card-charts {
+    display: grid;
+}
+
+.msp-card-chart {
+    position: relative;
+    min-width: 0;
+    height: 84px;
+}
+
+// One of the two at a time, on the same spot; a browser without :has() shows them under each other
+@supports selector(:has(*)) {
+    .msp-card-chart {
+        grid-area: 1 / 1;
+    }
+
+    .msp-card-history:has(#msp-card-chart-place:checked) .msp-card-chart[data-chart="rating"],
+    .msp-card-history:has(#msp-card-chart-rating:checked) .msp-card-chart[data-chart="place"] {
+        visibility: hidden;
     }
 }
 
-.msp-card .players-card-actions > .players-card-action {
-    width: auto;
-}
+.msp-card-counting {
+    > summary {
+        list-style: none;
+        cursor: pointer;
 
-.msp-card .players-card-action {
-    white-space: nowrap;
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] {
+        padding-bottom: .75rem;
+
+        .msp-what-counts-chevron {
+            transform: rotate(180deg);
+        }
+    }
 }
 
 // The profile's block

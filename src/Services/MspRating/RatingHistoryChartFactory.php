@@ -21,6 +21,7 @@ readonly final class RatingHistoryChartFactory
     // The site's primary colour ($primary)
     private const string LINE = '#fe696a';
     private const string FILL = 'rgba(254, 105, 106, 0.12)';
+    private const string FILL_SMALL = 'rgba(254, 105, 106, 0.14)';
     private const string INK = '#4b566b';
     private const string INK_MUTED = '#6b7488';
     private const string GRID = '#edf1f5';
@@ -34,10 +35,12 @@ readonly final class RatingHistoryChartFactory
     }
 
     /**
+     * $small: only the line, no axes or grid - the rating card writes the first and the last day under it
+     *
      * @return null|array{rating: Chart, place: null|Chart} null with fewer than two stored days; no place chart without
      *     two days on the ladder
      */
-    public function charts(RatingHistory $history): null|array
+    public function charts(RatingHistory $history, bool $small = false): null|array
     {
         if (count($history->days) < 2) {
             return null;
@@ -63,7 +66,7 @@ readonly final class RatingHistoryChartFactory
         $markers = $this->markers();
 
         [$ratingMin, $ratingMax, $ratingTicks] = self::niceTicks(min($ratings) - 5, max($ratings) + 5, 3);
-        $rating = $this->line($labels, $ratings, [$ratingMin, $ratingMax], $ratingTicks, false, $ratingTooltips, $markers);
+        $rating = $this->line($labels, $ratings, [$ratingMin, $ratingMax], $ratingTicks, false, $ratingTooltips, $markers, $small);
 
         $knownPlaces = array_values(array_filter($places, static fn (null|int $place): bool => $place !== null));
         $place = null;
@@ -72,7 +75,7 @@ readonly final class RatingHistoryChartFactory
             [, $placeMax, $placeTicks] = self::niceTicks(1, max($knownPlaces), 3);
             $placeMin = max(1, min($knownPlaces) - 1);
             $placeTicks = array_values(array_filter($placeTicks, static fn (int $tick): bool => $tick >= $placeMin));
-            $place = $this->line($labels, $places, [$placeMin, $placeMax], $placeTicks, true, $placeTooltips, $markers);
+            $place = $this->line($labels, $places, [$placeMin, $placeMax], $placeTicks, true, $placeTooltips, $markers, $small);
         }
 
         return ['rating' => $rating, 'place' => $place];
@@ -98,7 +101,7 @@ readonly final class RatingHistoryChartFactory
      * @param list<array{title: string, lines: list<string>}> $tooltips
      * @param list<array{kind: string, position: float, label: string, color: string, dashed: bool}> $markers
      */
-    private function line(array $labels, array $data, array $range, array $ticks, bool $reverse, array $tooltips, array $markers): Chart
+    private function line(array $labels, array $data, array $range, array $ticks, bool $reverse, array $tooltips, array $markers, bool $small): Chart
     {
         $chart = $this->chartBuilder->createChart(Chart::TYPE_LINE);
         $chart->setData([
@@ -106,10 +109,10 @@ readonly final class RatingHistoryChartFactory
             'datasets' => [[
                 'data' => $data,
                 'borderColor' => self::LINE,
-                'backgroundColor' => self::FILL,
+                'backgroundColor' => $small ? self::FILL_SMALL : self::FILL,
                 // Under the line on both charts - Chart.js's 'start' is the bottom edge, also on the reversed place axis
                 'fill' => 'start',
-                'borderWidth' => 2,
+                'borderWidth' => $small ? 2.5 : 2,
                 'pointRadius' => 0,
                 'pointHoverRadius' => 4,
                 'pointHitRadius' => 6,
@@ -124,11 +127,13 @@ readonly final class RatingHistoryChartFactory
             'interaction' => ['mode' => 'index', 'intersect' => false],
             'scales' => [
                 'x' => [
+                    'display' => !$small,
                     'grid' => ['display' => false],
                     'border' => ['color' => self::GRID],
                     'ticks' => ['color' => self::INK_MUTED, 'font' => ['size' => 11], 'maxRotation' => 0, 'autoSkip' => true, 'autoSkipPadding' => 16],
                 ],
                 'y' => [
+                    'display' => !$small,
                     'type' => 'linear',
                     'reverse' => $reverse,
                     'min' => $range[0],

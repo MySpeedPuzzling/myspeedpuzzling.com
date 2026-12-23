@@ -1,0 +1,31 @@
+// Our own icon set, printed by own_icon() (docs/design-system/icons.md). The plain line needs nothing from here: it is
+// in the SVG itself. A script switches an icon by toggling the one class own-icon--on on the <i>.
+
+// Something to choose or open: a soft coral filling under the dark line
+.own-icon--soft .own-icon__tone {
+    fill: $icon-soft;
+    fill-opacity: $icon-soft-opacity;
+}
+
+// A heart or a star that stands without a word is empty until it is on
+.own-icon--empty .own-icon__tone {
+    fill: none;
+}
+
+// Chosen or yours: solid red, the lines that lie on it white. The colour sits on the svg, so a page's own colour for
+// the <i> does not win over it
+.own-icon--on {
+    > svg {
+        color: $icon-on;
+    }
+
+    .own-icon__tone {
+        fill: $icon-on;
+        fill-opacity: 1;
+    }
+
+    .own-icon__in {
+        color: $white;
+        stroke: $white;
+    }
+}

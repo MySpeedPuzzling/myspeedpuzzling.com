@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class PuzzleDetailControllerTest extends WebTestCase
 {
@@ -989,7 +990,26 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertSame('1 nabídka od 12,50 £', self::normalizedSpaces($crawler->filter('a.puzzle-offers-badge')->text()));
     }
 
-    public function testOffersBadgeWithoutAPriceStaysAsItWas(): void
+    /**
+     * Turbo streams (wishlist, collection, for sale, lending) replace the whole content of #puzzle-badges-…: what else stands
+     * in it is gone after the first change
+     */
+    public function testOnlyTheMarksStandWhereTheStreamsPutThem(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.puzzle-head-facts > a.puzzle-offers-badge'));
+        $marks = $crawler->filter('#puzzle-badges-' . PuzzleFixture::PUZZLE_500_01);
+        self::assertCount(1, $marks);
+        self::assertGreaterThan(0, $marks->filter('.badge')->count(), 'control: the member has marks here');
+        self::assertCount(0, $marks->filter('.puzzle-offers-badge, a[href*="pending-proposals"]'));
+    }
+
+    public function testOffersBadgeWithoutAPriceSaysHowMany(): void
     {
         $browser = self::createClient();
 
@@ -997,7 +1017,26 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('1 offers', $crawler->filter('a.puzzle-offers-badge')->text());
+        self::assertSame('1 offer', $crawler->filter('a.puzzle-offers-badge')->text());
+
+        // One, a few, many - in the words of every language, as with a price
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+
+        foreach (
+            [
+                'en' => ['1 offer', '3 offers', '5 offers'],
+                'cs' => ['1 nabídka', '3 nabídky', '5 nabídek'],
+                'de' => ['1 Angebot', '3 Angebote', '5 Angebote'],
+                'es' => ['1 oferta', '3 ofertas', '5 ofertas'],
+                'fr' => ['1 offre', '3 offres', '5 offres'],
+                'ja' => ['1件のオファー', '3件のオファー', '5件のオファー'],
+            ] as $locale => $expected
+        ) {
+            self::assertSame($expected, array_map(
+                static fn (int $count): string => $translator->trans('puzzler_offers.badge', ['%count%' => $count], locale: $locale),
+                [1, 3, 5],
+            ), $locale);
+        }
     }
 
     public function testRelatedPuzzlesShareTheBrandAndPieceCount(): void

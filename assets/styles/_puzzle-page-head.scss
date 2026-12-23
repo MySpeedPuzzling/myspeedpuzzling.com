@@ -1,0 +1,442 @@
+// The top of the puzzle page (templates/puzzle_detail.html.twig, docs/features/puzzle-page.md): the box in its own light, the
+// name, "500 pieces · Brand", one line of facts, the buttons in one row and the chips - one centred column. From 992 px the
+// same column (340 px) stands left of the rankings.
+
+$puzzle-head-text: $gray-700;
+$puzzle-head-chip-ground: $gray-200;
+
+.puzzle-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: .75rem 0 .25rem;
+    text-align: center;
+}
+
+.puzzle-head-image {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: .75rem;
+
+    img {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: min(250px, 100%);
+        max-height: 148px;
+        border-radius: 8px;
+
+        // The ratio is known: the box has its size before the picture comes, nothing below it jumps
+        &.puzzle-head-sized {
+            width: min(250px, 148px * var(--puzzle-head-ratio)) !important;
+            aspect-ratio: var(--puzzle-head-ratio);
+        }
+
+        @include media-breakpoint-up(lg) {
+            max-width: 100%;
+            max-height: 340px;
+
+            &.puzzle-head-sized {
+                width: min(340px, 340px * var(--puzzle-head-ratio)) !important;
+            }
+        }
+    }
+}
+
+// The box glows with its own blurred copy, over a faint shadow so a white box stands out too. No picture, no glow
+.puzzle-head-box {
+    position: relative;
+    display: flex;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba($gray-900, .16);
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 8px 0 -8px;
+        background: var(--puzzle-head-light) center / cover no-repeat;
+        filter: blur(20px) saturate(1.15);
+        opacity: .75;
+        pointer-events: none;
+    }
+
+    > .gallery-item {
+        border-radius: 8px;
+    }
+}
+
+.puzzle-head-share {
+    position: absolute;
+    top: .5rem;
+    right: -.5rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $text-soft;
+    font-size: 1.1875rem;
+    line-height: 1;
+
+    &:hover {
+        color: $gray-900;
+    }
+}
+
+// Above the light, which reaches down to the name
+.puzzle-head-info {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+// "Name" on its own line(s), then "500 pieces · Brand" flowing as one line - the H1 is inline so the brand after it
+// continues its last line
+.puzzle-head-titles {
+    font-size: .875rem;
+    line-height: 1.35;
+    color: $puzzle-head-text;
+}
+
+.puzzle-head-title {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    font-weight: 400;
+    line-height: inherit;
+    color: inherit;
+}
+
+// The page says a name whole however long it is - over 32 and over 60 characters in smaller letters
+.puzzle-head-name {
+    display: block;
+    margin-bottom: .2rem;
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: $gray-900;
+    text-wrap: balance;
+}
+
+.puzzle-head-name-long {
+    font-size: 1.25rem;
+}
+
+.puzzle-head-name-longest {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+}
+
+// The name in the viewer's language right under the main title, before "500 pieces · Brand"
+.puzzle-name-local.puzzle-head-local-name {
+    margin: -.05rem 0 .25rem;
+    font-size: .9375rem;
+    line-height: 1.3;
+    color: $lb-secondary;
+}
+
+.puzzle-head-pieces a:hover {
+    text-decoration: underline !important;
+}
+
+.puzzle-head-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .1rem 1rem;
+    margin-top: .25rem;
+    font-size: .875rem;
+    line-height: 1.5;
+    color: $puzzle-head-text;
+
+    &:not(:has(> *)) {
+        display: none;
+    }
+}
+
+.puzzle-head-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    color: inherit;
+    text-decoration: none;
+
+    .diff-icon {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+        color: $text-soft;
+    }
+
+    @at-root a#{&}:hover {
+        color: $gray-900;
+        text-decoration: underline;
+    }
+
+    // Three short facts on one line are close together - each still takes a thumb
+    @at-root a#{&} {
+        position: relative;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -.6875rem -.5rem;
+        }
+    }
+}
+
+.puzzle-offers-badge {
+    color: $primary-ink;
+
+    @at-root a#{&}:hover {
+        color: $primary-ink;
+    }
+}
+
+.puzzle-head-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .375rem .5rem;
+    margin-top: .375rem;
+
+    &:not(:has(.badge)) {
+        display: none;
+    }
+
+    .badge {
+        margin: 0 !important;
+    }
+}
+
+.puzzle-head-badges {
+    display: contents;
+}
+
+// Add time · Stopwatch · ⋯ - always one row. The main button takes what is left; a label longer than that takes a second
+// line inside the button instead of running out of it
+.puzzle-head-actions {
+    --puzzle-head-button: 44px;
+    display: flex;
+    align-items: stretch;
+    gap: .375rem;
+    margin-top: .5rem;
+
+    > .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--puzzle-head-button);
+        padding-block: .25rem;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+    }
+
+    > .puzzle-head-add {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: .5rem;
+    }
+
+    // A phone: the icon alone, its name for screen readers and as the tooltip
+    > .puzzle-head-stopwatch {
+        flex: 0 0 var(--puzzle-head-button);
+        padding-inline: 0;
+
+        > .own-icon {
+            font-size: 1.25rem;
+        }
+    }
+
+    .puzzle-head-stopwatch-word {
+        @include visually-hidden;
+    }
+
+    > .more-menu {
+        align-self: center;
+
+        > .more-btn {
+            width: var(--puzzle-head-button);
+            height: var(--puzzle-head-button);
+        }
+    }
+
+    // A 320 px phone: the plus makes room for the longest words
+    @media (max-width: 359.98px) {
+        > .puzzle-head-add > i {
+            display: none;
+        }
+    }
+}
+
+@mixin puzzle-head-stopwatch-with-its-word {
+    > .puzzle-head-stopwatch {
+        flex: 0 0 auto;
+        gap: .375rem;
+        padding-inline: .75rem;
+    }
+
+    .puzzle-head-stopwatch-word {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        clip: auto !important;
+    }
+}
+
+// With its word wherever there is room; beside a long label the 340 px column has no more of it than a phone
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .puzzle-head-actions {
+        @include puzzle-head-stopwatch-with-its-word;
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    .puzzle-head-actions:not(.puzzle-head-actions-long) {
+        @include puzzle-head-stopwatch-with-its-word;
+    }
+}
+
+// Android: 48 dp to touch
+.puzzle-head-actions-android {
+    --puzzle-head-button: 48px;
+}
+
+// Insights · photos · tips · Details: grey chips on one line, on a phone scrolling sideways from edge to edge
+.puzzle-head-toggles {
+    display: flex;
+    gap: .4rem;
+    margin: .375rem -1rem;
+    padding: 2px 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    @include media-breakpoint-up(md) {
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-inline: 0;
+        padding-inline: 0;
+        overflow: visible;
+    }
+}
+
+.puzzle-toggle {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: .375rem;
+    min-height: 40px;
+    padding: 0 .75rem;
+    border: 0;
+    border-radius: 50rem;
+    background: $puzzle-head-chip-ground;
+    color: $gray-900;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+
+    // 44 px for a thumb
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -2px 0;
+    }
+
+    &:hover {
+        background: $gray-300;
+        color: $gray-900;
+    }
+
+    .own-icon {
+        color: $text-soft;
+        font-size: 1.125rem;
+    }
+
+    .puzzle-toggle-chevron {
+        margin-inline-start: -.0625rem;
+        color: $text-soft;
+        font-size: .6875rem;
+        transition: transform .15s;
+    }
+
+    &:not(.collapsed) .puzzle-toggle-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.puzzle-head-toggles-android .puzzle-toggle {
+    border-radius: 8px;
+}
+
+.puzzle-details-body {
+    padding-bottom: .25rem;
+    overflow-wrap: anywhere;
+}
+
+@include media-breakpoint-up(lg) {
+    .puzzle-layout {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        column-gap: 2.5rem;
+        align-items: start;
+    }
+
+    // A column, so "Tips and questions" - open here all the time and long - stands last under the box
+    .puzzle-aside {
+        display: flex;
+        flex-direction: column;
+
+        > .puzzle-qa-collapse {
+            order: 1;
+        }
+    }
+
+    // The box may be as wide as the column: Share stands beside the name, not on the picture
+    .puzzle-head {
+        padding-top: 0;
+    }
+
+    .puzzle-head-image,
+    .puzzle-head-info,
+    .puzzle-head-share {
+        grid-column: 1;
+    }
+
+    .puzzle-head-image {
+        grid-row: 1;
+        margin-bottom: 1rem;
+    }
+
+    .puzzle-head-info,
+    .puzzle-head-share {
+        grid-row: 2;
+    }
+
+    .puzzle-head-share {
+        position: relative;
+        top: -.5rem;
+        justify-self: end;
+    }
+
+    .puzzle-head-name {
+        padding-inline: 2.25rem;
+    }
+}
